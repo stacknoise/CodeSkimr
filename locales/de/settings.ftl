@@ -284,3 +284,5 @@ settings-ai-cache-note = Eine Erklärung wird je Methode, Anbieter, Modell, Deta
 settings-ai-cache-empty = Es ist nichts gespeichert.
 settings-ai-timeout = Wartezeit (Sekunden)
 settings-ai-timeout-note = So lange wartet CodeSkimr auf die Antwort der KI. Ein großes lokales Modell braucht länger: Dann den Wert erhöhen (5 bis 3600). Er gilt ab der nächsten Anfrage.
+settings-ai-tokens = Längste Antwort (Tokens)
+settings-ai-tokens-note = Wie viel die KI für eine Antwort schreiben darf (256 bis 32000). Ein Modell, das erst nachdenkt, braucht mehr: Wird eine Antwort abgeschnitten oder bleibt leer (XPL-603), den Wert erhöhen. Er gilt ab der nächsten Anfrage.

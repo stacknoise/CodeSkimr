@@ -24,6 +24,8 @@ import {
   AI_PROVIDERS,
   AI_TIMEOUT_MAX,
   AI_TIMEOUT_MIN,
+  AI_TOKENS_MAX,
+  AI_TOKENS_MIN,
   LOOPBACK_HOST,
 } from "./consts";
 import panel from "./SettingsScreen.module.css";
@@ -38,6 +40,10 @@ type Note = (typeof NOTE)[keyof typeof NOTE];
 export function isUsable(choice: AiChoice): boolean {
   const seconds = choice.timeout_seconds;
   if (!Number.isInteger(seconds) || seconds < AI_TIMEOUT_MIN || seconds > AI_TIMEOUT_MAX) {
+    return false;
+  }
+  const tokens = choice.max_output_tokens;
+  if (!Number.isInteger(tokens) || tokens < AI_TOKENS_MIN || tokens > AI_TOKENS_MAX) {
     return false;
   }
   if (choice.provider === AI_PROVIDER.local) {
@@ -278,6 +284,27 @@ function TimeoutRow(props: { value: number; onInput: (seconds: number) => void }
   );
 }
 
+/** The most tokens one answer of the AI may have. */
+function TokensRow(props: { value: number; onInput: (tokens: number) => void }) {
+  return (
+    <>
+      <label class={styles.field}>
+        <span>{t(I18N_KEYS.SETTINGS_AI_TOKENS)}</span>
+        <input
+          class={cx(styles.input, styles.short)}
+          type="number"
+          min={AI_TOKENS_MIN}
+          max={AI_TOKENS_MAX}
+          step={1}
+          value={props.value}
+          onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}</p>
+    </>
+  );
+}
+
 /** The kept explanations and the button that forgets them. */
 function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
   const kept = () => aiStatus()?.cached_answers ?? 0;
@@ -328,6 +355,10 @@ function Form(props: { saved: AiChoice }) {
       <TimeoutRow
         value={state.draft().timeout_seconds}
         onInput={(timeout_seconds) => state.part({ timeout_seconds })}
+      />
+      <TokensRow
+        value={state.draft().max_output_tokens}
+        onInput={(max_output_tokens) => state.part({ max_output_tokens })}
       />
       <p class={styles.privacy}>
         <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}

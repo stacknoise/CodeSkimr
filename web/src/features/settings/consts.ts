@@ -425,6 +425,8 @@ export const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
 /** The shortest and the longest wait for the answer of the AI that the server takes (seconds). */
 export const AI_TIMEOUT_MIN = 5;
 export const AI_TIMEOUT_MAX = 3600;
+export const AI_TOKENS_MIN = 256;
+export const AI_TOKENS_MAX = 32000;
 /** The providers that can be chosen, with their texts. */
 export const AI_PROVIDERS = [
   {

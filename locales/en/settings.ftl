@@ -284,3 +284,5 @@ settings-ai-cache-note = An explanation is kept per method, provider, model, lev
 settings-ai-cache-empty = Nothing is kept.
 settings-ai-timeout = Wait (seconds)
 settings-ai-timeout-note = How long CodeSkimr waits for the answer of the AI. A large local model needs longer: raise the value then (5 to 3600). It counts from the next request.
+settings-ai-tokens = Longest answer (tokens)
+settings-ai-tokens-note = How much the AI may write for one answer (256 to 32000). A model that thinks first needs more: if an answer is cut off or stays empty (XPL-603), raise the value. It counts from the next request.

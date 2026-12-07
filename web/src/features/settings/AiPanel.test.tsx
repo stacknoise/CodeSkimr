@@ -18,6 +18,7 @@ function status(part: Partial<AiStatus> = {}): AiStatus {
     max_chars: 20000,
     cached_answers: 0,
     timeout_seconds: 60,
+    max_output_tokens: 4096,
     ...part,
   };
 }
@@ -52,6 +53,7 @@ describe("the settings of the AI explanation", () => {
       "enabled",
       "local_endpoint",
       "local_model",
+      "max_output_tokens",
       "provider",
       "timeout_seconds",
     ]);
@@ -73,6 +75,22 @@ describe("the settings of the AI explanation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
     expect(bodyOf("explain_ai.save")).toMatchObject({ timeout_seconds: 300 });
+  });
+
+  it("saves the token limit and refuses one that the server would refuse", async () => {
+    serve({
+      "explain_ai.status": () => answer(status()),
+      "explain_ai.save": () => answer(status()),
+    });
+    render(() => <AiPanel />);
+    const field = await screen.findByLabelText("Longest answer (tokens)");
+    fireEvent.input(field, { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    fireEvent.input(field, { target: { value: "8000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    expect(bodyOf("explain_ai.save")).toMatchObject({ max_output_tokens: 8000 });
   });
 
   it("refuses an address outside this computer without asking the server", async () => {

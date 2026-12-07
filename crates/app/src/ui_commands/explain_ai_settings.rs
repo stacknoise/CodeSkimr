@@ -30,7 +30,7 @@ use super::consts::{
     EXPLAIN_AI_KEY_SET_TITLE, EXPLAIN_AI_KEY_USER, EXPLAIN_AI_MODEL_MAX_CHARS, EXPLAIN_AI_SAVE,
     EXPLAIN_AI_SAVE_DESCRIPTION, EXPLAIN_AI_SAVE_TITLE, EXPLAIN_AI_STATUS,
     EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE, EXPLAIN_AI_TIMEOUT_MAX_SECONDS,
-    EXPLAIN_AI_TIMEOUT_MIN_SECONDS,
+    EXPLAIN_AI_TIMEOUT_MIN_SECONDS, EXPLAIN_AI_TOKENS_MAX, EXPLAIN_AI_TOKENS_MIN,
 };
 use super::explain_ai_cache::AiCache;
 use super::preferences::write_private;
@@ -70,6 +70,10 @@ pub struct AiChoice {
     /// (`explain.ai.timeout_seconds`), so a file of an older version stays valid (ADR 0199).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_seconds: Option<u32>,
+    /// Most tokens the answer may have. Absent: the configuration counts
+    /// (`explain.ai.max_output_tokens`), so a file of an older version stays valid (ADR 0199).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_output_tokens: Option<u32>,
 }
 
 impl AiChoice {
@@ -82,6 +86,7 @@ impl AiChoice {
             local_endpoint: base.local_endpoint.clone(),
             local_model: base.local_model.clone(),
             timeout_seconds: Some(base.timeout_seconds),
+            max_output_tokens: Some(base.max_output_tokens),
         }
     }
 
@@ -94,6 +99,9 @@ impl AiChoice {
             && plain(&self.local_endpoint, EXPLAIN_AI_ENDPOINT_MAX_CHARS)
             && self.timeout_seconds.is_none_or(|seconds| {
                 (EXPLAIN_AI_TIMEOUT_MIN_SECONDS..=EXPLAIN_AI_TIMEOUT_MAX_SECONDS).contains(&seconds)
+            })
+            && self.max_output_tokens.is_none_or(|tokens| {
+                (EXPLAIN_AI_TOKENS_MIN..=EXPLAIN_AI_TOKENS_MAX).contains(&tokens)
             })
             && (self.provider != AiProvider::Local || loopback_url(&self.local_endpoint).is_some())
     }
@@ -134,6 +142,9 @@ impl AiSettingsFile {
             settings.local_model = choice.local_model;
             if let Some(seconds) = choice.timeout_seconds {
                 settings.timeout_seconds = seconds;
+            }
+            if let Some(tokens) = choice.max_output_tokens {
+                settings.max_output_tokens = tokens;
             }
         }
         settings

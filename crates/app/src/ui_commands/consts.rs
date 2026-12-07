@@ -1210,6 +1210,10 @@ pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
 pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
 /// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour).
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
+/// Fewest tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
+/// Most tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MAX: u32 = 32000;
 /// Longest API key that is stored.
 pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
 /// The user name stored next to the API key; the credential holds a name and a secret.

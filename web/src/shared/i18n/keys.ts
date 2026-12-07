@@ -3767,6 +3767,8 @@ export const I18N_KEYS = {
   SETTINGS_AI_CACHE_EMPTY: "settings-ai-cache-empty",
   SETTINGS_AI_TIMEOUT: "settings-ai-timeout",
   SETTINGS_AI_TIMEOUT_NOTE: "settings-ai-timeout-note",
+  SETTINGS_AI_TOKENS: "settings-ai-tokens",
+  SETTINGS_AI_TOKENS_NOTE: "settings-ai-tokens-note",
   NAV_STATS: "nav-stats",
   STATS_TITLE: "stats-title",
   STATS_TABS_LABEL: "stats-tabs-label",

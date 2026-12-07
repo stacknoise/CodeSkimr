@@ -20,3 +20,5 @@ The first hand test of the AI explanation with a large local model (a 27B model 
 - The same text is never asked twice at the same time, which saves the cost with Anthropic and the load of a local model.
 - Streaming of the answer (a wait for silence instead of the whole time) is a separate decision and package.
 - Docs: `docs/explain.md` and the manual describe the field, the counter and the job. Tests: the range of the wait, a file of an older version, a second request while the first runs, the preview with a kept answer, the job in the list, and the page (counter, no second send, kept answer at once).
+
+**Addendum (7 December 2026, issue #1480).** The tab takes a second number in the same way: `max_output_tokens`, from 256 to 32000, optional in the file, over `explain.ai.max_output_tokens`, locked in the dialog "Parameter", with the right `explain_ai` and the proof of the UI. The default of the configuration rises from 1024 to 4096, because models that think first used their budget on thoughts (XPL-603). A provider can only write what its own limit allows; the value is a request, not a promise.

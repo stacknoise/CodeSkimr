@@ -353,7 +353,7 @@ local_endpoint = "http://127.0.0.1:11434"
 local_model = "llama3.2"
 # A symbol with more characters is refused with XPL-502, never cut.
 max_chars = 8000
-max_output_tokens = 1024
+max_output_tokens = 4096
 timeout_seconds = 60
 
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.

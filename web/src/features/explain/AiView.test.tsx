@@ -39,6 +39,7 @@ const STATUS: AiStatus = {
   max_chars: 20000,
   cached_answers: 0,
   timeout_seconds: 60,
+  max_output_tokens: 4096,
 };
 
 const PREVIEW: AiAnswer = {
