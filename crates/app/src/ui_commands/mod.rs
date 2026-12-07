@@ -156,6 +156,9 @@ mod symbol_explain_ai;
 mod symbol_explain_ai_tests;
 #[cfg(test)]
 mod symbol_explain_tests;
+mod symbol_sequence;
+#[cfg(test)]
+mod symbol_sequence_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -309,6 +312,7 @@ use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -1145,6 +1149,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SearchConstants>()?;
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
+    api.expose::<SymbolSequence>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())
@@ -1415,6 +1420,12 @@ fn register_usages(
     add(
         registry,
         UsagesQuery {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(
+        registry,
+        SymbolSequence {
             ports: Arc::clone(&ports),
         },
     )?;

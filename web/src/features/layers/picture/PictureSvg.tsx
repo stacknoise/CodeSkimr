@@ -2,6 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { t } from "../../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../../shared/i18n/keys";
 import { cx } from "../../../shared/ui/cx";
+import { SvgCanvas } from "../../../shared/ui/SvgCanvas";
 import {
   ARROW,
   CUT_MARK,
@@ -15,7 +16,6 @@ import {
   TAB_STOP,
   TEXT_AT,
   TWICE,
-  VIEW_BOX_SEPARATOR,
 } from "./consts";
 import { curve, headHorizontal, headVertical, shortName } from "./draw";
 import type { Placed, PlacedArrow, PlacedBand, PlacedCell, PlacedLoose } from "./geometry";
@@ -248,17 +248,16 @@ function Column(props: { placed: NonNullable<Placed["column"]> }) {
 export function PictureSvg(props: { state: PictureState }): JSX.Element {
   const placed = () => props.state.placed;
   return (
-    <svg
+    <SvgCanvas
       class={styles.svg}
-      viewBox={[0, 0, placed().width, placed().height].join(VIEW_BOX_SEPARATOR)}
       width={placed().width}
       height={placed().height}
-      aria-label={t(I18N_KEYS.LAYERS_PICTURE_SVG_LABEL)}
+      label={t(I18N_KEYS.LAYERS_PICTURE_SVG_LABEL)}
     >
       <For each={placed().bands}>{(band) => <Band placed={band} state={props.state} />}</For>
       <Show when={placed().column}>{(column) => <Column placed={column()} />}</Show>
       <For each={placed().links}>{(link) => <Loose placed={link} state={props.state} />}</For>
       <For each={placed().arrows}>{(arrow) => <Arrow placed={arrow} state={props.state} />}</For>
-    </svg>
+    </SvgCanvas>
   );
 }

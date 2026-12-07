@@ -41,6 +41,7 @@ import {
   showPart,
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
+import { SequenceView } from "../sequence/SequenceView";
 import { inNode, linePieces, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -203,26 +204,44 @@ export function ExplainView(props: { symbol: number }) {
   );
 }
 
-/** The switch "Source | Explanation" of a selected function, method or constructor: the source
+/** The source, or the sequence of the calls if that tab is chosen. */
+function Other(props: { symbol: number; source: JSX.Element }) {
+  return (
+    <Show when={shownPart() === PART.sequence} fallback={props.source}>
+      <SequenceView symbol={props.symbol} />
+    </Show>
+  );
+}
+
+/** The switch "Source | Explanation | Sequence" of a selected function, method or constructor: the source
  * as given or the explanation (ADR 0158). Other symbols show the source alone. */
 export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
   const callable = () => CALLABLE_KINDS.includes(props.kind);
+  const why = () => (callable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF));
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_SOURCE) },
-    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN) },
+    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: why() },
+    { id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() },
   ];
   return (
-    <Show when={callable()} fallback={props.source}>
+    <>
       <TabBar
         tabs={tabs()}
-        current={shownPart()}
+        current={callable() ? shownPart() : PART.source}
         idPrefix={PART_ID_PREFIX}
         label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
         onSelect={showPart}
       />
-      <Show when={shownPart() === PART.explain} fallback={props.source}>
+      <Show
+        when={callable() && shownPart() === PART.explain}
+        fallback={
+          <Show when={callable()} fallback={props.source}>
+            <Other symbol={props.symbol} source={props.source} />
+          </Show>
+        }
+      >
         <ExplainView symbol={props.symbol} />
       </Show>
-    </Show>
+    </>
   );
 }

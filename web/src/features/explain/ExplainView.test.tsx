@@ -119,9 +119,12 @@ describe("the tab Explanation", () => {
     );
   });
 
-  it("is not offered for a type", () => {
+  it("is greyed out with the reason for a type", () => {
     shown("class");
-    expect(screen.queryByRole("tab")).toBeNull();
+    const tabs = screen.getAllByRole("tab");
+    const off = tabs.filter((tab) => tab.getAttribute("aria-disabled") === "true");
+    expect(off.length).toBe(2);
+    expect(off.every((tab) => (tab.getAttribute("title") ?? "") !== "")).toBe(true);
     expect(screen.getByText("the source")).toBeTruthy();
   });
 

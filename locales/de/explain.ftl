@@ -2,6 +2,7 @@
 
 explain-tab-source = Quelltext
 explain-tab-explain = Erklärung
+explain-tab-off = Nur für Funktionen, Methoden und Konstruktoren.
 explain-tabs-label = Ansicht des Codes
 explain-view-label = Darstellung
 explain-view-flow = Ablaufdiagramm

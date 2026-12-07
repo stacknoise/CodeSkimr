@@ -2,6 +2,7 @@
 
 explain-tab-source = Source
 explain-tab-explain = Explanation
+explain-tab-off = Only for functions, methods and constructors.
 explain-tabs-label = View of the code
 explain-view-label = View
 explain-view-flow = Flow diagram

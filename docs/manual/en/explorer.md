@@ -44,7 +44,7 @@ Reading source text needs the installation token. The browser has it after `code
 
 ![The tab "Explanation" with the flow diagram next to the code](../../screenshots/explain/explain-flow-petrol.png)
 
-For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). Types and other symbols show the source only. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`true` and `false` ways, by whether the condition holds as written in the box), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
+For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`true` and `false` ways, by whether the condition holds as written in the box), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
 
 The flow diagram is available for C#, TypeScript, TSX, JavaScript, Rust and Java. The words on the lines (`true`, `false`) stand beside the curve, on the side it leans to. The handle between the two columns changes their width; the width is remembered.
 
@@ -57,6 +57,10 @@ Notes appear above the diagram when they apply: the file changed since the last 
 **Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) is listed but greyed out, with the reason as tooltip, until it exists. The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …". The view you choose is remembered in this browser. The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
 On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
+
+## Sequence diagram
+
+For a selected function, method or constructor, the switch next to **Source | Explanation** also offers **Sequence**. It draws who calls whom: one column per class, one arrow per call, numbered in the order of the source text (not of a run). Calls of the called methods follow one step deeper, up to the chosen **Depth** (3 by default, at most 6). A call the program is sure about is a solid arrow, followed by a dashed arrow back when the called method has done its work (calls inside one class and presumed calls have none). A call that could go to several symbols is a dashed arrow with the chip **Presumed**; it is not followed further, and its panel lists the possible targets. **Show** limits the picture to checked calls only. **Copy as Mermaid** puts the diagram on the clipboard as text. A click on an arrow shows the call in the panel, with a jump to the code. At most 200 calls are drawn; the line over the picture says how many were cut.
 
 ## Compare two symbols
 
