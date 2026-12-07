@@ -23,6 +23,8 @@ use crate::principal;
 #[derive(Default)]
 struct Recorder {
     asked: Mutex<Vec<(String, String)>>,
+    /// Whether the answers stop at the token limit.
+    cut_off: bool,
 }
 
 impl AiExplainer for Recorder {
@@ -38,6 +40,7 @@ impl AiExplainer for Recorder {
         Ok(AiAnswer {
             text: "It adds two numbers.".to_owned(),
             model: "test-model".to_owned(),
+            cut_off: self.cut_off,
         })
     }
 }
@@ -47,11 +50,27 @@ fn command(
     fixture: &Fixture,
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, edit, false)
+}
+
+/// The command whose provider always stops at the token limit.
+fn command_cut_off(fixture: &Fixture) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, switched_on, true)
+}
+
+fn built(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    cut_off: bool,
+) -> (SymbolExplainAi, Arc<Recorder>) {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
     let mut config = Config::defaults().unwrap();
     edit(&mut config.explain.ai);
-    let recorder = Arc::new(Recorder::default());
+    let recorder = Arc::new(Recorder {
+        cut_off,
+        ..Recorder::default()
+    });
     let ports = SymbolExplainAiPorts {
         explain: symbol_explain_ports(&store, &config, &fixture.locations),
         provider: Arc::clone(&recorder) as Arc<dyn AiExplainer>,
@@ -363,4 +382,16 @@ fn the_cache_is_not_read_while_the_explanation_is_switched_off() {
     });
     let result = ask(&off, (project, &add), true);
     assert_eq!(result.unwrap_err(), ErrorCode::AiExplanationSwitchedOff);
+}
+
+#[test]
+fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command_cut_off(&fixture);
+    let first = ask(&command, (project, &add), true).unwrap();
+    assert!(first.cut_off && first.sent && !first.cached);
+    let second = ask(&command, (project, &add), true).unwrap();
+    assert!(second.sent && !second.cached, "a part is not kept");
+    assert_eq!(asked(&recorder).len(), 2);
 }

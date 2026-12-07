@@ -55,3 +55,13 @@ pub const LANGUAGE_LINE: &str = "The code is written in: ";
 pub const BRACKET_OPEN: char = '[';
 /// The bracket that closes an IPv6 host in an address.
 pub const BRACKET_CLOSE: char = ']';
+
+/// `finish_reason` of an answer that stopped because the token limit was reached.
+pub const FINISH_LENGTH: &str = "length";
+/// The tag that opens the thoughts that some models write in front of their answer.
+pub const THINK_OPEN: &str = "<think>";
+/// The tag that closes them.
+pub const THINK_CLOSE: &str = "</think>";
+
+/// `stop_reason` of an answer of Anthropic that stopped because `max_tokens` was reached.
+pub const STOP_MAX_TOKENS: &str = "max_tokens";
