@@ -104,12 +104,9 @@ fn places(
 /// The references between files of the snapshot, counted per pair of files.
 fn file_edges(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileEdge>> {
     let mut statement = conn.prepare_cached(sql::FILE_EDGES)?;
-    let bind = params![
-        column_int(snapshot.get())?,
-        ReferenceKind::Test.label(),
-        Confidence::Certain.label()
-    ];
-    let mut rows = statement.query(bind)?;
+    let snapshot = column_int(snapshot.get())?;
+    let (test, certain) = (ReferenceKind::Test.label(), Confidence::Certain.label());
+    let mut rows = statement.query(params![snapshot, test, certain])?;
     let mut found = Vec::new();
     while let Some(row) = rows.next()? {
         let cols = Cols::new(row);
@@ -127,12 +124,9 @@ fn file_edges(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<File
 /// One symbol of every file that holds symbols.
 fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileOwner>> {
     let mut statement = conn.prepare_cached(sql::FILE_OWNERS)?;
-    let bind = params![
-        column_int(snapshot.get())?,
-        SymbolKind::Namespace.label(),
-        SymbolKind::Module.label()
-    ];
-    let mut rows = statement.query(bind)?;
+    let snapshot = column_int(snapshot.get())?;
+    let (space, module) = (SymbolKind::Namespace.label(), SymbolKind::Module.label());
+    let mut rows = statement.query(params![snapshot, space, module])?;
     let mut found = Vec::new();
     while let Some(row) = rows.next()? {
         let cols = Cols::new(row);
