@@ -33,7 +33,6 @@ Target state: today some screens still have their own panel. The shared `Facts` 
 
 ## 4. Buttons and dropdowns
 
->>>>>>> origin/main
 ## 5. Functions that are not available
 
 They stay visible, greyed out, and the tooltip says why. During a scan every function that is not possible is locked the same way. check: review.
