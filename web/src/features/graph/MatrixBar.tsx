@@ -10,7 +10,7 @@ import { ITEM, MARKDOWN, MATRIX_MODE, MATRIX_ZOOMS, VIEW } from "./consts";
 import { setGraphView } from "./graph";
 import { matrixMarkdown } from "./matrix";
 import type { MatrixState } from "./useMatrix";
-import { ViewSwitch } from "./ViewSwitch";
+import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import styles from "./Matrix.module.css";
 
 /** The choice between the whole matrix and the focus on one module. The focus is greyed out until a
@@ -123,6 +123,7 @@ export function MatrixBar(props: { state: MatrixState }) {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
+      <UnitSwitch />
       <ModeSelect state={state} />
       <ZoomSelect state={state} />
       <Switches state={state} />

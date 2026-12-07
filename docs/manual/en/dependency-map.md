@@ -49,6 +49,8 @@ A click (or the cursor keys) selects a cell; the panel at the right names the tw
 
 **Focus.** A press on the name of a module in a head, or the button "Focus on …" in the panel, shows only this module, the modules it uses and the modules that use it (at most 40, the strongest first). The overview then shows the whole matrix with the place of the module marked. "Show the whole matrix" goes back.
 
+The dropdown "Level" next to the switch "View" lets the matrix and the bundled view draw **files** instead of modules. A file stands in the layer of its module; a dependency is the number of references from one file to another. At most `graph.max_files` files are drawn (the most referenced stay), cycles and violations count all files. The places in the code of a relation between two files are not listed yet; on the level "Modules" they are.
+
 ## Bundled edges
 
 The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.

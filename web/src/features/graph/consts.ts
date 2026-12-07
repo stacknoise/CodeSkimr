@@ -5,6 +5,10 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 export const GRAPH_COMMAND = "graph.layers";
 /** Id of the command behind the level "modules" (ADR 0108). */
 export const MODULES_COMMAND = "graph.modules";
+/** Id of the command behind the file level of the matrix and the bundled view (ADR 0193). */
+export const FILES_COMMAND = "graph.files";
+/** What the rows of the matrix and the leaves of the bundled view stand for. */
+export const UNIT = { modules: "modules", files: "files" } as const;
 /** The command that lists the places of one dependency between two modules. */
 export const PLACES_COMMAND = "graph.module_places";
 

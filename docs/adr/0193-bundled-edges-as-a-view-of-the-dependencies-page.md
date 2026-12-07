@@ -17,6 +17,14 @@ The map of the modules turns into a tangle with many modules. A bundled picture 
 7. **The file level is the second package.** The leaves of the mock are files. It needs a file-level report from the server (`graph.files`: files grouped by module, the dependencies between files with count, layer violation and cycle, at most a limit of files with the rest counted) and a switch "Level: Modules / Files" on the bundled view and the matrix. It is built in its own pull request after the module level and has its own measurement on a large project; until it is merged the level is "Modules".
 8. **Texts and manual.** de/en in `graph.ftl`, a section in the manual (product description), colours from the design tokens.
 
+## Change of 2026-12-07: the file level (point 7)
+
+- **Command `graph.files`** (read): the files with the most references (`graph.max_files`, default 300, new in `[graph]`), each with its module (the namespace that owns most of its top-level symbols; with a tie the first by name, an approximation for files that hold several namespaces) and layer, the dependencies between files (certain references without tests, counted per pair of two different files), the marks `violates_layering` (the layers of the two modules do not allow it) and `in_cycle`, `files_more` and the number of rings. Rings and violations are found among all files.
+- **Ports:** `ReferencePlaces` gets `file_edges` and `file_owners` (one SQL aggregate each, in `sites.rs`); the report is `codeskimr_application::file_report`.
+- **Frontend:** a dropdown "Level" (Files, Modules) in the bars of the matrix and the bundled view. On "Files" the answer of `graph.files` is put in the place of the modules (`filesAsModules`), so both views are drawn by the same code. The layers (bands) are those of the modules.
+- **Not in this step:** the places of a dependency between two files (a note says so) and the type level.
+- **Measurement:** the SQL aggregates run once per request over the references of the snapshot, as `graph.module_places` does; the figures on a large project are added to the pull request.
+
 ## Deviations from the mock
 
 - The leaves are modules, not files (point 7).

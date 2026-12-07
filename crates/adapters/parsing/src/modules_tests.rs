@@ -13,6 +13,7 @@ fn rules() -> ModulePaths {
         index: "index".to_owned(),
         relative_first: false,
         search_folders: Vec::new(),
+        dotted: false,
     }
 }
 
@@ -206,5 +207,71 @@ fn a_configuration_over_the_size_limit_is_not_read() {
     assert_eq!(
         resolve(&resolver, root, "src/main.ts", "#/x").as_deref(),
         Some("lib/x")
+    );
+}
+
+fn python_rules() -> ModulePaths {
+    ModulePaths {
+        config: String::new(),
+        extensions: ["py", "pyi"].map(str::to_owned).to_vec(),
+        index: "__init__".to_owned(),
+        relative_first: false,
+        search_folders: ["", "src"].map(str::to_owned).to_vec(),
+        dotted: true,
+    }
+}
+
+fn python(resolver: &ModuleResolver, root: &Path, from: &str, module: &str) -> Option<String> {
+    resolver.resolve(&python_rules(), root, (from, module))
+}
+
+#[test]
+fn a_dotted_module_names_a_file_or_the_init_file_of_a_package() {
+    let folder = tempfile::tempdir().expect("folder");
+    let root = folder.path();
+    for file in [
+        "src/app/core.py",
+        "src/app/util/__init__.py",
+        "src/app/util/text.py",
+        "src/app/main.py",
+    ] {
+        write(root, file, "");
+    }
+    let resolver = ModuleResolver::default();
+    assert_eq!(
+        python(&resolver, root, "src/app/main.py", ".core").as_deref(),
+        Some("src/app/core")
+    );
+    assert_eq!(
+        python(&resolver, root, "src/app/main.py", ".util").as_deref(),
+        Some("src/app/util/__init__")
+    );
+    assert_eq!(
+        python(&resolver, root, "src/app/main.py", ".util.text").as_deref(),
+        Some("src/app/util/text")
+    );
+    assert_eq!(
+        python(&resolver, root, "src/app/util/text.py", "..core").as_deref(),
+        Some("src/app/core")
+    );
+    assert_eq!(
+        python(&resolver, root, "src/app/main.py", "app.core").as_deref(),
+        Some("src/app/core")
+    );
+}
+
+#[test]
+fn a_dotted_module_that_is_a_library_or_only_dots_names_no_file() {
+    let folder = tempfile::tempdir().expect("folder");
+    let root = folder.path();
+    write(root, "src/app/main.py", "");
+    write(root, "src/app/__init__.py", "");
+    let resolver = ModuleResolver::default();
+    assert_eq!(python(&resolver, root, "src/app/main.py", "os.path"), None);
+    assert_eq!(python(&resolver, root, "src/app/main.py", "."), None);
+    assert_eq!(python(&resolver, root, "src/app/main.py", ".."), None);
+    assert_eq!(
+        python(&resolver, root, "src/app/main.py", "...far.away"),
+        None
     );
 }

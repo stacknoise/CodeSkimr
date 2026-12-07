@@ -157,6 +157,13 @@ graph-matrix-expand = Show this layer again
 
 # Bundled edges view of the dependencies (ADR 0193, mock 82).
 graph-view-bundled = Bundled
+graph-unit-label = Level
+graph-unit-modules = Modules
+graph-unit-files = Files
+graph-unit-files-places = The places of a dependency between two files are not listed yet. Choose the level "Modules" to follow a dependency to the code.
+graph-files-more = { $count } more files are not shown here; cycles and violations still count all files.
+graph-files-matrix-summary = { $modules } files · { $relations } relations · { $violations } violations · { $cycles } cycles
+graph-files-bundled-summary = { $modules } files · { $relations } relations · { $violations } violations
 graph-bundled-aria = Bundled dependencies of the modules
 graph-bundled-title = Bundled edges
 graph-bundled-summary = { $modules } modules · { $relations } relations · { $violations } violations

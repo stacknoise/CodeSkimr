@@ -134,6 +134,8 @@ TypeScript and Python with level 2 (150 symbols, seed 1, 2026-11-14, `--verified
 | TypeScript | 2 (2026-11-14, hand-made index, import lines counted) | 99.3 % | 99.4 % (668 of 672) | 100 % (668 of 668) | 672 / 668 |
 | Python | 1 | 32.0 % | 32.3 % | 81.1 % | 880 / 350 |
 | Python | 2 (2026-11-14, hand-made index, import lines counted) | 69.3 % | 63.3 % (347 of 548) | 99.1 % (347 of 350) | 548 / 350 |
+| Python | 1, `--certain-only` (2026-12-07, main at 65cc7dc, before ADR 0202) | 50.0 % | 75.3 % (98.8 % where Jedi answers) | 46.3 % | 215 / 350 |
+| Python | 1, `--certain-only` (2026-12-07, after ADR 0202: imports name the file) | 52.0 % | 82.8 % (99.2 % where Jedi answers) | 73.1 % | 309 / 350 |
 | TypeScript | 2 (2026-11-20, real way, import lines dropped, reference without import lines) | 99.3 % | 99.4 % (613 of 617) | 100 % (613 of 613) | 617 / 613 |
 | TypeScript | 2 (2026-11-20, real way, import lines dropped, reference as before, import lines counted) | 78.7 % | 99.4 % (613 of 617) | 91.8 % (613 of 668) | 617 / 668 |
 | Python | 2 (2026-11-20, real way, import lines dropped) | 78.0 % | 67.2 % (347 of 516) | 99.1 % (347 of 350) | 516 / 350 |

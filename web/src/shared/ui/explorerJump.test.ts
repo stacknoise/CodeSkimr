@@ -14,6 +14,7 @@ const JUMPS = [
   "openOriginInExplorer",
   "ChangeName",
   "ExplorerLink",
+  "SequenceLink",
   "requestFocus",
 ];
 /** Marks a file whose lists of symbols need no jump of their own, with the reason on the same line

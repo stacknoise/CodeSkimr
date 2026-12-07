@@ -157,6 +157,13 @@ graph-matrix-expand = Diese Schicht wieder zeigen
 
 # Bundled edges view of the dependencies (ADR 0193, mock 82).
 graph-view-bundled = Gebündelt
+graph-unit-label = Ebene
+graph-unit-modules = Module
+graph-unit-files = Dateien
+graph-unit-files-places = Die Stellen einer Abhängigkeit zwischen zwei Dateien werden noch nicht aufgelistet. Wähle die Ebene „Module“, um einer Abhängigkeit bis zum Code zu folgen.
+graph-files-more = { $count } weitere Dateien werden hier nicht gezeigt; Zyklen und Verstöße zählen trotzdem alle Dateien.
+graph-files-matrix-summary = { $modules } Dateien · { $relations } Beziehungen · { $violations } Verstöße · { $cycles } Zyklen
+graph-files-bundled-summary = { $modules } Dateien · { $relations } Beziehungen · { $violations } Verstöße
 graph-bundled-aria = Gebündelte Abhängigkeiten der Module
 graph-bundled-title = Gebündelte Kanten
 graph-bundled-summary = { $modules } Module · { $relations } Beziehungen · { $violations } Verstöße
