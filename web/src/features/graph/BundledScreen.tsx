@@ -236,7 +236,7 @@ function Bar(props: {
 }) {
   return (
     <div class={styles.bar}>
-      <ViewSwitch view={VIEW.bundled} matrixPossible onView={setGraphView} />
+      <ViewSwitch view={VIEW.bundled} matrixPossible pictureOk={false} onView={setGraphView} />
       <CheckboxLabel class={styles.check} checked={props.only} onChange={props.onOnly}>
         {t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS)}
       </CheckboxLabel>

@@ -1,8 +1,12 @@
 .toolbar {
+    flex: none;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-16);
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-16);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
 }
 
 .choose {
@@ -13,10 +17,16 @@
 }
 
 .legend {
+    flex: none;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-16);
+    padding: 6px var(--space-16);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-2);
 }
 
 .sampleAllowed,
@@ -36,26 +46,28 @@
     border-top: 2px dashed var(--warn);
 }
 
-.body {
+.pane {
+    flex: 1 1 600px;
+    min-width: 0;
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-8);
+    flex-direction: column;
 }
 
-.canvas {
-    flex: 999 1 520px;
-    min-width: 0;
-    overflow: auto;
+.hint {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.barNote {
+    margin: 0;
+    padding: var(--space-8) var(--space-16);
+    color: var(--muted);
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-panel);
-    padding: var(--space-8);
+    border-top: 1px solid var(--line);
 }
 
 .svg {
     display: block;
-    max-width: 100%;
-    height: auto;
     font-family: var(--font-sans);
 }
 
@@ -224,12 +236,6 @@
 
 .other {
     text-align: left;
-}
-
-.views {
-    display: flex;
-    align-items: center;
-    gap: var(--space-16);
 }
 
 .arrow:focus:not(:focus-visible),

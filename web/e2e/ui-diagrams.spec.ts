@@ -73,7 +73,7 @@ inEachTheme("draws the layers as bands", async (page, harness, info, theme) => {
   const row = await addLayeredProject(page, harness, `bands${theme}`);
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
-  await page.getByRole("link", { name: "Layers", exact: true }).click();
+  await page.getByRole("link", { name: "Dependencies" }).click();
   await page.getByText("Picture", { exact: true }).first().click();
   await expect(page.getByRole("group").filter({ hasText: "Domain" }).first()).toBeVisible({
     timeout: SCAN_MS,
