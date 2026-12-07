@@ -7,7 +7,7 @@ use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailu
 use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
 use codeskimr_domain::RelativePath;
 
-fn image() -> String {
+pub(super) fn image() -> String {
     std::env::var("CODESKIMR_TEST_IMAGE").expect("CODESKIMR_TEST_IMAGE names the image")
 }
 
@@ -26,7 +26,7 @@ fn info_engine() -> Engine {
     }
 }
 
-fn engine(scratch: &Path) -> CliEngine {
+pub(super) fn engine(scratch: &Path) -> CliEngine {
     let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let path = std::env::var_os("PATH").unwrap();
     CliEngine::new(kind(), &path, scratch, scratch.to_path_buf(), &source).unwrap()
