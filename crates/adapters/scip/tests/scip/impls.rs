@@ -231,6 +231,25 @@ fn a_method_of_a_trait_implementation_overrides_the_method_of_the_trait() {
 }
 
 #[test]
+fn a_call_of_a_method_of_a_trait_implementation_is_a_use_of_the_method_of_the_trait() {
+    let (files, symbols) = trait_world();
+    let implemented = "store/impl#[Store][CodeIndex]layer_edges().";
+    let mut documents = trait_documents(implemented);
+    documents.push(document(
+        "src/b.rs",
+        &[usage(&[4, 8, 18], &rust(implemented))],
+    ));
+    let (edges, _) = imported(&files, &symbols, &documents);
+    let calls: Vec<_> = edges
+        .iter()
+        .filter(|(_, _, kind)| *kind != ReferenceKind::Override)
+        .collect();
+    let targets: Vec<u64> = calls.iter().map(|(_, to, _)| *to).collect();
+    assert!(targets.contains(&4), "the implementation: {edges:?}");
+    assert!(targets.contains(&2), "the method of the trait: {edges:?}");
+}
+
+#[test]
 fn a_trait_of_a_library_does_not_override_a_project_method_of_the_same_name() {
     let (files, mut symbols) = trait_world();
     // A struct `Hash` of the project with a method `hash`, and a trait method that is no trait's.
