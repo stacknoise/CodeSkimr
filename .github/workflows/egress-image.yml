@@ -98,12 +98,13 @@ jobs:
           docker tag codeskimr-egress:ci "$tag"
           docker push "$tag"
           digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
-          echo "Image: $digest"
+          reference="$IMAGE@${digest#*@}"
+          echo "Image: $reference"
           echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
           {
             echo "### Egress proxy image"
             echo
-            echo "Put this reference into \`EGRESS_PROXY_IMAGE\`: \`$digest\`"
+            echo "Put this reference into \`EGRESS_PROXY_IMAGE\`: \`$reference\`"
             echo
             echo "Set the package to public (package settings), so that a user can pull it without a login."
           } >> "$GITHUB_STEP_SUMMARY"
