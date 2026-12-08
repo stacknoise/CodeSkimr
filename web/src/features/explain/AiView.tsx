@@ -20,7 +20,7 @@ import {
   type AiAnswer,
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
-import { AI_LEVEL, AI_PROVIDER, AI_TICK_MS, type AiLevel } from "./consts";
+import { AI_LEVEL, AI_TICK_MS, type AiLevel } from "./consts";
 import { SplitColumns } from "./SplitColumns";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -31,32 +31,18 @@ const LEVELS = [
   { id: AI_LEVEL.precise, key: I18N_KEYS.EXPLAIN_AI_LEVEL_PRECISE },
 ] as const;
 
-/** The name of the provider and its model, as the chip shows them. */
-function providerChip(status: AiStatus): string {
-  const local = status.provider === AI_PROVIDER.local;
-  return t(I18N_KEYS.EXPLAIN_AI_CHIP_PROVIDER, {
-    provider: t(
-      local ? I18N_KEYS.EXPLAIN_AI_PROVIDER_LOCAL : I18N_KEYS.EXPLAIN_AI_PROVIDER_ANTHROPIC,
-    ),
-    model: local ? status.local_model : status.anthropic_model,
-  });
-}
-
-/** The chips over the explanation: who is asked, and what is sent. */
-function Chips(props: { status: AiStatus; answer: AiAnswer | null }) {
+/** The hint beside the title: what is sent, or that the explanation was kept and nothing is. */
+function SendHint(props: { answer: AiAnswer | null }) {
   return (
-    <div class={ai.chips}>
-      <span class={ai.chip}>{providerChip(props.status)}</span>
-      <Show when={props.answer}>
-        {(shown) => (
-          <span class={cx(ai.chip, shown().text === null && ai.send)}>
-            {shown().cached
-              ? t(I18N_KEYS.EXPLAIN_AI_CHIP_CACHED)
-              : t(I18N_KEYS.EXPLAIN_AI_CHIP_SENDS, { lines: shown().lines })}
-          </span>
-        )}
-      </Show>
-    </div>
+    <Show when={props.answer}>
+      {(shown) => (
+        <span class={cx(styles.badge, shown().text === null && ai.send)}>
+          {shown().cached
+            ? t(I18N_KEYS.EXPLAIN_AI_CHIP_CACHED)
+            : t(I18N_KEYS.EXPLAIN_AI_CHIP_SENDS, { lines: shown().lines })}
+        </span>
+      )}
+    </Show>
   );
 }
 
@@ -149,9 +135,9 @@ function AiColumn(props: { project: number; symbol: number; status: AiStatus }) 
       <h4>
         {t(I18N_KEYS.EXPLAIN_AI_HEADING)}
         <span class={styles.badge}>{t(I18N_KEYS.EXPLAIN_AI_BADGE)}</span>
+        <SendHint answer={aiAnswer()} />
       </h4>
       <div class={ai.body}>
-        <Chips status={props.status} answer={aiAnswer()} />
         <LoadFailure failure={aiFailure()} fallback={I18N_KEYS.EXPLAIN_AI_FAILED} />
         <Actions project={props.project} symbol={props.symbol} answer={aiAnswer()} />
         <Content answer={aiAnswer()} max={props.status.timeout_seconds} />
