@@ -139,6 +139,8 @@ describe("the level Modules", () => {
     );
   });
 
+  const located = vi.fn();
+
   it("opens the places of the edge that ends a cycle, with file, line and both symbols", async () => {
     const places = {
       snapshot: 5,
@@ -162,19 +164,28 @@ describe("the level Modules", () => {
       "projects.list": () => answer([ROW]),
       "graph.modules": () => answer(MODULES),
       "graph.module_places": () => answer(places),
+      "explorer.locate": () => {
+        located();
+        return answer({ symbol: null });
+      },
     });
     render(() => <GraphScreen />);
     const panel = await screen.findByRole("complementary", { name: "Modules" });
     const button = within(panel).getByRole("button", { name: "Show the 2 places" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(button);
-    expect(await within(panel).findByText("src/Checkout.cs:12")).toBeInTheDocument();
-    expect(
-      within(panel).getByText("Shop.Checkout.Cart.Pay → Shop.Orders.Order.Total"),
-    ).toBeInTheDocument();
+    expect(await within(panel).findByText("Checkout.cs:12")).toHaveAttribute(
+      "title",
+      "src/Checkout.cs:12",
+    );
+    const pay = within(panel).getByRole("button", { name: "Cart.Pay" });
+    expect(pay).toHaveAttribute("title", "Shop.Checkout.Cart.Pay");
+    expect(within(panel).getByRole("button", { name: "Order.Total" })).toBeInTheDocument();
     expect(within(panel).getByText("1 more place is not shown.")).toBeInTheDocument();
+    fireEvent.click(pay);
+    await waitFor(() => expect(located).toHaveBeenCalled());
     fireEvent.click(within(panel).getByRole("button", { name: "Hide the places" }));
-    expect(within(panel).queryByText("src/Checkout.cs:12")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("Checkout.cs:12")).not.toBeInTheDocument();
   });
 
   it("says that the places could not be loaded", async () => {

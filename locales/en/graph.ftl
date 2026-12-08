@@ -109,6 +109,10 @@ graph-modules-places-more = { $count ->
     [one] 1 more place is not shown.
    *[other] { $count } more places are not shown.
 }
+graph-modules-places-col-file = File
+graph-modules-places-col-from = From
+graph-modules-places-col-to = To
+graph-modules-places-col-folder = Folder
 graph-modules-places-failed = The places could not be loaded.
 graph-modules-legend-cycle = in a cycle
 graph-toggle-violations-only-hint = Only available in the "Layers" view: that is where layering violations are drawn as connections. For modules the side panel lists them under "Against the layering".
