@@ -21,6 +21,10 @@ Every change reads the usages again.
 
 One column per step of callers on the left, the symbol in focus in the middle (yellow ring), one column per step of callees on the right. A card shows type and member name, kind, layer and the number of places. Click a card to make that symbol the focus. Lines are blue (calls), orange (what the focus uses), violet (tests) and dashed grey (presumed). A click on a legend entry hides that kind of line (the entry turns grey and is struck through); a second click shows it again. The violet test lines have no legend entry and always stay visible. At most 30 cards per column are drawn; the heading says how many more exist. A reference that closes a cycle is listed but not drawn backwards.
 
+**What you can read from the graph.** _Who is affected if I change this?_ The cards on the left are the callers; with depth 2 or 3 you also see their callers. _How wide is the influence?_ Many cards in a column or many layers among the cards mean the change radiates far. _Is it tested?_ Violet lines lead to tests. If there are none, the symbol is covered only indirectly. _How certain is the picture?_ Grey dashed lines are presumed; check those places by hand.
+
+_Example:_ `Submit` has 6 cards on the left in 3 layers and one violet line from a test. If you change the signature, you know the 6 places to adjust and that exactly one test belongs to it.
+
 ## The hit list
 
 Every column has a handle on its right edge: drag it to change the width, or double-click it (or press `Enter` on it) to fit the column to its longest cell (a long code line is then shown whole, up to the largest width). `Home` on a handle goes back to the first widths.

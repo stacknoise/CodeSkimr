@@ -14,6 +14,17 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 
 The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.
 
+**Which questions the map answers.**
+
+| Question                                      | What you see                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the project keep to its layering?        | There is no red line. Every red line is a dependency the layer rule forbids; the number on it says at how many places.                              |
+| Which layer is the foundation, which the top? | A layer with many lines going out but few coming in sits on top. A layer that many lines lead into carries the others: a change there reaches many. |
+| How tightly are two layers tied together?     | Two lines side by side with numbers in both directions mean both layers use each other. That is often the first step towards a cycle.               |
+| What does a change in a layer reach?          | Select the box. "Used by" names the layers that feel a change there.                                                                                |
+
+_Example:_ A project has the layers `ui`, `service` and `data`, and `ui` may only use `service`. You see a red line from `ui` to `data` with the number 7. Select the box `ui`: the side panel names `data` under "Uses", and "Show" in the notice at the top selects the violations. Seven places in the UI reach past `service` to the data; those seven places are your task list.
+
 ## Using it
 
 - Mouse wheel zooms; drag the empty background with the left mouse button (or use the middle button or hold `Space`) to pan; `F` (or the button "Fit to view") fits the map to the window.
@@ -35,6 +46,10 @@ Code that lies outside every namespace (for ABAP the files directly in the start
 
 More modules than `graph.max_modules` are not drawn or listed (the most referenced stay); cycles and the two lists always count all modules. The button "Show the places" under a dependency that ends a cycle, or that goes against the layering, lists the places of that dependency: file and line, and which symbol of one module uses which symbol of the other. It lists at most `graph.max_places` of them and says how many more there are. The same numbers are available on the command line (`codeskimr modules`, `--json` for scripts; `--from` and `--to` name a dependency and list its places) and for agents (`get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency).
 
+**What you can read from the module view.** The table answers three practical questions. _Where is it safe to change?_ Modules with stability close to 1 depend on a lot and are used by little; a change there stays small. _Where is it risky?_ Modules with stability close to 0 are used by many; change them with care. _What stands in the way of a clean structure?_ A cycle shows modules that can only be understood and changed together, and the suggestion names the dependency that is cheapest to remove.
+
+_Example:_ The module `billing` has `in` 42 and `out` 3, so stability about 0.07: it is used almost everywhere and needs hardly anything itself. Plan changes to its public interface as a task with a checklist, not on the side.
+
 ## Matrix
 
 ![The matrix of the modules with a selected cell and its side panel](../../screenshots/matrix/matrix-petrol.png)
@@ -53,6 +68,15 @@ A click (or the cursor keys) selects a cell; the panel at the right names the tw
 
 The dropdown "Level" next to the switch "View" lets the matrix and the bundled view draw **files** instead of modules. A file stands in the layer of its module; a dependency is the number of references from one file to another. At most `graph.max_files` files are drawn (the most referenced stay), cycles and violations count all files. The places in the code of a relation between two files are not listed yet; on the level "Modules" they are.
 
+**What you can read from the matrix.**
+
+- _Are there paths back?_ A cell above the diagonal is a dependency against the intended direction. If the area above the diagonal is empty, the layering is clean.
+- _Who depends on whom?_ A full row means this module uses many others. A full column means many use this module; it is a hub.
+- _Are there cycles?_ Orange frames mark cells that lie in a cycle. Two cells that mirror each other across the diagonal and are both filled are the simplest case: A uses B and B uses A.
+- _Where does coupling gather?_ Dark cells show the strongest relations; a block of dark cells near the diagonal is an area that is easy to split off.
+
+_Example:_ In the row `web.checkout` you see a red cell in the column `data.orders` with the number 4. A press names the places: four calls that bypass the service boundary. The side panel shows the opposite direction is 0, so you resolve it by routing the four places through the module `service.orders`.
+
 ## Bundled edges
 
 ![The bundled edges of the modules](../../screenshots/bundled/bundled-petrol.png)
@@ -61,6 +85,10 @@ The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for
 
 Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.
 
+**What you can read from the bundled edges.** The picture is for the overview: are there strands running across the whole project? A thick strand between two groups of modules shows strong coupling. A module with many lines in all directions is a hub; select it to see whether its edges are red. Red lines are violations of the layers and always stay visible. For exact numbers and the places in the code, use the matrix.
+
+_Example:_ You select the module `util`: the lines show that almost every module uses it and it uses nothing itself. That is healthy. If `util` used a module of a higher layer, that line would be red.
+
 ## Picture of the layers
 
 ![The layers as bands with their modules and the arrow between them](../../screenshots/layers-picture/layers-picture-petrol.png)
@@ -68,6 +96,10 @@ Choose a module, in the picture or in the list at the right, and the lines stand
 The switch "View" also offers the **picture** of the layers (ADR 0196) on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture. The picture draws every layer as a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band. Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed. A red arrow breaks the layer rule or a rule of the screen **Rules**; it is drawn beside the bands in between if it skips some. Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use; no rule judges them. A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules. A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map. A break that only the dependency map sees, without a rule, is marked "Presumed" in the side panel.
 
 Pressing a red arrow or a rule chip selects it. The side panel names the two layers, the rule, the number of places and the check, and lists the places as pairs of symbols; a name opens the symbol in the explorer. **Show** switches between all arrows and the violations only; the legend hides a kind of line. Until the project is scanned and has layers, the picture says what is missing. Only references that are certain are judged, as on the screen Rules.
+
+**What you can read from the picture of the layers.** It is the version for people who do not think in tables: what may each layer use? Which arrows are allowed, which are not? A band without a red arrow is clean. A red arrow names two layers, the rule and the number of places; the side panel lists the places as pairs of symbols, so you know where to start. Modules in the dashed column belong to no layer: that is the list of what you still should assign.
+
+_Example:_ You see a red arrow from `Interface` to `Data` with the number 3 and the rule "Interface may not use Data". A press lists three pairs, for instance `OrderView.load` uses `OrderTable.read`. A press on `OrderView.load` opens it in the Explorer, and you route the access through the service layer.
 
 ## Known limits
 
