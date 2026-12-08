@@ -1,4 +1,10 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { LegendKey } from "../../shared/legend/LegendKey";
+import type { HiddenLines } from "../../shared/legend/hiddenLines";
+import { useNavigation } from "./useNavigation";
+import { transformOf } from "./viewport";
+import type { View } from "./types";
+import { bundledLines } from "./lines";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moduleLabel } from "../../shared/i18n/moduleName";
@@ -9,9 +15,12 @@ import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
+import { cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
 import {
   BUNDLE_COLOR,
+  BUNDLE_KIND,
+  BUNDLE_LABEL_MAX,
+  type BundleKind,
   BUNDLE_DOT,
   BUNDLE_FADED_OPACITY,
   BUNDLE_VIEWBOX,
@@ -23,7 +32,7 @@ import { filesWanted, graphData, modulesInfo, setGraphView } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { BUNDLE_NAME_MAX, CUT_NAME, VIEW } from "./consts";
+import { VIEW } from "./consts";
 import { splitName } from "./matrixNames";
 import styles from "./Bundled.module.css";
 
@@ -32,6 +41,13 @@ function colorOf(cell: MatrixCell, chosen: string | null): string {
   if (cell.violation) return BUNDLE_COLOR.violation;
   if (cell.from === chosen) return BUNDLE_COLOR.out;
   return cell.to === chosen ? BUNDLE_COLOR.in : BUNDLE_COLOR.quiet;
+}
+
+/** The type of a strand in the legend: what it has to do with the chosen module. */
+function kindOf(cell: MatrixCell, chosen: string | null): BundleKind {
+  if (cell.violation) return BUNDLE_KIND.violation;
+  if (cell.from === chosen) return BUNDLE_KIND.out;
+  return cell.to === chosen ? BUNDLE_KIND.in : BUNDLE_KIND.other;
 }
 
 /** Whether a strand stands out: always a violation, else one that touches the chosen module. */
@@ -66,7 +82,7 @@ function Strand(props: {
 /** What the circle shows of a name: a file only by its own name, a long one cut; the full name is the tooltip. */
 function circleName(name: string, file: boolean): string {
   const text = file ? splitName(name, true).short : moduleLabel(name);
-  return text.length > BUNDLE_NAME_MAX ? text.slice(0, BUNDLE_NAME_MAX - 1) + CUT_NAME : text;
+  return cutName(text, BUNDLE_LABEL_MAX);
 }
 
 /** One module on the circle: its dot and its name; a click chooses it, a second click lets go. */
@@ -93,6 +109,7 @@ function Mark(props: {
         x={leaf().label.x}
         y={leaf().label.y}
         text-anchor={leaf().anchor}
+        transform={`rotate(${leaf().rotation} ${leaf().label.x} ${leaf().label.y})`}
         class={cx(styles.name, props.chosen === leaf().name && styles.chosenName)}
       >
         <title>{moduleLabel(leaf().name)}</title>
@@ -267,14 +284,40 @@ function Bar(props: {
   );
 }
 
-/** The colours of the strands, written out, and how to read the picture. */
-function Legend() {
+/** One entry of the legend: the sample of the strand and its text switch the strand type (ADR 0172). */
+function Key(props: {
+  lines: HiddenLines;
+  kind: BundleKind;
+  look: string | undefined;
+  children: string;
+}) {
+  return (
+    <LegendKey
+      hidden={props.lines.isHidden(props.kind)}
+      onToggle={() => props.lines.toggle(props.kind)}
+      sample={<i class={cx(styles.swatch, props.look)} />}
+    >
+      {props.children}
+    </LegendKey>
+  );
+}
+
+/** The colours of the strands; each entry hides its strands, and below is how to read the picture. */
+function Legend(props: { lines: HiddenLines }) {
   return (
     <div class={styles.legend}>
-      <span class={styles.out}>{t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_OUT)}</span>
-      <span class={styles.in}>{t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_IN)}</span>
-      <span class={styles.violation}>{t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_VIOLATION)}</span>
-      <span class={styles.other}>{t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_OTHER)}</span>
+      <Key lines={props.lines} kind={BUNDLE_KIND.out} look={styles.out}>
+        {t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_OUT)}
+      </Key>
+      <Key lines={props.lines} kind={BUNDLE_KIND.in} look={styles.in}>
+        {t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_IN)}
+      </Key>
+      <Key lines={props.lines} kind={BUNDLE_KIND.violation} look={styles.violation}>
+        {t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_VIOLATION)}
+      </Key>
+      <Key lines={props.lines} kind={BUNDLE_KIND.other} look={styles.other}>
+        {t(I18N_KEYS.GRAPH_BUNDLED_LEGEND_OTHER)}
+      </Key>
       <p>{t(I18N_KEYS.GRAPH_BUNDLED_HOW)}</p>
     </div>
   );
@@ -332,6 +375,34 @@ function Summary(props: { model: MatrixModel }) {
   );
 }
 
+/** The strands to draw: those of the types the legend shows, and only violations if asked. */
+function visibleCells(cells: MatrixCell[], only: boolean, chosen: string | null): MatrixCell[] {
+  return cells.filter(
+    (cell) => (cell.violation || !only) && !bundledLines.isHidden(kindOf(cell, chosen)),
+  );
+}
+
+/** The zoomable and pannable drawing of the circle: the wheel zooms, a drag on the background pans. */
+function Canvas(props: { children: JSX.Element }) {
+  let area: HTMLDivElement | undefined;
+  const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
+  const navigation = useNavigation(() => area, view, setView);
+  return (
+    <div
+      ref={area}
+      class={cx(styles.scroll, navigation.grabbing() && styles.grab)}
+      onPointerDown={navigation.start}
+      onPointerMove={navigation.move}
+      onPointerUp={navigation.stop}
+      onPointerCancel={navigation.stop}
+    >
+      <div class={styles.stage} style={{ transform: transformOf(view()) }}>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
 /** The bundled-edges view of the dependencies page (ADR 0193, mock 82). */
 export function BundledScreen() {
   const [chosen, setChosen] = createSignal<string | null>(null);
@@ -341,7 +412,7 @@ export function BundledScreen() {
   const model = createMemo(() => allModules());
   const circle = createMemo(() => layoutCircle(model()));
   const cells = createMemo(() => filledCells(model()));
-  const shown = () => cells().filter((cell) => cell.violation || !onlyViolations());
+  const shown = () => visibleCells(cells(), onlyViolations(), hover() ?? chosen());
   return (
     <>
       <div class={styles.pane}>
@@ -352,7 +423,7 @@ export function BundledScreen() {
           onStrength={setStrength}
         />
         <Summary model={model()} />
-        <div class={styles.scroll}>
+        <Canvas>
           <Picture
             circle={circle()}
             cells={shown()}
@@ -362,8 +433,8 @@ export function BundledScreen() {
             onChoose={setChosen}
             onHover={setHover}
           />
-        </div>
-        <Legend />
+        </Canvas>
+        <Legend lines={bundledLines} />
         <MoreNote />
       </div>
       <Side cells={cells()} model={model()} chosen={chosen()} onChoose={setChosen} />
