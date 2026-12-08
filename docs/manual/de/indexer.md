@@ -6,6 +6,10 @@ Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufru
 
 > **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**. Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt: Rust und Java 100 % Genauigkeit und Trefferquote, TypeScript 99 % Genauigkeit und 99 % Trefferquote (Importzeilen zählen weder bei uns noch im Vergleich als Verwendung); Python findet 99 % der Verwendungen, nennt aber zusätzliche Treffer bei Feldern (Genauigkeit 67 %); bei C# übersieht Ebene 2 die meisten Verwendungen, die Ebene 1 findet (Trefferquote 34 %, ein bekanntes Problem des C#-Indexers `scip-dotnet` mit überladenen Erweiterungsmethoden). Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung ist exakt. Es heißt **nicht**, dass die Liste vollständig ist, eine geprüfte Liste kann also trotzdem Verwendungen vermissen.
 
+Kurz gesagt: Ohne Sprach-Indexer rät CodeSkimr bei Namen, die mehrfach vorkommen, und zeigt solche Treffer als „vermutet“. Mit einem Indexer fragt es das Werkzeug der Sprache, und der Treffer ist „geprüft“.
+
+_Beispiel:_ In Ihrem Projekt gibt es zwei Methoden `Save`. Ohne Indexer zeigt `find_usages` Aufrufe von `x.Save()` als vermutet. Mit dem eingeschalteten Indexer der Sprache steht jeder Aufruf bei der richtigen `Save`, mit dem Chip „Geprüft“.
+
 ## Wozu
 
 Ohne Typinformation ist das Finden der Verwendungen eines Namens Raten. CodeSkimr übernimmt deshalb das Ergebnis eines Indexers auf Compiler-Niveau (einen SCIP-Index), statt einen Compiler nachzubauen. Für jede Datei, die der Index abdeckt, ersetzen seine Verweise die Vermutungen und sind als **geprüft** markiert. Dateien ohne Index behalten das namensbasierte Ergebnis, markiert als **ungeprüft** ([Verwendungen](verwendungen.md#verlässlichkeit-geprüft-ungeprüft-vermutet)).

@@ -9,7 +9,11 @@ It needs layers. Set them in the UI (the hint on the empty map leads there) or d
 ![The dependency map with its layers](../../screenshots/visual/graph-petrol.png)
 
 - One box per layer, one row per layer, outer layers on top (the order of your `[[layers]]`). The layer bands have a small gap between them. The side panel at the right is always there: without a selection it says "Nothing selected" and the map does not jump when you select or clear a box.
-- A line between two boxes means "uses". Its label counts the references behind it. If two layers use each other, the two lines run side by side, each with its own number on a halo in the background colour; dashed lines (probable dependencies) are thin and grey, and turn yellow only where they touch the selected box. A second click on the selected box clears the selection. The legend also explains the thin grey lines ("other dependency"). A click on a legend entry (the line colour or the text) hides that kind of line; the entry turns grey and is struck through, and a second click shows the lines again. Hidden lines no longer light up their boxes; the totals under the map still count every line. The choice is kept while the browser window stays open.
+- A line between two boxes means "uses". Its label counts the references behind it.
+- If two layers use each other, the two lines run side by side, each with its own number.
+- Dashed lines are probable dependencies. They are thin and grey and turn yellow only where they touch the selected box.
+- The legend explains every kind of line, also the thin grey ones ("other dependency"). A click on a legend entry hides that kind of line; the entry turns grey and is struck through, and a second click brings the lines back. The totals under the map still count every line.
+- A second click on the selected box clears the selection. The choice is kept while the browser window stays open.
 - Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them). Lines that belong to a cycle are marked only while a module is selected, and then only those that touch the selected module; without a selection they stay grey.
 
 The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.

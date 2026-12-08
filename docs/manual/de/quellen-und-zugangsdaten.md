@@ -13,6 +13,10 @@ Eine Git-Quelle lässt sich nicht beobachten (`CLI-102`).
 
 Eine Adresse mit Benutzername und Passwort, einem Token, einer Query oder einem Fragment (zum Beispiel `https://user:token@host/repo` oder `…?token=abc`) wird **mit `PRJ-101` abgelehnt**, mit einer zweiten Zeile, die den Grund nennt. Die Datenbank würde sie speichern und das Programm ausgeben. Ein bloßer SSH-Benutzername (`git@host:org/repo`) ist in Ordnung. Cache-Ordner heißen nach einem Hash, die Adresse steht also auch in keinem Pfad und keinem Fehler.
 
+Kurz gesagt: Ordner und öffentliche Repositories brauchen nichts. Für ein privates Repository hinterlegen Sie Zugangsdaten im Schlüsselspeicher Ihres Systems, nie in der Adresse.
+
+_Beispiel:_ Sie tragen `https://git.example.com/team/shop.git` ein und der Scan scheitert mit einem Anmeldefehler. Statt `https://name:token@…` in die Adresse zu schreiben, legen Sie eine Zugangsangabe an, zum Beispiel `work-git`, mit Benutzername und Token. Sie liegt im Schlüsselspeicher Ihres Systems, und das Projekt nennt nur ihren Namen.
+
 ## Zugangsdaten
 
 Für ein Repository, das eine Anmeldung verlangt, legen Sie eine **Zugangsangabe** ab: einen Benutzernamen und ein Geheimnis (ein Passwort oder ein Token) unter einem Namen Ihrer Wahl, zum Beispiel `work-github`. Sie liegt im Schlüsselspeicher Ihres Betriebssystems (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Linux Secret Service) unter dem Dienstnamen `codeskimr`. Ein Projekt merkt sich nur den **Namen** seiner Zugangsangabe, nie das Geheimnis.

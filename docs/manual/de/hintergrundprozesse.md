@@ -19,6 +19,8 @@ Zwei Reiter:
 
 Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) finden Sie weiterhin im Reiter „Scan“ des Projekts.
 
+_Beispiel:_ Sie starten einen Scan und öffnen währenddessen die Statistik. Das Panel zeigt zwei Zeilen unter „Laufend“: den Scan mit Balken und die Statistik, die noch wartet. Sie merken, dass Sie den falschen Ordner gewählt haben, und wählen bei dem Scan „Abbrechen“. Er endet am nächsten sicheren Punkt und steht danach unter „Beendet“ als abgebrochen; mit **Erneut** starten Sie ihn später noch einmal.
+
 ## Abbrechen
 
 „Abbrechen“ bittet einen Prozess aufzuhören. Er endet am nächsten sicheren Punkt; was schon gespeichert ist, bleibt unberührt. Der Knopf ist immer da. Er ist ausgegraut, und der Tooltip nennt den Grund, wenn der Prozess von hier aus nicht gestoppt werden kann: ein Scan, den ein Agent über MCP gestartet hat, oder ein Prozess, der schon stoppt. Die Prüfung der Regeln lässt sich nicht abbrechen, sie hat keine Stelle, an der sie einen Stopp prüfen könnte; sie zeigt einen wandernden Streifen, bis sie fertig ist. Eine abgebrochene Statistik-Abfrage oder ein abgebrochener Export liefert kein Ergebnis; das Programm, das gefragt hat, sieht den stillen Code `JOB-102`, der kein Fehler ist.

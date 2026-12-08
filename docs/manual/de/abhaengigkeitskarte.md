@@ -9,7 +9,11 @@ Sie braucht Schichten. Legen Sie sie in der Oberfläche fest (der Hinweis auf de
 ![Die Abhängigkeitskarte mit ihren Schichten](../../screenshots/visual/graph-petrol.png)
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`). Zwischen den Schichtbändern ist ein kleiner Abstand. Das Seitenpanel rechts ist immer da: ohne Auswahl steht dort „Nichts ausgewählt“, und die Karte springt beim Auswählen oder Abwählen nicht mehr.
-- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter. Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl auf einem Hof in der Hintergrundfarbe; gestrichelte Linien (wahrscheinliche Abhängigkeiten) sind dünn und grau und werden nur dort gelb, wo sie den gewählten Kasten berühren. Ein zweiter Klick auf den gewählten Kasten hebt die Auswahl auf. Die Legende erklärt auch die dünnen grauen Linien („übrige Abhängigkeit“). Ein Klick auf einen Legendeneintrag (Linienfarbe oder Text) blendet diese Linienart aus; der Eintrag wird grau und durchgestrichen, ein zweiter Klick blendet die Linien wieder ein. Ausgeblendete Linien lassen ihre Kästen nicht mehr als verbunden aufleuchten; die Summen unter der Karte zählen weiter alle Linien. Die Auswahl bleibt, solange das Browserfenster offen ist.
+- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
+- Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl.
+- Gestrichelte Linien sind wahrscheinliche Abhängigkeiten. Sie sind dünn und grau und werden nur gelb, wo sie den gewählten Kasten berühren.
+- Die Legende erklärt jede Linienart, auch die dünnen grauen („übrige Abhängigkeit“). Ein Klick auf einen Legendeneintrag blendet diese Linienart aus; der Eintrag wird grau und durchgestrichen, ein zweiter Klick bringt sie zurück. Die Summen unter der Karte zählen weiter alle Linien.
+- Ein zweiter Klick auf den gewählten Kasten hebt die Auswahl auf. Sie bleibt, solange das Browserfenster offen ist.
 - Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind nur bei einer Auswahl markiert, und zwar nur die, die das gewählte Modul berühren; ohne Auswahl bleiben sie grau.
 
 Das Layout berechnet CodeSkimr selbst (geschichtetes Zeichnen), sodass dasselbe Projekt immer dasselbe Bild ergibt.

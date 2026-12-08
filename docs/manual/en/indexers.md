@@ -4,6 +4,10 @@ Level 2 makes usages **exact**: instead of guessing which `Save()` a call means,
 
 > **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**. The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today: Rust and Java 100 % precision and recall, TypeScript 99 % precision and 99 % recall (import lines count as usages neither for us nor in the comparison); Python finds 99 % of the usages but lists extra hits for fields (precision 67 %); for C# level 2 misses most usages that level 1 finds (recall 34 %, a known problem of the C# indexer `scip-dotnet` with overloaded extension methods). Languages below 99 % are approximations. "Verified" means: this usage is exact. It does **not** mean the list is complete, so a verified list can still lack usages.
 
+In short: without a language indexer CodeSkimr guesses for names that occur more than once and shows such hits as "presumed". With an indexer it asks the tool of the language, and the hit is "verified".
+
+_Example:_ Your project has two methods `Save`. Without an indexer `find_usages` shows calls of `x.Save()` as presumed. With the indexer of the language switched on, every call stands at the right `Save`, with the chip "Verified".
+
 ## Why
 
 Without type information, finding the usages of a name is guesswork. CodeSkimr therefore imports the result of a compiler-grade indexer (a SCIP index) instead of rebuilding a compiler. For every file that the index covers, its references replace the guesses and are marked **verified**. Files without an index keep the name-based result, marked **unchecked** ([Usages](usages.md#certainty-verified-unchecked-presumed)).

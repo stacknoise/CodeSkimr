@@ -12,6 +12,8 @@ Jeder Fehler, den CodeSkimr meldet, hat einen Code der Form `PRÄFIX-CNN`, zum B
 | `6`    | ein äußeres System ist ausgefallen (Netzwerk, Schlüsselspeicher, Dateisystem) |
 | `9`    | ein Programmfehler; bitte melden                                              |
 
+_So lesen Sie einen Code:_ `SRC-401` heißt: Präfix `SRC` (die Quelle, also Ordner oder Git-Repository), Klasse `4` (nicht erlaubt: Anmeldung, Recht, Token). Die Anmeldung an der Git-Gegenstelle ist also fehlgeschlagen; der Fehler liegt bei den Zugangsdaten, nicht bei der Adresse. Die Tabelle unten nennt zu jedem Code, was zu tun ist.
+
 ## Wo Sie einen Code sehen
 
 ![Details eines Fehlers mit dem Knopf zum Kopieren](../../screenshots/errors/details-kopieren-petrol.png)
