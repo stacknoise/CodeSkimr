@@ -373,3 +373,5 @@ export const HEAD_EXTRA_CHARS = 6;
 export const INNER = { violation: "violation", cycle: "cycle" } as const;
 /** The room that the note "violation inside" needs in the name column, in characters. */
 export const INNER_CHARS = 20;
+/** The icons of the buttons in the corner that open and close all folders. */
+export const FOLD_ICON = { open: "expand", close: "collapse" } as const;

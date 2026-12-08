@@ -28,6 +28,15 @@ describe("the matrix view", () => {
     expect(within(panel).getByText("9")).toBeInTheDocument();
   });
 
+  it("has the buttons for all folders in the corner of the grid, with a tooltip", async () => {
+    start();
+    const grid = await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+    const open = within(grid).getByRole("button", { name: "Open all folders" });
+    expect(open).toBeDisabled();
+    expect(open).toHaveAttribute("title", expect.stringContaining("Group by folders"));
+    expect(within(grid).getByRole("button", { name: "Close all folders" })).toBeInTheDocument();
+  });
+
   it("moves the selection with the cursor keys", async () => {
     start();
     const first = await screen.findByRole("button", { name: "Api uses Db: 4" });

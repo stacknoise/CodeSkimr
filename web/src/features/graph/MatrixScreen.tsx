@@ -133,6 +133,18 @@ function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useVi
   );
 }
 
+/** The buttons of the corner: all folders open or closed; off, with the reason, where nothing is folded. */
+function foldsOf(state: MatrixState) {
+  return {
+    off:
+      state.folding.folded() && state.focus() === null
+        ? undefined
+        : t(I18N_KEYS.GRAPH_MATRIX_FOLD_OFF),
+    openAll: state.folding.openAll,
+    closeAll: state.folding.closeAll,
+  };
+}
+
 /** The scrolling area with the grid and the overview, or the note that there is nothing to show. */
 function Scroller(props: { state: MatrixState; collapsible: boolean }) {
   const { state } = props;
@@ -161,6 +173,7 @@ function Scroller(props: { state: MatrixState; collapsible: boolean }) {
             onCollapse={props.collapsible ? state.toggle : null}
             onFold={state.folding.toggle}
             onFocus={(name) => state.setFocus(name)}
+            folds={foldsOf(state)}
           />
         </Show>
       </div>
