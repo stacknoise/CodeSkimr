@@ -9,7 +9,7 @@ You have a folder `D:\Projects\shop` with C# code and want to understand it.
 1. Press `N`, paste the path and choose "Add & scan". The display name is already filled in (`shop`).
 2. In the tab "Scan" you see the steps and the languages. After the scan the overview says how many types, lines and files there are and how exactly the languages were read.
 3. Are files missing? The tab "Scan" names what the scan skipped and why, for instance a folder `bin` or a file that is too large.
-4. After changes in the code you scan again (`R`). The second scan reads only what changed and is therefore much faster.
+4. After changes in the code `R` opens the tab "Scan", and there you scan again with "Scan again". The second scan reads only what changed and is therefore much faster.
 5. The same on the console: `codeskimr scan D:\Projects\shop --name "My shop"`.
 
 The following sections explain every part in detail.

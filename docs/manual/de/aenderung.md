@@ -33,7 +33,7 @@ Bekannt sind nur direkte Verwendungen. Aufrufe über Reflection, in Zeichenkette
 1. Öffnen Sie „Änderung“. Die Kennzahlen sagen: 1 Symbol geändert, 1 öffentlich, 9 Verwendungen betroffen, 6 davon nicht angepasst.
 2. Wählen Sie die Zeile `OrderService.Submit`. Rechts stehen die alte und die neue Signatur.
 3. „Nur offene“ zeigt die sechs Stellen, die `Submit` noch mit der alten Form aufrufen. Das ist Ihre Prüfliste: Öffnen Sie eine nach der anderen im Explorer und passen Sie sie an.
-4. Nach dem nächsten Scan sinkt die Zahl der offenen Stellen. Bei 0 haben Sie alles angefasst, was CodeSkimr sehen kann. Aufrufe über Reflexion oder aus anderen Repositories sieht es nicht.
+4. Scannen Sie danach neu und vergleichen Sie den neuen Snapshot mit dem Ausgangsstand: Die Zahl der offenen Stellen gehört zu diesem Vergleich und sinkt mit jeder angepassten Stelle. Bei 0 haben Sie alles angefasst, was CodeSkimr sehen kann. Aufrufe über Reflection oder aus anderen Repositories sieht es nicht.
 
 ## Vergleich
 
