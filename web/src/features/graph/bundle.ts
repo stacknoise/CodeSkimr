@@ -30,7 +30,7 @@ export interface Leaf {
   dot: Point;
   label: Point;
   anchor: (typeof BUNDLE_ANCHOR)[keyof typeof BUNDLE_ANCHOR];
-  /** The turn of the name in degrees: it lies along the radius, upright on both halves. */
+  /** The turn of the name in degrees, from -90 to 90: it lies along the radius, upright on both halves. */
   rotation: number;
 }
 
@@ -101,7 +101,7 @@ export function layoutCircle(model: MatrixModel): Circle {
         dot: polar(at, BUNDLE_RADIUS),
         label: polar(at, BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET),
         anchor: right ? BUNDLE_ANCHOR.start : BUNDLE_ANCHOR.end,
-        rotation: ((at + (right ? 0 : HALF_TURN)) * DEGREES_PER_HALF_TURN) / HALF_TURN,
+        rotation: ((at - (right ? 0 : HALF_TURN)) * DEGREES_PER_HALF_TURN) / HALF_TURN,
       });
       angle += step;
     }

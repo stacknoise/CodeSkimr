@@ -55,10 +55,19 @@ describe("the bundled edges", () => {
 });
 
 describe("the names at the circle", () => {
-  it("lays a name along the radius, upright on both halves", () => {
-    const rotations = layoutCircle(MODEL).leaves.map((leaf) => Math.abs(leaf.rotation));
-    for (const turn of rotations) {
-      expect(turn).toBeLessThanOrEqual(90 + 360);
+  it("lays a name along the radius, upright, a turn of at most a quarter on both halves", () => {
+    const many = buildMatrix(
+      Array.from({ length: 12 }, (_, at) => row(`M${at}`, at % 2 === 0 ? "app" : "data")),
+      [],
+      BANDS,
+      true,
+      "en",
+    );
+    for (const leaf of layoutCircle(many).leaves) {
+      expect(Math.abs(leaf.rotation)).toBeLessThanOrEqual(90);
+      const outward = (leaf.angle * 180) / Math.PI;
+      const turned = leaf.anchor === "start" ? leaf.rotation : leaf.rotation + 180;
+      expect(Math.cos(((turned - outward) * Math.PI) / 180)).toBeCloseTo(1);
     }
   });
 

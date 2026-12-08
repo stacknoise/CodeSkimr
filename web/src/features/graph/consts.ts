@@ -263,8 +263,6 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
-/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle. */
-export const BUNDLE_SIZE = 2 * (280 + 34 + 22 * 7 + 20);
 /** Radius of the circle of the modules. */
 export const BUNDLE_RADIUS = 280;
 /** How far outside the circle of the modules the arc of a layer runs. */
@@ -322,6 +320,15 @@ export const FULL_TURN = Math.PI * 2;
 export const SPLINE = { two: 2, three: 3, four: 4, six: 6 } as const;
 /** The arc flags of an SVG path: the small or the large arc, drawn clockwise. */
 export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
+/** The width of one letter of a name at the circle, in the units of the picture. */
+export const BUNDLE_CHAR_WIDTH = 7;
+/** The free margin around the longest name at the circle. */
+export const BUNDLE_MARGIN = 20;
+/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle
+ * and the longest name at the circle still fits on each side. */
+export const BUNDLE_SIZE =
+  HALVES *
+  (BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
 /** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
 export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
   " ",
