@@ -5,8 +5,7 @@ import { moduleLabel } from "../../shared/i18n/moduleName";
 import { activeProject } from "../../shared/project/active";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHeads } from "../../shared/table/SortHeads";
+import { SortedTable } from "../../shared/table/SortedTable";
 import { BareButton, LinkButton } from "../../shared/ui/Button";
 import { clearJump, jumpFailure, jumpMissing, showInExplorer } from "../change/jump";
 import { splitName } from "../change/names";
@@ -118,22 +117,17 @@ export function PlacesTable(props: { places: readonly ModulePlace[]; edge: Modul
   return (
     <>
       <div class={styles.wrap}>
-        <table class={styles.table} {...columns.attrs()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <SortHeads
-              columns={columns}
-              heads={PLACE_COLUMNS}
-              sort={sorting.sort()}
-              onSort={sorting.setSort}
-            />
-          </thead>
-          <tbody>
-            <For each={sorting.sorted()}>
-              {(place) => <PlaceRow place={place} edge={props.edge} />}
-            </For>
-          </tbody>
-        </table>
+        <SortedTable
+          class={styles.table}
+          columns={columns}
+          heads={PLACE_COLUMNS}
+          sort={sorting.sort()}
+          onSort={sorting.setSort}
+        >
+          <For each={sorting.sorted()}>
+            {(place) => <PlaceRow place={place} edge={props.edge} />}
+          </For>
+        </SortedTable>
       </div>
       <JumpNote />
     </>
