@@ -18,7 +18,6 @@
 ; Nodes that only hold statements are no step of their own.
 (block) @transparent
 (constructor_body) @transparent
-(synchronized_statement) @transparent
 (labeled_statement) @transparent
 
 (if_statement
@@ -45,6 +44,8 @@
   body: (_) @try_body
   (catch_clause body: (_) @handler)*
   (finally_clause (_) @finally)?) @try
+
+(synchronized_statement body: (_) @scope_body) @scope
 
 (return_statement) @return
 (throw_statement) @throw

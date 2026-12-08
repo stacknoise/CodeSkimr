@@ -20,9 +20,10 @@ use crate::consts::{
     FLOW_BODY_CAPTURE, FLOW_BRANCH_CAPTURE, FLOW_BREAK_CAPTURE, FLOW_CONDITION_CAPTURE,
     FLOW_CONTINUE_CAPTURE, FLOW_DEFAULT_CAPTURE, FLOW_FINALLY_CAPTURE, FLOW_HANDLER_CAPTURE,
     FLOW_LOOP_BODY_CAPTURE, FLOW_LOOP_CAPTURE, FLOW_MAX_DEPTH, FLOW_OTHERWISE_CAPTURE,
-    FLOW_QUERY_FILE, FLOW_RETURN_CAPTURE, FLOW_SECTION_CAPTURE, FLOW_STATEMENT_CAPTURE,
-    FLOW_SWITCH_CAPTURE, FLOW_THEN_CAPTURE, FLOW_THROW_CAPTURE, FLOW_TRANSPARENT_CAPTURE,
-    FLOW_TRY_BODY_CAPTURE, FLOW_TRY_CAPTURE, FLOW_VALUE_CAPTURE,
+    FLOW_QUERY_FILE, FLOW_RETURN_CAPTURE, FLOW_SCOPE_BODY_CAPTURE, FLOW_SCOPE_CAPTURE,
+    FLOW_SECTION_CAPTURE, FLOW_STATEMENT_CAPTURE, FLOW_SWITCH_CAPTURE, FLOW_THEN_CAPTURE,
+    FLOW_THROW_CAPTURE, FLOW_TRANSPARENT_CAPTURE, FLOW_TRY_BODY_CAPTURE, FLOW_TRY_CAPTURE,
+    FLOW_VALUE_CAPTURE,
 };
 use crate::grammar;
 use crate::manifest::PackManifest;
@@ -52,6 +53,8 @@ enum Role {
     Throw,
     Break,
     Continue,
+    Scope,
+    ScopeBody,
 }
 
 impl Role {
@@ -78,6 +81,8 @@ impl Role {
             FLOW_THROW_CAPTURE => Self::Throw,
             FLOW_BREAK_CAPTURE => Self::Break,
             FLOW_CONTINUE_CAPTURE => Self::Continue,
+            FLOW_SCOPE_CAPTURE => Self::Scope,
+            FLOW_SCOPE_BODY_CAPTURE => Self::ScopeBody,
             _ => return None,
         })
     }
@@ -95,6 +100,7 @@ impl Role {
                 | Self::Throw
                 | Self::Break
                 | Self::Continue
+                | Self::Scope
         )
     }
 }
@@ -281,6 +287,11 @@ impl<'t> Walk<'_, 't> {
                     .collect(),
                 finally: self.part(construct, Role::Finally, depth),
             },
+            Role::Scope => FlowItem::Scope {
+                head: scope_head(node, construct),
+                span: lines_of(node),
+                body: self.part(construct, Role::ScopeBody, depth),
+            },
             Role::Return => FlowItem::Return(lines_of(node)),
             Role::Throw => FlowItem::Throw(lines_of(node)),
             Role::Break => FlowItem::Break,
@@ -325,6 +336,17 @@ fn nodes<'a, 't>(
 /// The lines of the first node a construct has in `role`.
 fn first_lines(construct: &Construct<'_>, role: Role) -> Option<LineRange> {
     nodes(construct, role).next().map(lines_of)
+}
+
+/// The head of a scope statement: everything from its first line to the end of what stands in
+/// front of the body.
+fn scope_head(node: Node<'_>, construct: &Construct<'_>) -> LineRange {
+    let first = lines_of(node).first;
+    let before_body = nodes(construct, Role::ScopeBody)
+        .next()
+        .and_then(|body| body.prev_sibling())
+        .map_or(first, |sibling| lines_of(sibling).last);
+    LineRange::new(first, before_body.max(first))
 }
 
 /// The head of a loop: its condition if the pack tags one, otherwise everything from the first

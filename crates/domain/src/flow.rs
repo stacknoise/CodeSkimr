@@ -92,6 +92,16 @@ pub enum FlowItem {
         /// The statements run in every case; empty if there is no such part.
         finally: Vec<FlowItem>,
     },
+    /// A statement that runs its body inside a scope, such as `using`, `lock` or `with`; the body
+    /// follows the head one by one.
+    Scope {
+        /// The head, with what the scope is opened on.
+        head: LineRange,
+        /// All lines of the statement, with its closing line.
+        span: LineRange,
+        /// The statements of the body.
+        body: Vec<FlowItem>,
+    },
     /// A return from the callable.
     Return(LineRange),
     /// A thrown exception that leaves the callable.
@@ -314,6 +324,10 @@ impl Builder {
                 handlers,
                 finally,
             } => self.guarded(*span, (body, handlers, finally), &open),
+            FlowItem::Scope { head, span, body } => {
+                let id = self.enter_block(&open, FlowKind::Step, *head, *span);
+                self.items(body, vec![Exit::new(id, FlowEdgeKind::Next)])
+            }
             FlowItem::Return(lines) => self.leave(FlowKind::Return, *lines, &open),
             FlowItem::Throw(lines) => self.leave(FlowKind::Throw, *lines, &open),
             FlowItem::Break => self.jump(open, false),
@@ -458,6 +472,7 @@ impl FlowItem {
             | Self::Branch {
                 condition: lines, ..
             } => Some(*lines),
+            Self::Scope { head: lines, .. } => Some(*lines),
             Self::Try { body, handlers, .. } => covering(body, handlers),
             Self::Break | Self::Continue => None,
         }
