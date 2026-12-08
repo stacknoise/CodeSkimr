@@ -28,6 +28,16 @@ describe("the matrix view", () => {
     expect(within(panel).getByText("9")).toBeInTheDocument();
   });
 
+  it("keeps the level switch in the bar and leads back to the map of the level", async () => {
+    start();
+    await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+    const type = screen.getByRole("button", { name: "Type focus" });
+    expect(type).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    await screen.findByLabelText("View");
+    expect(screen.queryByRole("table", { name: "Dependency matrix of the modules" })).toBeNull();
+  });
+
   it("moves the selection with the cursor keys", async () => {
     start();
     const first = await screen.findByRole("button", { name: "Api uses Db: 4" });

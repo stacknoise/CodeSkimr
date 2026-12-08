@@ -367,3 +367,14 @@ export const HEAD_EXTRA_CHARS = 6;
 export const INNER = { violation: "violation", cycle: "cycle" } as const;
 /** The room that the note "violation inside" needs in the name column, in characters. */
 export const INNER_CHARS = 20;
+
+/** The ids of the options in the menu "Display" of the map toolbar. */
+export const DISPLAY_ID = {
+  weak: "weak",
+  violations: "violations",
+  critical: "critical",
+  criticalOnly: "critical-only",
+  group: "group",
+  fold: "fold",
+  onlyUsed: "only-used",
+} as const;

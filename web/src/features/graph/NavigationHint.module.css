@@ -1,0 +1,5 @@
+.hint {
+    margin-left: auto;
+    font: 11.5px var(--font-mono);
+    color: var(--muted);
+}

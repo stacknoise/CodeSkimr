@@ -18,6 +18,7 @@ import {
   wantedLayer,
   wantLayer,
 } from "./graph";
+import { openDisplay } from "../../tests/display";
 import { GraphScreen } from "./GraphScreen";
 
 const ROW: ProjectRow = {
@@ -229,6 +230,7 @@ describe("GraphScreen", () => {
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
+    await openDisplay();
     const filter = screen.getByRole("switch", { name: "violations only" });
     fireEvent.click(filter);
     expect(filter).toBeChecked();
@@ -299,15 +301,16 @@ describe("GraphScreen", () => {
     });
   });
 
-  it("offers the depth only on the namespace level and asks for it", async () => {
+  it("greys the depth out with the reason except on the namespace level and asks for it", async () => {
     setGraphLevel(LEVEL.layers);
     setGraphDepth(DEPTH_ALL);
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    expect(screen.queryByLabelText("Depth")).toBeNull();
+    expect(screen.getByLabelText("Depth")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
     const depth = await screen.findByLabelText("Depth");
+    expect(depth).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Domain" }));
     expect(screen.getByRole("heading", { name: "Domain" })).toBeInTheDocument();
     fireEvent.change(depth, { target: { value: "2" } });
@@ -450,6 +453,7 @@ describe("GraphScreen", () => {
     setLanguage("de");
     served(GRAPH);
     render(() => <GraphScreen />);
+    await openDisplay(/^Anzeige/);
     expect(await screen.findByText("alle Verbindungen schwach")).toBeInTheDocument();
     expect(screen.getByText("3 Knoten · 2 Kanten")).toBeInTheDocument();
   });

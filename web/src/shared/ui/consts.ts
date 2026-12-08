@@ -166,3 +166,7 @@ export const ARIA_ROLE = {
 /** The role of a row of related buttons. */
 export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
+
+/** The key that closes the menu of `SwitchMenu`, and the event whose target outside the menu closes it. */
+export const SWITCH_MENU_CLOSE_KEY = "Escape";
+export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";

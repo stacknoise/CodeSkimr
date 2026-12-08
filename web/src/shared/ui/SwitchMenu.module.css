@@ -1,0 +1,40 @@
+.root {
+    position: relative;
+    display: inline-flex;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.chevron {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+}
+
+.menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: var(--space-6);
+    z-index: 30;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: var(--surface);
+    box-shadow: var(--shadow-drawer);
+    white-space: nowrap;
+}
+
+.row {
+    align-items: center;
+}
