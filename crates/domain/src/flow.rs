@@ -304,7 +304,7 @@ impl Builder {
 
     fn item(&mut self, item: &FlowItem, open: Vec<Exit>) -> Vec<Exit> {
         match item {
-            FlowItem::Step(lines) => {
+            FlowItem::Step(lines) | FlowItem::Alone(lines) => {
                 let id = self.enter(&open, FlowKind::Step, *lines);
                 vec![Exit::new(id, FlowEdgeKind::Next)]
             }
@@ -330,10 +330,6 @@ impl Builder {
             FlowItem::Scope { head, span, body } => {
                 let id = self.enter_block(&open, FlowKind::Step, *head, *span);
                 self.items(body, vec![Exit::new(id, FlowEdgeKind::Next)])
-            }
-            FlowItem::Alone(lines) => {
-                let id = self.enter(&open, FlowKind::Step, *lines);
-                vec![Exit::new(id, FlowEdgeKind::Next)]
             }
             FlowItem::Return(lines) => self.leave(FlowKind::Return, *lines, &open),
             FlowItem::Throw(lines) => self.leave(FlowKind::Throw, *lines, &open),
