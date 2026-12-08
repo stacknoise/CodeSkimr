@@ -20,6 +20,8 @@ codeskimr export <Projekt> --html <Datei>
 
 Der Befehl braucht die gebaute Export-Seite der Oberfläche: `npm run build` in `web/` erzeugt sie (`dist/export/export.html`). Die Seite steckt in der Programmdatei; gibt es einen UI-Ordner (`ui.dir`, siehe [Installation](installation.md)), wird stattdessen die Seite aus diesem Ordner genommen. Fehlt sie an beiden Stellen, bricht der Befehl mit `EXP-201` ab.
 
+_Beispiel:_ Eine Kollegin ohne CodeSkimr soll sich die Struktur des Projekts `shop` ansehen. Sie klicken **HTML exportieren** und schicken ihr die Datei `shop.html`. Sie öffnet sie im Browser, sucht ein Symbol, folgt den Verwendungen und sieht die Abhängigkeitskarte, ohne etwas zu installieren. Quelltext sieht sie nicht. In der CI geht dasselbe mit `codeskimr export shop --html docs/shop.html`.
+
 ## Was in der Datei steht
 
 - Der Baum aus Schichten, Namensräumen und Typen.

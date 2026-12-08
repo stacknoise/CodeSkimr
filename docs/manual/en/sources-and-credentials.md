@@ -13,6 +13,10 @@ A Git source cannot be watched (`CLI-102`).
 
 An address with a user name and password, a token, a query or a fragment (for example `https://user:token@host/repo` or `…?token=abc`) is **refused with `PRJ-101`**, with a second line that names the reason. The database would store it and the program would print it. A bare SSH user name (`git@host:org/repo`) is fine. Cache folders are named by a hash, so the address does not appear in a path or an error either.
 
+In short: folders and public repositories need nothing. For a private repository you store credentials in the key store of your system, never in the address.
+
+_Example:_ You enter `https://git.example.com/team/shop.git` and the scan fails with a login error. Instead of writing `https://name:token@…` into the address, you create a credential, for instance `work-git`, with user name and token. It lives in the key store of your system, and the project names only the credential.
+
 ## Credentials
 
 For a repository that needs a login you store a **credential**: a user name and a secret (a password or a token) under a name you choose, for example `work-github`. It lives in the keystore of your operating system (Windows Credential Manager, macOS Keychain, Linux Secret Service) under the service name `codeskimr`. A project only remembers the **name** of its credential, never the secret.

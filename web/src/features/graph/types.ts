@@ -107,6 +107,8 @@ export interface ModuleRow {
   files: number;
   in_cycle: boolean;
   violations: number;
+  /** The row is a file, its name a path: only `/` cuts it, the dot of the extension does not. */
+  is_file?: boolean;
 }
 
 /** A dependency between two modules. */

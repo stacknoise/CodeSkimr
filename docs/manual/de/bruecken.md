@@ -28,6 +28,14 @@ Eine gespeicherte Regel wirkt an diesen Stellen:
 
 Überall gilt: Eine Brücke ist deklariert, nie geprüft, und wird **getrennt** von den sicheren und wahrscheinlichen Verwendungen gezählt. Brücken werden **nicht** genutzt in den Prüfungen der Regeln (Architekturregeln, Schichten und die Seite „Konventionen“); eine Brücke ändert deren Ergebnisse nicht. Die Verknüpfungen werden beim ersten Bedarf nach einem Scan berechnet und nur im Speicher gehalten; in der Datenbank stehen sie nicht.
 
+### Ein Beispiel
+
+Ihr C#-Dienst bietet die Route `/orders` an, und ein TypeScript-Client ruft sie auf. Kein Indexer sieht diese Verbindung, also steht beim Symbol `OrdersController.List` keine Verwendung aus dem Client.
+
+1. Unter den Regeln listet die Seite Vorschläge; einer findet das Attribut `[HttpGet("/orders")]` im Code. **Übernehmen** öffnet es als neue Regel.
+2. Sie wählen die Seite des Nutzers: Sprache TypeScript, Pfad `web/src/api/*`. Nur Sie wissen, wer die Route aufruft.
+3. Nach dem Speichern zeigt der Reiter „Verknüpfungen“ die Paare, und auf der Seite „Verwendungen“ von `OrdersController.List` steht ein Abschnitt „Stellen über Brücken-Regeln“ mit den Aufrufern aus dem Client. Sie sind als „deklariert“ gekennzeichnet, weil sie auf Ihrer Regel beruhen und nicht auf einem Fund im Code.
+
 ## Regel hinzufügen, ändern und löschen
 
 ![Der Dialog für eine Brücken-Regel](../../screenshots/bridges/bridges-dialog-petrol.png)

@@ -2,6 +2,17 @@
 
 Der Explorer zeigt das aktive Projekt ([Projekte und Scan](projekte-und-scan.md)) aus seinem neuesten Snapshot.
 
+## Ein Beispiel: vom Namen zur Wirkung
+
+Sie wollen wissen, was passiert, wenn Sie `OrderService.Submit` ändern.
+
+1. Tippen Sie `Submit` in die Schnellsuche (`Strg+K`) und drücken `Enter`. Der Explorer springt zu `OrderService.Submit`; der Baum links zeigt Schicht und Namensraum, die Spalte rechts Signatur, Dokumentation und Zeilen.
+2. Wählen Sie in der Spalte des Quelltexts **Erklärung**: Das Ablaufdiagramm zeigt die Verzweigungen. **Sequenz** zeigt, wen die Methode aufruft.
+3. Drücken Sie `U`: [Verwendungen](verwendungen.md) listet alle Stellen, die `Submit` aufrufen.
+4. Mit **Umbenennen prüfen** sehen Sie, was eine Umbenennung träfe, ohne etwas zu ändern.
+
+Die Abschnitte unten beschreiben jeden dieser Schritte.
+
 ## Baum
 
 ![Der Explorer: Baum, Details und Quelltext](../../screenshots/visual/explorer-petrol.png)
@@ -58,11 +69,19 @@ Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Ze
 
 Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`wahr 3, falsch 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
 
+**Was Sie aus dem Ablaufdiagramm lesen können.** _Wie viele Wege gibt es durch die Funktion?_ Jede Entscheidung teilt den Weg; viele Verzweigungen hintereinander erklären eine hohe Komplexität. _Was passiert bei einem Fehler?_ Der Fehlerweg eines `try` steht als eigener Strang. _Wo wird in einer Schleife gearbeitet?_ Der Pfeil zurück zeigt, welche Schritte sich wiederholen. _Wo stehen die frühen Ausstiege?_ Ein Pfeil, der direkt zum Ende läuft, ist ein Rücksprung früh in der Funktion.
+
+_Beispiel:_ Die Methode `Submit` zeigt zuerst eine Entscheidung „order == null“ mit `wahr` direkt zum Ende, dann eine Schleife über die Positionen mit einer zweiten Entscheidung darin. Sie lesen: Es gibt einen frühen Ausstieg, eine Schleife, und nur in der Schleife kann die Prüfung fehlschlagen. Ein Klick auf den Kasten der Prüfung markiert die Zeilen im Code.
+
 ## Sequenzdiagramm
 
 ![Das Sequenzdiagramm einer Methode mit einem Rahmen und dem gewählten Aufruf](../../screenshots/sequence/sequence-petrol.png)
 
 Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalter neben **Quelltext | Erklärung** auch **Sequenz**. Das Bild zeigt, wer wen aufruft: eine Spalte je Klasse, ein Pfeil je Aufruf, nummeriert in der Reihenfolge des Quelltexts (nicht eines Programmlaufs). Aufrufe der aufgerufenen Methoden folgen eine Stufe tiefer, bis zur gewählten **Tiefe** (Standard 3, höchstens 6). Ein sicherer Aufruf ist ein durchgezogener Pfeil, gefolgt von einem gestrichelten Pfeil zurück, wenn die aufgerufene Methode fertig ist (Aufrufe innerhalb einer Klasse und vermutete Aufrufe haben keinen). Ein Aufruf, der an mehrere Symbole gehen könnte, ist ein gestrichelter Pfeil mit dem Chip **Vermutet**; ihm wird nicht weiter gefolgt, und das Feld daneben nennt die möglichen Ziele. **Zeigen** beschränkt das Bild auf geprüfte Aufrufe. **Als Mermaid kopieren** legt das Diagramm als Text in die Zwischenablage. Ein Klick auf einen Pfeil zeigt den Aufruf im Feld, mit Sprung zum Code. Ein Klick auf ein Symbol des Aufrufs springt dorthin im Explorer; **Zurück** neben **Zeigen** führt zum Symbol zurück, von dem Sie kamen, über so viele Sprünge, wie Sie gemacht haben (ausgegraut, solange es keinen gibt). Aufrufe in einer Schleife oder Verzweigung des Codes stehen in einem Rahmen mit der Aufschrift **Schleife**, **wenn** oder **sonst**; die Rahmen brauchen das Recht, Quelltext zu lesen, und fehlen bei einer Methode, deren Code sich nicht lesen lässt. Es werden höchstens 200 Aufrufe gezeichnet; die Zeile über dem Bild sagt, wie viele fehlen.
+
+**Was Sie aus dem Sequenzdiagramm lesen können.** _Wer ist an dieser Methode beteiligt?_ Die Spalten sind die Klassen, die sie berührt. _In welcher Reihenfolge geschieht es?_ Die Nummern an den Pfeilen folgen dem Quelltext. _Wie tief reicht die Methode?_ Die Tiefe zeigt, wie weit Aufrufe weiterführen; eine lange Treppe nach rechts unten ist eine lange Aufrufkette. _Was ist unsicher?_ Ein gestrichelter Pfeil mit **Vermutet** nennt mehrere mögliche Ziele; setzen Sie **Zeigen** auf geprüfte Aufrufe, um nur das Sichere zu sehen. _Was wiederholt sich oder ist bedingt?_ Die Rahmen **Schleife**, **wenn**, **sonst**.
+
+_Beispiel:_ `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `PaymentGateway.Charge`, danach `Mailer.Send`. Sie sehen, dass `Charge` ein Rückgabepfeil hat und `Send` in einem Rahmen **wenn** steht: Eine Mail geht nur unter einer Bedingung hinaus. Tiefe 3 zeigt zusätzlich, dass `Charge` eine Bank-Schnittstelle aufruft.
 
 ## Zwei Symbole vergleichen
 

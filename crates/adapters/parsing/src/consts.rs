@@ -598,6 +598,12 @@ pub const FLOW_THROW_CAPTURE: &str = "throw";
 pub const FLOW_BREAK_CAPTURE: &str = "break";
 /// Capture: a `continue`.
 pub const FLOW_CONTINUE_CAPTURE: &str = "continue";
+/// Capture of `flow.scm`: a statement that always stands as a step of its own.
+pub const FLOW_ALONE_CAPTURE: &str = "alone";
+/// Capture of `flow.scm`: a statement that holds a body under a head, such as `using` or `lock`.
+pub const FLOW_SCOPE_CAPTURE: &str = "scope";
+/// Capture of `flow.scm`: the body of a scope statement.
+pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
 
 /// The largest file that the look for imports of a file that came or went reads (ADR 0146,
 /// addendum); a larger one counts as importing it. The scan leaves out such a file anyway

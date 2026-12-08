@@ -78,10 +78,15 @@ const SENT: AiAnswer = {
 };
 
 /** Opens the view; the server answers `reply` once the text is sent, the preview before. */
-async function openAiView(status: AiStatus, reply: AiAnswer = SENT, always?: AiAnswer) {
+async function openAiView(
+  status: AiStatus,
+  reply: AiAnswer = SENT,
+  always?: AiAnswer,
+  flow: ExplainAnswer = FLOW,
+) {
   openProject(1);
   serve({
-    [COMMAND.explain]: () => answer(FLOW),
+    [COMMAND.explain]: () => answer(flow),
     [AI_COMMAND.status]: () => answer(status),
     [COMMAND.explainAi]: () => answer(always ?? (bodies().at(-1)?.send === true ? reply : PREVIEW)),
   });
@@ -98,6 +103,15 @@ describe("the view AI explanation", () => {
     expect(screen.getByText("Source text of this method (2 lines) is sent")).toBeInTheDocument();
     expect(screen.getByText("AI · may contain mistakes")).toBeInTheDocument();
     expect(bodies().every((body) => body.send === false)).toBe(true);
+  });
+
+  it("warns when the file changed since the scan, and only then", async () => {
+    await openAiView(STATUS, SENT, undefined, { ...FLOW, stale: true });
+    expect(await screen.findByText(/belongs to the source text of the last scan/)).toBeVisible();
+    cleanup();
+    await openAiView(STATUS);
+    await screen.findByText(/Nothing sent yet/);
+    expect(screen.queryByText(/belongs to the source text of the last scan/)).toBeNull();
   });
 
   it("sends the text only after the click and names the digest of the preview", async () => {

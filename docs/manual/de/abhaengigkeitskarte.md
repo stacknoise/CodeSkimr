@@ -9,10 +9,25 @@ Sie braucht Schichten. Legen Sie sie in der Oberfläche fest (der Hinweis auf de
 ![Die Abhängigkeitskarte mit ihren Schichten](../../screenshots/visual/graph-petrol.png)
 
 - Ein Kasten je Schicht, eine Zeile je Schicht, äußere Schichten oben (die Reihenfolge Ihrer `[[layers]]`). Zwischen den Schichtbändern ist ein kleiner Abstand. Das Seitenpanel rechts ist immer da: ohne Auswahl steht dort „Nichts ausgewählt“, und die Karte springt beim Auswählen oder Abwählen nicht mehr.
-- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter. Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl auf einem Hof in der Hintergrundfarbe; gestrichelte Linien (wahrscheinliche Abhängigkeiten) sind dünn und grau und werden nur dort gelb, wo sie den gewählten Kasten berühren. Ein zweiter Klick auf den gewählten Kasten hebt die Auswahl auf. Die Legende erklärt auch die dünnen grauen Linien („übrige Abhängigkeit“). Ein Klick auf einen Legendeneintrag (Linienfarbe oder Text) blendet diese Linienart aus; der Eintrag wird grau und durchgestrichen, ein zweiter Klick blendet die Linien wieder ein. Ausgeblendete Linien lassen ihre Kästen nicht mehr als verbunden aufleuchten; die Summen unter der Karte zählen weiter alle Linien. Die Auswahl bleibt, solange das Browserfenster offen ist.
+- Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
+- Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl.
+- Gestrichelte Linien sind wahrscheinliche Abhängigkeiten. Sie sind dünn und grau und werden nur gelb, wo sie den gewählten Kasten berühren.
+- Die Legende erklärt jede Linienart, auch die dünnen grauen („übrige Abhängigkeit“). Ein Klick auf einen Legendeneintrag blendet diese Linienart aus; der Eintrag wird grau und durchgestrichen, ein zweiter Klick bringt sie zurück. Die Summen unter der Karte zählen weiter alle Linien.
+- Ein zweiter Klick auf den gewählten Kasten hebt die Auswahl auf. Sie bleibt, solange das Browserfenster offen ist.
 - Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus). Linien, die zu einem Zyklus gehören, sind nur bei einer Auswahl markiert, und zwar nur die, die das gewählte Modul berühren; ohne Auswahl bleiben sie grau.
 
 Das Layout berechnet CodeSkimr selbst (geschichtetes Zeichnen), sodass dasselbe Projekt immer dasselbe Bild ergibt.
+
+**Welche Fragen die Karte beantwortet.**
+
+| Frage                                                | Woran Sie es sehen                                                                                                                                                                  |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hält sich das Projekt an seine Schichtung?           | Es gibt keine rote Linie. Jede rote Linie ist eine Abhängigkeit, die die Schichtregel verbietet; die Zahl daran sagt, an wie vielen Stellen.                                        |
+| Welche Schicht ist die Grundlage, welche die Spitze? | Eine Schicht, von der viele Linien ausgehen, aber in die nur wenige führen, steht oben. Eine Schicht, in die viele Linien führen, trägt die anderen: Änderungen dort treffen viele. |
+| Wie eng sind zwei Schichten verzahnt?                | Zwei Linien nebeneinander mit Zahlen in beide Richtungen heißen: Beide Schichten nutzen sich gegenseitig. Das ist oft der erste Schritt zu einem Zyklus.                            |
+| Was trifft eine Änderung in einer Schicht?           | Wählen Sie den Kasten. „Genutzt von“ nennt die Schichten, die eine Änderung dort zu spüren bekommen.                                                                                |
+
+_Beispiel:_ Ein Projekt hat die Schichten `ui`, `service` und `data`, und `ui` darf nur `service` nutzen. Sie sehen eine rote Linie von `ui` nach `data` mit der Zahl 7. Wählen Sie den Kasten `ui`: Das Seitenfeld nennt `data` unter „Nutzt“, und „Anzeigen“ im Hinweis oben wählt die Verstöße aus. Sieben Stellen in der Oberfläche greifen also an `service` vorbei auf die Daten zu; diese sieben Stellen sind Ihre Aufgabenliste.
 
 ## Bedienung
 
@@ -35,6 +50,10 @@ Code, der in keinem Namespace liegt (bei ABAP die Dateien direkt im Startordner,
 
 Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben); Zyklen und die beiden Listen zählen immer alle Module. Der Knopf „Die Stellen zeigen“ unter einer Abhängigkeit, die einen Zyklus beendet oder gegen die Schichtung geht, listet die Stellen dieser Abhängigkeit: Datei und Zeile, und welches Symbol des einen Moduls welches Symbol des anderen nutzt. Es sind höchstens `graph.max_places`; wie viele mehr es gibt, steht dabei. Dieselben Zahlen gibt es auf der Kommandozeile (`codeskimr modules`, `--json` für Skripte; `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen) und für Agenten (`get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit).
 
+**Was Sie aus der Modulansicht lesen können.** Die Tabelle beantwortet drei praktische Fragen. _Wo ist es sicher zu ändern?_ Module mit Stabilität nahe 1 hängen von vielem ab und werden von wenigem genutzt, eine Änderung dort bleibt klein. _Wo ist es riskant?_ Module mit Stabilität nahe 0 werden von vielen genutzt; ändern Sie sie nur mit Bedacht. _Was verhindert eine saubere Struktur?_ Ein Zyklus zeigt Module, die sich nur zusammen verstehen und ändern lassen, und der Vorschlag nennt die Abhängigkeit, die sich am billigsten lösen lässt.
+
+_Beispiel:_ Das Modul `billing` hat `ein` 42 und `aus` 3, also Stabilität etwa 0,07: Es wird fast überall genutzt und braucht selbst kaum etwas. Planen Sie dort Änderungen an der öffentlichen Schnittstelle als Vorhaben mit Prüfliste, nicht nebenbei.
+
 ## Matrix
 
 ![Die Matrix der Module mit dem gewählten Feld und seinem Seitenfenster](../../screenshots/matrix/matrix-petrol.png)
@@ -47,11 +66,20 @@ Ein Klick (oder die Pfeiltasten) wählt ein Feld; die Seitenleiste nennt die bei
 
 **Eine große Matrix lesen.** Die Köpfe bleiben beim Scrollen im Bild: oben die Modulnamen, links Schicht, Name und Pfad. Eine Zeile zeigt den Namen eines Moduls und getrennt davon, grau, seinen Pfad; eine Spalte zeigt nur den Namen, und der Kopf ist so hoch, wie der längste Name braucht. Zeile und Spalte unter dem Mauszeiger werden samt ihren Köpfen markiert, und der Tooltip eines Feldes nennt beide Module vollständig. „Zoom“ macht die Felder kleiner oder größer, „Nur Module mit Beziehungen“ lässt Module weg, die nichts nutzen und von nichts genutzt werden, und eine kleine Übersicht unten rechts (ab 30 Zeilen) zeigt die ganze Matrix mit dem Ausschnitt auf dem Bildschirm als Rahmen; ein Klick darauf springt dorthin.
 
-**Ordner.** Module, deren Namen denselben Pfad haben (`frontend.src.views.room` hat den Pfad `frontend.src.views`) und die in einer Schicht liegen, bilden einen Ordner. Ab 20 Modulen startet die Matrix mit zugeklappten Ordnern: eine Zeile und eine Spalte je Ordner, die Zahl ist die Summe der Verwendungen zwischen den Modulen zweier Ordner. Ein Klick auf den Namen eines Ordners klappt ihn auf und zeigt seine Module; „Alle Ordner aufklappen“ und „Alle Ordner zuklappen“ tun das für alle, und „Nach Ordnern gruppieren“ schaltet das Zuklappen ab. Ein Klick auf ein Feld eines zugeklappten Ordners listet die Modulpaare dahinter; ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
+**Ordner.** Module, deren Namen denselben Pfad haben (`frontend.src.views.room` hat den Pfad `frontend.src.views`) und die in einer Schicht liegen, bilden einen Ordner. Ab 20 Modulen startet die Matrix mit zugeklappten Ordnern: eine Zeile und eine Spalte je Ordner, die Zahl ist die Summe der Verwendungen zwischen den Modulen zweier Ordner. Ein Klick auf den Namen eines Ordners klappt ihn auf und zeigt seine Module; die beiden Symbole in der Ecke oben links der Matrix („Alle Ordner aufklappen“ und „Alle Ordner zuklappen“) tun das für alle, und „Nach Ordnern gruppieren“ schaltet das Zuklappen ab. Ein Klick auf ein Feld eines zugeklappten Ordners listet die Modulpaare dahinter; ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
 
-**Fokus.** Ein Klick auf den Namen eines Moduls im Kopf, oder der Knopf „Fokus auf …“ im Seitenfenster, zeigt nur dieses Modul, die Module, die es nutzt, und die Module, die es nutzen (höchstens 40, die stärksten zuerst). Die Übersicht zeigt dann die ganze Matrix mit der Lage des Moduls. „Ganze Matrix zeigen“ geht zurück.
+**Fokus.** Ein Klick auf den Namen eines Moduls im Kopf, oder der Knopf „Fokus auf …“ im Seitenfenster, zeigt nur dieses Modul, die Module, die es nutzt, und die Module, die es nutzen (höchstens 40, die stärksten zuerst). Die Übersicht zeigt dann die ganze Matrix mit der Lage des Moduls. Das Auswahlfeld „Zeigen“ geht zur ganzen Matrix zurück.
 
 Das Auswahlfeld „Ebene“ neben dem Umschalter „Ansicht“ lässt die Matrix und die gebündelte Ansicht **Dateien** statt Module zeichnen. Eine Datei steht in der Schicht ihres Moduls; eine Abhängigkeit ist die Zahl der Verweise von einer Datei auf eine andere. Gezeichnet werden höchstens `graph.max_files` Dateien (die am meisten verwendeten bleiben), Zyklen und Verstöße zählen alle Dateien. Die Stellen im Code einer Beziehung zwischen zwei Dateien werden noch nicht aufgelistet; auf der Ebene „Module“ gibt es sie.
+
+**Was Sie aus der Matrix lesen können.**
+
+- _Gibt es Rückwege?_ Ein Feld über der Diagonale ist eine Abhängigkeit entgegen der gewollten Richtung. Ist der Bereich über der Diagonale leer, ist die Schichtung sauber.
+- _Wer hängt an wem?_ Eine volle Zeile bedeutet: Dieses Modul nutzt viele andere. Eine volle Spalte bedeutet: Viele nutzen dieses Modul, es ist ein Dreh- und Angelpunkt.
+- _Gibt es Zyklen?_ Orange Rahmen markieren Felder, die in einem Zyklus liegen. Zwei Felder, die sich an der Diagonale spiegeln und beide gefüllt sind, sind das einfachste Beispiel: A nutzt B und B nutzt A.
+- _Wo ballt sich die Kopplung?_ Dunkle Felder zeigen die stärksten Beziehungen; ein Block dunkler Felder nahe der Diagonale ist ein Bereich, der sich gut herauslösen lässt.
+
+_Beispiel:_ Sie sehen in der Zeile `web.checkout` ein rotes Feld in der Spalte `data.orders` mit der Zahl 4. Ein Klick nennt die Stellen: vier Aufrufe, die an der Servicegrenze vorbeigehen. Die Seitenleiste zeigt, dass die Gegenrichtung 0 ist; Sie lösen es also, indem Sie die vier Stellen über das Modul `service.orders` führen.
 
 ## Gebündelte Kanten
 
@@ -61,6 +89,10 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 
 Wähle ein Modul, im Bild oder in der Liste rechts, dann treten die Linien hervor: was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten (rot, immer sichtbar); der Rest wird abgeblendet. Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen; ein Druck auf eine davon wählt das Modul auf der anderen Seite. „Nur Verstöße“ zeigt nur die roten Linien. Das Bild taugt für die Gesamtform; für genaue Zahlen gibt es die Matrix.
 
+**Was Sie aus dem Bild lesen können.** Das Bild ist für den Überblick: Gibt es Stränge, die quer durch das Projekt laufen? Ein dicker Strang zwischen zwei Gruppen von Modulen zeigt eine starke Kopplung. Ein Modul, von dem viele Linien in alle Richtungen gehen, ist ein Dreh- und Angelpunkt; wählen Sie es, um zu sehen, ob die Kante rot ist. Rote Linien sind Verstöße gegen die Schichten und bleiben immer sichtbar. Genaue Zahlen und die Stellen im Code gibt es in der Matrix.
+
+_Beispiel:_ Sie wählen das Modul `util`: Die Linien zeigen, dass fast alle Module es nutzen und es selbst nichts nutzt. Das ist gesund. Würde `util` ein Modul einer höheren Schicht nutzen, wäre diese Linie rot.
+
 ## Bild der Schichten
 
 ![Die Schichten als Bänder mit ihren Modulen und dem Pfeil dazwischen](../../screenshots/layers-picture/layers-picture-petrol.png)
@@ -68,6 +100,10 @@ Wähle ein Modul, im Bild oder in der Liste rechts, dann treten die Linien hervo
 Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bild** der Schichten an (ADR 0196); auf einer anderen Ebene ist der Eintrag ausgegraut. Wie die Karte lässt es sich mit dem Mausrad zoomen und durch Ziehen verschieben; „Einpassen“ zeigt es wieder ganz, und die Legende steht unter dem Bild. Das Bild zeichnet jede Schicht als Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands. Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt. Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**; überspringt er Bänder, läuft er neben den Bändern dazwischen. Module ohne Schicht stehen in einer gestrichelten Spalte rechts, mit gestrichelten Pfeilen zu den Schichten, die sie nutzen; keine Regel beurteilt sie. Ein Zyklus zwischen zwei Modulen einer Schicht und eine verletzte Regel innerhalb einer Schicht erscheinen als Plaketten unter den Modulen. Ein Zyklus über mehrere Schichten hat keine Plakette; er steht im Reiter „Module“ der Abhängigkeitskarte. Ein Verstoß, den nur die Abhängigkeitskarte sieht, ohne dass eine Regel ihn nennt, ist in der Seitenleiste als „Vermutet“ gekennzeichnet.
 
 Ein Klick auf einen roten Pfeil oder eine Regel-Plakette wählt sie aus. Die Seitenleiste nennt die beiden Schichten, die Regel, die Zahl der Stellen und die Prüfung und listet die Stellen als Paare von Symbolen; ein Name öffnet das Symbol im Explorer. **Zeigen** schaltet zwischen allen Pfeilen und nur den Verstößen um; die Legende blendet eine Linienart aus. Solange das Projekt nicht gescannt ist oder keine Schichten hat, sagt das Bild, was fehlt. Beurteilt werden nur sichere Verweise, wie auf der Seite Regeln.
+
+**Was Sie aus dem Bild der Schichten lesen können.** Es ist die Fassung für Menschen, die nicht in Tabellen denken: Welche Schicht darf was? Welche Pfeile sind erlaubt, welche nicht? Ein Band ohne roten Pfeil ist sauber. Ein roter Pfeil nennt zwei Schichten, die Regel und die Zahl der Stellen; die Seitenleiste listet die Stellen als Paare von Symbolen, damit Sie wissen, wo Sie anfangen. Module in der gestrichelten Spalte gehören zu keiner Schicht: Das ist die Liste dessen, was Sie noch einordnen sollten.
+
+_Beispiel:_ Sie sehen einen roten Pfeil von `Oberfläche` nach `Daten` mit der Zahl 3 und der Regel „Oberfläche darf Daten nicht nutzen“. Ein Klick listet drei Paare, etwa `OrderView.load` nutzt `OrderTable.read`. Ein Klick auf `OrderView.load` öffnet es im Explorer, und Sie leiten den Zugriff über die Dienstschicht.
 
 ## Bekannte Grenzen
 
