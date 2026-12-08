@@ -3,17 +3,17 @@
 Level 2 makes usages **exact**: instead of guessing which `Save()` a call means, CodeSkimr takes the answer of the language's own tool, which knows the types, and marks those usages **verified**. This chapter explains what you install, how you switch it on and what happens when you scan.
 
 > **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**.
->
-> The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today:
->
-> | Language   | Precision | Recall | Note                                                                                                                              |
-> | ---------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-> | Rust, Java | 100 %     | 100 %  |                                                                                                                                   |
-> | TypeScript | 99 %      | 99 %   | import lines count as usages neither for us nor in the comparison                                                                 |
-> | Python     | 67 %      | 99 %   | finds 99 % of the usages but lists extra hits for fields                                                                          |
-> | C#         |           | 34 %   | level 2 misses most usages that level 1 finds (a known problem of the C# indexer `scip-dotnet` with overloaded extension methods) |
->
-> Languages below 99 % are approximations. "Verified" means: this usage is exact. It does **not** mean the list is complete, so a verified list can still lack usages.
+
+The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today:
+
+| Language   | Precision | Recall | Note                                                                                                                              |
+| ---------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Rust, Java | 100 %     | 100 %  |                                                                                                                                   |
+| TypeScript | 99 %      | 99 %   | import lines count as usages neither for us nor in the comparison                                                                 |
+| Python     | 67 %      | 99 %   | finds 99 % of the usages but lists extra hits for fields                                                                          |
+| C#         |           | 34 %   | level 2 misses most usages that level 1 finds (a known problem of the C# indexer `scip-dotnet` with overloaded extension methods) |
+
+Languages below 99 % are approximations. "Verified" means: this usage is exact. It does **not** mean the list is complete, so a verified list can still lack usages.
 
 In short: without a language indexer CodeSkimr guesses for names that occur more than once and shows such hits as "presumed". With an indexer it asks the tool of the language, and the hit is "verified".
 
@@ -97,18 +97,20 @@ The confirmation is bound to the project's name, location and branch, **not to a
 
 ## When it runs
 
-- **`codeskimr scan`** runs level 2 after level 1 is stored: for each language with an indexer it checks permission and tools, runs the indexer, imports the index and replaces the references per file. It prints one line per language, for example "Level 2: C# checked (120 files)" or "Level 2: C# skipped (not enabled and confirmed for this project)".
-  - Other reasons for "skipped": indexer or toolchain missing or too old, every file changed since the scan, scan cancelled, failed with an error code.
-  - If only some files changed since the scan, the same line says so and they stay at level 1.
-  - If the index knows symbols in folders that the scan skips, a second line says how many uses of them were set aside ("uses of code in folders the scan skips, not counted"). They are not held against the index.
-  - For C# the build tool of the indexer writes into the folders `obj` and `bin` next to the project files. For every language that level 2 checked, the summary names the folders the build tool writes into ("the build tool of csharp writes into these folders of the project: obj, bin"). `--json` has them as `build_folders` in the entry of the language.
-  - With `--json` a skipped language has `reason` as an object: `reason.code` is the stable code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` or `failed`), `reason.params` holds what the text names (for `failed` the error code as `code`), and `reason.text` is the sentence of the console in the language of the command. Before version 1.1 `reason` was the bare code as text; a script that compared it must now compare `reason.code`.
+**`codeskimr scan`** runs level 2 after level 1 is stored: for each language with an indexer it checks permission and tools, runs the indexer, imports the index and replaces the references per file. It prints one line per language, for example "Level 2: C# checked (120 files)" or "Level 2: C# skipped (not enabled and confirmed for this project)".
+
+- Other reasons for "skipped": indexer or toolchain missing or too old, every file changed since the scan, scan cancelled, failed with an error code.
+- If only some files changed since the scan, the same line says so and they stay at level 1.
+- If the index knows symbols in folders that the scan skips, a second line says how many uses of them were set aside ("uses of code in folders the scan skips, not counted"). They are not held against the index.
+- For C# the build tool of the indexer writes into the folders `obj` and `bin` next to the project files. For every language that level 2 checked, the summary names the folders the build tool writes into ("the build tool of csharp writes into these folders of the project: obj, bin"). `--json` has them as `build_folders` in the entry of the language.
+- With `--json` a skipped language has `reason` as an object: `reason.code` is the stable code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` or `failed`), `reason.params` holds what the text names (for `failed` the error code as `code`), and `reason.text` is the sentence of the console in the language of the command. Before version 1.1 `reason` was the bare code as text; a script that compared it must now compare `reason.code`.
 - Watch mode (`--watch`) runs level 2 with its **first** scan only; later re-scans are level 1.
-- **Scans over MCP never run level 2**, even after you confirmed it. A scan or rescan in the browser runs level 2 after level 1 in the background, but only for a project you confirmed in the terminal and only if the switch is on; "Level 1 only" skips it. The browser cannot confirm anything.
-  - Only one run goes on at a time (`level2.max_parallel_runs`, 1 to 8).
-  - After a run the same project waits 60 seconds before the browser starts another (`level2.ui_cooldown_seconds`, at least 10).
-  - Both values are set in your user configuration only. The switch `[level2] enabled` must be on there; a confirmation alone does not start a run from the browser.
-  - If you close the program, a running level 2 is cancelled; it waits up to five seconds for the indexer to stop. Cancel stops the indexer and keeps level 1.
+  **Scans over MCP never run level 2**, even after you confirmed it. A scan or rescan in the browser runs level 2 after level 1 in the background, but only for a project you confirmed in the terminal and only if the switch is on; "Level 1 only" skips it. The browser cannot confirm anything.
+
+- Only one run goes on at a time (`level2.max_parallel_runs`, 1 to 8).
+- After a run the same project waits 60 seconds before the browser starts another (`level2.ui_cooldown_seconds`, at least 10).
+- Both values are set in your user configuration only. The switch `[level2] enabled` must be on there; a confirmation alone does not start a run from the browser.
+- If you close the program, a running level 2 is cancelled; it waits up to five seconds for the indexer to stop. Cancel stops the indexer and keeps level 1.
 - Level 1 is complete and usable before level 2 starts; the browser and MCP do not wait for the indexers.
 
 Whatever goes wrong, the scan has finished and level 1 stays. A failing indexer, a timeout, a corrupt index or too low a mapping are reported per language and never break the scan.

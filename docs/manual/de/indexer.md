@@ -1,21 +1,21 @@
 # Sprach-Indexer (Ebene 2)
 
-> **Begriff:** Dieses Handbuch sagt „Ebene 2“, die Oberfläche und die Konsole sagen „Stufe 2“. Gemeint ist dasselbe. Verwechseln Sie es nicht mit der Sprachstufe „voll“ oder „Basis“ in der Scan-Tabelle.
+**Begriff:** Dieses Handbuch sagt „Ebene 2“, die Oberfläche und die Konsole sagen „Stufe 2“. Gemeint ist dasselbe. Verwechseln Sie es nicht mit der Sprachstufe „voll“ oder „Basis“ in der Scan-Tabelle.
 
 Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufruf meint, übernimmt CodeSkimr die Antwort des Werkzeugs der Sprache, das die Typen kennt, und markiert diese Verwendungen als **geprüft**. Dieses Kapitel erklärt, was Sie installieren, wie Sie es einschalten und was beim Scan passiert.
 
 > **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**.
->
-> Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
->
-> | Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
-> | ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-> | Rust, Java | 100 %       | 100 %        |                                                                                                                                                       |
-> | TypeScript | 99 %        | 99 %         | Importzeilen zählen weder bei uns noch im Vergleich als Verwendung                                                                                    |
-> | Python     | 67 %        | 99 %         | findet 99 % der Verwendungen, nennt aber zusätzliche Treffer bei Feldern                                                                              |
-> | C#         |             | 34 %         | Ebene 2 übersieht die meisten Verwendungen, die Ebene 1 findet (bekanntes Problem des C#-Indexers `scip-dotnet` mit überladenen Erweiterungsmethoden) |
->
-> Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung ist exakt. Es heißt **nicht**, dass die Liste vollständig ist; eine geprüfte Liste kann also trotzdem Verwendungen vermissen.
+
+Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
+
+| Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
+| ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust, Java | 100 %       | 100 %        |                                                                                                                                                       |
+| TypeScript | 99 %        | 99 %         | Importzeilen zählen weder bei uns noch im Vergleich als Verwendung                                                                                    |
+| Python     | 67 %        | 99 %         | findet 99 % der Verwendungen, nennt aber zusätzliche Treffer bei Feldern                                                                              |
+| C#         |             | 34 %         | Ebene 2 übersieht die meisten Verwendungen, die Ebene 1 findet (bekanntes Problem des C#-Indexers `scip-dotnet` mit überladenen Erweiterungsmethoden) |
+
+Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung ist exakt. Es heißt **nicht**, dass die Liste vollständig ist; eine geprüfte Liste kann also trotzdem Verwendungen vermissen.
 
 Kurz gesagt: Ohne Sprach-Indexer rät CodeSkimr bei Namen, die mehrfach vorkommen, und zeigt solche Treffer als „vermutet“. Mit einem Indexer fragt es das Werkzeug der Sprache, und der Treffer ist „geprüft“.
 
@@ -99,18 +99,20 @@ Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an e
 
 ## Wann es läuft
 
-- **`codeskimr scan`** führt Ebene 2 aus, nachdem Ebene 1 gespeichert ist: Je Sprache mit Indexer prüft es Erlaubnis und Werkzeuge, führt den Indexer aus, importiert den Index und ersetzt die Verweise je Datei. Es gibt eine Zeile je Sprache aus, zum Beispiel „Stufe 2: C# geprüft (120 Dateien)“ oder „Stufe 2: C# übersprungen (für dieses Projekt nicht aktiviert und bestätigt)“.
-  - Weitere Gründe für „übersprungen“: Indexer oder Werkzeugkette fehlt oder ist zu alt, alle Dateien seit dem Scan geändert, Scan abgebrochen, fehlgeschlagen mit Fehlercode.
-  - Wurden einzelne Dateien seit dem Scan geändert, steht das in derselben Zeile, und sie bleiben bei Stufe 1.
-  - Kennt der Index Symbole in Ordnern, die der Scan überspringt, sagt eine zweite Zeile, wie viele Verwendungen davon beiseitegelegt wurden („Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt“). Sie werden dem Index nicht angelastet.
-  - Bei C# schreibt das Build-Werkzeug des Indexers in die Ordner `obj` und `bin` neben den Projektdateien. Für jede Sprache, die Stufe 2 geprüft hat, nennt die Zusammenfassung die Ordner, in die das Build-Werkzeug schreibt („Stufe 2: Das Build-Werkzeug von csharp schreibt in diese Ordner des Projekts: obj, bin“). `--json` hat sie als `build_folders` im Eintrag der Sprache.
-  - Mit `--json` hat eine übersprungene Sprache `reason` als Objekt: `reason.code` ist der stabile Code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` oder `failed`), `reason.params` enthält, was der Text nennt (bei `failed` den Fehlercode als `code`), und `reason.text` ist der Satz der Konsole in der Sprache des Aufrufs. Vor Version 1.1 war `reason` der blanke Code als Text; ein Skript, das ihn verglichen hat, muss nun `reason.code` vergleichen.
+**`codeskimr scan`** führt Ebene 2 aus, nachdem Ebene 1 gespeichert ist: Je Sprache mit Indexer prüft es Erlaubnis und Werkzeuge, führt den Indexer aus, importiert den Index und ersetzt die Verweise je Datei. Es gibt eine Zeile je Sprache aus, zum Beispiel „Stufe 2: C# geprüft (120 Dateien)“ oder „Stufe 2: C# übersprungen (für dieses Projekt nicht aktiviert und bestätigt)“.
+
+- Weitere Gründe für „übersprungen“: Indexer oder Werkzeugkette fehlt oder ist zu alt, alle Dateien seit dem Scan geändert, Scan abgebrochen, fehlgeschlagen mit Fehlercode.
+- Wurden einzelne Dateien seit dem Scan geändert, steht das in derselben Zeile, und sie bleiben bei Stufe 1.
+- Kennt der Index Symbole in Ordnern, die der Scan überspringt, sagt eine zweite Zeile, wie viele Verwendungen davon beiseitegelegt wurden („Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt“). Sie werden dem Index nicht angelastet.
+- Bei C# schreibt das Build-Werkzeug des Indexers in die Ordner `obj` und `bin` neben den Projektdateien. Für jede Sprache, die Stufe 2 geprüft hat, nennt die Zusammenfassung die Ordner, in die das Build-Werkzeug schreibt („Stufe 2: Das Build-Werkzeug von csharp schreibt in diese Ordner des Projekts: obj, bin“). `--json` hat sie als `build_folders` im Eintrag der Sprache.
+- Mit `--json` hat eine übersprungene Sprache `reason` als Objekt: `reason.code` ist der stabile Code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` oder `failed`), `reason.params` enthält, was der Text nennt (bei `failed` den Fehlercode als `code`), und `reason.text` ist der Satz der Konsole in der Sprache des Aufrufs. Vor Version 1.1 war `reason` der blanke Code als Text; ein Skript, das ihn verglichen hat, muss nun `reason.code` vergleichen.
 - Der Watch-Modus (`--watch`) führt Ebene 2 nur mit seinem **ersten** Scan aus; spätere Neuscans sind Ebene 1.
-- **Scans über MCP führen Ebene 2 nie aus**, auch nicht nach Ihrer Bestätigung. Ein Scan oder erneuter Scan im Browser führt Ebene 2 nach Ebene 1 im Hintergrund aus, aber nur für ein Projekt, das Sie im Terminal bestätigt haben, und nur wenn der Schalter an ist; „Nur Ebene 1“ überspringt sie. Der Browser kann nichts bestätigen.
-  - Es läuft immer nur ein Lauf gleichzeitig (`level2.max_parallel_runs`, 1 bis 8).
-  - Nach einem Lauf wartet dasselbe Projekt 60 Sekunden, bevor der Browser einen weiteren startet (`level2.ui_cooldown_seconds`, mindestens 10).
-  - Beide Werte sind nur in Ihrer Benutzerkonfiguration einstellbar. Der Schalter `[level2] enabled` muss dort an sein; eine Bestätigung allein startet keinen Lauf aus dem Browser.
-  - Beenden Sie das Programm, wird ein laufendes Level 2 abgebrochen; es wartet bis zu fünf Sekunden, bis der Indexer gestoppt ist. Abbrechen stoppt den Indexer und lässt Ebene 1 unberührt.
+  **Scans über MCP führen Ebene 2 nie aus**, auch nicht nach Ihrer Bestätigung. Ein Scan oder erneuter Scan im Browser führt Ebene 2 nach Ebene 1 im Hintergrund aus, aber nur für ein Projekt, das Sie im Terminal bestätigt haben, und nur wenn der Schalter an ist; „Nur Ebene 1“ überspringt sie. Der Browser kann nichts bestätigen.
+
+- Es läuft immer nur ein Lauf gleichzeitig (`level2.max_parallel_runs`, 1 bis 8).
+- Nach einem Lauf wartet dasselbe Projekt 60 Sekunden, bevor der Browser einen weiteren startet (`level2.ui_cooldown_seconds`, mindestens 10).
+- Beide Werte sind nur in Ihrer Benutzerkonfiguration einstellbar. Der Schalter `[level2] enabled` muss dort an sein; eine Bestätigung allein startet keinen Lauf aus dem Browser.
+- Beenden Sie das Programm, wird ein laufendes Level 2 abgebrochen; es wartet bis zu fünf Sekunden, bis der Indexer gestoppt ist. Abbrechen stoppt den Indexer und lässt Ebene 1 unberührt.
 - Ebene 1 ist vollständig und nutzbar, bevor Ebene 2 startet; Browser und MCP warten nicht auf die Indexer.
 
 Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagender Indexer, ein Zeitlimit, ein beschädigter Index oder eine zu niedrige Zuordnung werden je Sprache gemeldet und brechen den Scan nie ab.
