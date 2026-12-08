@@ -2,7 +2,14 @@
 
 ![Die Seite „Brücken“](../../screenshots/bridges/bridges-petrol.png)
 
-Eine Brücke sagt, dass Symbole zweier Sprachen einen Vertrag teilen, den kein Indexer sieht: eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft, ein Schlüssel, den das Back-End festlegt und das Front-End liest, ein Ereignisname, den eine Seite sendet und die andere behandelt, ein Kommando, das eine Seite startet und die andere umsetzt. Ohne Brücke zeigt CodeSkimr keine Verbindung zwischen den beiden Seiten; mit einer zeigen sie die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` und `impact_of_change` des MCP-Servers (Feld `via_bridge`), jeweils als „über Brücke“ markiert.
+Eine Brücke sagt, dass Symbole zweier Sprachen einen Vertrag teilen, den kein Indexer sieht. Beispiele:
+
+- eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft,
+- ein Schlüssel, den das Back-End festlegt und das Front-End liest,
+- ein Ereignisname, den eine Seite sendet und die andere behandelt,
+- ein Kommando, das eine Seite startet und die andere umsetzt.
+
+Ohne Brücke zeigt CodeSkimr keine Verbindung zwischen den beiden Seiten. Mit einer zeigen sie die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` und `impact_of_change` des MCP-Servers (Feld `via_bridge`), jeweils als „über Brücke“ markiert.
 
 Eine Brücke ist **deklariert**, nie geprüft: CodeSkimr schaut nicht in den Code, ob der Vertrag wirklich gilt. Es verknüpft die Symbole, die Ihre Regel beschreibt, und sonst nichts.
 
@@ -40,7 +47,12 @@ Ihr C#-Dienst bietet die Route `/orders` an, und ein TypeScript-Client ruft sie 
 
 ![Der Dialog für eine Brücken-Regel](../../screenshots/bridges/bridges-dialog-petrol.png)
 
-**Regel hinzufügen** öffnet einen Dialog mit Name, Art, Vertrag, Grund (frei) und je Seite Sprache, Pfaden und Symbolen (ein Muster je Zeile, `*` für eine beliebige Zeichenfolge, `?` für ein Zeichen; nichts wird als Code ausgeführt oder als regulärer Ausdruck gelesen). Jede Bedingung einer Seite muss für ein Symbol gelten, und jede Seite braucht mindestens eine. Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre. **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
+**Regel hinzufügen** öffnet einen Dialog mit Name, Art, Vertrag, Grund (frei) und je Seite Sprache, Pfaden und Symbolen.
+
+- Je Zeile steht ein Muster: `*` für eine beliebige Zeichenfolge, `?` für ein Zeichen. Nichts wird als Code ausgeführt oder als regulärer Ausdruck gelesen.
+- Jede Bedingung einer Seite muss für ein Symbol gelten, und jede Seite braucht mindestens eine.
+- Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre.
+- **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
 
 Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei. Format und Prüfungen stehen in `docs/bridges.md`.
 
@@ -52,7 +64,11 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 - `.proto`-Dateien: jeder `rpc` eines `service`;
 - Routen-Attribute im Code: `[HttpGet("/orders")]` in C#, `@GetMapping("/orders")` in Java und Kotlin, `#[get("/orders")]` in Rust und `@app.get("/orders")` in Python.
 
-**Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist. Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können. Dateien, die zu groß oder zu tief verschachtelt sind, werden nicht gelesen; eine zweite Zeile nennt ihre Zahl, damit Sie wissen, warum dazu kein Vorschlag erscheint. Quelldateien in älterer Kodierung (etwa Windows-1252) werden trotzdem gelesen.
+**Übernehmen** öffnet einen Vorschlag als neue Regel; die Sprachen und bei Routen die Seite des Nutzers wählen Sie noch, denn nur Sie wissen, wer die Route aufruft. Nichts verknüpft, bevor Sie speichern. Ein Vorschlag ist nur ein Angebot, und die Python-Form kann auch einen Dekorator treffen, der keine Route ist.
+
+- Hat die Suche eine Grenze erreicht, sagt eine Zeile, dass weitere Dateien fehlen können.
+- Dateien, die zu groß oder zu tief verschachtelt sind, werden nicht gelesen; eine zweite Zeile nennt ihre Zahl, damit Sie wissen, warum dazu kein Vorschlag erscheint.
+- Quelldateien in älterer Kodierung (etwa Windows-1252) werden trotzdem gelesen.
 
 ### Wie ein Vorschlag zustande kommt
 

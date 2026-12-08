@@ -2,7 +2,14 @@
 
 ![The screen "Bridges"](../../screenshots/bridges/bridges-petrol.png)
 
-A bridge says that symbols of two languages share a contract that no indexer can see: a route that a C# service offers and a TypeScript client calls, a key that a back end defines and a front end reads, an event name that one side sends and the other handles, a command that one side starts and the other implements. Without a bridge CodeSkimr shows no link between the two sides; with one, the screen "Usages", the view "Change" and `find_usages` and `impact_of_change` of the MCP server show it (field `via_bridge`), each time marked "via bridge".
+A bridge says that symbols of two languages share a contract that no indexer can see. Examples:
+
+- a route that a C# service offers and a TypeScript client calls,
+- a key that a back end defines and a front end reads,
+- an event name that one side sends and the other handles,
+- a command that one side starts and the other implements.
+
+Without a bridge CodeSkimr shows no link between the two sides. With one, the screen "Usages", the view "Change" and `find_usages` and `impact_of_change` of the MCP server show it (field `via_bridge`), each time marked "via bridge".
 
 A bridge is **declared**, never checked: CodeSkimr does not look into the code to see whether the contract really holds. It links the symbols that your rule describes and nothing else.
 
@@ -40,7 +47,12 @@ Your C# service offers the route `/orders`, and a TypeScript client calls it. No
 
 ![The dialog for a bridge rule](../../screenshots/bridges/bridges-dialog-petrol.png)
 
-**Add rule** opens a dialog with the name, the kind, the contract, a reason (free text) and, for each side, a language, paths and symbols (one pattern per line, `*` for any run of characters, `?` for one character; nothing is run as code or read as a regular expression). Every condition a side has must hold for a symbol to belong to it, and each side needs at least one. A moment after your last key the dialog shows a preview: how many links the rule would make and the limit, or that it would be too wide. **Save** is off, with the reason, while the name, the contract or a condition is missing or the name is taken.
+**Add rule** opens a dialog with the name, the kind, the contract, a reason (free text) and, for each side, a language, paths and symbols.
+
+- One pattern per line: `*` for any run of characters, `?` for one character. Nothing is run as code or read as a regular expression.
+- Every condition a side has must hold for a symbol to belong to it, and each side needs at least one.
+- A moment after your last key the dialog shows a preview: how many links the rule would make and the limit, or that it would be too wide.
+- **Save** is off, with the reason, while the name, the contract or a condition is missing or the name is taken.
 
 Saving writes the rule as `[[bridges.rule]]` into `.codeskimr.toml` of the project, so everyone who gets the project from Git has it; comments and other tables of the file stay. Deleting asks first and removes the rule from the file. The format and the checks are in `docs/bridges.md`.
 
@@ -52,7 +64,11 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 - `.proto` files: every `rpc` of a `service`;
 - route attributes in the code: `[HttpGet("/orders")]` in C#, `@GetMapping("/orders")` in Java and Kotlin, `#[get("/orders")]` in Rust and `@app.get("/orders")` in Python.
 
-**Accept** opens a suggestion as a new rule; you still choose the languages and, for routes, the consumer side, because only you know who calls the route. Nothing links before you save. A suggestion is only a proposal, and the Python shape can also match a decorator that is no route. If the search reached a limit, a line says that more files may be missing. Files that are too big or nested too deep are not read; a second line gives their number, so you know why no suggestion appears for them. Source files in an older encoding (such as Windows-1252) are still read.
+**Accept** opens a suggestion as a new rule; you still choose the languages and, for routes, the consumer side, because only you know who calls the route. Nothing links before you save. A suggestion is only a proposal, and the Python shape can also match a decorator that is no route.
+
+- If the search reached a limit, a line says that more files may be missing.
+- Files that are too big or nested too deep are not read; a second line gives their number, so you know why no suggestion appears for them.
+- Source files in an older encoding (such as Windows-1252) are still read.
 
 ### How a suggestion comes about
 

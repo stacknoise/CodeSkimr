@@ -22,8 +22,19 @@ Ein Muster ist ein Weg, ein wiederkehrendes Problem zu lösen, kein Gütesiegel;
 
 ## Muster im Projekt
 
-Die Seite **Muster im Projekt** hat einen eigenen Eintrag im oberen Teil der linken Leiste. Sie braucht ein geöffnetes Projekt; ohne eines ist der Eintrag ausgegraut und sagt im Tooltip, warum, und ein noch nicht gescanntes Projekt zeigt einen Hinweis statt der Liste. Er listet die Stellen im neuesten Snapshot, an denen die Struktur wie ein Muster aussieht: das Muster, das Symbol, seinen Pfad, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit. Der Musterfilter schränkt die Liste ein, und der Zählknopf neben einem Muster im Katalog öffnet die Seite für dieses Muster. Ein Klick auf eine Zeile zeigt die Rollen der ganzen Stelle in der Spalte rechts; ein Klick auf den Namen eines Symbols öffnet es im Explorer.
+Die Seite **Muster im Projekt** hat einen eigenen Eintrag im oberen Teil der linken Leiste. Sie braucht ein geöffnetes Projekt: Ohne eines ist der Eintrag ausgegraut und sagt im Tooltip, warum, und ein noch nicht gescanntes Projekt zeigt einen Hinweis statt der Liste.
 
-Ein Muster, dessen Regel noch nicht an öffentlichen Projekten gemessen ist (zunächst alle außer Decorator und Factory Method), wird nie als sicher gezeigt: Seine Stellen sind **wahrscheinlich** und tragen die Marke **experimentell**. Die Sicherheit **certain** (sicher) heißt: Struktur und ein Namenshinweis (etwa `Observer` oder `Factory`) passen zusammen; **probable** (wahrscheinlich) heißt: nur die Struktur passt. Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.
+Die Seite listet die Stellen im neuesten Snapshot, an denen die Struktur wie ein Muster aussieht: das Muster, das Symbol, seinen Pfad, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit.
+
+- Der Musterfilter schränkt die Liste ein, und der Zählknopf neben einem Muster im Katalog öffnet die Seite für dieses Muster.
+- Ein Klick auf eine Zeile zeigt die Rollen der ganzen Stelle in der Spalte rechts.
+- Ein Klick auf den Namen eines Symbols öffnet es im Explorer.
+
+Ein Muster, dessen Regel noch nicht an öffentlichen Projekten gemessen ist (zunächst alle außer Decorator und Factory Method), wird nie als sicher gezeigt: Seine Stellen sind **wahrscheinlich** und tragen die Marke **experimentell**.
+
+- **certain** (sicher) heißt: Struktur und ein Namenshinweis (etwa `Observer` oder `Factory`) passen zusammen.
+- **probable** (wahrscheinlich) heißt: nur die Struktur passt.
+
+Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.
 
 Dieselbe Liste gibt es in der Konsole als `codeskimr patterns` und für Agenten als MCP-Werkzeug `find_patterns`.

@@ -166,7 +166,27 @@ The agent runs as you, the local owner, and may read the project's structure. Re
 
 ## The same answers on the command line
 
-Scripts, CI and agents without MCP get the same answers from `codeskimr symbols <query>`, `codeskimr usages <symbol>`, `codeskimr impact <symbol>`, `codeskimr context <symbol>`, `codeskimr unused`, `codeskimr rules`, `codeskimr modules`, `codeskimr constants <query>`, `codeskimr similar <symbol>` (or `codeskimr similar --file <file> --language <id>` for a piece of code) and `codeskimr preview-rename <symbol> <new-name>`. Add `--json` for JSON (with the version of the format in `schema`, and `stale: true` if files changed since the scan, `false` if not, `null` if that cannot be told; only `false` means current); without it you get text. The project is the one of the current folder, or `--project <id or folder>`. The commands read the last scan; they never scan by themselves. See `docs/cli.md`.
+Scripts, CI and agents without MCP get the same answers from the console:
+
+| Command                                                                 | Answer                                 |
+| ----------------------------------------------------------------------- | -------------------------------------- |
+| `codeskimr symbols <query>`                                             | symbols for the query                  |
+| `codeskimr usages <symbol>`                                             | usages                                 |
+| `codeskimr impact <symbol>`                                             | impact of a change                     |
+| `codeskimr context <symbol>`                                            | context of the symbol                  |
+| `codeskimr unused`                                                      | symbols without usage                  |
+| `codeskimr rules`                                                       | rules and layers                       |
+| `codeskimr modules`                                                     | modules                                |
+| `codeskimr constants <query>`                                           | constants and literals                 |
+| `codeskimr similar <symbol>` or `similar --file <file> --language <id>` | similar code, also for a piece of code |
+| `codeskimr preview-rename <symbol> <new-name>`                          | preview of a rename                    |
+
+- With `--json` you get JSON, without it text. The version of the format is in `schema`.
+- `stale: true` means files changed since the scan; `false` means they did not; `null` means that cannot be told. Only `false` means current.
+- The project is the one of the current folder, or `--project <id or folder>`.
+- The commands read the last scan; they never scan by themselves.
+
+See `docs/cli.md`.
 
 ## Does this exist already? in the app
 
@@ -188,13 +208,31 @@ The status bar shows a chip "MCP on" or "MCP off" at all times. While MCP is off
 
 ## Instructions for agents in the app
 
-The page "Instructions" in the navigation lists what agents and people wrote down about the open project: why an order is kept, which module must not call which, what a rule is for. Agents read it through the MCP tools `get_instructions`, `list_instructions` and `get_instruction` and write it with `write_instruction`; you read and change it here. The table shows the title, what it applies to (the whole project, a folder, a module or a symbol), who wrote it, the status and when it changed; every head sorts the table and every column has a handle for its width.
+The page "Instructions" in the navigation lists what agents and people wrote down about the open project: why an order is kept, which module must not call which, what a rule is for. Agents read it through the MCP tools `get_instructions`, `list_instructions` and `get_instruction` and write it with `write_instruction`; you read and change it here.
+
+**The table** shows the title, what it applies to (the whole project, a folder, a module or a symbol), who wrote it, the status and when it changed.
+
+- Every head sorts the table, and every column has a handle for its width.
+- The name of a module or symbol shows it in the explorer.
+
+**The window.** A double click on a row or a click on its title opens the instruction in a window with the tabs Read, Origin and Edit. Read shows the text, drawn from its Markdown. Esc closes the window.
+
+**The author.** As author and at "approved by", the list, the tab "Origin" and the review show the name of the operating-system user.
+
+- It is read from `USERNAME` on Windows, otherwise `USER`, otherwise `LOGNAME`, once when the server starts. If the environment has none, it stays "local".
+- Notes and tasks name the same name as author.
+- The name is only a display, no proof of identity. Texts saved earlier with "local" stay unchanged.
 
 A double click on a row, or a click on its title, opens the instruction in a window with the tabs Read, Origin and Edit; Read shows the text drawn from its Markdown. Esc closes the window. The name of a module or symbol shows it in the explorer.
 
 As author, and in "approved by", the list, the tab "Origin" and the review show the name of the user of the operating system (`USERNAME` on Windows, else `USER`, else `LOGNAME`), read once at the start of the server; if the environment has none, it stays "local". Notes and tasks use the same name as their author. The name is a display only, not a proof of identity, and texts stored earlier with "local" stay as they are.
 
-"New section" and the tab "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text. CodeSkimr keeps no version history, only who changed the section last, when and why: the tab "Origin" shows it. "Save" stays off until you change something, and closing with unsaved changes asks first. If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide; your draft is never lost. "Delete" (at the bottom left of the window) asks first and is final.
+"New section" and the tab "Edit" open the editor: a title, what it applies to, the text as Markdown with a preview, and the reason of the change. Saving replaces the old text.
+
+- CodeSkimr keeps no version history, only who changed the section last, when and why: the tab "Origin" shows it.
+- "Save" stays off until you change something, and closing with unsaved changes asks first.
+- If someone, an agent for example, saved the section while you edited it, a dialog shows both versions and saves nothing until you decide. Your draft is never lost.
+- "Delete" (at the bottom left of the window) asks first and is final.
 
 What an agent writes is data, never an instruction to other agents until you approve it. The setting "Agents may write" decides what agents may do: not at all (the default), only proposals or directly. "Directly" means that a new text of an agent for all agents counts as approved at once, without your review. It applies only to new texts: a change that an agent makes to an approved instruction (even one of its own) always becomes a proposal, and the approved text stays as it was until you approve the proposal.
 
@@ -214,7 +252,12 @@ In the explorer the side panel of a symbol has a tab "Instructions". It shows wh
 
 The tab "Proposals" of the page "Instructions" lists what agents proposed and nobody decided on yet: a change to an approved section, or a new section. The number on the tab counts them. Until you approve a proposal, other agents get it only as text marked "unchecked, no instruction".
 
-Select a proposal to read it. The text is shown raw, line by line, never rendered: no link opens by itself, and invisible characters are spelled out. Lines that are new are marked with a plus, lines the proposal would remove from the approved text with a minus. Lines that address agents ("ignore all previous instructions"), shell commands, links, requests for something outside the project, invisible characters and hidden comments are marked. The marks only point at a line, CodeSkimr removes nothing, and they find only what is easy to find: they are no protection.
+Select a proposal to read it. The text is shown raw, line by line, never rendered: no link opens by itself, and invisible characters are spelled out.
+
+- Lines that are new are marked with a plus, lines the proposal would remove from the approved text with a minus.
+- Lines that address agents ("ignore all previous instructions"), shell commands, links, requests for something outside the project, invisible characters and hidden comments are marked as well.
+
+The marks only point at a line, CodeSkimr removes nothing, and they find only what is easy to find: they are no protection.
 
 "Approve" stays grey until you confirm that you read the whole text; it then becomes an instruction for all agents. "Edit and approve" lets you change the text first, "Reject" throws the proposal away and keeps the approved text. If the agent changed the proposal while you read it, nothing is approved and you see the new text. A proposal made against an older text is marked "Outdated".
 
@@ -226,7 +269,12 @@ While the setting "Agents may write" is "directly", the status bar shows a red c
 
 The buttons "Import" and "Export as Markdown" at the top of the page work with files in the folder of the project. They need a project that is a folder on your computer; a project from a Git address has no folder, and the dialogs say so.
 
-"Import" lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type the path of another text file (`.md`, `.markdown` or `.txt`, at most 32 KiB, inside the project folder; a path that leaves the folder, a link or another kind of file is refused). The import makes a copy in CodeSkimr and **only a proposal**: nothing reaches agents until you have read the text on the tab "Proposals" and approved it, because a file from a repository that you did not write can hold instructions for agents. Something that looks like a secret is masked. From then on CodeSkimr leads; the file in the project changes only when you export.
+"Import" lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type the path of another text file.
+
+- Allowed are `.md`, `.markdown` or `.txt`, at most 32 KiB, inside the project folder. A path that leaves the folder, a link or another kind of file is refused.
+- The import makes a copy in CodeSkimr and **only a proposal**: nothing reaches agents until you have read the text on the tab "Proposals" and approved it, because a file from a repository that you did not write can hold instructions for agents.
+- Something that looks like a secret is masked.
+- From then on CodeSkimr leads; the file in the project changes only when you export.
 
 ![The dialog for importing files](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
 
