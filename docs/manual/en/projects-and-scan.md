@@ -239,23 +239,89 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![The screen "Layers"](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md). If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note); another project, a changed file or reloading the page drops it. If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`; write them as `[[layers]]` blocks then.
+You do not have to write the file by hand. The screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) shows the namespaces of the last scan as a tree.
+
+1. Tick the namespaces that belong together. A tick counts with everything below it.
+2. Name the layer and create it.
+3. Reordering, renaming and taking namespaces out is done in the list on the right.
+4. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again. After that the layers apply.
+
+What happens, and what you should know:
+
+- Only the `[[layers]]` blocks are replaced. Everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old blocks are lost.
+- A Git project has no project folder; add the layers in the repository there.
+- What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
+- If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note). Another project, a changed file or reloading the page drops it.
+- If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`. Write them as `[[layers]]` blocks then.
 
 ### Letting CodeSkimr suggest layers
 
 ![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
-If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that: a namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on. Dependencies that go in a circle are set aside first, and if there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`). The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on; CodeSkimr cannot know what they mean, so rename them.
+If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that:
 
-The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a _higher_ layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
+- A namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on.
+- Dependencies that go in a circle are set aside first.
+- If there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`).
+- The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on. CodeSkimr cannot know what they mean, so rename them.
+
+The window shows the layers with what each may use and the text that would go into the file.
+
+- Rows with a warning are layers that have a reference to a _higher_ layer. After saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause).
+- Namespaces that nothing touches get no layer.
+- **Nothing is saved by looking.**
+- **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**.
+- **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again.
+
+The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
 
 ## Scope of a project
 
-A project can leave out languages and folders (ADR 0102). With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. On the console `codeskimr scope <project>` shows the scope with the file counts; `--without-language`, `--with-language`, `--without-folder`, `--with-folder` and `--reset` change it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`. Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++ (ADR 0174). A project with both languages keeps reading `.h` as C; if the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result. To decide it yourself, set `header_language = "c"` or `"cpp"` under `[scan]` in the `.codeskimr.toml` of the project; the default `"auto"` is the rule above. A value that names no language that can read `.h` is ignored and noted in the log. The setting applies to the whole project from the next scan, and the headers are read again if it changes the language. Loading the same code twice into two projects stays allowed.
+A project can leave out languages and folders (ADR 0102). With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`.
 
-In the browser you set the scope in the tab **Scope**: languages as chips, folders as a tree, with file counts. Above the tree there is a search field: it shows only the folders whose path matches all the words you type (the hits are marked; the folders above them stay visible). The arrow in front of a folder folds it shut and open again, and "Collapse all" and "Expand all" do that for the whole tree. A folder with a project file (`package.json`, `Cargo.toml`, `.sln`) carries the note "Level 2"; it uses the exact check in the same project, so a project of its own is not needed for that. As soon as you change something, a box shows what disappears with the next scan; "Save & rescan" saves and starts the scan. A choice that is not saved is kept for the project even if you switch tabs; the tab "Scope" then shows a dot with the tooltip "Unsaved changes". A scan always uses the saved scope, so "New scan" asks first: **Save and scan**, **Scan without the changes** or **Cancel**. If you enter a folder in the window "New project" that already lies inside a project, a hint says so: you can cover it in that project (the default) or still add it as a project of its own.
+### Setting the scope in the browser
 
-The tab **Scan** has two lists. "Recent scans" shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result: a scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one. "Stored snapshots" shows what is kept; a row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving, and shows the version of the program that made the snapshot as a yellow tag when it is not the running one, because its results can differ from a new scan. Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
+In the tab **Scope** you see the languages as chips and the folders as a tree, with file counts.
+
+- The search field above the tree shows only the folders whose path matches all the words you type. The hits are marked, and the folders above them stay visible.
+- The arrow in front of a folder folds it shut and open again; "Collapse all" and "Expand all" do that for the whole tree.
+- A folder with a project file (`package.json`, `Cargo.toml`, `.sln`) carries the note "Level 2". It uses the exact check in the same project, so a project of its own is not needed for that.
+- As soon as you change something, a box shows what disappears with the next scan. "Save & rescan" saves and starts the scan.
+- A choice that is not saved is kept for the project even if you switch tabs. The tab "Scope" then shows a dot with the tooltip "Unsaved changes".
+- A scan always uses the saved scope, so "New scan" asks first: **Save and scan**, **Scan without the changes** or **Cancel**.
+- If you enter a folder in the window "New project" that already lies inside a project, a hint says so. You can cover it in that project (the default) or still add it as a project of its own. Loading the same code twice into two projects stays allowed.
+
+### Setting the scope on the console
+
+`codeskimr scope <project>` shows the scope with the file counts. These options change it:
+
+| Option                                  | Effect                                 |
+| --------------------------------------- | -------------------------------------- |
+| `--without-language`, `--with-language` | leave a language out or cover it again |
+| `--without-folder`, `--with-folder`     | leave a folder out or cover it again   |
+| `--reset`                               | reset the scope                        |
+
+### Header files (`.h`)
+
+Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++ (ADR 0174). A project with both languages keeps reading `.h` as C. If the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result.
+
+To decide it yourself, set `header_language` under `[scan]` in the `.codeskimr.toml` of the project:
+
+```toml
+[scan]
+header_language = "cpp"
+```
+
+Possible values are `"c"`, `"cpp"` and the default `"auto"` (the rule above). A value that names no language that can read `.h` is ignored and noted in the log. The setting applies to the whole project from the next scan, and the headers are read again if it changes the language.
+
+## Looking at scans and snapshots
+
+The tab **Scan** has two lists.
+
+- **Recent scans** shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result. A scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one.
+- **Stored snapshots** shows what is kept. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
+
+Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
 
 ## ABAP projects (abapGit)
 
@@ -284,17 +350,46 @@ If a folder has ABAP files but no `.abapgit.xml` (and no objects below `src/`), 
 
 ## Kept snapshots and the size of the file
 
-Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own. You set it in the tab **Scan**: the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**; the console command is `codeskimr retention` (ADR 0133). A number that is lower than the snapshots the project holds is saved at once and the window and the tab say how many snapshots the next scan deletes (the note stays on the tab after the window is closed); nothing is deleted when it is saved, the next scan deletes the older ones. Deleted snapshots leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
+Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy).
 
-On the console, `codeskimr snapshots [project]` lists the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving; `--json` gives the same as the REST command `snapshots.list`. `codeskimr db-sizes [project]` prints what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first; it reads every page, so it takes minutes for a large file.
+### How many snapshots are kept
 
-The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`; it saves at once and the next scan shortens the list.
+A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own.
+
+- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention` (ADR 0133).
+- A number that is lower than the snapshots the project holds is saved at once. The window and the tab say how many snapshots the next scan deletes. Nothing is deleted when it is saved; the next scan deletes the older ones. The note stays on the tab after the window is closed.
+- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
+
+### Shrinking the file
+
+Deleted snapshots leave free room inside the file, which the next scans use again. The file itself does not get smaller.
+
+**Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room. It needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
 
 After every scan CodeSkimr also cuts the write log next to the file (the `-wal` file), so that it does not stay large.
 
+### Looking at it on the console
+
+| Command                         | Shows                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
+| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                      |
+
 ## Files with syntax errors
 
-The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`); symbols and usages after the error may be missing, the rest of the project is scanned completely. Each row shows path, language, lines, the first symbol and the **problem**: the line, the text "Expected `x`" or "Unexpected `x`" (the tooltip adds the column) and the line of code with the syntax colours. A file with more problems has a chip "+n" that shows or hides the others the scan kept. For a scan from before the problems were kept the row says that the place is not stored; a new scan of the file shows it. The button at the end of a row (a narrow column) opens the file in the editor of the settings at the line of the first problem; the name of the first symbol opens it in the explorer. On the console `codeskimr syntax-errors` shows the same.
+The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`). Symbols and usages after the error may be missing; the rest of the project is scanned completely.
+
+Each row shows:
+
+- path, language, lines and the first symbol,
+- the **problem**: the line, the text "Expected `x`" or "Unexpected `x`" (the tooltip adds the column) and the line of code with the syntax colours.
+
+More about the page:
+
+- A file with more problems has a chip "+n" that shows or hides the others the scan kept.
+- For a scan from before the problems were kept the row says that the place is not stored; a new scan of the file shows it.
+- The button at the end of a row (a narrow column) opens the file in the editor of the settings at the line of the first problem. The name of the first symbol opens it in the explorer.
+- On the console `codeskimr syntax-errors` shows the same.
 
 ## While a scan runs
 
