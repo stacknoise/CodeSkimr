@@ -2,7 +2,14 @@ import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { HALF, MATRIX_COLLAPSE_FROM, MATRIX_OVERVIEW_FROM, MATRIX_VARS, PERCENT } from "./consts";
+import {
+  HALF,
+  MATRIX_COLLAPSE_FROM,
+  MATRIX_OVERVIEW_FROM,
+  MATRIX_VARS,
+  PERCENT,
+  SUMMARY_JOIN,
+} from "./consts";
 import { filesWanted, modulesInfo } from "./graph";
 import { summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { MatrixBar } from "./MatrixBar";
@@ -32,38 +39,29 @@ function Legend() {
   );
 }
 
-/** The line under the heading: how many modules, relations, violations and cycles the matrix shows. */
-function Summary(props: { model: MatrixModel; cycles: number }) {
+/** The line under the heading, in one line: how many modules, relations, violations and cycles the
+ * matrix has and, in the focus, which module is shown. The way back is the dropdown "Show". */
+function Summary(props: { state: MatrixState; cycles: number }) {
+  const { state } = props;
   return (
     <p class={styles.summary}>
       {t(
         filesWanted() ? I18N_KEYS.GRAPH_FILES_MATRIX_SUMMARY : I18N_KEYS.GRAPH_MATRIX_SUMMARY,
-        summaryOf(props.model, props.cycles),
+        summaryOf(state.full(), props.cycles),
       )}
-    </p>
-  );
-}
-
-/** The module in the focus, and the way back to the whole matrix. */
-function FocusLine(props: { state: MatrixState }) {
-  const { state } = props;
-  return (
-    <Show when={state.focus()}>
-      {(name) => (
-        <div class={styles.focusLine}>
-          <span>
+      <Show when={state.focus()}>
+        {(name) => (
+          <>
+            {SUMMARY_JOIN}
             {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_SUMMARY, {
               shown: state.model().modules.length,
               all: state.full().modules.length,
               name: name(),
             })}
-          </span>
-          <Button small onClick={() => state.setFocus(null)}>
-            {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_ALL)}
-          </Button>
-        </div>
-      )}
-    </Show>
+          </>
+        )}
+      </Show>
+    </p>
   );
 }
 
@@ -210,8 +208,7 @@ export function MatrixScreen(props: { project: number }) {
     <>
       <div class={styles.pane}>
         <MatrixBar state={state} />
-        <Summary model={state.full()} cycles={modulesInfo()?.cycles.length ?? 0} />
-        <FocusLine state={state} />
+        <Summary state={state} cycles={modulesInfo()?.cycles.length ?? 0} />
         <CollapsedLayers state={state} />
         <Scroller state={state} collapsible={collapsible()} />
         <Legend />

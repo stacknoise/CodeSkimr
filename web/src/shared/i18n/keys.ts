@@ -1705,7 +1705,6 @@ export const I18N_KEYS = {
   GRAPH_MATRIX_FOCUS_HEAD: "graph-matrix-focus-head",
   GRAPH_MATRIX_FOCUS_BUTTON: "graph-matrix-focus-button",
   GRAPH_MATRIX_FOCUS_SUMMARY: "graph-matrix-focus-summary",
-  GRAPH_MATRIX_FOCUS_ALL: "graph-matrix-focus-all",
   GRAPH_MATRIX_OVERVIEW: "graph-matrix-overview",
   GRAPH_MATRIX_PARTS_TITLE: "graph-matrix-parts-title",
   GRAPH_MATRIX_PART: "graph-matrix-part",

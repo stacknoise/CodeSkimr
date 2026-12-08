@@ -153,7 +153,12 @@ describe("the matrix view", () => {
       expect(head[0]).toHaveTextContent("u0");
       fireEvent.click(head[0]!);
       expect(await screen.findByText(/2 of 22 modules: app.ui.u0/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Show the whole matrix" }));
+      expect(
+        screen.queryByRole("button", { name: "Show the whole matrix" }),
+      ).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("combobox", { name: "Show" }), {
+        target: { value: "all" },
+      });
       expect(screen.queryByText(/of 22 modules: /)).not.toBeInTheDocument();
     });
   });

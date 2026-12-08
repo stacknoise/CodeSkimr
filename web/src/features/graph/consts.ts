@@ -375,3 +375,5 @@ export const INNER = { violation: "violation", cycle: "cycle" } as const;
 export const INNER_CHARS = 20;
 /** The icons of the buttons in the corner that open and close all folders. */
 export const FOLD_ICON = { open: "expand", close: "collapse" } as const;
+/** Joins the two parts of the line under the heading of the matrix. */
+export const SUMMARY_JOIN = " · ";
