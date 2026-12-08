@@ -33,7 +33,19 @@ _Example:_ A project has the layers `ui`, `service` and `data`, and `ui` may onl
 
 - Mouse wheel zooms; drag the empty background with the left mouse button (or use the middle button or hold `Space`) to pan; `F` (or the button "Fit to view") fits the map to the window.
 - Click a box to select it. Its lines are coloured by direction ("uses" and "used by"), all other lines turn weak. The side panel shows the layer, its number of references, what it **uses** and what it is **used by**, each with the count.
-- The level "Layers" (default) or "Namespaces" in the toolbar reloads the map; the toolbar stays when a project has no layers, so the other levels can still be chosen. With only one layer the map says that a dependency map needs at least two. The namespace level is built like the type focus: one namespace in the middle (at first the one with the most references), the namespaces that use it above, the ones it uses below; a click selects a box and shows the details at the right, a double click makes it the middle. A name is split at its dots: the box shows the last part, the rest is the small breadcrumb. More than 24 neighbours per side are cut and noted; long rows wrap into several lines (`graph.row_boxes`). "Type focus" shows one type in the middle (its name in the box, the namespaces as a small breadcrumb below, the rows centred on the type), the types that use it above and the types it uses below; it is available when the explorer has a type selected. More than 12 types per side are cut and noted.
+- The level "Layers" (default), "Namespaces", "Modules" or "Type focus" in the toolbar reloads the map. The toolbar stays when a project has no layers, so the other levels can still be chosen. With only one layer the map says that a dependency map needs at least two.
+
+**Level "Namespaces".** It is built like the type focus:
+
+- One namespace stands in the middle (at first the one with the most references), the namespaces that use it above, the ones it uses below.
+- A click selects a box and shows the details at the right, a double click makes it the middle.
+- A name is split at its dots: the box shows the last part, the rest is the small breadcrumb.
+- More than 24 neighbours per side are cut and noted. Long rows wrap into several lines (`graph.row_boxes`).
+
+**Level "Type focus".** It shows one type in the middle (its name in the box, the namespaces as a small breadcrumb below, the rows centred on the type), the types that use it above and the types it uses below. It is available when the explorer has a type selected. More than 12 types per side are cut and noted.
+
+More controls:
+
 - The switch "all connections weak" shows or hides the lines that do not belong to the selection; "violations only" hides every line that does not break the layering.
 - Boxes that are not connected to the selected one step back (they turn faint; hover or focus makes one fully visible again).
 - `Enter` with a layer selected opens the explorer for the project.
@@ -48,7 +60,16 @@ The level "Modules" in the toolbar shows the namespaces of the project as module
 
 Code that lies outside every namespace (for ABAP the files directly in the starting folder, the root package) forms the module **(root)**. It is listed, drawn and counted like any other module, in the matrix, the map, the bundled edges and for agents; its name is `(root)` there (ADR 0201).
 
-More modules than `graph.max_modules` are not drawn or listed (the most referenced stay); cycles and the two lists always count all modules. The button "Show the places" under a dependency that ends a cycle, or that goes against the layering, lists the places of that dependency: file and line, and which symbol of one module uses which symbol of the other. It lists at most `graph.max_places` of them and says how many more there are. The same numbers are available on the command line (`codeskimr modules`, `--json` for scripts; `--from` and `--to` name a dependency and list its places) and for agents (`get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency).
+More modules than `graph.max_modules` are not drawn or listed (the most referenced stay). Cycles and the two lists always count all modules.
+
+The button "Show the places" under a dependency that ends a cycle, or that goes against the layering, lists the places of that dependency: file and line, and which symbol of one module uses which symbol of the other. It lists at most `graph.max_places` of them and says how many more there are.
+
+The same numbers are available outside the UI:
+
+| Where        | How                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Command line | `codeskimr modules` (`--json` for scripts); `--from` and `--to` name a dependency and list its places |
+| Agents (MCP) | `get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency             |
 
 **What you can read from the module view.** The table answers three practical questions. _Where is it safe to change?_ Modules with stability close to 1 depend on a lot and are used by little; a change there stays small. _Where is it risky?_ Modules with stability close to 0 are used by many; change them with care. _What stands in the way of a clean structure?_ A cycle shows modules that can only be understood and changed together, and the suggestion names the dependency that is cheapest to remove.
 
@@ -62,11 +83,35 @@ The switch "View" at the left of the toolbar changes the picture from the map to
 
 The matrix is a table with the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it. A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses. The number is always written in the cell.
 
-A click (or the cursor keys) selects a cell; the panel at the right names the two modules, the number of uses, the number in the opposite direction, whether the relation is allowed, part of a cycle or a violation, and the layers, and lists the places in the code. "Group by layers" can be switched off, the search field marks the matching modules and dims the others, and "Copy as Markdown" copies the table. A line under the heading counts modules, relations, violations and cycles, and the panel lists every violation of the layers as a button that selects its cell. From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again. The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
+A click (or the cursor keys) selects a cell. The panel at the right then names:
 
-**Reading a large matrix.** The heads stay in view while the grid scrolls: the module names at the top, the layer, the name and the path at the left. A row shows the name of a module and, apart from it and in grey, its path; a column shows the name only, and the head is as high as the longest name needs. The row and the column under the pointer are marked with their heads, and the tooltip of a cell names both modules in full. "Zoom" makes the cells smaller or larger, "Only modules with relations" leaves out the modules that use nothing and are used by nothing, and a small overview at the bottom right (from 30 rows on) shows the whole matrix with the part on the screen framed; a press on it moves the grid there.
+- the two modules, the number of uses and the number in the opposite direction,
+- whether the relation is allowed, part of a cycle or a violation,
+- the layers, and it lists the places in the code.
 
-**Folders.** The modules whose names share the same path (`frontend.src.views.room` has the path `frontend.src.views`) and lie in one layer form a folder. From 20 modules on the matrix starts with the folders closed: one row and one column per folder, and the number is the sum of the uses between the modules of two folders. A press on the name of a folder opens it and shows its modules; the two icons in the top left corner of the matrix ("Open all folders" and "Close all folders") do it for all, and "Group by folders" switches the folding off. A press on a cell of a closed folder lists the pairs of modules behind it; a press on a pair opens both folders and selects it.
+More controls of the matrix:
+
+- "Group by layers" can be switched off.
+- The search field marks the matching modules and dims the others.
+- "Copy as Markdown" copies the table.
+- A line under the heading counts modules, relations, violations and cycles. The panel lists every violation of the layers as a button that selects its cell.
+- From 60 modules on, a press on the name of a layer folds it away; a button above the table shows it again.
+- The matrix draws the modules of the level "Modules" and, like it, at most `graph.max_modules` of them.
+
+**Reading a large matrix.**
+
+- The heads stay in view while the grid scrolls: the module names at the top, the layer, the name and the path at the left. A row shows the name of a module and, apart from it and in grey, its path; a column shows the name only, and the head is as high as the longest name needs.
+- The row and the column under the pointer are marked with their heads, and the tooltip of a cell names both modules in full.
+- "Zoom" makes the cells smaller or larger.
+- "Only modules with relations" leaves out the modules that use nothing and are used by nothing.
+- A small overview at the bottom right (from 30 rows on) shows the whole matrix with the part on the screen framed. A press on it moves the grid there.
+
+**Folders.** The modules whose names share the same path (`frontend.src.views.room` has the path `frontend.src.views`) and lie in one layer form a folder.
+
+- From 20 modules on the matrix starts with the folders closed: one row and one column per folder, and the number is the sum of the uses between the modules of two folders.
+- A press on the name of a folder opens it and shows its modules.
+- The two icons in the top left corner of the matrix ("Open all folders" and "Close all folders") do it for all. "Group by folders" switches the folding off.
+- A press on a cell of a closed folder lists the pairs of modules behind it; a press on a pair opens both folders and selects it.
 
 **Focus.** A press on the name of a module in a head, or the button "Focus on …" in the panel, shows only this module, the modules it uses and the modules that use it (at most 40, the strongest first). The overview then shows the whole matrix with the place of the module marked. The dropdown "Show" goes back to the whole matrix.
 
@@ -97,7 +142,20 @@ _Example:_ You select the module `util`: the lines show that almost every module
 
 ![The layers as bands with their modules and the arrow between them](../../screenshots/layers-picture/layers-picture-petrol.png)
 
-The switch "View" also offers the **picture** of the layers (ADR 0196) on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture. The picture draws every layer as a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band. Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed. A red arrow breaks the layer rule or a rule of the screen **Rules**; it is drawn beside the bands in between if it skips some. Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use; no rule judges them. A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules. A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map. A break that only the dependency map sees, without a rule, is marked "Presumed" in the side panel.
+The switch "View" also offers the **picture** of the layers (ADR 0196) on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture.
+
+**What the picture shows**
+
+- Every layer is a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band.
+- Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed.
+- A red arrow breaks the layer rule or a rule of the screen **Rules**. It is drawn beside the bands in between if it skips some.
+- Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use. No rule judges them.
+
+**Chips and notes**
+
+- A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules.
+- A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map.
+- A break that only the dependency map sees, without a rule, is marked "Presumed" in the side panel.
 
 Pressing a red arrow or a rule chip selects it. The side panel names the two layers, the rule, the number of places and the check, and lists the places as pairs of symbols; a name opens the symbol in the explorer. **Show** switches between all arrows and the violations only; the legend hides a kind of line. Until the project is scanned and has layers, the picture says what is missing. Only references that are certain are judged, as on the screen Rules.
 

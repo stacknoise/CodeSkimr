@@ -33,7 +33,19 @@ _Beispiel:_ Ein Projekt hat die Schichten `ui`, `service` und `data`, und `ui` d
 
 - Das Mausrad zoomt; Ziehen mit der linken Maustaste auf dem freien Grund (oder mit der Mittelmaustaste oder gehaltener `Leertaste`) verschiebt; `F` (oder der Knopf „Einpassen“) passt die Karte ins Fenster ein.
 - Ein Klick auf einen Kasten wählt ihn. Seine Linien sind nach Richtung gefärbt („Nutzt“ und „Genutzt von“), alle übrigen werden schwach. Das Seitenfeld zeigt die Schicht, ihre Zahl der Verweise, was sie **nutzt** und wovon sie **genutzt wird**, jeweils mit der Anzahl.
-- Die Ebene „Schichten“ (Vorgabe) oder „Namespaces“ in der Werkzeugleiste lädt die Karte neu; die Leiste bleibt auch ohne Schichten, damit die anderen Ebenen wählbar sind. Bei nur einer Schicht steht der Hinweis, dass eine Abhängigkeitskarte mindestens zwei braucht. Die Namespace-Ebene ist wie der Typ-Fokus aufgebaut: ein Namensraum in der Mitte (zuerst der mit den meisten Verweisen), oben die Namensräume, die ihn nutzen, unten die, die er nutzt; ein Klick wählt eine Kachel und zeigt rechts die Details, ein Doppelklick macht sie zur Mitte. Der Name wird an den Punkten geteilt: die Kachel zeigt den letzten Teil, der Rest steht klein als Pfad darunter. Mehr als 24 Nachbarn je Seite werden gekürzt und vermerkt; lange Reihen brechen in mehrere Zeilen um (`graph.row_boxes`). „Typ-Fokus“ zeigt einen Typ in der Mitte (Typname in der Kachel, darunter klein die Namensräume als Pfad, die Reihen zentriert), oben die Typen, die ihn nutzen, unten die Typen, die er nutzt; es ist verfügbar, wenn im Explorer ein Typ gewählt ist. Mehr als 12 Typen je Seite werden gekürzt und vermerkt.
+- Die Ebene „Schichten“ (Vorgabe), „Namespaces“, „Module“ oder „Typ-Fokus“ in der Werkzeugleiste lädt die Karte neu. Die Leiste bleibt auch ohne Schichten, damit die anderen Ebenen wählbar sind. Bei nur einer Schicht steht der Hinweis, dass eine Abhängigkeitskarte mindestens zwei braucht.
+
+**Ebene „Namespaces“.** Sie ist wie der Typ-Fokus aufgebaut:
+
+- Ein Namensraum steht in der Mitte (zuerst der mit den meisten Verweisen), oben die Namensräume, die ihn nutzen, unten die, die er nutzt.
+- Ein Klick wählt eine Kachel und zeigt rechts die Details, ein Doppelklick macht sie zur Mitte.
+- Der Name wird an den Punkten geteilt: Die Kachel zeigt den letzten Teil, der Rest steht klein als Pfad darunter.
+- Mehr als 24 Nachbarn je Seite werden gekürzt und vermerkt. Lange Reihen brechen in mehrere Zeilen um (`graph.row_boxes`).
+
+**Ebene „Typ-Fokus“.** Sie zeigt einen Typ in der Mitte (Typname in der Kachel, darunter klein die Namensräume als Pfad, die Reihen zentriert), oben die Typen, die ihn nutzen, unten die Typen, die er nutzt. Sie ist verfügbar, wenn im Explorer ein Typ gewählt ist. Mehr als 12 Typen je Seite werden gekürzt und vermerkt.
+
+Weitere Bedienung:
+
 - Der Schalter „alle Verbindungen schwach“ zeigt oder verbirgt die Linien, die nicht zur Auswahl gehören; „nur Verstöße“ verbirgt jede Linie, die die Schichtung nicht verletzt.
 - Kästen, die mit dem gewählten nicht verbunden sind, treten zurück (sie werden blass; Darüberfahren oder Fokus macht einen wieder voll sichtbar).
 - `Enter` bei gewählter Schicht öffnet den Explorer für das Projekt.
@@ -48,7 +60,16 @@ Die Ebene „Module“ in der Werkzeugleiste zeigt die Namespaces des Projekts a
 
 Code, der in keinem Namespace liegt (bei ABAP die Dateien direkt im Startordner, das Wurzelpaket), bildet das Modul **(Wurzel)**. Es wird wie jedes andere Modul aufgelistet, gezeichnet und gezählt, in Matrix, Karte, gebündelten Kanten und für Agenten; dort heißt es `(root)` (ADR 0201).
 
-Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben); Zyklen und die beiden Listen zählen immer alle Module. Der Knopf „Die Stellen zeigen“ unter einer Abhängigkeit, die einen Zyklus beendet oder gegen die Schichtung geht, listet die Stellen dieser Abhängigkeit: Datei und Zeile, und welches Symbol des einen Moduls welches Symbol des anderen nutzt. Es sind höchstens `graph.max_places`; wie viele mehr es gibt, steht dabei. Dieselben Zahlen gibt es auf der Kommandozeile (`codeskimr modules`, `--json` für Skripte; `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen) und für Agenten (`get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit).
+Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben). Zyklen und die beiden Listen zählen immer alle Module.
+
+Der Knopf „Die Stellen zeigen“ unter einer Abhängigkeit, die einen Zyklus beendet oder gegen die Schichtung geht, listet die Stellen dieser Abhängigkeit: Datei und Zeile, und welches Symbol des einen Moduls welches Symbol des anderen nutzt. Es sind höchstens `graph.max_places`; wie viele mehr es gibt, steht dabei.
+
+Dieselben Zahlen gibt es auch außerhalb der Oberfläche:
+
+| Wo            | Wie                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Kommandozeile | `codeskimr modules` (`--json` für Skripte); `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen |
+| Agenten (MCP) | `get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit                  |
 
 **Was Sie aus der Modulansicht lesen können.** Die Tabelle beantwortet drei praktische Fragen. _Wo ist es sicher zu ändern?_ Module mit Stabilität nahe 1 hängen von vielem ab und werden von wenigem genutzt, eine Änderung dort bleibt klein. _Wo ist es riskant?_ Module mit Stabilität nahe 0 werden von vielen genutzt; ändern Sie sie nur mit Bedacht. _Was verhindert eine saubere Struktur?_ Ein Zyklus zeigt Module, die sich nur zusammen verstehen und ändern lassen, und der Vorschlag nennt die Abhängigkeit, die sich am billigsten lösen lässt.
 
@@ -62,11 +83,35 @@ Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte 
 
 Die Matrix ist eine Tabelle mit denselben Modulen als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber. Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger. Die Zahl steht immer im Feld.
 
-Ein Klick (oder die Pfeiltasten) wählt ein Feld; die Seitenleiste nennt die beiden Module, die Zahl der Verwendungen, die Zahl in Gegenrichtung, ob die Beziehung erlaubt ist, zu einem Zyklus gehört oder ein Verstoß ist, und die Schichten, und sie listet die Stellen im Code. „Nach Schichten gruppieren“ lässt sich ausschalten, das Suchfeld markiert passende Module und blendet die anderen ab, und „Als Markdown kopieren“ kopiert die Tabelle. Eine Zeile unter der Überschrift zählt Module, Beziehungen, Verstöße und Zyklen, und die Seitenleiste listet jeden Verstoß gegen die Schichten als Knopf, der sein Feld wählt. Ab 60 Modulen klappt ein Druck auf den Namen einer Schicht sie ein; ein Knopf über der Tabelle zeigt sie wieder. Die Matrix zeigt die Module der Ebene „Module“ und wie diese höchstens `graph.max_modules` davon.
+Ein Klick (oder die Pfeiltasten) wählt ein Feld. Die Seitenleiste nennt dann:
 
-**Eine große Matrix lesen.** Die Köpfe bleiben beim Scrollen im Bild: oben die Modulnamen, links Schicht, Name und Pfad. Eine Zeile zeigt den Namen eines Moduls und getrennt davon, grau, seinen Pfad; eine Spalte zeigt nur den Namen, und der Kopf ist so hoch, wie der längste Name braucht. Zeile und Spalte unter dem Mauszeiger werden samt ihren Köpfen markiert, und der Tooltip eines Feldes nennt beide Module vollständig. „Zoom“ macht die Felder kleiner oder größer, „Nur Module mit Beziehungen“ lässt Module weg, die nichts nutzen und von nichts genutzt werden, und eine kleine Übersicht unten rechts (ab 30 Zeilen) zeigt die ganze Matrix mit dem Ausschnitt auf dem Bildschirm als Rahmen; ein Klick darauf springt dorthin.
+- die beiden Module, die Zahl der Verwendungen und die Zahl in Gegenrichtung,
+- ob die Beziehung erlaubt ist, zu einem Zyklus gehört oder ein Verstoß ist,
+- die Schichten, und sie listet die Stellen im Code.
 
-**Ordner.** Module, deren Namen denselben Pfad haben (`frontend.src.views.room` hat den Pfad `frontend.src.views`) und die in einer Schicht liegen, bilden einen Ordner. Ab 20 Modulen startet die Matrix mit zugeklappten Ordnern: eine Zeile und eine Spalte je Ordner, die Zahl ist die Summe der Verwendungen zwischen den Modulen zweier Ordner. Ein Klick auf den Namen eines Ordners klappt ihn auf und zeigt seine Module; die beiden Symbole in der Ecke oben links der Matrix („Alle Ordner aufklappen“ und „Alle Ordner zuklappen“) tun das für alle, und „Nach Ordnern gruppieren“ schaltet das Zuklappen ab. Ein Klick auf ein Feld eines zugeklappten Ordners listet die Modulpaare dahinter; ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
+Weitere Bedienung der Matrix:
+
+- „Nach Schichten gruppieren“ lässt sich ausschalten.
+- Das Suchfeld markiert passende Module und blendet die anderen ab.
+- „Als Markdown kopieren“ kopiert die Tabelle.
+- Eine Zeile unter der Überschrift zählt Module, Beziehungen, Verstöße und Zyklen. Die Seitenleiste listet jeden Verstoß gegen die Schichten als Knopf, der sein Feld wählt.
+- Ab 60 Modulen klappt ein Druck auf den Namen einer Schicht sie ein; ein Knopf über der Tabelle zeigt sie wieder.
+- Die Matrix zeigt die Module der Ebene „Module“, höchstens `graph.max_modules` davon.
+
+**Eine große Matrix lesen.**
+
+- Die Köpfe bleiben beim Scrollen im Bild: oben die Modulnamen, links Schicht, Name und Pfad. Eine Zeile zeigt den Namen eines Moduls und getrennt davon, grau, seinen Pfad; eine Spalte zeigt nur den Namen, und der Kopf ist so hoch, wie der längste Name braucht.
+- Zeile und Spalte unter dem Mauszeiger werden samt ihren Köpfen markiert, und der Tooltip eines Feldes nennt beide Module vollständig.
+- „Zoom“ macht die Felder kleiner oder größer.
+- „Nur Module mit Beziehungen“ lässt Module weg, die nichts nutzen und von nichts genutzt werden.
+- Eine kleine Übersicht unten rechts (ab 30 Zeilen) zeigt die ganze Matrix mit dem Ausschnitt auf dem Bildschirm als Rahmen. Ein Klick darauf springt dorthin.
+
+**Ordner.** Module, deren Namen denselben Pfad haben (`frontend.src.views.room` hat den Pfad `frontend.src.views`) und die in einer Schicht liegen, bilden einen Ordner.
+
+- Ab 20 Modulen startet die Matrix mit zugeklappten Ordnern: eine Zeile und eine Spalte je Ordner, die Zahl ist die Summe der Verwendungen zwischen den Modulen zweier Ordner.
+- Ein Klick auf den Namen eines Ordners klappt ihn auf und zeigt seine Module.
+- Die beiden Symbole in der Ecke oben links der Matrix („Alle Ordner aufklappen“ und „Alle Ordner zuklappen“) tun das für alle. „Nach Ordnern gruppieren“ schaltet das Zuklappen ab.
+- Ein Klick auf ein Feld eines zugeklappten Ordners listet die Modulpaare dahinter; ein Klick auf ein Paar klappt beide Ordner auf und wählt es.
 
 **Fokus.** Ein Klick auf den Namen eines Moduls im Kopf, oder der Knopf „Fokus auf …“ im Seitenfenster, zeigt nur dieses Modul, die Module, die es nutzt, und die Module, die es nutzen (höchstens 40, die stärksten zuerst). Die Übersicht zeigt dann die ganze Matrix mit der Lage des Moduls. Das Auswahlfeld „Zeigen“ geht zur ganzen Matrix zurück.
 
@@ -97,7 +142,20 @@ _Beispiel:_ Sie wählen das Modul `util`: Die Linien zeigen, dass fast alle Modu
 
 ![Die Schichten als Bänder mit ihren Modulen und dem Pfeil dazwischen](../../screenshots/layers-picture/layers-picture-petrol.png)
 
-Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bild** der Schichten an (ADR 0196); auf einer anderen Ebene ist der Eintrag ausgegraut. Wie die Karte lässt es sich mit dem Mausrad zoomen und durch Ziehen verschieben; „Einpassen“ zeigt es wieder ganz, und die Legende steht unter dem Bild. Das Bild zeichnet jede Schicht als Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands. Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt. Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**; überspringt er Bänder, läuft er neben den Bändern dazwischen. Module ohne Schicht stehen in einer gestrichelten Spalte rechts, mit gestrichelten Pfeilen zu den Schichten, die sie nutzen; keine Regel beurteilt sie. Ein Zyklus zwischen zwei Modulen einer Schicht und eine verletzte Regel innerhalb einer Schicht erscheinen als Plaketten unter den Modulen. Ein Zyklus über mehrere Schichten hat keine Plakette; er steht im Reiter „Module“ der Abhängigkeitskarte. Ein Verstoß, den nur die Abhängigkeitskarte sieht, ohne dass eine Regel ihn nennt, ist in der Seitenleiste als „Vermutet“ gekennzeichnet.
+Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bild** der Schichten an (ADR 0196); auf einer anderen Ebene ist der Eintrag ausgegraut. Wie die Karte lässt es sich mit dem Mausrad zoomen und durch Ziehen verschieben; „Einpassen“ zeigt es wieder ganz, und die Legende steht unter dem Bild.
+
+**Was das Bild zeigt**
+
+- Jede Schicht ist ein Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands.
+- Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt.
+- Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**. Überspringt er Bänder, läuft er neben den Bändern dazwischen.
+- Module ohne Schicht stehen in einer gestrichelten Spalte rechts, mit gestrichelten Pfeilen zu den Schichten, die sie nutzen. Keine Regel beurteilt sie.
+
+**Plaketten und Hinweise**
+
+- Ein Zyklus zwischen zwei Modulen einer Schicht und eine verletzte Regel innerhalb einer Schicht erscheinen als Plaketten unter den Modulen.
+- Ein Zyklus über mehrere Schichten hat keine Plakette; er steht im Reiter „Module“ der Abhängigkeitskarte.
+- Ein Verstoß, den nur die Abhängigkeitskarte sieht, ohne dass eine Regel ihn nennt, ist in der Seitenleiste als „Vermutet“ gekennzeichnet.
 
 Ein Klick auf einen roten Pfeil oder eine Regel-Plakette wählt sie aus. Die Seitenleiste nennt die beiden Schichten, die Regel, die Zahl der Stellen und die Prüfung und listet die Stellen als Paare von Symbolen; ein Name öffnet das Symbol im Explorer. **Zeigen** schaltet zwischen allen Pfeilen und nur den Verstößen um; die Legende blendet eine Linienart aus. Solange das Projekt nicht gescannt ist oder keine Schichten hat, sagt das Bild, was fehlt. Beurteilt werden nur sichere Verweise, wie auf der Seite Regeln.
 
