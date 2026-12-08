@@ -38,6 +38,9 @@
   (catch_clause body: (_) @handler)*
   (finally_clause (_) @finally)?) @try
 
+; A `using` declaration is a step that is never merged with the steps around it.
+(local_declaration_statement "using") @alone
+
 ; Statements that open a scope: the head is a step of its own that marks the whole block.
 (using_statement body: (_) @scope_body) @scope
 (lock_statement (_) @scope_body .) @scope

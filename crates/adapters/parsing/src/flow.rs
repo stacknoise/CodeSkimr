@@ -17,13 +17,13 @@ use codeskimr_domain::{FlowCase, FlowItem, LanguageId, LineRange};
 use tree_sitter::{Language, Node, Parser, Query, QueryCursor, StreamingIterator};
 
 use crate::consts::{
-    FLOW_BODY_CAPTURE, FLOW_BRANCH_CAPTURE, FLOW_BREAK_CAPTURE, FLOW_CONDITION_CAPTURE,
-    FLOW_CONTINUE_CAPTURE, FLOW_DEFAULT_CAPTURE, FLOW_FINALLY_CAPTURE, FLOW_HANDLER_CAPTURE,
-    FLOW_LOOP_BODY_CAPTURE, FLOW_LOOP_CAPTURE, FLOW_MAX_DEPTH, FLOW_OTHERWISE_CAPTURE,
-    FLOW_QUERY_FILE, FLOW_RETURN_CAPTURE, FLOW_SCOPE_BODY_CAPTURE, FLOW_SCOPE_CAPTURE,
-    FLOW_SECTION_CAPTURE, FLOW_STATEMENT_CAPTURE, FLOW_SWITCH_CAPTURE, FLOW_THEN_CAPTURE,
-    FLOW_THROW_CAPTURE, FLOW_TRANSPARENT_CAPTURE, FLOW_TRY_BODY_CAPTURE, FLOW_TRY_CAPTURE,
-    FLOW_VALUE_CAPTURE,
+    FLOW_ALONE_CAPTURE, FLOW_BODY_CAPTURE, FLOW_BRANCH_CAPTURE, FLOW_BREAK_CAPTURE,
+    FLOW_CONDITION_CAPTURE, FLOW_CONTINUE_CAPTURE, FLOW_DEFAULT_CAPTURE, FLOW_FINALLY_CAPTURE,
+    FLOW_HANDLER_CAPTURE, FLOW_LOOP_BODY_CAPTURE, FLOW_LOOP_CAPTURE, FLOW_MAX_DEPTH,
+    FLOW_OTHERWISE_CAPTURE, FLOW_QUERY_FILE, FLOW_RETURN_CAPTURE, FLOW_SCOPE_BODY_CAPTURE,
+    FLOW_SCOPE_CAPTURE, FLOW_SECTION_CAPTURE, FLOW_STATEMENT_CAPTURE, FLOW_SWITCH_CAPTURE,
+    FLOW_THEN_CAPTURE, FLOW_THROW_CAPTURE, FLOW_TRANSPARENT_CAPTURE, FLOW_TRY_BODY_CAPTURE,
+    FLOW_TRY_CAPTURE, FLOW_VALUE_CAPTURE,
 };
 use crate::grammar;
 use crate::manifest::PackManifest;
@@ -55,6 +55,7 @@ enum Role {
     Continue,
     Scope,
     ScopeBody,
+    Alone,
 }
 
 impl Role {
@@ -81,6 +82,7 @@ impl Role {
             FLOW_THROW_CAPTURE => Self::Throw,
             FLOW_BREAK_CAPTURE => Self::Break,
             FLOW_CONTINUE_CAPTURE => Self::Continue,
+            FLOW_ALONE_CAPTURE => Self::Alone,
             FLOW_SCOPE_CAPTURE => Self::Scope,
             FLOW_SCOPE_BODY_CAPTURE => Self::ScopeBody,
             _ => return None,
@@ -101,6 +103,7 @@ impl Role {
                 | Self::Break
                 | Self::Continue
                 | Self::Scope
+                | Self::Alone
         )
     }
 }
@@ -292,6 +295,7 @@ impl<'t> Walk<'_, 't> {
                 span: lines_of(node),
                 body: self.part(construct, Role::ScopeBody, depth),
             },
+            Role::Alone => FlowItem::Alone(lines_of(node)),
             Role::Return => FlowItem::Return(lines_of(node)),
             Role::Throw => FlowItem::Throw(lines_of(node)),
             Role::Break => FlowItem::Break,

@@ -130,7 +130,7 @@ mod tests {
     }
 }";
         let wanted = vec![
-            step(2),
+            FlowItem::Alone(at(2, 2)),
             step(3),
             FlowItem::Scope {
                 head: at(4, 4),

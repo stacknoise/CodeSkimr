@@ -92,6 +92,9 @@ pub enum FlowItem {
         /// The statements run in every case; empty if there is no such part.
         finally: Vec<FlowItem>,
     },
+    /// A statement that continues with the next one but is never merged with its neighbours,
+    /// such as a `using` declaration.
+    Alone(LineRange),
     /// A statement that runs its body inside a scope, such as `using`, `lock` or `with`; the body
     /// follows the head one by one.
     Scope {
@@ -328,6 +331,10 @@ impl Builder {
                 let id = self.enter_block(&open, FlowKind::Step, *head, *span);
                 self.items(body, vec![Exit::new(id, FlowEdgeKind::Next)])
             }
+            FlowItem::Alone(lines) => {
+                let id = self.enter(&open, FlowKind::Step, *lines);
+                vec![Exit::new(id, FlowEdgeKind::Next)]
+            }
             FlowItem::Return(lines) => self.leave(FlowKind::Return, *lines, &open),
             FlowItem::Throw(lines) => self.leave(FlowKind::Throw, *lines, &open),
             FlowItem::Break => self.jump(open, false),
@@ -465,6 +472,7 @@ impl FlowItem {
     fn lines(&self) -> Option<LineRange> {
         match self {
             Self::Step(lines)
+            | Self::Alone(lines)
             | Self::Return(lines)
             | Self::Throw(lines)
             | Self::Loop { head: lines, .. }
