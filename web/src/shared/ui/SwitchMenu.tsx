@@ -50,7 +50,11 @@ function useClosing(open: () => boolean, close: () => void, root: () => HTMLElem
 export function SwitchMenu(props: { label: string; items: readonly SwitchMenuItem[] }) {
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
-  useClosing(open, () => setOpen(false), () => root);
+  useClosing(
+    open,
+    () => setOpen(false),
+    () => root,
+  );
   return (
     <div class={styles.root} ref={root}>
       <Button

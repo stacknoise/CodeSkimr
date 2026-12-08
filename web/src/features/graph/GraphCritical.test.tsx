@@ -109,7 +109,7 @@ describe("the dependency map with critical symbols", () => {
   it("has the switches on the type level only, not on the layer level", async () => {
     render(() => <GraphScreen />);
     await openDisplay();
-  await screen.findByRole("switch", { name: "all connections weak" });
+    await screen.findByRole("switch", { name: "all connections weak" });
     expect(screen.queryByLabelText("Highlight critical")).toBeNull();
   });
 
