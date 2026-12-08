@@ -468,11 +468,11 @@ impl FlowItem {
             | Self::Return(lines)
             | Self::Throw(lines)
             | Self::Loop { head: lines, .. }
+            | Self::Scope { head: lines, .. }
             | Self::Switch { head: lines, .. }
             | Self::Branch {
                 condition: lines, ..
             } => Some(*lines),
-            Self::Scope { head: lines, .. } => Some(*lines),
             Self::Try { body, handlers, .. } => covering(body, handlers),
             Self::Break | Self::Continue => None,
         }
