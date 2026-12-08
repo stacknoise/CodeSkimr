@@ -263,8 +263,6 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
-/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle. */
-export const BUNDLE_SIZE = 760;
 /** Radius of the circle of the modules. */
 export const BUNDLE_RADIUS = 280;
 /** How far outside the circle of the modules the arc of a layer runs. */
@@ -275,6 +273,18 @@ export const BUNDLE_STATION = 0.55;
 export const BUNDLE_GROUP_GAP = 0.1;
 /** The slider of the pull of the strands: 0 is straight, 1 is fully bundled. */
 export const BUNDLE_STRENGTH = { initial: 0.85, min: 0, max: 1, step: 0.05 } as const;
+/** The longest name written at the circle, in letters; a longer one is cut and its tooltip names it whole. */
+export const BUNDLE_LABEL_MAX = 22;
+/** The sign that ends a cut name. */
+export const BUNDLE_ELLIPSIS = "…";
+/** The strand types of the legend of the bundled edges, which it switches on and off (ADR 0172). */
+export const BUNDLE_KIND = {
+  out: "out",
+  in: "in",
+  violation: "violation",
+  other: "other",
+} as const;
+export type BundleKind = (typeof BUNDLE_KIND)[keyof typeof BUNDLE_KIND];
 /** Distance of the name of a module from the circle. */
 export const BUNDLE_LABEL_OFFSET = 34;
 /** Radius of the dot of a module. */
@@ -294,6 +304,8 @@ export const BUNDLE_COLOR = {
 } as const;
 /** How many relations the side panel lists for a module. */
 export const BUNDLE_STRONGEST = 6;
+/** The degrees of a half turn. */
+export const DEGREES_PER_HALF_TURN = 180;
 /** Half a turn in radians. */
 export const HALF_TURN = Math.PI;
 /** A quarter turn in radians. */
@@ -308,12 +320,23 @@ export const FULL_TURN = Math.PI * 2;
 export const SPLINE = { two: 2, three: 3, four: 4, six: 6 } as const;
 /** The arc flags of an SVG path: the small or the large arc, drawn clockwise. */
 export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
+/** The width of one letter of a name at the circle, in the units of the picture. */
+export const BUNDLE_CHAR_WIDTH = 7;
+/** The free margin around the longest name at the circle. */
+export const BUNDLE_MARGIN = 20;
+/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle
+ * and the longest name at the circle still fits on each side. */
+export const BUNDLE_SIZE =
+  HALVES *
+  (BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
 /** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
 export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
   " ",
 );
 /** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
 export const NAME_SEPARATORS = ["::", ".", "/"] as const;
+/** The signs that cut the path of a file: the dot in front of the extension is part of the name. */
+export const FILE_SEPARATORS = ["/"] as const;
 /** From this many modules on the matrix starts with the folders closed (ADR 0198). */
 export const MATRIX_FOLD_FROM = 20;
 /** A folder needs this many modules of one layer to be folded; one module stands for itself. */
@@ -367,3 +390,7 @@ export const HEAD_EXTRA_CHARS = 6;
 export const INNER = { violation: "violation", cycle: "cycle" } as const;
 /** The room that the note "violation inside" needs in the name column, in characters. */
 export const INNER_CHARS = 20;
+/** The icons of the buttons in the corner that open and close all folders. */
+export const FOLD_ICON = { open: "expand", close: "collapse" } as const;
+/** Joins the two parts of the line under the heading of the matrix. */
+export const SUMMARY_JOIN = " · ";

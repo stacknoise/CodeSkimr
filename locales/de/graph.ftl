@@ -208,7 +208,6 @@ graph-matrix-focus-none = Klicke auf den Namen eines Moduls im Zeilen- oder Spal
 graph-matrix-focus-head = Fokus auf { $name }
 graph-matrix-focus-button = Fokus auf { $name }
 graph-matrix-focus-summary = { $shown } von { $all } Modulen: { $name }, was es nutzt und wer es nutzt
-graph-matrix-focus-all = Ganze Matrix zeigen
 graph-matrix-overview = Übersicht der ganzen Matrix; ein Klick springt an die Stelle
 graph-matrix-parts-title = Hinter diesem Feld ({ $count })
 graph-matrix-part = { $from } → { $to }: { $count }

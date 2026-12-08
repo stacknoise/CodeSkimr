@@ -93,4 +93,15 @@ mod tests {
     fn no_body_inside_the_lines_gives_nothing() {
         assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
     }
+
+    #[test]
+    fn a_synchronized_statement_holds_its_body() {
+        let text = "class C {\n    void f() {\n        synchronized (this) {\n            a();\n        }\n    }\n}";
+        let wanted = vec![FlowItem::Scope {
+            head: at(2, 2),
+            span: at(2, 4),
+            body: vec![step(3)],
+        }];
+        assert_eq!(read_as(FILE, text, 1, 5), Some(wanted));
+    }
 }

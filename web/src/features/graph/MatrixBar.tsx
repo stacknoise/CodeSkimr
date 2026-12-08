@@ -81,34 +81,6 @@ function Switches(props: { state: MatrixState }) {
   );
 }
 
-/** Opens or closes all folders; greyed out with the reason where the folders are not folded. */
-function FoldButtons(props: { state: MatrixState }) {
-  const off = () =>
-    props.state.folding.folded() && props.state.focus() === null
-      ? undefined
-      : t(I18N_KEYS.GRAPH_MATRIX_FOLD_OFF);
-  return (
-    <>
-      <Button
-        small
-        disabled={off() !== undefined}
-        title={off()}
-        onClick={props.state.folding.openAll}
-      >
-        {t(I18N_KEYS.GRAPH_MATRIX_OPEN_ALL)}
-      </Button>
-      <Button
-        small
-        disabled={off() !== undefined}
-        title={off()}
-        onClick={props.state.folding.closeAll}
-      >
-        {t(I18N_KEYS.GRAPH_MATRIX_CLOSE_ALL)}
-      </Button>
-    </>
-  );
-}
-
 /** The rows above the grid: the view, the mode, the zoom, the switches, the search and the copy button. */
 export function MatrixBar(props: { state: MatrixState }) {
   const copier = createCopier();
@@ -127,7 +99,6 @@ export function MatrixBar(props: { state: MatrixState }) {
       <ModeSelect state={state} />
       <ZoomSelect state={state} />
       <Switches state={state} />
-      <FoldButtons state={state} />
       <SearchField
         value={state.query()}
         label={t(I18N_KEYS.GRAPH_MATRIX_SEARCH)}

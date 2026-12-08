@@ -2,7 +2,14 @@ import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { HALF, MATRIX_COLLAPSE_FROM, MATRIX_OVERVIEW_FROM, MATRIX_VARS, PERCENT } from "./consts";
+import {
+  HALF,
+  MATRIX_COLLAPSE_FROM,
+  MATRIX_OVERVIEW_FROM,
+  MATRIX_VARS,
+  PERCENT,
+  SUMMARY_JOIN,
+} from "./consts";
 import { filesWanted, modulesInfo } from "./graph";
 import { summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { MatrixBar } from "./MatrixBar";
@@ -32,38 +39,29 @@ function Legend() {
   );
 }
 
-/** The line under the heading: how many modules, relations, violations and cycles the matrix shows. */
-function Summary(props: { model: MatrixModel; cycles: number }) {
+/** The line under the heading, in one line: how many modules, relations, violations and cycles the
+ * matrix has and, in the focus, which module is shown. The way back is the dropdown "Show". */
+function Summary(props: { state: MatrixState; cycles: number }) {
+  const { state } = props;
   return (
     <p class={styles.summary}>
       {t(
         filesWanted() ? I18N_KEYS.GRAPH_FILES_MATRIX_SUMMARY : I18N_KEYS.GRAPH_MATRIX_SUMMARY,
-        summaryOf(props.model, props.cycles),
+        summaryOf(state.full(), props.cycles),
       )}
-    </p>
-  );
-}
-
-/** The module in the focus, and the way back to the whole matrix. */
-function FocusLine(props: { state: MatrixState }) {
-  const { state } = props;
-  return (
-    <Show when={state.focus()}>
-      {(name) => (
-        <div class={styles.focusLine}>
-          <span>
+      <Show when={state.focus()}>
+        {(name) => (
+          <>
+            {SUMMARY_JOIN}
             {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_SUMMARY, {
               shown: state.model().modules.length,
               all: state.full().modules.length,
               name: name(),
             })}
-          </span>
-          <Button small onClick={() => state.setFocus(null)}>
-            {t(I18N_KEYS.GRAPH_MATRIX_FOCUS_ALL)}
-          </Button>
-        </div>
-      )}
-    </Show>
+          </>
+        )}
+      </Show>
+    </p>
   );
 }
 
@@ -116,6 +114,13 @@ function useViewport() {
   return { view, see, jump, attach };
 }
 
+/** The lines that the overview marks in the focus: the row and the column of the focused module only,
+ * not those of its neighbours (they would fill the picture with stripes). */
+function focusLines(state: MatrixState): string[] {
+  const focus = state.focus();
+  return focus === null ? [] : [focus];
+}
+
 /** The overview: in the focus it shows the whole matrix with the focus marked, else the place on screen. */
 function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useViewport> }) {
   const { state } = props;
@@ -126,11 +131,23 @@ function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useVi
       <MatrixOverview
         model={focusing() ? state.full() : state.model()}
         view={focusing() ? null : props.viewport.view()}
-        lines={focusing() ? [...state.model().modules] : []}
+        lines={focusLines(state)}
         onJump={props.viewport.jump}
       />
     </Show>
   );
+}
+
+/** The buttons of the corner: all folders open or closed; off, with the reason, where nothing is folded. */
+function foldsOf(state: MatrixState) {
+  return {
+    off:
+      state.folding.folded() && state.focus() === null
+        ? undefined
+        : t(I18N_KEYS.GRAPH_MATRIX_FOLD_OFF),
+    openAll: state.folding.openAll,
+    closeAll: state.folding.closeAll,
+  };
 }
 
 /** The scrolling area with the grid and the overview, or the note that there is nothing to show. */
@@ -161,6 +178,7 @@ function Scroller(props: { state: MatrixState; collapsible: boolean }) {
             onCollapse={props.collapsible ? state.toggle : null}
             onFold={state.folding.toggle}
             onFocus={(name) => state.setFocus(name)}
+            folds={foldsOf(state)}
           />
         </Show>
       </div>
@@ -190,8 +208,7 @@ export function MatrixScreen(props: { project: number }) {
     <>
       <div class={styles.pane}>
         <MatrixBar state={state} />
-        <Summary model={state.full()} cycles={modulesInfo()?.cycles.length ?? 0} />
-        <FocusLine state={state} />
+        <Summary state={state} cycles={modulesInfo()?.cycles.length ?? 0} />
         <CollapsedLayers state={state} />
         <Scroller state={state} collapsible={collapsible()} />
         <Legend />

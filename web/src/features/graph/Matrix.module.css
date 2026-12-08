@@ -387,7 +387,7 @@
 
 .overviewMark {
     stroke: var(--accent);
-    stroke-width: 1;
+    stroke-width: 2;
     vector-effect: non-scaling-stroke;
 }
 
@@ -412,4 +412,12 @@
 .inner {
     color: var(--bad);
     font-weight: 600;
+}
+
+/* The icon buttons of the corner that open or close all folders. */
+.cornerTools {
+    display: inline-flex;
+    gap: var(--space-4);
+    margin-left: var(--space-8);
+    vertical-align: middle;
 }

@@ -3,15 +3,16 @@ import { cellAt, groupsOf, largest, type MatrixCell, type MatrixModel } from "./
 import { splitName, type MatrixItem } from "./matrixNames";
 
 /** The row of a folder: closed it is one row with the sum of its modules, open it is a head. */
-function folderItem(key: string, layer: string | null, path: string, size: number): MatrixItem {
-  const { path: above, short } = splitName(path);
+function folderItem(key: string, module: MatrixItem, path: string, size: number): MatrixItem {
+  const { path: above, short } = splitName(path, module.file);
   return {
     key,
     label: short,
     path: above,
     title: path,
     kind: ITEM.folder,
-    layer,
+    layer: module.layer,
+    file: module.file,
     size,
     indent: false,
     inner: null,
@@ -42,7 +43,7 @@ function foldedRows(model: MatrixModel, open: ReadonlySet<string>) {
       continue;
     }
     const first = !items.has(folder);
-    const head = folderItem(folder, module.layer, module.path, sizes.get(folder) ?? 1);
+    const head = folderItem(folder, module, module.path, sizes.get(folder) ?? 1);
     if (first) {
       keys.push(folder);
       items.set(folder, open.has(folder) ? { ...head, kind: ITEM.open } : head);

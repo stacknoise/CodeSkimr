@@ -62,3 +62,34 @@ describe("the file level of the matrix", () => {
     expect(within(panel).getByText(/not listed yet/)).toBeInTheDocument();
   });
 });
+
+describe("the names of the files in the matrix", () => {
+  it("shows the file name with its extension, not the extension alone", async () => {
+    serve({
+      "projects.list": () => answer([PROJECT_ROW]),
+      "graph.modules": () => answer(MODULES),
+      "graph.files": () =>
+        answer({
+          ...FILES,
+          files: [file("src/AppInfo.cs", "app", 0, 6), file("src/Db.cs", "data", 6, 0)],
+          links: [
+            {
+              from: "src/AppInfo.cs",
+              to: "src/Db.cs",
+              count: 6,
+              violates_layering: false,
+              in_cycle: false,
+            },
+          ],
+        }),
+    });
+    render(() => <GraphScreen />);
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("combobox", { name: "Level" }), {
+      target: { value: "files" },
+    });
+    await screen.findByRole("button", { name: "src/AppInfo.cs uses src/Db.cs: 6" });
+    expect(screen.getAllByText(/AppInfo\.cs/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("cs")).not.toBeInTheDocument();
+  });
+});
