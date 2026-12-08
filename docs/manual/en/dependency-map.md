@@ -71,7 +71,11 @@ The same numbers are available outside the UI:
 | Command line | `codeskimr modules` (`--json` for scripts); `--from` and `--to` name a dependency and list its places |
 | Agents (MCP) | `get_dependencies` with `level` `module`; `from_module` and `to_module` name a dependency             |
 
-**What you can read from the module view.** The table answers three practical questions. _Where is it safe to change?_ Modules with stability close to 1 depend on a lot and are used by little; a change there stays small. _Where is it risky?_ Modules with stability close to 0 are used by many; change them with care. _What stands in the way of a clean structure?_ A cycle shows modules that can only be understood and changed together, and the suggestion names the dependency that is cheapest to remove.
+**What you can read from the module view.** The table answers three practical questions.
+
+- _Where is it safe to change?_ Modules with stability close to 1 depend on a lot and are used by little; a change there stays small.
+- _Where is it risky?_ Modules with stability close to 0 are used by many; change them with care.
+- _What stands in the way of a clean structure?_ A cycle shows modules that can only be understood and changed together, and the suggestion names the dependency that is cheapest to remove.
 
 _Example:_ The module `billing` has `in` 42 and `out` 3, so stability about 0.07: it is used almost everywhere and needs hardly anything itself. Plan changes to its public interface as a task with a checklist, not on the side.
 

@@ -85,7 +85,12 @@ Notes appear above the diagram when they apply: the file changed since the last 
 
 On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
 
-**What you can read from the flow diagram.** _How many paths go through the function?_ Every decision splits the path; many branches in a row explain a high complexity. _What happens on an error?_ The error path of a `try` stands as its own strand. _Where is work done in a loop?_ The arrow back shows which steps repeat. _Where are the early exits?_ An arrow that runs straight to the end is an early return.
+**What you can read from the flow diagram.**
+
+- _How many paths go through the function?_ Every decision splits the path; many branches in a row explain a high complexity.
+- _What happens on an error?_ The error path of a `try` stands as its own strand.
+- _Where is work done in a loop?_ The arrow back shows which steps repeat.
+- _Where are the early exits?_ An arrow that runs straight to the end is an early return.
 
 _Example:_ The method `Submit` first shows a decision "order == null" with `true` straight to the end, then a loop over the items with a second decision inside. You read: there is an early exit, a loop, and the check can fail only in the loop. A press on the box of the check marks its lines in the code.
 
@@ -110,7 +115,13 @@ For a selected function, method or constructor, the switch next to **Source | Ex
 - A click on an arrow shows the call in the panel, with a jump to the code. A click on a symbol of the call jumps to it in the explorer.
 - **Back** next to **Show** leads back to the symbol you came from, over as many jumps as you made. It is greyed out while there is none.
 
-**What you can read from the sequence diagram.** _Who takes part in this method?_ The columns are the classes it touches. _In what order does it happen?_ The numbers on the arrows follow the source. _How deep does the method reach?_ The depth shows how far calls continue; a long staircase to the lower right is a long call chain. _What is uncertain?_ A dashed arrow with **Presumed** names several possible targets; set **Show** to verified calls to see only the certain part. _What repeats or is conditional?_ The frames **loop**, **if**, **else**.
+**What you can read from the sequence diagram.**
+
+- _Who takes part in this method?_ The columns are the classes it touches.
+- _In what order does it happen?_ The numbers on the arrows follow the source.
+- _How deep does the method reach?_ The depth shows how far calls continue; a long staircase to the lower right is a long call chain.
+- _What is uncertain?_ A dashed arrow with **Presumed** names several possible targets; set **Show** to verified calls to see only the certain part.
+- _What repeats or is conditional?_ The frames **loop**, **if**, **else**.
 
 _Example:_ `OrderService.Submit` calls `Validate` (same class), then `PaymentGateway.Charge`, then `Mailer.Send`. You see that `Charge` has a return arrow and `Send` sits in an **if** frame: a mail goes out only under a condition. Depth 3 additionally shows that `Charge` calls a bank interface.
 

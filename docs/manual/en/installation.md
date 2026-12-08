@@ -33,7 +33,11 @@ cd web && npm ci && npm run build && cd ..
 cargo build --release --locked
 ```
 
-The program is `target/release/codeskimr` (`codeskimr.exe` on Windows). The built UI is in `web/dist` and is embedded when building, which is why `web/` comes first. Node.js 22 (`.node-version`). The language packs from `languages/` are embedded in the program as well; on the first start it writes them to the data folder (`languages/<id>/`). A `languages/` folder next to the program takes precedence if it contains at least one `<language>/language.toml` (a `languages/` folder in the current folder is not used), and so do the option `--languages` and `CODESKIMR_LANGUAGES_DIR`; this lets you change packs without rebuilding.
+The program is `target/release/codeskimr` (`codeskimr.exe` on Windows).
+
+- The built UI is in `web/dist` and is embedded when building, which is why `web/` comes first. You need Node.js 22 (`.node-version`).
+- The language packs from `languages/` are embedded in the program as well; on the first start it writes them to the data folder (`languages/<id>/`).
+- A `languages/` folder next to the program takes precedence if it contains at least one `<language>/language.toml` (a `languages/` folder in the current folder is not used), and so do the option `--languages` and `CODESKIMR_LANGUAGES_DIR`. This lets you change packs without rebuilding.
 
 In short: provide the program, start `codeskimr`, add a project in the browser. Everything else is optional.
 
@@ -45,7 +49,17 @@ _Example:_ You put `codeskimr.exe` into `C:\Tools`, start it and let the browser
 codeskimr
 ```
 
-starts the server and opens the browser; the UI is part of the program (build `web/` before `cargo build`). On Windows and macOS CodeSkimr moves into the system tray: the console window closes at once, and the tray icon has the menu "Open CodeSkimr", "Show log" and "Quit CodeSkimr" (the log is `codeskimr.log` in the data folder). With `codeskimr --console`, and on Linux, **keep the console window open as long as you use CodeSkimr:** the program runs in that window, and closing it ends the server. The status bar of the UI then shows "Not connected" and "Is CodeSkimr still running? Do not close the console window."; it switches back once the server answers again after you started CodeSkimr anew. The two steps also work on their own:
+starts the server and opens the browser; the UI is part of the program (build `web/` before `cargo build`).
+
+**Windows and macOS.** CodeSkimr moves into the system tray: the console window closes at once, and the tray icon has the menu "Open CodeSkimr", "Show log" and "Quit CodeSkimr" (the log is `codeskimr.log` in the data folder).
+
+**`codeskimr --console` and Linux.** **Keep the console window open as long as you use CodeSkimr:** the program runs in that window, and closing it ends the server.
+
+- The status bar of the UI then shows "Not connected" and "Is CodeSkimr still running? Do not close the console window."
+- It switches back once the server answers again after you started CodeSkimr anew.
+- Open CodeSkimr again with a new start.
+
+The two steps also work on their own:
 
 ```
 codeskimr serve

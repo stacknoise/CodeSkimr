@@ -71,7 +71,11 @@ Dieselben Zahlen gibt es auch außerhalb der Oberfläche:
 | Kommandozeile | `codeskimr modules` (`--json` für Skripte); `--from` und `--to` nennen eine Abhängigkeit und listen ihre Stellen |
 | Agenten (MCP) | `get_dependencies` mit `level` `module`; `from_module` und `to_module` nennen eine Abhängigkeit                  |
 
-**Was Sie aus der Modulansicht lesen können.** Die Tabelle beantwortet drei praktische Fragen. _Wo ist es sicher zu ändern?_ Module mit Stabilität nahe 1 hängen von vielem ab und werden von wenigem genutzt, eine Änderung dort bleibt klein. _Wo ist es riskant?_ Module mit Stabilität nahe 0 werden von vielen genutzt; ändern Sie sie nur mit Bedacht. _Was verhindert eine saubere Struktur?_ Ein Zyklus zeigt Module, die sich nur zusammen verstehen und ändern lassen, und der Vorschlag nennt die Abhängigkeit, die sich am billigsten lösen lässt.
+**Was Sie aus der Modulansicht lesen können.** Die Tabelle beantwortet drei praktische Fragen.
+
+- _Wo ist es sicher zu ändern?_ Module mit Stabilität nahe 1 hängen von vielem ab und werden von wenigem genutzt, eine Änderung dort bleibt klein.
+- _Wo ist es riskant?_ Module mit Stabilität nahe 0 werden von vielen genutzt; ändern Sie sie nur mit Bedacht.
+- _Was verhindert eine saubere Struktur?_ Ein Zyklus zeigt Module, die sich nur zusammen verstehen und ändern lassen, und der Vorschlag nennt die Abhängigkeit, die sich am billigsten lösen lässt.
 
 _Beispiel:_ Das Modul `billing` hat `ein` 42 und `aus` 3, also Stabilität etwa 0,07: Es wird fast überall genutzt und braucht selbst kaum etwas. Planen Sie dort Änderungen an der öffentlichen Schnittstelle als Vorhaben mit Prüfliste, nicht nebenbei.
 
