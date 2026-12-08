@@ -314,6 +314,12 @@ export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, 
 );
 /** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
 export const NAME_SEPARATORS = ["::", ".", "/"] as const;
+/** The signs that cut the path of a file: the dot in front of the extension is part of the name. */
+export const FILE_SEPARATORS = ["/"] as const;
+/** The longest name of a file on the circle of the bundled view; a longer one is cut (full path in the tooltip). */
+export const BUNDLE_NAME_MAX = 28;
+/** The mark of a cut name. */
+export const CUT_NAME = "…";
 /** From this many modules on the matrix starts with the folders closed (ADR 0198). */
 export const MATRIX_FOLD_FROM = 20;
 /** A folder needs this many modules of one layer to be folded; one module stands for itself. */

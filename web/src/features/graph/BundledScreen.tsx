@@ -23,7 +23,8 @@ import { filesWanted, graphData, modulesInfo, setGraphView } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { VIEW } from "./consts";
+import { BUNDLE_NAME_MAX, CUT_NAME, VIEW } from "./consts";
+import { splitName } from "./matrixNames";
 import styles from "./Bundled.module.css";
 
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
@@ -62,6 +63,12 @@ function Strand(props: {
   );
 }
 
+/** What the circle shows of a name: a file only by its own name, a long one cut; the full name is the tooltip. */
+function circleName(name: string, file: boolean): string {
+  const text = file ? splitName(name, true).short : moduleLabel(name);
+  return text.length > BUNDLE_NAME_MAX ? text.slice(0, BUNDLE_NAME_MAX - 1) + CUT_NAME : text;
+}
+
 /** One module on the circle: its dot and its name; a click chooses it, a second click lets go. */
 function Mark(props: {
   leaf: Leaf;
@@ -88,7 +95,8 @@ function Mark(props: {
         text-anchor={leaf().anchor}
         class={cx(styles.name, props.chosen === leaf().name && styles.chosenName)}
       >
-        {moduleLabel(leaf().name)}
+        <title>{moduleLabel(leaf().name)}</title>
+        {circleName(leaf().name, filesWanted())}
       </text>
     </g>
   );
