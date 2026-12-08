@@ -116,6 +116,13 @@ function useViewport() {
   return { view, see, jump, attach };
 }
 
+/** The lines that the overview marks in the focus: the row and the column of the focused module only,
+ * not those of its neighbours (they would fill the picture with stripes). */
+function focusLines(state: MatrixState): string[] {
+  const focus = state.focus();
+  return focus === null ? [] : [focus];
+}
+
 /** The overview: in the focus it shows the whole matrix with the focus marked, else the place on screen. */
 function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useViewport> }) {
   const { state } = props;
@@ -126,7 +133,7 @@ function Overview(props: { state: MatrixState; viewport: ReturnType<typeof useVi
       <MatrixOverview
         model={focusing() ? state.full() : state.model()}
         view={focusing() ? null : props.viewport.view()}
-        lines={focusing() ? [...state.model().modules] : []}
+        lines={focusLines(state)}
         onJump={props.viewport.jump}
       />
     </Show>
