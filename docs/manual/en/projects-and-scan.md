@@ -127,7 +127,22 @@ codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential
 - **`--watch`** keeps the command running after the first scan. When files in the folder change, they are collected for a short moment and scanned again incrementally; each re-scan prints one line. Only folders can be watched (`CLI-102` for a Git address). Stop with Ctrl+C. A failed re-scan prints its error and watching goes on.
 - **Secrets in a Git address** (user name and password, a token, a query or a fragment) are refused with `PRJ-101`. See [Sources and credentials](sources-and-credentials.md) for the right way (`--credential`).
 
-The bare `codeskimr` starts the server and opens the browser. On Windows and macOS it runs in the system tray: the console window can be closed, and the icon has a right-click menu to open the browser again, show the log (`codeskimr.log` in the data folder) and quit. `codeskimr --console` stays in the window instead; so does Linux. Other commands: `codeskimr level2 confirm|revoke` allows or forbids indexers for a project ([Language indexers](indexers.md)), `codeskimr credential` manages Git logins ([Sources and credentials](sources-and-credentials.md)), `codeskimr annotations` and `codeskimr alerts` manage notes, tasks, critical marks and their alerts ([Notes, tasks and critical marks](annotations.md)), `codeskimr serve` starts the local server, `codeskimr open` opens the browser (`--no-browser` only writes the launch file and prints its path; `--no-browser --print-url` prints an address with a one-time code instead, for remote browser tests that cannot open `file://` pages. The code works once and only briefly, but it is then in your terminal or log: use it only where nobody else reads along), `codeskimr mcp` starts the MCP server on standard input and output ([MCP setup](mcp.md)), `codeskimr export` writes a project as one HTML file ([HTML export](export.md)), and `codeskimr check` runs the convention checks over a folder without a scan.
+The bare `codeskimr` starts the server and opens the browser. On Windows and macOS it runs in the system tray: the console window can be closed, and the icon has a right-click menu to open the browser again, show the log (`codeskimr.log` in the data folder) and quit. `codeskimr --console` stays in the window instead; so does Linux.
+
+Other commands:
+
+| Command                                     | What for                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `codeskimr level2 confirm\|revoke`          | allows or forbids indexers for a project ([Language indexers](indexers.md))                              |
+| `codeskimr credential`                      | manages Git logins ([Sources and credentials](sources-and-credentials.md))                               |
+| `codeskimr annotations`, `codeskimr alerts` | manage notes, tasks, critical marks and their alerts ([Notes, tasks and critical marks](annotations.md)) |
+| `codeskimr serve`                           | starts the local server                                                                                  |
+| `codeskimr open`                            | opens the browser                                                                                        |
+| `codeskimr mcp`                             | starts the MCP server on standard input and output ([MCP setup](mcp.md))                                 |
+| `codeskimr export`                          | writes a project as one HTML file ([HTML export](export.md))                                             |
+| `codeskimr check`                           | runs the convention checks over a folder without a scan                                                  |
+
+`codeskimr open --no-browser` only writes the launch file and prints its path. `--no-browser --print-url` prints an address with a one-time code instead, for remote browser tests that cannot open `file://` pages. The code works once and only briefly, but it is then in your terminal or log: use it only where nobody else reads along.
 
 Global options for all commands: `--data-dir`, `--languages`, `--config` and `--set key=value` (see [Installation](installation.md)).
 
@@ -135,9 +150,68 @@ Exit codes: `0` success, `1` a command failed (`error[CODE]: text` on standard e
 
 ## What a scan skips
 
+CodeSkimr does not read everything in the folder. The scan leaves out:
+
+- files that `.gitignore` excludes (also outside Git repositories),
+- the folders in `scan.excluded_folders` and the `.git` folder,
+- files of unknown languages (they do not count against the size limit).
+
+A file the scan cannot read is skipped, and the scan goes on.
+
 ![The files that a scan left out](../../screenshots/scan-left-out/scan-left-out-petrol.png)
 
-Files that `.gitignore` excludes (also outside Git repositories), the folders in `scan.excluded_folders`, the `.git` folder, and files of unknown languages (they do not count against the size limit). Limits: a project over `scan.max_source_mb` (default 2048 MB) fails with `SRC-501`; a single file that takes longer than `scan.parse_timeout_ms` (default 5000 ms) to parse is skipped (`PRS-501`). Signatures (for constants the whole declaration with the value) are limited to `scan.max_signature_chars` characters (default 400); longer ones are cut and end with `…`. For very large projects `scan.max_candidates` (default 100) applies as well: a place in the code that reaches more symbols through its name alone (for example `x.id` or `.dispose()` on a value of unknown type) is not given to all of them but counted and reported as warning `RES-304`; places that scope, type or imports narrow down are never affected, and level 2 gives exact results there. A smaller value makes the scan of large projects faster and smaller. So that a project that is too large does not end the whole program, CodeSkimr watches the memory during a scan: if the scan holds more than `scan.max_memory_mb` (default 16384, at most 70 % of the installed memory), it is stopped with `PRJ-503` and stores nothing. A `.codeskimr.toml` inside a scanned project can lower these four limits (`scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates`, `scan.max_memory_mb`) but not raise them; only your own config file and command line flags can. The aliases of TypeScript and JavaScript imports come from the nearest `tsconfig.json`; a chain of `extends` may pass `scan.max_tsconfig_depth` files (default 5, at most 32), a longer chain gives no aliases and its imports stay plain names. A file that is not valid text (`PRS-101`) is skipped too, and so is a file that disappears or is locked during the scan (`PRS-102`). The scan goes on in all three cases. If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only. The summary of `codeskimr scan` and the answer of the MCP tool `rescan` name the files left out with path and code, at most `scan.max_left_out_listed` (default 20), and count the others; the tab "Scan" lists the same files of the newest scan, each with its code and whether it is missing in the result or shown as the previous scan saw it (the message of a code once, with its first file), and says how many more there were (the list belongs to the scan and is replaced by the next one); the log names each one (`scan_file_skipped`). A file that the parser reads with syntax errors stays in the result with what the parser found; symbols and usages after the error may be missing. The scan counts such files as one warning `PRS-103` (summary of `codeskimr scan`, `--json` under `warnings`, project list), also for files an incremental scan did not look at. The tab "Scan" lists these files of the newest scan (path, language, lines and the first symbol of the file) in a table that sorts by every column and whose column widths can be dragged; a click on the symbol opens it in the explorer (if the parser found no symbol in the file, the button is greyed out and says why in its tooltip). The same list is `codeskimr syntax-errors` (`--json` for scripts). A snapshot written before this warning existed shows it only after its files are read again (a full scan is enough). What the result shows of a file left out: with a wrong encoding the file is missing in the result; if it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. After a parse timeout or an unreadable file every scan, a full scan too, keeps the data of the previous snapshot, so that symbols, notes and critical marks do not vanish because of a short disturbance; the next scan tries the file again. A full scan that keeps such a file is stored and counted as an incremental scan (`mode` is `incremental` then). If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project saved entirely in Windows-1252, say), the scan fails with the code of the first file left out instead of storing an empty result. A scan analyses files on one thread per core; `scan.max_workers` (default 0, meaning all cores) sets a lower limit, for example to leave cores to a build that runs next to the scan. `scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`. The memory limit `scan.max_memory_mb` takes the value of the configuration at program start; a value in `.codeskimr.toml` (lowering only) counts for scans in the terminal and by the MCP server, not in the app.
+### Limits
+
+| Setting                    | Default                           | What happens                                                                                             | Code      |
+| -------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| `scan.max_source_mb`       | 2048 MB                           | A project over the limit fails.                                                                          | `SRC-501` |
+| `scan.parse_timeout_ms`    | 5000 ms                           | A file that takes longer to parse is skipped.                                                            | `PRS-501` |
+| `scan.max_signature_chars` | 400 characters                    | A longer signature is cut and ends with `…` (for constants the whole declaration with the value counts). |           |
+| `scan.max_candidates`      | 100                               | A place that reaches more symbols through its name alone is counted instead of distributed (see below).  | `RES-304` |
+| `scan.max_memory_mb`       | 16384, at most 70 % of the memory | If the scan holds more, it is stopped and stores nothing.                                                | `PRJ-503` |
+| `scan.max_tsconfig_depth`  | 5, at most 32                     | A longer `extends` chain gives no aliases; the imports stay plain names.                                 |           |
+| `scan.max_workers`         | 0 (all cores)                     | One thread per core; a lower value leaves cores to a build that runs next to the scan.                   |           |
+| `scan.max_left_out_listed` | 20                                | So many files left out are named in the summary with path and code; the others are counted.              |           |
+
+A `.codeskimr.toml` inside a scanned project can lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb` but not raise them; only your own config file and command line flags can. The memory limit takes the value of the configuration at program start; a value in `.codeskimr.toml` (lowering only) counts for scans in the terminal and by the MCP server, not in the app.
+
+**Ambiguous names (`scan.max_candidates`).** For very large projects, a place such as `x.id` or `.dispose()` on a value of unknown type is not given to all matching symbols but counted and reported as warning `RES-304`. Places that scope, type or imports narrow down are never affected, and level 2 gives exact results there. A smaller value makes the scan of large projects faster and smaller.
+
+**Memory.** So that a project that is too large does not end the whole program, CodeSkimr watches the memory during a scan (`scan.max_memory_mb`, `PRJ-503`).
+
+**TypeScript and JavaScript.** The aliases of imports come from the nearest `tsconfig.json`. A chain of `extends` may pass `scan.max_tsconfig_depth` files.
+
+### Files that cannot be read
+
+| Case                                          | Code      | What the result shows                                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| not valid text (for example a wrong encoding) | `PRS-101` | The file is missing in the result. If it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. |
+| file disappears or is locked                  | `PRS-102` | The scan keeps the data of the previous snapshot.                                                                                                 |
+| timeout while parsing                         | `PRS-501` | The scan keeps the data of the previous snapshot.                                                                                                 |
+
+After a parse timeout or an unreadable file every scan, a full scan too, keeps the data of the previous snapshot, so that symbols, notes and critical marks do not vanish because of a short disturbance. The next scan tries the file again. A full scan that keeps such a file is stored and counted as an incremental scan (`mode` is `incremental` then).
+
+If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project saved entirely in Windows-1252, say), the scan fails with the code of the first file left out instead of storing an empty result.
+
+### Where you see the files left out
+
+- The summary of `codeskimr scan` and the answer of the MCP tool `rescan` name the files left out with path and code (at most `scan.max_left_out_listed`) and count the others.
+- The tab "Scan" lists the same files of the newest scan, each with its code and whether it is missing in the result or shown as the previous scan saw it. The message of a code stands once, with its first file, and a line says how many more there were. The list belongs to the scan and is replaced by the next one.
+- The log names each one (`scan_file_skipped`).
+
+### Files with syntax errors
+
+A file that the parser reads with syntax errors stays in the result with what the parser found; symbols and usages after the error may be missing. The scan counts such files as one warning `PRS-103` (summary of `codeskimr scan`, `--json` under `warnings`, project list), also for files an incremental scan did not look at.
+
+The tab "Scan" lists these files of the newest scan (path, language, lines and the first symbol of the file) in a table that sorts by every column and whose column widths can be dragged. A click on the symbol opens it in the explorer; if the parser found no symbol in the file, the button is greyed out and says why in its tooltip. The same list is `codeskimr syntax-errors` (`--json` for scripts). A snapshot written before this warning existed shows it only after its files are read again (a full scan is enough).
+
+### Ambiguous places in the summary
+
+If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only.
+
+### Run time in the output
+
+`scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`.
 
 By default `scan.excluded_folders` also holds `.claude` (settings and Git worktrees of coding agents, which are full copies of the project and would double every symbol and finding). To cover that folder again, set `scan.excluded_folders` in your user config file or the `.codeskimr.toml` of the project without `.claude`.
 
