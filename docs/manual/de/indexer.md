@@ -4,7 +4,18 @@
 
 Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufruf meint, übernimmt CodeSkimr die Antwort des Werkzeugs der Sprache, das die Typen kennt, und markiert diese Verwendungen als **geprüft**. Dieses Kapitel erklärt, was Sie installieren, wie Sie es einschalten und was beim Scan passiert.
 
-> **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**. Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt: Rust und Java 100 % Genauigkeit und Trefferquote, TypeScript 99 % Genauigkeit und 99 % Trefferquote (Importzeilen zählen weder bei uns noch im Vergleich als Verwendung); Python findet 99 % der Verwendungen, nennt aber zusätzliche Treffer bei Feldern (Genauigkeit 67 %); bei C# übersieht Ebene 2 die meisten Verwendungen, die Ebene 1 findet (Trefferquote 34 %, ein bekanntes Problem des C#-Indexers `scip-dotnet` mit überladenen Erweiterungsmethoden). Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung ist exakt. Es heißt **nicht**, dass die Liste vollständig ist, eine geprüfte Liste kann also trotzdem Verwendungen vermissen.
+> **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**.
+>
+> Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
+>
+> | Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
+> | ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | Rust, Java | 100 %       | 100 %        |                                                                                                                                                       |
+> | TypeScript | 99 %        | 99 %         | Importzeilen zählen weder bei uns noch im Vergleich als Verwendung                                                                                    |
+> | Python     | 67 %        | 99 %         | findet 99 % der Verwendungen, nennt aber zusätzliche Treffer bei Feldern                                                                              |
+> | C#         |             | 34 %         | Ebene 2 übersieht die meisten Verwendungen, die Ebene 1 findet (bekanntes Problem des C#-Indexers `scip-dotnet` mit überladenen Erweiterungsmethoden) |
+>
+> Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung ist exakt. Es heißt **nicht**, dass die Liste vollständig ist; eine geprüfte Liste kann also trotzdem Verwendungen vermissen.
 
 Kurz gesagt: Ohne Sprach-Indexer rät CodeSkimr bei Namen, die mehrfach vorkommen, und zeigt solche Treffer als „vermutet“. Mit einem Indexer fragt es das Werkzeug der Sprache, und der Treffer ist „geprüft“.
 
@@ -41,7 +52,18 @@ Immer wenn ein Projekt geladen wird (hinzugefügt, vollständig gescannt, wieder
 - in der Zusammenfassung von `codeskimr scan` (und mit `--json` als `tools`);
 - über MCP mit dem Werkzeug `get_project`.
 
-Ein Werkzeug ist `ready` (bereit), `missing` (nicht im `PATH`), `not_runnable` (gefunden, aber die Versionsabfrage schlägt fehl, etwa bei der `rustup`-Hülle einer nie hinzugefügten Komponente oder einem Indexer, der beim Start abstürzt; das Panel zeigt die Fehlerzeile), `too_old` (unter der Mindestversion oder der Version, die das Projekt in `global.json`, `.nvmrc` oder `rust-toolchain.toml` verlangt), `too_new` (neuer, als die `rollForward`-Regel in `global.json` zulässt, zum Beispiel ein SDK 9, obwohl das Projekt 8.0 nennt und nichts darüber erlaubt) oder `version_unknown` (es lief, aber eine Version war nicht lesbar). Ein fehlendes Werkzeug **stoppt nie einen Scan**: Sie bekommen Ebene 1, ungeprüft markiert. Ein schneller Neuscan nach einer Dateiänderung wiederholt die Prüfung nicht.
+Ein Werkzeug hat einen dieser Zustände:
+
+| Zustand           | Bedeutung                                                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`           | bereit                                                                                                                                                                                       |
+| `missing`         | nicht im `PATH`                                                                                                                                                                              |
+| `not_runnable`    | gefunden, aber die Versionsabfrage schlägt fehl, etwa bei der `rustup`-Hülle einer nie hinzugefügten Komponente oder einem Indexer, der beim Start abstürzt; das Panel zeigt die Fehlerzeile |
+| `too_old`         | unter der Mindestversion oder der Version, die das Projekt in `global.json`, `.nvmrc` oder `rust-toolchain.toml` verlangt                                                                    |
+| `too_new`         | neuer, als die `rollForward`-Regel in `global.json` zulässt, zum Beispiel ein SDK 9, obwohl das Projekt 8.0 nennt und nichts darüber erlaubt                                                 |
+| `version_unknown` | es lief, aber eine Version war nicht lesbar                                                                                                                                                  |
+
+Ein fehlendes Werkzeug **stoppt nie einen Scan**: Sie bekommen Ebene 1, ungeprüft markiert. Ein schneller Neuscan nach einer Dateiänderung wiederholt die Prüfung nicht.
 
 ## Einschalten
 
@@ -64,15 +86,31 @@ Einen Indexer auszuführen heißt, Build-Werkzeuge Ihres Projekts auszuführen, 
 
    `codeskimr level2 revoke <Projekt>` verbietet es sofort wieder.
 
-**Aus der Projekte-Ansicht.** Ist der Schalter aus Schritt 1 an, zeigt die Projekte-Ansicht je Projekt den Zustand von Ebene 2 (`an`, `aus`, `nicht freigeschaltet`) und einen Schalter. „Einschalten“ bittet das Programm, ein Konsolenfenster zu öffnen, das `codeskimr level2 confirm` für dieses Projekt ausführt (Windows und macOS). **Den Namen des Projekts tippen Sie weiterhin selbst in diesem Fenster: Der Browser gibt die Bestätigung nie.** Das Fenster sagt, dass es von der Seite in Ihrem Browser geöffnet wurde; haben Sie nicht geklickt, schließen Sie es. Die Ansicht wartet und zeigt den neuen Zustand, sobald Sie bestätigt haben. Unter Linux, in einer Fernsitzung oder wenn sich das Fenster nicht öffnen lässt, zeigt die Ansicht den Befehl zum Kopieren in ein Terminal. „Ausschalten“ nimmt die Bestätigung sofort zurück, ohne Terminal; was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft. Fehlt Schritt 1, sagt die Ansicht das und zeigt die zwei Zeilen für die `config.toml` im Datenordner; CodeSkimr ändert diese Datei nie selbst. Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`); in dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit. Eingeschaltet wird nur mit dem Schalter, einen zweiten Knopf „Einschalten“ gibt es nicht; die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.
+**Aus der Projekte-Ansicht.** Ist der Schalter aus Schritt 1 an, zeigt die Projekte-Ansicht je Projekt den Zustand von Ebene 2 (`an`, `aus`, `nicht freigeschaltet`) und einen Schalter.
+
+- **Einschalten** bittet das Programm, ein Konsolenfenster zu öffnen, das `codeskimr level2 confirm` für dieses Projekt ausführt (Windows und macOS). **Den Namen des Projekts tippen Sie weiterhin selbst in diesem Fenster: Der Browser gibt die Bestätigung nie.** Das Fenster sagt, dass es von der Seite in Ihrem Browser geöffnet wurde; haben Sie nicht geklickt, schließen Sie es. Die Ansicht wartet und zeigt den neuen Zustand, sobald Sie bestätigt haben.
+- Unter Linux, in einer Fernsitzung oder wenn sich das Fenster nicht öffnen lässt, zeigt die Ansicht den Befehl zum Kopieren in ein Terminal.
+- **Ausschalten** nimmt die Bestätigung sofort zurück, ohne Terminal. Was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft.
+- Fehlt Schritt 1, sagt die Ansicht das und zeigt die zwei Zeilen für die `config.toml` im Datenordner. CodeSkimr ändert diese Datei nie selbst.
+- Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`). In dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit.
+- Eingeschaltet wird nur mit dem Schalter; einen zweiten Knopf „Einschalten“ gibt es nicht. Die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.
 
 Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an einen Commit**: Wird das Projekt auf einen anderen Ordner oder ein anderes Repository gelegt, ist es wieder unbestätigt, ein `git pull` am selben Ort bleibt aber bestätigt. Eine Einstellung `level2` in der `.codeskimr.toml` des Projekts selbst wird **ignoriert**, damit ein gescanntes Repository weder einschalten kann, dass seine eigenen Build-Skripte laufen, noch eine Grenze anheben.
 
 ## Wann es läuft
 
-- **`codeskimr scan`** führt Ebene 2 aus, nachdem Ebene 1 gespeichert ist: Je Sprache mit Indexer prüft es Erlaubnis und Werkzeuge, führt den Indexer aus, importiert den Index und ersetzt die Verweise je Datei. Es gibt eine Zeile je Sprache aus, zum Beispiel „Stufe 2: C# geprüft (120 Dateien)“ oder „Stufe 2: C# übersprungen (für dieses Projekt nicht aktiviert und bestätigt)“. Weitere Gründe: Indexer oder Werkzeugkette fehlt oder ist zu alt, alle Dateien seit dem Scan geändert, Scan abgebrochen, fehlgeschlagen mit Fehlercode. Wurden einzelne Dateien seit dem Scan geändert, steht das in derselben Zeile, und sie bleiben bei Stufe 1. Kennt der Index Symbole in Ordnern, die der Scan überspringt, sagt eine zweite Zeile, wie viele Verwendungen davon beiseitegelegt wurden („Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt“); sie werden dem Index nicht angelastet. Bei C# schreibt das Build-Werkzeug des Indexers in die Ordner `obj` und `bin` neben den Projektdateien; für jede Sprache, die Stufe 2 geprüft hat, nennt die Zusammenfassung die Ordner, in die das Build-Werkzeug schreibt („Stufe 2: Das Build-Werkzeug von csharp schreibt in diese Ordner des Projekts: obj, bin“). `--json` hat sie als `build_folders` im Eintrag der Sprache. Mit `--json` hat eine übersprungene Sprache `reason` als Objekt: `reason.code` ist der stabile Code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` oder `failed`), `reason.params` enthält, was der Text nennt (bei `failed` den Fehlercode als `code`), und `reason.text` ist der Satz der Konsole in der Sprache des Aufrufs. Vor Version 1.1 war `reason` der blanke Code als Text; ein Skript, das ihn verglichen hat, muss nun `reason.code` vergleichen.
+- **`codeskimr scan`** führt Ebene 2 aus, nachdem Ebene 1 gespeichert ist: Je Sprache mit Indexer prüft es Erlaubnis und Werkzeuge, führt den Indexer aus, importiert den Index und ersetzt die Verweise je Datei. Es gibt eine Zeile je Sprache aus, zum Beispiel „Stufe 2: C# geprüft (120 Dateien)“ oder „Stufe 2: C# übersprungen (für dieses Projekt nicht aktiviert und bestätigt)“.
+  - Weitere Gründe für „übersprungen“: Indexer oder Werkzeugkette fehlt oder ist zu alt, alle Dateien seit dem Scan geändert, Scan abgebrochen, fehlgeschlagen mit Fehlercode.
+  - Wurden einzelne Dateien seit dem Scan geändert, steht das in derselben Zeile, und sie bleiben bei Stufe 1.
+  - Kennt der Index Symbole in Ordnern, die der Scan überspringt, sagt eine zweite Zeile, wie viele Verwendungen davon beiseitegelegt wurden („Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt“). Sie werden dem Index nicht angelastet.
+  - Bei C# schreibt das Build-Werkzeug des Indexers in die Ordner `obj` und `bin` neben den Projektdateien. Für jede Sprache, die Stufe 2 geprüft hat, nennt die Zusammenfassung die Ordner, in die das Build-Werkzeug schreibt („Stufe 2: Das Build-Werkzeug von csharp schreibt in diese Ordner des Projekts: obj, bin“). `--json` hat sie als `build_folders` im Eintrag der Sprache.
+  - Mit `--json` hat eine übersprungene Sprache `reason` als Objekt: `reason.code` ist der stabile Code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` oder `failed`), `reason.params` enthält, was der Text nennt (bei `failed` den Fehlercode als `code`), und `reason.text` ist der Satz der Konsole in der Sprache des Aufrufs. Vor Version 1.1 war `reason` der blanke Code als Text; ein Skript, das ihn verglichen hat, muss nun `reason.code` vergleichen.
 - Der Watch-Modus (`--watch`) führt Ebene 2 nur mit seinem **ersten** Scan aus; spätere Neuscans sind Ebene 1.
-- **Scans über MCP führen Ebene 2 nie aus**, auch nicht nach Ihrer Bestätigung. Ein Scan oder erneuter Scan im Browser führt Ebene 2 nach Ebene 1 im Hintergrund aus, aber nur für ein Projekt, das Sie im Terminal bestätigt haben, und nur wenn der Schalter an ist; "Nur Ebene 1" überspringt sie. Der Browser kann nichts bestätigen. Es läuft immer nur ein Lauf gleichzeitig, und nach einem Lauf wartet dasselbe Projekt 60 Sekunden, bevor der Browser einen weiteren startet (`level2.max_parallel_runs`, 1 bis 8, und `level2.ui_cooldown_seconds`, mindestens 10, nur in Ihrer Benutzerkonfiguration einstellbar; der Schalter `[level2] enabled` muss dort an sein, eine Bestätigung allein startet keinen Lauf aus dem Browser). Beenden Sie das Programm, wird ein laufendes Level 2 abgebrochen; es wartet bis zu fünf Sekunden, bis der Indexer gestoppt ist. Abbrechen stoppt den Indexer und lässt Ebene 1 unberührt.
+- **Scans über MCP führen Ebene 2 nie aus**, auch nicht nach Ihrer Bestätigung. Ein Scan oder erneuter Scan im Browser führt Ebene 2 nach Ebene 1 im Hintergrund aus, aber nur für ein Projekt, das Sie im Terminal bestätigt haben, und nur wenn der Schalter an ist; „Nur Ebene 1“ überspringt sie. Der Browser kann nichts bestätigen.
+  - Es läuft immer nur ein Lauf gleichzeitig (`level2.max_parallel_runs`, 1 bis 8).
+  - Nach einem Lauf wartet dasselbe Projekt 60 Sekunden, bevor der Browser einen weiteren startet (`level2.ui_cooldown_seconds`, mindestens 10).
+  - Beide Werte sind nur in Ihrer Benutzerkonfiguration einstellbar. Der Schalter `[level2] enabled` muss dort an sein; eine Bestätigung allein startet keinen Lauf aus dem Browser.
+  - Beenden Sie das Programm, wird ein laufendes Level 2 abgebrochen; es wartet bis zu fünf Sekunden, bis der Indexer gestoppt ist. Abbrechen stoppt den Indexer und lässt Ebene 1 unberührt.
 - Ebene 1 ist vollständig und nutzbar, bevor Ebene 2 startet; Browser und MCP warten nicht auf die Indexer.
 
 Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagender Indexer, ein Zeitlimit, ein beschädigter Index oder eine zu niedrige Zuordnung werden je Sprache gemeldet und brechen den Scan nie ab.
@@ -99,13 +137,22 @@ Ein großes TypeScript-Projekt braucht viel mehr Speicher als die anderen Indexe
 scip-typescript = 12288
 ```
 
-Bei Node.js (`scip-typescript`) bestimmt die Grenze auch den Heap des Prozesses (drei Viertel davon: bei 8.192 MB sind es 6.144 MB). Ein Name, der nicht in der Liste steht, wird beim Lesen der Konfiguration abgelehnt, ein Tippfehler fällt also auf. Die Grenze lässt sich auch in der App setzen: **Einstellungen → Analyse → Speicher je Indexer**. Ein dort gespeicherter Wert gilt ab dem nächsten Scan (ein laufender Scan behält seinen Wert), hat Vorrang vor der Benutzerkonfiguration und weicht einem `--set`-Flag; die Tabelle der wirksamen Einstellungen nennt ihn mit der Herkunft „In der App gespeichert“. Die Grenze darf 1.048.576 MB nicht überschreiten. Ist ein Wert in der App (auch `scan.max_memory_mb` und `level2.max_memory_mb` im Dialog der Parameter) höher als der eingebaute Arbeitsspeicher des Rechners, warnt ein Hinweis davor (meist ein Tippfehler mit einer Null zu viel); gespeichert werden kann er trotzdem.
+Bei Node.js (`scip-typescript`) bestimmt die Grenze auch den Heap des Prozesses (drei Viertel davon: bei 8.192 MB sind es 6.144 MB).
+
+- Ein Name, der nicht in der Liste steht, wird beim Lesen der Konfiguration abgelehnt, ein Tippfehler fällt also auf.
+- Die Grenze lässt sich auch in der App setzen: **Einstellungen → Analyse → Speicher je Indexer**. Ein dort gespeicherter Wert gilt ab dem nächsten Scan (ein laufender Scan behält seinen Wert), hat Vorrang vor der Benutzerkonfiguration und weicht einem `--set`-Flag. Die Tabelle der wirksamen Einstellungen nennt ihn mit der Herkunft „In der App gespeichert“.
+- Die Grenze darf 1.048.576 MB nicht überschreiten.
+- Ist ein Wert in der App (auch `scan.max_memory_mb` und `level2.max_memory_mb` im Dialog der Parameter) höher als der eingebaute Arbeitsspeicher des Rechners, warnt ein Hinweis davor (meist ein Tippfehler mit einer Null zu viel). Gespeichert werden kann er trotzdem.
 
 Der Indexer bekommt eine geleerte Umgebung mit Positivliste (kein Token und kein Geheimnis von CodeSkimr erreicht ihn), läuft in einer eigenen Prozessgruppe, und seine Ausgabe wird geschwärzt, bevor sie protokolliert wird. **Das Netzwerk ist nicht gesperrt**, weil die Paketwiederherstellung es braucht; das ist das wichtigste Restrisiko und der Grund für die Bestätigung.
 
 ## Projekte mit mehreren Workspaces
 
-Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` für rust-analyzer, eine Solution oder `.csproj` für scip-dotnet). Liegt eine im Projektordner oder darüber, läuft der Indexer einmal dort. Sonst sucht CodeSkimr die äußersten Ordner unterhalb des Projektordners, die eine solche Datei enthalten und Quelldateien dieser Sprache haben (ein Cargo-Workspace in `cli/`, eine Solution in einem Unterordner), und startet den Indexer in jedem einmal. Der Lauf meldet die Summe. Scheitert ein Workspace, zählen die anderen trotzdem; die Dateien des gescheiterten behalten Ebene 1, und der Bericht nennt, wie viele Workspaces nicht durchgelaufen sind. Auch ein Workspace, den ein Abbruch unterbrochen hat, und die danach zählen mit.
+Manche Indexer brauchen eine Projektdatei in ihrem Arbeitsordner (`Cargo.toml` für rust-analyzer, eine Solution oder `.csproj` für scip-dotnet).
+
+- Liegt eine im Projektordner oder darüber, läuft der Indexer einmal dort.
+- Sonst sucht CodeSkimr die äußersten Ordner unterhalb des Projektordners, die eine solche Datei enthalten und Quelldateien dieser Sprache haben (ein Cargo-Workspace in `cli/`, eine Solution in einem Unterordner), und startet den Indexer in jedem einmal. Der Lauf meldet die Summe.
+- Scheitert ein Workspace, zählen die anderen trotzdem. Die Dateien des gescheiterten behalten Ebene 1, und der Bericht nennt, wie viele Workspaces nicht durchgelaufen sind. Auch ein Workspace, den ein Abbruch unterbrochen hat, und die danach zählen mit.
 
 ## Nach einer Änderung
 

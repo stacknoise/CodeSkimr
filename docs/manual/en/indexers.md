@@ -2,7 +2,18 @@
 
 Level 2 makes usages **exact**: instead of guessing which `Save()` a call means, CodeSkimr takes the answer of the language's own tool, which knows the types, and marks those usages **verified**. This chapter explains what you install, how you switch it on and what happens when you scan.
 
-> **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**. The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today: Rust and Java 100 % precision and recall, TypeScript 99 % precision and 99 % recall (import lines count as usages neither for us nor in the comparison); Python finds 99 % of the usages but lists extra hits for fields (precision 67 %); for C# level 2 misses most usages that level 1 finds (recall 34 %, a known problem of the C# indexer `scip-dotnet` with overloaded extension methods). Languages below 99 % are approximations. "Verified" means: this usage is exact. It does **not** mean the list is complete, so a verified list can still lack usages.
+> **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**.
+>
+> The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today:
+>
+> | Language   | Precision | Recall | Note                                                                                                                              |
+> | ---------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+> | Rust, Java | 100 %     | 100 %  |                                                                                                                                   |
+> | TypeScript | 99 %      | 99 %   | import lines count as usages neither for us nor in the comparison                                                                 |
+> | Python     | 67 %      | 99 %   | finds 99 % of the usages but lists extra hits for fields                                                                          |
+> | C#         |           | 34 %   | level 2 misses most usages that level 1 finds (a known problem of the C# indexer `scip-dotnet` with overloaded extension methods) |
+>
+> Languages below 99 % are approximations. "Verified" means: this usage is exact. It does **not** mean the list is complete, so a verified list can still lack usages.
 
 In short: without a language indexer CodeSkimr guesses for names that occur more than once and shows such hits as "presumed". With an indexer it asks the tool of the language, and the hit is "verified".
 
@@ -39,7 +50,18 @@ Whenever a project is loaded (added, fully scanned, reopened), CodeSkimr checks 
 - in the summary of `codeskimr scan` (and in `--json` as `tools`);
 - over MCP with the tool `get_project`.
 
-A tool is `ready`, `missing` (not on the `PATH`), `not_runnable` (found, but its version command fails, as with the `rustup` shim of a component that was never added, or an indexer that crashes on start; the panel shows the line of its error), `too_old` (below the minimum version or the version the project asks for in `global.json`, `.nvmrc` or `rust-toolchain.toml`), `too_new` (newer than the `rollForward` rule in `global.json` lets through, for example SDK 9 although the project names 8.0 and allows nothing above it) or `version_unknown` (it ran but no version could be read). A missing tool **never stops a scan**: you get level 1, marked unchecked. A quick re-scan after a file change does not repeat the check.
+A tool has one of these states:
+
+| State             | Meaning                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`           | ready                                                                                                                                                                           |
+| `missing`         | not on the `PATH`                                                                                                                                                               |
+| `not_runnable`    | found, but its version command fails, as with the `rustup` shim of a component that was never added, or an indexer that crashes on start; the panel shows the line of its error |
+| `too_old`         | below the minimum version or the version the project asks for in `global.json`, `.nvmrc` or `rust-toolchain.toml`                                                               |
+| `too_new`         | newer than the `rollForward` rule in `global.json` lets through, for example SDK 9 although the project names 8.0 and allows nothing above it                                   |
+| `version_unknown` | it ran but no version could be read                                                                                                                                             |
+
+A missing tool **never stops a scan**: you get level 1, marked unchecked. A quick re-scan after a file change does not repeat the check.
 
 ## Switching it on
 
@@ -62,15 +84,31 @@ Running an indexer runs the build tools of your project, which is project code. 
 
    `codeskimr level2 revoke <project>` forbids it again at once.
 
-**From the Projects screen.** If the switch in step 1 is on, the Projects screen shows the state of level 2 per project (`on`, `off`, `not enabled`) and a switch. "Switch on" asks the program to open a console window that runs `codeskimr level2 confirm` for this project (Windows and macOS). **You still type the name of the project in that window: the browser never gives the consent.** The window says that it was opened by the page in your browser; if you did not click, close it. The screen waits and shows the new state when you have confirmed. On Linux, in a remote session, or if the window cannot be opened, the screen shows the command to copy into a terminal. "Switch off" takes the confirmation back at once, without a terminal; results that level 2 already checked stay until the next scan, which then runs level 1 only. If step 1 is missing, the screen says so and shows the two lines for `config.toml` in the data folder; CodeSkimr never changes that file itself. After a window was opened there is a pause of `level2.confirm_window_cooldown_seconds` (default 30) before another one opens (`API-504`); during that time the switch is greyed out and its tooltip names the wait. Only the switch switches on; there is no second "Switch on" button; the screen asks for the state every `ui.level2_poll_seconds` (2) for at most `ui.level2_poll_max_seconds` (300).
+**From the Projects screen.** If the switch in step 1 is on, the Projects screen shows the state of level 2 per project (`on`, `off`, `not enabled`) and a switch.
+
+- **Switch on** asks the program to open a console window that runs `codeskimr level2 confirm` for this project (Windows and macOS). **You still type the name of the project in that window: the browser never gives the consent.** The window says that it was opened by the page in your browser; if you did not click, close it. The screen waits and shows the new state when you have confirmed.
+- On Linux, in a remote session, or if the window cannot be opened, the screen shows the command to copy into a terminal.
+- **Switch off** takes the confirmation back at once, without a terminal. Results that level 2 already checked stay until the next scan, which then runs level 1 only.
+- If step 1 is missing, the screen says so and shows the two lines for `config.toml` in the data folder. CodeSkimr never changes that file itself.
+- After a window was opened there is a pause of `level2.confirm_window_cooldown_seconds` (default 30) before another one opens (`API-504`). During that time the switch is greyed out and its tooltip names the wait.
+- Only the switch switches on; there is no second "Switch on" button. The screen asks for the state every `ui.level2_poll_seconds` (2) for at most `ui.level2_poll_max_seconds` (300).
 
 The confirmation is bound to the project's name, location and branch, **not to a commit**: if the project is pointed at another folder or repository, it is unconfirmed again, but a `git pull` at the same place stays confirmed. A `level2` setting in the project's own `.codeskimr.toml` is **ignored**, so a repository you scan cannot switch on running its own build scripts or raise a limit.
 
 ## When it runs
 
-- **`codeskimr scan`** runs level 2 after level 1 is stored: for each language with an indexer it checks permission and tools, runs the indexer, imports the index and replaces the references per file. It prints one line per language, for example "Level 2: C# checked (120 files)" or "Level 2: C# skipped (not enabled and confirmed for this project)". Other reasons: indexer or toolchain missing or too old, every file changed since the scan, scan cancelled, failed with an error code. If only some files changed since the scan, the same line says so and they stay at level 1. If the index knows symbols in folders that the scan skips, a second line says how many uses of them were set aside ("uses of code in folders the scan skips, not counted"); they are not held against the index. For C# the build tool of the indexer writes into the folders `obj` and `bin` next to the project files; for every language that level 2 checked, the summary names the folders the build tool writes into ("the build tool of csharp writes into these folders of the project: obj, bin"). `--json` has them as `build_folders` in the entry of the language. With `--json` a skipped language has `reason` as an object: `reason.code` is the stable code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` or `failed`), `reason.params` holds what the text names (for `failed` the error code as `code`), and `reason.text` is the sentence of the console in the language of the command. Before version 1.1 `reason` was the bare code as text; a script that compared it must now compare `reason.code`.
+- **`codeskimr scan`** runs level 2 after level 1 is stored: for each language with an indexer it checks permission and tools, runs the indexer, imports the index and replaces the references per file. It prints one line per language, for example "Level 2: C# checked (120 files)" or "Level 2: C# skipped (not enabled and confirmed for this project)".
+  - Other reasons for "skipped": indexer or toolchain missing or too old, every file changed since the scan, scan cancelled, failed with an error code.
+  - If only some files changed since the scan, the same line says so and they stay at level 1.
+  - If the index knows symbols in folders that the scan skips, a second line says how many uses of them were set aside ("uses of code in folders the scan skips, not counted"). They are not held against the index.
+  - For C# the build tool of the indexer writes into the folders `obj` and `bin` next to the project files. For every language that level 2 checked, the summary names the folders the build tool writes into ("the build tool of csharp writes into these folders of the project: obj, bin"). `--json` has them as `build_folders` in the entry of the language.
+  - With `--json` a skipped language has `reason` as an object: `reason.code` is the stable code (`not_permitted`, `not_confirmed`, `unavailable`, `no_project_file`, `stale`, `cancelled` or `failed`), `reason.params` holds what the text names (for `failed` the error code as `code`), and `reason.text` is the sentence of the console in the language of the command. Before version 1.1 `reason` was the bare code as text; a script that compared it must now compare `reason.code`.
 - Watch mode (`--watch`) runs level 2 with its **first** scan only; later re-scans are level 1.
-- **Scans over MCP never run level 2**, even after you confirmed it. A scan or rescan in the browser runs level 2 after level 1 in the background, but only for a project you confirmed in the terminal and only if the switch is on; "Level 1 only" skips it. The browser cannot confirm anything. Only one run goes on at a time, and after a run the same project waits 60 seconds before the browser starts another (`level2.max_parallel_runs`, 1 to 8, and `level2.ui_cooldown_seconds`, at least 10, set in your user configuration only; the switch `[level2] enabled` must be on there, a confirmation alone does not start a run from the browser). If you close the program, a running level 2 is cancelled; it waits up to five seconds for the indexer to stop. Cancel stops the indexer and keeps level 1.
+- **Scans over MCP never run level 2**, even after you confirmed it. A scan or rescan in the browser runs level 2 after level 1 in the background, but only for a project you confirmed in the terminal and only if the switch is on; "Level 1 only" skips it. The browser cannot confirm anything.
+  - Only one run goes on at a time (`level2.max_parallel_runs`, 1 to 8).
+  - After a run the same project waits 60 seconds before the browser starts another (`level2.ui_cooldown_seconds`, at least 10).
+  - Both values are set in your user configuration only. The switch `[level2] enabled` must be on there; a confirmation alone does not start a run from the browser.
+  - If you close the program, a running level 2 is cancelled; it waits up to five seconds for the indexer to stop. Cancel stops the indexer and keeps level 1.
 - Level 1 is complete and usable before level 2 starts; the browser and MCP do not wait for the indexers.
 
 Whatever goes wrong, the scan has finished and level 1 stays. A failing indexer, a timeout, a corrupt index or too low a mapping are reported per language and never break the scan.
@@ -97,13 +135,22 @@ A large TypeScript project needs far more memory than the other indexers. So you
 scip-typescript = 12288
 ```
 
-For Node.js (`scip-typescript`) the limit also sets the heap of the process (three quarters of it: 8,192 MB gives a heap of 6,144 MB). A name that is not in the list is refused when the configuration is read, so a typo does not go unnoticed. You can also set the limit in the app: **Settings → Analysis → Memory per indexer**. A value saved there counts from the next scan (a scan that is running keeps its value), wins over the user configuration and loses against a `--set` flag; the table of effective settings names it with the origin "Saved in the app". The limit may not exceed 1,048,576 MB. If a value in the app (also `scan.max_memory_mb` and `level2.max_memory_mb` in the dialog of the parameters) is higher than the installed memory of the computer, a note warns about it (mostly a typing error with one zero too many); saving is still possible.
+For Node.js (`scip-typescript`) the limit also sets the heap of the process (three quarters of it: 8,192 MB gives a heap of 6,144 MB).
+
+- A name that is not in the list is refused when the configuration is read, so a typo does not go unnoticed.
+- You can also set the limit in the app: **Settings → Analysis → Memory per indexer**. A value saved there counts from the next scan (a scan that is running keeps its value), wins over the user configuration and loses against a `--set` flag. The table of effective settings names it with the origin "Saved in the app".
+- The limit may not exceed 1,048,576 MB.
+- If a value in the app (also `scan.max_memory_mb` and `level2.max_memory_mb` in the dialog of the parameters) is higher than the installed memory of the computer, a note warns about it (mostly a typing error with one zero too many). Saving is still possible.
 
 The indexer gets a cleared environment with an allow list (no token or secret of CodeSkimr reaches it), runs in its own process group, and its output is redacted before it is logged. **The network is not blocked**, because restoring packages needs it; this is the main residual risk and the reason for the confirmation.
 
 ## Projects with several workspaces
 
-Some indexers need a project file in their working folder (`Cargo.toml` for rust-analyzer, a solution or `.csproj` for scip-dotnet). If the project folder or a folder above it holds one, the indexer runs once there. If not, CodeSkimr looks for the outermost folders below the project folder that hold one and have source files of that language (a Cargo workspace in `cli/`, a solution in a subfolder) and runs the indexer once in each. The run reports the sum. If one workspace fails, the others still count; the files of the failed one keep level 1, and the report says how many workspaces did not run through. A workspace that a cancel interrupted, and those after it, count as well.
+Some indexers need a project file in their working folder (`Cargo.toml` for rust-analyzer, a solution or `.csproj` for scip-dotnet).
+
+- If the project folder or a folder above it holds one, the indexer runs once there.
+- If not, CodeSkimr looks for the outermost folders below the project folder that hold one and have source files of that language (a Cargo workspace in `cli/`, a solution in a subfolder) and runs the indexer once in each. The run reports the sum.
+- If one workspace fails, the others still count. The files of the failed one keep level 1, and the report says how many workspaces did not run through. A workspace that a cancel interrupted, and those after it, count as well.
 
 ## After a change
 
