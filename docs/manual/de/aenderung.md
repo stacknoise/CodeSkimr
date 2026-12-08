@@ -6,21 +6,63 @@ Die Ansicht „Änderung“ vergleicht zwei Snapshots des geöffneten Projekts u
 
 ## Welche Snapshots verglichen werden
 
-CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf); ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat. Jeder Scan ist ein eigener Eintrag der Liste; ein Scan ohne Änderung steht mit „0 geändert“ da und bestätigt den letzten Snapshot, ohne einen neuen anzulegen. Die Liste kann deshalb mehr Scans zeigen, als Snapshots aufbewahrt werden. Die Ansicht vergleicht den neuesten Snapshot mit dem davor; hat sich dazwischen nichts geändert, sagt sie das. Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Snapshots wählen: Die Basis ist der ältere, das Ziel der neuere. Das Projekt braucht mindestens zwei Snapshots.
+CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf). Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat.
+
+- Jeder Scan ist ein eigener Eintrag der Liste. Ein Scan ohne Änderung steht mit „0 geändert“ da und bestätigt den letzten Snapshot, ohne einen neuen anzulegen. Die Liste kann deshalb mehr Scans zeigen, als Snapshots aufbewahrt werden.
+- Die Ansicht vergleicht den neuesten Snapshot mit dem davor. Hat sich dazwischen nichts geändert, sagt sie das.
+- Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Snapshots wählen: Die Basis ist der ältere, das Ziel der neuere.
+- Das Projekt braucht mindestens zwei Snapshots.
 
 Der Reiter „Scan“ der Projektseite listet die Scans und die aufbewahrten Snapshots. Der Knopf „Mit aktuellem vergleichen“ in einer Zeile öffnet diese Ansicht mit diesem Snapshot als Basis und dem neuesten als Ziel.
 
 ## Auswirkung
 
-Fünf Kennzahlen: die geänderten Symbole (neu, geändert, entfernt), wie viele davon öffentlich sind, die Verwendungen, die sie treffen, die nicht angepassten Stellen und die Dateien, die sie enthalten. Die Tabelle listet jedes entfernte, geänderte oder neue Symbol mit der Art der Änderung, der Sichtbarkeit und dem Zustand seiner Verwendungen: „n offen“ oder „angepasst“. Wer eine Zeile wählt, mit der Maus oder den Pfeiltasten, sieht rechts, was sich geändert hat (die alte und die neue Signatur, mit den Syntaxfarben der Sprache wie im Explorer, Vorzeichen davor und rot oder grün hinterlegt) und die direkten Verwendungen des Symbols, nach Datei gruppiert, mit der Sicherheit des Index („sicher“ oder „wahrscheinlich“).
+Oben stehen fünf Kennzahlen:
 
-Eine Verwendung ist „angepasst“, wenn das Symbol, das sie enthält, im selben Unterschied selbst geändert, verschoben oder entfernt wurde, sonst „nicht angefasst“. **Die nicht angefassten Verwendungen sind die Prüfliste**: Stellen, die das geänderte Symbol verwenden, aber nicht geändert wurden. „Nur offene“ zeigt genau diese, „Alle“ jede Verwendung. Verwendet eine Zeile das Symbol mehrmals (zum Beispiel zweimal in Zeile 40), steht sie einmal da, mit dem Chip „×2“ (der Tooltip nennt die Spalten); in der Konsole (`codeskimr change`) und im Markdown-Text ebenso. Gezählt werden die Stellen, nicht die Zeilen: „3 Stellen offen“ kann zwei Zeilen sein. Die Antwort von REST und MCP bleibt eine Liste mit jeder Stelle samt Spalte. Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, zählt die Ansicht getrennt („+ n über Brücke“): Sie sind deklariert, nicht gefunden, und kein „sicher“ oder „wahrscheinlich“. Ein Symbol, dessen Inhalt sich geändert hat, und ein neues Symbol haben keine Prüfliste, weil ihre Verwendungen durch diese Änderung nicht brechen können. Die Ansicht erklärt das selbst: Jeder Chip der Art der Änderung hat einen Tooltip, und bei einer Zeile mit nur geändertem Inhalt sagen die Tooltips, warum es keine Prüfliste und keine Zahl der Verwendungen („—“) gibt und warum das Detail leer ist (gespeichert ist nur ein Hash des Inhalts, es ist also bekannt, dass der Rumpf sich geändert hat, aber nicht was).
+- die geänderten Symbole (neu, geändert, entfernt),
+- wie viele davon öffentlich sind,
+- die Verwendungen, die sie treffen,
+- die nicht angepassten Stellen,
+- die Dateien, die sie enthalten.
+
+Die Tabelle listet jedes entfernte, geänderte oder neue Symbol mit der Art der Änderung, der Sichtbarkeit und dem Zustand seiner Verwendungen: „n offen“ oder „angepasst“.
+
+Wer eine Zeile wählt, mit der Maus oder den Pfeiltasten, sieht rechts:
+
+- was sich geändert hat: die alte und die neue Signatur, mit den Syntaxfarben der Sprache wie im Explorer, Vorzeichen davor und rot oder grün hinterlegt,
+- die direkten Verwendungen des Symbols, nach Datei gruppiert, mit der Sicherheit des Index („sicher“ oder „wahrscheinlich“).
+
+Eine Verwendung ist „angepasst“, wenn das Symbol, das sie enthält, im selben Unterschied selbst geändert, verschoben oder entfernt wurde, sonst „nicht angefasst“. **Die nicht angefassten Verwendungen sind die Prüfliste**: Stellen, die das geänderte Symbol verwenden, aber nicht geändert wurden. „Nur offene“ zeigt genau diese, „Alle“ jede Verwendung.
+
+**Wie gezählt wird**
+
+- Verwendet eine Zeile das Symbol mehrmals (zum Beispiel zweimal in Zeile 40), steht sie einmal da, mit dem Chip „×2“ (der Tooltip nennt die Spalten). In der Konsole (`codeskimr change`) und im Markdown-Text ist es ebenso.
+- Gezählt werden die Stellen, nicht die Zeilen: „3 Stellen offen“ kann zwei Zeilen sein. Die Antwort von REST und MCP bleibt eine Liste mit jeder Stelle samt Spalte.
+- Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, zählt die Ansicht getrennt („+ n über Brücke“). Sie sind deklariert, nicht gefunden, und kein „sicher“ oder „wahrscheinlich“.
+
+**Wann es keine Prüfliste gibt.** Ein Symbol, dessen Inhalt sich geändert hat, und ein neues Symbol haben keine Prüfliste, weil ihre Verwendungen durch diese Änderung nicht brechen können. Die Ansicht erklärt das selbst: Jeder Chip der Art der Änderung hat einen Tooltip. Bei einer Zeile mit nur geändertem Inhalt sagen die Tooltips, warum es keine Prüfliste und keine Zahl der Verwendungen („—“) gibt und warum das Detail leer ist: Gespeichert ist nur ein Hash des Inhalts, es ist also bekannt, dass der Rumpf sich geändert hat, aber nicht was.
 
 **Lange Listen.** Die Tabelle und die Spalte rechts nutzen die Höhe bis zum unteren Fensterrand und haben je eine eigene Bildlaufleiste; Überschrift, Kennzahlen und Reiter bleiben stehen. Der Tabellenkopf bleibt oben, während die Zeilen scrollen.
 
-**Sortieren und Breiten.** Ein Klick auf einen Spaltenkopf sortiert die Liste nach dieser Spalte; ein zweiter dreht die Reihenfolge um, ein dritter nimmt die Sortierung zurück, die Zeilen folgen dann wieder der Reihenfolge der Antwort (`aria-sort` am Kopf, eine Markierung neben dem Namen). Texte sortieren ohne Rücksicht auf Groß- und Kleinschreibung und mit Ziffern nach ihrem Wert; Zahlen beginnen mit der größten; eine Zeile ohne Wert bleibt am Ende. Die Sortierung wirkt auf die Zeilen, die den Filter passieren, und das gewählte Symbol bleibt gewählt. Jede Spalte hat am rechten Rand einen Griff für ihre Breite (Pfeiltasten, wenn er den Fokus hat, `Pos1` oder Doppelklick für die ersten Breiten); die Breiten merkt sich der Browser. Beide Listen haben das.
+**Sortieren und Breiten.** Ein Klick auf einen Spaltenkopf sortiert die Liste nach dieser Spalte; ein zweiter dreht die Reihenfolge um, ein dritter nimmt die Sortierung zurück. Die Zeilen folgen dann wieder der Reihenfolge der Antwort.
 
-**Filter.** Die Zeile über der Tabelle grenzt die Liste ein: eine Suche im qualifizierten Namen (irgendwo im Namen, Groß- und Kleinschreibung egal), die Art der Änderung (neu, geändert, entfernt, verschoben), die Art des Symbols (der Buchstabe des Abzeichens und die Art, etwa `M · method`), „Nur öffentliche“ und „Nur mit offenen Stellen“ (Symbole mit nicht angefassten Stellen). „Filter zurücksetzen“ nimmt alle Auswahlen zurück. Die Zahl sagt, wie viele Zeilen durchkommen: „123 von 2.305“. Der Filter wirkt auf dem Server, bevor die Listen auf `compare.max_symbols` gekürzt werden (kurz nach der letzten Änderung, damit nicht jeder Buchstabe eine Anfrage auslöst); eine Suche findet also jeden Treffer, und die Zahl sagt, wie viele Symbole durchkommen. Sind schon die Treffer mehr als `compare.max_symbols`, steht dort „123 von 780 aufgelisteten (2.305 insgesamt)“. Wird das gewählte Symbol ausgefiltert, springt die Auswahl auf das erste, das übrig bleibt; bleibt keines übrig, sagt die Liste das und die Spalte rechts bleibt leer. Der Filter ist mit der Tastatur bedienbar: `Tab` erreicht Felder und Knöpfe, `Leertaste` oder `Eingabe` drücken einen Knopf, die Pfeiltasten in der Tabelle wählen eine Zeile.
+- Texte sortieren ohne Rücksicht auf Groß- und Kleinschreibung und mit Ziffern nach ihrem Wert. Zahlen beginnen mit der größten. Eine Zeile ohne Wert bleibt am Ende.
+- Die Sortierung wirkt auf die Zeilen, die den Filter passieren, und das gewählte Symbol bleibt gewählt.
+- Jede Spalte hat am rechten Rand einen Griff für ihre Breite (Pfeiltasten, wenn er den Fokus hat, `Pos1` oder Doppelklick für die ersten Breiten). Die Breiten merkt sich der Browser.
+- Beide Listen haben das.
+
+**Filter.** Die Zeile über der Tabelle grenzt die Liste ein:
+
+- eine Suche im qualifizierten Namen (irgendwo im Namen, Groß- und Kleinschreibung egal),
+- die Art der Änderung (neu, geändert, entfernt, verschoben),
+- die Art des Symbols (der Buchstabe des Abzeichens und die Art, etwa `M · method`),
+- „Nur öffentliche“ und „Nur mit offenen Stellen“ (Symbole mit nicht angefassten Stellen).
+
+„Filter zurücksetzen“ nimmt alle Auswahlen zurück. Die Zahl sagt, wie viele Zeilen durchkommen: „123 von 2.305“.
+
+- Der Filter wirkt auf dem Server, bevor die Listen auf `compare.max_symbols` gekürzt werden (kurz nach der letzten Änderung, damit nicht jeder Buchstabe eine Anfrage auslöst). Eine Suche findet also jeden Treffer. Sind schon die Treffer mehr als `compare.max_symbols`, steht dort „123 von 780 aufgelisteten (2.305 insgesamt)“.
+- Wird das gewählte Symbol ausgefiltert, springt die Auswahl auf das erste, das übrig bleibt. Bleibt keines übrig, sagt die Liste das und die Spalte rechts bleibt leer.
+- Der Filter ist mit der Tastatur bedienbar: `Tab` erreicht Felder und Knöpfe, `Leertaste` oder `Eingabe` drücken einen Knopf, die Pfeiltasten in der Tabelle wählen eine Zeile.
 
 Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzyklen (Abhängigkeiten zwischen Schichten, die der Ziel-Scan hat und der Basis-Scan nicht hatte) sowie die kritischen Symbole, die der Unterschied berührt.
 
@@ -65,7 +107,22 @@ Jede Liste zeigt nur den Namen des Symbols; was es enthält (Namensraum oder Typ
 
 ## Auf der Kommandozeile
 
-Dieselbe Antwort gibt es als `codeskimr scans`, `codeskimr compare` (mit `--metrics` für den Reiter „Kennzahlen“), `codeskimr compare --metrics --markdown` und `codeskimr change` (mit `--markdown` für einen Kommentar zu einem Pull Request; dafür hat die Ansicht den Knopf „Als Markdown kopieren“) und für Agenten als MCP-Werkzeug `impact_of_diff`. Der Filter der Ansicht gilt auf dem Server, bevor die Listen gekürzt werden; eine Suche findet also jeden Treffer, auch wenn die Antwort bei einer sehr großen Änderung nur die ersten Symbole auflistet. Die Konsole hat denselben Filter, etwa `codeskimr change --match Price --cause removed --public --only-open` (siehe [Kommandozeile](../../cli.md)). Siehe die Referenzen zur [Kommandozeile](../../cli.md) und zum [Vergleich](../../compare.md).
+Dieselbe Antwort gibt es auch außerhalb der Oberfläche:
+
+| Befehl                        | Wofür                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr scans`             | die Liste der Scans                                                                                                        |
+| `codeskimr compare`           | der Vergleich; mit `--metrics` für den Reiter „Kennzahlen“, mit `--metrics --markdown` als Text                            |
+| `codeskimr change`            | die Auswirkung; mit `--markdown` für einen Kommentar zu einem Pull Request (dafür hat die Ansicht „Als Markdown kopieren“) |
+| MCP-Werkzeug `impact_of_diff` | dasselbe für Agenten                                                                                                       |
+
+Der Filter der Ansicht gilt auf dem Server, bevor die Listen gekürzt werden; eine Suche findet also jeden Treffer, auch wenn die Antwort bei einer sehr großen Änderung nur die ersten Symbole auflistet. Die Konsole hat denselben Filter:
+
+```
+codeskimr change --match Price --cause removed --public --only-open
+```
+
+Siehe die Referenzen zur [Kommandozeile](../../cli.md) und zum [Vergleich](../../compare.md).
 
 Die Seite merkt sich Ihre Einstellungen: Ansicht, Filter, Suchtext, Sortierung und die gewählten Snapshots stehen in der Adresse, die ausgewählte Zeile und die Scrollposition bleiben für die Zurück-Taste des Browsers erhalten. Ein Sprung in den Explorer und zurück zeigt die Liste daher so, wie Sie sie verlassen haben. Nach einem neuen Scan werden Zeile und Scrollposition nicht wiederhergestellt (die Zeilen können fehlen), der Filter bleibt.
 

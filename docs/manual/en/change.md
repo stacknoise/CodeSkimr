@@ -6,21 +6,63 @@ The screen "Change" compares two snapshots of the open project and shows what th
 
 ## Which snapshots are compared
 
-CodeSkimr keeps the last snapshots of a project (five by default); a snapshot is what a scan with changes stored. Every scan is an entry of its own in the list; a scan that found nothing changed shows "0 changed" and confirms the latest snapshot without adding a new one. The list can therefore show more scans than snapshots are kept. The screen compares the newest snapshot with the one before it; if nothing changed between them, it says so. In the tab "Comparison" you can pick any two kept snapshots: the base is the older one, the target the newer one. The project needs at least two snapshots.
+CodeSkimr keeps the last snapshots of a project (five by default). A snapshot is what a scan with changes stored.
+
+- Every scan is an entry of its own in the list. A scan that found nothing changed shows "0 changed" and confirms the latest snapshot without adding a new one. The list can therefore show more scans than snapshots are kept.
+- The screen compares the newest snapshot with the one before it. If nothing changed between them, it says so.
+- In the tab "Comparison" you can pick any two kept snapshots: the base is the older one, the target the newer one.
+- The project needs at least two snapshots.
 
 The tab "Scan" of the project page lists the scans and the kept snapshots. The button "Compare with current" in a row opens this screen with that snapshot as the base and the newest snapshot as the target.
 
 ## Impact
 
-Five figures: the changed symbols (new, changed, removed), how many of them are public, the usages they hit, the places not adapted and the files that hold them. The table lists every removed, changed or new symbol with the kind of change, its visibility and the state of its usages: "n open" or "adapted". Select a row, with the mouse or with the arrow keys, and the panel at the right shows what changed (the old and the new signature, with the syntax colours of the language as in the explorer, a sign in front, tinted red or green) and the direct usages of the symbol, grouped by file, with how sure the index is ("sure" or "probable").
+Five figures stand at the top:
 
-A usage is "adapted" when the symbol that holds it is itself changed, moved or removed in the same difference, and "not touched" otherwise. **The usages that were not touched are the checklist**: places that use the changed symbol but were not changed. "Only open" shows just those; "All" shows every usage. If one line uses the symbol several times (for example twice in line 40), it is listed once with the chip "×2" (the tooltip names the columns); the console (`codeskimr change`) and the Markdown text do the same. The places are counted, not the lines: "3 places open" can be two lines. The answer of REST and MCP stays a list with every place and its column. Places that use a symbol only over a [bridge rule](bridges.md) are counted apart by the view ("+ n via bridge"): they are declared, not found, and neither "sure" nor "probable". A symbol whose content changed, and a new symbol, have no checklist, because their usages cannot break by this change. The screen explains this itself: every chip of the kind of change has a tooltip, and for a content-only row the tooltips say why there is no checklist and no number of usages ("—") and why the detail is empty (only a hash of the content is stored, so it is known that the body changed, but not what changed).
+- the changed symbols (new, changed, removed),
+- how many of them are public,
+- the usages they hit,
+- the places not adapted,
+- the files that hold them.
+
+The table lists every removed, changed or new symbol with the kind of change, its visibility and the state of its usages: "n open" or "adapted".
+
+Select a row, with the mouse or with the arrow keys, and the panel at the right shows:
+
+- what changed: the old and the new signature, with the syntax colours of the language as in the explorer, a sign in front, tinted red or green,
+- the direct usages of the symbol, grouped by file, with how sure the index is ("sure" or "probable").
+
+A usage is "adapted" when the symbol that holds it is itself changed, moved or removed in the same difference, and "not touched" otherwise. **The usages that were not touched are the checklist**: places that use the changed symbol but were not changed. "Only open" shows just those; "All" shows every usage.
+
+**How it is counted**
+
+- If one line uses the symbol several times (for example twice in line 40), it is listed once with the chip "×2" (the tooltip names the columns). The console (`codeskimr change`) and the Markdown text do the same.
+- The places are counted, not the lines: "3 places open" can be two lines. The answer of REST and MCP stays a list with every place and its column.
+- Places that use a symbol only over a [bridge rule](bridges.md) are counted apart by the view ("+ n via bridge"). They are declared, not found, and neither "sure" nor "probable".
+
+**When there is no checklist.** A symbol whose content changed, and a new symbol, have no checklist, because their usages cannot break by this change. The screen explains this itself: every chip of the kind of change has a tooltip. For a content-only row the tooltips say why there is no checklist and no number of usages ("—") and why the detail is empty: only a hash of the content is stored, so it is known that the body changed, but not what changed.
 
 **Long lists.** The table and the panel at the right use the height down to the bottom of the window and each has a scrollbar of its own; the heading, the figures and the tabs stay in place. The head of the table stays at the top while the rows scroll.
 
-**Sorting and widths.** A press on a column head sorts the list by that column; a second press turns the order round and a third press removes the sort, so the rows follow the order of the answer again (`aria-sort` on the head, a mark next to its name). Texts sort without regard to case and with digits by value; numbers start with the largest first; a row without a value stays last. The sort works on the rows that pass the filter, and the selected symbol stays selected. Every column has a handle on its right edge for its width (arrow keys when it has the focus, `Home` or a double click for the first widths); the widths are kept in the browser. Both lists have this.
+**Sorting and widths.** A press on a column head sorts the list by that column; a second press turns the order round and a third press removes the sort, so the rows follow the order of the answer again.
 
-**Filter.** The row over the table narrows the list: a search in the qualified name (anywhere in the name, case does not matter), the kind of change (new, changed, removed, moved), the kind of symbol (the letter of the badge and the kind, such as `M · method`), "Only public" and "Only with open places" (symbols that have places not touched). "Reset filter" takes all choices back. The count says how many rows pass: "123 of 2,305". The filter is applied on the server before the lists are cut to `compare.max_symbols` (a short pause after the last change, so typing does not ask for every letter), so a search finds every hit, and the count says how many symbols pass. If even the hits are more than `compare.max_symbols`, the count says "123 of 780 listed (2,305 in all)". If the selected symbol is filtered out, the selection moves to the first symbol that is left; if none is left, the list says so and the panel stays empty. The filter works with the keyboard: `Tab` reaches the fields and buttons, `Space` or `Enter` press a button, the arrow keys in the table select a row.
+- Texts sort without regard to case and with digits by value. Numbers start with the largest first. A row without a value stays last.
+- The sort works on the rows that pass the filter, and the selected symbol stays selected.
+- Every column has a handle on its right edge for its width (arrow keys when it has the focus, `Home` or a double click for the first widths). The widths are kept in the browser.
+- Both lists have this.
+
+**Filter.** The row over the table narrows the list:
+
+- a search in the qualified name (anywhere in the name, case does not matter),
+- the kind of change (new, changed, removed, moved),
+- the kind of symbol (the letter of the badge and the kind, such as `M · method`),
+- "Only public" and "Only with open places" (symbols that have places not touched).
+
+"Reset filter" takes all choices back. The count says how many rows pass: "123 of 2,305".
+
+- The filter is applied on the server before the lists are cut to `compare.max_symbols` (a short pause after the last change, so typing does not ask for every letter). A search therefore finds every hit. If even the hits are more than `compare.max_symbols`, the count says "123 of 780 listed (2,305 in all)".
+- If the selected symbol is filtered out, the selection moves to the first symbol that is left. If none is left, the list says so and the panel stays empty.
+- The filter works with the keyboard: `Tab` reaches the fields and buttons, `Space` or `Enter` press a button, the arrow keys in the table select a row.
 
 Under the table the screen names new layer violations and new layer cycles (dependencies between layers that the target scan has and the base scan did not have) and the critical symbols the difference touches.
 
@@ -69,7 +111,22 @@ Every list shows only the name of the symbol; what holds it (the namespace or ty
 
 ## On the command line
 
-The same answer is available as `codeskimr scans`, `codeskimr compare` (with `--metrics` for the tab "Metrics"), `codeskimr compare --metrics --markdown` and `codeskimr change` (with `--markdown` for a comment on a pull request; the screen has the button "Copy as Markdown" for the same text), and to agents as the MCP tool `impact_of_diff`. The filter of the screen is applied on the server before the lists are cut, so a search finds every hit even if the answer lists only the first symbols of a very large difference; the console has the same filter, for example `codeskimr change --match Price --cause removed --public --only-open` (see the [command line](../../cli.md)). See the [command line](../../cli.md) and [comparison](../../compare.md) references.
+The same answer is available outside the UI:
+
+| Command                   | What for                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `codeskimr scans`         | the list of scans                                                                                                              |
+| `codeskimr compare`       | the comparison; with `--metrics` for the tab "Metrics", with `--metrics --markdown` as text                                    |
+| `codeskimr change`        | the impact; with `--markdown` for a comment on a pull request (the screen has the button "Copy as Markdown" for the same text) |
+| MCP tool `impact_of_diff` | the same for agents                                                                                                            |
+
+The filter of the screen is applied on the server before the lists are cut, so a search finds every hit even if the answer lists only the first symbols of a very large difference. The console has the same filter:
+
+```
+codeskimr change --match Price --cause removed --public --only-open
+```
+
+See the [command line](../../cli.md) and [comparison](../../compare.md) references.
 
 The screen remembers what you set: the view, the filter, the search text, the sort and the chosen snapshots are part of the address, and the selected row and the scroll position are kept for the browser's Back button, so a jump into the explorer and back finds the list as you left it. After a new scan the selected row and the scroll position are not restored (the rows may be gone); the filter stays.
 
