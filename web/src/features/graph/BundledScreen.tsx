@@ -368,6 +368,13 @@ function Summary(props: { model: MatrixModel }) {
   );
 }
 
+/** The strands to draw: those of the types the legend shows, and only violations if asked. */
+function visibleCells(cells: MatrixCell[], only: boolean, chosen: string | null): MatrixCell[] {
+  return cells.filter(
+    (cell) => (cell.violation || !only) && !bundledLines.isHidden(kindOf(cell, chosen)),
+  );
+}
+
 /** The zoomable and pannable drawing of the circle: the wheel zooms, a drag on the background pans. */
 function Canvas(props: { children: JSX.Element }) {
   let area: HTMLDivElement | undefined;
@@ -398,12 +405,7 @@ export function BundledScreen() {
   const model = createMemo(() => allModules());
   const circle = createMemo(() => layoutCircle(model()));
   const cells = createMemo(() => filledCells(model()));
-  const shown = () =>
-    cells().filter(
-      (cell) =>
-        (cell.violation || !onlyViolations()) &&
-        !bundledLines.isHidden(kindOf(cell, hover() ?? chosen())),
-    );
+  const shown = () => visibleCells(cells(), onlyViolations(), hover() ?? chosen());
   return (
     <>
       <div class={styles.pane}>
