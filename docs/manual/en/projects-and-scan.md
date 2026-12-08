@@ -18,31 +18,95 @@ The following sections explain every part in detail.
 
 ![The window "New project"](../../screenshots/new-project-popup/new-project-petrol.png)
 
-The first screen has the list of your projects on the left (state dot, name, main language and last scan; a thin bar while a scan runs; a filter field) and the page of the selected project on the right. The page has five tabs: **Overview** (types, lines, files, the languages with their accuracy in words, the last scan, the tools and the database file of the project with its path and size), **Scan** (progress, steps, languages, files left out), **Scope** (which languages and folders are covered), **Exact check (stage 2)** and **Tools**. The button "New" (key `N`) opens the form for a new project.
+The first screen has two parts:
 
-- **Add a project:** press "New" or key `N`, then type or paste an absolute folder path or a Git address into the source field and confirm. A folder or a text dropped on the window goes into the field; some browsers do not reveal the path of a dropped folder, then the screen asks you to paste it.
-- **Choose the folder with a dialog:** on Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system. The chosen path appears in the field; click "Add and scan" to add it. Without a dialog (for example on Linux) type or paste the path.
-- **Open a project:** select it with the arrow keys or the mouse and press `Enter` or the button "Open in explorer". It becomes the active project that the explorer, the dependency map and the usages screen show.
-- **Folded sections:** in the tab "Scan" the sections are folded. Every foldable area has an arrow (▶ closed, ▼ open). It opens by itself while a scan runs; a click opens or folds it, and your choice stays. The list "Scans of other programs" (console, watch mode and agent of the last 24 hours) is always open and looks like "Last scans".
-- **New scan:** the button with the menu "Incremental", "Stage 1 only" and "Full scan" is in the tab "Scan" of the project page; the key `R` opens that tab for the selected project. While a scan runs the state reads "scan running", the page shows the tab "Scan", and "Cancel" appears at the top right (`Esc`; if a name edit or the question before a removal is open, `Esc` closes that first).
-- **Name a project:** the small window "New project" (button "New" at the top of the list, or the key `N`) has the field "Display name", filled in for you; a folder called `src` becomes `shop/src` after its parent, so many projects named `src` stay apart. Type another name if you like. Later, the pencil icon on the page of the project changes it (empty = back to the suggested name); on the command line use `codeskimr scan <folder> --name "My shop"`. The name is only a label: the folder, the scans and your notes stay. It is at most 80 characters; otherwise `PRJ-102`.
-- **Remove a project:** the bin icon on the page of the project (not while a scan of the project runs). A window names what is deleted and what stays, and asks once ("Remove for good" or "Cancel"; `Esc` cancels). Afterwards the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks are deleted from CodeSkimr. **Your files stay untouched**: for a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder is deleted. Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)). If it was the active project, none is active afterwards. You can add the same source again later; it is then scanned in full. If a scan of the project is running, the removal is refused with `PRJ-302`: cancel it or wait first.
-- **Tools for level 2:** the tab "Tools" names every missing or too old indexer tool, why it is needed and how to install it, with a button "Check again" ([Language indexers](indexers.md)). It never blocks a scan.
-- **Report of stage 2:** the tab "Scan" lists what the last stage 2 run did, grouped: failed, skipped, checked. If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each. Languages that no indexer covers (for example C, C++ and Ruby) stand in their own group "No stage 2 available": their references stay approximations from stage 1. The button "Check again" in a row checks that language only.
+- **On the left** the list of your projects: state dot, name, main language and last scan, a thin bar while a scan runs, and a filter field.
+- **On the right** the page of the selected project with five tabs.
 
-A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress, and **Cancel** stops it from there; the console then ends the scan at the next safe point. A scan that an agent started through MCP cannot be stopped from the page (the button is greyed out and says why).
+| Tab                       | Shows                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**              | types, lines and files, the languages with their accuracy in words, the last scan, the tools and the database file of the project with its path and size |
+| **Scan**                  | progress, steps, languages and files left out                                                                                                            |
+| **Scope**                 | which languages and folders are covered                                                                                                                  |
+| **Exact check (stage 2)** | the check with the tools of the languages                                                                                                                |
+| **Tools**                 | which indexer tools are missing or too old                                                                                                               |
 
-The same source is registered only once. Two scans of the same project cannot run at once (`PRJ-302`).
+### Add a project
 
-While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
+1. Open the form with the button "New" or the key `N`.
+2. Type or paste an absolute folder path or a Git address into the source field. A folder or a text dropped on the window goes into the field. Some browsers do not reveal the path of a dropped folder; then the screen asks you to paste it.
+3. On Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system, and the chosen path appears in the field. Without a dialog (for example on Linux) type or paste the path.
+4. Confirm with "Add and scan".
 
-In the navigation bar at the left, "Statistics" is greyed out while a scan of the open project runs, and the screens that show scan data (explorer, dependencies, change, layers, rules, bridges, syntax errors, "Exists already?") are greyed out during the first scan of a project, when there is nothing to show yet; the tooltip says why. Projects, notes, conventions, the MCP log and the settings stay open, and so do the screens that read the older scan while a new one runs.
+The same source is registered only once. A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
+
+### Name a project
+
+The form has the field "Display name", filled in for you. A folder called `src` becomes `shop/src` after its parent, so many projects named `src` stay apart. Type another name if you like.
+
+- Later, the pencil icon on the page of the project changes the name; empty means back to the suggested name.
+- On the command line give the name with the scan:
+
+```
+codeskimr scan <folder> --name "My shop"
+```
+
+The name is only a label: the folder, the scans and your notes stay. It has at most 80 characters; otherwise CodeSkimr reports `PRJ-102`.
+
+### Open a project
+
+Select it with the arrow keys or the mouse and press `Enter` or the button "Open in explorer". It becomes the active project that the explorer, the dependency map and the usages screen show.
+
+### Scan again and cancel
+
+The button with the menu "Incremental", "Stage 1 only" and "Full scan" is in the tab "Scan" of the project page. The key `R` opens that tab for the selected project.
+
+- While a scan runs the state reads "scan running", the page shows the tab "Scan", and "Cancel" appears at the top right (`Esc`).
+- If a name edit or the question before a removal is open, `Esc` closes that first.
+- A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress. **Cancel** stops it from there; the console then ends the scan at the next safe point.
+- A scan that an agent started through MCP cannot be stopped from the page. The button is greyed out and says why.
+- Two scans of the same project cannot run at once (`PRJ-302`).
+
+In the tab "Scan" the sections are folded. Every foldable area has an arrow (▶ closed, ▼ open). It opens by itself while a scan runs; a click opens or folds it, and your choice stays. The list "Scans of other programs" (console, watch mode and agent of the last 24 hours) is always open and looks like "Last scans".
+
+### Remove a project
+
+The bin icon on the page of the project removes it, but not while a scan of the project runs. A window names what is deleted and what stays, and asks once ("Remove for good" or "Cancel"; `Esc` cancels).
+
+- **Deleted** are the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks.
+- **Your files stay untouched.** For a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder.
+- Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)).
+- If it was the active project, none is active afterwards.
+- You can add the same source again later; it is then scanned in full.
+- If a scan of the project is running, CodeSkimr refuses the removal with `PRJ-302`. Cancel the scan or wait.
+
+### Tools and report for stage 2
+
+- **Tools:** the tab "Tools" names every missing or too old indexer tool, why it is needed and how to install it. The button "Check again" checks once more ([Language indexers](indexers.md)). The check never blocks a scan.
+- **Report:** the tab "Scan" lists what the last stage 2 run did, grouped as failed, skipped and checked. The button "Check again" in a row checks that language only.
+- If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each.
+- Languages that no indexer covers (for example C, C++ and Ruby) stand in the group "No stage 2 available". Their references stay approximations from stage 1.
+
+### What is locked during a scan
+
+While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out. The tooltip says "Not possible while a scan is running." This covers:
+
+- adding, changing, deleting and ticking notes and tasks,
+- marking a symbol as critical, also with the keys `K`, `N` and `T`,
+- dismissing alerts and renaming,
+- for a scan of another program, removing the project.
+
+Reading goes on; the buttons work again as soon as the scan ends.
+
+In the navigation bar at the left:
+
+- "Statistics" is greyed out while a scan of the open project runs.
+- The screens that show scan data (explorer, dependencies, change, layers, rules, bridges, syntax errors, "Exists already?") are greyed out during the first scan of a project, when there is nothing to show yet. The tooltip says why.
+- Projects, notes, conventions, the MCP log and the settings stay open, and so do the screens that read the older scan while a new one runs.
 
 The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
 
 ![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
-
-A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ## The tab "Scan" and the performance targets
 

@@ -18,31 +18,95 @@ Die folgenden Abschnitte erklären jeden Teil im Einzelnen.
 
 ![Das Fenster „Neues Projekt“](../../screenshots/new-project-popup/new-project-petrol.png)
 
-Der erste Bildschirm zeigt links die Liste Ihrer Projekte (Zustandspunkt, Name, Hauptsprache und letzter Scan; ein dünner Balken, solange ein Scan läuft; ein Filterfeld) und rechts die Seite des gewählten Projekts. Die Seite hat fünf Reiter: **Übersicht** (Typen, Zeilen, Dateien, die Sprachen mit ihrer Genauigkeit in Worten, der letzte Scan, die Werkzeuge und die Datenbankdatei des Projekts mit Pfad und Größe), **Scan** (Fortschritt, Schritte, Sprachen, ausgelassene Dateien), **Umfang** (welche Sprachen und Ordner erfasst werden), **Genaue Prüfung (Stufe 2)** und **Werkzeuge**. Der Knopf „Neu“ (Taste `N`) öffnet das Formular für ein neues Projekt.
+Der erste Bildschirm hat zwei Teile:
 
-- **Projekt hinzufügen:** Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein und bestätigen. Das Formular öffnet der Knopf „Neu“ oder die Taste `N`. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld; manche Browser verraten den Pfad eines gezogenen Ordners nicht, dann bittet der Bildschirm, ihn einzufügen.
-- **Ordner mit einem Dialog wählen:** unter Windows und macOS öffnet der Knopf „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems. Der gewählte Pfad erscheint im Feld; mit „Hinzufügen & scannen“ legen Sie das Projekt an. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Pfad ein.
-- **Projekt benennen:** Das kleine Fenster „Neues Projekt“ (Knopf „Neu“ oben in der Liste oder Taste `N`) hat das Feld „Anzeigename“, schon ausgefüllt; ein Ordner `src` heißt nach dem übergeordneten Ordner `shop/src`, so bleiben viele Projekte „src“ unterscheidbar. Sie können einen anderen Namen eintippen. Später ändert das Stiftsymbol auf der Seite des Projekts den Namen (leer = zurück zum vorgeschlagenen Namen); in der Konsole: `codeskimr scan <Ordner> --name "Mein Shop"`. Der Name ist nur eine Beschriftung: Ordner, Scans und Notizen bleiben. Höchstens 80 Zeichen, sonst `PRJ-102`.
-- **Projekt öffnen:** mit den Pfeiltasten oder der Maus auswählen und `Enter` drücken. Es wird das aktive Projekt, das Explorer, Abhängigkeitskarte und Verwendungen zeigen.
-- **Eingeklappte Abschnitte:** Im Reiter „Scan“ sind die Abschnitte eingeklappt. Jeder einklappbare Bereich hat einen Pfeil (▶ zu, ▼ offen). Er klappt von selbst auf, solange ein Scan läuft; ein Klick klappt ihn auf oder zu, und Ihre Wahl bleibt. Die Liste „Scans anderer Programme“ (Konsole, Watch-Modus, Agent der letzten 24 Stunden) ist immer offen und sieht aus wie „Letzte Scans“.
-- **Neu scannen:** Die Knöpfe stehen im Reiter „Scan“ der Projektseite; die Taste `R` öffnet diesen Reiter für das gewählte Projekt. Während ein Scan läuft, steht dort „Scan läuft“, die Seite zeigt den Reiter „Scan“, und oben rechts steht „Abbrechen“ (`Esc`; ist eine Namensänderung oder die Rückfrage vor dem Entfernen offen, schließt `Esc` zuerst diese).
-- **Projekt entfernen:** das Papierkorb-Symbol auf der Seite des Projekts (nicht, solange ein Scan des Projekts läuft). Ein Fenster nennt, was gelöscht wird und was bleibt, und fragt einmal nach („Endgültig entfernen“ oder „Abbrechen“; `Esc` bricht ab). Danach sind das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen aus CodeSkimr gelöscht. **Ihre Dateien bleiben unberührt**: bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt wird nur die Kopie gelöscht, die CodeSkimr in seinem eigenen Datenordner angelegt hat. Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)). War es das aktive Projekt, ist danach keines aktiv. Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt. Läuft gerade ein Scan des Projekts, wird das Entfernen mit `PRJ-302` abgelehnt: erst abbrechen oder abwarten.
-- **Werkzeuge für Ebene 2:** nennt der Reiter „Werkzeuge“ jedes fehlende oder zu alte Indexer-Werkzeug, wofür es gebraucht wird und wie man es installiert, mit einem Knopf „Erneut prüfen“ ([Sprach-Indexer](indexer.md)). Sie blockiert nie einen Scan.
-- **Bericht von Stufe 2:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert: fehlgeschlagen, übersprungen, geprüft. Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache. Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in einer eigenen Gruppe „Keine Stufe 2 verfügbar“: Ihre Verweise bleiben Näherungen aus Stufe 1. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
+- **Links** die Liste Ihrer Projekte: Zustandspunkt, Name, Hauptsprache und letzter Scan, ein dünner Balken, solange ein Scan läuft, und ein Filterfeld.
+- **Rechts** die Seite des gewählten Projekts mit fünf Reitern.
 
-Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint auf der Seite des Projekts mit seinem Fortschritt, und **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle. Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen (die Schaltfläche ist ausgegraut und sagt warum).
+| Reiter                           | Zeigt                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Übersicht**                    | Typen, Zeilen und Dateien, die Sprachen mit ihrer Genauigkeit in Worten, den letzten Scan, die Werkzeuge und die Datenbankdatei mit Pfad und Größe |
+| **Scan**                         | Fortschritt, Schritte, Sprachen und ausgelassene Dateien                                                                                   |
+| **Umfang**                       | welche Sprachen und Ordner erfasst werden                                                                                                  |
+| **Genaue Prüfung (Stufe 2)**     | die Prüfung mit den Werkzeugen der Sprachen                                                                                                |
+| **Werkzeuge**                    | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                           |
 
-Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
+### Projekt hinzufügen
 
-Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt, mit dem Tooltip „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren (auch mit den Tasten `K`, `N` und `T`), Hinweise verwerfen, umbenennen und, bei einem Scan eines anderen Programms, das Projekt entfernen. Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+1. Öffnen Sie das Formular mit dem Knopf „Neu“ oder der Taste `N`.
+2. Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld. Manche Browser verraten den Pfad eines gezogenen Ordners nicht; dann bittet der Bildschirm, ihn einzufügen.
+3. Unter Windows und macOS öffnet „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Pfad erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Pfad ein.
+4. Bestätigen Sie mit „Hinzufügen & scannen“.
 
-In der Navigationsleiste links ist „Statistik“ ausgegraut, solange ein Scan des geöffneten Projekts läuft. Die Ansichten mit Scan-Daten (Explorer, Abhängigkeiten, Änderung, Schichten, Regeln, Brücken, Syntaxfehler, „Gibt es das schon?“) sind während des allerersten Scans eines Projekts ausgegraut, weil es noch nichts anzuzeigen gibt; der Tooltip nennt den Grund. Projekte, Anmerkungen, Konventionen, MCP-Log und Einstellungen bleiben aktiv, ebenso die Ansichten, die den älteren Scan lesen, während ein neuer läuft.
+Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
-Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist. Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei; beides geht nach dem Scan wieder.
+### Projekt benennen
+
+Das Formular hat das Feld „Anzeigename“, schon ausgefüllt. Ein Ordner `src` heißt nach dem übergeordneten Ordner `shop/src`, so bleiben viele Projekte „src“ unterscheidbar. Sie können einen anderen Namen eintippen.
+
+- Später ändert das Stiftsymbol auf der Seite des Projekts den Namen; leer bedeutet: zurück zum vorgeschlagenen Namen.
+- Auf der Konsole geben Sie den Namen beim Scan an:
+
+```
+codeskimr scan <Ordner> --name "Mein Shop"
+```
+
+Der Name ist nur eine Beschriftung: Ordner, Scans und Notizen bleiben. Er hat höchstens 80 Zeichen, sonst meldet CodeSkimr `PRJ-102`.
+
+### Projekt öffnen
+
+Wählen Sie ein Projekt mit den Pfeiltasten oder der Maus und drücken `Enter`. Es wird das aktive Projekt, das Explorer, Abhängigkeitskarte und Verwendungen zeigen.
+
+### Neu scannen und abbrechen
+
+Die Knöpfe zum Scannen stehen im Reiter „Scan“ der Projektseite. Die Taste `R` öffnet diesen Reiter für das gewählte Projekt.
+
+- Während ein Scan läuft, steht dort „Scan läuft“, die Seite zeigt den Reiter „Scan“, und oben rechts steht „Abbrechen“ (`Esc`).
+- Ist eine Namensänderung oder die Rückfrage vor dem Entfernen offen, schließt `Esc` zuerst diese.
+- Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint mit seinem Fortschritt auf der Seite des Projekts. **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle.
+- Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen. Die Schaltfläche ist ausgegraut und sagt warum.
+- Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
+
+Im Reiter „Scan“ sind die Abschnitte eingeklappt. Jeder einklappbare Bereich hat einen Pfeil (▶ zu, ▼ offen). Er klappt von selbst auf, solange ein Scan läuft; ein Klick klappt ihn auf oder zu, und Ihre Wahl bleibt. Die Liste „Scans anderer Programme“ (Konsole, Watch-Modus, Agent der letzten 24 Stunden) ist immer offen und sieht aus wie „Letzte Scans“.
+
+### Projekt entfernen
+
+Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solange ein Scan des Projekts läuft. Ein Fenster nennt, was gelöscht wird und was bleibt, und fragt einmal nach („Endgültig entfernen“ oder „Abbrechen“; `Esc` bricht ab).
+
+- **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen.
+- **Ihre Dateien bleiben unberührt.** Bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt nur die Kopie, die CodeSkimr in seinem eigenen Datenordner angelegt hat.
+- Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)).
+- War es das aktive Projekt, ist danach keines aktiv.
+- Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt.
+- Läuft gerade ein Scan des Projekts, lehnt CodeSkimr das Entfernen mit `PRJ-302` ab. Brechen Sie den Scan ab oder warten Sie.
+
+### Werkzeuge und Bericht für Stufe 2
+
+- **Werkzeuge:** Der Reiter „Werkzeuge“ nennt jedes fehlende oder zu alte Indexer-Werkzeug, wofür es gebraucht wird und wie man es installiert. Der Knopf „Erneut prüfen“ prüft noch einmal ([Sprach-Indexer](indexer.md)). Die Prüfung blockiert nie einen Scan.
+- **Bericht:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert nach fehlgeschlagen, übersprungen und geprüft. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
+- Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache.
+- Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in der Gruppe „Keine Stufe 2 verfügbar“. Ihre Verweise bleiben Näherungen aus Stufe 1.
+
+### Was während eines Scans gesperrt ist
+
+Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt. Der Tooltip sagt „Während des Scans nicht möglich.“ Das betrifft:
+
+- Notizen und Aufgaben anlegen, ändern, löschen und abhaken,
+- ein Symbol als kritisch markieren, auch mit den Tasten `K`, `N` und `T`,
+- Hinweise verwerfen und umbenennen,
+- bei einem Scan eines anderen Programms das Projekt entfernen.
+
+Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+
+In der Navigationsleiste links gilt:
+
+- „Statistik“ ist ausgegraut, solange ein Scan des geöffneten Projekts läuft. Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist.
+- Die Ansichten mit Scan-Daten (Explorer, Abhängigkeiten, Änderung, Schichten, Regeln, Brücken, Syntaxfehler, „Gibt es das schon?“) sind während des allerersten Scans eines Projekts ausgegraut, weil es noch nichts anzuzeigen gibt. Der Tooltip nennt den Grund.
+- Projekte, Anmerkungen, Konventionen, MCP-Log und Einstellungen bleiben aktiv, ebenso die Ansichten, die den älteren Scan lesen, während ein neuer läuft.
+
+Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei. Beides geht nach dem Scan wieder.
 
 ![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
-
-Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ## Der Reiter „Scan“ und die Leistungsziele
 
