@@ -22,6 +22,16 @@ Filters: kind (all, types, functions; not on the complexity tab, which holds fun
 
 "Include tests" at the top right counts test code as well: it appears in the lists, and calls from test code count as usages. It is off by default, because the test runner calls test functions and nobody else does: they would fill the list of unused symbols.
 
+**Which ranking answers which question?**
+
+- _What must I never break?_ "Most used": the symbols that most things build on.
+- _What can go?_ "Without usage", then check each entry (see below why "no usage" does not always mean "dead code").
+- _What is hard to understand or to test?_ "Complexity": functions with many branches.
+- _Where does the code grow?_ "Size".
+- _What depends on too much?_ "Coupling": types that depend on many others and therefore break often.
+
+_Example:_ `PriceCalculator.Total` stands in "Most used" at place 2 and in "Complexity" at place 3. That is the most dangerous combination: many depend on it, and it is hard to change. Write tests first, then split the function.
+
 ## Certain and "up to"
 
 Usages are always two numbers, for example "28 certain, up to 73". Level 1 reads the source text. A usage is certain if the name could be resolved without doubt. The others are probable: they may belong to another symbol with the same name. The second number is therefore an upper bound. With level 2 (see [Language indexers](indexers.md)) the compiler confirms the usages and the two numbers move together.

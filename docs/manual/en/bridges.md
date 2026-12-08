@@ -28,6 +28,14 @@ A saved rule is used in these places:
 
 Everywhere a bridge is declared, never checked, and counted **apart** from the sure and the probable usages. Bridges are **not** used in the checks of the rules (architecture rules, layers and the screen "Conventions"); a bridge changes none of their results. The links are worked out when they are first asked for after a scan, and kept in memory only; they are not stored in the database.
 
+### An example
+
+Your C# service offers the route `/orders`, and a TypeScript client calls it. No indexer sees this connection, so the symbol `OrdersController.List` shows no usage from the client.
+
+1. Under the rules the screen lists suggestions; one finds the attribute `[HttpGet("/orders")]` in the code. **Accept** opens it as a new rule.
+2. You choose the consumer side: language TypeScript, path `web/src/api/*`. Only you know who calls the route.
+3. After saving, the tab "Links" shows the pairs, and the screen "Usages" of `OrdersController.List` has a section "Places over bridge rules" with the callers from the client. They are marked "declared" because they rest on your rule and not on a find in the code.
+
 ## Adding, changing and deleting a rule
 
 ![The dialog for a bridge rule](../../screenshots/bridges/bridges-dialog-petrol.png)

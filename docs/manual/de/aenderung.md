@@ -28,6 +28,13 @@ Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Tex
 
 Bekannt sind nur direkte Verwendungen. Aufrufe über Reflection, in Zeichenketten oder aus anderen Repositories sieht der Vergleich nicht; die Ansicht sagt das. Wurde eine Liste auf ihre Grenze gekürzt (`compare.max_symbols`, `compare.max_usages` in der Konfiguration), sagt eine Zeile es.
 
+**Ein Beispiel.** Sie haben `OrderService.Submit` um den Parameter `priority` erweitert und neu gescannt.
+
+1. Öffnen Sie „Änderung“. Die Kennzahlen sagen: 1 Symbol geändert, 1 öffentlich, 9 Verwendungen betroffen, 6 davon nicht angepasst.
+2. Wählen Sie die Zeile `OrderService.Submit`. Rechts stehen die alte und die neue Signatur.
+3. „Nur offene“ zeigt die sechs Stellen, die `Submit` noch mit der alten Form aufrufen. Das ist Ihre Prüfliste: Öffnen Sie eine nach der anderen im Explorer und passen Sie sie an.
+4. Nach dem nächsten Scan sinkt die Zahl der offenen Stellen. Bei 0 haben Sie alles angefasst, was CodeSkimr sehen kann. Aufrufe über Reflexion oder aus anderen Repositories sieht es nicht.
+
 ## Vergleich
 
 ![Der Vergleich zweier Scans](../../screenshots/change/compare-petrol.png)

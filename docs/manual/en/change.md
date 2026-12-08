@@ -28,6 +28,13 @@ The button "Copy as Markdown" at the top right copies the impact as text for a c
 
 Only direct usages are known. Calls by reflection, in strings or from other repositories are not seen; the screen says so. If a list was cut to its limit (`compare.max_symbols`, `compare.max_usages` in the configuration), a line says so.
 
+**An example.** You added the parameter `priority` to `OrderService.Submit` and scanned again.
+
+1. Open "Change". The figures say: 1 symbol changed, 1 public, 9 usages hit, 6 of them not adjusted.
+2. Select the row `OrderService.Submit`. On the right stand the old and the new signature.
+3. "Only open" shows the six places that still call `Submit` in its old form. That is your checklist: open them one by one in the Explorer and adjust them.
+4. After the next scan the number of open places drops. At 0 you have touched everything CodeSkimr can see. It does not see calls through reflection or from other repositories.
+
 ## Comparison
 
 ![The comparison of two snapshots](../../screenshots/change/compare-petrol.png)

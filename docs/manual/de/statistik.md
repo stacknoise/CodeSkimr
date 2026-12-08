@@ -22,6 +22,16 @@ Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funk
 
 „Tests einbeziehen“ oben rechts zählt auch Testcode: Er erscheint in den Listen, und Aufrufe aus Testcode zählen als Verwendungen. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
 
+**Welche Rangliste beantwortet welche Frage?**
+
+- _Was darf ich auf keinen Fall kaputt machen?_ „Meist verwendet“: Hier stehen die Symbole, auf denen am meisten aufbaut.
+- _Was kann weg?_ „Ohne Verwendung“, dann prüfen Sie jeden Eintrag (siehe unten, warum „keine Verwendung“ nicht immer „toter Code“ heißt).
+- _Was ist schwer zu verstehen oder zu testen?_ „Komplexität“: Funktionen mit vielen Verzweigungen.
+- _Wo wächst der Code?_ „Größe“.
+- _Was hängt an zu vielem?_ „Kopplung“: Typen, die von vielen anderen abhängen und deshalb oft brechen.
+
+_Beispiel:_ `PriceCalculator.Total` steht in „Meist verwendet“ auf Platz 2 und in „Komplexität“ auf Platz 3. Das ist die gefährlichste Kombination: viele hängen daran, und es ist schwer zu ändern. Schreiben Sie erst Tests, dann teilen Sie die Funktion.
+
 ## Sicher und „bis“
 
 Verwendungen sind immer zwei Zahlen, zum Beispiel „28 sicher, bis 73“. Stufe 1 liest den Quelltext. Eine Verwendung ist sicher, wenn der Name zweifelsfrei aufgelöst werden konnte. Die anderen sind wahrscheinlich: Sie können zu einem gleichnamigen Symbol gehören. Die zweite Zahl ist deshalb eine Obergrenze. Mit Stufe 2 (siehe [Sprach-Indexer](indexer.md)) bestätigt der Compiler die Verwendungen, und die beiden Zahlen rücken zusammen.
