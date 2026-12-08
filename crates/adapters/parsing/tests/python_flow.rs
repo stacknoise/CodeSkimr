@@ -121,7 +121,11 @@ mod tests {
     else:
         more()";
         let wanted = vec![
-            step(2),
+            FlowItem::Scope {
+                head: at(1, 1),
+                span: at(1, 2),
+                body: vec![step(2)],
+            },
             FlowItem::Try {
                 span: at(3, 8),
                 body: vec![step(4), step(8)],

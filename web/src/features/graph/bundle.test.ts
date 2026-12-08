@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutCircle, splinePath, strandPath } from "./bundle";
+import { cutName, layoutCircle, splinePath, strandPath } from "./bundle";
 import { BUNDLE_RADIUS } from "./consts";
 import { buildMatrix } from "./matrix";
 import { BANDS, modelLink as link, modelRow as row } from "../../tests/modules-model";
@@ -51,5 +51,29 @@ describe("the bundled edges", () => {
   it("gives nothing for no points and a path for a single one", () => {
     expect(splinePath([])).toBe("");
     expect(splinePath([{ x: 1, y: 2 }])).toContain("M 1 2");
+  });
+});
+
+describe("the names at the circle", () => {
+  it("lays a name along the radius, upright, a turn of at most a quarter on both halves", () => {
+    const many = buildMatrix(
+      Array.from({ length: 12 }, (_, at) => row(`M${at}`, at % 2 === 0 ? "app" : "data")),
+      [],
+      BANDS,
+      true,
+      "en",
+    );
+    for (const leaf of layoutCircle(many).leaves) {
+      expect(Math.abs(leaf.rotation)).toBeLessThanOrEqual(90);
+      const outward = (leaf.angle * 180) / Math.PI;
+      const turned = leaf.anchor === "start" ? leaf.rotation : leaf.rotation + 180;
+      expect(Math.cos(((turned - outward) * Math.PI) / 180)).toBeCloseTo(1);
+    }
+  });
+
+  it("cuts a long name with an ellipsis and keeps a short one", () => {
+    expect(cutName("short", 22)).toBe("short");
+    expect(cutName("a".repeat(30), 22)).toHaveLength(22);
+    expect(cutName("a".repeat(30), 22).endsWith("…")).toBe(true);
   });
 });

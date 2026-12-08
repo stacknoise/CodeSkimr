@@ -38,6 +38,15 @@ describe("the matrix view", () => {
     expect(screen.queryByRole("table", { name: "Dependency matrix of the modules" })).toBeNull();
   });
 
+  it("has the buttons for all folders in the corner of the grid, with a tooltip", async () => {
+    start();
+    const grid = await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+    const open = within(grid).getByRole("button", { name: "Open all folders" });
+    expect(open).toBeDisabled();
+    expect(open).toHaveAttribute("title", expect.stringContaining("Group by folders"));
+    expect(within(grid).getByRole("button", { name: "Close all folders" })).toBeInTheDocument();
+  });
+
   it("moves the selection with the cursor keys", async () => {
     start();
     const first = await screen.findByRole("button", { name: "Api uses Db: 4" });
@@ -154,7 +163,12 @@ describe("the matrix view", () => {
       expect(head[0]).toHaveTextContent("u0");
       fireEvent.click(head[0]!);
       expect(await screen.findByText(/2 of 22 modules: app.ui.u0/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Show the whole matrix" }));
+      expect(
+        screen.queryByRole("button", { name: "Show the whole matrix" }),
+      ).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("combobox", { name: "Show" }), {
+        target: { value: "all" },
+      });
       expect(screen.queryByText(/of 22 modules: /)).not.toBeInTheDocument();
     });
   });

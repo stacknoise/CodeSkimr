@@ -65,4 +65,17 @@ describe("the bundled edges view", () => {
     const bundled = await screen.findByRole("option", { name: "Bundled" });
     expect(bundled).toBeDisabled();
   });
+
+  it("hides the strands of a type when its legend entry is pressed", async () => {
+    start();
+    const svg = await screen.findByLabelText("Bundled dependencies of the modules");
+    const before = svg.querySelectorAll("path[stroke]").length;
+    const key = screen.getByRole("button", { name: /other dependencies/ });
+    expect(key).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(key);
+    expect(key).toHaveAttribute("aria-pressed", "false");
+    expect(svg.querySelectorAll("path[stroke]").length).toBeLessThan(before);
+    fireEvent.click(key);
+    expect(svg.querySelectorAll("path[stroke]").length).toBe(before);
+  });
 });

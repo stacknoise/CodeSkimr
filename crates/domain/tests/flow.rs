@@ -210,3 +210,29 @@ fn a_try_guard_carries_the_whole_statement() {
     let graph = try_lines_one_to_seven(Vec::new());
     assert_eq!(graph.nodes[1].block, Some(lines(1, 7)));
 }
+
+#[test]
+fn a_scope_is_a_step_of_its_own_that_marks_its_block_and_does_not_merge_its_body() {
+    let scope = FlowItem::Scope {
+        head: lines(4, 4),
+        span: lines(4, 9),
+        body: vec![step(6), step(7)],
+    };
+    let graph = FlowGraph::build(&[step(2), step(3), scope, step(10)]);
+    let nodes: Vec<_> = graph.nodes.iter().map(|n| (n.lines, n.block)).collect();
+    assert_eq!(nodes[1], (Some(lines(2, 3)), None));
+    assert_eq!(nodes[2], (Some(lines(4, 4)), Some(lines(4, 9))));
+    assert_eq!(nodes[3], (Some(lines(6, 7)), None));
+    assert_eq!(nodes[4], (Some(lines(10, 10)), None));
+    assert_eq!(edge(&graph, 2, 3), Some(FlowEdgeKind::Next));
+}
+
+#[test]
+fn an_alone_statement_is_not_merged_with_the_steps_around_it() {
+    let graph = FlowGraph::build(&[step(1), FlowItem::Alone(lines(2, 2)), step(3), step(4)]);
+    let nodes: Vec<_> = graph.nodes.iter().map(|n| n.lines).collect();
+    assert_eq!(
+        nodes[1..4],
+        [Some(lines(1, 1)), Some(lines(2, 2)), Some(lines(3, 4))]
+    );
+}

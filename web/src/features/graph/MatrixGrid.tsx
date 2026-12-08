@@ -2,10 +2,12 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { BareButton } from "../../shared/ui/Button";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { Icon, type IconName } from "../../shared/ui/Icon";
 import { cx } from "../../shared/ui/cx";
 import {
   CORNER_SPAN,
+  FOLD_ICON,
   GRID_TAG,
   HEAD_EXTRA_CHARS,
   INNER_CHARS,
@@ -104,6 +106,8 @@ export interface MatrixGridProps {
   onFold: (key: string) => void;
   /** Puts a module in the focus. */
   onFocus: (name: string) => void;
+  /** Opens or closes all folders; `off` is the reason why that is not possible now, else `undefined`. */
+  folds: { off: string | undefined; openAll: () => void; closeAll: () => void };
 }
 
 /** The row or column under the pointer; `null` outside the cells. */
@@ -134,12 +138,35 @@ function gridVars(model: MatrixModel): Record<string, string> {
   };
 }
 
+/** The icon buttons in the corner that open or close all folders; greyed out with the reason where the
+ * folders are not folded. */
+function FoldTools(props: MatrixGridProps["folds"]) {
+  const button = (icon: IconName, text: string, onClick: () => void) => (
+    <Button
+      icon
+      disabled={props.off !== undefined}
+      title={props.off ?? text}
+      aria-label={text}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </Button>
+  );
+  return (
+    <span class={styles.cornerTools}>
+      {button(FOLD_ICON.open, t(I18N_KEYS.GRAPH_MATRIX_OPEN_ALL), props.openAll)}
+      {button(FOLD_ICON.close, t(I18N_KEYS.GRAPH_MATRIX_CLOSE_ALL), props.closeAll)}
+    </span>
+  );
+}
+
 /** The heads of the columns: the corner and one rotated name per module or folder. */
 function ColumnHeads(props: MatrixGridProps & { marked: (key: string) => boolean }) {
   return (
     <tr>
       <th scope={SCOPE.column} colspan={CORNER_SPAN} class={styles.corner}>
         {t(I18N_KEYS.GRAPH_MATRIX_CORNER)}
+        <FoldTools {...props.folds} />
       </th>
       <For each={props.model.modules}>
         {(key) => (

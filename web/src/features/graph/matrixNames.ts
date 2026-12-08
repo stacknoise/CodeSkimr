@@ -4,6 +4,7 @@ import {
   FOLDER_MIN,
   INNER,
   ITEM,
+  FILE_SEPARATORS,
   NAME_SEPARATORS,
   NO_CUT,
 } from "./consts";
@@ -24,6 +25,8 @@ export interface MatrixItem {
   path: string;
   /** The full name, the text of the tooltip. */
   title: string;
+  /** The name is a file path. */
+  file: boolean;
   kind: (typeof ITEM)[keyof typeof ITEM];
   layer: string | null;
   /** The number of modules a folder holds; 1 for a module. */
@@ -40,15 +43,18 @@ export interface Folder {
   path: string;
   layer: string | null;
   size: number;
+  file: boolean;
 }
 
 /** Cuts a qualified name at its last separator: `a.b.c` is the path `a.b` and the name `c`. A name
  * with no separator, or one that ends with it, has no path. */
-export function splitName(name: string): NameParts {
-  const cut = NAME_SEPARATORS.map((separator) => ({
-    at: name.lastIndexOf(separator),
-    width: separator.length,
-  })).reduce((best, one) => (one.at > best.at ? one : best), NO_CUT);
+export function splitName(name: string, file = false): NameParts {
+  const cut = (file ? FILE_SEPARATORS : NAME_SEPARATORS)
+    .map((separator) => ({
+      at: name.lastIndexOf(separator),
+      width: separator.length,
+    }))
+    .reduce((best, one) => (one.at > best.at ? one : best), NO_CUT);
   if (cut.at <= 0 || cut.at + cut.width >= name.length) {
     return { path: "", short: name };
   }
@@ -65,7 +71,7 @@ export function folderKey(layer: string | null, path: string): string {
 export function foldersOf(rows: readonly ModuleRow[]): Map<string, Folder> {
   const groups = new Map<string, ModuleRow[]>();
   for (const row of rows) {
-    const { path } = splitName(row.name);
+    const { path } = splitName(row.name, row.is_file);
     if (path !== "") {
       const key = folderKey(row.layer, path);
       groups.set(key, [...(groups.get(key) ?? []), row]);
@@ -75,9 +81,15 @@ export function foldersOf(rows: readonly ModuleRow[]): Map<string, Folder> {
   for (const [key, members] of groups) {
     if (members.length >= FOLDER_MIN) {
       const first = members[0];
-      const path = first === undefined ? "" : splitName(first.name).path;
+      const path = first === undefined ? "" : splitName(first.name, first.is_file).path;
       members.forEach((row) =>
-        found.set(row.name, { key, path, layer: row.layer, size: members.length }),
+        found.set(row.name, {
+          key,
+          path,
+          layer: row.layer,
+          size: members.length,
+          file: row.is_file === true,
+        }),
       );
     }
   }
