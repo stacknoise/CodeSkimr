@@ -21,6 +21,10 @@ Jede Änderung liest die Verwendungen neu.
 
 Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus. Linien sind blau (Aufrufe), orange (was der Fokus nutzt), violett (Tests) und grau gestrichelt (vermutet). Ein Klick auf einen Legendeneintrag blendet diese Linienart aus (der Eintrag wird grau und durchgestrichen), ein zweiter Klick blendet sie wieder ein. Die violetten Testlinien haben keinen Legendeneintrag und bleiben immer sichtbar. Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt. Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
 
+**Was Sie aus dem Graphen lesen können.** _Wer ist betroffen, wenn ich das ändere?_ Die Karten links sind die Aufrufer; mit Tiefe 2 oder 3 sehen Sie auch deren Aufrufer. _Wie breit ist der Einfluss?_ Viele Karten in einer Spalte oder viele Schichten in den Karten heißen: Die Änderung strahlt weit. _Wird es getestet?_ Violette Linien führen zu Tests. Gibt es keine, ist das Symbol nur indirekt abgesichert. _Wie sicher ist das Bild?_ Graue gestrichelte Linien sind vermutet; prüfen Sie diese Stellen von Hand.
+
+_Beispiel:_ `Submit` hat links 6 Karten in 3 Schichten und eine violette Linie von einem Test. Ändern Sie die Signatur, kennen Sie die 6 Stellen, die Sie anpassen, und wissen, dass genau ein Test dazugehört.
+
 ## Die Trefferliste
 
 Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.

@@ -19,6 +19,8 @@ Two tabs:
 
 The history of the scans of a project (what was scanned, with which result) stays on the tab "Scan" of the project.
 
+_Example:_ You start a scan and meanwhile open the statistics. The panel shows two rows under "Running": the scan with a bar and the statistics, which still waits. You notice you picked the wrong folder and choose "Cancel" on the scan. It stops at the next safe point and then stands under "Finished" as cancelled; with **Retry** you start it again later.
+
 ## Cancel
 
 "Cancel" asks a job to stop. It ends at the next safe point; what is saved already stays untouched. The button is always there. It is greyed out with the reason as a tooltip when the job cannot be stopped from here: a scan that an agent started through MCP, or a job that is already stopping. The check of the rules cannot be cancelled: it has no place at which it could look at a stop; it shows a moving stripe until it is done. A cancelled statistics query or export gives no result; the program that asked sees the quiet code `JOB-102`, which is no error.

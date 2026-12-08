@@ -22,6 +22,16 @@ Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funk
 
 „Tests einbeziehen“ oben rechts zählt auch Testcode: Er erscheint in den Listen, und Aufrufe aus Testcode zählen als Verwendungen. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
 
+**Welche Rangliste beantwortet welche Frage?**
+
+- _Was darf ich auf keinen Fall kaputt machen?_ „Meist verwendet“: Hier stehen die Symbole, auf denen am meisten aufbaut.
+- _Was kann weg?_ „Ohne Verwendung“, dann prüfen Sie jeden Eintrag (siehe unten, warum „keine Verwendung“ nicht immer „toter Code“ heißt).
+- _Was ist schwer zu verstehen oder zu testen?_ „Komplexität“: Funktionen mit vielen Verzweigungen.
+- _Wo wächst der Code?_ „Größe“.
+- _Was hängt an zu vielem?_ „Kopplung“: Typen, die von vielen anderen abhängen und deshalb oft brechen.
+
+_Beispiel:_ `PriceCalculator.Total` steht in „Meist verwendet“ auf Platz 2 und in „Komplexität“ auf Platz 3. Das ist die gefährlichste Kombination: viele hängen daran, und es ist schwer zu ändern. Schreiben Sie erst Tests, dann teilen Sie die Funktion.
+
 ## Sicher und „bis“
 
 Verwendungen sind immer zwei Zahlen, zum Beispiel „28 sicher, bis 73“. Stufe 1 liest den Quelltext. Eine Verwendung ist sicher, wenn der Name zweifelsfrei aufgelöst werden konnte. Die anderen sind wahrscheinlich: Sie können zu einem gleichnamigen Symbol gehören. Die zweite Zahl ist deshalb eine Obergrenze. Mit Stufe 2 (siehe [Sprach-Indexer](indexer.md)) bestätigt der Compiler die Verwendungen, und die beiden Zahlen rücken zusammen.
@@ -72,6 +82,10 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 
 Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden. Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben; bis dahin sagt der Reiter, wie viele es sind. Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl. „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“). Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat. Der Name einer Datei öffnet ihren ersten Typ im Explorer.
 
+**Was Sie aus dem Hotspot-Bild lesen können.** _Wo lohnt sich Aufräumen zuerst?_ Bei den Blasen im roten Feld: Sie ändern sich ständig und sind schwer zu verstehen, dort entstehen die meisten Fehler. _Wo ist es ruhig?_ Links unten liegen Dateien, die sich selten ändern und einfach sind; sie brauchen keine Aufmerksamkeit. Eine komplexe Datei links oben ändert sich selten: Sie ist ein Risiko, wenn man sie anfassen muss, aber kein Brandherd. Eine einfache Datei rechts ändert sich oft, etwa eine Konfiguration; das ist meist harmlos. Der Trend in der Tabelle sagt, ob die Lage besser oder schlechter wird.
+
+_Beispiel:_ `order_service.rs` steht rechts oben, geändert in 14 von 30 Scans, Komplexität 31 gegenüber einem Grenzwert von 10, und der Trend sagt „wird schwerer“. Das ist der beste Kandidat, um die schwerste Funktion in kleinere zu teilen, bevor das nächste Vorhaben sie wieder anfasst.
+
 ## Code-Karte
 
 ![Die Code-Karte der Dateien nach Zeilen und Komplexität](../../screenshots/code-map/code-map-petrol.png)
@@ -79,3 +93,5 @@ Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch 
 Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche, die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“). Die Größe einer Fläche sind die Zeilen der Datei, die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen. Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität. Testdateien zählen mit.
 
 Wähle eine Fläche mit einem Klick oder mit Tab und `Enter`. Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer. Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version. Gezeichnet werden nur die 2000 größten Dateien; ein Hinweis nennt die Zeilen der übrigen.
+
+**Was Sie aus der Code-Karte lesen können.** _Wo liegt das Gewicht des Projekts?_ Große Flächen sind große Dateien; die Gruppen zeigen, welche Ordner den Hauptteil des Codes tragen. _Wo sitzt die Komplexität?_ Dunkle Flächen sind Dateien mit einer schweren Funktion. Eine große, dunkle Fläche ist ein Kandidat zum Aufteilen, eine kleine dunkle Fläche meist eine einzelne knifflige Funktion. _Ist die Komplexität verteilt oder konzentriert?_ Ein Ordner mit vielen hellen Flächen und einer dunklen sagt: Ein Ausreißer, kein Muster. _Beispiel:_ Im Ordner `src/billing` fällt eine dunkle Fläche auf, die doppelt so groß ist wie ihre Nachbarn. Ein Klick nennt `invoice.rs` mit 1 800 Zeilen und der Komplexität 27; der Knopf öffnet die Datei im Explorer, und Sie sehen, welche Funktion die Farbe verursacht.

@@ -13,6 +13,23 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 
 A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again. The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
 
+## An example: introducing a rule
+
+The team has decided that the UI must never access the data layer directly.
+
+1. Choose **Add rule**, then **Ban**. Enter `Shop.Web` as the from module and `Shop.Data` as the to module, and "Access only through the services" as the reason.
+2. Below the form you see how many violations the last snapshot finds, for instance "5 violations, 0 of them recorded". You know what the rule triggers before you save.
+3. **Save** writes the rule into `.codeskimr.toml`:
+
+```toml
+[[rules.forbid]]
+from = "Shop.Web"
+to = "Shop.Data"
+reason = "Access only through the services"
+```
+
+4. The five violations now stand on the screen, each with the places in the code. A press on a name opens the symbol in the Explorer. Fix them step by step, or record them as legacy so that only new violations fail the check in CI.
+
 ## What the rules did not check
 
 The rules judge certain references only. A reference whose target the resolver is not sure about is left out, so "0 violations" can also mean "not checked there". `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._ Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code. Level 2 for the language makes such references sure. The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out. Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.

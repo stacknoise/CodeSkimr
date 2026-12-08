@@ -13,6 +13,23 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 
 Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen. Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen. Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf. **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest; die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
 
+## Ein Beispiel: eine Regel einführen
+
+Das Team hat beschlossen, dass die Oberfläche nie direkt auf die Datenschicht zugreifen darf.
+
+1. Wählen Sie **Regel hinzufügen**, dann **Verbot**. Tragen Sie als Von-Modul `Shop.Web` und als Nach-Modul `Shop.Data` ein und als Grund „Zugriff nur über die Dienste“.
+2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 festgehalten“. Sie wissen also vor dem Speichern, was die Regel auslöst.
+3. **Speichern** schreibt die Regel in `.codeskimr.toml`:
+
+```toml
+[[rules.forbid]]
+from = "Shop.Web"
+to = "Shop.Data"
+reason = "Zugriff nur über die Dienste"
+```
+
+4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder halten Sie sie als Altlast fest, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
+
 ## Was die Regeln nicht geprüft haben
 
 Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich der Auflöser nicht sicher ist, bleibt außen vor; „0 Verstöße“ kann deshalb auch „dort nicht geprüft“ heißen. `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._ Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht. Stufe 2 der Sprache macht solche Verweise sicher. Die Seite „Regeln“ zeigt sie als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben. Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.

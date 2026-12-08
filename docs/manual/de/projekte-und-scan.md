@@ -2,6 +2,18 @@
 
 Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechner oder ein Git-Repository. Ein **Scan** liest die Quelle und speichert das Ergebnis als **Snapshot**. Durchsehen, Suche, Verwendungen und MCP antworten immer aus dem neuesten Snapshot. CodeSkimr behält die letzten fünf Snapshots je Projekt.
 
+## Ein Beispiel von Anfang bis Ende
+
+Sie haben einen Ordner `D:\Projekte\shop` mit C#-Code und möchten ihn verstehen.
+
+1. Drücken Sie `N`, fügen Sie den Pfad ein und wählen „Hinzufügen & scannen“. Der Anzeigename ist schon ausgefüllt (`shop`).
+2. Im Reiter „Scan“ sehen Sie die Schritte und die Sprachen. Nach dem Scan steht in der Übersicht, wie viele Typen, Zeilen und Dateien es gibt und mit welcher Genauigkeit die Sprachen gelesen wurden.
+3. Fehlen Dateien? Der Reiter „Scan“ nennt, was der Scan übersprungen hat und warum, zum Beispiel ein Ordner `bin` oder eine zu große Datei.
+4. Nach Änderungen im Code öffnet `R` den Reiter „Scan“, und dort scannen Sie mit „Neu scannen“ neu. Der zweite Scan liest nur, was sich geändert hat, und ist deshalb viel schneller.
+5. Dasselbe auf der Konsole: `codeskimr scan D:\Projekte\shop --name "Mein Shop"`.
+
+Die folgenden Abschnitte erklären jeden Teil im Einzelnen.
+
 ## Im Browser
 
 ![Das Fenster „Neues Projekt“](../../screenshots/new-project-popup/new-project-petrol.png)
