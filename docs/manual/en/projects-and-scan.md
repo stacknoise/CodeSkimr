@@ -156,6 +156,8 @@ CodeSkimr does not read everything in the folder. The scan leaves out:
 - the folders in `scan.excluded_folders` and the `.git` folder,
 - files of unknown languages (they do not count against the size limit).
 
+By default `scan.excluded_folders` also holds `.claude` (settings and Git worktrees of coding agents, which are full copies of the project and would double every symbol and finding). To cover that folder again, set `scan.excluded_folders` in your user config file or the `.codeskimr.toml` of the project without `.claude`.
+
 A file the scan cannot read is skipped, and the scan goes on.
 
 ![The files that a scan left out](../../screenshots/scan-left-out/scan-left-out-petrol.png)
@@ -212,8 +214,6 @@ If places match several symbols (warning `RES-301`), the summary adds a second l
 ### Run time in the output
 
 `scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`.
-
-By default `scan.excluded_folders` also holds `.claude` (settings and Git worktrees of coding agents, which are full copies of the project and would double every symbol and finding). To cover that folder again, set `scan.excluded_folders` in your user config file or the `.codeskimr.toml` of the project without `.claude`.
 
 ## Layers
 
