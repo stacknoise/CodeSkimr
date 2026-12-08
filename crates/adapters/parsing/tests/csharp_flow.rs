@@ -114,4 +114,53 @@ mod tests {
         }];
         assert_eq!(read_as(FILE, text, 1, 4), Some(wanted));
     }
+
+    #[test]
+    fn a_using_declaration_is_one_step_and_a_using_statement_holds_its_body() {
+        let text = "class C {
+    async Task<byte[]?> ReadAsync(Stream s) {
+        using var buffer = new MemoryStream();
+        var source = await Open();
+        await using (source.Configure(false))
+        {
+            var chunk = new byte[4];
+            int read;
+        }
+        return null;
+    }
+}";
+        let wanted = vec![
+            FlowItem::Alone(at(2, 2)),
+            step(3),
+            FlowItem::Scope {
+                head: at(4, 4),
+                span: at(4, 8),
+                body: vec![step(6), step(7)],
+            },
+            FlowItem::Return(at(9, 9)),
+        ];
+        assert_eq!(read_as(FILE, text, 1, 10), Some(wanted));
+    }
+
+    #[test]
+    fn lock_fixed_checked_and_unsafe_hold_their_bodies_like_using() {
+        let text = "class C {
+    void F() {
+        lock (gate) { A(); }
+        checked { B(); }
+        unsafe { fixed (byte* p = data) { C(); } }
+    }
+}";
+        let scope = |head: u32, last: u32, body| FlowItem::Scope {
+            head: at(head, head),
+            span: at(head, last),
+            body,
+        };
+        let wanted = vec![
+            scope(2, 2, vec![step(2)]),
+            scope(3, 3, vec![step(3)]),
+            scope(4, 4, vec![scope(4, 4, vec![step(4)])]),
+        ];
+        assert_eq!(read_as(FILE, text, 1, 5), Some(wanted));
+    }
 }

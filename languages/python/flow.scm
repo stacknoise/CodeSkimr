@@ -1,8 +1,8 @@
 ; Python flow captures (ADR 0158): which statements are branches, loops, matches, handlers and
 ; exits. The reader (crates/adapters/parsing/src/flow.rs) turns them into the tree of statements
 ; that the flow diagram is drawn from. Golden test: crates/adapters/parsing/tests/python_flow.rs.
-; Known simplifications: the `else` of a loop is not drawn; `with` is a step-less wrapper of its
-; body; `assert`, `yield` and `await` are plain steps; a lambda or a nested `def` inside a callable
+; Known simplifications: the `else` of a loop is not drawn; `with` is a step with its body below;
+; `assert`, `yield` and `await` are plain steps; a lambda or a nested `def` inside a callable
 ; is one step of the callable around it; the `else` of a `try` follows its body.
 ; A `try` with `except` and `else` matches twice (once with the handlers, once with the `else`
 ; body); the reader merges the matches of one node, so the parts add up and are not doubled.
@@ -20,7 +20,8 @@
 ; Nodes that only hold statements are no step of their own.
 (block) @transparent
 (else_clause) @transparent
-(with_statement body: (_) @statement) @transparent
+(with_statement body: (_) @statement)
+(with_statement body: (_) @scope_body) @scope
 (comment) @transparent
 
 ; An `if` with a first alternative; later alternatives hang below an `elif`, so the chain nests
