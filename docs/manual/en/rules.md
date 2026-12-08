@@ -11,7 +11,11 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 | Ban              | module A must not use module B                      | `[[rules.forbid]]` with `from`, `to`, optional `reason` |
 | Public interface | the inside of a module may be used from inside only | `[[rules.public_api]]` with `module`, `internal`        |
 
-A violation is a symbol that reaches a symbol it must not reach, with every place. Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again. The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place. **Hold state** records all current violations as old burdens; the CI (`codeskimr rules`) then fails only for new ones.
+A violation is a symbol that reaches a symbol it must not reach, with every place.
+
+- Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again.
+- The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
+- **Hold state** records all current violations as old burdens. The CI (`codeskimr rules`) then fails only for new ones.
 
 ## An example: introducing a rule
 
@@ -32,7 +36,14 @@ reason = "Access only through the services"
 
 ## What the rules did not check
 
-The rules judge certain references only. A reference whose target the resolver is not sure about is left out, so "0 violations" can also mean "not checked there". `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._ Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code. Level 2 for the language makes such references sure. The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out. Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.
+The rules judge certain references only. A reference whose target the resolver is not sure about is left out, so "0 violations" can also mean "not checked there".
+
+`codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._
+
+- Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code.
+- Level 2 for the language makes such references sure.
+- The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out.
+- Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.
 
 ## Creating and changing rules in the UI
 
@@ -54,15 +65,43 @@ A Git project has no project folder, so **Add rule**, the pen and the bin are of
 
 The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does (ADR 0116): a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other (`docs/conventions.md`). It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
 
-**Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed. The findings are in a table that you can sort by every column and whose columns you can widen; **Open** opens the file at the line in the editor of the settings; the button **Compare** (icon next to the pen) exists only for findings of duplicated code (`CHK-102`) and shows the copy and the original side by side (see "Compare two symbols" in the chapter Explorer; off for other findings); **Explorer** shows the function in the explorer as the last snapshot has it (off, with a hint, for a function that scan does not know, such as one in a file written after it). **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
+**Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
+
+The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
+
+| Button       | Effect                                                                                                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open**     | opens the file at the line in the editor of the settings                                                                                                                                                    |
+| **Compare**  | (icon next to the pen) exists only for findings of duplicated code (`CHK-102`) and shows the copy and the original side by side (see "Compare two symbols" in the chapter Explorer); off for other findings |
+| **Explorer** | shows the function in the explorer as the last snapshot has it; off, with a hint, for a function that scan does not know, such as one in a file written after it                                            |
+
+**Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
 A project from a Git address has no folder on this machine, so the button is off there.
 
 ### Rules and limits
 
-In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks. `CHK-106` has two rows: the limit for functions and below it the one for constructors ("CHK-106 (constructors)"). Without a value of its own the constructor row follows the limit for functions; the switch of both rows belongs to the same rule and turns it on or off for both. The switch in front of a rule turns it on or off; a rule that is off reports nothing. The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar): it explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)". "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
+In the tab "Rules and limits" (next to "Check") the table lists the rules of the check, `CHK-101` to `CHK-106`, with what each one checks.
 
-**Severity.** Every finding is an error unless its rule is named in `warning_rules` or `info_rules` in the `[conventions]` table of the project file, for example `warning_rules = ["CHK-106"]`. That is how a new rule is introduced gently: it is reported, but it does not fail the check. `codeskimr check` prints a warning as `warning CHK-106` and a note as `note CHK-106`, the JSON has `severity` (`error`, `warning`, `info`) for each finding, SARIF has the levels `error`, `warning` and `note`, and the Markdown lists the errors first and marks the others. The exit code is 1 only if there is an error (or a path without a file); `--strict` counts warnings as errors for one run, for a CI that wants to be strict. Notes never fail. On the screen Conventions the table "Rules and limits" has a column "Severity" with a choice per rule (it writes the two lists into the project file at once; the two rows of `CHK-106` share it, and the layer rule `CHK-103` has a severity like the others, even though its switch follows the layers). In the result of a check each finding carries a pill with its severity (red for an error, orange for a warning, grey for a note) and the strip counts errors, warnings and notes apart.
+- The switch in front of a rule turns it on or off; a rule that is off reports nothing.
+- The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar). It explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)".
+- "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
+- `CHK-106` has two rows: the limit for functions and below it the one for constructors ("CHK-106 (constructors)"). Without a value of its own the constructor row follows the limit for functions. The switch of both rows belongs to the same rule and turns it on or off for both.
+
+**Severity.** Every finding is an error unless its rule is named in `warning_rules` or `info_rules` in the `[conventions]` table of the project file:
+
+```toml
+[conventions]
+warning_rules = ["CHK-106"]
+```
+
+That is how a new rule is introduced gently: it is reported, but it does not fail the check. Where the severity shows:
+
+- `codeskimr check` prints a warning as `warning CHK-106` and a note as `note CHK-106`.
+- The JSON has `severity` (`error`, `warning`, `info`) for each finding, SARIF has the levels `error`, `warning` and `note`, and the Markdown lists the errors first and marks the others.
+- The exit code is 1 only if there is an error (or a path without a file). `--strict` counts warnings as errors for one run, for a CI that wants to be strict. Notes never fail.
+- On the screen Conventions the table "Rules and limits" has a column "Severity" with a choice per rule. It writes the two lists into the project file at once. The two rows of `CHK-106` share it, and the layer rule `CHK-103` has a severity like the others, even though its switch follows the layers.
+- In the result of a check each finding carries a pill with its severity (red for an error, orange for a warning, grey for a note), and the strip counts errors, warnings and notes apart.
 
 Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0134). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
 
@@ -72,7 +111,18 @@ Both are saved in the file `.codeskimr.toml` of the project, so everyone who get
 
 A project that starts to use the check usually has findings that it knows and lives with for now. The **baseline** remembers them, so that the check reports only what a change adds (ADR 0142). The same holds for the console (`codeskimr check`), the screen and the MCP tool `check_conventions`, because all three use the same check.
 
-**What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol (and, optionally, a `note` with the reason), for example `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Lines are not part of an entry, so moving code does not turn a known finding into a new one. The file is plain text. Commit it with the project, so everyone who gets the project from Git has the same baseline, and shrinking it is a change that is reviewed like any other. (The held state of the architecture rules, `.codeskimr-baseline.toml`, is another file; the two do not read or write each other.)
+**What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol (and, optionally, a `note` with the reason):
+
+```toml
+[[known]]
+rule = "CHK-104"
+path = "src/Shop/Order.cs"
+symbol = "Shop.Order.Total"
+```
+
+- Lines are not part of an entry, so moving code does not turn a known finding into a new one.
+- The file is plain text. Commit it with the project, so everyone who gets the project from Git has the same baseline; shrinking it is a change that is reviewed like any other.
+- The held state of the architecture rules, `.codeskimr-baseline.toml`, is another file; the two do not read or write each other.
 
 **What it hides.** An entry hides the findings of one rule at one symbol and nothing else:
 
@@ -81,15 +131,33 @@ A project that starts to use the check usually has findings that it knows and li
 - A finding without an entry is new.
 - The layer rule `CHK-103` and the architecture rules are not part of the baseline; they have their own switches and exceptions.
 
-**New and known findings on the screen.** Between the figures and the table a strip says how many findings are known (_"12 known findings are hidden by the baseline"_), or that the project has no baseline yet. The figures count the new findings and add a figure **Known (baseline)**. The table lists the new findings only. The switch **Show known** adds the known ones: they are muted and carry the pill "known". The switch is off while no finding is known. **Copy as Markdown** lists the new findings only.
+**New and known findings on the screen.** Between the figures and the table a strip says how many findings are known (_"12 known findings are hidden by the baseline"_), or that the project has no baseline yet.
 
-**Creating and updating it in the UI.** The button **Update baseline …** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline, and it says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay. If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change; **Write baseline** writes the file and checks again. You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address (it has no folder for the file) and while a check runs.
+- The figures count the new findings and add a figure **Known (baseline)**.
+- The table lists the new findings only.
+- The switch **Show known** adds the known ones: they are muted and carry the pill "known". The switch is off while no finding is known.
+- **Copy as Markdown** lists the new findings only.
+
+**Creating and updating it in the UI.** The button **Update baseline …** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline. It says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay.
+
+- If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change.
+- **Write baseline** writes the file and checks again.
+- You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address (it has no folder for the file) and while a check runs.
 
 ![The dialog "Update baseline"](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Seeing and changing single entries (ADR 0176).** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, path, state and note. The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check; a done entry drops out at the next update anyway, and **Mark done ones** marks them all for removal at once. Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer. The cross at the end of a row only **marks** the entry for removal (the row shows "will be removed", **Undo** takes the mark back); a double click on a note lets you write the reason, for example an issue number (it is saved as `note` of the entry and stays when you update the baseline). Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again. You need the right to manage; the button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries. The second tab **Rules** lists the violations the held state of the architecture rules (`.codeskimr-baseline.toml`, see "Hold the state" on the screen Rules) keeps as old burdens: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
+**Seeing and changing single entries (ADR 0176).** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, path, state and note.
+
+- The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check. A done entry drops out at the next update anyway; **Mark done ones** marks them all for removal at once.
+- Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.
+- The cross at the end of a row only **marks** the entry for removal. The row shows "will be removed", **Undo** takes the mark back.
+- A double click on a note lets you write the reason, for example an issue number. It is saved as `note` of the entry and stays when you update the baseline.
+- Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again.
+- You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries.
+
+The second tab **Rules** lists the violations the held state of the architecture rules (`.codeskimr-baseline.toml`, see "Hold the state" on the screen Rules) keeps as old burdens: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
 
 ![The dialog "View entries"](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 
