@@ -1410,6 +1410,7 @@ export const I18N_KEYS = {
   EXPLAIN_OPTION_AI_OFF_SETUP: "explain-option-ai-off-setup",
   EXPLAIN_OPTION_AI_SETUP: "explain-option-ai-setup",
   EXPLAIN_AI_HEADING: "explain-ai-heading",
+  EXPLAIN_AI_STALE: "explain-ai-stale",
   EXPLAIN_AI_BADGE: "explain-ai-badge",
   EXPLAIN_AI_CHIP_SENDS: "explain-ai-chip-sends",
   EXPLAIN_AI_LEVEL: "explain-ai-level",
