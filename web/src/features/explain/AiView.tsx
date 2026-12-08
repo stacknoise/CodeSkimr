@@ -129,7 +129,7 @@ function ContentOf(props: { answer: AiAnswer | null }) {
 }
 
 /** The column with the explanation of the AI. */
-function AiColumn(props: { project: number; symbol: number; status: AiStatus }) {
+function AiColumn(props: { project: number; symbol: number; stale: boolean; status: AiStatus }) {
   return (
     <section class={styles.column}>
       <h4>
@@ -138,6 +138,11 @@ function AiColumn(props: { project: number; symbol: number; status: AiStatus }) 
         <SendHint answer={aiAnswer()} />
       </h4>
       <div class={ai.body}>
+        <Show when={props.stale}>
+          <div class={styles.warn} role="alert">
+            {t(I18N_KEYS.EXPLAIN_AI_STALE)}
+          </div>
+        </Show>
         <LoadFailure failure={aiFailure()} fallback={I18N_KEYS.EXPLAIN_AI_FAILED} />
         <Actions project={props.project} symbol={props.symbol} answer={aiAnswer()} />
         <Content answer={aiAnswer()} max={props.status.timeout_seconds} />
@@ -164,7 +169,12 @@ export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): J
         <SplitColumns language={props.answer.language} source={props.source}>
           <Show when={activeProject()}>
             {(project) => (
-              <AiColumn project={project()} symbol={props.answer.symbol} status={status()} />
+              <AiColumn
+                project={project()}
+                symbol={props.answer.symbol}
+                stale={props.answer.stale === true}
+                status={status()}
+              />
             )}
           </Show>
         </SplitColumns>

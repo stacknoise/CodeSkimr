@@ -40,6 +40,7 @@ explain-option-ai-badge = Zusatz
 explain-option-ai-off-setup = Nicht eingerichtet. Schalten Sie die KI-Erklärung in den Einstellungen ein und wählen Sie einen Anbieter.
 explain-option-ai-setup = KI einrichten …
 explain-ai-heading = KI-Erklärung
+explain-ai-stale = Die Datei hat sich seit dem letzten Scan geändert. Die Erklärung gehört zum Quelltext des letzten Scans und passt vielleicht nicht mehr zum Code in der Datei. Bitte das Projekt neu scannen.
 explain-ai-badge = KI · kann Fehler enthalten
 explain-ai-chip-sends = Quelltext dieser Methode ({ $lines } Zeilen) wird gesendet
 explain-ai-level = Detailgrad

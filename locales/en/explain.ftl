@@ -40,6 +40,7 @@ explain-option-ai-badge = Extra
 explain-option-ai-off-setup = Not set up. Switch on the AI explanation in the settings and choose a provider.
 explain-option-ai-setup = Set up AI …
 explain-ai-heading = AI explanation
+explain-ai-stale = The file changed since the last scan. This explanation belongs to the source text of the last scan and may no longer fit the code in the file. Scan the project again.
 explain-ai-badge = AI · may contain mistakes
 explain-ai-chip-sends = Source text of this method ({ $lines } lines) is sent
 explain-ai-level = Level of detail
