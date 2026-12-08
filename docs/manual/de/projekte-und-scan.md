@@ -23,13 +23,13 @@ Der erste Bildschirm hat zwei Teile:
 - **Links** die Liste Ihrer Projekte: Zustandspunkt, Name, Hauptsprache und letzter Scan, ein dünner Balken, solange ein Scan läuft, und ein Filterfeld.
 - **Rechts** die Seite des gewählten Projekts mit fünf Reitern.
 
-| Reiter                           | Zeigt                                                                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Übersicht**                    | Typen, Zeilen und Dateien, die Sprachen mit ihrer Genauigkeit in Worten, den letzten Scan, die Werkzeuge und die Datenbankdatei mit Pfad und Größe |
-| **Scan**                         | Fortschritt, Schritte, Sprachen und ausgelassene Dateien                                                                                   |
-| **Umfang**                       | welche Sprachen und Ordner erfasst werden                                                                                                  |
-| **Genaue Prüfung (Stufe 2)**     | die Prüfung mit den Werkzeugen der Sprachen                                                                                                |
-| **Werkzeuge**                    | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                           |
+| Reiter                       | Zeigt                                                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Übersicht**                | Typen, Zeilen und Dateien, die Sprachen mit ihrer Genauigkeit in Worten, den letzten Scan, die Werkzeuge und die Datenbankdatei mit Pfad und Größe |
+| **Scan**                     | Fortschritt, Schritte, Sprachen und ausgelassene Dateien                                                                                           |
+| **Umfang**                   | welche Sprachen und Ordner erfasst werden                                                                                                          |
+| **Genaue Prüfung (Stufe 2)** | die Prüfung mit den Werkzeugen der Sprachen                                                                                                        |
+| **Werkzeuge**                | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                                   |
 
 ### Projekt hinzufügen
 
@@ -131,16 +131,16 @@ Das bloße `codeskimr` startet den Server und öffnet den Browser. Unter Windows
 
 Weitere Befehle:
 
-| Befehl                                  | Wofür                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `codeskimr level2 confirm\|revoke`      | erlaubt oder verbietet Indexer für ein Projekt ([Sprach-Indexer](indexer.md))                                                                      |
-| `codeskimr credential`                  | verwaltet Git-Anmeldungen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md))                                                              |
-| `codeskimr annotations`, `codeskimr alerts` | verwalten Notizen, Aufgaben, kritische Markierungen und deren Meldungen ([Notizen, Aufgaben und kritische Markierungen](anmerkungen.md))      |
-| `codeskimr serve`                       | startet den lokalen Server                                                                                                                       |
-| `codeskimr open`                        | öffnet den Browser                                                                                                                               |
-| `codeskimr mcp`                         | startet den MCP-Server über Standardeingabe und -ausgabe ([MCP einrichten](mcp.md))                                                              |
-| `codeskimr export`                      | schreibt ein Projekt als eine HTML-Datei ([HTML-Export](export.md))                                                                              |
-| `codeskimr check`                       | führt die Konventionsprüfungen über einen Ordner aus, ohne Scan                                                                                  |
+| Befehl                                      | Wofür                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr level2 confirm\|revoke`          | erlaubt oder verbietet Indexer für ein Projekt ([Sprach-Indexer](indexer.md))                                                            |
+| `codeskimr credential`                      | verwaltet Git-Anmeldungen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md))                                                      |
+| `codeskimr annotations`, `codeskimr alerts` | verwalten Notizen, Aufgaben, kritische Markierungen und deren Meldungen ([Notizen, Aufgaben und kritische Markierungen](anmerkungen.md)) |
+| `codeskimr serve`                           | startet den lokalen Server                                                                                                               |
+| `codeskimr open`                            | öffnet den Browser                                                                                                                       |
+| `codeskimr mcp`                             | startet den MCP-Server über Standardeingabe und -ausgabe ([MCP einrichten](mcp.md))                                                      |
+| `codeskimr export`                          | schreibt ein Projekt als eine HTML-Datei ([HTML-Export](export.md))                                                                      |
+| `codeskimr check`                           | führt die Konventionsprüfungen über einen Ordner aus, ohne Scan                                                                          |
 
 `codeskimr open --no-browser` schreibt nur die Startdatei und gibt ihren Pfad aus. `--no-browser --print-url` gibt stattdessen eine Adresse mit einmaligem Code aus, für ferngesteuerte Browser-Tests, die keine `file://`-Seiten öffnen können. Der Code gilt einmal und nur kurz, steht aber im Terminal oder Protokoll: Verwenden Sie ihn nur dort, wo niemand mitliest.
 
@@ -164,16 +164,16 @@ Eine Datei, die der Scan nicht lesen kann, wird übersprungen, und der Scan läu
 
 ### Grenzen
 
-| Einstellung             | Vorgabe                            | Was passiert                                                                                              | Code      |
-| ----------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- | --------- |
-| `scan.max_source_mb`    | 2048 MB                            | Ein Projekt darüber scheitert.                                                                            | `SRC-501` |
-| `scan.parse_timeout_ms` | 5000 ms                            | Eine Datei, deren Parsen länger dauert, wird übersprungen.                                                | `PRS-501` |
-| `scan.max_signature_chars` | 400 Zeichen                     | Eine längere Signatur wird abgeschnitten und endet mit `…` (bei Konstanten zählt die ganze Deklaration mit Wert). |           |
-| `scan.max_candidates`   | 100                                | Eine Stelle, die nur über ihren Namen auf mehr Symbole passt, wird gezählt statt verteilt (siehe unten). | `RES-304` |
-| `scan.max_memory_mb`    | 16384, höchstens 70 % des Speichers | Belegt der Scan mehr, wird er angehalten und speichert nichts.                                           | `PRJ-503` |
-| `scan.max_tsconfig_depth` | 5, höchstens 32                  | Eine längere `extends`-Kette liefert keine Aliase; die Importe bleiben einfache Namen.                    |           |
-| `scan.max_workers`      | 0 (alle Kerne)                     | Ein Thread je Kern; ein niedrigerer Wert lässt Kerne frei, etwa für einen parallelen Build.               |           |
-| `scan.max_left_out_listed` | 20                              | So viele ausgelassene Dateien nennt die Zusammenfassung mit Pfad und Code, die übrigen als Anzahl.        |           |
+| Einstellung                | Vorgabe                             | Was passiert                                                                                                      | Code      |
+| -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------- |
+| `scan.max_source_mb`       | 2048 MB                             | Ein Projekt darüber scheitert.                                                                                    | `SRC-501` |
+| `scan.parse_timeout_ms`    | 5000 ms                             | Eine Datei, deren Parsen länger dauert, wird übersprungen.                                                        | `PRS-501` |
+| `scan.max_signature_chars` | 400 Zeichen                         | Eine längere Signatur wird abgeschnitten und endet mit `…` (bei Konstanten zählt die ganze Deklaration mit Wert). |           |
+| `scan.max_candidates`      | 100                                 | Eine Stelle, die nur über ihren Namen auf mehr Symbole passt, wird gezählt statt verteilt (siehe unten).          | `RES-304` |
+| `scan.max_memory_mb`       | 16384, höchstens 70 % des Speichers | Belegt der Scan mehr, wird er angehalten und speichert nichts.                                                    | `PRJ-503` |
+| `scan.max_tsconfig_depth`  | 5, höchstens 32                     | Eine längere `extends`-Kette liefert keine Aliase; die Importe bleiben einfache Namen.                            |           |
+| `scan.max_workers`         | 0 (alle Kerne)                      | Ein Thread je Kern; ein niedrigerer Wert lässt Kerne frei, etwa für einen parallelen Build.                       |           |
+| `scan.max_left_out_listed` | 20                                  | So viele ausgelassene Dateien nennt die Zusammenfassung mit Pfad und Code, die übrigen als Anzahl.                |           |
 
 Eine `.codeskimr.toml` in einem gescannten Projekt darf `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` und `scan.max_memory_mb` senken, aber nicht anheben. Das können nur Ihre eigene Konfigurationsdatei und Befehlszeilen-Flags. Die Speichergrenze wirkt mit dem Wert der Konfiguration beim Programmstart; ein Wert in `.codeskimr.toml` (nur senkbar) gilt für Scans im Terminal und über den MCP-Server, nicht in der App.
 
@@ -185,11 +185,11 @@ Eine `.codeskimr.toml` in einem gescannten Projekt darf `scan.max_source_mb`, `s
 
 ### Dateien, die nicht gelesen werden können
 
-| Fall                                          | Code      | Was das Ergebnis zeigt                                                                                                                              |
-| --------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fall                                                | Code      | Was das Ergebnis zeigt                                                                                                                                  |
+| --------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | kein gültiger Text (zum Beispiel falsche Kodierung) | `PRS-101` | Die Datei fehlt im Ergebnis. War sie im vorigen Scan noch gültiger Text, gelten ihre Symbole als entfernt, und kritische Markierungen darin melden das. |
-| Datei verschwindet oder ist gesperrt          | `PRS-102` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                    |
-| Zeitüberschreitung beim Parsen                | `PRS-501` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                    |
+| Datei verschwindet oder ist gesperrt                | `PRS-102` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
+| Zeitüberschreitung beim Parsen                      | `PRS-501` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
 
 Bei Zeitüberschreitung oder nicht lesbarer Datei behält jeder Scan, auch ein Vollscan, die Daten des vorigen Snapshots, damit Symbole, Anmerkungen und kritische Markierungen nicht wegen einer kurzen Störung verschwinden. Der nächste Scan versucht die Datei erneut. Ein Vollscan, der so eine Datei behält, wird als inkrementeller Scan gespeichert und gezählt (`mode` ist dann `incremental`).
 
@@ -295,11 +295,11 @@ Im Reiter **Umfang** sehen Sie die Sprachen als Chips und die Ordner als Baum, m
 
 `codeskimr scope <projekt>` zeigt den Umfang mit den Dateizahlen. Diese Optionen ändern ihn:
 
-| Option                                  | Wirkung                          |
-| --------------------------------------- | -------------------------------- |
+| Option                                  | Wirkung                                     |
+| --------------------------------------- | ------------------------------------------- |
 | `--without-language`, `--with-language` | eine Sprache auslassen oder wieder erfassen |
 | `--without-folder`, `--with-folder`     | einen Ordner auslassen oder wieder erfassen |
-| `--reset`                               | den Umfang zurücksetzen          |
+| `--reset`                               | den Umfang zurücksetzen                     |
 
 ### Header-Dateien (`.h`)
 
@@ -370,10 +370,10 @@ Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Dat
 
 ### Auf der Konsole ansehen
 
-| Befehl                          | Zeigt                                                                                                                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `codeskimr snapshots [Projekt]` | die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans und dem Commit, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt. `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. |
-| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten. |
+| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                       |
 
 ## Dateien mit Syntaxfehlern
 
