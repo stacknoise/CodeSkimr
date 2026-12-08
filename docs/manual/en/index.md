@@ -4,6 +4,27 @@ CodeSkimr reads a code repository once and builds a database from it: which name
 
 Everything runs on your machine. The server only listens on `127.0.0.1`; your code is not uploaded anywhere.
 
+## Getting started in five minutes
+
+1. **Add a project.** Press `N`, paste the path of your folder (for instance `D:\Projects\shop`) and choose "Add & scan". The scan runs in the background; a bar shows the progress.
+2. **Browse.** Open the Explorer. Type `Submit` into the quick search and press `Enter`: you see the signature, the source and the layer of the symbol.
+3. **Check the impact.** Press `U`. The screen shows who calls `Submit` and what a change reaches.
+4. **Look at the architecture.** The dependency map shows whether the project keeps to its layers.
+5. **Let an agent ask.** Set up [MCP](mcp.md); afterwards your agent asks CodeSkimr before it writes new code.
+
+## Which question, which chapter
+
+| I want to know …                               | Go to                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| where something is defined and how it is built | [Explorer](explorer.md)                                                             |
+| who uses something and what a change hits      | [Usages](usages.md)                                                                 |
+| whether the program keeps to its architecture  | [Dependency map](dependency-map.md), [Rules](rules.md)                              |
+| which code is large, complex or changed often  | [Statistics](statistics.md)                                                         |
+| what a commit or a new scan changed            | [Change](change.md)                                                                 |
+| how a single function runs                     | [Explorer: explanation and sequence diagram](explorer.md#explanation-of-a-function) |
+| how I give a code agent the same knowledge     | [MCP setup](mcp.md)                                                                 |
+| what a message like `SRC-401` means            | [Error codes](errors.md)                                                            |
+
 ## The pieces
 
 | Piece                        | What it is for                                                                                                                                              | Chapter                                               |

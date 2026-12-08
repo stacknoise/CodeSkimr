@@ -2,6 +2,17 @@
 
 The explorer shows the active project ([Projects and scan](projects-and-scan.md)) from its newest snapshot.
 
+## An example: from the name to the impact
+
+You want to know what happens if you change `OrderService.Submit`.
+
+1. Type `Submit` in the quick search (`Ctrl+K`) and press `Enter`. The Explorer jumps to `OrderService.Submit`; the tree on the left shows layer and namespace, the column on the right signature, documentation and lines.
+2. In the source column choose **Explanation**: the flow diagram shows the branches. **Sequence** shows whom the method calls.
+3. Press `U`: [Usages](usages.md) lists all places that call `Submit`.
+4. With **Check a rename** you see what a rename would hit, without changing anything.
+
+The sections below describe each of these steps.
+
 ## Tree
 
 ![The explorer: tree, details and source](../../screenshots/visual/explorer-petrol.png)

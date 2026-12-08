@@ -2,6 +2,17 @@
 
 Der Explorer zeigt das aktive Projekt ([Projekte und Scan](projekte-und-scan.md)) aus seinem neuesten Snapshot.
 
+## Ein Beispiel: vom Namen zur Wirkung
+
+Sie wollen wissen, was passiert, wenn Sie `OrderService.Submit` ändern.
+
+1. Tippen Sie `Submit` in die Schnellsuche (`Strg+K`) und drücken `Enter`. Der Explorer springt zu `OrderService.Submit`; der Baum links zeigt Schicht und Namensraum, die Spalte rechts Signatur, Dokumentation und Zeilen.
+2. Wählen Sie in der Spalte des Quelltexts **Erklärung**: Das Ablaufdiagramm zeigt die Verzweigungen. **Sequenz** zeigt, wen die Methode aufruft.
+3. Drücken Sie `U`: [Verwendungen](verwendungen.md) listet alle Stellen, die `Submit` aufrufen.
+4. Mit **Umbenennen prüfen** sehen Sie, was eine Umbenennung träfe, ohne etwas zu ändern.
+
+Die Abschnitte unten beschreiben jeden dieser Schritte.
+
 ## Baum
 
 ![Der Explorer: Baum, Details und Quelltext](../../screenshots/visual/explorer-petrol.png)

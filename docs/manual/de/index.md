@@ -4,6 +4,27 @@ CodeSkimr liest ein Code-Repository einmal ein und baut daraus eine Datenbank: w
 
 Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code wird nirgendwohin hochgeladen.
 
+## In fünf Minuten loslegen
+
+1. **Projekt eintragen.** Drücken Sie `N`, fügen Sie den Pfad Ihres Ordners ein (zum Beispiel `D:\Projekte\shop`) und wählen „Hinzufügen & scannen“. Der Scan läuft im Hintergrund; ein Balken zeigt den Fortschritt.
+2. **Durchsehen.** Öffnen Sie den Explorer. Tippen Sie in die Schnellsuche `Submit` und drücken `Enter`: Sie sehen die Signatur, den Quelltext und die Schicht des Symbols.
+3. **Wirkung prüfen.** Drücken Sie `U`. Der Bildschirm zeigt, wer `Submit` aufruft und was eine Änderung erreicht.
+4. **Architektur ansehen.** Die Abhängigkeitskarte zeigt, ob sich das Projekt an seine Schichten hält.
+5. **Einen Agenten fragen lassen.** Richten Sie [MCP](mcp.md) ein, danach fragt Ihr Agent CodeSkimr, bevor er neuen Code schreibt.
+
+## Welche Frage, welches Kapitel
+
+| Ich möchte wissen …                              | Gehen Sie zu                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| wo etwas definiert ist und wie es aufgebaut ist  | [Explorer](explorer.md)                                                         |
+| wer etwas nutzt und was eine Änderung trifft     | [Verwendungen](verwendungen.md)                                                 |
+| ob das Programm seine Architektur einhält        | [Abhängigkeitskarte](abhaengigkeitskarte.md), [Regeln](regeln.md)               |
+| welcher Code groß, komplex oder oft geändert ist | [Statistik](statistik.md)                                                       |
+| was ein Commit oder ein neuer Scan verändert hat | [Änderung](aenderung.md)                                                        |
+| wie eine einzelne Funktion abläuft               | [Explorer: Erklärung und Sequenzdiagramm](explorer.md#erklärung-einer-funktion) |
+| wie ich einem Code-Agenten dasselbe Wissen gebe  | [MCP einrichten](mcp.md)                                                        |
+| was eine Meldung wie `SRC-401` bedeutet          | [Fehlercodes](fehler.md)                                                        |
+
 ## Die Bausteine
 
 | Baustein                                  | Wofür                                                                                                                                                           | Kapitel                                                        |
