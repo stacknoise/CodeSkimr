@@ -306,6 +306,8 @@ export const BUNDLE_COLOR = {
 } as const;
 /** How many relations the side panel lists for a module. */
 export const BUNDLE_STRONGEST = 6;
+/** The degrees of a half turn. */
+export const DEGREES_PER_HALF_TURN = 180;
 /** Half a turn in radians. */
 export const HALF_TURN = Math.PI;
 /** A quarter turn in radians. */

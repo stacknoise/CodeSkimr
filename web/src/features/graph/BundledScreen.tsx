@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { LegendKey } from "../../shared/legend/LegendKey";
 import type { HiddenLines } from "../../shared/legend/hiddenLines";
 import { useNavigation } from "./useNavigation";
@@ -368,6 +368,27 @@ function Summary(props: { model: MatrixModel }) {
   );
 }
 
+/** The zoomable and pannable drawing of the circle: the wheel zooms, a drag on the background pans. */
+function Canvas(props: { children: JSX.Element }) {
+  let area: HTMLDivElement | undefined;
+  const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
+  const navigation = useNavigation(() => area, view, setView);
+  return (
+    <div
+      ref={area}
+      class={cx(styles.scroll, navigation.grabbing() && styles.grab)}
+      onPointerDown={navigation.start}
+      onPointerMove={navigation.move}
+      onPointerUp={navigation.stop}
+      onPointerCancel={navigation.stop}
+    >
+      <div class={styles.stage} style={{ transform: transformOf(view()) }}>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
 /** The bundled-edges view of the dependencies page (ADR 0193, mock 82). */
 export function BundledScreen() {
   const [chosen, setChosen] = createSignal<string | null>(null);
@@ -383,9 +404,6 @@ export function BundledScreen() {
         (cell.violation || !onlyViolations()) &&
         !bundledLines.isHidden(kindOf(cell, hover() ?? chosen())),
     );
-  let area: HTMLDivElement | undefined;
-  const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
-  const navigation = useNavigation(() => area, view, setView);
   return (
     <>
       <div class={styles.pane}>
@@ -396,26 +414,17 @@ export function BundledScreen() {
           onStrength={setStrength}
         />
         <Summary model={model()} />
-        <div
-          ref={area}
-          class={cx(styles.scroll, navigation.grabbing() && styles.grab)}
-          onPointerDown={navigation.start}
-          onPointerMove={navigation.move}
-          onPointerUp={navigation.stop}
-          onPointerCancel={navigation.stop}
-        >
-          <div class={styles.stage} style={{ transform: transformOf(view()) }}>
-            <Picture
-              circle={circle()}
-              cells={shown()}
-              strength={strength()}
-              chosen={chosen()}
-              hover={hover()}
-              onChoose={setChosen}
-              onHover={setHover}
-            />
-          </div>
-        </div>
+        <Canvas>
+          <Picture
+            circle={circle()}
+            cells={shown()}
+            strength={strength()}
+            chosen={chosen()}
+            hover={hover()}
+            onChoose={setChosen}
+            onHover={setHover}
+          />
+        </Canvas>
         <Legend lines={bundledLines} />
         <MoreNote />
       </div>

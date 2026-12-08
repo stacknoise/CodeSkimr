@@ -1,6 +1,7 @@
 import {
   BUNDLE_ANCHOR,
   BUNDLE_ELLIPSIS,
+  DEGREES_PER_HALF_TURN,
   BUNDLE_GROUP_GAP,
   BUNDLE_LABEL_OFFSET,
   BUNDLE_RADIUS,
@@ -49,9 +50,6 @@ export interface Circle {
   /** The station of each layer, by the name of the layer. */
   stations: Map<string | null, Point>;
 }
-
-/** The degrees of a half turn. */
-const DEGREES_PER_HALF_TURN = 180;
 
 /** A name cut to at most `max` letters, the last of them an ellipsis when it was cut. */
 export function cutName(name: string, max: number): string {
