@@ -31,6 +31,7 @@ export function filesAsModules(modules: ModulesData, files: FilesData): ModulesD
       files: 1,
       in_cycle: file.in_cycle,
       violations: file.violations,
+      is_file: true,
     })),
     modules_more: files.files_more,
     cycles: ringCount(files.cycles),

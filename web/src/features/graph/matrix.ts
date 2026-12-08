@@ -168,12 +168,13 @@ export function groupsOf(ordered: readonly { layer: string | null }[]): MatrixGr
 
 /** The row of one module: its short name and its path apart. */
 function moduleItem(row: ModuleRow): MatrixItem {
-  const { path, short } = splitName(row.name);
+  const { path, short } = splitName(row.name, row.is_file);
   return {
     key: row.name,
     label: moduleLabel(short),
     path,
     title: moduleLabel(row.name),
+    file: row.is_file === true,
     kind: ITEM.module,
     layer: row.layer,
     size: 1,

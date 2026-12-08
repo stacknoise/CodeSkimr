@@ -335,6 +335,8 @@ export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, 
 );
 /** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
 export const NAME_SEPARATORS = ["::", ".", "/"] as const;
+/** The signs that cut the path of a file: the dot in front of the extension is part of the name. */
+export const FILE_SEPARATORS = ["/"] as const;
 /** From this many modules on the matrix starts with the folders closed (ADR 0198). */
 export const MATRIX_FOLD_FROM = 20;
 /** A folder needs this many modules of one layer to be folded; one module stands for itself. */
@@ -388,3 +390,7 @@ export const HEAD_EXTRA_CHARS = 6;
 export const INNER = { violation: "violation", cycle: "cycle" } as const;
 /** The room that the note "violation inside" needs in the name column, in characters. */
 export const INNER_CHARS = 20;
+/** The icons of the buttons in the corner that open and close all folders. */
+export const FOLD_ICON = { open: "expand", close: "collapse" } as const;
+/** Joins the two parts of the line under the heading of the matrix. */
+export const SUMMARY_JOIN = " · ";
