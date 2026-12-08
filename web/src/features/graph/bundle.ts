@@ -1,5 +1,6 @@
 import {
   BUNDLE_ANCHOR,
+  BUNDLE_ELLIPSIS,
   BUNDLE_GROUP_GAP,
   BUNDLE_LABEL_OFFSET,
   BUNDLE_RADIUS,
@@ -28,6 +29,8 @@ export interface Leaf {
   dot: Point;
   label: Point;
   anchor: (typeof BUNDLE_ANCHOR)[keyof typeof BUNDLE_ANCHOR];
+  /** The turn of the name in degrees: it lies along the radius, upright on both halves. */
+  rotation: number;
 }
 
 /** The arc of one layer around its modules, and the station its strands pass. */
@@ -45,6 +48,14 @@ export interface Circle {
   byName: Map<string, Leaf>;
   /** The station of each layer, by the name of the layer. */
   stations: Map<string | null, Point>;
+}
+
+/** The degrees of a half turn. */
+const DEGREES_PER_HALF_TURN = 180;
+
+/** A name cut to at most `max` letters, the last of them an ellipsis when it was cut. */
+export function cutName(name: string, max: number): string {
+  return name.length <= max ? name : name.slice(0, max - 1) + BUNDLE_ELLIPSIS;
 }
 
 const polar = (angle: number, radius: number): Point => ({
@@ -92,6 +103,7 @@ export function layoutCircle(model: MatrixModel): Circle {
         dot: polar(at, BUNDLE_RADIUS),
         label: polar(at, BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET),
         anchor: right ? BUNDLE_ANCHOR.start : BUNDLE_ANCHOR.end,
+        rotation: ((at + (right ? 0 : HALF_TURN)) * DEGREES_PER_HALF_TURN) / HALF_TURN,
       });
       angle += step;
     }

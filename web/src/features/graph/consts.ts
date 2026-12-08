@@ -264,7 +264,7 @@ export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain"
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
 /** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle. */
-export const BUNDLE_SIZE = 760;
+export const BUNDLE_SIZE = 2 * (280 + 34 + 22 * 7 + 20);
 /** Radius of the circle of the modules. */
 export const BUNDLE_RADIUS = 280;
 /** How far outside the circle of the modules the arc of a layer runs. */
@@ -275,6 +275,18 @@ export const BUNDLE_STATION = 0.55;
 export const BUNDLE_GROUP_GAP = 0.1;
 /** The slider of the pull of the strands: 0 is straight, 1 is fully bundled. */
 export const BUNDLE_STRENGTH = { initial: 0.85, min: 0, max: 1, step: 0.05 } as const;
+/** The longest name written at the circle, in letters; a longer one is cut and its tooltip names it whole. */
+export const BUNDLE_LABEL_MAX = 22;
+/** The sign that ends a cut name. */
+export const BUNDLE_ELLIPSIS = "…";
+/** The strand types of the legend of the bundled edges, which it switches on and off (ADR 0172). */
+export const BUNDLE_KIND = {
+  out: "out",
+  in: "in",
+  violation: "violation",
+  other: "other",
+} as const;
+export type BundleKind = (typeof BUNDLE_KIND)[keyof typeof BUNDLE_KIND];
 /** Distance of the name of a module from the circle. */
 export const BUNDLE_LABEL_OFFSET = 34;
 /** Radius of the dot of a module. */
