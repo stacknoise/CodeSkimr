@@ -12,6 +12,8 @@ Every failure CodeSkimr reports has a code of the form `PREFIX-CNN`, for example
 | `6`   | an outside system failed (network, keystore, file system) |
 | `9`   | a bug; please report it                                   |
 
+_How to read a code:_ `SRC-401` means: prefix `SRC` (the source, that is folder or Git repository), class `4` (not allowed: login, right, token). So the login at the Git remote failed; the cause is the credentials, not the address. The table below names for each code what to do.
+
 ## Where you see a code
 
 ![Details of an error with the button to copy them](../../screenshots/errors/details-kopieren-petrol.png)

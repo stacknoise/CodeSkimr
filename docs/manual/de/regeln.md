@@ -11,11 +11,39 @@ Die Seite **Regeln** (linke Leiste) prüft die Architekturregeln Ihrer Projektda
 | Verbot                    | Modul A darf Modul B nicht nutzen                             | `[[rules.forbid]]` mit `from`, `to`, optional `reason` |
 | Öffentliche Schnittstelle | das Innere eines Moduls darf nur von innen genutzt werden     | `[[rules.public_api]]` mit `module`, `internal`        |
 
-Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen. Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen. Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf. **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest; die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen darf, mit allen Stellen.
+
+- Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen.
+- Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf.
+- **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest. Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+
+## Ein Beispiel: eine Regel einführen
+
+Das Team hat beschlossen, dass die Oberfläche nie direkt auf die Datenschicht zugreifen darf.
+
+1. Wählen Sie **Regel hinzufügen**, dann **Verbot**. Tragen Sie als Von-Modul `Shop.Web` und als Nach-Modul `Shop.Data` ein und als Grund „Zugriff nur über die Dienste“.
+2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 festgehalten“. Sie wissen also vor dem Speichern, was die Regel auslöst.
+3. **Speichern** schreibt die Regel in `.codeskimr.toml`:
+
+```toml
+[[rules.forbid]]
+from = "Shop.Web"
+to = "Shop.Data"
+reason = "Zugriff nur über die Dienste"
+```
+
+4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder halten Sie sie als Altlast fest, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
 
 ## Was die Regeln nicht geprüft haben
 
-Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich der Auflöser nicht sicher ist, bleibt außen vor; „0 Verstöße“ kann deshalb auch „dort nicht geprüft“ heißen. `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._ Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht. Stufe 2 der Sprache macht solche Verweise sicher. Die Seite „Regeln“ zeigt sie als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben. Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.
+Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich der Auflöser nicht sicher ist, bleibt außen vor; „0 Verstöße“ kann deshalb auch „dort nicht geprüft“ heißen.
+
+`codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._
+
+- Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht.
+- Stufe 2 der Sprache macht solche Verweise sicher.
+- Die Seite „Regeln“ zeigt es als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben.
+- Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.
 
 ## Regeln im UI anlegen und ändern
 
@@ -35,19 +63,54 @@ Ein Git-Projekt hat keinen Projektordner, darum sind **Regel hinzufügen**, Stif
 
 ![Die Seite „Konventionen“](../../screenshots/conventions-check/ui-conventions-petrol.png)
 
-Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regeln“) prüft den Code des Projektordners gegen die Code-Regeln, so wie der Konsolenbefehl `codeskimr check` es tut (ADR 0116): eine zu lange oder zu verschachtelte Funktion, zu viele Parameter, Literale im Code und zwei Funktionen, die Kopien voneinander sind (`docs/conventions.md`). Er liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderungen, die noch kein Scan gesehen hat. Es wird nichts gespeichert.
+Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regeln“) prüft den Code des Projektordners gegen die Code-Regeln, so wie der Konsolenbefehl `codeskimr check` es tut (ADR 0116). Geprüft werden:
 
-**Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen. Die Funde stehen in einer Tabelle, die du nach jeder Spalte sortieren und deren Spalten du verbreitern kannst; **Öffnen** öffnet die Datei an der Zeile im Editor aus den Einstellungen; der Knopf **Vergleichen** (Symbol neben dem Stift) gibt es nur bei Funden zu doppeltem Code (`CHK-102`) und zeigt die Kopie und das Original nebeneinander (siehe „Zwei Symbole vergleichen“ im Kapitel Explorer; bei anderen Funden ausgegraut); **Explorer** zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat (ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei). **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
+- eine zu lange oder zu verschachtelte Funktion,
+- zu viele Parameter,
+- Literale im Code,
+- zwei Funktionen, die Kopien voneinander sind (`docs/conventions.md`).
+
+Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderungen, die noch kein Scan gesehen hat. Es wird nichts gespeichert.
+
+**Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
+
+Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
+
+| Knopf           | Wirkung                                                                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Öffnen**      | öffnet die Datei an der Zeile im Editor aus den Einstellungen                                                                                                                                                          |
+| **Vergleichen** | (Symbol neben dem Stift) gibt es nur bei Funden zu doppeltem Code (`CHK-102`) und zeigt die Kopie und das Original nebeneinander (siehe „Zwei Symbole vergleichen“ im Kapitel Explorer); bei anderen Funden ausgegraut |
+| **Explorer**    | zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat; ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei                                    |
+
+**Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 
 Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knopf ist dort ausgegraut.
 
 ### Regeln und Grenzwerte
 
-Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft. `CHK-106` hat zwei Zeilen: die Grenze für Funktionen und darunter die für Konstruktoren („CHK-106 (Konstruktoren)“). Ohne eigenen Wert folgt die Konstruktorzeile der Funktionsgrenze; der Schalter beider Zeilen gehört zur selben Regel und schaltet sie gemeinsam. Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts. Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich): Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“. „Zurück zum Standard“ nimmt deinen Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
+Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle die Regeln der Prüfung, `CHK-101` bis `CHK-106`, und was jede prüft.
 
-**Schwere.** Jeder Fund ist ein Fehler, außer seine Regel steht in `warning_rules` oder `info_rules` in der Tabelle `[conventions]` der Projektdatei, zum Beispiel `warning_rules = ["CHK-106"]`. So führt man eine neue Regel sanft ein: Sie wird gemeldet, lässt die Prüfung aber nicht scheitern. `codeskimr check` schreibt eine Warnung als `Warnung CHK-106` und einen Hinweis als `Hinweis CHK-106`, das JSON hat `severity` (`error`, `warning`, `info`) je Fund, SARIF kennt die Stufen `error`, `warning` und `note`, und das Markdown nennt die Fehler zuerst und kennzeichnet die übrigen. Der Exit-Code ist nur bei einem Fehler (oder einem Pfad ohne Datei) 1; `--strict` zählt Warnungen für einen Lauf als Fehler, für eine CI, die streng sein will. Hinweise lassen die Prüfung nie scheitern. Auf der Seite Konventionen hat die Tabelle „Regeln und Grenzen“ eine Spalte „Schwere“ mit einer Auswahl je Regel (sie schreibt die beiden Listen sofort in die Projektdatei; die beiden Zeilen von `CHK-106` teilen sie, und die Schichtenregel `CHK-103` hat eine Schwere wie die anderen, auch wenn ihr Schalter den Schichten folgt). Im Ergebnis einer Prüfung trägt jeder Fund eine Plakette mit seiner Schwere (rot für Fehler, orange für Warnung, grau für Hinweis), und der Streifen zählt Fehler, Warnungen und Hinweise getrennt.
+- Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts.
+- Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich). Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“.
+- „Zurück zum Standard“ nimmt Ihren Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
+- `CHK-106` hat zwei Zeilen: die Grenze für Funktionen und darunter die für Konstruktoren („CHK-106 (Konstruktoren)“). Ohne eigenen Wert folgt die Konstruktorzeile der Funktionsgrenze. Der Schalter beider Zeilen gehört zur selben Regel und schaltet sie gemeinsam.
 
-Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben (ADR 0134). Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändere sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+**Schwere.** Jeder Fund ist ein Fehler, außer seine Regel steht in `warning_rules` oder `info_rules` in der Tabelle `[conventions]` der Projektdatei:
+
+```toml
+[conventions]
+warning_rules = ["CHK-106"]
+```
+
+So führt man eine neue Regel sanft ein: Sie wird gemeldet, lässt die Prüfung aber nicht scheitern. Wo die Schwere sichtbar wird:
+
+- `codeskimr check` schreibt eine Warnung als `Warnung CHK-106` und einen Hinweis als `Hinweis CHK-106`.
+- Das JSON hat `severity` (`error`, `warning`, `info`) je Fund, SARIF kennt die Stufen `error`, `warning` und `note`, und das Markdown nennt die Fehler zuerst und kennzeichnet die übrigen.
+- Der Exit-Code ist nur bei einem Fehler (oder einem Pfad ohne Datei) 1. `--strict` zählt Warnungen für einen Lauf als Fehler, für eine CI, die streng sein will. Hinweise lassen die Prüfung nie scheitern.
+- Auf der Seite Konventionen hat die Tabelle „Regeln und Grenzen“ eine Spalte „Schwere“ mit einer Auswahl je Regel. Sie schreibt die beiden Listen sofort in die Projektdatei. Die beiden Zeilen von `CHK-106` teilen sie, und die Schichtenregel `CHK-103` hat eine Schwere wie die anderen, auch wenn ihr Schalter den Schichten folgt.
+- Im Ergebnis einer Prüfung trägt jeder Fund eine Plakette mit seiner Schwere (rot für Fehler, orange für Warnung, grau für Hinweis), und der Streifen zählt Fehler, Warnungen und Hinweise getrennt.
+
+Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben (ADR 0134). Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
 
 ### Baseline der bekannten Funde
 
@@ -55,7 +118,18 @@ Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle,
 
 Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vorerst hinnimmt. Die **Baseline** merkt sie sich, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt (ADR 0142). Das gilt für die Konsole (`codeskimr check`), die Seite und das MCP-Werkzeug `check_conventions` gleichermaßen, denn alle drei benutzen dieselbe Prüfung.
 
-**Was sie ist.** Ein Projektordner kann neben `.codeskimr.toml` eine Datei `.codeskimr-conventions-baseline.toml` haben. Sie enthält je bekanntem Fund einen Eintrag `[[known]]` mit Regel, Pfad und Symbol, zum Beispiel `rule = "CHK-104"`, `path = "src/Shop/Order.cs"`, `symbol = "Shop.Order.Total"`. Zeilen gehören nicht zum Eintrag; verschobener Code macht einen bekannten Fund also nicht zu einem neuen. Die Datei ist Klartext. Sie gehört mit ins Projekt (einchecken): Wer das Projekt aus Git holt, hat dieselbe Baseline, und sie zu verkleinern ist eine Änderung, die wie jede andere geprüft wird. (Der gehaltene Stand der Architektur-Regeln, `.codeskimr-baseline.toml`, ist eine andere Datei; beide lesen und schreiben einander nicht.)
+**Was sie ist.** Ein Projektordner kann neben `.codeskimr.toml` eine Datei `.codeskimr-conventions-baseline.toml` haben. Sie enthält je bekanntem Fund einen Eintrag `[[known]]` mit Regel, Pfad und Symbol:
+
+```toml
+[[known]]
+rule = "CHK-104"
+path = "src/Shop/Order.cs"
+symbol = "Shop.Order.Total"
+```
+
+- Zeilen gehören nicht zum Eintrag; verschobener Code macht einen bekannten Fund also nicht zu einem neuen.
+- Die Datei ist Klartext. Sie gehört mit ins Projekt (einchecken): Wer das Projekt aus Git holt, hat dieselbe Baseline, und sie zu verkleinern ist eine Änderung, die wie jede andere geprüft wird.
+- Der gehaltene Stand der Architektur-Regeln, `.codeskimr-baseline.toml`, ist eine andere Datei; beide lesen und schreiben einander nicht.
 
 **Was sie ausblendet.** Ein Eintrag blendet die Funde einer Regel an einem Symbol aus, nichts sonst:
 
@@ -64,15 +138,33 @@ Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vo
 - Ein Fund ohne Eintrag ist neu.
 - Die Schichtregel `CHK-103` und die Architektur-Regeln gehören nicht dazu; sie haben eigene Schalter und Ausnahmen.
 
-**Neue und bekannte Funde auf der Seite.** Zwischen den Kennzahlen und der Tabelle sagt ein Streifen, wie viele Funde bekannt sind („12 bekannte Funde werden von der Baseline ausgeblendet“) oder dass das Projekt noch keine Baseline hat. Die Kennzahlen zählen die neuen Funde und haben zusätzlich die Zahl **Bekannt (Baseline)**. Die Tabelle listet nur die neuen Funde. Der Schalter **Bekannte zeigen** fügt die bekannten hinzu: Sie sind abgeblendet und tragen die Marke „bekannt“. Solange kein Fund bekannt ist, ist der Schalter aus. **Als Markdown kopieren** nennt nur die neuen Funde.
+**Neue und bekannte Funde auf der Seite.** Zwischen den Kennzahlen und der Tabelle sagt ein Streifen, wie viele Funde bekannt sind („12 bekannte Funde werden von der Baseline ausgeblendet“) oder dass das Projekt noch keine Baseline hat.
 
-**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren …** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline, und sagt dazu, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben. Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sieh sie dir vorher mit **Neue Funde ansehen** an, wenn sie nicht zu deiner Änderung gehören; **Baseline schreiben** schreibt die Datei und prüft danach neu. Du brauchst das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus bei einem Projekt von einer Git-Adresse (es hat keinen Ordner für die Datei) und solange eine Prüfung läuft.
+- Die Kennzahlen zählen die neuen Funde und haben zusätzlich die Zahl **Bekannt (Baseline)**.
+- Die Tabelle listet nur die neuen Funde.
+- Der Schalter **Bekannte zeigen** fügt die bekannten hinzu: Sie sind abgeblendet und tragen die Marke „bekannt“. Solange kein Fund bekannt ist, ist der Schalter aus.
+- **Als Markdown kopieren** nennt nur die neuen Funde.
+
+**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren …** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline. Dazu sagt er, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben.
+
+- Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sehen Sie sie vorher mit **Neue Funde ansehen** an, wenn sie nicht zu Ihrer Änderung gehören.
+- **Baseline schreiben** schreibt die Datei und prüft danach neu.
+- Sie brauchen das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus bei einem Projekt von einer Git-Adresse (es hat keinen Ordner für die Datei) und solange eine Prüfung läuft.
 
 ![Der Dialog „Baseline aktualisieren“](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Einzelne Einträge ansehen und ändern (ADR 0176).** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz. Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung; ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg, und **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor. Du kannst nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer. Das Kreuz am Zeilenende **merkt** den Eintrag nur zum Entfernen **vor** (die Zeile zeigt „wird entfernt“, **Rückgängig** nimmt es zurück); per Doppelklick auf eine Notiz schreibst du den Grund, zum Beispiel eine Ticketnummer (sie steht als `note` im Eintrag und bleibt beim Aktualisieren der Baseline erhalten). Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu. Du brauchst das Recht zu verwalten; der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat. Der zweite Reiter **Regeln** listet die Verstöße, die der gehaltene Stand der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Stand halten“ auf der Seite Regeln) als Altlast führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
+**Einzelne Einträge ansehen und ändern (ADR 0176).** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz.
+
+- Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
+- Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.
+- Das Kreuz am Zeilenende **merkt** den Eintrag nur zum Entfernen **vor**. Die Zeile zeigt „wird entfernt“, **Rückgängig** nimmt es zurück.
+- Per Doppelklick auf eine Notiz schreiben Sie den Grund, zum Beispiel eine Ticketnummer. Sie steht als `note` im Eintrag und bleibt beim Aktualisieren der Baseline erhalten.
+- Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu.
+- Sie brauchen das Recht zu verwalten. Der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat.
+
+Der zweite Reiter **Regeln** listet die Verstöße, die der gehaltene Stand der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Stand halten“ auf der Seite Regeln) als Altlast führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
 
 ![Der Dialog „Einträge ansehen“](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 
@@ -86,7 +178,7 @@ codeskimr check --include-known       # die bekannten Funde nach den neuen aufli
 
 `--update-baseline` lässt sich nicht mit Pfaden verbinden (`CLI-101`), weil ein Teillauf die Einträge der nicht angesehenen Dateien löschen würde. Eine Baseline, die sich nicht schreiben lässt, gibt `CFG-108`; eine ungültige Datei `CFG-102`. Das MCP-Werkzeug `check_conventions` wendet die Baseline an, nennt die Zahl der bekannten Funde (`known`) und listet sie mit `include_known: true`. Kein MCP-Werkzeug schreibt die Baseline: Ein Agent kann seine eigenen Funde nicht verschwinden lassen.
 
-**Zurücksetzen.** Lösche die Datei (und checke das ein): Das Projekt hat dann keine Baseline und die Prüfung meldet alles. Willst du vom heutigen Stand aus neu beginnen, aktualisiere die Baseline erneut; die Einträge behobener Funde fallen von selbst weg, die Datei schrumpft also, wenn du die Schuld abbaust.
+**Zurücksetzen.** Löschen Sie die Datei (und checken Sie das ein): Das Projekt hat dann keine Baseline und die Prüfung meldet alles. Wollen Sie vom heutigen Stand aus neu beginnen, aktualisieren Sie die Baseline erneut; die Einträge behobener Funde fallen von selbst weg, die Datei schrumpft also, wenn Sie die Schuld abbauen.
 
 ## Brücken-Regeln
 

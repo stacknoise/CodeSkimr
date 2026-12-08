@@ -35,6 +35,10 @@ cargo build --release --locked
 
 The program is `target/release/codeskimr` (`codeskimr.exe` on Windows). The built UI is in `web/dist` and is embedded when building, which is why `web/` comes first. Node.js 22 (`.node-version`). The language packs from `languages/` are embedded in the program as well; on the first start it writes them to the data folder (`languages/<id>/`). A `languages/` folder next to the program takes precedence if it contains at least one `<language>/language.toml` (a `languages/` folder in the current folder is not used), and so do the option `--languages` and `CODESKIMR_LANGUAGES_DIR`; this lets you change packs without rebuilding.
 
+In short: provide the program, start `codeskimr`, add a project in the browser. Everything else is optional.
+
+_Example:_ You put `codeskimr.exe` into `C:\Tools`, start it and let the browser scan the folder `D:\Projects\shop`. Your data lives in the data folder (see below); to uninstall it is enough to delete the program and that folder.
+
 ## First start
 
 ```

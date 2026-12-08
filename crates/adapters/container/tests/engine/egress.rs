@@ -21,6 +21,8 @@ const PROXY_IP: &str = "10.250.79.2";
 const SUBNET: &str = "10.250.79.0/28";
 const ALLOWED: &str = "repo.example.test";
 const NO_ROUTE_DNS: &str = "192.0.2.1";
+/// How often a request is sent again when the answer has no line at all.
+const ANSWER_TRIES: u32 = 5;
 /// The last line a probe writes.
 const END_LINE: &str = "probe-done";
 /// Counts the probe containers, so each gets its own name.
@@ -115,13 +117,16 @@ fn start_proxy(engine: &CliEngine) {
     panic!("the proxy never said that it listens");
 }
 
-/// Sends the request, the status line of the answer has to contain `status`. An empty answer is
-/// tried again twice (the engine may hand over the log of a container that just ended too early);
-/// a failure shows what the proxy logged.
+/// Sends the request, the status line of the answer has to contain `status`. An answer without any
+/// line is tried again (rootless Podman sometimes ends the probe before the answer is read; it is
+/// never taken as a pass, only a status line counts); a failure shows what the proxy logged.
 fn expect(engine: &CliEngine, request: &str, status: &str) {
     let mut got = String::new();
-    for _ in 0..3 {
-        got = answer(engine, request);
+    for _ in 0..ANSWER_TRIES {
+        got = answer(engine, request)
+            .lines()
+            .filter(|line| *line != END_LINE)
+            .collect::<String>();
         if !got.trim().is_empty() {
             break;
         }
