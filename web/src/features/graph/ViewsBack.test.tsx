@@ -15,12 +15,17 @@ function leaveAndComeBack(): void {
   setGraphView(VIEW.map);
 }
 
+/** Chooses the module Db in the list beside the picture. */
+async function chooseDb(): Promise<void> {
+  const list = await screen.findByRole("complementary", { name: "Module" });
+  fireEvent.click(within(list).getByRole("button", { name: "Db" }));
+}
+
 describe("going back to the bundled view (ADR 0157)", () => {
   it("brings back the chosen module and the switch for violations", async () => {
     window.history.replaceState(null, "", "/graph");
     startPage();
-    const panel = await screen.findByRole("complementary", { name: "Module" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
+    await chooseDb();
     await openDisplay();
     fireEvent.click(screen.getByRole("switch", { name: "Only violations" }));
     await waitFor(() =>
