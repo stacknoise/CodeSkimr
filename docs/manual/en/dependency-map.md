@@ -58,13 +58,13 @@ More controls:
 
 ## Modules
 
-The level "Modules" in the toolbar shows the namespaces of the project as modules, one box per module in the row of its layer (ADR 0108). The panel at the right has a table and three lists:
+The level "Modules" in the toolbar shows the namespaces of the project as modules, one box per module in the row of its layer. The panel at the right has a table and three lists:
 
 - **Table.** For every module: how many places in other modules use it (`in`), how many places in it use other modules (`out`), its **stability** `out / (in + out)` and its number of types. A stability of 0 means many depend on the module and it depends on little, so it should change rarely; 1 means the opposite. A module without any dependency has none. The unit is places in the code, not distinct modules or types.
 - **Cycles.** Modules that depend on each other in a ring. Each cycle names the dependencies to take away to end it, the one with the fewest places first; this is a suggestion by the number of places to change, not a statement about which direction is right.
 - **Against the layering** and **Stands out.** Dependencies between modules that the layers do not allow, and modules that many places use and that depend on a clearly less stable module.
 
-Code that lies outside every namespace (for ABAP the files directly in the starting folder, the root package) forms the module **(root)**. It is listed, drawn and counted like any other module, in the matrix, the map, the bundled edges and for agents; its name is `(root)` there (ADR 0201).
+Code that lies outside every namespace (for ABAP the files directly in the starting folder, the root package) forms the module **(root)**. It is listed, drawn and counted like any other module, in the matrix, the map, the bundled edges and for agents; its name is `(root)` there.
 
 More modules than `graph.max_modules` are not drawn or listed (the most referenced stay). Cycles and the two lists always count all modules.
 
@@ -89,7 +89,7 @@ _Example:_ The module `billing` has `in` 42 and `out` 3, so stability about 0.07
 
 ![The matrix of the modules with a selected cell and its side panel](../../screenshots/matrix/matrix-petrol.png)
 
-The switch "View" at the left of the toolbar changes the picture from the map to the **matrix** (ADR 0192). The matrix is available for the level "Modules"; on another level the entry is greyed out and its tooltip says so.
+The switch "View" at the left of the toolbar changes the picture from the map to the **matrix**. The matrix is available for the level "Modules"; on another level the entry is greyed out and its tooltip says so.
 
 The matrix is a table with the same modules as rows and as columns. A row uses a column, and the number in the cell is how many places use it. The modules are grouped by layer, the layer that the others use first, and inside a layer the modules that use nothing come first. A dependency in the intended direction therefore lies below the diagonal; a dependency that goes back lies above it. A cell that breaks the layers is red, a cell that belongs to a cycle has an orange frame, and the colour of the other cells gets stronger with the number of uses. The number is always written in the cell.
 
@@ -140,7 +140,7 @@ _Example:_ In the row `web.checkout` you see a red cell in the column `data.orde
 
 ![The bundled edges of the modules](../../screenshots/bundled/bundled-petrol.png)
 
-The third entry of the switch "View" shows the **bundled edges** (ADR 0193), for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.
+The third entry of the switch "View" shows the **bundled edges**, for the level "Modules". The modules stand on a circle, grouped by layer with an arc for each layer. A line is a dependency between two modules; lines with a similar path run as one strand through the middle, so a large project does not turn into a tangle. The slider "Smoothing of the bundles" goes from loose lines to tight strands.
 
 Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible); the rest is faded. The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side. "Only violations" shows just the red lines. The picture is good for the overall shape; for exact numbers use the matrix.
 
@@ -152,7 +152,7 @@ _Example:_ You select the module `util`: the lines show that almost every module
 
 ![The layers as bands with their modules and the arrow between them](../../screenshots/layers-picture/layers-picture-petrol.png)
 
-The switch "View" also offers the **picture** of the layers (ADR 0196) on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture.
+The switch "View" also offers the **picture** of the layers on the level "Layers"; on another level the entry is greyed out. Like the map it zooms with the mouse wheel and pans by dragging; "Fit to view" shows it whole again, and the legend sits under the picture.
 
 **What the picture shows**
 
