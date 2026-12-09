@@ -438,11 +438,14 @@ describe("GraphScreen", () => {
       focus: { symbol: null, name: "Shop.Cart", users_more: 2, used_more: 0 },
     });
     render(() => <GraphScreen />);
-    const pay = await screen.findByRole("button", { name: /^Pay/ });
-    expect(within(pay).getByText("Shop")).toBeInTheDocument();
+    const [pay, listed] = await screen.findAllByRole("button", { name: /^Pay/ });
+    expect(within(pay as HTMLElement).getByText("Shop")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Shop.Cart" })).toBeInTheDocument();
+    // The panel names a neighbour by its short name; the whole name is the tooltip.
+    expect(listed?.textContent).toBe("Pay");
+    expect(listed?.querySelector("span")?.getAttribute("title")).toBe("Shop.Pay");
     expect(screen.getByText("2 more namespaces are not shown.")).toBeInTheDocument();
-    fireEvent.dblClick(pay);
+    fireEvent.dblClick(pay as HTMLElement);
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
       expect(bodies.some((body) => body.includes('"namespace":"Shop.Pay"'))).toBe(true);
