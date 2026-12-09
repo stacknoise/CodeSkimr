@@ -8,7 +8,13 @@ import { typeChosenIn } from "../explorer/explorer";
 import { requestFocus, type Focus } from "../../shared/navigation/navigation";
 import { refreshProjects } from "../projects/projects";
 import { KEY, LEVEL } from "./consts";
-import { hasGraphAddress, readGraphAddress, readMapLook, writeGraphAddress } from "./address";
+import {
+  clearOtherViewParts,
+  hasGraphAddress,
+  readGraphAddress,
+  readMapLook,
+  writeGraphAddress,
+} from "./address";
 import {
   applyGraphAddress,
   graphAddress,
@@ -16,6 +22,7 @@ import {
   graphDepth,
   graphFocus,
   graphLevel,
+  graphView,
   graphNamespace,
   filesWanted,
   loadGraph,
@@ -108,6 +115,7 @@ export function useGraphLoading(state: MapState): void {
   onCleanup(() => wantLayer(null));
   useProjectReset(state);
   createEffect(() => writeGraphAddress(graphAddress()));
+  createEffect(on(graphView, clearOtherViewParts, { defer: true }));
   createEffect(on([() => graphData()?.snapshot, size], fitView));
   useSummary(project);
   useMapMemory(state);

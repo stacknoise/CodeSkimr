@@ -183,3 +183,20 @@ export function readPictureShow(query: URLSearchParams = readQuery()): ShowChoic
 export function writePictureShow(show: ShowChoice): void {
   writeQuery({ [VIEW_ADDRESS.show]: show === SHOW.all ? null : show });
 }
+
+/** The parts of the address that belong to one view of the dependencies page only. */
+const VIEW_PARTS: Record<string, readonly string[]> = {
+  [VIEW.map]: [VIEW_ADDRESS.weak, VIEW_ADDRESS.mapViolations],
+  [VIEW.matrix]: Object.values(MATRIX_ADDRESS),
+  [VIEW.bundled]: [VIEW_ADDRESS.strength, VIEW_ADDRESS.bundledViolations],
+  [VIEW.picture]: [VIEW_ADDRESS.show],
+};
+
+/** Removes from the address the parts of every view but `shown`, so that a switch of the view does
+ * not leave the look of the one before in it (issue #1522). */
+export function clearOtherViewParts(shown: string): void {
+  const gone = Object.entries(VIEW_PARTS)
+    .filter(([view]) => view !== shown)
+    .flatMap(([, parts]) => parts);
+  writeQuery(Object.fromEntries(gone.map((part) => [part, null])));
+}
