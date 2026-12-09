@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { structureFindings } from "./check-structure.mjs";
+import { parameterFindings } from "./check-parameters.mjs";
 import { convert, escapeHtml, slugify } from "./markdown.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -150,6 +151,10 @@ export function build(out) {
   const structure = structureFindings();
   if (structure.length > 0) {
     throw new Error(`the chapters break the structure rule (docs/manual/README.md):\n${structure.join("\n")}`);
+  }
+  const stale = parameterFindings();
+  if (stale.length > 0) {
+    throw new Error(`the chapter "Parameters" is not generated from the program (node tools/manual/parameters.mjs --write):\n${stale.join("\n")}`);
   }
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "img"), { recursive: true });
