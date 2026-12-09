@@ -7,8 +7,7 @@ use codeskimr_application::ports::ContainerEngine;
 use serde_json::Value;
 
 use crate::args::{ContainerSpec, Network};
-use crate::error::{ContainerRunError, Failure};
-use crate::runner::failure_text;
+use crate::error::{ContainerRunError, Failure, failure_text};
 
 use crate::consts::{
     VERIFY_BAD_BIND, VERIFY_BAD_CAPABILITIES, VERIFY_BAD_DEVICE, VERIFY_BAD_NAMESPACE,

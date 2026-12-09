@@ -27,7 +27,7 @@ use crate::consts::{
 };
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
-use crate::error::{ContainerRunError, Failure};
+use crate::error::{ContainerRunError, Failure, failure_text};
 use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
@@ -396,15 +396,6 @@ fn started_failed(failure: EngineFailure) -> ContainerRunError {
         EngineFailure::TimedOut => ContainerRunError::Timeout,
         EngineFailure::Cancelled => ContainerRunError::Cancelled,
         other => engine_failed(&other),
-    }
-}
-
-pub(crate) fn failure_text(failure: &EngineFailure) -> String {
-    match failure {
-        EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
-        EngineFailure::TimedOut | EngineFailure::Cancelled | EngineFailure::TooLarge => {
-            String::new()
-        }
     }
 }
 
