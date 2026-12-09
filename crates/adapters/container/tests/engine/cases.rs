@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailure, EngineKind};
-use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
+use codeskimr_container::{CliEngine, Daemon, Engine, Expected, check_container, classify_info};
 use codeskimr_domain::RelativePath;
 
 pub(super) fn image() -> String {
@@ -86,6 +86,35 @@ fn the_engine_reports_itself_and_the_image() {
     assert!(engine.is_local().unwrap());
     assert!(engine.has_image(&image()).unwrap());
     assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_confirms_the_hardening_that_was_asked_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "inspectcase1";
+    let _ = engine.remove_run_checked(run);
+    let volume = format!("codeskimr-{run}-work");
+    engine.create_volume(&volume, run).unwrap();
+    engine.create(&create_args(run, &["sleep", "1"])).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    let json = engine.inspect(&name).unwrap();
+    let expected = Expected {
+        network_none: true,
+        volume: Some(&volume),
+        user: "10001:10001",
+    };
+    let result = check_container(&json, &expected);
+    // Another network or user than asked for is found in the same answer.
+    let other = Expected {
+        network_none: false,
+        ..expected
+    };
+    let found = check_container(&json, &other);
+    let _ = engine.remove_run_checked(run);
+    assert_eq!(result, Ok(()), "{json}");
+    assert!(found.is_err(), "{json}");
 }
 
 fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {

@@ -32,6 +32,7 @@ use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
 use crate::provider::{EngineProvider, FixedEngine};
+use crate::verify::confirm;
 
 /// Runs indexers in containers through a [`ContainerEngine`]. The temporary folder of every index
 /// lives inside `data_dir` and is removed when the returned [`IndexArtifact`] is dropped.
@@ -183,6 +184,7 @@ impl ContainerIndexRunner {
         engine
             .create(&args)
             .map_err(|failure| engine_failed(&failure))?;
+        confirm(engine, spec)?;
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         let copy = CopyIn {
@@ -397,7 +399,7 @@ fn started_failed(failure: EngineFailure) -> ContainerRunError {
     }
 }
 
-fn failure_text(failure: &EngineFailure) -> String {
+pub(crate) fn failure_text(failure: &EngineFailure) -> String {
     match failure {
         EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
         EngineFailure::TimedOut | EngineFailure::Cancelled | EngineFailure::TooLarge => {

@@ -375,9 +375,7 @@ fn args_of(
     args.iter()
         .map(|arg| {
             let text = substitute(arg, &replacements);
-            if grants_access(&text)
-                && !(has_grant_form(&text) && !text.contains(PERMISSION_LIST_MARKS))
-            {
+            if grants_access(&text) && !is_exact_grant(&text) {
                 return Err(failed(
                     FailureReason::Inputs(PERMISSION_PATH_REFUSED.to_owned()),
                     String::new(),
@@ -394,6 +392,12 @@ fn has_grant_form(arg: &str) -> bool {
     arg.strip_prefix(PERMISSION_GRANT_PREFIX)
         .and_then(|rest| rest.split_once(PERMISSION_GRANT_ASSIGN))
         .is_some_and(|(name, value)| !name.is_empty() && !value.is_empty())
+}
+
+/// Whether a grant names its path exactly: the form `--allow-<name>=<value>`, and no comma or
+/// asterisk in the value.
+fn is_exact_grant(arg: &str) -> bool {
+    has_grant_form(arg) && !arg.contains(PERMISSION_LIST_MARKS)
 }
 
 /// Whether an argument is a grant of the permission model.

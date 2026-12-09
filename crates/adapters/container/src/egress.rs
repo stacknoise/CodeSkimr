@@ -27,6 +27,7 @@ use crate::consts::{
 };
 use crate::error::{ContainerRunError, Failure};
 use crate::image::ImageRef;
+use crate::verify::confirm;
 
 /// What a run knows about its network and proxy once both exist.
 pub(crate) struct Egress {
@@ -85,6 +86,7 @@ pub(crate) fn start(
     let args =
         create_args(&spec).map_err(|error| ContainerRunError::Failed(Failure::Spec(error)))?;
     engine.create(&args).map_err(|f| failed(&f))?;
+    confirm(engine, &spec)?;
     engine.attach_outside(&proxy_name).map_err(|f| failed(&f))?;
     engine
         .start_background(&proxy_name)
