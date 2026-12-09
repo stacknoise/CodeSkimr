@@ -47,6 +47,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0043_file_trend.sql"),
     include_str!("../migrations/0044_pending_arguments.sql"),
     include_str!("../migrations/0045_extension_methods.sql"),
+    include_str!("../migrations/0046_member_links.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -202,9 +203,9 @@ pub const APART_MEMBER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Method,
     codeskimr_domain::SymbolKind::Property,
 ];
-/// The character that is part of a name; what stands between the name of a type and of its member
-/// (`::`, `=>`, `.`) is a separator.
-pub const NAME_JOINER: char = '_';
+/// The longest separator between the name of a type and of its member (`::`, `=>`, `.`), in
+/// characters.
+pub const MEMBER_SEPARATOR_MAX: usize = 2;
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,

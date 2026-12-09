@@ -217,6 +217,7 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM search_index WHERE snapshot_id = ?1",
     "DELETE FROM usage_counts WHERE snapshot_id = ?1",
     "DELETE FROM layer_graph WHERE snapshot_id = ?1",
+    "DELETE FROM member_links WHERE snapshot_id = ?1",
     "DELETE FROM parse_times WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_warnings WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_left_out WHERE snapshot_id = ?1",
@@ -575,12 +576,18 @@ pub const REFERENCES_OF_SNAPSHOT: &str = "SELECT id, from_symbol, to_symbol, fil
 /// keeps the index on the kind out of it, like `OUTLINE_OF_KINDS`.
 pub const TYPE_NAMES: &str = "SELECT s.id, s.qualified_name FROM symbols s \
     WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
-/// The members of a snapshot that a type may own: id, simple name, qualified name and parent:
-/// snapshot, the kinds as a JSON list.
-pub const MEMBER_CANDIDATES: &str = "SELECT s.id, s.name, s.qualified_name, s.parent_id \
-    FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
-/// Gives a symbol another parent: new parent, symbol.
-pub const SYMBOL_SET_PARENT: &str = "UPDATE symbol_rows SET parent_id = ?1 WHERE id = ?2";
+/// The members of a snapshot that a type may own and whose parent is no type: id, simple name,
+/// qualified name:
+/// snapshot, the kinds as a JSON list, the kinds of types as a JSON list.
+pub const MEMBER_CANDIDATES: &str = "SELECT s.id, s.name, s.qualified_name \
+    FROM symbols s LEFT JOIN symbol_rows p ON p.id = s.parent_id \
+    WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2)) \
+    AND (p.kind IS NULL OR p.kind NOT IN (SELECT value FROM json_each(?3)))";
+/// Forgets the links of a snapshot: snapshot.
+pub const MEMBER_LINKS_DELETE: &str = "DELETE FROM member_links WHERE snapshot_id = ?1";
+/// Links a member to the type it is written apart from: snapshot, symbol, type.
+pub const MEMBER_LINK_INSERT: &str =
+    "INSERT OR REPLACE INTO member_links (snapshot_id, symbol_id, parent_id) VALUES (?1, ?2, ?3)";
 /// Direct members of a symbol: snapshot, symbol.
 pub const MEMBERS_OF: &str =
     "SELECT id, name, kind FROM symbols WHERE snapshot_id = ?1 AND parent_id = ?2 ORDER BY id";

@@ -1,22 +1,27 @@
-//! A member written apart from its type gets the type as parent (issue #1320).
+//! A member written apart from its type is linked to the type, per snapshot (issue #1320).
 
 #[cfg(test)]
 mod common;
 
-use codeskimr_application::ports::CodeOutline;
-use codeskimr_domain::{SnapshotId, SymbolId, SymbolKind};
-use common::{scanned, symbol};
+use codeskimr_application::ports::{CodeOutline, SnapshotStore};
+use codeskimr_domain::{RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind};
+use common::{data, file, header, registered_store, scanned, symbol};
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(10);
 
 #[cfg(test)]
-fn members_of(store: &codeskimr_storage::ProjectDb, owner: u64) -> Vec<String> {
+fn members_in(store: &codeskimr_storage::ProjectDb, snapshot: u64, owner: u64) -> Vec<String> {
     store
-        .member_rows(SNAPSHOT, SymbolId::new(owner))
+        .member_rows(SnapshotId::new(snapshot), SymbolId::new(owner))
         .unwrap()
         .into_iter()
         .map(|row| row.name.to_string())
         .collect()
+}
+
+#[cfg(test)]
+fn members_of(store: &codeskimr_storage::ProjectDb, owner: u64) -> Vec<String> {
+    members_in(store, SNAPSHOT.get(), owner)
 }
 
 #[test]
@@ -39,4 +44,25 @@ fn a_name_that_two_types_bear_leaves_the_method_where_it_is() {
     assert!(members_of(&store, 41).is_empty());
     assert!(members_of(&store, 42).is_empty());
     assert!(members_of(&store, 40).contains(&"Add".to_owned()));
+}
+
+/// The rows of the symbols are shared by the snapshots that hold their file: a later snapshot
+/// without the file of the type shows the method under its module again, and the earlier one keeps
+/// the link.
+#[test]
+fn another_snapshot_without_the_type_file_is_not_affected() {
+    let store = registered_store();
+    let mut first = data(header(10, ScanMode::Full));
+    first.files = vec![file(10, 11, "a.cs", "ha"), file(10, 12, "b.cs", "hb")];
+    first.symbols = vec![
+        symbol(40, 11, SymbolKind::Module, "Shop", None),
+        symbol(42, 11, SymbolKind::Method, "Shop.Cart.Add", Some(40)),
+        symbol(41, 12, SymbolKind::Class, "Shop.Cart", None),
+    ];
+    store.persist(first).unwrap();
+    let mut second = data(header(20, ScanMode::Incremental));
+    second.removed = vec![RelativePath::new("b.cs").unwrap()];
+    store.persist(second).unwrap();
+    assert_eq!(members_in(&store, 10, 41), ["Add"]);
+    assert!(members_in(&store, 20, 40).contains(&"Add".to_owned()));
 }
