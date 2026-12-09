@@ -11,6 +11,7 @@
 
 use std::collections::HashMap;
 
+use codeskimr_domain::MetricKind;
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, json_labels};
@@ -42,6 +43,16 @@ pub fn link(conn: &Connection, snapshot: i64) -> StorageResult<()> {
             insert.execute(params![snapshot, id, owner])?;
         }
     }
+    Ok(())
+}
+
+/// Counts the members of the linked types again in `type_summary`, which the rebuild of the
+/// summary reads from the shared rows. Runs after that rebuild.
+pub fn summarise(conn: &Connection, snapshot: i64) -> StorageResult<()> {
+    conn.execute(
+        sql::TYPE_SUMMARY_LINKED,
+        params![snapshot, MetricKind::CyclomaticComplexity.label()],
+    )?;
     Ok(())
 }
 

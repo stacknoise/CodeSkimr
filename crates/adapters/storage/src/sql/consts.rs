@@ -583,6 +583,16 @@ pub const MEMBER_CANDIDATES: &str = "SELECT s.id, s.name, s.qualified_name \
     FROM symbols s LEFT JOIN symbol_rows p ON p.id = s.parent_id \
     WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2)) \
     AND (p.kind IS NULL OR p.kind NOT IN (SELECT value FROM json_each(?3)))";
+/// Counts again the members and the highest complexity of the types that members were linked to,
+/// in `type_summary` (which reads the shared rows and so misses them): snapshot, complexity metric.
+pub const TYPE_SUMMARY_LINKED: &str = "UPDATE type_summary SET \
+    member_count = (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = type_summary.snapshot_id \
+        AND m.parent_id = type_summary.symbol_id), \
+    max_complexity = (SELECT MAX(c.value) FROM symbols m \
+        JOIN metric_rows c ON c.symbol_id = m.id AND c.kind = ?2 \
+        WHERE m.snapshot_id = type_summary.snapshot_id AND m.parent_id = type_summary.symbol_id) \
+    WHERE snapshot_id = ?1 AND symbol_id IN \
+        (SELECT parent_id FROM member_links WHERE snapshot_id = ?1)";
 /// Forgets the links of a snapshot: snapshot.
 pub const MEMBER_LINKS_DELETE: &str = "DELETE FROM member_links WHERE snapshot_id = ?1";
 /// Links a member to the type it is written apart from: snapshot, symbol, type.

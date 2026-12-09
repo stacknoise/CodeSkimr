@@ -64,6 +64,7 @@ fn rebuild_from(
             ],
         )?;
     }
+    crate::apart_members::summarise(conn, id)?;
     rebuild_layer_graph(conn, id, layers)?;
     Ok(tests)
 }

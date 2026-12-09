@@ -32,6 +32,11 @@ fn a_method_whose_qualified_name_names_a_type_becomes_its_member() {
     let own = symbol(43, 11, SymbolKind::Method, "Shop.Cart.Remove", Some(41));
     let store = scanned(&[], vec![module, cart, apart, own], vec![], vec![]);
     assert_eq!(members_of(&store, 41), ["Add", "Remove"]);
+    let summary = store
+        .type_summary(SNAPSHOT, SymbolId::new(41))
+        .unwrap()
+        .unwrap();
+    assert_eq!(summary.members, 2);
 }
 
 #[test]
