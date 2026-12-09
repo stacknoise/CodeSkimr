@@ -87,7 +87,7 @@ Wie es gezeichnet wird:
 - Die Wörter an den Linien (`wahr`, `falsch`) stehen neben dem ersten senkrechten Stück der Linie.
 - Die Linien laufen gerade und rechtwinklig: senkrecht aus dem Kasten, Sprünge zur Seite nur in der Lücke zwischen zwei Zeilen, die Rückwege von Schleifen außen um die rechte Seite.
 - Hinweise über dem Diagramm erscheinen, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen). Die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt: Dann sind die inneren Zweige zu gestrichelten Kästen eingeklappt („3 Schritte eingeklappt“), die sich per Klick öffnen. Oder der Code ist länger als die gezeigten Zeilen.
-- Eine Sprache ohne Ablaufbeschreibung zeigt stattdessen den Fehlertext.
+- Eine Sprache ohne Ablaufbeschreibung hat kein Ablaufdiagramm: der Eintrag ist im Dialog „Darstellung wählen“ ausgegraut. Ist die KI-Erklärung eingerichtet, öffnet sie sich sofort und arbeitet mit dem Quelltext der Methode; sonst stehen ein Hinweis und der Quelltext da.
 
 ### Bedienung
 

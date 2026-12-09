@@ -87,7 +87,7 @@ How it is drawn:
 - The words on the lines (`true`, `false`) stand beside the first vertical stretch of the line.
 - The lines run straight and at right angles: vertically out of the box, sideways only in the gap between two rows, and the way back of a loop around the right side.
 - Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again). The function has more nodes than the setting `explain.flow.max_nodes` allows: then the inner branches are folded into dashed boxes ("3 steps folded") that open on a click. Or the code is longer than the lines shown.
-- A language without a flow description shows the error text instead.
+- A language without a flow description has no flow diagram: the entry is greyed out in the dialog "Choose view". If the AI explanation is set up, it opens at once and works from the source of the method; otherwise a note and the source stand there.
 
 ### Controls
 
