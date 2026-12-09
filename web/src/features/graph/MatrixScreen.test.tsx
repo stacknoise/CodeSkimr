@@ -140,6 +140,15 @@ describe("the matrix view", () => {
       ).toBeInTheDocument();
     });
 
+    it("lists the pairs behind a folder cell alphabetically, not by their uses", async () => {
+      startBig();
+      const grid = await screen.findByRole("table");
+      fireEvent.click(within(grid).getByRole("button", { name: /^app.ui uses app.core: 7/ }));
+      const panel = screen.getByRole("complementary", { name: "Relation" });
+      const pairs = within(panel).getAllByText(/→ m\d+: \d+/);
+      expect(pairs.map((pair) => pair.textContent)).toEqual(["u0 → m0: 3", "u1 → m1: 4"]);
+    });
+
     it("has heads that a key can reach, and says whether a folder is open", async () => {
       startBig();
       await screen.findByRole("table");
