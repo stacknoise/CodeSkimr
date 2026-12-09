@@ -67,7 +67,31 @@ The UI and the messages come in German and English. The browser UI has a switch 
 
 ## Look of the UI
 
-The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis. The search field in a row of its own below the tabs searches the parameters: it looks in the key, the value, the heading of the group and the explanation under each key, every word you type must hit (so "timeout parse" finds `scan.parse_timeout_ms`), the hits are marked in yellow and a group without a hit disappears. In that tab, "Change" saves a number, a switch or a list that is not security relevant in the app; it counts from the next scan (or from the next start, which the dialog says), and "Default" takes a saved value back. The performance budgets (group "Performance budgets", they count from the next start) and the numbers of the group "Level 2" can be changed too: time limit, memory, output, index size, share of mapped uses (`level2.min_mapped`) and number of new symbols count from the next scan, the number of parallel runs from the next start. The switch `level2.enabled` and the two pauses stay grey because they protect against foreign code running unasked; the tooltip names the reason. The dialog explains in a sentence what the parameter does. A list (test folders, test patterns, describing calls) is written one entry per line, like in the file; for the folders and the patterns the dialog shows next to it which files of the newest scan of the open project each entry matches, and says so if a glob is no glob. Without an open project or a scan the preview is greyed out and tells why. On the tab Access, "Sign in with GitHub or GitLab" signs in with a device code instead of a pasted token: the app shows a code and a page, you approve it in the browser, and the token goes straight into the keystore of the system. The OAuth app (its client ID, which is public) is created at the provider; for an own server, enter its https address. You can close the window while the sign-in waits; it finishes in the background and the list "Sign-ins" shows the result.
+The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis.
+
+**Tab "Parameters".** The search field in a row of its own below the tabs searches the parameters.
+
+- It looks in the key, the value, the heading of the group and the explanation under each key. Every word you type must hit (so "timeout parse" finds `scan.parse_timeout_ms`).
+- The hits are marked in yellow, and a group without a hit disappears.
+- "Change" saves a number, a switch or a list that is not security relevant in the app. It counts from the next scan (or from the next start, which the dialog says). "Default" takes a saved value back.
+- The dialog explains in a sentence what the parameter does.
+
+**What can be changed.**
+
+- The performance budgets (group "Performance budgets") count from the next start.
+- In the group "Level 2", time limit, memory, output, index size, share of mapped uses (`level2.min_mapped`) and number of new symbols count from the next scan, the number of parallel runs from the next start.
+- The switch `level2.enabled` and the two pauses stay grey because they protect against foreign code running unasked. The tooltip names the reason.
+
+**Lists.** A list (test folders, test patterns, describing calls) is written one entry per line, like in the file.
+
+- For the folders and the patterns the dialog shows next to it which files of the newest scan of the open project each entry matches, and says so if a glob is no glob.
+- Without an open project or a scan the preview is greyed out and tells why.
+
+**Tab "Access".** "Sign in with GitHub or GitLab" signs in with a device code instead of a pasted token.
+
+- The app shows a code and a page, you approve it in the browser, and the token goes straight into the keystore of the system.
+- The OAuth app (its client ID, which is public) is created at the provider; for an own server, enter its https address.
+- You can close the window while the sign-in waits. It finishes in the background, and the list "Sign-ins" shows the result.
 
 A list in the dialog of the tab "Parameters", here the test patterns, is one entry per line. The right half shows for each entry how many files of the newest scan it matches and names the first five; "no file matches" and "no valid glob" tell you early that an entry does nothing or cannot be saved.
 

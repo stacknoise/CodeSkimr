@@ -35,7 +35,13 @@ Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex
 
 ## Quelltext-Spalte
 
-Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder des Typs). Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan: Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein. Nur ein Projekt, das ein Ordner auf Ihrem Rechner ist, hat Quelltext; bei einem Git-Projekt sagt die Spalte das. Eine fehlende Datei ergibt `SRC-201`, eine Datei über 16 MiB `SRC-501`; eine Deklaration wird immer ganz gezeigt (nur eine Sicherheitsgrenze von 100 000 Zeilen kürzt mit Hinweis). Pfade außerhalb des Projektordners werden abgelehnt, auch über Verknüpfungen. Springen Sie aus einer Liste hierher, die eine Zeile zeigt (Verwendungen, Regeln, Konventionen, Syntaxfehler), öffnet der Baum links bis zum Symbol und markiert es, und der Code zeigt diese Zeile auf einem farbigen Band in der Mitte der Spalte.
+Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder des Typs).
+
+- Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan. Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein.
+- Nur ein Projekt, das ein Ordner auf Ihrem Rechner ist, hat Quelltext. Bei einem Git-Projekt sagt die Spalte das.
+- Eine fehlende Datei ergibt `SRC-201`, eine Datei über 16 MiB `SRC-501`. Pfade außerhalb des Projektordners werden abgelehnt, auch über Verknüpfungen.
+- Eine Deklaration wird immer ganz gezeigt; nur eine Sicherheitsgrenze von 100 000 Zeilen kürzt, mit Hinweis.
+- Springen Sie aus einer Liste hierher, die eine Zeile zeigt (Verwendungen, Regeln, Konventionen, Syntaxfehler), öffnet der Baum links bis zum Symbol und markiert es. Der Code zeigt diese Zeile auf einem farbigen Band in der Mitte der Spalte.
 
 ![Der Explorer nach einem Sprung aus der Trefferliste: die Zeile des Treffers liegt auf einem farbigen Band](../../screenshots/explorer-line/line-band-petrol.png)
 
@@ -55,7 +61,17 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 
 ![Der Reiter „Erklärung“ mit dem Ablaufdiagramm neben dem Code](../../screenshots/explain/explain-flow-petrol.png)
 
-Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung** (ADR 0158). Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt. Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufdiagramm**, wie er läuft: ein Kasten für den Start, jeden Schritt, jede Entscheidung (Wege `wahr` und `falsch`, je nachdem, ob die Bedingung so, wie sie im Kasten steht, zutrifft), jede Schleife (ein Pfeil zurück zu ihrem Kopf), ein `try` mit seinem Fehlerweg und das Ende. Das Diagramm wird auf Ihrem Rechner aus dem Syntaxbaum gezeichnet, offline und sofort. Es zeigt den Aufbau des Codes, Verzweigungen und Schleifen, nicht, was er fachlich bedeutet.
+Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung** (ADR 0158). Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
+
+Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufdiagramm**, wie er läuft. Das Diagramm hat einen Kasten für:
+
+- den Start und jeden Schritt,
+- jede Entscheidung, mit den Wegen `wahr` und `falsch`, je nachdem, ob die Bedingung so, wie sie im Kasten steht, zutrifft,
+- jede Schleife (ein Pfeil zurück zu ihrem Kopf),
+- ein `try` mit seinem Fehlerweg,
+- das Ende.
+
+Das Diagramm wird auf Ihrem Rechner aus dem Syntaxbaum gezeichnet, offline und sofort. Es zeigt den Aufbau des Codes, Verzweigungen und Schleifen, nicht, was er fachlich bedeutet.
 
 Das Ablaufdiagramm gibt es für C#, TypeScript, TSX, JavaScript, Rust und Java. Die Wörter an den Linien (`wahr`, `falsch`) stehen neben dem ersten senkrechten Stück der Linie. Die Linien laufen gerade und rechtwinklig: senkrecht aus dem Kasten, Sprünge zur Seite nur in der Lücke zwischen zwei Zeilen, die Rückwege von Schleifen außen um die rechte Seite. Der Griff zwischen den beiden Spalten ändert deren Breite; die Breite wird gemerkt.
 
@@ -69,7 +85,12 @@ Kästen und Zeilen sind verknüpft: Ein Klick auf einen Kasten markiert seine Ze
 
 Auf der Konsole gibt `codeskimr explain <Symbol>` denselben Ablauf als Gliederung aus, eine Zeile je Knoten mit Art, Zeilen und Wegen hinaus (`wahr 3, falsch 7`); `--json` gibt den REST-Befehl `symbols.explain`. Ein MCP-Werkzeug dafür gibt es nicht.
 
-**Was Sie aus dem Ablaufdiagramm lesen können.** _Wie viele Wege gibt es durch die Funktion?_ Jede Entscheidung teilt den Weg; viele Verzweigungen hintereinander erklären eine hohe Komplexität. _Was passiert bei einem Fehler?_ Der Fehlerweg eines `try` steht als eigener Strang. _Wo wird in einer Schleife gearbeitet?_ Der Pfeil zurück zeigt, welche Schritte sich wiederholen. _Wo stehen die frühen Ausstiege?_ Ein Pfeil, der direkt zum Ende läuft, ist ein Rücksprung früh in der Funktion.
+**Was Sie aus dem Ablaufdiagramm lesen können.**
+
+- _Wie viele Wege gibt es durch die Funktion?_ Jede Entscheidung teilt den Weg; viele Verzweigungen hintereinander erklären eine hohe Komplexität.
+- _Was passiert bei einem Fehler?_ Der Fehlerweg eines `try` steht als eigener Strang.
+- _Wo wird in einer Schleife gearbeitet?_ Der Pfeil zurück zeigt, welche Schritte sich wiederholen.
+- _Wo stehen die frühen Ausstiege?_ Ein Pfeil, der direkt zum Ende läuft, ist ein Rücksprung früh in der Funktion.
 
 _Beispiel:_ Die Methode `Submit` zeigt zuerst eine Entscheidung „order == null“ mit `wahr` direkt zum Ende, dann eine Schleife über die Positionen mit einer zweiten Entscheidung darin. Sie lesen: Es gibt einen frühen Ausstieg, eine Schleife, und nur in der Schleife kann die Prüfung fehlschlagen. Ein Klick auf den Kasten der Prüfung markiert die Zeilen im Code.
 
@@ -77,9 +98,30 @@ _Beispiel:_ Die Methode `Submit` zeigt zuerst eine Entscheidung „order == null
 
 ![Das Sequenzdiagramm einer Methode mit einem Rahmen und dem gewählten Aufruf](../../screenshots/sequence/sequence-petrol.png)
 
-Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalter neben **Quelltext | Erklärung** auch **Sequenz**. Das Bild zeigt, wer wen aufruft: eine Spalte je Klasse, ein Pfeil je Aufruf, nummeriert in der Reihenfolge des Quelltexts (nicht eines Programmlaufs). Aufrufe der aufgerufenen Methoden folgen eine Stufe tiefer, bis zur gewählten **Tiefe** (Standard 3, höchstens 6). Ein sicherer Aufruf ist ein durchgezogener Pfeil, gefolgt von einem gestrichelten Pfeil zurück, wenn die aufgerufene Methode fertig ist (Aufrufe innerhalb einer Klasse und vermutete Aufrufe haben keinen). Ein Aufruf, der an mehrere Symbole gehen könnte, ist ein gestrichelter Pfeil mit dem Chip **Vermutet**; ihm wird nicht weiter gefolgt, und das Feld daneben nennt die möglichen Ziele. **Zeigen** beschränkt das Bild auf geprüfte Aufrufe. **Als Mermaid kopieren** legt das Diagramm als Text in die Zwischenablage. Ein Klick auf einen Pfeil zeigt den Aufruf im Feld, mit Sprung zum Code. Ein Klick auf ein Symbol des Aufrufs springt dorthin im Explorer; **Zurück** neben **Zeigen** führt zum Symbol zurück, von dem Sie kamen, über so viele Sprünge, wie Sie gemacht haben (ausgegraut, solange es keinen gibt). Aufrufe in einer Schleife oder Verzweigung des Codes stehen in einem Rahmen mit der Aufschrift **Schleife**, **wenn** oder **sonst**; die Rahmen brauchen das Recht, Quelltext zu lesen, und fehlen bei einer Methode, deren Code sich nicht lesen lässt. Es werden höchstens 200 Aufrufe gezeichnet; die Zeile über dem Bild sagt, wie viele fehlen.
+Für eine gewählte Funktion, Methode oder einen Konstruktor bietet der Umschalter neben **Quelltext | Erklärung** auch **Sequenz**. Das Bild zeigt, wer wen aufruft: eine Spalte je Klasse, ein Pfeil je Aufruf, nummeriert in der Reihenfolge des Quelltexts (nicht eines Programmlaufs).
 
-**Was Sie aus dem Sequenzdiagramm lesen können.** _Wer ist an dieser Methode beteiligt?_ Die Spalten sind die Klassen, die sie berührt. _In welcher Reihenfolge geschieht es?_ Die Nummern an den Pfeilen folgen dem Quelltext. _Wie tief reicht die Methode?_ Die Tiefe zeigt, wie weit Aufrufe weiterführen; eine lange Treppe nach rechts unten ist eine lange Aufrufkette. _Was ist unsicher?_ Ein gestrichelter Pfeil mit **Vermutet** nennt mehrere mögliche Ziele; setzen Sie **Zeigen** auf geprüfte Aufrufe, um nur das Sichere zu sehen. _Was wiederholt sich oder ist bedingt?_ Die Rahmen **Schleife**, **wenn**, **sonst**.
+**Die Pfeile**
+
+- Aufrufe der aufgerufenen Methoden folgen eine Stufe tiefer, bis zur gewählten **Tiefe** (Standard 3, höchstens 6).
+- Ein sicherer Aufruf ist ein durchgezogener Pfeil, gefolgt von einem gestrichelten Pfeil zurück, wenn die aufgerufene Methode fertig ist. Aufrufe innerhalb einer Klasse und vermutete Aufrufe haben keinen Rückpfeil.
+- Ein Aufruf, der an mehrere Symbole gehen könnte, ist ein gestrichelter Pfeil mit dem Chip **Vermutet**. Ihm wird nicht weiter gefolgt, und das Feld daneben nennt die möglichen Ziele.
+- Aufrufe in einer Schleife oder Verzweigung des Codes stehen in einem Rahmen mit der Aufschrift **Schleife**, **wenn** oder **sonst**. Die Rahmen brauchen das Recht, Quelltext zu lesen, und fehlen bei einer Methode, deren Code sich nicht lesen lässt.
+- Es werden höchstens 200 Aufrufe gezeichnet; die Zeile über dem Bild sagt, wie viele fehlen.
+
+**Bedienung**
+
+- **Zeigen** beschränkt das Bild auf geprüfte Aufrufe.
+- **Als Mermaid kopieren** legt das Diagramm als Text in die Zwischenablage.
+- Ein Klick auf einen Pfeil zeigt den Aufruf im Feld, mit Sprung zum Code. Ein Klick auf ein Symbol des Aufrufs springt dorthin im Explorer.
+- **Zurück** neben **Zeigen** führt zum Symbol zurück, von dem Sie kamen, über so viele Sprünge, wie Sie gemacht haben. Es ist ausgegraut, solange es keinen Sprung gibt.
+
+**Was Sie aus dem Sequenzdiagramm lesen können.**
+
+- _Wer ist an dieser Methode beteiligt?_ Die Spalten sind die Klassen, die sie berührt.
+- _In welcher Reihenfolge geschieht es?_ Die Nummern an den Pfeilen folgen dem Quelltext.
+- _Wie tief reicht die Methode?_ Die Tiefe zeigt, wie weit Aufrufe weiterführen; eine lange Treppe nach rechts unten ist eine lange Aufrufkette.
+- _Was ist unsicher?_ Ein gestrichelter Pfeil mit **Vermutet** nennt mehrere mögliche Ziele; setzen Sie **Zeigen** auf geprüfte Aufrufe, um nur das Sichere zu sehen.
+- _Was wiederholt sich oder ist bedingt?_ Die Rahmen **Schleife**, **wenn**, **sonst**.
 
 _Beispiel:_ `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `PaymentGateway.Charge`, danach `Mailer.Send`. Sie sehen, dass `Charge` ein Rückgabepfeil hat und `Send` in einem Rahmen **wenn** steht: Eine Mail geht nur unter einer Bedingung hinaus. Tiefe 3 zeigt zusätzlich, dass `Charge` eine Bank-Schnittstelle aufruft.
 
@@ -90,7 +132,14 @@ _Beispiel:_ `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `Paymen
 **Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen (ADR 0154). Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite. Die Seite **Symbole vergleichen** zeigt beide Seiten nebeneinander:
 
 - **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung (ein Codemuster, das mehrfach vorkommt, zählt so oft, wie es vorkommt, ADR 0168; zwei gleiche Funktionen bleiben bei 100 %); sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
-- **Code.** Die Leiste über dem Code schaltet zwischen **Nebeneinander** und **Unterschiede markieren**. Sie zählt die Zeilen, die nur links, nur rechts oder geändert sind, hat das Kästchen **Leerraum ignorieren** und die Knöpfe **Vorige** und **Nächste**, um die Unterschiede abzugehen (ausgegraut, mit dem Grund als Tooltip, wenn es keine gibt). Die Trennlinie zwischen den Seiten ziehen Sie oder bewegen sie mit den Pfeiltasten. Der Streifen am rechten Rand hat einen Knopf je Folge unterschiedlicher Zeilen („Unterschied 2 von 5“); ein Klick springt dorthin. Eine Seite, die länger als `compare.max_lines` ist (standardmäßig 2000), wird ohne Markierungen gezeigt.
+  **Code.** Die Leiste über dem Code schaltet zwischen **Nebeneinander** und **Unterschiede markieren**.
+
+- Sie zählt die Zeilen, die nur links, nur rechts oder geändert sind, und hat das Kästchen **Leerraum ignorieren**.
+- Die Knöpfe **Vorige** und **Nächste** gehen die Unterschiede ab (ausgegraut, mit dem Grund als Tooltip, wenn es keine gibt).
+- Die Trennlinie zwischen den Seiten ziehen Sie oder bewegen sie mit den Pfeiltasten.
+- Der Streifen am rechten Rand hat einen Knopf je Folge unterschiedlicher Zeilen („Unterschied 2 von 5“); ein Klick springt dorthin.
+- Eine Seite, die länger als `compare.max_lines` ist (standardmäßig 2000), wird ohne Markierungen gezeigt.
+
 - **Namen und Seiten.** Ein Name in einem Kopf springt in den Explorer. **Seiten tauschen**, **Anderes Symbol wählen** und **Schließen** stehen in der Kopfzeile. Die Seiten, **Leerraum ignorieren** und die Ansicht stehen in der Adresse der Seite: Ein Link oder ein Neuladen bringt den Vergleich zurück. Nach einem neuen Scan verfällt ein Vergleich von Symbolen, weil sich die Symbole geändert haben können; ein Vergleich von Stellen bleibt.
 
 Aus der Konventionsprüfung kommen Sie ohne Suche in den Vergleich: Jeder Fund zu doppeltem Code (`CHK-102`) hat dort den Icon-Knopf **Vergleichen** neben dem Stift (ausgegraut mit Tooltip bei anderen Funden). Er zeigt die Stelle der Kopie links und die des Originals rechts. Die Seiten sind hier Stellen mit Datei und Zeilen, keine Symbole, darum steht im Titel `Datei:Zeile`; Kennzahlen und Ähnlichkeit gibt es für Stellen nicht.
@@ -111,7 +160,19 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 ## Umbenennen prüfen
 
-„Umbenennen prüfen…“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt die Stellen im Code, die sich ändern würden (Deklarationen und direkte Verwendungen, je mit der Codezeile, sicher, wahrscheinlich oder vorläufig, gezählt nach Datei und Schicht), Symbole, die den neuen Namen schon haben (mit Hinweis, ob die Signatur gleich ist, dann stoßen sie zusammen, oder anders, dann kann es ein Überladen sein), und Zeilen des Projektordners, die den alten Namen als Text enthalten (Dokumentation, Konfiguration, Zeichenketten, `nameof`, Kommentare), die kein Index zuordnen kann. Ein öffentliches Symbol ist markiert: Aufrufer außerhalb des Projekts sieht CodeSkimr nicht. Die Textsuche braucht das Recht, Quelltext zu lesen, und ein Projekt, das ein Ordner auf Ihrem Rechner ist. „Liste kopieren“ und „Als JSON kopieren“ nehmen die Antwort mit; `Esc` schließt den Dialog. CodeSkimr sagt nie, ob der Code nach der Umbenennung kompiliert; das prüft der Compiler. Dieselbe Antwort liefern das Werkzeug `preview_rename` und der Befehl `codeskimr preview-rename` (ADR 0110).
+„Umbenennen prüfen…“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt drei Dinge:
+
+- **Stellen im Code, die sich ändern würden:** Deklarationen und direkte Verwendungen, je mit der Codezeile, sicher, wahrscheinlich oder vorläufig, gezählt nach Datei und Schicht.
+- **Symbole, die den neuen Namen schon haben:** mit Hinweis, ob die Signatur gleich ist (dann stoßen sie zusammen) oder anders (dann kann es ein Überladen sein).
+- **Zeilen des Projektordners, die den alten Namen als Text enthalten:** Dokumentation, Konfiguration, Zeichenketten, `nameof`, Kommentare, die kein Index zuordnen kann.
+
+Gut zu wissen:
+
+- Ein öffentliches Symbol ist markiert: Aufrufer außerhalb des Projekts sieht CodeSkimr nicht.
+- Die Textsuche braucht das Recht, Quelltext zu lesen, und ein Projekt, das ein Ordner auf Ihrem Rechner ist.
+- „Liste kopieren“ und „Als JSON kopieren“ nehmen die Antwort mit; `Esc` schließt den Dialog.
+- CodeSkimr sagt nie, ob der Code nach der Umbenennung kompiliert; das prüft der Compiler.
+- Dieselbe Antwort liefern das Werkzeug `preview_rename` und der Befehl `codeskimr preview-rename` (ADR 0110).
 
 ### KI-Erklärung
 
@@ -119,6 +180,26 @@ Die KI-Erklärung ist ein Zusatz und standardmäßig aus. Im Reiter **KI-Erklär
 
 ![Der Reiter „KI-Erklärung“ der Einstellungen](../../screenshots/explain-ai/settings-petrol.png)
 
-Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben der Erklärung. Beim Öffnen wird nichts gesendet: Die Ansicht sagt zuerst, wie viele Zeilen und Zeichen an wen gehen würden. Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache; Pfade, Projektname und andere Dateien gehen nie mit. Code, der wie ein Schlüssel oder Passwort aussieht, und Text über der Grenze `explain.ai.max_chars` werden nicht gesendet. Mit **Einfach** und **Genau** wählen Sie den Detailgrad, Solange die KI arbeitet, zählt die Ansicht die Sekunden, zeigt den Text, wie die KI ihn schreibt, und nennt, nach wie vielen Sekunden ohne Daten das Programm aufgibt; auch die Zeit bis zum ersten Wort zählt, ein großes lokales Modell braucht also eine längere Wartezeit. Verlassen Sie die Methode und kommen zurück, läuft die Anfrage weiter (und steht im Panel Hintergrundprozesse); die Ansicht zeigt den Zähler wieder und, sobald die Antwort da ist, die Antwort; „Senden“ wartet solange, so wird dieselbe Anfrage nie doppelt gestartet. Eine gespeicherte Erklärung erscheint sofort. **Neu erklären** fragt die KI noch einmal. Eine Erklärung bleibt auf diesem Rechner gespeichert, solange Text der Methode, Anbieter, Modell, Detailgrad und Sprache gleich bleiben; wer eine solche Methode noch einmal erklären lässt, sieht die gespeicherte Erklärung (Hinweis „Gespeicherte Erklärung, nichts wurde gesendet“) und es wird nichts gesendet. Der Reiter in den Einstellungen zeigt, wie viele gespeichert sind, und hat den Knopf **Vergessen**. Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört am Code geprüft. Die KI-Erklärung gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
+Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben der Erklärung.
+
+**Was gesendet wird**
+
+- Beim Öffnen wird nichts gesendet: Die Ansicht sagt zuerst, wie viele Zeilen und Zeichen an wen gehen würden.
+- Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache. Pfade, Projektname und andere Dateien gehen nie mit.
+- Code, der wie ein Schlüssel oder Passwort aussieht, und Text über der Grenze `explain.ai.max_chars` werden nicht gesendet.
+
+**Während die KI arbeitet**
+
+- Mit **Einfach** und **Genau** wählen Sie den Detailgrad.
+- Die Ansicht zählt die Sekunden, zeigt den Text, wie die KI ihn schreibt, und nennt, nach wie vielen Sekunden ohne Daten das Programm aufgibt. Auch die Zeit bis zum ersten Wort zählt; ein großes lokales Modell braucht also eine längere Wartezeit.
+- Verlassen Sie die Methode und kommen zurück, läuft die Anfrage weiter (und steht im Panel Hintergrundprozesse). Die Ansicht zeigt den Zähler wieder und, sobald die Antwort da ist, die Antwort. „Senden“ wartet solange, so wird dieselbe Anfrage nie doppelt gestartet.
+
+**Gespeicherte Erklärungen**
+
+- Eine gespeicherte Erklärung erscheint sofort. **Neu erklären** fragt die KI noch einmal.
+- Eine Erklärung bleibt auf diesem Rechner gespeichert, solange Text der Methode, Anbieter, Modell, Detailgrad und Sprache gleich bleiben. Wer eine solche Methode noch einmal erklären lässt, sieht die gespeicherte Erklärung (Hinweis „Gespeicherte Erklärung, nichts wurde gesendet“), und es wird nichts gesendet.
+- Der Reiter in den Einstellungen zeigt, wie viele gespeichert sind, und hat den Knopf **Vergessen**.
+
+Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört am Code geprüft. Die KI-Erklärung gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
 
 ![Die Darstellung „KI-Erklärung“ mit der Erklärung neben dem Code](../../screenshots/explain-ai/answer-petrol.png)

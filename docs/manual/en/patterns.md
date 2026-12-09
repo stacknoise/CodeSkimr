@@ -22,8 +22,19 @@ A pattern is a way to solve a recurring problem, not a quality mark; the lessons
 
 ## Patterns in the project
 
-The screen **Patterns in the project** has its own item in the upper part of the left bar. It needs an open project; without one the item is greyed out and says why in its tooltip, and a project that was not scanned yet shows a note instead of the list. It lists the places in the newest snapshot where the structure looks like a pattern: the pattern, the symbol, its path, its role (for example base, variant, holder, wrapper) and the certainty. The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern. A click on a row shows the roles of the whole place in the side column at the right; a click on the name of a symbol opens it in the explorer.
+The screen **Patterns in the project** has its own item in the upper part of the left bar. It needs an open project: without one the item is greyed out and says why in its tooltip, and a project that was not scanned yet shows a note instead of the list.
 
-A pattern whose rule has not been measured on public projects yet (all patterns but decorator and factory method for now) is never shown as certain: its places are **probable** and carry the mark **experimental**. The certainty **certain** means that the structure and a name hint (such as `Observer` or `Factory`) agree; **probable** means that only the structure matches. This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.
+The screen lists the places in the newest snapshot where the structure looks like a pattern: the pattern, the symbol, its path, its role (for example base, variant, holder, wrapper) and the certainty.
+
+- The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern.
+- A click on a row shows the roles of the whole place in the side column at the right.
+- A click on the name of a symbol opens it in the explorer.
+
+A pattern whose rule has not been measured on public projects yet (all patterns but decorator and factory method for now) is never shown as certain: its places are **probable** and carry the mark **experimental**.
+
+- **certain** means that the structure and a name hint (such as `Observer` or `Factory`) agree.
+- **probable** means that only the structure matches.
+
+This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.
 
 The same list is available in the console as `codeskimr patterns` and for agents as the MCP tool `find_patterns`.

@@ -67,7 +67,31 @@ Oberfläche und Meldungen gibt es auf Deutsch und Englisch. Die Browser-Oberflä
 
 ## Aussehen der Oberfläche
 
-Die Einstellungen haben sechs Reiter: Darstellung, Analyse, Zugänge, Parameter, Info und Diagnose. Das Suchfeld in einer eigenen Zeile unter den Reitern sucht in den Parametern: Es durchsucht den Schlüssel, den Wert, die Überschrift der Gruppe und die Erklärung unter jedem Schlüssel, jedes getippte Wort muss treffen („Zeitlimit parsen“ findet `scan.parse_timeout_ms`), Treffer sind gelb markiert und eine Gruppe ohne Treffer verschwindet. In diesem Reiter speichert „Ändern“ eine Zahl, einen Schalter oder eine Liste, die nicht sicherheitsrelevant ist, in der App; der Wert gilt ab dem nächsten Scan (oder ab dem nächsten Start, das sagt der Dialog), und „Standard“ nimmt einen gespeicherten Wert zurück. Auch die Leistungsziele (Gruppe „Leistungsziele“, gelten ab dem nächsten Start) und die Zahlen der Gruppe „Stufe 2“ lassen sich ändern: Zeitgrenze, Speicher, Ausgabe, Indexgröße, Anteil abgebildeter Verwendungen (`level2.min_mapped`) und Zahl neuer Symbole gelten ab dem nächsten Scan, die Zahl paralleler Läufe ab dem nächsten Start. Grau bleiben der Schalter `level2.enabled` und die beiden Pausen, weil sie davor schützen, dass fremder Code ungefragt läuft; der Tooltip nennt den Grund. Der Dialog erklärt in ein bis zwei Sätzen, was der Parameter tut. Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreibst du mit einem Eintrag pro Zeile, wie in der Datei; bei den Ordnern und den Mustern zeigt der Dialog daneben, welche Dateien des neuesten Snapshots des geöffneten Projekts jeder Eintrag trifft, und sagt es, wenn ein Muster keines ist. Ohne geöffnetes Projekt oder ohne Scan ist die Vorschau ausgegraut und nennt den Grund. Im Reiter Zugänge meldet „Mit GitHub oder GitLab anmelden“ mit einem Gerätecode an, statt einen eingefügten Token zu speichern: Die App zeigt einen Code und eine Seite, du bestätigst im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems. Die OAuth-App (ihre Client-ID ist öffentlich) legst du beim Anbieter an; für einen eigenen Server gibst du dessen https-Adresse ein. Das Fenster kann man schließen, während die Anmeldung wartet; sie wird im Hintergrund fertig, und die Liste „Anmeldungen“ zeigt das Ergebnis.
+Die Einstellungen haben sechs Reiter: Darstellung, Analyse, Zugänge, Parameter, Info und Diagnose.
+
+**Reiter „Parameter“.** Das Suchfeld in einer eigenen Zeile unter den Reitern sucht in den Parametern.
+
+- Es durchsucht den Schlüssel, den Wert, die Überschrift der Gruppe und die Erklärung unter jedem Schlüssel. Jedes getippte Wort muss treffen („Zeitlimit parsen“ findet `scan.parse_timeout_ms`).
+- Treffer sind gelb markiert, und eine Gruppe ohne Treffer verschwindet.
+- „Ändern“ speichert eine Zahl, einen Schalter oder eine Liste, die nicht sicherheitsrelevant ist, in der App. Der Wert gilt ab dem nächsten Scan (oder ab dem nächsten Start, das sagt der Dialog). „Standard“ nimmt einen gespeicherten Wert zurück.
+- Der Dialog erklärt in ein bis zwei Sätzen, was der Parameter tut.
+
+**Was sich ändern lässt.**
+
+- Die Leistungsziele (Gruppe „Leistungsziele“) gelten ab dem nächsten Start.
+- In der Gruppe „Stufe 2“ gelten Zeitgrenze, Speicher, Ausgabe, Indexgröße, Anteil abgebildeter Verwendungen (`level2.min_mapped`) und Zahl neuer Symbole ab dem nächsten Scan, die Zahl paralleler Läufe ab dem nächsten Start.
+- Grau bleiben der Schalter `level2.enabled` und die beiden Pausen, weil sie davor schützen, dass fremder Code ungefragt läuft. Der Tooltip nennt den Grund.
+
+**Listen.** Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreibst du mit einem Eintrag pro Zeile, wie in der Datei.
+
+- Bei den Ordnern und den Mustern zeigt der Dialog daneben, welche Dateien des neuesten Snapshots des geöffneten Projekts jeder Eintrag trifft, und sagt es, wenn ein Muster keines ist.
+- Ohne geöffnetes Projekt oder ohne Scan ist die Vorschau ausgegraut und nennt den Grund.
+
+**Reiter „Zugänge“.** „Mit GitHub oder GitLab anmelden“ meldet mit einem Gerätecode an, statt einen eingefügten Token zu speichern.
+
+- Die App zeigt einen Code und eine Seite, du bestätigst im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems.
+- Die OAuth-App (ihre Client-ID ist öffentlich) legst du beim Anbieter an; für einen eigenen Server gibst du dessen https-Adresse ein.
+- Das Fenster kann man schließen, während die Anmeldung wartet. Sie wird im Hintergrund fertig, und die Liste „Anmeldungen“ zeigt das Ergebnis.
 
 Eine Liste im Dialog „Parameter“, hier die Testmuster, hat einen Eintrag pro Zeile. Die rechte Hälfte zeigt für jeden Eintrag, wie viele Dateien des neuesten Scans er trifft, und nennt die ersten fünf; „keine Datei passt“ und „kein gültiges Glob“ sagen dir früh, dass ein Eintrag nichts tut oder sich nicht speichern lässt.
 

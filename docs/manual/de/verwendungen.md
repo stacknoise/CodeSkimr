@@ -19,9 +19,28 @@ Jede Änderung liest die Verwendungen neu.
 
 ![Der Bildschirm „Verwendungen“](../../screenshots/visual/usages-petrol.png)
 
-Links eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus. Linien sind blau (Aufrufe), orange (was der Fokus nutzt), violett (Tests) und grau gestrichelt (vermutet). Ein Klick auf einen Legendeneintrag blendet diese Linienart aus (der Eintrag wird grau und durchgestrichen), ein zweiter Klick blendet sie wieder ein. Die violetten Testlinien haben keinen Legendeneintrag und bleiben immer sichtbar. Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt. Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
+Links steht eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus.
 
-**Was Sie aus dem Graphen lesen können.** _Wer ist betroffen, wenn ich das ändere?_ Die Karten links sind die Aufrufer; mit Tiefe 2 oder 3 sehen Sie auch deren Aufrufer. _Wie breit ist der Einfluss?_ Viele Karten in einer Spalte oder viele Schichten in den Karten heißen: Die Änderung strahlt weit. _Wird es getestet?_ Violette Linien führen zu Tests. Gibt es keine, ist das Symbol nur indirekt abgesichert. _Wie sicher ist das Bild?_ Graue gestrichelte Linien sind vermutet; prüfen Sie diese Stellen von Hand.
+**Die Linien**
+
+| Farbe            | Bedeutung           |
+| ---------------- | ------------------- |
+| blau             | Aufrufe             |
+| orange           | was der Fokus nutzt |
+| violett          | Tests               |
+| grau gestrichelt | vermutet            |
+
+- Ein Klick auf einen Legendeneintrag blendet diese Linienart aus (der Eintrag wird grau und durchgestrichen), ein zweiter Klick blendet sie wieder ein.
+- Die violetten Testlinien haben keinen Legendeneintrag und bleiben immer sichtbar.
+- Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt.
+- Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
+
+**Was Sie aus dem Graphen lesen können.**
+
+- _Wer ist betroffen, wenn ich das ändere?_ Die Karten links sind die Aufrufer; mit Tiefe 2 oder 3 sehen Sie auch deren Aufrufer.
+- _Wie breit ist der Einfluss?_ Viele Karten in einer Spalte oder viele Schichten in den Karten heißen: Die Änderung strahlt weit.
+- _Wird es getestet?_ Violette Linien führen zu Tests. Gibt es keine, ist das Symbol nur indirekt abgesichert.
+- _Wie sicher ist das Bild?_ Graue gestrichelte Linien sind vermutet; prüfen Sie diese Stellen von Hand.
 
 _Beispiel:_ `Submit` hat links 6 Karten in 3 Schichten und eine violette Linie von einem Test. Ändern Sie die Signatur, kennen Sie die 6 Stellen, die Sie anpassen, und wissen, dass genau ein Test dazugehört.
 
@@ -29,7 +48,19 @@ _Beispiel:_ `Submit` hat links 6 Karten in 3 Schichten und eine violette Linie v
 
 Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
 
-Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Werkzeugleiste hat einen Filter **Sicherheit** mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet** (ADR 0171); jede zeigt, wie viele Treffer sie zeigen würde. Er wirkt im Browser auf die bereits gelesenen Treffer, grenzt nur die Liste ein, nicht das Diagramm, und springt auf „Alle“ zurück, sobald ein anderes Symbol gezeigt wird. Ein Chip über der Liste sagt „Vorläufig: N von M Stellen ungeprüft“, solange ein Treffer nicht geprüft ist. Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück. `F8` und `Umschalt+F8` springen durch die Treffer, `Enter` (oder Doppelklick) zeigt den gewählten Treffer im Explorer, oder das Symbol im Fokus, wenn keiner gewählt ist. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
+Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
+
+**Filter „Sicherheit“** (ADR 0171). Die Werkzeugleiste hat einen Filter mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet**. Jede zeigt, wie viele Treffer sie zeigen würde.
+
+- Er wirkt im Browser auf die bereits gelesenen Treffer und grenzt nur die Liste ein, nicht das Diagramm.
+- Er springt auf „Alle“ zurück, sobald ein anderes Symbol gezeigt wird.
+- Ein Chip über der Liste sagt „Vorläufig: N von M Stellen ungeprüft“, solange ein Treffer nicht geprüft ist.
+
+**Bedienung**
+
+- Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück.
+- `F8` und `Umschalt+F8` springen durch die Treffer.
+- `Enter` (oder Doppelklick) zeigt den gewählten Treffer im Explorer, oder das Symbol im Fokus, wenn keiner gewählt ist.
 
 Das Seitenfeld zeigt Signatur, die Beschreibung (den Dokumentationskommentar aus dem Code, nur wenn es einen gibt), Zahlen (Stellen, Dateien, Schichten), die **Auswirkung** einer Änderung (erreichte Symbole, Schichten, öffentliche Schnittstellen) und den Knopf „Im Explorer öffnen“. Konstanten, Eigenschaften und Schnittstellen-Member funktionieren wie Methoden.
 
@@ -47,7 +78,15 @@ CodeSkimr findet Verwendungen auf zwei Wegen. **Ebene 1** löst Namen ohne Typin
 
 Geprüfte Treffer stehen zuerst. Das Seitenfeld zählt die drei getrennt („N Stellen geprüft, M ungeprüft, davon K vermutet“).
 
-**Solange kein Treffer der Antwort geprüft ist** (Ebene 2 hat dieses Symbol nicht geprüft: sie lief nicht, wurde übersprungen oder fand dazu nichts, [Sprach-Indexer](indexer.md)), ist jeder Treffer ungeprüft, und der Bildschirm sagt das, und dass Ebene 2 bei `codeskimr scan` im Terminal und bei einem Scan im Browser läuft (wenn sie eingeschaltet und bestätigt ist), bei einem Scan über MCP aber nie: Verwendungen und Auswirkung sind vorläufig und können unvollständig sein oder falsche Treffer enthalten. Nehmen Sie das für Entscheidungen ernst: Eine fehlende Verwendung kann heißen, dass Sie Code brechen, von dem Sie nichts wussten. Eine leere Liste ohne Ebene 2 schließt Verwendungen nicht aus. Hat Ebene 2 für eine Datei gelaufen, sind ihre Treffer geprüft und stehen zuerst; Dateien, die sie nicht abdeckte (oder die sich danach änderten), bleiben ungeprüft, ein Projekt kann also beides zeigen.
+**Solange kein Treffer der Antwort geprüft ist** (Ebene 2 hat dieses Symbol nicht geprüft: sie lief nicht, wurde übersprungen oder fand dazu nichts, [Sprach-Indexer](indexer.md)), ist jeder Treffer ungeprüft. Der Bildschirm sagt das und dass Ebene 2:
+
+- bei `codeskimr scan` im Terminal läuft,
+- bei einem Scan im Browser läuft (wenn sie eingeschaltet und bestätigt ist),
+- bei einem Scan über MCP nie läuft.
+
+Verwendungen und Auswirkung sind dann vorläufig und können unvollständig sein oder falsche Treffer enthalten. Nehmen Sie das für Entscheidungen ernst: Eine fehlende Verwendung kann heißen, dass Sie Code brechen, von dem Sie nichts wussten. Eine leere Liste ohne Ebene 2 schließt Verwendungen nicht aus.
+
+Hat Ebene 2 für eine Datei gelaufen, sind ihre Treffer geprüft und stehen zuerst. Dateien, die sie nicht abdeckte (oder die sich danach änderten), bleiben ungeprüft; ein Projekt kann also beides zeigen.
 
 ## Dasselbe Wissen anderswo
 

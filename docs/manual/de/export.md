@@ -6,7 +6,18 @@ Der Export steht auf zwei Wegen zur Verfügung: als Knopf **HTML exportieren** i
 
 ![Der Export-Knopf](../../screenshots/export/export-knopf-petrol.png)
 
-Öffnen Sie das Projekt (Projekte, Zeile wählen, Enter). In der Kopfleiste steht rechts neben dem Namen und dem Zweig der Knopf **HTML exportieren**. Ein Klick erzeugt die Seite aus dem neuesten Snapshot, und der Browser lädt sie als `<Projektname>.html` in seinen Download-Ordner. Nichts wird an einen anderen Ort gesendet. Der Knopf ist grau, solange das Projekt nicht gescannt ist. Dasselbe geht über die Schnellsuche (`Strg K`, dann `>` und „Projekt als HTML exportieren“). Während der Export läuft, zeigt der Knopf die vergangenen Sekunden, und daneben steht **Abbrechen**. Abbrechen und die Zeitgrenze beenden nur das Warten der App; der Server kann den Export noch zu Ende rechnen. Bei großen Projekten kann der Export mehrere Minuten dauern, weil für jedes Symbol die Verwendungen gelesen werden. Nach fünf Minuten gibt die App das Warten auf und sagt es neben dem Knopf; dann hilft der Befehl `codeskimr export` in der Konsole, der kein Zeitlimit hat. Schlägt der Export fehl, steht der Grund mit Fehlercode neben dem Knopf.
+Öffnen Sie das Projekt (Projekte, Zeile wählen, Enter). In der Kopfleiste steht rechts neben dem Namen und dem Zweig der Knopf **HTML exportieren**.
+
+1. Ein Klick erzeugt die Seite aus dem neuesten Snapshot, und der Browser lädt sie als `<Projektname>.html` in seinen Download-Ordner. Nichts wird an einen anderen Ort gesendet.
+2. Der Knopf ist grau, solange das Projekt nicht gescannt ist.
+3. Dasselbe geht über die Schnellsuche (`Strg K`, dann `>` und „Projekt als HTML exportieren“).
+
+Während der Export läuft:
+
+- Der Knopf zeigt die vergangenen Sekunden, und daneben steht **Abbrechen**. Abbrechen und die Zeitgrenze beenden nur das Warten der App; der Server kann den Export noch zu Ende rechnen.
+- Bei großen Projekten kann der Export mehrere Minuten dauern, weil für jedes Symbol die Verwendungen gelesen werden.
+- Nach fünf Minuten gibt die App das Warten auf und sagt es neben dem Knopf. Dann hilft der Befehl `codeskimr export` in der Konsole, der kein Zeitlimit hat.
+- Schlägt der Export fehl, steht der Grund mit Fehlercode neben dem Knopf.
 
 ## Auf der Kommandozeile
 
