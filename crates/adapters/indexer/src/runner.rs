@@ -19,8 +19,8 @@ use tempfile::TempDir;
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
     LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
-    PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS, PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB,
-    SCRATCH_DIR_NAME, SURVIVED_CODE,
+    PERMISSION_GRANT_ASSIGN, PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS,
+    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
@@ -375,7 +375,9 @@ fn args_of(
     args.iter()
         .map(|arg| {
             let text = substitute(arg, &replacements);
-            if grants_access(&text) && text.contains(PERMISSION_LIST_MARKS) {
+            if grants_access(&text)
+                && !(has_grant_form(&text) && !text.contains(PERMISSION_LIST_MARKS))
+            {
                 return Err(failed(
                     FailureReason::Inputs(PERMISSION_PATH_REFUSED.to_owned()),
                     String::new(),
@@ -384,6 +386,14 @@ fn args_of(
             Ok(OsString::from(text))
         })
         .collect()
+}
+
+/// Whether a grant has the form `--allow-<name>=<value>` with a name and a value. A grant in
+/// another form (the path as the next argument, no `=`) is not read by the check of the path.
+fn has_grant_form(arg: &str) -> bool {
+    arg.strip_prefix(PERMISSION_GRANT_PREFIX)
+        .and_then(|rest| rest.split_once(PERMISSION_GRANT_ASSIGN))
+        .is_some_and(|(name, value)| !name.is_empty() && !value.is_empty())
 }
 
 /// Whether an argument is a grant of the permission model.
@@ -675,6 +685,22 @@ mod tests {
         // The same folder in an argument that grants nothing is only text.
         let plain = args(&["--project", "{project}"]);
         assert!(args_of(Path::new("/home/u/a,b"), Path::new("/run/i"), &plain, &made).is_ok());
+    }
+
+    #[test]
+    fn a_grant_that_is_not_in_the_form_name_equals_value_stops_the_run() {
+        let inputs = inputs();
+        let made = prepared(&inputs, None);
+        for bad in [
+            "--allow-fs-read",
+            "--allow-fs-read=",
+            "--allow-=x",
+            "--allow-child-process",
+        ] {
+            let list = args(&[bad, "/data"]);
+            let result = args_of(Path::new("/p"), Path::new("/run/i"), &list, &made);
+            assert!(result.is_err(), "{bad}");
+        }
     }
 
     #[test]

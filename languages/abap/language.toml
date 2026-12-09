@@ -49,7 +49,7 @@ ignore_case = true
 name = "abaplint"
 install_hint = "npm install --global --ignore-scripts @abaplint/core@2.120.132 (needs Node.js 22.13 or newer)"
 script = "abaplint-scip"
-# What each argument allows (node reads nothing else and writes only the index): --permission turns the permission model on; the five --allow-fs-* grants are read access to the project folder, the copy of the script, the list of files and the folder of the package (a folder with all below it ends in the separator) and write access to the index file only; no child process, no worker and no addon is granted. Then the script and its own arguments. A granted path with a comma or an asterisk stops the run (the runner checks it).
+# What each argument allows (node reads nothing else and writes only the index): --permission turns the permission model on; the five --allow-fs-* grants are read access to the project folder, the copy of the script, the list of files and the folder of the package (a folder with all below it ends in the separator) and write access to the index file only; no child process, no worker and no addon is granted. Then the script and its own arguments. A granted path with a comma or an asterisk stops the run (the runner checks it); every --allow-* argument must have the form --allow-name=value.
 args = ["--permission", "--allow-fs-read={project}{sep}", "--allow-fs-read={script}", "--allow-fs-read={files}", "--allow-fs-read={package}{sep}", "--allow-fs-write={output}", "{script}", "--project", "{project}", "--files", "{files}", "--output", "{output}"]
 memory_env = { NODE_OPTIONS = "--max-old-space-size={heap_mb}" }
 
