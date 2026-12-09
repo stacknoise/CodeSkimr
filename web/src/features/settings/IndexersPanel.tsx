@@ -142,7 +142,7 @@ function Header() {
       <div class={styles.actions}>
         <CheckedAt />
         <PrimaryButton disabled={indexersChecking()} onClick={() => void checkIndexers()}>
-          {indexersChecking()
+          {indexersChecking() && indexers() !== null
             ? t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)
             : t(I18N_KEYS.SETTINGS_INDEXERS_CHECK_AGAIN)}
         </PrimaryButton>
