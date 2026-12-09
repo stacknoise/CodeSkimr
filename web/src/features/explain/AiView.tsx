@@ -83,7 +83,13 @@ function Waiting(props: { since: number; max: number }) {
       <p class={styles.dim} role="timer">
         {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
       </p>
-      <Show when={aiPartialText()}>{(part) => <p class={ai.text}><InlineText text={part()} /></p>}</Show>
+      <Show when={aiPartialText()}>
+        {(part) => (
+          <p class={ai.text}>
+            <InlineText text={part()} />
+          </p>
+        )}
+      </Show>
     </>
   );
 }
