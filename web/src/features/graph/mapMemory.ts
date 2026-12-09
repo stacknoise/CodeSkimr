@@ -1,7 +1,7 @@
 import { createEffect, createSignal, on } from "solid-js";
 import { writeMapLook } from "./address";
-import { MAP_VIEW_NAME } from "./consts";
-import { graphData } from "./graph";
+import { MAP_VIEW_NAME, VIEW } from "./consts";
+import { graphData, graphView } from "./graph";
 import type { MapState } from "./useGraphScreen";
 import type { View } from "./types";
 import { keepView, recall } from "./viewMemory";
@@ -35,7 +35,12 @@ export function useMapMemory(state: MapState): void {
       }
     }),
   );
-  createEffect(() => writeMapLook({ weak: state.weak(), violationsOnly: state.violationsOnly() }));
+  // The look of the map is in the address while the map is shown; the other views clean it away.
+  createEffect(() => {
+    if (graphView() === VIEW.map) {
+      writeMapLook({ weak: state.weak(), violationsOnly: state.violationsOnly() });
+    }
+  });
   keepView<MapView>(MAP_VIEW_NAME, state.project, () =>
     waiting() ? null : { selected: state.selected(), view: state.view() },
   );
