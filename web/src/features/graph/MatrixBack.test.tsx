@@ -1,8 +1,11 @@
-import { cleanup, fireEvent, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { setGraphLevel, setGraphView, resetGraph } from "./graph";
-import { LEVEL, MATRIX_VIEW_NAME, VIEW } from "./consts";
-import { startPage, usePage } from "../../tests/modules-answer";
+import { LEVEL, MATRIX_VIEW_NAME, PLACES_VIEW_NAME, VIEW } from "./consts";
+import { answer, serve } from "../../tests/commands";
+import { PROJECT_ROW } from "../../tests/project-row";
+import { MODULES, startPage, usePage } from "../../tests/modules-answer";
+import { GraphScreen } from "./GraphScreen";
 
 usePage(VIEW.matrix);
 
@@ -49,5 +52,35 @@ describe("going back to the matrix (ADR 0157)", () => {
       "false",
     );
     expect(window.location.search).toContain("view=matrix");
+  });
+
+  it("opens the list of places of the selected relation again after back", async () => {
+    window.history.replaceState(null, "", "/graph");
+    const places = {
+      snapshot: 5,
+      total: 1,
+      places: [{ path: "src/A.cs", line: 3, from: "Api.A", to: "Db.B" }],
+    };
+    serve({
+      "projects.list": () => answer([PROJECT_ROW]),
+      "graph.modules": () => answer(MODULES),
+      "graph.module_places": () => answer(places),
+    });
+    render(() => <GraphScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Api uses Db: 4" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show the 4 places" }));
+    await screen.findByText("A.cs:3");
+    await waitFor(() =>
+      expect(window.history.state?.views?.[PLACES_VIEW_NAME]?.data.keys).toHaveLength(1),
+    );
+
+    leaveAndComeBack();
+    render(() => <GraphScreen />);
+
+    expect(await screen.findByRole("button", { name: "Hide the places" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(await screen.findByText("A.cs:3")).toBeInTheDocument();
   });
 });

@@ -1,8 +1,9 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { LinkButton } from "../../shared/ui/Button";
 import { filesWanted, loadPlaces } from "./graph";
+import { placesKey, placesOpen, setPlacesOpen } from "./placesMemory";
 import { PlacesTable } from "./PlacesTable";
 import type { ModuleEdge, PlacesData } from "./types";
 import styles from "./ModulePlaces.module.css";
@@ -35,11 +36,13 @@ export function EdgePlaces(props: { project: number; edge: ModuleEdge }) {
 
 /** The button of the places of a dependency between two modules. */
 function ModuleEdgePlaces(props: { project: number; edge: ModuleEdge }) {
-  const [open, setOpen] = createSignal(false);
+  const key = () => placesKey(props.edge);
+  const open = () => placesOpen(key());
   const [found, setFound] = createSignal<PlacesData | null>(null);
   const [failed, setFailed] = createSignal(false);
-  const toggle = async () => {
-    setOpen(!open());
+  const toggle = () => setPlacesOpen(key(), !open());
+  // The places are asked for once, when the list is opened the first time (also after "back").
+  createEffect(async () => {
     if (open() && found() === null) {
       try {
         setFound(await loadPlaces(props.project, props.edge));
@@ -48,7 +51,7 @@ function ModuleEdgePlaces(props: { project: number; edge: ModuleEdge }) {
         setFailed(true);
       }
     }
-  };
+  });
   return (
     <div class={styles.places}>
       <LinkButton aria-expanded={open()} onClick={toggle}>

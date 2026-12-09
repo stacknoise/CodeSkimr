@@ -479,3 +479,8 @@ export const PICTURE_GROUP_NAME = "graph.picture.group";
 /** The pause after the last change of a zoom or a selection before it is written to the entry of the
  * history, in milliseconds. */
 export const VIEW_SAVE_MS = 250;
+
+/** The name under which the open lists of places keep themselves in the entry of the history, and
+ * the text that joins the two modules of a dependency into the key of its list (ADR 0157). */
+export const PLACES_VIEW_NAME = "graph.places";
+export const PLACES_KEY_JOIN = " → ";
