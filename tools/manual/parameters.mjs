@@ -200,7 +200,7 @@ function rowsOf(entries) {
   return rows;
 }
 
-const cell = (text) => text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+const cell = (text) => text.replace(/[\\|]/g, "\\$&");
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)];
 
 /** The text of the chapter in one language. Throws when a key has no description or a table no heading. */
