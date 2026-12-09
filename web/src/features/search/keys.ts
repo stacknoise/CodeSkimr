@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { useKeydown } from "../../shared/keys/keydown";
 import { CHIPS, KEY, NONE, STEP_DOWN, STEP_UP, type Filter } from "./consts";
 import type { Entry } from "./entries";
@@ -84,7 +85,7 @@ export function onSearchKey(
 ): void {
   const entry = entries[at];
   const moved = moveChoice(event.key, at, entries.length);
-  if (event.key === KEY.close) {
+  if (event.key === ESCAPE_KEY) {
     actions.close();
   } else if (moved !== NONE) {
     actions.choose(moved);

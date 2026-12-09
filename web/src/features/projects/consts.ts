@@ -261,9 +261,6 @@ export const LEVEL2_SWITCH_ID_PREFIX = "level2-switch-";
 export const LEVEL2_PANEL_ID_PREFIX = "level2-panel-";
 /** Id of the scan section of a project. */
 export const SCAN_PANEL_ID_PREFIX = "scan-panel-";
-/** Key that closes the question before switching off. */
-export const ESCAPE_KEY = "Escape";
-
 /** The error codes that the switch handles itself (ADR 0071, decision 11). */
 export const LEVEL2_ERROR = {
   windowFailed: "APP-604",

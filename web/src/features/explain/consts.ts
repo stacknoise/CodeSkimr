@@ -87,8 +87,6 @@ export const LABEL_CHARS = 18;
 /** The outline of the arrow head. */
 export const ARROW_HEAD = "M0 0L10 5L0 10z";
 
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** The arrow keys of the options and how far each moves the focus. */
 export const MOVE_KEYS: Record<string, number | undefined> = {
   ArrowDown: 1,

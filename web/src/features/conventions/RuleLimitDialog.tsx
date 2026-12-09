@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createSignal, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -8,7 +9,6 @@ import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import {
-  CLOSE_KEY,
   LIMIT_DIALOG_TITLE_ID,
   LIMIT_MIN,
   LIMIT_STEP,
@@ -229,7 +229,7 @@ export function RuleLimitDialog(props: {
   const value = () => parsed(text(), props.rule);
   const preview = usePreview(props.project, props.rule, value);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(() => dialog);
   clearRuleSaveFailure();
   const write = (change: Write) => writeRule(props, setBusy, change);

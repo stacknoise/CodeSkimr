@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -67,7 +68,7 @@ function Note(props: { edit: BaselineEdit; entry: BaselineEntry; saving: boolean
         onBlur={(event) => finish(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === KEY.enter) finish(event.currentTarget.value);
-          if (event.key === KEY.escape) {
+          if (event.key === ESCAPE_KEY) {
             event.stopPropagation();
             finish(null);
           }

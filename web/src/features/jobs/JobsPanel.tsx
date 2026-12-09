@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 // splitter-fixed: an overlay drawer that opens over the screen, it takes no room from a neighbour
 import { createEffect, createMemo, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
@@ -13,7 +14,6 @@ import {
   JOBS_BUTTON_ID,
   JOBS_PANEL_ID,
   JOBS_TAB_PREFIX,
-  KEY_CLOSE,
   TAB,
   TAB_NAME,
   TAB_STOP,
@@ -151,7 +151,7 @@ function Panel() {
       role="dialog"
       aria-label={t(I18N_KEYS.JOBS_TITLE)}
       tabIndex={TAB_STOP.skipped}
-      onKeyDown={(event) => event.key === KEY_CLOSE && hideJobs()}
+      onKeyDown={(event) => event.key === ESCAPE_KEY && hideJobs()}
     >
       <header class={styles.head}>
         <b class={styles.title}>{t(I18N_KEYS.JOBS_TITLE)}</b>

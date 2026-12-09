@@ -1,10 +1,10 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import {
   COPIED_MS,
-  ESCAPE_KEY,
   LEVEL2_COOLDOWN_SECONDS,
   LEVEL2_CONFIG_SNIPPET,
   LEVEL2_ERROR,

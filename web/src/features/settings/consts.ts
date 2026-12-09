@@ -147,8 +147,6 @@ export const SETTING_DIALOG_TITLE_ID = "setting-dialog-title";
 export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 /** The key that confirms the field and the key that closes the dialog. */
 export const SETTING_SUBMIT_KEY = "Enter";
-export const SETTING_CANCEL_KEY = "Escape";
-
 /** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
  * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {

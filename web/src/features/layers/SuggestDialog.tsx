@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createMemo, createResource, createSignal, For, type Resource, Show } from "solid-js";
 import { errorText, currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -15,7 +16,6 @@ import { TONE } from "../../shared/ui/consts";
 import { failed } from "../explorer/failure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
-  SUGGEST_CLOSE_KEY,
   SUGGEST_COLUMN,
   SUGGEST_LIST_SEPARATOR,
   SUGGEST_TABLE_KEY,
@@ -206,7 +206,7 @@ export function SuggestDialog(props: { project: number }) {
   let dialog: HTMLDivElement | undefined;
   const [found] = createResource(() => props.project, loadSuggestion);
   useLayer(() => true);
-  useKeydown((event) => event.key === SUGGEST_CLOSE_KEY && closeSuggest());
+  useKeydown((event) => event.key === ESCAPE_KEY && closeSuggest());
   useDialogFocus(() => dialog);
   const ready = () => (found.error || found.loading ? undefined : found.latest);
   return (
