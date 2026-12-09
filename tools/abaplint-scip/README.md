@@ -27,6 +27,6 @@ cd tools/abaplint-scip/tests && node ../abaplint-scip.cjs --project fixture --fi
 
 `package.json` and `package-lock.json` in this folder pin the abaplint version that the CI installs
 (`npm ci --ignore-scripts`). Dependabot does not watch this folder, so a new version is updated by hand:
-set the version in `languages/abap/language.toml` (`min_version`), in `package.json`, and refresh the lock file
+set the version in `languages/abap/language.toml` (`min_version` and `install_hint`), in the install hints shown to users (`locales/de/tools.ftl`, `locales/en/tools.ftl`, `docs/manual/de/indexer.md`, `docs/manual/en/indexers.md`), in `package.json`, and refresh the lock file
 with `npm install --ignore-scripts --install-strategy=nested --package-lock-only`. Look at the `resolved`
 lines of the lock file diff. The CI fails if `package.json` and `min_version` differ.
