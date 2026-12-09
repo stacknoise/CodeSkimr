@@ -12,39 +12,115 @@ Notes are stored as plain text. Do not write passwords or keys into them.
 
 In short: annotations let you note what matters about the code, and CodeSkimr tells you when it changes.
 
-## Example
-
-The method `PriceCalculator.Total` computes the invoice sum. You mark it as critical with `K`, reason "invoice sum, tax logic". Two weeks later a colleague changes the rounding and you scan again: the bell shows an alert "Changed", and a click jumps to the method. With `T` you create the task "Check rounding" and later find it on the board in the column "open".
-
 ## In the explorer
+
+In the explorer you mark, comment and plan at the selected symbol: mark it critical, write notes, add tasks.
 
 ![The side panel with the notes and tasks of a symbol](../../screenshots/visual/annotations-petrol.png)
 
-Select a type or a member. The side panel has the tabs **Info**, **Critical**, **Notes**, **Tasks** and **Instructions** (arrow keys switch between them). Three keys act on the selection and are also entries of the quick search (`Ctrl+K`):
+### How to open
+
+Select a type or a member in the explorer. The side panel has the tabs **Info**, **Critical**, **Notes**, **Tasks** and **Instructions** (arrow keys switch between them).
+
+### Layout
+
+- Critical symbols have a stripe and the label "Critical" in the member table, a shield in the tree (a folded group shows how many critical symbols it holds), and a shield and label in the details. Critical is never shown by colour alone.
+- The switch "Show annotations" puts the texts of notes and tasks under the rows.
+- The [dependency map](dependency-map.md) has the switches "Highlight critical" and "only critical and their neighbours".
+
+### Controls
+
+Three keys act on the selection and are also entries of the quick search (`Ctrl+K`):
 
 - `K` marks the selection as critical or takes the mark off (with an optional reason).
 - `N` adds a note.
 - `T` adds a task.
 
-Critical symbols have a stripe and the label "Critical" in the member table, a shield in the tree (a folded group shows how many critical symbols it holds), and a shield and label in the details. Critical is never shown by colour alone. The switch "Show annotations" puts the texts of notes and tasks under the rows. The [dependency map](dependency-map.md) has the switches "Highlight critical" and "only critical and their neighbours".
+### What you can read
+
+| Question                                            | Answer                                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Which symbols are critical?                         | A stripe and the label "Critical" in the member table, a shield in the tree and in the details.       |
+| How many critical symbols lie under a folded group? | The number at the group in the tree.                                                                  |
+| What is written about a symbol?                     | The tabs **Notes** and **Tasks** of the side panel; "Show annotations" puts the texts under the rows. |
+
+### Example
+
+The method `PriceCalculator.Total` computes the invoice sum. You select it in the explorer and mark it critical with `K`, reason "invoice sum, tax logic". In the member table it now carries a stripe and the label "Critical". With `T` you create the task "Check rounding".
 
 ## Alerts
 
+After a scan, CodeSkimr compares every critical symbol with its last confirmed state and reports what changed.
+
 ![The drawer with the alerts](../../screenshots/visual/alerts-petrol.png)
 
-After a scan, CodeSkimr compares every critical symbol with its last confirmed state. The bell in the top bar shows how many alerts are open. Three kinds exist:
+### How to open
+
+The bell in the top bar shows how many alerts are open; a click opens the drawer with the alerts.
+
+### Layout
+
+Three kinds exist:
 
 - **Changed:** the content, the signature, the complexity or the lines of code changed.
 - **Removed:** the symbol no longer exists; the alert says how many places still refer to it.
-- **Orphaned:** the target was not found; the alert names the closest symbol. "Reassign" moves the annotation to it, "Remove mark" drops the mark.
+- **Orphaned:** the target was not found; the alert names the closest symbol.
 
-The drawer of the bell has the tabs Open, Changed, Removed (orphaned targets are listed here) and Dismissed. The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question. A click jumps to the symbol in the explorer. `Esc` closes the drawer.
+The drawer has the tabs Open, Changed, Removed (orphaned targets are listed here) and Dismissed.
+
+### Controls
+
+- A click on an alert jumps to the symbol in the explorer.
+- The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question.
+- For an orphaned alert, "Reassign" moves the annotation to the closest symbol, "Remove mark" drops the mark.
+- `Esc` closes the drawer.
+
+### What you can read
+
+| Question                               | Answer                                                      |
+| -------------------------------------- | ----------------------------------------------------------- |
+| How many alerts are open?              | The number at the bell.                                     |
+| What happened to a critical symbol?    | The kind of alert: changed, removed or orphaned.            |
+| Who still depends on a removed symbol? | The alert "Removed" says how many places still refer to it. |
+| Where did a symbol go?                 | The alert "Orphaned" names the closest symbol.              |
+
+### Example
+
+Two weeks later a colleague changes the rounding in `PriceCalculator.Total`, and you scan again. The bell shows an alert "Changed". A click jumps to the method, and you see what changed.
 
 ## The board
 
+The board shows all tasks of the project, one column per status.
+
 ![The board of the tasks](../../screenshots/visual/board-petrol.png)
 
-The screen **Annotations** shows all tasks of the project in one column per status; a task changes its column with the status list of its card. The filters are "Mine", "Only critical" and "Due". "Mine" shows the tasks assigned to your name, the name of the user of the computer, which is also the author of what you write. A second view lists the notes.
+### How to open
+
+Open the screen **Annotations**.
+
+### Layout
+
+- One column per status; a second view lists the notes.
+- The filters are "Mine", "Only critical" and "Due".
+- "Mine" shows the tasks assigned to your name, the name of the user of the computer, which is also the author of what you write.
+
+### Controls
+
+- A task changes its column with the status list of its card.
+- The filters narrow the cards.
+
+### What you can read
+
+| Question                              | Answer                      |
+| ------------------------------------- | --------------------------- |
+| What is open?                         | The column "open".          |
+| What is assigned to me?               | The filter "Mine".          |
+| What is due?                          | The filter "Due".           |
+| Which tasks concern critical symbols? | The filter "Only critical". |
+
+### Example
+
+You find the task "Check rounding" from the explorer on the board in the column "open". With the filter "Mine" you see only those assigned to you.
 
 ## On the command line
 

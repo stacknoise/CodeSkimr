@@ -17,6 +17,14 @@ Der Reiter „Scan“ der Projektseite listet die Scans und die aufbewahrten Sna
 
 ## Auswirkung
 
+Der Reiter „Auswirkung“ zeigt, welche Symbole sich zwischen zwei Snapshots geändert haben und welche Stellen im Code das trifft. Er ist die Ansicht für die Frage, was bricht, wenn Sie eine Änderung übernehmen.
+
+### So öffnen
+
+Öffnen Sie in der linken Leiste **Änderung** (verfügbar, sobald ein Projekt geöffnet ist). Der Reiter „Auswirkung“ ist die Vorgabe und vergleicht den neuesten Snapshot mit dem davor.
+
+### Aufbau
+
 Oben stehen fünf Kennzahlen:
 
 - die geänderten Symbole (neu, geändert, entfernt),
@@ -42,6 +50,10 @@ Eine Verwendung ist „angepasst“, wenn das Symbol, das sie enthält, im selbe
 
 **Wann es keine Prüfliste gibt.** Ein Symbol, dessen Inhalt sich geändert hat, und ein neues Symbol haben keine Prüfliste, weil ihre Verwendungen durch diese Änderung nicht brechen können. Die Ansicht erklärt das selbst: Jeder Chip der Art der Änderung hat einen Tooltip. Bei einer Zeile mit nur geändertem Inhalt sagen die Tooltips, warum es keine Prüfliste und keine Zahl der Verwendungen („—“) gibt und warum das Detail leer ist: Gespeichert ist nur ein Hash des Inhalts, es ist also bekannt, dass der Rumpf sich geändert hat, aber nicht was.
 
+Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzyklen (Abhängigkeiten zwischen Schichten, die der Ziel-Scan hat und der Basis-Scan nicht hatte) sowie die kritischen Symbole, die der Unterschied berührt.
+
+### Bedienung
+
 **Lange Listen.** Die Tabelle und die Spalte rechts nutzen die Höhe bis zum unteren Fensterrand und haben je eine eigene Bildlaufleiste; Überschrift, Kennzahlen und Reiter bleiben stehen. Der Tabellenkopf bleibt oben, während die Zeilen scrollen.
 
 **Sortieren und Breiten.** Ein Klick auf einen Spaltenkopf sortiert die Liste nach dieser Spalte; ein zweiter dreht die Reihenfolge um, ein dritter nimmt die Sortierung zurück. Die Zeilen folgen dann wieder der Reihenfolge der Antwort.
@@ -64,40 +76,98 @@ Eine Verwendung ist „angepasst“, wenn das Symbol, das sie enthält, im selbe
 - Wird das gewählte Symbol ausgefiltert, springt die Auswahl auf das erste, das übrig bleibt. Bleibt keines übrig, sagt die Liste das und die Spalte rechts bleibt leer.
 - Der Filter ist mit der Tastatur bedienbar: `Tab` erreicht Felder und Knöpfe, `Leertaste` oder `Eingabe` drücken einen Knopf, die Pfeiltasten in der Tabelle wählen eine Zeile.
 
-Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzyklen (Abhängigkeiten zwischen Schichten, die der Ziel-Scan hat und der Basis-Scan nicht hatte) sowie die kritischen Symbole, die der Unterschied berührt.
-
 Der Knopf „Als Markdown kopieren“ oben rechts kopiert die Auswirkung als Text für einen Kommentar zu einem Pull Request: die Zahlen, die Prüfliste der nicht angefassten Stellen, neue Schichtverstöße und Zyklen. Es ist der Text, den `codeskimr change --markdown` ausgibt, in der Sprache der Ansicht. Der Knopf meldet „Kopiert“ oder „Nicht kopiert“, wenn der Browser die Zwischenablage verweigert.
 
-Bekannt sind nur direkte Verwendungen. Aufrufe über Reflection, in Zeichenketten oder aus anderen Repositories sieht der Vergleich nicht; die Ansicht sagt das. Wurde eine Liste auf ihre Grenze gekürzt (`compare.max_symbols`, `compare.max_usages` in der Konfiguration), sagt eine Zeile es.
+### Was Sie ablesen können
 
-**Ein Beispiel.** Sie haben `OrderService.Submit` um den Parameter `priority` erweitert und neu gescannt.
+| Frage                               | Antwort                                                                                                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Was bricht, wenn ich das übernehme? | Die Kennzahlen oben: geänderte Symbole, davon öffentliche, getroffene Verwendungen und die nicht angepassten Stellen.      |
+| Wo muss ich noch etwas anpassen?    | Die nicht angefassten Verwendungen sind die Prüfliste; „Nur offene“ zeigt nur die Symbole, die welche haben.               |
+| Was hat sich am Symbol geändert?    | Rechts stehen die alte und die neue Signatur, rot und grün hinterlegt.                                                     |
+| Wie sicher ist eine Stelle?         | Jede Verwendung ist „sicher“ oder „wahrscheinlich“.                                                                        |
+| Trifft die Änderung die Schichten?  | Unter der Tabelle stehen neue Schichtverstöße, neue Schichtzyklen und die kritischen Symbole, die der Unterschied berührt. |
+
+### Beispiel
+
+Sie haben `OrderService.Submit` um den Parameter `priority` erweitert und neu gescannt.
 
 1. Öffnen Sie „Änderung“. Die Kennzahlen sagen: 1 Symbol geändert, 1 öffentlich, 9 Verwendungen betroffen, 6 davon nicht angepasst.
 2. Wählen Sie die Zeile `OrderService.Submit`. Rechts stehen die alte und die neue Signatur.
 3. „Nur offene“ zeigt die sechs Stellen, die `Submit` noch mit der alten Form aufrufen. Das ist Ihre Prüfliste: Öffnen Sie eine nach der anderen im Explorer und passen Sie sie an.
 4. Scannen Sie danach neu und vergleichen Sie den neuen Snapshot mit dem Ausgangsstand: Die Zahl der offenen Stellen gehört zu diesem Vergleich und sinkt mit jeder angepassten Stelle. Bei 0 haben Sie alles angefasst, was CodeSkimr sehen kann. Aufrufe über Reflection oder aus anderen Repositories sieht es nicht.
 
+### Grenzen
+
+- Bekannt sind nur direkte Verwendungen. Aufrufe über Reflection, in Zeichenketten oder aus anderen Repositories sieht der Vergleich nicht; die Ansicht sagt das.
+- Wurde eine Liste auf ihre Grenze gekürzt (`compare.max_symbols`, `compare.max_usages` in der Konfiguration), sagt eine Zeile es.
+
 ## Vergleich
+
+Der Reiter „Vergleich“ zeigt, welche Symbole zwischen zwei beliebigen Snapshots neu, geändert, entfernt oder verschoben sind.
 
 ![Der Vergleich zweier Scans](../../screenshots/change/compare-petrol.png)
 
+### So öffnen
+
+Wählen Sie in der Ansicht „Änderung“ den Reiter **Vergleich** und dort die beiden Snapshots.
+
+### Aufbau
+
 Die beiden Auswahlfelder wählen die Scans; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind; ein umbenanntes Symbol erscheint deshalb als entfernt und neu.
+
+### Bedienung
 
 Die Liste hat dieselbe Filterzeile, mit ausgegrautem „Nur mit offenen Stellen“, das ein Tooltip erklärt (der Vergleich hat keine Prüfliste), und dieselbe Bildlaufleiste. Ein Name oder eine Signatur, die breiter ist als die Liste, wird mit Auslassungspunkten gekürzt; der Tooltip zeigt den ganzen Text.
 
+### Was Sie ablesen können
+
+| Frage                                            | Antwort                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit oder Inhalt).                  |
+| Wohin ist ein Symbol gezogen?                    | Ein verschobenes Symbol zeigt seine alte und neue Datei.                                                |
+| Wurde ein Symbol umbenannt?                      | Es erscheint als entfernt und neu, denn Art, qualifizierter Name und Parametertypen müssen gleich sein. |
+
+### Beispiel
+
+Sie vergleichen den Snapshot von vor einer Woche mit dem heutigen. Die Zahlen sagen: 12 neu, 30 geändert, 3 entfernt, 2 verschoben. Sie wählen in der Filterzeile die Art „entfernt“ und sehen die drei Symbole mit dem Grund; eines davon taucht in der Liste „neu“ unter anderem Namen wieder auf, es wurde also umbenannt.
+
 ## Kennzahlen
 
+Der Reiter „Kennzahlen“ zeigt, welche Objekte zwischen zwei Snapshots bei ihren Kennzahlen schlechter und welche besser geworden sind.
+
 ![Was sich verschlechtert und was sich verbessert hat](../../screenshots/change/metrics-petrol.png)
+
+### So öffnen
+
+Wählen Sie in der Ansicht „Änderung“ den Reiter **Kennzahlen**.
+
+### Aufbau
 
 Der Reiter „Kennzahlen“ beantwortet mit denselben zwei Snapshots eine zweite Frage: Welche Objekte sind bei ihren Kennzahlen schlechter geworden und welche besser? Verglichen werden Objekte, die in beiden Snapshots vorkommen (derselbe Schlüssel wie im Vergleich); neue und entfernte Objekte bleiben im Reiter „Vergleich“. Die vier Zahlen zählen die verschlechterten, die verbesserten, die unveränderten und die nicht vergleichbaren (neu und entfernt) Objekte.
 
 Eine Kennzahl zählt erst ab einem Schwellwert als bewegt, damit die Änderung einer Zeile keine Verschlechterung ist: Komplexität ab 2, Wartbarkeitsindex ab 5 Punkten, ausgehende Kopplung ab 2, Stabilität ab 100 Promille und Zeilen nur, wenn das Objekt um 20 oder mehr gewachsen ist (Einstellungen `compare.metric_*`). Eine Bewegung über die Grenze der Bewertung (etwa Komplexität von „ok“ auf „schlecht“) ist mit „Grenze überschritten“ oder „wieder unter der Grenze“ markiert und steht vorn. Ein Objekt kann auf beiden Seiten stehen, wenn sich eine Kennzahl verschlechtert und eine andere verbessert hat.
+
+### Bedienung
 
 Die Chips grenzen beide Listen auf eine Kennzahl ein. Die Ebene bestimmt, was verglichen wird: Member (Zeilen, Komplexität, Wartbarkeit), Typen (dazu ausgehende Kopplung und Stabilität) oder Module (Kopplung und Stabilität). Kopplung und Stabilität gibt es für Member nicht; ihre Chips sind ausgegraut und ein Tooltip sagt warum, und eine gewählte Kennzahl springt beim Ebenenwechsel auf „Alle“ zurück.
 
 Jede Liste ist eine Tabelle mit den Spalten Objekt, Datei, Kennzahl, Von → nach und Änderung, eine Zeile je bewegter Kennzahl. Sie folgt der Reihenfolge der Antwort (die stärkste Bewegung zuerst), bis ein Spaltenkopf gedrückt wird; Sortierung und Griffe für die Breiten funktionieren wie im Reiter „Auswirkung“. Die Kopfzeile einer Liste sagt, wie viele der Objekte aufgelistet sind („12 von 12“ oder „30 von 30 aufgelisteten (212 insgesamt)“, wenn die Antwort gekürzt wurde).
 
 Der Knopf „Als Markdown kopieren“ kopiert die Listen als Text für einen Kommentar zu einem Pull Request, für die gewählte Ebene und Kennzahl. Ohne Antwort ist er ausgegraut und sagt warum. Es ist der Text, den `codeskimr compare --metrics --markdown` ausgibt.
+
+### Was Sie ablesen können
+
+| Frage                                   | Antwort                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Was ist schwerer zu verstehen geworden? | Die verschlechterten Objekte, die stärkste Bewegung zuerst.                                      |
+| Was ist besser geworden?                | Die verbesserten Objekte in der zweiten Liste.                                                   |
+| Wurde eine Grenze überschritten?        | Die Markierung „Grenze überschritten“ oder „wieder unter der Grenze“; solche Zeilen stehen vorn. |
+| Wie viel lässt sich nicht vergleichen?  | Die vierte Zahl: neue und entfernte Objekte, sie bleiben im Reiter „Vergleich“.                  |
+
+### Beispiel
+
+Die Methode `PriceCalculator.Total` steht in der Liste der verschlechterten Objekte: Die Komplexität ging von 8 auf 14, mit der Markierung „Grenze überschritten“. Ein Klick auf den Namen öffnet sie im Explorer, und Sie sehen, welche neue Verzweigung dazukam.
 
 ## Namen, Pfad und Sprung in den Explorer
 
