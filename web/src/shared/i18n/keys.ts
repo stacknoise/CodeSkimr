@@ -3618,6 +3618,7 @@ export const I18N_KEYS = {
   SETTINGS_INDEXERS_CHECKING: "settings-indexers-checking",
   SETTINGS_INDEXERS_CHECKED: "settings-indexers-checked",
   SETTINGS_INDEXER_MEMORY_TITLE: "settings-indexer-memory-title",
+  SETTINGS_INDEXER_MEMORY_LOADING: "settings-indexer-memory-loading",
   SETTINGS_INDEXER_MEMORY_NOTE: "settings-indexer-memory-note",
   SETTINGS_INDEXER_MEMORY_FIELD: "settings-indexer-memory-field",
   SETTINGS_INDEXER_MEMORY_FOLLOWS: "settings-indexer-memory-follows",

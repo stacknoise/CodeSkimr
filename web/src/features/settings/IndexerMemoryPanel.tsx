@@ -14,7 +14,12 @@ import {
   WHOLE_NUMBER,
 } from "./consts";
 import { AboveRamNote } from "./AboveRamNote";
-import { effectiveSettings, loadEffectiveSettings, type EffectiveSetting } from "./effective";
+import {
+  effectiveFailed,
+  effectiveSettings,
+  loadEffectiveSettings,
+  type EffectiveSetting,
+} from "./effective";
 import { loadUiSettings, saveIndexerMemory, uiSettings } from "./indexerMemory";
 import styles from "./IndexerMemoryPanel.module.css";
 
@@ -218,6 +223,11 @@ export function IndexerMemoryPanel() {
         <h2>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_TITLE)}</h2>
         <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_NOTE)}</p>
       </div>
+      <Show when={effectiveSettings() === null && !effectiveFailed()}>
+        <p role="status" class={styles.note}>
+          {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_LOADING)}
+        </p>
+      </Show>
       <ul class={styles.rows}>
         <For each={names()}>
           {(name) => <Row name={name} setting={settingOf(name)} limits={limits()} />}

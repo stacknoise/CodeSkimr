@@ -14,7 +14,13 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
-import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY, SORT_KEY } from "./consts";
+import {
+  INDEXER_COLUMN,
+  INDEXER_COLUMNS,
+  INDEXER_TABLE_KEY,
+  PENDING_ROWS,
+  SORT_KEY,
+} from "./consts";
 import {
   checkIndexers,
   commandOf,
@@ -178,6 +184,41 @@ function Table(props: { tools: ToolInfo[] }) {
   );
 }
 
+/** What the box shows until the first answer: the real head, grey bars where the rows will be and
+ * the note that the check is running, so the box does not pop in and shift the screen. */
+function Pending() {
+  return (
+    <div class={styles.scroll} aria-busy="true">
+      <table class={styles.table}>
+        <thead>
+          <tr>
+            <For each={INDEXER_COLUMNS}>{(column) => <th>{t(column.label)}</th>}</For>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={PENDING_ROWS}>
+            {() => (
+              <tr>
+                <For each={INDEXER_COLUMNS}>
+                  {() => (
+                    <td>
+                      <span class={styles.bar} />
+                    </td>
+                  )}
+                </For>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+      <p role="status" class={`${styles.muted} ${styles.checking}`}>
+        <span class={styles.spinner} aria-hidden="true" />
+        {t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)}
+      </p>
+    </div>
+  );
+}
+
 /** The indexers of level 2 on this computer: found or not, version, path and, for one that does
  * not start, the line of its error (mock 17). The check runs when the screen opens. */
 export function IndexersPanel() {
@@ -192,7 +233,16 @@ export function IndexersPanel() {
           code={indexersFailureCode()}
         />
       </Show>
-      <Show when={indexers()}>{(info) => <Table tools={info().tools} />}</Show>
+      <Show
+        when={indexers()}
+        fallback={
+          <Show when={!indexersFailed()}>
+            <Pending />
+          </Show>
+        }
+      >
+        {(info) => <Table tools={info().tools} />}
+      </Show>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXERS_SEARCH_NOTE)}</p>
     </section>
   );
