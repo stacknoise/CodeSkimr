@@ -4,6 +4,7 @@ import {
   DEGREES_PER_HALF_TURN,
   BUNDLE_GROUP_GAP,
   BUNDLE_LABEL_OFFSET,
+  BUNDLE_LABEL_SPACING,
   BUNDLE_RADIUS,
   BUNDLE_STATION,
   BUNDLE_ARC_OFFSET,
@@ -43,6 +44,8 @@ export interface Arc {
 
 /** The circle of the modules: grouped by layer, in the order of the matrix. */
 export interface Circle {
+  /** The radius of the circle: larger than the basic one when many names need room. */
+  radius: number;
   leaves: Leaf[];
   arcs: Arc[];
   /** The modules by name, so that a strand finds its ends at once. */
@@ -88,6 +91,7 @@ export function layoutCircle(model: MatrixModel): Circle {
   const step = free / count;
   const leaves: Leaf[] = [];
   const arcs: Arc[] = [];
+  const radius = Math.max(BUNDLE_RADIUS, (count * BUNDLE_LABEL_SPACING) / free);
   let angle = -QUARTER_TURN;
   for (const group of model.groups) {
     const first = angle;
@@ -98,8 +102,8 @@ export function layoutCircle(model: MatrixModel): Circle {
         name,
         layer: group.layer,
         angle: at,
-        dot: polar(at, BUNDLE_RADIUS),
-        label: polar(at, BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET),
+        dot: polar(at, radius),
+        label: polar(at, radius + BUNDLE_LABEL_OFFSET),
         anchor: right ? BUNDLE_ANCHOR.start : BUNDLE_ANCHOR.end,
         rotation: ((at - (right ? 0 : HALF_TURN)) * DEGREES_PER_HALF_TURN) / HALF_TURN,
       });
@@ -108,12 +112,13 @@ export function layoutCircle(model: MatrixModel): Circle {
     const middle = (first + angle) / HALVES;
     arcs.push({
       layer: group.layer,
-      path: arcPath(first, angle, BUNDLE_RADIUS + BUNDLE_ARC_OFFSET),
-      station: polar(middle, BUNDLE_RADIUS * BUNDLE_STATION),
+      path: arcPath(first, angle, radius + BUNDLE_ARC_OFFSET),
+      station: polar(middle, radius * BUNDLE_STATION),
     });
     angle += BUNDLE_GROUP_GAP;
   }
   return {
+    radius,
     leaves,
     arcs,
     byName: new Map(leaves.map((leaf) => [leaf.name, leaf])),

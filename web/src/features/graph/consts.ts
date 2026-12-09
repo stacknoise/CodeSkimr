@@ -271,7 +271,7 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
-/** Radius of the circle of the modules. */
+/** Radius of the circle of the modules; it grows when many modules would else crowd (see `BUNDLE_LABEL_SPACING`). */
 export const BUNDLE_RADIUS = 280;
 /** How far outside the circle of the modules the arc of a layer runs. */
 export const BUNDLE_ARC_OFFSET = 16;
@@ -332,15 +332,15 @@ export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
 export const BUNDLE_CHAR_WIDTH = 7;
 /** The free margin around the longest name at the circle. */
 export const BUNDLE_MARGIN = 20;
-/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle
- * and the longest name at the circle still fits on each side. */
-export const BUNDLE_SIZE =
-  HALVES *
-  (BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
-/** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
-export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
-  " ",
-);
+/** The space along the circle that one name needs at least, so that two names never run together. */
+export const BUNDLE_LABEL_SPACING = 16;
+/** The view box of the picture of the bundled edges for a circle of `radius`: a square around the
+ * point 0, 0 in which the circle and the longest name at it still fit on each side. */
+export function bundleViewBox(radius: number): string {
+  const size =
+    HALVES * (radius + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
+  return [-size / 2, -size / 2, size, size].join(" ");
+}
 /** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
 export const NAME_SEPARATORS = ["::", ".", "/"] as const;
 /** The signs that cut the path of a file: the dot in front of the extension is part of the name. */
