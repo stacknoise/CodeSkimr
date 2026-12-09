@@ -163,3 +163,6 @@ export const PICK_KEYS: readonly string[] = ["Enter", " "];
 export const PATH_COMMAND = { move: "M", line: "L" } as const;
 /** The unit of a pane width. */
 export const PIXEL_UNIT = "px";
+
+/** The mark that wraps inline code in the answer of the AI. */
+export const INLINE_CODE_MARK = "`";
