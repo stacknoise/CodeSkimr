@@ -24,8 +24,8 @@ Open **Settings** in the left bar and choose the tab **Parameters**. It shows th
 | --- | --- |
 | Which file wins? | Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line. |
 | What does the column "Set in" say? | **User file** is `config.toml`, **Project file** is `.codeskimr.toml`, **Command line** is `--set key=value`, **App** is the dialog "Change value" with the time from which the value counts. |
-| Why is a value "Locked"? | It is security relevant (it runs project code, sends source text out, opens the server or opens other schemes) or it deletes kept data. It stays in the configuration file. |
-| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Level 2, Editor link, Interface, Export and the AI explanation, and it can only lower the four scan limits marked "lower only". |
+| Why is a value "Locked"? | It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file. |
+| Why does a project file not change a value? | A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Editor link, Export, Interface, Level 2 and the AI explanation, and it can only lower the 4 scan limits marked "lower only". |
 
 ### Example
 
@@ -41,7 +41,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
 | `annotations.default_page_size` | How many rows a list of annotations or alerts returns when the caller names no limit. It must not exceed the most per page. | whole number | `100` | user file, project file, command line; app (next start) |
-| `annotations.dismissed_retention_days` | Dismissed alerts are kept this many days and then deleted. The check runs at the start and once a day. | whole number | `30` | user file, project file, command line; locked in the app: security relevant |
+| `annotations.dismissed_retention_days` | Dismissed alerts are kept this many days and then deleted. The check runs at the start and once a day. | whole number | `30` | user file, project file, command line; locked in the app: deletes kept data |
 | `annotations.max_assignee_chars` | Longest name of the person a task is assigned to, in characters. | whole number | `100` | user file, project file, command line; app (next start) |
 | `annotations.max_name_chars` | Longest qualified name of a symbol that an annotation is put on, in characters. | whole number | `500` | user file, project file, command line; app (next start) |
 | `annotations.max_page_size` | Most rows a list of annotations or alerts may return in one page. | whole number | `500` | user file, project file, command line; app (next start) |
@@ -54,22 +54,22 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `layers` | The architecture layers of a project: each has a name, the namespaces it owns and optionally the layers it may use. Written in the project file or on the screen Layers. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `layers` | The architecture layers of a project: each has a name, the namespaces it owns and optionally the layers it may use. They are written in the project file or on the screen Layers. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
 
 ## Architecture rules
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `rules.cycles` | Whether a cycle between modules is a violation: off or deny. Written in the project file or on the screen Rules. | one of: `off`, `deny` | `off` | user file, project file, command line; not in the app: configuration file |
-| `rules.forbid` | Dependencies that are not allowed: the module named by from must not use the one named by to. Written in the project file or on the screen Rules. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
-| `rules.public_api` | Modules whose inside may be used from within the module only. Each entry names the module and the prefixes that count as inside. Written in the project file or on the screen Rules. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `rules.cycles` | Whether a cycle between modules is a violation: off or deny. It is written in the project file or on the screen Rules. | one of: `off`, `deny` | `off` | user file, project file, command line; not in the app: configuration file |
+| `rules.forbid` | Dependencies that are not allowed: the module named by from must not use the one named by to. They are written in the project file or on the screen Rules. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `rules.public_api` | Modules whose inside may be used from within the module only. Each entry names the module and the prefixes that count as inside. They are written in the project file or on the screen Rules. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
 
 ## Bridges
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
 | `bridges.max_links` | Most places that one bridge rule may link. A rule that matches more is reported and links nothing. | whole number | `500` | user file, project file, command line; not in the app: configuration file |
-| `bridges.rule` | The bridge rules of a project: contracts that link symbols of two languages, such as a route that a service offers and a client calls. Written in the project file or on the screen Bridges. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `bridges.rule` | The bridge rules of a project: contracts that link symbols of two languages, such as a route that a service offers and a client calls. It is written in the project file or on the screen Bridges. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
 
 ## Comparison
 
@@ -283,11 +283,11 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | How many snapshots of a project are kept. The next scan deletes the older ones. A project can choose its own number on the tab Scan. | whole number | `5` | user file, project file, command line; locked in the app: security relevant |
-| `snapshots.retention_max` | The most snapshots a project may be set to keep. A higher retention count raises this limit. | whole number | `20` | user file, project file, command line; locked in the app: security relevant |
+| `snapshots.retention_count` | How many snapshots of a project are kept. The next scan deletes the older ones. A project can choose its own number on the tab Scan. | whole number | `5` | user file, project file, command line; locked in the app: deletes kept data |
+| `snapshots.retention_max` | The most snapshots a project may be set to keep. A higher retention count raises this limit. | whole number | `20` | user file, project file, command line; locked in the app: deletes kept data |
 
 ## Unused code
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `unused.ignore` | Symbols without a usage that stay on purpose. Each entry names file paths and symbols (globs, at least one) and a mandatory reason. Written in the project file. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `unused.ignore` | Symbols without a usage that stay on purpose. Each entry names file paths and symbols (globs, at least one) and a mandatory reason. They are written in the project file. | list of texts | empty | user file, project file, command line; not in the app: configuration file |

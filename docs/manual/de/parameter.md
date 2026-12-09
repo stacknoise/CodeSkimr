@@ -24,8 +24,8 @@ Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwell
 | --- | --- |
 | Welche Datei gewinnt? | Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile. |
 | Was sagt die Spalte „Gesetzt in“? | **Benutzerdatei** ist `config.toml`, **Projektdatei** ist `.codeskimr.toml`, **Kommandozeile** ist `--set Schlüssel=Wert`, **App** ist der Dialog „Wert ändern“ mit dem Zeitpunkt, ab dem der Wert gilt. |
-| Warum ist ein Wert „gesperrt“? | Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den Server oder andere Schemas) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei. |
-| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Stufe 2, Editor-Link, Oberfläche, Export und die KI-Erklärung nicht ändern, und die vier Scan-Grenzen mit „nur senken“ kann sie nur senken. |
+| Warum ist ein Wert „gesperrt“? | Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei. |
+| Warum ändert die Projektdatei einen Wert nicht? | Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Editor-Link, Export, Oberfläche, Stufe 2 und die KI-Erklärung nicht ändern, und die 4 Scan-Grenzen mit „nur senken“ kann sie nur senken. |
 
 ### Beispiel
 
@@ -68,7 +68,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
 | `annotations.default_page_size` | Wie viele Zeilen eine Liste von Anmerkungen oder Hinweisen liefert, wenn der Aufrufer kein Limit nennt. Sie darf die Höchstzahl je Seite nicht übersteigen. | ganze Zahl | `100` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
-| `annotations.dismissed_retention_days` | Verworfene Hinweise werden so viele Tage behalten und dann gelöscht. Die Prüfung läuft beim Start und einmal am Tag. | ganze Zahl | `30` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: sicherheitsrelevant |
+| `annotations.dismissed_retention_days` | Verworfene Hinweise werden so viele Tage behalten und dann gelöscht. Die Prüfung läuft beim Start und einmal am Tag. | ganze Zahl | `30` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: löscht Daten |
 | `annotations.max_assignee_chars` | Längster Name der Person, der eine Aufgabe zugewiesen ist, in Zeichen. | ganze Zahl | `100` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
 | `annotations.max_name_chars` | Längster qualifizierter Name eines Symbols, an dem eine Anmerkung hängt, in Zeichen. | ganze Zahl | `500` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
 | `annotations.max_page_size` | Höchstzahl der Zeilen, die eine Liste von Anmerkungen oder Hinweisen auf einer Seite liefern darf. | ganze Zahl | `500` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
@@ -81,22 +81,22 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
-| `layers` | Die Architekturschichten eines Projekts: jede hat einen Namen, die Namensräume, die ihr gehören, und optional die Schichten, die sie benutzen darf. Stehen in der Projektdatei oder auf dem Bildschirm Schichten. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `layers` | Die Architekturschichten eines Projekts: jede hat einen Namen, die Namensräume, die ihr gehören, und optional die Schichten, die sie benutzen darf. Sie stehen in der Projektdatei oder auf dem Bildschirm Schichten. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
 
 ## Architekturregeln
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
-| `rules.cycles` | Ob ein Zyklus zwischen Modulen eine Verletzung ist: off oder deny. Steht in der Projektdatei oder auf dem Bildschirm Regeln. | eines von: `off`, `deny` | `off` | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
-| `rules.forbid` | Abhängigkeiten, die nicht erlaubt sind: das Modul unter from darf das Modul unter to nicht benutzen. Stehen in der Projektdatei oder auf dem Bildschirm Regeln. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
-| `rules.public_api` | Module, deren Inneres nur innerhalb des Moduls benutzt werden darf. Jeder Eintrag nennt das Modul und die Präfixe, die als innen zählen. Stehen in der Projektdatei oder auf dem Bildschirm Regeln. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `rules.cycles` | Ob ein Zyklus zwischen Modulen eine Verletzung ist: off oder deny. Sie steht in der Projektdatei oder auf dem Bildschirm Regeln. | eines von: `off`, `deny` | `off` | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `rules.forbid` | Abhängigkeiten, die nicht erlaubt sind: das Modul unter from darf das Modul unter to nicht benutzen. Sie stehen in der Projektdatei oder auf dem Bildschirm Regeln. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `rules.public_api` | Module, deren Inneres nur innerhalb des Moduls benutzt werden darf. Jeder Eintrag nennt das Modul und die Präfixe, die als innen zählen. Sie stehen in der Projektdatei oder auf dem Bildschirm Regeln. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
 
 ## Brücken
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
 | `bridges.max_links` | Höchstzahl der Stellen, die eine Brückenregel verknüpfen darf. Eine Regel, die mehr trifft, wird gemeldet und verknüpft nichts. | ganze Zahl | `500` | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
-| `bridges.rule` | Die Brückenregeln eines Projekts: Verträge, die Symbole zweier Sprachen verknüpfen, etwa eine Route, die ein Dienst anbietet und ein Client aufruft. Stehen in der Projektdatei oder auf dem Bildschirm Brücken. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `bridges.rule` | Die Brückenregeln eines Projekts: Verträge, die Symbole zweier Sprachen verknüpfen, etwa eine Route, die ein Dienst anbietet und ein Client aufruft. Sie stehen in der Projektdatei oder auf dem Bildschirm Brücken. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
 
 ## Code erklären
 
@@ -252,8 +252,8 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
-| `snapshots.retention_count` | Wie viele Snapshots eines Projekts behalten werden. Der nächste Scan löscht die älteren. Ein Projekt kann auf dem Reiter Scan eine eigene Zahl wählen. | ganze Zahl | `5` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: sicherheitsrelevant |
-| `snapshots.retention_max` | Höchstzahl der Snapshots, auf die ein Projekt eingestellt werden darf. Eine höhere Aufbewahrungszahl hebt diese Grenze an. | ganze Zahl | `20` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: sicherheitsrelevant |
+| `snapshots.retention_count` | Wie viele Snapshots eines Projekts behalten werden. Der nächste Scan löscht die älteren. Ein Projekt kann auf dem Reiter Scan eine eigene Zahl wählen. | ganze Zahl | `5` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: löscht Daten |
+| `snapshots.retention_max` | Höchstzahl der Snapshots, auf die ein Projekt eingestellt werden darf. Eine höhere Aufbewahrungszahl hebt diese Grenze an. | ganze Zahl | `20` | Benutzerdatei, Projektdatei, Kommandozeile; in der App gesperrt: löscht Daten |
 
 ## Stufe 2
 
@@ -277,7 +277,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
-| `unused.ignore` | Symbole ohne Verwendung, die absichtlich bleiben. Jeder Eintrag nennt Dateipfade und Symbole (Globs, mindestens eines) und einen Pflichtgrund. Steht in der Projektdatei. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
+| `unused.ignore` | Symbole ohne Verwendung, die absichtlich bleiben. Jeder Eintrag nennt Dateipfade und Symbole (Globs, mindestens eines) und einen Pflichtgrund. Sie stehen in der Projektdatei. | Liste von Texten | leer | Benutzerdatei, Projektdatei, Kommandozeile; nicht in der App: Konfigurationsdatei |
 
 ## Vergleich
 

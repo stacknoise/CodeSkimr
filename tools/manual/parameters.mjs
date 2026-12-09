@@ -41,8 +41,8 @@ const T = {
     readRows: [
       ["Which file wins?", "Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line."],
       ["What does the column \"Set in\" say?", "**User file** is `config.toml`, **Project file** is `.codeskimr.toml`, **Command line** is `--set key=value`, **App** is the dialog \"Change value\" with the time from which the value counts."],
-      ["Why is a value \"Locked\"?", "It is security relevant (it runs project code, sends source text out, opens the server or opens other schemes) or it deletes kept data. It stays in the configuration file."],
-      ["Why does a project file not change a value?", "A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups Level 2, Editor link, Interface, Export and the AI explanation, and it can only lower the four scan limits marked \"lower only\"."],
+      ["Why is a value \"Locked\"?", "It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file."],
+      ["Why does a project file not change a value?", "A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups {groups} and the AI explanation, and it can only lower the {count} scan limits marked \"lower only\"."],
     ],
     exampleText: "A large TypeScript project runs out of memory in the scan. In the tab Parameters you search for \"memory\", open `scan.max_memory_mb` and raise it. The value counts from the next scan. A coworker cannot raise it by committing a `.codeskimr.toml` to the repository, because the project file may only lower this limit.",
     limitsList: [
@@ -50,7 +50,7 @@ const T = {
       "Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches and the three lists of the convention checks.",
     ],
     columns: ["Key", "Meaning", "Possible values", "Default", "Set in"],
-    sources: { user: "user file", project: "project file", lower: "project file (lower only)", flag: "command line", app: "app (next scan)", appStart: "app (next start)", locked: "locked in the app: security relevant", fileOnly: "not in the app: configuration file" },
+    sources: { user: "user file", project: "project file", lower: "project file (lower only)", flag: "command line", app: "app (next scan)", appStart: "app (next start)", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
     types: { int: "whole number", float: "number", bool: "on or off", list: "list of texts", text: "text", table: "table of entries" },
     analysis: "app (tab Analysis, next scan)", on: "on", off: "off", empty: "empty", atMost: "at most", atLeast: "at least", between: (a, b) => `between ${a} and ${b}`, choice: "one of",
     note: "Generated from `config/default.toml` and the texts of the program (`node tools/manual/parameters.mjs --write`); do not edit by hand.",
@@ -71,8 +71,8 @@ const T = {
     readRows: [
       ["Welche Datei gewinnt?", "Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile."],
       ["Was sagt die Spalte „Gesetzt in“?", "**Benutzerdatei** ist `config.toml`, **Projektdatei** ist `.codeskimr.toml`, **Kommandozeile** ist `--set Schlüssel=Wert`, **App** ist der Dialog „Wert ändern“ mit dem Zeitpunkt, ab dem der Wert gilt."],
-      ["Warum ist ein Wert „gesperrt“?", "Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den Server oder andere Schemas) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei."],
-      ["Warum ändert die Projektdatei einen Wert nicht?", "Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen Stufe 2, Editor-Link, Oberfläche, Export und die KI-Erklärung nicht ändern, und die vier Scan-Grenzen mit „nur senken“ kann sie nur senken."],
+      ["Warum ist ein Wert „gesperrt“?", "Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei."],
+      ["Warum ändert die Projektdatei einen Wert nicht?", "Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen {groups} und die KI-Erklärung nicht ändern, und die {count} Scan-Grenzen mit „nur senken“ kann sie nur senken."],
     ],
     exampleText: "Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Parameter suchen Sie nach „Speicher“, öffnen `scan.max_memory_mb` und erhöhen den Wert. Er gilt ab dem nächsten Scan. Ein Kollege kann ihn nicht erhöhen, indem er eine `.codeskimr.toml` ins Repository legt, denn die Projektdatei darf diese Grenze nur senken.",
     limitsList: [
@@ -80,7 +80,7 @@ const T = {
       "Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter und die drei Listen der Konventionsprüfung.",
     ],
     columns: ["Schlüssel", "Bedeutung", "Mögliche Werte", "Standard", "Gesetzt in"],
-    sources: { user: "Benutzerdatei", project: "Projektdatei", lower: "Projektdatei (nur senken)", flag: "Kommandozeile", app: "App (ab nächstem Scan)", appStart: "App (ab nächstem Start)", locked: "in der App gesperrt: sicherheitsrelevant", fileOnly: "nicht in der App: Konfigurationsdatei" },
+    sources: { user: "Benutzerdatei", project: "Projektdatei", lower: "Projektdatei (nur senken)", flag: "Kommandozeile", app: "App (ab nächstem Scan)", appStart: "App (ab nächstem Start)", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
     types: { int: "ganze Zahl", float: "Zahl", bool: "an oder aus", list: "Liste von Texten", text: "Text", table: "Tabelle von Einträgen" },
     analysis: "App (Reiter Analyse, ab nächstem Scan)", on: "an", off: "aus", empty: "leer", atMost: "höchstens", atLeast: "mindestens", between: (a, b) => `zwischen ${a} und ${b}`, choice: "eines von",
     note: "Erzeugt aus `config/default.toml` und den Texten des Programms (`node tools/manual/parameters.mjs --write`); nicht von Hand ändern.",
@@ -122,6 +122,8 @@ function rustList(path, name) {
   return [...m[1].replace(/\/\/[^\n]*/g, "").matchAll(/"([^"]*)"/g)].map((x) => x[1]);
 }
 
+const pairs = (list) => list.reduce((out, item, i) => (i % 2 ? out : [...out, [item, list[i + 1]]]), []);
+
 const APP = "crates/app/src/consts.rs";
 const CFG = "crates/application/src/config/consts.rs";
 
@@ -135,6 +137,7 @@ function rules() {
     lists: rustList(APP, "UI_EDIT_LIST_KEYS"),
     locked: rustList(APP, "UI_EDIT_LOCKED_KEYS"),
     untrusted: rustList(CFG, "UNTRUSTED_PROJECT_TABLES"),
+    untrustedSub: pairs(rustList(CFG, "UNTRUSTED_PROJECT_SUBTABLES")),
     lowerOnly: rustList(CFG, "LOWER_ONLY_SCAN_KEYS"),
   };
 }
@@ -151,10 +154,10 @@ function setIn(entry, r, t) {
   const table = entry.key.split(".")[0];
   const s = t.sources;
   const out = [s.user];
-  const untrusted = r.untrusted.includes(table) || entry.key.startsWith("explain.ai.");
+  const untrusted = r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key.startsWith(`${outer}.${inner}.`));
   if (!untrusted) out.push(r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan" ? s.lower : s.project);
   out.push(s.flag);
-  if (r.locked.includes(entry.key)) return `${out.join(", ")}; ${s.locked}`;
+  if (r.locked.includes(entry.key)) return `${out.join(", ")}; ${entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData}`;
   const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
   const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
   if (entry.key === "level2.indexer_memory_mb") return `${s.user}, ${s.flag}; ${t.analysis}`;
@@ -206,6 +209,9 @@ export function render(lang, defaults = read("config/default.toml")) {
   const texts = parseFtl(read(`locales/${lang}/parameters.ftl`));
   const groups = parseFtl(read(`locales/${lang}/settings.ftl`));
   const r = rules();
+  const named = r.untrusted.map((table) => groups[`settings-effective-group-${table}`]).sort((a, b) => a.localeCompare(b, lang));
+  const words = { groups: named.join(", "), count: String(r.lowerOnly.length) };
+  const readRows = t.readRows.map((row) => row.map((c) => c.replace(/\{(groups|count)\}/g, (_, k) => words[k])));
   const byGroup = new Map();
   for (const entry of rowsOf(parseDefaults(defaults))) {
     const id = entry.key.replace(/[._]/g, "-");
@@ -218,7 +224,7 @@ export function render(lang, defaults = read("config/default.toml")) {
     byGroup.get(heading).push([`\`${entry.shown}\``, meaning, valueOf(entry, t), defaultOf(entry, t), setIn(entry, r, t)]);
   }
   const out = [`# ${t.title}`, "", `<!-- ${t.note} -->`, "", `## ${t.section}`, "", t.intro, "", `### ${t.open}`, "", t.openText, "", `### ${t.controls}`, "", ...t.controlsList.map((l) => `- ${l}`), "",
-    `### ${t.read}`, "", ...table(t.readHead, t.readRows), "", `### ${t.example}`, "", t.exampleText, "", `### ${t.limits}`, "", ...t.limitsList.map((l) => `- ${l}`), ""];
+    `### ${t.read}`, "", ...table(t.readHead, readRows), "", `### ${t.example}`, "", t.exampleText, "", `### ${t.limits}`, "", ...t.limitsList.map((l) => `- ${l}`), ""];
   const sorted = [...byGroup.keys()].sort((a, b) => a.localeCompare(b, lang));
   for (const heading of sorted) {
     out.push(`## ${heading}`, "", ...table(t.columns, byGroup.get(heading).sort((a, b) => a[0].localeCompare(b[0]))), "");
