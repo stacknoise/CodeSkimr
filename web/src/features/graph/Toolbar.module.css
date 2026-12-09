@@ -10,14 +10,6 @@
     flex-wrap: wrap;
 }
 
-.toggle {
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
-    color: var(--ink-2);
-    white-space: nowrap;
-}
-
 .kbd {
     font: 500 11px var(--font-mono);
     color: var(--muted);
@@ -26,19 +18,4 @@
     border-radius: var(--radius-badge);
     padding: 0 5px;
     background: var(--surface);
-}
-
-.hint {
-    margin-left: auto;
-    font: 11.5px var(--font-mono);
-    color: var(--muted);
-}
-
-.toggle:has(input:disabled) {
-    color: var(--faint);
-    cursor: not-allowed;
-}
-
-.toggle input:disabled {
-    cursor: not-allowed;
 }

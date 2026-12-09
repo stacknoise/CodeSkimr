@@ -10,7 +10,6 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton } from "../../shared/ui/Button";
-import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
@@ -31,8 +30,10 @@ import {
 import { filesWanted, graphData, modulesInfo, setGraphView } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
+import { DisplayMenu } from "./DisplayMenu";
+import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { VIEW } from "./consts";
+import { DISPLAY_ID, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
 import styles from "./Bundled.module.css";
 
@@ -263,10 +264,18 @@ function Bar(props: {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.bundled} matrixPossible pictureOk={false} onView={setGraphView} />
+      <ConnectedLevelSwitch />
       <UnitSwitch />
-      <ToggleSwitch class={styles.check} checked={props.only} onChange={props.onOnly}>
-        {t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS)}
-      </ToggleSwitch>
+      <DisplayMenu
+        items={[
+          {
+            id: DISPLAY_ID.violations,
+            label: t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS),
+            checked: props.only,
+            onChange: props.onOnly,
+          },
+        ]}
+      />
       <label class={styles.check}>
         {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
         <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>

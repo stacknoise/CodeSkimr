@@ -32,16 +32,19 @@ export function ChoiceSelect<Id extends string>(props: {
   value: Id;
   onChange: (id: Id) => void;
   ordered?: boolean;
+  /** Why the whole dropdown cannot be used now; it is greyed out and says it as its tooltip. */
+  off?: string | undefined;
 }) {
   const shown = () =>
     props.ordered === true ? props.options : sortedOptions(props.options, (option) => option.text);
   return (
-    <label class={styles.choice} title={reasonsOf(props.options)}>
+    <label class={styles.choice} title={props.off ?? reasonsOf(props.options)}>
       {props.label}
       <Select
         small
         aria-label={props.label}
-        title={reasonsOf(props.options)}
+        title={props.off ?? reasonsOf(props.options)}
+        disabled={props.off !== undefined}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as Id)}
       >

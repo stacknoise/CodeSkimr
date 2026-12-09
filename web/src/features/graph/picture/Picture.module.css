@@ -53,11 +53,6 @@
     flex-direction: column;
 }
 
-.hint {
-    color: var(--muted);
-    font-size: 12px;
-}
-
 .barNote {
     margin: 0;
     padding: var(--space-8) var(--space-16);
