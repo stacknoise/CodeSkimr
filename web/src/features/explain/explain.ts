@@ -5,6 +5,8 @@ import { failed, type Failure } from "../explorer/failure";
 import {
   CHOOSABLE_VIEWS,
   COMMAND,
+  FLOW_OFF_CODE,
+  MODE_CODE,
   PART,
   type Part,
   VIEW_STORAGE_KEY,
@@ -43,6 +45,10 @@ export function chooseView(next: View): void {
 }
 /** The answer for the shown symbol, `null` while there is none. */
 export const explanation = answer;
+/** Drops the answer, so that the next symbol starts without one. */
+export function clearExplanation(): void {
+  setAnswer(null);
+}
 /** Whether the answer is being read. */
 export const explaining = busy;
 /** Why the last read failed, `null` if it did not. */
@@ -60,6 +66,24 @@ export function unfold(owner: number): void {
 export const choosingView = choosing;
 export const setChoosingView = setChoosing;
 
+/** The answer for a symbol: with its flow diagram, or, for a language that has none (XPL-202), the
+ * code alone, which the AI explanation needs just the same. */
+async function readAnswer(project: number, symbol: number): Promise<ExplainAnswer> {
+  try {
+    return await runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol });
+  } catch (error) {
+    if (failed(error).code !== FLOW_OFF_CODE) {
+      throw error;
+    }
+    return runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol, mode: MODE_CODE });
+  }
+}
+
+/** Whether the flow diagram exists for the shown symbol; it does not while no answer is there. */
+export function flowOff(): boolean {
+  return answer()?.mode === MODE_CODE;
+}
+
 /** Reads the explanation of a symbol; an earlier read that is still running is dropped. */
 export async function loadExplanation(project: number, symbol: number): Promise<void> {
   sequence += 1;
@@ -69,7 +93,7 @@ export async function loadExplanation(project: number, symbol: number): Promise<
   setNode(null);
   setOpen(new Set<number>());
   try {
-    const read = await runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol });
+    const read = await readAnswer(project, symbol);
     if (mine === sequence) {
       setAnswer(read);
     }

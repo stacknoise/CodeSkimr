@@ -21,9 +21,9 @@ use serde::{Deserialize, Serialize};
 
 use super::consts::{
     EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, EXPLAIN_FILE_MAX_LINES,
-    LINE_JOIN, LINE_OFFSET, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN,
-    NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
-    SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
+    LINE_JOIN, LINE_OFFSET, MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP,
+    NODE_RETURN, NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES,
+    SYMBOLS_EXPLAIN, SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
 use super::source::{TokenOut, token_outs};
@@ -34,18 +34,24 @@ use super::source::{TokenOut, token_outs};
 pub enum ExplainMode {
     /// The flow diagram.
     Flow,
+    /// The code alone, with an empty flow graph: for the views that need no flow diagram (the AI
+    /// explanation), so that a language without a `flow.scm` can have them too.
+    Code,
 }
 
 impl ExplainMode {
     /// The mode with this label, `None` for one that does not exist (yet).
     pub(crate) fn from_label(label: &str) -> Option<Self> {
-        [Self::Flow].into_iter().find(|mode| mode.label() == label)
+        [Self::Flow, Self::Code]
+            .into_iter()
+            .find(|mode| mode.label() == label)
     }
 
     /// The word the answer names the mode by.
     const fn label(self) -> &'static str {
         match self {
             Self::Flow => MODE_FLOW,
+            Self::Code => MODE_CODE,
         }
     }
 }
@@ -234,17 +240,27 @@ impl SymbolExplain {
     ) -> Result<ExplainOut, CodedError> {
         let code = self.read_symbol(principal, input)?;
         let (first, last) = code.span;
-        let items = self
-            .ports
-            .flow
-            .read(
-                &code.detail.language,
-                &code.file.join(LINE_JOIN),
-                first..=last,
-            )
-            .ok_or_else(|| unreadable(code.stale))?;
-        let graph = FlowGraph::build(&items);
-        Ok(self.assemble(&code.detail, code.span, &code.file, (&graph, code.stale)))
+        let graph = match input.mode {
+            ExplainMode::Code => None,
+            ExplainMode::Flow => {
+                let items = self
+                    .ports
+                    .flow
+                    .read(
+                        &code.detail.language,
+                        &code.file.join(LINE_JOIN),
+                        first..=last,
+                    )
+                    .ok_or_else(|| unreadable(code.stale))?;
+                Some(FlowGraph::build(&items))
+            }
+        };
+        Ok(self.assemble(
+            (input.mode, &code.detail),
+            code.span,
+            &code.file,
+            (graph.as_ref(), code.stale),
+        ))
     }
 
     /// The symbol that the input names and the lines of its file, as the files lie now. It needs
@@ -312,10 +328,10 @@ impl SymbolExplain {
     /// Puts the answer together from the lines of the whole file.
     fn assemble(
         &self,
-        detail: &SymbolDetail,
+        (mode, detail): (ExplainMode, &SymbolDetail),
         (first, last): (u32, u32),
         file: &[String],
-        (graph, stale): (&FlowGraph, Option<bool>),
+        (graph, stale): (Option<&FlowGraph>, Option<bool>),
     ) -> ExplainOut {
         let from = usize::try_from(first).unwrap_or(usize::MAX);
         let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
@@ -333,7 +349,7 @@ impl SymbolExplain {
             &lines,
         );
         ExplainOut {
-            mode: ExplainMode::Flow.label(),
+            mode: mode.label(),
             symbol: detail.symbol.id.get(),
             name: detail.symbol.qualified_name.to_string(),
             kind: detail.symbol.kind.label(),
@@ -345,7 +361,14 @@ impl SymbolExplain {
             truncated: shown < all.len(),
             lines,
             tokens,
-            flow: flow_out(graph, self.ports.max_nodes),
+            flow: graph.map_or_else(
+                || FlowOut {
+                    nodes: Vec::new(),
+                    edges: Vec::new(),
+                    max_nodes: self.ports.max_nodes,
+                },
+                |graph| flow_out(graph, self.ports.max_nodes),
+            ),
         }
     }
 }
