@@ -44,9 +44,15 @@ _Example:_ A project has the layers `ui`, `service` and `data`, and `ui` may onl
 
 **Level "Type focus".** It shows one type in the middle (its name in the box, the namespaces as a small breadcrumb below, the rows centred on the type), the types that use it above and the types it uses below. It is available when the explorer has a type selected. More than 12 types per side are cut and noted.
 
+The levels "Layers", "Namespaces", "Modules" and "Type focus" are shown in every view (map, matrix, bundled, picture).
+
+- A click on a level leads back to the map of that level.
+- What does not work on a level is greyed out and a hint says why.
+- The on/off switches sit in the menu "Display", which shows the number of options that are on and stays open while you switch.
+- The switch "all connections weak" shows or hides the lines that do not belong to the selection; "violations only" hides every line that does not break the layering.
+
 More controls:
 
-- The switch "all connections weak" shows or hides the lines that do not belong to the selection; "violations only" hides every line that does not break the layering.
 - Boxes that are not connected to the selected one step back (they turn faint; hover or focus makes one fully visible again).
 - `Enter` with a layer selected opens the explorer for the project.
 

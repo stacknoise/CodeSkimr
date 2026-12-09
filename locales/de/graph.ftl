@@ -42,7 +42,10 @@ graph-single-layer = Für eine Abhängigkeitskarte braucht es mindestens zwei Sc
 graph-failed = Die Karte konnte nicht geladen werden.
 graph-fit-key = F
 graph-open-key = Enter
+graph-display-label = Anzeige
+graph-display-count = Anzeige ({ $count })
 graph-depth-label = Tiefe
+graph-depth-off = Die Tiefe gilt für Namespaces und Module. Wähle zuerst die Ebene „Namespaces“ oder „Module“.
 graph-depth-all = alle
 graph-depth-1 = 1 Stufe
 graph-depth-2 = 2 Stufen
@@ -59,6 +62,8 @@ graph-namespaces-more = { $count } weitere Namensräume werden nicht gezeigt.
 graph-namespace-alone = Dieser Namensraum nutzt keinen anderen und wird von keinem genutzt.
 graph-selected-namespace = Namensraum
 graph-toggle-critical = Kritische hervorheben
+graph-toggle-critical-level = Auf der Ebene „Schichten“ und „Module“ gibt es keine kritischen Symbole zu markieren. Wähle die Ebene „Namespaces“ oder „Typ-Fokus“.
+graph-toggle-critical-no-annotations = Dieser Server liefert keine Anmerkungen, daher gibt es keine kritischen Symbole.
 graph-toggle-critical-only = nur Kritische und ihre Nachbarn
 graph-legend-critical = Systemkritisch
 graph-critical-none = Auf dieser Karte ist kein Symbol kritisch.
@@ -109,6 +114,10 @@ graph-modules-places-more = { $count ->
     [one] 1 weitere Stelle wird nicht gezeigt.
    *[other] { $count } weitere Stellen werden nicht gezeigt.
 }
+graph-modules-places-col-file = Datei
+graph-modules-places-col-from = Von
+graph-modules-places-col-to = Nach
+graph-modules-places-col-folder = Ordner
 graph-modules-places-failed = Die Stellen ließen sich nicht laden.
 graph-modules-legend-cycle = im Zyklus
 graph-toggle-violations-only-hint = Nur in der Ansicht „Schichten“ verfügbar: Nur dort werden Verstöße gegen die Schichtung als Verbindungen gezeichnet. Bei Modulen zeigt die Seitenleiste sie unter „Gegen die Schichtung“.

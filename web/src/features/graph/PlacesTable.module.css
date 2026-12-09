@@ -1,0 +1,45 @@
+.wrap {
+    align-self: stretch;
+    overflow: auto;
+}
+
+.table {
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.table th,
+.table td {
+    padding: var(--space-4) var(--space-8);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.table td:first-child {
+    font: 500 12px var(--font-mono);
+}
+
+.folder {
+    color: var(--muted);
+}
+
+.link {
+    font: 500 12px var(--font-mono);
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.noteButton {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}

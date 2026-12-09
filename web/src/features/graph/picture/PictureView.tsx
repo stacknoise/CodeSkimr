@@ -10,6 +10,8 @@ import { PX } from "../consts";
 import type { Size, View } from "../types";
 import { useNavigation } from "../useNavigation";
 import { fit, transformOf } from "../viewport";
+import { NavigationHint } from "../NavigationHint";
+import { ConnectedLevelSwitch } from "../LevelSwitch";
 import { ViewSwitch } from "../ViewSwitch";
 import { graphData, setGraphView } from "../graph";
 import { VIEW } from "../consts";
@@ -116,11 +118,12 @@ function Bar(props: { show: ShowChoice; onShow: (value: ShowChoice) => void; onF
   return (
     <div class={styles.toolbar}>
       <ViewSwitch view={VIEW.picture} matrixPossible={false} pictureOk onView={setGraphView} />
+      <ConnectedLevelSwitch />
       <ShowChoose value={props.show} onChange={props.onShow} />
       <Button small onClick={props.onFit}>
         {t(I18N_KEYS.GRAPH_ACTION_FIT)}
       </Button>
-      <span class={styles.hint}>{t(I18N_KEYS.GRAPH_HINT_NAVIGATION)}</span>
+      <NavigationHint />
     </div>
   );
 }

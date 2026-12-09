@@ -44,9 +44,15 @@ _Beispiel:_ Ein Projekt hat die Schichten `ui`, `service` und `data`, und `ui` d
 
 **Ebene „Typ-Fokus“.** Sie zeigt einen Typ in der Mitte (Typname in der Kachel, darunter klein die Namensräume als Pfad, die Reihen zentriert), oben die Typen, die ihn nutzen, unten die Typen, die er nutzt. Sie ist verfügbar, wenn im Explorer ein Typ gewählt ist. Mehr als 12 Typen je Seite werden gekürzt und vermerkt.
 
+Die Ebenen „Schichten“, „Namespaces“, „Module“ und „Typ-Fokus“ sind in jeder Ansicht (Karte, Matrix, Gebündelt, Bild) sichtbar.
+
+- Ein Klick auf eine Ebene führt zur Karte dieser Ebene.
+- Was auf der Ebene nicht geht, ist ausgegraut, ein Hinweis sagt warum.
+- Die Ein/Aus-Schalter stehen im Menü „Anzeige“, das die Zahl der eingeschalteten Optionen zeigt und beim Umschalten offen bleibt.
+- Der Schalter „alle Verbindungen schwach“ zeigt oder verbirgt die Linien, die nicht zur Auswahl gehören; „nur Verstöße“ verbirgt jede Linie, die die Schichtung nicht verletzt.
+
 Weitere Bedienung:
 
-- Der Schalter „alle Verbindungen schwach“ zeigt oder verbirgt die Linien, die nicht zur Auswahl gehören; „nur Verstöße“ verbirgt jede Linie, die die Schichtung nicht verletzt.
 - Kästen, die mit dem gewählten nicht verbunden sind, treten zurück (sie werden blass; Darüberfahren oder Fokus macht einen wieder voll sichtbar).
 - `Enter` bei gewählter Schicht öffnet den Explorer für das Projekt.
 

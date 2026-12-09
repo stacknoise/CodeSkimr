@@ -18,31 +18,95 @@ The following sections explain every part in detail.
 
 ![The window "New project"](../../screenshots/new-project-popup/new-project-petrol.png)
 
-The first screen has the list of your projects on the left (state dot, name, main language and last scan; a thin bar while a scan runs; a filter field) and the page of the selected project on the right. The page has five tabs: **Overview** (types, lines, files, the languages with their accuracy in words, the last scan, the tools and the database file of the project with its path and size), **Scan** (progress, steps, languages, files left out), **Scope** (which languages and folders are covered), **Exact check (stage 2)** and **Tools**. The button "New" (key `N`) opens the form for a new project.
+The first screen has two parts:
 
-- **Add a project:** press "New" or key `N`, then type or paste an absolute folder path or a Git address into the source field and confirm. A folder or a text dropped on the window goes into the field; some browsers do not reveal the path of a dropped folder, then the screen asks you to paste it.
-- **Choose the folder with a dialog:** on Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system. The chosen path appears in the field; click "Add and scan" to add it. Without a dialog (for example on Linux) type or paste the path.
-- **Open a project:** select it with the arrow keys or the mouse and press `Enter` or the button "Open in explorer". It becomes the active project that the explorer, the dependency map and the usages screen show.
-- **Folded sections:** in the tab "Scan" the sections are folded. Every foldable area has an arrow (▶ closed, ▼ open). It opens by itself while a scan runs; a click opens or folds it, and your choice stays. The list "Scans of other programs" (console, watch mode and agent of the last 24 hours) is always open and looks like "Last scans".
-- **New scan:** the button with the menu "Incremental", "Stage 1 only" and "Full scan" is in the tab "Scan" of the project page; the key `R` opens that tab for the selected project. While a scan runs the state reads "scan running", the page shows the tab "Scan", and "Cancel" appears at the top right (`Esc`; if a name edit or the question before a removal is open, `Esc` closes that first).
-- **Name a project:** the small window "New project" (button "New" at the top of the list, or the key `N`) has the field "Display name", filled in for you; a folder called `src` becomes `shop/src` after its parent, so many projects named `src` stay apart. Type another name if you like. Later, the pencil icon on the page of the project changes it (empty = back to the suggested name); on the command line use `codeskimr scan <folder> --name "My shop"`. The name is only a label: the folder, the scans and your notes stay. It is at most 80 characters; otherwise `PRJ-102`.
-- **Remove a project:** the bin icon on the page of the project (not while a scan of the project runs). A window names what is deleted and what stays, and asks once ("Remove for good" or "Cancel"; `Esc` cancels). Afterwards the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks are deleted from CodeSkimr. **Your files stay untouched**: for a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder is deleted. Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)). If it was the active project, none is active afterwards. You can add the same source again later; it is then scanned in full. If a scan of the project is running, the removal is refused with `PRJ-302`: cancel it or wait first.
-- **Tools for level 2:** the tab "Tools" names every missing or too old indexer tool, why it is needed and how to install it, with a button "Check again" ([Language indexers](indexers.md)). It never blocks a scan.
-- **Report of stage 2:** the tab "Scan" lists what the last stage 2 run did, grouped: failed, skipped, checked. If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each. Languages that no indexer covers (for example C, C++ and Ruby) stand in their own group "No stage 2 available": their references stay approximations from stage 1. The button "Check again" in a row checks that language only.
+- **On the left** the list of your projects: state dot, name, main language and last scan, a thin bar while a scan runs, and a filter field.
+- **On the right** the page of the selected project with five tabs.
 
-A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress, and **Cancel** stops it from there; the console then ends the scan at the next safe point. A scan that an agent started through MCP cannot be stopped from the page (the button is greyed out and says why).
+| Tab                       | Shows                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**              | types, lines and files, the languages with their accuracy in words, the last scan, the tools and the database file of the project with its path and size |
+| **Scan**                  | progress, steps, languages and files left out                                                                                                            |
+| **Scope**                 | which languages and folders are covered                                                                                                                  |
+| **Exact check (stage 2)** | the check with the tools of the languages                                                                                                                |
+| **Tools**                 | which indexer tools are missing or too old                                                                                                               |
 
-The same source is registered only once. Two scans of the same project cannot run at once (`PRJ-302`).
+### Add a project
 
-While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out with the tooltip "Not possible while a scan is running.": adding, changing, deleting and ticking notes and tasks, marking a symbol as critical (also with the keys `K`, `N` and `T`), dismissing alerts, renaming and, for a scan of another program, removing the project. Reading goes on; the buttons work again as soon as the scan ends.
+1. Open the form with the button "New" or the key `N`.
+2. Type or paste an absolute folder path or a Git address into the source field. A folder or a text dropped on the window goes into the field. Some browsers do not reveal the path of a dropped folder; then the screen asks you to paste it.
+3. On Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system, and the chosen path appears in the field. Without a dialog (for example on Linux) type or paste the path.
+4. Confirm with "Add and scan".
 
-In the navigation bar at the left, "Statistics" is greyed out while a scan of the open project runs, and the screens that show scan data (explorer, dependencies, change, layers, rules, bridges, syntax errors, "Exists already?") are greyed out during the first scan of a project, when there is nothing to show yet; the tooltip says why. Projects, notes, conventions, the MCP log and the settings stay open, and so do the screens that read the older scan while a new one runs.
+The same source is registered only once. A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
+
+### Name a project
+
+The form has the field "Display name", filled in for you. A folder called `src` becomes `shop/src` after its parent, so many projects named `src` stay apart. Type another name if you like.
+
+- Later, the pencil icon on the page of the project changes the name; empty means back to the suggested name.
+- On the command line give the name with the scan:
+
+```
+codeskimr scan <folder> --name "My shop"
+```
+
+The name is only a label: the folder, the scans and your notes stay. It has at most 80 characters; otherwise CodeSkimr reports `PRJ-102`.
+
+### Open a project
+
+Select it with the arrow keys or the mouse and press `Enter` or the button "Open in explorer". It becomes the active project that the explorer, the dependency map and the usages screen show.
+
+### Scan again and cancel
+
+The button with the menu "Incremental", "Stage 1 only" and "Full scan" is in the tab "Scan" of the project page. The key `R` opens that tab for the selected project.
+
+- While a scan runs the state reads "scan running", the page shows the tab "Scan", and "Cancel" appears at the top right (`Esc`).
+- If a name edit or the question before a removal is open, `Esc` closes that first.
+- A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress. **Cancel** stops it from there; the console then ends the scan at the next safe point.
+- A scan that an agent started through MCP cannot be stopped from the page. The button is greyed out and says why.
+- Two scans of the same project cannot run at once (`PRJ-302`).
+
+In the tab "Scan" the sections are folded. Every foldable area has an arrow (▶ closed, ▼ open). It opens by itself while a scan runs; a click opens or folds it, and your choice stays. The list "Scans of other programs" (console, watch mode and agent of the last 24 hours) is always open and looks like "Last scans".
+
+### Remove a project
+
+The bin icon on the page of the project removes it, but not while a scan of the project runs. A window names what is deleted and what stays, and asks once ("Remove for good" or "Cancel"; `Esc` cancels).
+
+- **Deleted** are the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks.
+- **Your files stay untouched.** For a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder.
+- Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)).
+- If it was the active project, none is active afterwards.
+- You can add the same source again later; it is then scanned in full.
+- If a scan of the project is running, CodeSkimr refuses the removal with `PRJ-302`. Cancel the scan or wait.
+
+### Tools and report for stage 2
+
+- **Tools:** the tab "Tools" names every missing or too old indexer tool, why it is needed and how to install it. The button "Check again" checks once more ([Language indexers](indexers.md)). The check never blocks a scan.
+- **Report:** the tab "Scan" lists what the last stage 2 run did, grouped as failed, skipped and checked. The button "Check again" in a row checks that language only.
+- If stage 2 is off or not confirmed for the project, one hint names the languages it would check, without a button each.
+- Languages that no indexer covers (for example C, C++ and Ruby) stand in the group "No stage 2 available". Their references stay approximations from stage 1.
+
+### What is locked during a scan
+
+While a scan of a project runs (in this window, in a console, in watch mode or by an agent), everything that writes into the database of the project is greyed out. The tooltip says "Not possible while a scan is running." This covers:
+
+- adding, changing, deleting and ticking notes and tasks,
+- marking a symbol as critical, also with the keys `K`, `N` and `T`,
+- dismissing alerts and renaming,
+- for a scan of another program, removing the project.
+
+Reading goes on; the buttons work again as soon as the scan ends.
+
+In the navigation bar at the left:
+
+- "Statistics" is greyed out while a scan of the open project runs.
+- The screens that show scan data (explorer, dependencies, change, layers, rules, bridges, syntax errors, "Exists already?") are greyed out during the first scan of a project, when there is nothing to show yet. The tooltip says why.
+- Projects, notes, conventions, the MCP log and the settings stay open, and so do the screens that read the older scan while a new one runs.
 
 The statistics screen shows the hint "Not possible while a scan is running. The statistics load when it has ended." and loads by itself when the scan is over. The sizes of the tables in the dialog of the project database say "Not possible while a scan runs: the file is being written.", and so does shrinking the file; both work again after the scan.
 
 ![The statistics screen while a scan runs](../../screenshots/scan-progress/scan-locked-petrol.png)
-
-A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ## The tab "Scan" and the performance targets
 
@@ -63,7 +127,22 @@ codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential
 - **`--watch`** keeps the command running after the first scan. When files in the folder change, they are collected for a short moment and scanned again incrementally; each re-scan prints one line. Only folders can be watched (`CLI-102` for a Git address). Stop with Ctrl+C. A failed re-scan prints its error and watching goes on.
 - **Secrets in a Git address** (user name and password, a token, a query or a fragment) are refused with `PRJ-101`. See [Sources and credentials](sources-and-credentials.md) for the right way (`--credential`).
 
-The bare `codeskimr` starts the server and opens the browser. On Windows and macOS it runs in the system tray: the console window can be closed, and the icon has a right-click menu to open the browser again, show the log (`codeskimr.log` in the data folder) and quit. `codeskimr --console` stays in the window instead; so does Linux. Other commands: `codeskimr level2 confirm|revoke` allows or forbids indexers for a project ([Language indexers](indexers.md)), `codeskimr credential` manages Git logins ([Sources and credentials](sources-and-credentials.md)), `codeskimr annotations` and `codeskimr alerts` manage notes, tasks, critical marks and their alerts ([Notes, tasks and critical marks](annotations.md)), `codeskimr serve` starts the local server, `codeskimr open` opens the browser (`--no-browser` only writes the launch file and prints its path; `--no-browser --print-url` prints an address with a one-time code instead, for remote browser tests that cannot open `file://` pages. The code works once and only briefly, but it is then in your terminal or log: use it only where nobody else reads along), `codeskimr mcp` starts the MCP server on standard input and output ([MCP setup](mcp.md)), `codeskimr export` writes a project as one HTML file ([HTML export](export.md)), and `codeskimr check` runs the convention checks over a folder without a scan.
+The bare `codeskimr` starts the server and opens the browser. On Windows and macOS it runs in the system tray: the console window can be closed, and the icon has a right-click menu to open the browser again, show the log (`codeskimr.log` in the data folder) and quit. `codeskimr --console` stays in the window instead; so does Linux.
+
+Other commands:
+
+| Command                                     | What for                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `codeskimr level2 confirm\|revoke`          | allows or forbids indexers for a project ([Language indexers](indexers.md))                              |
+| `codeskimr credential`                      | manages Git logins ([Sources and credentials](sources-and-credentials.md))                               |
+| `codeskimr annotations`, `codeskimr alerts` | manage notes, tasks, critical marks and their alerts ([Notes, tasks and critical marks](annotations.md)) |
+| `codeskimr serve`                           | starts the local server                                                                                  |
+| `codeskimr open`                            | opens the browser                                                                                        |
+| `codeskimr mcp`                             | starts the MCP server on standard input and output ([MCP setup](mcp.md))                                 |
+| `codeskimr export`                          | writes a project as one HTML file ([HTML export](export.md))                                             |
+| `codeskimr check`                           | runs the convention checks over a folder without a scan                                                  |
+
+`codeskimr open --no-browser` only writes the launch file and prints its path. `--no-browser --print-url` prints an address with a one-time code instead, for remote browser tests that cannot open `file://` pages. The code works once and only briefly, but it is then in your terminal or log: use it only where nobody else reads along.
 
 Global options for all commands: `--data-dir`, `--languages`, `--config` and `--set key=value` (see [Installation](installation.md)).
 
@@ -71,11 +150,70 @@ Exit codes: `0` success, `1` a command failed (`error[CODE]: text` on standard e
 
 ## What a scan skips
 
-![The files that a scan left out](../../screenshots/scan-left-out/scan-left-out-petrol.png)
+CodeSkimr does not read everything in the folder. The scan leaves out:
 
-Files that `.gitignore` excludes (also outside Git repositories), the folders in `scan.excluded_folders`, the `.git` folder, and files of unknown languages (they do not count against the size limit). Limits: a project over `scan.max_source_mb` (default 2048 MB) fails with `SRC-501`; a single file that takes longer than `scan.parse_timeout_ms` (default 5000 ms) to parse is skipped (`PRS-501`). Signatures (for constants the whole declaration with the value) are limited to `scan.max_signature_chars` characters (default 400); longer ones are cut and end with `…`. For very large projects `scan.max_candidates` (default 100) applies as well: a place in the code that reaches more symbols through its name alone (for example `x.id` or `.dispose()` on a value of unknown type) is not given to all of them but counted and reported as warning `RES-304`; places that scope, type or imports narrow down are never affected, and level 2 gives exact results there. A smaller value makes the scan of large projects faster and smaller. So that a project that is too large does not end the whole program, CodeSkimr watches the memory during a scan: if the scan holds more than `scan.max_memory_mb` (default 16384, at most 70 % of the installed memory), it is stopped with `PRJ-503` and stores nothing. A `.codeskimr.toml` inside a scanned project can lower these four limits (`scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates`, `scan.max_memory_mb`) but not raise them; only your own config file and command line flags can. The aliases of TypeScript and JavaScript imports come from the nearest `tsconfig.json`; a chain of `extends` may pass `scan.max_tsconfig_depth` files (default 5, at most 32), a longer chain gives no aliases and its imports stay plain names. A file that is not valid text (`PRS-101`) is skipped too, and so is a file that disappears or is locked during the scan (`PRS-102`). The scan goes on in all three cases. If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only. The summary of `codeskimr scan` and the answer of the MCP tool `rescan` name the files left out with path and code, at most `scan.max_left_out_listed` (default 20), and count the others; the tab "Scan" lists the same files of the newest scan, each with its code and whether it is missing in the result or shown as the previous scan saw it (the message of a code once, with its first file), and says how many more there were (the list belongs to the scan and is replaced by the next one); the log names each one (`scan_file_skipped`). A file that the parser reads with syntax errors stays in the result with what the parser found; symbols and usages after the error may be missing. The scan counts such files as one warning `PRS-103` (summary of `codeskimr scan`, `--json` under `warnings`, project list), also for files an incremental scan did not look at. The tab "Scan" lists these files of the newest scan (path, language, lines and the first symbol of the file) in a table that sorts by every column and whose column widths can be dragged; a click on the symbol opens it in the explorer (if the parser found no symbol in the file, the button is greyed out and says why in its tooltip). The same list is `codeskimr syntax-errors` (`--json` for scripts). A snapshot written before this warning existed shows it only after its files are read again (a full scan is enough). What the result shows of a file left out: with a wrong encoding the file is missing in the result; if it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. After a parse timeout or an unreadable file every scan, a full scan too, keeps the data of the previous snapshot, so that symbols, notes and critical marks do not vanish because of a short disturbance; the next scan tries the file again. A full scan that keeps such a file is stored and counted as an incremental scan (`mode` is `incremental` then). If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project saved entirely in Windows-1252, say), the scan fails with the code of the first file left out instead of storing an empty result. A scan analyses files on one thread per core; `scan.max_workers` (default 0, meaning all cores) sets a lower limit, for example to leave cores to a build that runs next to the scan. `scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`. The memory limit `scan.max_memory_mb` takes the value of the configuration at program start; a value in `.codeskimr.toml` (lowering only) counts for scans in the terminal and by the MCP server, not in the app.
+- files that `.gitignore` excludes (also outside Git repositories),
+- the folders in `scan.excluded_folders` and the `.git` folder,
+- files of unknown languages (they do not count against the size limit).
 
 By default `scan.excluded_folders` also holds `.claude` (settings and Git worktrees of coding agents, which are full copies of the project and would double every symbol and finding). To cover that folder again, set `scan.excluded_folders` in your user config file or the `.codeskimr.toml` of the project without `.claude`.
+
+A file the scan cannot read is skipped, and the scan goes on.
+
+![The files that a scan left out](../../screenshots/scan-left-out/scan-left-out-petrol.png)
+
+### Limits
+
+| Setting                    | Default                           | What happens                                                                                             | Code      |
+| -------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| `scan.max_source_mb`       | 2048 MB                           | A project over the limit fails.                                                                          | `SRC-501` |
+| `scan.parse_timeout_ms`    | 5000 ms                           | A file that takes longer to parse is skipped.                                                            | `PRS-501` |
+| `scan.max_signature_chars` | 400 characters                    | A longer signature is cut and ends with `…` (for constants the whole declaration with the value counts). |           |
+| `scan.max_candidates`      | 100                               | A place that reaches more symbols through its name alone is counted instead of distributed (see below).  | `RES-304` |
+| `scan.max_memory_mb`       | 16384, at most 70 % of the memory | If the scan holds more, it is stopped and stores nothing.                                                | `PRJ-503` |
+| `scan.max_tsconfig_depth`  | 5, at most 32                     | A longer `extends` chain gives no aliases; the imports stay plain names.                                 |           |
+| `scan.max_workers`         | 0 (all cores)                     | One thread per core; a lower value leaves cores to a build that runs next to the scan.                   |           |
+| `scan.max_left_out_listed` | 20                                | So many files left out are named in the summary with path and code; the others are counted.              |           |
+
+A `.codeskimr.toml` inside a scanned project can lower `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` and `scan.max_memory_mb` but not raise them; only your own config file and command line flags can. The memory limit takes the value of the configuration at program start; a value in `.codeskimr.toml` (lowering only) counts for scans in the terminal and by the MCP server, not in the app.
+
+**Ambiguous names (`scan.max_candidates`).** For very large projects, a place such as `x.id` or `.dispose()` on a value of unknown type is not given to all matching symbols but counted and reported as warning `RES-304`. Places that scope, type or imports narrow down are never affected, and level 2 gives exact results there. A smaller value makes the scan of large projects faster and smaller.
+
+**Memory.** So that a project that is too large does not end the whole program, CodeSkimr watches the memory during a scan (`scan.max_memory_mb`, `PRJ-503`).
+
+**TypeScript and JavaScript.** The aliases of imports come from the nearest `tsconfig.json`. A chain of `extends` may pass `scan.max_tsconfig_depth` files.
+
+### Files that cannot be read
+
+| Case                                          | Code      | What the result shows                                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| not valid text (for example a wrong encoding) | `PRS-101` | The file is missing in the result. If it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. |
+| file disappears or is locked                  | `PRS-102` | The scan keeps the data of the previous snapshot.                                                                                                 |
+| timeout while parsing                         | `PRS-501` | The scan keeps the data of the previous snapshot.                                                                                                 |
+
+After a parse timeout or an unreadable file every scan, a full scan too, keeps the data of the previous snapshot, so that symbols, notes and critical marks do not vanish because of a short disturbance. The next scan tries the file again. A full scan that keeps such a file is stored and counted as an incremental scan (`mode` is `incremental` then).
+
+If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project saved entirely in Windows-1252, say), the scan fails with the code of the first file left out instead of storing an empty result.
+
+### Where you see the files left out
+
+- The summary of `codeskimr scan` and the answer of the MCP tool `rescan` name the files left out with path and code (at most `scan.max_left_out_listed`) and count the others.
+- The tab "Scan" lists the same files of the newest scan, each with its code and whether it is missing in the result or shown as the previous scan saw it. The message of a code stands once, with its first file, and a line says how many more there were. The list belongs to the scan and is replaced by the next one.
+- The log names each one (`scan_file_skipped`).
+
+### Files with syntax errors
+
+A file that the parser reads with syntax errors stays in the result with what the parser found; symbols and usages after the error may be missing. The scan counts such files as one warning `PRS-103` (summary of `codeskimr scan`, `--json` under `warnings`, project list), also for files an incremental scan did not look at.
+
+The tab "Scan" lists these files of the newest scan (path, language, lines and the first symbol of the file) in a table that sorts by every column and whose column widths can be dragged. A click on the symbol opens it in the explorer; if the parser found no symbol in the file, the button is greyed out and says why in its tooltip. The same list is `codeskimr syntax-errors` (`--json` for scripts). A snapshot written before this warning existed shows it only after its files are read again (a full scan is enough).
+
+### Ambiguous places in the summary
+
+If places match several symbols (warning `RES-301`), the summary adds a second line with their share of all places that refer to a symbol and the five names that are ambiguous most often; `--json` has `share_per_mille` and `names` at the warning. A scan that keeps the count of untouched files (`--watch`, small changes) does not read those places and then shows the count only.
+
+### Run time in the output
+
+`scan --json` reports `cpu_seconds` (CPU time of all threads) and `pack_load_seconds` (time spent loading language packs, which `seconds` leaves out) next to `seconds`.
 
 ## Layers
 
@@ -101,23 +239,89 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![The screen "Layers"](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-You do not have to write the file by hand. On the screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) CodeSkimr shows the namespaces of the last scan as a tree. Tick the namespaces that belong together (a tick counts with everything below it), name the layer and create it. Reordering, renaming and taking namespaces out is done in the list on the right. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again, after which the layers apply. Only these blocks are replaced; everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old `[[layers]]` blocks are lost. A Git project has no project folder; add the layers in the repository there. What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md). If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note); another project, a changed file or reloading the page drops it. If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`; write them as `[[layers]]` blocks then.
+You do not have to write the file by hand. The screen **Layers** (left bar; also through the hint in the explorer and on the empty dependency map) shows the namespaces of the last scan as a tree.
+
+1. Tick the namespaces that belong together. A tick counts with everything below it.
+2. Name the layer and create it.
+3. Reordering, renaming and taking namespaces out is done in the list on the right.
+4. **Save and scan again** writes the `[[layers]]` blocks into the `.codeskimr.toml` of your project folder and scans the project again. After that the layers apply.
+
+What happens, and what you should know:
+
+- Only the `[[layers]]` blocks are replaced. Everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old blocks are lost.
+- A Git project has no project folder; add the layers in the repository there.
+- What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
+- If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note). Another project, a changed file or reloading the page drops it.
+- If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`. Write them as `[[layers]]` blocks then.
 
 ### Letting CodeSkimr suggest layers
 
 ![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
-If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that: a namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on. Dependencies that go in a circle are set aside first, and if there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`). The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on; CodeSkimr cannot know what they mean, so rename them.
+If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that:
 
-The window shows the layers with what each may use and the text that would go into the file. The rows with a warning are layers that have a reference to a _higher_ layer: after saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause). Namespaces that nothing touches get no layer. **Nothing is saved by looking.** **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**; **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again. The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
+- A namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on.
+- Dependencies that go in a circle are set aside first.
+- If there are too many layers, the ones with the fewest references between them are merged (at most six, setting `graph.suggest_max_layers`).
+- The layers are named `layer-1` (the lowest, used by most), `layer-2` and so on. CodeSkimr cannot know what they mean, so rename them.
+
+The window shows the layers with what each may use and the text that would go into the file.
+
+- Rows with a warning are layers that have a reference to a _higher_ layer. After saving, the dependency map would report these as violations, so check them (the circle that was set aside is usually the cause).
+- Namespaces that nothing touches get no layer.
+- **Nothing is saved by looking.**
+- **Take over into the editor** puts the layers into the editor of the screen, where you rename and correct them before **Save and scan again**.
+- **Write into .codeskimr.toml** replaces the layers of the file at once (with `may_use`) and scans again.
+
+The console does the same: `codeskimr layers suggest` prints the proposal, `--write` writes it (`codeskimr layers suggest --help` lists the options).
 
 ## Scope of a project
 
-A project can leave out languages and folders (ADR 0102). With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. On the console `codeskimr scope <project>` shows the scope with the file counts; `--without-language`, `--with-language`, `--without-folder`, `--with-folder` and `--reset` change it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`. Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++ (ADR 0174). A project with both languages keeps reading `.h` as C; if the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result. To decide it yourself, set `header_language = "c"` or `"cpp"` under `[scan]` in the `.codeskimr.toml` of the project; the default `"auto"` is the rule above. A value that names no language that can read `.h` is ignored and noted in the log. The setting applies to the whole project from the next scan, and the headers are read again if it changes the language. Loading the same code twice into two projects stays allowed.
+A project can leave out languages and folders (ADR 0102). With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`.
 
-In the browser you set the scope in the tab **Scope**: languages as chips, folders as a tree, with file counts. Above the tree there is a search field: it shows only the folders whose path matches all the words you type (the hits are marked; the folders above them stay visible). The arrow in front of a folder folds it shut and open again, and "Collapse all" and "Expand all" do that for the whole tree. A folder with a project file (`package.json`, `Cargo.toml`, `.sln`) carries the note "Level 2"; it uses the exact check in the same project, so a project of its own is not needed for that. As soon as you change something, a box shows what disappears with the next scan; "Save & rescan" saves and starts the scan. A choice that is not saved is kept for the project even if you switch tabs; the tab "Scope" then shows a dot with the tooltip "Unsaved changes". A scan always uses the saved scope, so "New scan" asks first: **Save and scan**, **Scan without the changes** or **Cancel**. If you enter a folder in the window "New project" that already lies inside a project, a hint says so: you can cover it in that project (the default) or still add it as a project of its own.
+### Setting the scope in the browser
 
-The tab **Scan** has two lists. "Recent scans" shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result: a scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one. "Stored snapshots" shows what is kept; a row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving, and shows the version of the program that made the snapshot as a yellow tag when it is not the running one, because its results can differ from a new scan. Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
+In the tab **Scope** you see the languages as chips and the folders as a tree, with file counts.
+
+- The search field above the tree shows only the folders whose path matches all the words you type. The hits are marked, and the folders above them stay visible.
+- The arrow in front of a folder folds it shut and open again; "Collapse all" and "Expand all" do that for the whole tree.
+- A folder with a project file (`package.json`, `Cargo.toml`, `.sln`) carries the note "Level 2". It uses the exact check in the same project, so a project of its own is not needed for that.
+- As soon as you change something, a box shows what disappears with the next scan. "Save & rescan" saves and starts the scan.
+- A choice that is not saved is kept for the project even if you switch tabs. The tab "Scope" then shows a dot with the tooltip "Unsaved changes".
+- A scan always uses the saved scope, so "New scan" asks first: **Save and scan**, **Scan without the changes** or **Cancel**.
+- If you enter a folder in the window "New project" that already lies inside a project, a hint says so. You can cover it in that project (the default) or still add it as a project of its own. Loading the same code twice into two projects stays allowed.
+
+### Setting the scope on the console
+
+`codeskimr scope <project>` shows the scope with the file counts. These options change it:
+
+| Option                                  | Effect                                 |
+| --------------------------------------- | -------------------------------------- |
+| `--without-language`, `--with-language` | leave a language out or cover it again |
+| `--without-folder`, `--with-folder`     | leave a folder out or cover it again   |
+| `--reset`                               | reset the scope                        |
+
+### Header files (`.h`)
+
+Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++ (ADR 0174). A project with both languages keeps reading `.h` as C. If the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result.
+
+To decide it yourself, set `header_language` under `[scan]` in the `.codeskimr.toml` of the project:
+
+```toml
+[scan]
+header_language = "cpp"
+```
+
+Possible values are `"c"`, `"cpp"` and the default `"auto"` (the rule above). A value that names no language that can read `.h` is ignored and noted in the log. The setting applies to the whole project from the next scan, and the headers are read again if it changes the language.
+
+## Looking at scans and snapshots
+
+The tab **Scan** has two lists.
+
+- **Recent scans** shows the newest runs (how many is a setting of the project) with the time, the kind, the duration, the files changed and the result. A scan that changed something makes a new snapshot, a scan that found nothing changed confirms the newest one.
+- **Stored snapshots** shows what is kept. A row folds open to the languages, the scans that made and confirmed the snapshot and the time per step of saving. The version of the program that made the snapshot appears as a yellow tag when it is not the running one, because its results can differ from a new scan.
+
+Tick two snapshots and press "Compare the two selected" to compare them in the view "Change"; "Compare with current" does the same for one snapshot.
 
 ## ABAP projects (abapGit)
 
@@ -146,17 +350,46 @@ If a folder has ABAP files but no `.abapgit.xml` (and no objects below `src/`), 
 
 ## Kept snapshots and the size of the file
 
-Every full scan writes a whole copy of the facts into the file of the project, so the file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy). A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own. You set it in the tab **Scan**: the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**; the console command is `codeskimr retention` (ADR 0133). A number that is lower than the snapshots the project holds is saved at once and the window and the tab say how many snapshots the next scan deletes (the note stays on the tab after the window is closed); nothing is deleted when it is saved, the next scan deletes the older ones. Deleted snapshots leave free room inside the file, which the next scans use again, but the file itself does not get smaller. **Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room; it needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
+Every full scan writes a whole copy of the facts into the file of the project. The file grows with the number of snapshots it keeps (a large project takes several gigabytes per copy).
 
-On the console, `codeskimr snapshots [project]` lists the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving; `--json` gives the same as the REST command `snapshots.list`. `codeskimr db-sizes [project]` prints what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first; it reads every page, so it takes minutes for a large file.
+### How many snapshots are kept
 
-The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`; it saves at once and the next scan shortens the list.
+A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own.
+
+- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention` (ADR 0133).
+- A number that is lower than the snapshots the project holds is saved at once. The window and the tab say how many snapshots the next scan deletes. Nothing is deleted when it is saved; the next scan deletes the older ones. The note stays on the tab after the window is closed.
+- The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
+
+### Shrinking the file
+
+Deleted snapshots leave free room inside the file, which the next scans use again. The file itself does not get smaller.
+
+**Shrink file** in the storage usage of the database (project page, card **Database**), or `codeskimr compact`, writes the file anew without the free room. It needs free disk space of about twice the used room plus 1 GiB and cannot run while a scan of the project runs.
 
 After every scan CodeSkimr also cuts the write log next to the file (the `-wal` file), so that it does not stay large.
 
+### Looking at it on the console
+
+| Command                         | Shows                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr snapshots [project]` | the snapshots that are kept, newest first, with the id (the number `codeskimr change --base` and `--target` take), the time, the kind, the files and symbols, how many scans confirmed it and the commit, and below each the languages and the time of each step of saving. `--json` gives the same as the REST command `snapshots.list`. |
+| `codeskimr db-sizes [project]`  | what the dialog "Storage usage" shows: how much of the file is used and free, then every table and index with its size, its unused room and its cells, the largest first. It reads every page, so it takes minutes for a large file.                                                                                                      |
+
 ## Files with syntax errors
 
-The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`); symbols and usages after the error may be missing, the rest of the project is scanned completely. Each row shows path, language, lines, the first symbol and the **problem**: the line, the text "Expected `x`" or "Unexpected `x`" (the tooltip adds the column) and the line of code with the syntax colours. A file with more problems has a chip "+n" that shows or hides the others the scan kept. For a scan from before the problems were kept the row says that the place is not stored; a new scan of the file shows it. The button at the end of a row (a narrow column) opens the file in the editor of the settings at the line of the first problem; the name of the first symbol opens it in the explorer. On the console `codeskimr syntax-errors` shows the same.
+The page **Syntax errors** (item in the left bar) lists the files that the parser of the newest snapshot read with errors (`PRS-103`). Symbols and usages after the error may be missing; the rest of the project is scanned completely.
+
+Each row shows:
+
+- path, language, lines and the first symbol,
+- the **problem**: the line, the text "Expected `x`" or "Unexpected `x`" (the tooltip adds the column) and the line of code with the syntax colours.
+
+More about the page:
+
+- A file with more problems has a chip "+n" that shows or hides the others the scan kept.
+- For a scan from before the problems were kept the row says that the place is not stored; a new scan of the file shows it.
+- The button at the end of a row (a narrow column) opens the file in the editor of the settings at the line of the first problem. The name of the first symbol opens it in the explorer.
+- On the console `codeskimr syntax-errors` shows the same.
 
 ## While a scan runs
 

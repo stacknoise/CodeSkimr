@@ -1,15 +1,16 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
-import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { SearchField } from "../../shared/ui/SearchField";
-import { ITEM, MARKDOWN, MATRIX_MODE, MATRIX_ZOOMS, VIEW } from "./consts";
+import { DISPLAY_ID, ITEM, MARKDOWN, MATRIX_MODE, MATRIX_ZOOMS, VIEW } from "./consts";
 import { setGraphView } from "./graph";
 import { matrixMarkdown } from "./matrix";
 import type { MatrixState } from "./useMatrix";
+import { DisplayMenu } from "./DisplayMenu";
+import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import styles from "./Matrix.module.css";
 
@@ -63,21 +64,28 @@ function ZoomSelect(props: { state: MatrixState }) {
 function Switches(props: { state: MatrixState }) {
   const { state } = props;
   return (
-    <>
-      <ToggleSwitch class={styles.check} checked={state.grouped()} onChange={state.setGrouped}>
-        {t(I18N_KEYS.GRAPH_MATRIX_GROUP)}
-      </ToggleSwitch>
-      <ToggleSwitch
-        class={styles.check}
-        checked={state.folding.folded()}
-        onChange={state.folding.setFold}
-      >
-        {t(I18N_KEYS.GRAPH_MATRIX_FOLD)}
-      </ToggleSwitch>
-      <ToggleSwitch class={styles.check} checked={state.onlyUsed()} onChange={state.setOnlyUsed}>
-        {t(I18N_KEYS.GRAPH_MATRIX_ONLY_USED)}
-      </ToggleSwitch>
-    </>
+    <DisplayMenu
+      items={[
+        {
+          id: DISPLAY_ID.group,
+          label: t(I18N_KEYS.GRAPH_MATRIX_GROUP),
+          checked: state.grouped(),
+          onChange: state.setGrouped,
+        },
+        {
+          id: DISPLAY_ID.fold,
+          label: t(I18N_KEYS.GRAPH_MATRIX_FOLD),
+          checked: state.folding.folded(),
+          onChange: state.folding.setFold,
+        },
+        {
+          id: DISPLAY_ID.onlyUsed,
+          label: t(I18N_KEYS.GRAPH_MATRIX_ONLY_USED),
+          checked: state.onlyUsed(),
+          onChange: state.setOnlyUsed,
+        },
+      ]}
+    />
   );
 }
 
@@ -95,6 +103,7 @@ export function MatrixBar(props: { state: MatrixState }) {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.matrix} matrixPossible pictureOk={false} onView={setGraphView} />
+      <ConnectedLevelSwitch />
       <UnitSwitch />
       <ModeSelect state={state} />
       <ZoomSelect state={state} />
