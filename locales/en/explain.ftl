@@ -19,6 +19,7 @@ explain-option-pseudo-off = The pseudocode is built after the other views, so it
 explain-source-heading = Source · { $language }
 explain-flow-heading = Control flow
 explain-flow-badge = local · from the syntax tree · { $count } nodes
+explain-flow-off = There is no flow diagram for the language of this symbol. The AI explanation still works: set it up in the settings.
 explain-flow-note = Nodes and lines of the code are linked: a click on one marks the other. The diagram shows the structure, not the business meaning.
 explain-flow-label = Flow diagram of { $name }
 explain-too-big = This function has { $count } nodes, more than the limit { $max } of the setting explain.flow.max_nodes. Inner branches are folded; a click on a folded box opens it.

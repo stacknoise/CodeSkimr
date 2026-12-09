@@ -147,6 +147,26 @@ fn a_language_without_a_flow_description_is_not_covered() {
 }
 
 #[test]
+fn the_code_alone_is_offered_for_a_language_without_a_flow_description() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.root.path().join("app/Tool.kt"),
+        "fun total(prices: List<Int>): Int {\n    return prices.sum()\n}\n",
+    )
+    .unwrap();
+    let project = added(&fixture);
+    let out = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "name": "total", "mode": "code" }),
+        )
+        .unwrap();
+    assert_eq!(out["mode"], "code");
+    assert_eq!(out["flow"]["nodes"].as_array().unwrap().len(), 0);
+    assert_eq!(out["lines"].as_array().unwrap().len(), 3);
+}
+
+#[test]
 fn a_symbol_must_be_named_and_the_mode_must_exist() {
     let fixture = Fixture::new();
     let project = added(&fixture);

@@ -1390,6 +1390,7 @@ export const I18N_KEYS = {
   EXPLAIN_FLOW_HEADING: "explain-flow-heading",
   EXPLAIN_FLOW_BADGE: "explain-flow-badge",
   EXPLAIN_FLOW_NOTE: "explain-flow-note",
+  EXPLAIN_FLOW_OFF: "explain-flow-off",
   EXPLAIN_FLOW_LABEL: "explain-flow-label",
   EXPLAIN_TOO_BIG: "explain-too-big",
   EXPLAIN_STALE: "explain-stale",
