@@ -298,6 +298,8 @@ export const FRAME_COLUMNS = 2;
 export const HOT_WINDOWS = [10, 30, 100] as const;
 export const HOT_WINDOW_DEFAULT = 30;
 /** The two ways to show the hotspots. */
+/** What stands between the points of a polyline. */
+export const POINT_SEPARATOR = " ";
 export const HOT_VIEW = { map: "map", table: "table" } as const;
 export const HOT_VIEW_OPTIONS = [
   { id: HOT_VIEW.map, label: I18N_KEYS.STATS_HOT_VIEW_MAP },

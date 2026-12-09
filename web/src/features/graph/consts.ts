@@ -169,6 +169,14 @@ export const TRANSLATE = "translate(";
 export const SCALE = ") scale(";
 export const SEPARATOR = ", ";
 export const END = ")";
+/** The start of the SVG transform that turns something. */
+export const ROTATE = "rotate(";
+/** What stands between the numbers of an SVG transform that has no commas. */
+export const SEPARATOR_SPACE = " ";
+/** The character a line number is padded with. */
+export const PLACE_LINE_FILL = "0";
+/** The text of a list in the address that has no entries. */
+export const EMPTY_LIST = "[]";
 /** Moves of an edge path. */
 export const PATH_MOVE = "M";
 export const PATH_CURVE = " C";

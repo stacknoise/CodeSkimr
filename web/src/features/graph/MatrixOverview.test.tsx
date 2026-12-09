@@ -8,8 +8,7 @@ const MODEL = buildMatrix(
   [row("A", "app"), row("B", "app"), row("C", "data")],
   [link("A", "B", 1), link("B", "C", 1)],
   BANDS,
-  true,
-  "en",
+  { grouped: true, language: "en" },
 );
 
 describe("the overview of the matrix", () => {
