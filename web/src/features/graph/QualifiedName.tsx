@@ -18,6 +18,11 @@ export function ambiguousShorts(names: readonly string[]): Set<string> {
   return new Set(names.filter((name) => (seen.get(shortLabel(name)) ?? 0) > 1));
 }
 
+/** A path in grey on a line of its own, under a name. */
+export function PathLine(props: { path: string }) {
+  return <span class={styles.path}>{props.path}</span>;
+}
+
 /** A name in its short form with the whole name as tooltip; the path stands in grey beside it only
  * when `withPath` is set, which is for names that would else not be told apart. */
 export function QualifiedName(props: { name: string; withPath?: boolean }) {
@@ -26,7 +31,7 @@ export function QualifiedName(props: { name: string; withPath?: boolean }) {
     <span title={moduleLabel(props.name)}>
       {shortLabel(props.name)}
       <Show when={props.withPath === true && path() !== ""}>
-        <span class={styles.path}>{path()}</span>
+        <PathLine path={path()} />
       </Show>
     </span>
   );

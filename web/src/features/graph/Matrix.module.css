@@ -421,10 +421,3 @@
     margin-left: var(--space-8);
     vertical-align: middle;
 }
-
-.fullPath {
-    display: block;
-    font: 400 11.5px var(--font-mono);
-    color: var(--muted);
-    overflow-wrap: anywhere;
-}

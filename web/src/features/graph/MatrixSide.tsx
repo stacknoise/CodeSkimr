@@ -9,7 +9,7 @@ import { Pill } from "../../shared/ui/Pill";
 import { ITEM, MATRIX_PARTS_MAX, RELATION } from "./consts";
 import { modulesPanelWidth } from "./layout";
 import { cellAt, violationsOf, type MatrixCell, type MatrixModel } from "./matrix";
-import { shortLabel } from "./QualifiedName";
+import { PathLine, shortLabel } from "./QualifiedName";
 import { EdgePlaces } from "./ModulePlaces";
 import styles from "./Matrix.module.css";
 
@@ -58,8 +58,8 @@ function PairHead(props: { model: MatrixModel; from: string; to: string }) {
     >
       {pairText(props.model, props.from, props.to)}
       <Show when={same()}>
-        <span class={styles.fullPath}>{titleOf(props.model, props.from)}</span>
-        <span class={styles.fullPath}>{titleOf(props.model, props.to)}</span>
+        <PathLine path={titleOf(props.model, props.from)} />
+        <PathLine path={titleOf(props.model, props.to)} />
       </Show>
     </span>
   );
