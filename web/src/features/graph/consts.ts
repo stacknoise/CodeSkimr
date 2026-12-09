@@ -1,4 +1,5 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { MessageKey } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 
 /** Id of the command that places the layers (crates/app/src/ui_commands/consts.rs). */
@@ -401,6 +402,21 @@ export const DISPLAY_ID = {
   fold: "fold",
   onlyUsed: "only-used",
 } as const;
+
+/** The table of the places of a dependency: its name in the storage, the part of the address that
+ * holds its sort, and its columns (file first, the folder in grey last). */
+export const PLACES_TABLE_KEY = "graph-places";
+export const PLACES_SORT_KEY = "places-sort";
+export const PLACE_COLUMNS: readonly { id: string; label: MessageKey }[] = [
+  { id: "file", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FILE },
+  { id: "from", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FROM },
+  { id: "to", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_TO },
+  { id: "folder", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FOLDER },
+];
+/** The kind a jump from a place hands over: a place is always a symbol, never a namespace. */
+export const PLACE_KIND = "symbol";
+/** Width a line number is padded to so that lines sort as numbers. */
+export const PLACE_LINE_PAD = 8;
 
 /** The icons of the buttons in the corner that open and close all folders. */
 export const FOLD_ICON = { open: "expand", close: "collapse" } as const;

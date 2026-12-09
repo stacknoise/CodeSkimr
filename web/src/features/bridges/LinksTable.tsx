@@ -4,8 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHeads } from "../../shared/table/SortHeads";
+import { SortedTable } from "../../shared/table/SortedTable";
 import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
@@ -126,22 +125,17 @@ export function LinksTable(props: { rules: readonly RuleOut[]; running: boolean 
   return (
     <div class={styles.card}>
       <div class={styles.wrap}>
-        <table class={styles.table} {...columns.attrs()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <SortHeads
-              columns={columns}
-              heads={LINK_COLUMNS}
-              sort={sorting.sort()}
-              onSort={sorting.setSort}
-            />
-          </thead>
-          <tbody>
-            <For each={sorting.sorted()}>
-              {(row) => <LinkRow row={row} running={props.running} />}
-            </For>
-          </tbody>
-        </table>
+        <SortedTable
+          class={styles.table}
+          columns={columns}
+          heads={LINK_COLUMNS}
+          sort={sorting.sort()}
+          onSort={sorting.setSort}
+        >
+          <For each={sorting.sorted()}>
+            {(row) => <LinkRow row={row} running={props.running} />}
+          </For>
+        </SortedTable>
       </div>
       <div class={styles.foot}>
         {t(I18N_KEYS.BRIDGES_LINKS_FOOT, { shown: rows().length, total: total() })}
