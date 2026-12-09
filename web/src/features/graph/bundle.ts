@@ -4,7 +4,10 @@ import {
   DEGREES_PER_HALF_TURN,
   BUNDLE_GROUP_GAP,
   BUNDLE_LABEL_OFFSET,
+  BUNDLE_CHAR_WIDTH,
+  BUNDLE_LABEL_MAX,
   BUNDLE_LABEL_SPACING,
+  BUNDLE_MARGIN,
   BUNDLE_RADIUS,
   BUNDLE_STATION,
   BUNDLE_ARC_OFFSET,
@@ -82,6 +85,14 @@ function arcPath(from: number, to: number, radius: number): string {
     end.x,
     end.y,
   ].join(PATH.space);
+}
+
+/** The view box of the picture of the bundled edges for a circle of `radius`: a square around the
+ * point 0, 0 in which the circle and the longest name at it still fit on each side. */
+export function bundleViewBox(radius: number): string {
+  const size =
+    HALVES * (radius + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
+  return [-size / HALVES, -size / HALVES, size, size].join(PATH.space);
 }
 
 /** Places the modules of the matrix on a circle, a gap between two layers. */

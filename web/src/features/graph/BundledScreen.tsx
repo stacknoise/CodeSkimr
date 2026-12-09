@@ -17,7 +17,7 @@ import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
+import { bundleViewBox, cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
 import {
   BUNDLE_COLOR,
   BUNDLED_VIEW_NAME,
@@ -26,7 +26,6 @@ import {
   type BundleKind,
   BUNDLE_DOT,
   BUNDLE_FADED_OPACITY,
-  bundleViewBox,
   BUNDLE_STRENGTH,
   BUNDLE_STRONGEST,
   BUNDLE_WIDTH,
@@ -208,25 +207,27 @@ function Relations(props: {
   );
 }
 
+/** The names at one end of some relations, comma separated; "none" without any. */
+function Names(props: { cells: MatrixCell[]; pick: (cell: MatrixCell) => string }) {
+  const unclear = () => ambiguousShorts(props.cells.map(props.pick));
+  return (
+    <Show when={props.cells.length > 0} fallback={t(I18N_KEYS.GRAPH_BUNDLED_NONE)}>
+      <For each={props.cells}>
+        {(cell, at) => (
+          <>
+            {at() > 0 ? ", " : ""}
+            <QualifiedName name={props.pick(cell)} withPath={unclear().has(props.pick(cell))} />
+          </>
+        )}
+      </For>
+    </Show>
+  );
+}
+
 /** The facts of the chosen module: whom it uses, who uses it, violations and a cycle. */
 function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: string) => void }) {
   const uses = () => props.cells.filter((cell) => cell.from === props.chosen);
   const usedBy = () => props.cells.filter((cell) => cell.to === props.chosen);
-  const names = (cells: MatrixCell[], pick: (cell: MatrixCell) => string) => {
-    const unclear = ambiguousShorts(cells.map(pick));
-    return cells.length === 0 ? (
-      t(I18N_KEYS.GRAPH_BUNDLED_NONE)
-    ) : (
-      <For each={cells}>
-        {(cell, at) => (
-          <>
-            {at() > 0 ? ", " : ""}
-            <QualifiedName name={pick(cell)} withPath={unclear.has(pick(cell))} />
-          </>
-        )}
-      </For>
-    );
-  };
   const violations = () => [...uses(), ...usedBy()].filter((cell) => cell.violation).length;
   const cyclic = () => modulesInfo()?.modules.find((row) => row.name === props.chosen)?.in_cycle;
   return (
@@ -238,10 +239,13 @@ function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: 
       />
       <Facts
         items={[
-          { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES), value: names(uses(), (cell) => cell.to) },
+          {
+            label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES),
+            value: <Names cells={uses()} pick={(cell) => cell.to} />,
+          },
           {
             label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USED_BY),
-            value: names(usedBy(), (cell) => cell.from),
+            value: <Names cells={usedBy()} pick={(cell) => cell.from} />,
           },
           { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_VIOLATIONS), value: violations() },
           {
