@@ -19,7 +19,9 @@ Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung is
 
 Kurz gesagt: Ohne Sprach-Indexer rät CodeSkimr bei Namen, die mehrfach vorkommen, und zeigt solche Treffer als „vermutet“. Mit einem Indexer fragt es das Werkzeug der Sprache, und der Treffer ist „geprüft“.
 
-_Beispiel:_ In Ihrem Projekt gibt es zwei Methoden `Save`. Ohne Indexer zeigt `find_usages` Aufrufe von `x.Save()` als vermutet. Mit dem eingeschalteten Indexer der Sprache steht jeder Aufruf bei der richtigen `Save`, mit dem Chip „Geprüft“.
+## Beispiel
+
+In Ihrem Projekt gibt es zwei Methoden `Save`. Ohne Indexer zeigt `find_usages` Aufrufe von `x.Save()` als vermutet. Mit dem eingeschalteten Indexer der Sprache steht jeder Aufruf bei der richtigen `Save`, mit dem Chip „Geprüft“.
 
 ## Wozu
 

@@ -19,7 +19,9 @@ Two tabs:
 
 The history of the scans of a project (what was scanned, with which result) stays on the tab "Scan" of the project.
 
-_Example:_ You start a scan and meanwhile open the statistics. The panel shows two rows under "Running": the scan with a bar and the statistics, which still waits. You notice you picked the wrong folder and choose "Cancel" on the scan. It stops at the next safe point and then stands under "Finished" as cancelled; with **Retry** you start it again later.
+### Example
+
+You start a scan and meanwhile open the statistics. The panel shows two rows under "Running": the scan with a bar and the statistics, which still waits. You notice you picked the wrong folder and choose "Cancel" on the scan. It stops at the next safe point and then stands under "Finished" as cancelled; with **Retry** you start it again later.
 
 ## Cancel
 

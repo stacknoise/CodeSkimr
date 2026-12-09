@@ -41,7 +41,9 @@ Das Programm liegt in `target/release/codeskimr` (`codeskimr.exe` unter Windows)
 
 Kurz gesagt: Programm bereitstellen, `codeskimr` starten, im Browser ein Projekt eintragen. Alles weitere ist optional.
 
-_Beispiel:_ Sie legen `codeskimr.exe` nach `C:\Tools`, starten es und lassen den Browser den Ordner `D:\Projekte\shop` scannen. Ihre Daten liegen im Datenordner (siehe unten); zum Deinstallieren genügt es, das Programm und diesen Ordner zu löschen.
+### Beispiel
+
+Sie legen `codeskimr.exe` nach `C:\Tools`, starten es und lassen den Browser den Ordner `D:\Projekte\shop` scannen. Ihre Daten liegen im Datenordner (siehe unten); zum Deinstallieren genügt es, das Programm und diesen Ordner zu löschen.
 
 ## Erster Start
 

@@ -12,7 +12,9 @@ Notes are stored as plain text. Do not write passwords or keys into them.
 
 In short: annotations let you note what matters about the code, and CodeSkimr tells you when it changes.
 
-_Example:_ The method `PriceCalculator.Total` computes the invoice sum. You mark it as critical with `K`, reason "invoice sum, tax logic". Two weeks later a colleague changes the rounding and you scan again: the bell shows an alert "Changed", and a click jumps to the method. With `T` you create the task "Check rounding" and later find it on the board in the column "open".
+## Example
+
+The method `PriceCalculator.Total` computes the invoice sum. You mark it as critical with `K`, reason "invoice sum, tax logic". Two weeks later a colleague changes the rounding and you scan again: the bell shows an alert "Changed", and a click jumps to the method. With `T` you create the task "Check rounding" and later find it on the board in the column "open".
 
 ## In the explorer
 

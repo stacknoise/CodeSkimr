@@ -12,7 +12,9 @@ Notizen werden als einfacher Text gespeichert. Schreiben Sie keine Passwörter o
 
 Kurz gesagt: Mit Anmerkungen merken Sie sich, was am Code wichtig ist, und CodeSkimr sagt Ihnen Bescheid, wenn sich das ändert.
 
-_Beispiel:_ Die Methode `PriceCalculator.Total` rechnet die Rechnungssumme aus. Sie markieren sie mit `K` als kritisch, Begründung „Rechnungssumme, Steuerlogik“. Zwei Wochen später ändert ein Kollege die Rundung und Sie scannen neu: Die Glocke zeigt eine Meldung „Geändert“, ein Klick springt zur Methode. Sie legen mit `T` die Aufgabe „Rundung prüfen“ an und finden sie später im Brett in der Spalte „offen“.
+## Beispiel
+
+Die Methode `PriceCalculator.Total` rechnet die Rechnungssumme aus. Sie markieren sie mit `K` als kritisch, Begründung „Rechnungssumme, Steuerlogik“. Zwei Wochen später ändert ein Kollege die Rundung und Sie scannen neu: Die Glocke zeigt eine Meldung „Geändert“, ein Klick springt zur Methode. Sie legen mit `T` die Aufgabe „Rundung prüfen“ an und finden sie später im Brett in der Spalte „offen“.
 
 ## Im Explorer
 

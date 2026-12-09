@@ -19,7 +19,9 @@ Zwei Reiter:
 
 Den Verlauf der Scans eines Projekts (was gescannt wurde, mit welchem Ergebnis) finden Sie weiterhin im Reiter „Scan“ des Projekts.
 
-_Beispiel:_ Sie starten einen Scan und öffnen währenddessen die Statistik. Das Panel zeigt zwei Zeilen unter „Laufend“: den Scan mit Balken und die Statistik, die noch wartet. Sie merken, dass Sie den falschen Ordner gewählt haben, und wählen bei dem Scan „Abbrechen“. Er endet am nächsten sicheren Punkt und steht danach unter „Beendet“ als abgebrochen; mit **Erneut** starten Sie ihn später noch einmal.
+### Beispiel
+
+Sie starten einen Scan und öffnen währenddessen die Statistik. Das Panel zeigt zwei Zeilen unter „Laufend“: den Scan mit Balken und die Statistik, die noch wartet. Sie merken, dass Sie den falschen Ordner gewählt haben, und wählen bei dem Scan „Abbrechen“. Er endet am nächsten sicheren Punkt und steht danach unter „Beendet“ als abgebrochen; mit **Erneut** starten Sie ihn später noch einmal.
 
 ## Abbrechen
 

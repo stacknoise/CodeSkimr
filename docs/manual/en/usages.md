@@ -2,11 +2,11 @@
 
 Usages answer two questions about a symbol: **who uses it** and **what does a change to it reach**. They are the base for planning and for judging the effect of a rework, so it matters how far you can trust them. Read the section on certainty below.
 
-## Opening the screen
+## Opening and toolbar
 
-In the explorer, select a member (or a type) and press `U`, click "Usages", or click the usage count in the member table. The screen shows the usages of that symbol.
+In the explorer, select a member (or a type) and press `U`, click "Usages", or click the usage count in the member table. The screen shows the usages of that symbol, the [graph](#the-graph) at the top and the [hit list](#the-hit-list) below it.
 
-## Toolbar
+The toolbar applies to both:
 
 - **Direction:** both, who calls (incoming), what is called (outgoing).
 - **Depth:** 1, 2, 3 or all. It starts at 1: only direct usages, not those that reach a symbol through another one; choose more to see them in the diagram (the hit list always shows direct usages only). "All" is cut at the configured maximum (`mcp.max_depth`, default 5).
@@ -17,11 +17,22 @@ Every change reads the usages again.
 
 ## The graph
 
+The graph shows who uses a symbol and what it uses itself, as cards in columns. It is the view for the question who is affected by a change.
+
 ![The screen "Usages"](../../screenshots/visual/usages-petrol.png)
 
-One column per step of callers on the left, the symbol in focus in the middle (yellow ring), one column per step of callees on the right. A card shows type and member name, kind, layer and the number of places. Click a card to make that symbol the focus.
+### How to open
 
-**The lines**
+The graph is at the top of the screen "Usages" (opening and toolbar: see above).
+
+### Layout
+
+- One column per step of callers on the left, the symbol in focus in the middle (yellow ring), one column per step of callees on the right.
+- A card shows type and member name, kind, layer and the number of places.
+- At most 30 cards per column are drawn; the heading says how many more exist.
+- A reference that closes a cycle is listed but not drawn backwards.
+
+The lines:
 
 | Colour      | Meaning             |
 | ----------- | ------------------- |
@@ -30,41 +41,64 @@ One column per step of callers on the left, the symbol in focus in the middle (y
 | violet      | tests               |
 | dashed grey | presumed            |
 
+### Controls
+
+- Click a card to make that symbol the focus.
 - A click on a legend entry hides that kind of line (the entry turns grey and is struck through); a second click shows it again.
 - The violet test lines have no legend entry and always stay visible.
-- At most 30 cards per column are drawn; the heading says how many more exist.
-- A reference that closes a cycle is listed but not drawn backwards.
 
-**What you can read from the graph.**
+### What you can read
 
-- _Who is affected if I change this?_ The cards on the left are the callers; with depth 2 or 3 you also see their callers.
-- _How wide is the influence?_ Many cards in a column or many layers among the cards mean the change radiates far.
-- _Is it tested?_ Violet lines lead to tests. If there are none, the symbol is covered only indirectly.
-- _How certain is the picture?_ Grey dashed lines are presumed; check those places by hand.
+| Question                          | Answer                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| Who is affected if I change this? | The cards on the left are the callers; with depth 2 or 3 you also see their callers.  |
+| How wide is the influence?        | Many cards in a column or many layers among the cards mean the change radiates far.   |
+| Is it tested?                     | Violet lines lead to tests. If there are none, the symbol is covered only indirectly. |
+| How certain is the picture?       | Grey dashed lines are presumed; check those places by hand.                           |
 
-_Example:_ `Submit` has 6 cards on the left in 3 layers and one violet line from a test. If you change the signature, you know the 6 places to adjust and that exactly one test belongs to it.
+### Example
+
+`Submit` has 6 cards on the left in 3 layers and one violet line from a test. If you change the signature, you know the 6 places to adjust and that exactly one test belongs to it.
 
 ## The hit list
 
-Every column has a handle on its right edge: drag it to change the width, or double-click it (or press `Enter` on it) to fit the column to its longest cell (a long code line is then shown whole, up to the largest width). `Home` on a handle goes back to the first widths.
+The hit list names every place where the symbol is used, with file and line. It is the view for the question where you have to adjust something.
 
-One row per place: kind (call, read, write, test and so on), the calling symbol, file and line, and the certainty. The list shows file and line, not the code itself.
+### How to open
 
-**Filter "Certainty"**. The toolbar has a filter with three choices: **All**, **Verified only** and **Presumed only**. Each shows how many hits it would show.
+The hit list is below the graph on the screen "Usages".
+
+### Layout
+
+- One row per place: kind (call, read, write, test and so on), the calling symbol, file and line, and the certainty. The list shows file and line, not the code itself.
+- The side panel shows signature, the description (the documentation comment from the code, only if there is one), counts (places, files, layers), the **impact** of a change (symbols reached, layers, public interfaces) and the button "Open in Explorer". Constants, properties and interface members work the same way as methods.
+- Places that use a symbol only over a [bridge rule](bridges.md) are listed in a section of their own, "Places via bridge rules", below the list, with the kind "bridge" and the state "declared". They do not count as hits and have neither line nor certainty.
+
+### Controls
+
+- Every column has a handle on its right edge: drag it to change the width, or double-click it (or press `Enter` on it) to fit the column to its longest cell (a long code line is then shown whole, up to the largest width). `Home` on a handle goes back to the first widths.
+- Click a row and the graph lights the path of that hit; everything else turns faint.
+- `F8` and `Shift+F8` step through the hits.
+- `Enter` (or a double click) shows the selected hit in the explorer, or the symbol in focus if none is selected.
+
+The filter "Certainty" in the toolbar has three choices: **All**, **Verified only** and **Presumed only**. Each shows how many hits it would show.
 
 - It works in the browser on the hits already read and narrows only the list, not the graph.
 - It returns to "All" when another symbol is shown.
 - A chip over the list says "Preliminary: N of M hits are not verified" while any hit is not verified.
 
-**Operation**
+### What you can read
 
-- Click a row and the graph lights the path of that hit; everything else turns faint.
-- `F8` and `Shift+F8` step through the hits.
-- `Enter` (or a double click) shows the selected hit in the explorer, or the symbol in focus if none is selected.
+| Question                                 | Answer                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Where do I have to adjust something?     | Every row names file and line of the place; `Enter` shows it in the explorer.                                       |
+| What kind of usage is it?                | The kind: call, read, write or test.                                                                                |
+| How certain is the place?                | The certainty: verified, unchecked or presumed. The filter "Certainty" shows only verified or only presumed places. |
+| Who uses the symbol only through a rule? | The section "Places via bridge rules" below the list.                                                               |
 
-The side panel shows signature, the description (the documentation comment from the code, only if there is one), counts (places, files, layers), the **impact** of a change (symbols reached, layers, public interfaces) and the button "Open in Explorer". Constants, properties and interface members work the same way as methods.
+### Example
 
-Places that use a symbol only over a [bridge rule](bridges.md) are listed in a section of their own, "Places via bridge rules", below the list, with the kind "bridge" and the state "declared". They do not count as hits and have neither line nor certainty.
+The list shows 12 places, the chip says "Preliminary: 5 of 12 hits are not verified". You choose "Verified only" and have 7 places that are safe to change. Then you choose "Presumed only" and check the rest by hand: with `F8` you step from place to place, with `Enter` you open each in the explorer.
 
 ## Certainty: verified, unchecked, presumed
 

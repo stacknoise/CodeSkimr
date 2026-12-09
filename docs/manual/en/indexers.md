@@ -17,7 +17,9 @@ Languages below 99 % are approximations. "Verified" means: this usage is exact. 
 
 In short: without a language indexer CodeSkimr guesses for names that occur more than once and shows such hits as "presumed". With an indexer it asks the tool of the language, and the hit is "verified".
 
-_Example:_ Your project has two methods `Save`. Without an indexer `find_usages` shows calls of `x.Save()` as presumed. With the indexer of the language switched on, every call stands at the right `Save`, with the chip "Verified".
+## Example
+
+Your project has two methods `Save`. Without an indexer `find_usages` shows calls of `x.Save()` as presumed. With the indexer of the language switched on, every call stands at the right `Save`, with the chip "Verified".
 
 ## Why
 

@@ -23,6 +23,7 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 | was ein Commit oder ein neuer Scan verändert hat | [Änderung](aenderung.md)                                                        |
 | wie eine einzelne Funktion abläuft               | [Explorer: Erklärung und Sequenzdiagramm](explorer.md#erklärung-einer-funktion) |
 | wie ich einem Code-Agenten dasselbe Wissen gebe  | [MCP einrichten](mcp.md)                                                        |
+| was ein Code-Agent über mein Projekt wissen soll | [Anweisungen](anweisungen.md)                                                   |
 | was eine Meldung wie `SRC-401` bedeutet          | [Fehlercodes](fehler.md)                                                        |
 
 ## Die Bausteine
@@ -38,6 +39,7 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 | Regeln                                    | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md)                                            |
 | Änderung                                  | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen                             | [Änderung](aenderung.md)                                       |
 | Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert                               | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
+| Anweisungen                               | festhalten, was Agenten über Ihr Projekt wissen müssen, und Vorschläge von Agenten prüfen                                                                       |
 | Entwurfsmuster                            | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren                                                                             | [Entwurfsmuster](entwurfsmuster.md)                            |
 | Sprach-Indexer (Ebene 2)                  | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus                                                                          | [Sprach-Indexer](indexer.md)                                   |
 | MCP-Server                                | Code-Agenten dasselbe Wissen geben                                                                                                                              | [MCP einrichten](mcp.md)                                       |
@@ -82,15 +84,15 @@ Die Einstellungen haben sechs Reiter: Darstellung, Analyse, Zugänge, Parameter,
 - In der Gruppe „Stufe 2“ gelten Zeitgrenze, Speicher, Ausgabe, Indexgröße, Anteil abgebildeter Verwendungen (`level2.min_mapped`) und Zahl neuer Symbole ab dem nächsten Scan, die Zahl paralleler Läufe ab dem nächsten Start.
 - Grau bleiben der Schalter `level2.enabled` und die beiden Pausen, weil sie davor schützen, dass fremder Code ungefragt läuft. Der Tooltip nennt den Grund.
 
-**Listen.** Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreibst du mit einem Eintrag pro Zeile, wie in der Datei.
+**Listen.** Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreiben Sie mit einem Eintrag pro Zeile, wie in der Datei.
 
 - Bei den Ordnern und den Mustern zeigt der Dialog daneben, welche Dateien des neuesten Snapshots des geöffneten Projekts jeder Eintrag trifft, und sagt es, wenn ein Muster keines ist.
 - Ohne geöffnetes Projekt oder ohne Scan ist die Vorschau ausgegraut und nennt den Grund.
 
 **Reiter „Zugänge“.** „Mit GitHub oder GitLab anmelden“ meldet mit einem Gerätecode an, statt einen eingefügten Token zu speichern.
 
-- Die App zeigt einen Code und eine Seite, du bestätigst im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems.
-- Die OAuth-App (ihre Client-ID ist öffentlich) legst du beim Anbieter an; für einen eigenen Server gibst du dessen https-Adresse ein.
+- Die App zeigt einen Code und eine Seite, Sie bestätigen im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems.
+- Die OAuth-App (ihre Client-ID ist öffentlich) legen Sie beim Anbieter an; für einen eigenen Server geben Sie dessen https-Adresse ein.
 - Das Fenster kann man schließen, während die Anmeldung wartet. Sie wird im Hintergrund fertig, und die Liste „Anmeldungen“ zeigt das Ergebnis.
 
 Eine Liste im Dialog „Parameter“, hier die Testmuster, hat einen Eintrag pro Zeile. Die rechte Hälfte zeigt für jeden Eintrag, wie viele Dateien des neuesten Scans er trifft, und nennt die ersten fünf; „keine Datei passt“ und „kein gültiges Glob“ sagen dir früh, dass ein Eintrag nichts tut oder sich nicht speichern lässt.
