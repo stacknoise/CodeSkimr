@@ -26,7 +26,7 @@ use codeskimr_codes::Coded;
 use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl};
 use gix::credentials::helper::Action;
 use gix::credentials::protocol::Outcome;
-use gix::sec::identity::Account;
+use gix::sec::identity::Credentials;
 
 use crate::consts::{
     AUTH_FAILURE_HINTS, BRANCH_REF_PREFIX, CANCEL_POLL_MS, CANCELLED_DETAIL,
@@ -353,7 +353,7 @@ fn answer(
     let mut outcome = None;
     let lent = (login.lender)(&mut |credential| {
         outcome = Some(Outcome {
-            identity: Account {
+            credentials: Credentials::UsernamePassword {
                 username: credential.expose_user().to_owned(),
                 password: credential.expose_secret().to_owned(),
                 oauth_refresh_token: None,

@@ -155,7 +155,7 @@ jobs:
           tool: cargo-audit,cargo-deny,cargo-machete
       # S-03: a known vulnerability blocks the merge; so do unmaintained and unsound crates. A yanked
       # crate only warns (ADR 0165): the daily run (deps-daily.yml) reports it as an issue.
-      # The time-limited exceptions (ADR 0069, 0073) live in tools/ci/audit.sh, for all three lock files.
+      # The time-limited exceptions (ADR 0069) live in tools/ci/audit.sh, for all three lock files.
       - name: cargo audit (all lock files)
         run: tools/ci/audit.sh
       - name: cargo deny
