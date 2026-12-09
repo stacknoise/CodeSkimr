@@ -301,6 +301,28 @@ mod tests {
     }
 
     #[test]
+    fn a_mode_that_is_not_the_name_passes_when_the_one_network_is_the_run_network() {
+        let json = changed(
+            "\"NetworkMode\":\"codeskimr-r-net\"",
+            "\"NetworkMode\":\"bridge\"",
+        )
+        .replacen(
+            "}}]",
+            "},\"NetworkSettings\":{\"Networks\":{\"codeskimr-r-net\":{}}}}]",
+            1,
+        );
+        assert_eq!(check_container(&json, &expected(false)), Ok(()));
+        let two = json.replace(
+            "{\"codeskimr-r-net\":{}}",
+            "{\"codeskimr-r-net\":{},\"podman\":{}}",
+        );
+        assert_eq!(
+            check_container(&two, &expected(false)),
+            Err(Mismatch(VERIFY_BAD_NETWORK))
+        );
+    }
+
+    #[test]
     fn a_network_that_was_asked_to_be_none_must_be_none() {
         assert_eq!(
             check_container(GOOD, &expected(true)),
