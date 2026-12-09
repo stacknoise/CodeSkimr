@@ -50,7 +50,7 @@ Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (
 
 Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
 
-**Filter „Sicherheit“** (ADR 0171). Die Werkzeugleiste hat einen Filter mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet**. Jede zeigt, wie viele Treffer sie zeigen würde.
+**Filter „Sicherheit“**. Die Werkzeugleiste hat einen Filter mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet**. Jede zeigt, wie viele Treffer sie zeigen würde.
 
 - Er wirkt im Browser auf die bereits gelesenen Treffer und grenzt nur die Liste ein, nicht das Diagramm.
 - Er springt auf „Alle“ zurück, sobald ein anderes Symbol gezeigt wird.

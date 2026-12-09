@@ -277,7 +277,7 @@ Die Konsole kann dasselbe: `codeskimr layers suggest` gibt den Vorschlag aus, `-
 
 ## Umfang eines Projekts
 
-Ein Projekt kann Sprachen und Ordner auslassen (ADR 0102). Ohne Einträge gilt alles; neue Sprachen und Ordner sind automatisch dabei. Ein ausgelassener Ordner schließt alles darunter ein. Die Änderung gilt ab dem nächsten Scan; Dateien, die aus dem Umfang fallen, zählen dann wie entfernte Dateien. Ordner, die `.gitignore` oder `excluded_folders` schon verbergen, bietet die Übersicht nicht an. Ein ungültiger Umfang wird mit `PRJ-103` abgelehnt.
+Ein Projekt kann Sprachen und Ordner auslassen. Ohne Einträge gilt alles; neue Sprachen und Ordner sind automatisch dabei. Ein ausgelassener Ordner schließt alles darunter ein. Die Änderung gilt ab dem nächsten Scan; Dateien, die aus dem Umfang fallen, zählen dann wie entfernte Dateien. Ordner, die `.gitignore` oder `excluded_folders` schon verbergen, bietet die Übersicht nicht an. Ein ungültiger Umfang wird mit `PRJ-103` abgelehnt.
 
 ### Umfang im Browser einstellen
 
@@ -303,7 +303,7 @@ Im Reiter **Umfang** sehen Sie die Sprachen als Chips und die Ordner als Baum, m
 
 ### Header-Dateien (`.h`)
 
-Dateien mit der Endung `.h` gehören zu C, außer das Projekt hat C++-Dateien (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) und keine `.c`-Dateien: Dann liest der Scan sie als C++ (ADR 0174). Ein Projekt mit beiden Sprachen liest `.h` weiter als C. Schließt der Umfang die Sprache aus, die `.h` nach dieser Regel bekommt, fehlen die Header im Ergebnis.
+Dateien mit der Endung `.h` gehören zu C, außer das Projekt hat C++-Dateien (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) und keine `.c`-Dateien: Dann liest der Scan sie als C++. Ein Projekt mit beiden Sprachen liest `.h` weiter als C. Schließt der Umfang die Sprache aus, die `.h` nach dieser Regel bekommt, fehlen die Header im Ergebnis.
 
 Wer es selbst festlegen will, setzt in der `.codeskimr.toml` des Projekts unter `[scan]` die Einstellung `header_language`:
 
@@ -325,7 +325,7 @@ Haken Sie zwei Snapshots an und drücken Sie „Die zwei gewählten vergleichen�
 
 ## ABAP-Projekte (abapGit)
 
-CodeSkimr liest ABAP aus **abapGit**-Repositories: einem Ordner oder Git-Repository, das im Wurzelordner die Datei `.abapgit.xml` hat und die Objekte als Dateien unterhalb seines Startordners (ADR 0113). Sie legen es an wie jedes andere Projekt; es muss nichts Zusätzliches eingestellt werden. ABAP gehört zur _Basisstufe_: Klassen, Schnittstellen, Methoden, Funktionen, Formulare und Module mit Position, Größe, Codezeilen und Komplexität sowie Aufrufe über den Namen. Es gibt keine Dokumentationskommentare und keine Sichtbarkeit, und die Verwendungen sind weniger genau als in der vollen Stufe (siehe [Übersicht](index.md)).
+CodeSkimr liest ABAP aus **abapGit**-Repositories: einem Ordner oder Git-Repository, das im Wurzelordner die Datei `.abapgit.xml` hat und die Objekte als Dateien unterhalb seines Startordners. Sie legen es an wie jedes andere Projekt; es muss nichts Zusätzliches eingestellt werden. ABAP gehört zur _Basisstufe_: Klassen, Schnittstellen, Methoden, Funktionen, Formulare und Module mit Position, Größe, Codezeilen und Komplexität sowie Aufrufe über den Namen. Es gibt keine Dokumentationskommentare und keine Sichtbarkeit, und die Verwendungen sind weniger genau als in der vollen Stufe (siehe [Übersicht](index.md)).
 
 ![Das Fenster „Neues Projekt“ erkennt ein abapGit-Repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
 
@@ -356,7 +356,7 @@ Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts.
 
 Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat.
 
-- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Behaltene Snapshots**. Auf der Konsole geht es mit `codeskimr retention` (ADR 0133).
+- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Behaltene Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
 - Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert. Das Fenster und der Reiter nennen, wie viele ältere Snapshots der nächste Scan löscht. Beim Speichern wird nichts gelöscht; der nächste Scan löscht die älteren. Der Hinweis bleibt im Reiter stehen, auch wenn das Fenster zu ist.
 - Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die behaltenen Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
 

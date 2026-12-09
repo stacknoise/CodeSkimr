@@ -61,7 +61,7 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 
 ![Der Reiter „Erklärung“ mit dem Ablaufdiagramm neben dem Code](../../screenshots/explain/explain-flow-petrol.png)
 
-Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung** (ADR 0158). Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
+Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung**. Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
 
 Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufdiagramm**, wie er läuft. Das Diagramm hat einen Kasten für:
 
@@ -129,9 +129,9 @@ _Beispiel:_ `OrderService.Submit` ruft `Validate` (gleiche Klasse), dann `Paymen
 
 ![Die Seite „Symbole vergleichen“ mit zwei Funktionen nebeneinander](../../screenshots/symbol-compare/ui-compare-petrol.png)
 
-**Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen (ADR 0154). Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite. Die Seite **Symbole vergleichen** zeigt beide Seiten nebeneinander:
+**Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite. Die Seite **Symbole vergleichen** zeigt beide Seiten nebeneinander:
 
-- **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung (ein Codemuster, das mehrfach vorkommt, zählt so oft, wie es vorkommt, ADR 0168; zwei gleiche Funktionen bleiben bei 100 %); sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
+- **Kennzahlen.** Eine Tabelle mit Zeilen, Komplexität, Wartbarkeit, Kopplung und mehr: je eine Spalte für jede Seite und die **Differenz** (rechts minus links). Sie sortiert und ihre Spalten lassen sich wie bei jeder Tabelle ziehen. Daneben zeigt eine Karte die **Ähnlichkeit** in Prozent, gemessen wie bei der Dubletten-Regel der Konventionsprüfung (ein Codemuster, das mehrfach vorkommt, zählt so oft, wie es vorkommt; zwei gleiche Funktionen bleiben bei 100 %); sie gibt es nur für zwei Symbole mit gespeicherten Fingerabdrücken.
   **Code.** Die Leiste über dem Code schaltet zwischen **Nebeneinander** und **Unterschiede markieren**.
 
 - Sie zählt die Zeilen, die nur links, nur rechts oder geändert sind, und hat das Kästchen **Leerraum ignorieren**.
@@ -172,7 +172,7 @@ Gut zu wissen:
 - Die Textsuche braucht das Recht, Quelltext zu lesen, und ein Projekt, das ein Ordner auf Ihrem Rechner ist.
 - „Liste kopieren“ und „Als JSON kopieren“ nehmen die Antwort mit; `Esc` schließt den Dialog.
 - CodeSkimr sagt nie, ob der Code nach der Umbenennung kompiliert; das prüft der Compiler.
-- Dieselbe Antwort liefern das Werkzeug `preview_rename` und der Befehl `codeskimr preview-rename` (ADR 0110).
+- Dieselbe Antwort liefern das Werkzeug `preview_rename` und der Befehl `codeskimr preview-rename`.
 
 ### KI-Erklärung
 
