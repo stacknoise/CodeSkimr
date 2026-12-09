@@ -184,6 +184,16 @@ function Table(props: { tools: ToolInfo[] }) {
   );
 }
 
+/** The note with the spinner: a check is running. */
+function Checking() {
+  return (
+    <p role="status" class={`${styles.muted} ${styles.checking}`}>
+      <span class={styles.spinner} aria-hidden="true" />
+      {t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)}
+    </p>
+  );
+}
+
 /** What the box shows until the first answer: the real head, grey bars where the rows will be and
  * the note that the check is running, so the box does not pop in and shift the screen. */
 function Pending() {
@@ -211,10 +221,7 @@ function Pending() {
           </For>
         </tbody>
       </table>
-      <p role="status" class={`${styles.muted} ${styles.checking}`}>
-        <span class={styles.spinner} aria-hidden="true" />
-        {t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)}
-      </p>
+      <Checking />
     </div>
   );
 }
@@ -241,7 +248,14 @@ export function IndexersPanel() {
           </Show>
         }
       >
-        {(info) => <Table tools={info().tools} />}
+        {(info) => (
+          <>
+            <Table tools={info().tools} />
+            <Show when={indexersChecking()}>
+              <Checking />
+            </Show>
+          </>
+        )}
       </Show>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXERS_SEARCH_NOTE)}</p>
     </section>
