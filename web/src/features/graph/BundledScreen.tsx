@@ -80,9 +80,10 @@ function Strand(props: {
   );
 }
 
-/** What the circle shows of a name: a file only by its own name, a long one cut; the full name is the tooltip. */
+/** What the circle shows of a name: only its own, short name (the arcs show the folder), a long one cut;
+ * the full name is the tooltip. */
 function circleName(name: string, file: boolean): string {
-  const text = file ? splitName(name, true).short : moduleLabel(name);
+  const text = moduleLabel(splitName(name, file).short);
   return cutName(text, BUNDLE_LABEL_MAX);
 }
 
