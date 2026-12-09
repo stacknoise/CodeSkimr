@@ -42,7 +42,7 @@ Everything runs on your machine. The server listens on `127.0.0.1` only; your co
 
 Usages are measured against reference tools such as Roslyn, javac, rust-analyzer and clang, and nothing is promised that is not measured. For Python, C# and Kotlin the resolution is an approximation. Figures and method: [Accuracy of usages per language](docs/accuracy.md).
 
-The UI and the messages come in German and English; the UI has three themes (Hell, Petrol, Dunkel). Everything runs on your machine; the only exception is the optional AI explanation with a provider you choose.
+The UI and the messages come in German and English; the UI has three themes (Hell, Petrol, Dunkel).
 
 ## Install
 
