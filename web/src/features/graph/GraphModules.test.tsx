@@ -105,11 +105,20 @@ describe("the level Modules", () => {
     expect(within(panel).getByText("1 violation")).toBeInTheDocument();
     expect(
       within(panel).getByText(/Ending the cycle takes away the weakest edge/),
-    ).toHaveTextContent("Shop.Checkout → Shop.Orders (2 places)");
-    expect(within(panel).getByText(/Shop.Api \(api\) → Shop.Data \(data\)/)).toBeInTheDocument();
+    ).toHaveTextContent("Checkout → Orders (2 places)");
+    expect(within(panel).getByText(/Api \(api\) → Data \(data\)/)).toBeInTheDocument();
     expect(within(panel).getByRole("note", { name: "" })).toHaveTextContent(
-      "Shop.Checkout (stability 0.54) is used in 17 places",
+      "Checkout (stability 0.54) is used in 17 places",
     );
+  });
+
+  it("shows the short name in the table with the whole name as tooltip", async () => {
+    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
+    render(() => <GraphScreen />);
+    const panel = await screen.findByRole("complementary", { name: "Modules" });
+    const name = within(panel).getByRole("button", { name: "Orders" });
+    expect(name.querySelector("span")).toHaveAttribute("title", "Shop.Orders");
+    expect(within(panel).queryByRole("button", { name: "Shop.Orders" })).toBeNull();
   });
 
   it("switches from the modules to the layers without a crash", async () => {
@@ -212,9 +221,9 @@ describe("the level Modules", () => {
     serveWithoutFindings();
     render(() => <GraphScreen />);
     expect(await screen.findByText("No cycles between modules.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
+    fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Shop.Orders" }).closest("tr")).toHaveClass(/on/),
+      expect(screen.getByRole("button", { name: "Orders" }).closest("tr")).toHaveClass(/on/),
     );
   });
 
@@ -230,10 +239,10 @@ describe("the level Modules", () => {
       serveWithoutFindings();
       render(() => <GraphScreen />);
       await screen.findByText("No cycles between modules.");
-      fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
+      fireEvent.click(screen.getByRole("button", { name: "Orders" }));
       await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
       expect(scroll.mock.contexts.at(-1)).toBe(
-        screen.getByRole("button", { name: "Shop.Orders" }).closest("tr"),
+        screen.getByRole("button", { name: "Orders" }).closest("tr"),
       );
     });
   });

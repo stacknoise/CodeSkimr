@@ -5,7 +5,6 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { pressSort, type SortState } from "../../shared/table/sort";
 import { SortableTh } from "../../shared/table/SortableTh";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { moduleLabel } from "../../shared/i18n/moduleName";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
@@ -29,6 +28,7 @@ import {
   SCROLL_NEAREST,
 } from "./consts";
 import { EdgePlaces } from "./ModulePlaces";
+import { ambiguousShorts, QualifiedName, shortLabel } from "./QualifiedName";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
 import { sortCycles, sortEdges, sortRisks, sortRows, sortViolations } from "./order";
 import styles from "./ModulesPanel.module.css";
@@ -72,7 +72,12 @@ function Badges(props: { row: ModuleRow }) {
   );
 }
 
-function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string) => void }) {
+function Row(props: {
+  row: ModuleRow;
+  selected: boolean;
+  unclear: boolean;
+  onSelect: (name: string) => void;
+}) {
   const language = () => currentLanguage();
   let line: HTMLTableRowElement | undefined;
   // A module picked on the map is marked here; the table scrolls to it when it lies out of sight.
@@ -89,7 +94,7 @@ function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string
           aria-pressed={props.selected}
           onClick={() => props.onSelect(props.row.name)}
         >
-          {moduleLabel(props.row.name)}
+          <QualifiedName name={props.row.name} withPath={props.unclear} />
         </BareButton>
         <div class={styles.badges}>
           <Badges row={props.row} />
@@ -158,6 +163,7 @@ function Table(props: {
   onSelect: (name: string) => void;
 }) {
   const language = () => currentLanguage();
+  const unclear = () => ambiguousShorts(props.rows.map((row) => row.name));
   return (
     <table class={styles.table} {...columns.attrs()}>
       <ColumnWidths columns={columns} />
@@ -165,7 +171,12 @@ function Table(props: {
       <tbody>
         <For each={sortRows(props.rows, language(), sort())}>
           {(row) => (
-            <Row row={row} selected={row.name === props.selected} onSelect={props.onSelect} />
+            <Row
+              row={row}
+              selected={row.name === props.selected}
+              unclear={unclear().has(row.name)}
+              onSelect={props.onSelect}
+            />
           )}
         </For>
       </tbody>
@@ -176,13 +187,13 @@ function Table(props: {
 function Cycle(props: { project: number; cycle: ModuleCycle }) {
   return (
     <div class={styles.item}>
-      <div class={styles.mono}>{props.cycle.modules.map(moduleLabel).join(CYCLE_JOIN)}</div>
+      <div class={styles.mono}>{props.cycle.modules.map(shortLabel).join(CYCLE_JOIN)}</div>
       <For each={sortEdges(props.cycle.edges, currentLanguage())}>
         {(edge) => (
           <div class={styles.detail}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_EDGE, {
-              from: moduleLabel(edge.from),
-              to: moduleLabel(edge.to),
+              from: shortLabel(edge.from),
+              to: shortLabel(edge.to),
               count: edge.count,
             })}
           </div>
@@ -192,8 +203,8 @@ function Cycle(props: { project: number; cycle: ModuleCycle }) {
         {(edge) => (
           <div class={styles.resolve}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_RESOLVE, {
-              from: moduleLabel(edge.from),
-              to: moduleLabel(edge.to),
+              from: shortLabel(edge.from),
+              to: shortLabel(edge.to),
               count: edge.count,
             })}
             <EdgePlaces project={props.project} edge={edge} />
@@ -229,8 +240,8 @@ function Violations(props: { project: number; info: ModulesInfo }) {
           {(found) => (
             <div class={styles.item}>
               {t(I18N_KEYS.GRAPH_MODULES_VIOLATION, {
-                from: moduleLabel(found.edge.from),
-                to: moduleLabel(found.edge.to),
+                from: shortLabel(found.edge.from),
+                to: shortLabel(found.edge.to),
                 fromLayer: found.from_layer,
                 toLayer: found.to_layer,
                 count: found.edge.count,
@@ -254,10 +265,10 @@ function Risks(props: { info: ModulesInfo }) {
           {(risk) => (
             <div class={styles.risk} role={NOTE_ROLE}>
               {t(I18N_KEYS.GRAPH_MODULES_RISK, {
-                module: risk.module,
+                module: shortLabel(risk.module),
+                other: shortLabel(risk.depends_on),
                 stability: stabilityText(risk.stability, language()),
                 incoming: risk.incoming,
-                other: risk.depends_on,
                 otherStability: stabilityText(risk.depends_on_stability, language()),
               })}
             </div>

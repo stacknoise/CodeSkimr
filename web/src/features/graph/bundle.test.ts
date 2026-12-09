@@ -77,3 +77,19 @@ describe("the names at the circle", () => {
     expect(cutName("a".repeat(30), 22).endsWith("…")).toBe(true);
   });
 });
+
+describe("many modules", () => {
+  it("widens the circle so that two names keep their room", () => {
+    const names = Array.from({ length: 300 }, (_, at) => `m${at}`);
+    const model = {
+      modules: names,
+      groups: [{ layer: null, start: 0, size: 300 }],
+    } as unknown as Parameters<typeof layoutCircle>[0];
+    const circle = layoutCircle(model);
+    const [one, two] = circle.leaves;
+    expect(circle.radius).toBeGreaterThan(BUNDLE_RADIUS);
+    expect(
+      Math.hypot((one?.dot.x ?? 0) - (two?.dot.x ?? 0), (one?.dot.y ?? 0) - (two?.dot.y ?? 0)),
+    ).toBeGreaterThanOrEqual(15);
+  });
+});

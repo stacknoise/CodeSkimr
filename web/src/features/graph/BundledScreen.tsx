@@ -17,7 +17,7 @@ import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
+import { bundleViewBox, cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
 import {
   BUNDLE_COLOR,
   BUNDLED_VIEW_NAME,
@@ -26,7 +26,6 @@ import {
   type BundleKind,
   BUNDLE_DOT,
   BUNDLE_FADED_OPACITY,
-  BUNDLE_VIEWBOX,
   BUNDLE_STRENGTH,
   BUNDLE_STRONGEST,
   BUNDLE_WIDTH,
@@ -39,6 +38,7 @@ import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import { DISPLAY_ID, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
+import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
@@ -138,7 +138,7 @@ function Picture(props: {
   return (
     <svg
       class={styles.picture}
-      viewBox={BUNDLE_VIEWBOX}
+      viewBox={bundleViewBox(props.circle.radius)}
       aria-label={t(I18N_KEYS.GRAPH_BUNDLED_ARIA)}
     >
       <For each={props.circle.arcs}>{(arc) => <path d={arc.path} class={styles.arc} />}</For>
@@ -166,12 +166,18 @@ function Picture(props: {
   );
 }
 
+/** The module at the other end of a relation of the chosen one. */
+function otherEnd(cell: MatrixCell, chosen: string): string {
+  return cell.from === chosen ? cell.to : cell.from;
+}
+
 /** The relations of a module, strongest first, as buttons that choose the module on the other side. */
 function Relations(props: {
   cells: MatrixCell[];
   chosen: string;
   onChoose: (name: string) => void;
 }) {
+  const unclear = () => ambiguousShorts(mine().map((cell) => otherEnd(cell, props.chosen)));
   const mine = () =>
     props.cells
       .filter((cell) => cell.from === props.chosen || cell.to === props.chosen)
@@ -189,7 +195,7 @@ function Relations(props: {
               <span>
                 {t(
                   out ? I18N_KEYS.GRAPH_BUNDLED_RELATION_OUT : I18N_KEYS.GRAPH_BUNDLED_RELATION_IN,
-                  { module: other },
+                  { module: shortLabel(other) },
                 )}
               </span>
               <span>{cell.count}</span>
@@ -201,23 +207,45 @@ function Relations(props: {
   );
 }
 
+/** The names at one end of some relations, comma separated; "none" without any. */
+function Names(props: { cells: MatrixCell[]; pick: (cell: MatrixCell) => string }) {
+  const unclear = () => ambiguousShorts(props.cells.map(props.pick));
+  return (
+    <Show when={props.cells.length > 0} fallback={t(I18N_KEYS.GRAPH_BUNDLED_NONE)}>
+      <For each={props.cells}>
+        {(cell, at) => (
+          <>
+            {at() > 0 ? ", " : ""}
+            <QualifiedName name={props.pick(cell)} withPath={unclear().has(props.pick(cell))} />
+          </>
+        )}
+      </For>
+    </Show>
+  );
+}
+
 /** The facts of the chosen module: whom it uses, who uses it, violations and a cycle. */
 function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: string) => void }) {
   const uses = () => props.cells.filter((cell) => cell.from === props.chosen);
   const usedBy = () => props.cells.filter((cell) => cell.to === props.chosen);
-  const names = (cells: MatrixCell[], pick: (cell: MatrixCell) => string) =>
-    cells.length === 0 ? t(I18N_KEYS.GRAPH_BUNDLED_NONE) : cells.map(pick).join(", ");
   const violations = () => [...uses(), ...usedBy()].filter((cell) => cell.violation).length;
   const cyclic = () => modulesInfo()?.modules.find((row) => row.name === props.chosen)?.in_cycle;
   return (
     <>
-      <SidePanelHead kind={t(I18N_KEYS.GRAPH_BUNDLED_SIDE_KIND)} title={props.chosen} code />
+      <SidePanelHead
+        kind={t(I18N_KEYS.GRAPH_BUNDLED_SIDE_KIND)}
+        title={<QualifiedName name={props.chosen} withPath />}
+        code
+      />
       <Facts
         items={[
-          { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES), value: names(uses(), (cell) => cell.to) },
+          {
+            label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES),
+            value: <Names cells={uses()} pick={(cell) => cell.to} />,
+          },
           {
             label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USED_BY),
-            value: names(usedBy(), (cell) => cell.from),
+            value: <Names cells={usedBy()} pick={(cell) => cell.from} />,
           },
           { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_VIOLATIONS), value: violations() },
           {
@@ -241,17 +269,25 @@ function ModuleList(props: {
   chosen: string | null;
   onChoose: (name: string | null) => void;
 }) {
+  const language = () => currentLanguage();
+  const unclear = () => ambiguousShorts(props.model.modules);
+  const sorted = () =>
+    [...props.model.modules].sort(
+      (left, right) =>
+        shortLabel(left).localeCompare(shortLabel(right), language()) ||
+        left.localeCompare(right, language()),
+    );
   return (
     <section class={styles.relations}>
       <h3>{t(I18N_KEYS.GRAPH_BUNDLED_LIST_TITLE)}</h3>
-      <For each={props.model.modules}>
+      <For each={sorted()}>
         {(name) => (
           <BareButton
             class={styles.row}
             aria-pressed={props.chosen === name}
             onClick={() => props.onChoose(props.chosen === name ? null : name)}
           >
-            {name}
+            <QualifiedName name={name} withPath={unclear().has(name)} />
           </BareButton>
         )}
       </For>
