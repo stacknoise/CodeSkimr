@@ -461,3 +461,21 @@ export const ADDRESS_OFF = "0";
 export const MATRIX_VIEW_NAME = "graph.matrix";
 /** How many frames the matrix waits for its grid before it gives up putting the scroll back. */
 export const MATRIX_RESTORE_FRAMES = 30;
+
+/** The parts of the query of the address that hold the look of the map, the bundled view and the
+ * picture of the layers (ADR 0157). */
+export const VIEW_ADDRESS = {
+  weak: "weak",
+  mapViolations: "violations",
+  strength: "strength",
+  bundledViolations: "bundle_violations",
+  show: "show",
+} as const;
+/** The names under which these views keep their state in the entry of the history. */
+export const MAP_VIEW_NAME = "graph.map";
+export const BUNDLED_VIEW_NAME = "graph.bundled";
+export const PICTURE_VIEW_NAME = "graph.picture";
+export const PICTURE_GROUP_NAME = "graph.picture.group";
+/** The pause after the last change of a zoom or a selection before it is written to the entry of the
+ * history, in milliseconds. */
+export const VIEW_SAVE_MS = 250;

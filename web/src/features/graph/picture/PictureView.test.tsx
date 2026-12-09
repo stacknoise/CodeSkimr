@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openProject } from "../../../shared/project/active";
 import { answer, fetchMock, serve, useServerSession } from "../../../tests/commands";
@@ -7,7 +7,8 @@ import { setLanguage } from "../../../shared/i18n/i18n";
 import { LEVEL, VIEW } from "../consts";
 import { graphView, resetGraph, setGraphLevel, setGraphView } from "../graph";
 import { GraphScreen } from "../GraphScreen";
-import { clearPicture } from "./picture";
+import { clearPicture, pictureSelected } from "./picture";
+import { PICTURE_GROUP_NAME } from "../consts";
 
 const LAYERS = {
   editable: true,
@@ -215,5 +216,26 @@ describe("the picture of the layers on the dependencies page", () => {
     const panel = await screen.findByRole("complementary", { name: "Details of the picture" });
     expect(within(panel).getByText("Presumed")).toBeInTheDocument();
     expect(within(panel).queryByText("Checked")).toBeNull();
+  });
+
+  it("selects the group again when the user comes back (ADR 0157)", async () => {
+    window.history.replaceState(null, "", "/graph");
+    render(() => <GraphScreen />);
+    fireEvent.click(await screen.findByLabelText(VIOLATION));
+    await waitFor(() => expect(pictureSelected()).not.toBeNull());
+    const chosen = pictureSelected();
+    await waitFor(() =>
+      expect(window.history.state?.views?.[PICTURE_GROUP_NAME]?.data.id).toBe(chosen),
+    );
+    expect(window.location.search).toContain("view=picture");
+
+    cleanup();
+    resetGraph();
+    clearPicture();
+    setGraphView(VIEW.map);
+    render(() => <GraphScreen />);
+
+    await screen.findByLabelText(VIOLATION);
+    await waitFor(() => expect(pictureSelected()).toBe(chosen));
   });
 });

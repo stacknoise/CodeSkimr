@@ -8,7 +8,7 @@ import { typeChosenIn } from "../explorer/explorer";
 import { requestFocus, type Focus } from "../../shared/navigation/navigation";
 import { refreshProjects } from "../projects/projects";
 import { KEY, LEVEL } from "./consts";
-import { hasGraphAddress, readGraphAddress, writeGraphAddress } from "./address";
+import { hasGraphAddress, readGraphAddress, readMapLook, writeGraphAddress } from "./address";
 import {
   applyGraphAddress,
   graphAddress,
@@ -26,14 +26,16 @@ import {
   wantedLayer,
   wantLayer,
 } from "./graph";
+import { useMapMemory } from "./mapMemory";
 import type { Size, View } from "./types";
 import { fit } from "./viewport";
 
 /** The state of the screen: selection, filters, view and the drawn data. */
 export function useMapState() {
   const [selected, setSelected] = createSignal<string | null>(null);
-  const [weak, setWeak] = createSignal(true);
-  const [violationsOnly, setViolationsOnly] = createSignal(false);
+  const look = readMapLook();
+  const [weak, setWeak] = createSignal(look.weak);
+  const [violationsOnly, setViolationsOnly] = createSignal(look.violationsOnly);
   // No violation is derived on the namespace level, so the filter only acts on the layer level.
   const filtering = () => violationsOnly() && graphLevel() === LEVEL.layers;
   const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
@@ -51,6 +53,7 @@ export function useMapState() {
     setSelected,
     weak,
     setWeak,
+    violationsOnly,
     setViolationsOnly,
     filtering,
     view,
@@ -107,6 +110,7 @@ export function useGraphLoading(state: MapState): void {
   createEffect(() => writeGraphAddress(graphAddress()));
   createEffect(on([() => graphData()?.snapshot, size], fitView));
   useSummary(project);
+  useMapMemory(state);
   // On the type and namespace levels the one in the middle is selected,
   // so the panel shows what surrounds it.
   createEffect(on(graphData, (loaded) => loaded?.focus && setSelected(loaded.focus.name)));
