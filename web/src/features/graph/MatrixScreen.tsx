@@ -15,6 +15,7 @@ import { summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
 import { MatrixBar } from "./MatrixBar";
 import { MatrixGrid } from "./MatrixGrid";
 import { MatrixOverview, type Viewport } from "./MatrixOverview";
+import { keepMatrix } from "./matrixMemory";
 import { MatrixSide } from "./MatrixSide";
 import { neighbour, useMatrix, type MatrixState } from "./useMatrix";
 import styles from "./Matrix.module.css";
@@ -100,6 +101,7 @@ function viewportOf(area: HTMLElement): Viewport {
 /** The place of the grid on the screen, and the jump to a place of the overview. */
 function useViewport() {
   let area: HTMLDivElement | undefined;
+  const element = () => area;
   const [view, setView] = createSignal<Viewport | null>(null);
   const see = () => setView(area ? viewportOf(area) : null);
   const jump = (x: number, y: number) =>
@@ -111,7 +113,7 @@ function useViewport() {
     area = element;
     queueMicrotask(see);
   };
-  return { view, see, jump, attach };
+  return { view, see, jump, attach, element };
 }
 
 /** The lines that the overview marks in the focus: the row and the column of the focused module only,
@@ -151,9 +153,12 @@ function foldsOf(state: MatrixState) {
 }
 
 /** The scrolling area with the grid and the overview, or the note that there is nothing to show. */
-function Scroller(props: { state: MatrixState; collapsible: boolean }) {
-  const { state } = props;
-  const viewport = useViewport();
+function Scroller(props: {
+  state: MatrixState;
+  collapsible: boolean;
+  viewport: ReturnType<typeof useViewport>;
+}) {
+  const { state, viewport } = props;
   return (
     <div class={styles.wrap}>
       <div
@@ -198,10 +203,29 @@ function useOpenPick(state: MatrixState) {
   };
 }
 
+/** What the matrix keeps in the address and in the entry of the history (ADR 0157). */
+function keptOf(state: MatrixState) {
+  return {
+    look: {
+      grouped: state.grouped(),
+      folded: state.folding.chosenFold(),
+      onlyUsed: state.onlyUsed(),
+      zoom: state.zoom(),
+      query: state.query(),
+      collapsed: state.collapsed(),
+      focus: state.focus(),
+    },
+    open: state.folding.open(),
+    selected: state.selected(),
+  };
+}
+
 /** The matrix view of the dependencies page (ADR 0192, 0198; mocks 78, 84 to 86): the grid with its
  * bar and legend, and the panel of the selected relation. */
 export function MatrixScreen(props: { project: number }) {
-  const state = useMatrix();
+  const state = useMatrix(props.project);
+  const viewport = useViewport();
+  keepMatrix(props.project, () => keptOf(state), viewport.element, state.remembered);
   const open = useOpenPick(state);
   const collapsible = () => (modulesInfo()?.modules.length ?? 0) >= MATRIX_COLLAPSE_FROM;
   return (
@@ -210,7 +234,7 @@ export function MatrixScreen(props: { project: number }) {
         <MatrixBar state={state} />
         <Summary state={state} cycles={modulesInfo()?.cycles.length ?? 0} />
         <CollapsedLayers state={state} />
-        <Scroller state={state} collapsible={collapsible()} />
+        <Scroller state={state} collapsible={collapsible()} viewport={viewport} />
         <Legend />
         <Show when={(modulesInfo()?.modules_more ?? 0) > 0}>
           <p class={styles.more}>

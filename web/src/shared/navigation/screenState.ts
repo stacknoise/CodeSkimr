@@ -48,7 +48,7 @@ function addressWith(parts: Record<string, string | null>): string {
     }
   }
   const text = query.toString();
-  return window.location.pathname + (text === "" ? "" : QUERY_START + text);
+  return window.location.pathname + (text === "" ? "" : QUERY_START + text) + window.location.hash;
 }
 
 /** Changes parts of the query of the address without a new entry of the history. */

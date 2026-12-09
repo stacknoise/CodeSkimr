@@ -232,6 +232,13 @@ export const VIEW = {
   bundled: "bundled",
   picture: "picture",
 } as const;
+/** The level each view draws, `null` if it draws on every level (the map). */
+export const VIEW_LEVEL: Record<string, (typeof LEVEL)[keyof typeof LEVEL] | null> = {
+  [VIEW.map]: null,
+  [VIEW.matrix]: LEVEL.modules,
+  [VIEW.bundled]: LEVEL.modules,
+  [VIEW.picture]: LEVEL.layers,
+};
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */
@@ -422,3 +429,35 @@ export const PLACE_LINE_PAD = 8;
 export const FOLD_ICON = { open: "expand", close: "collapse" } as const;
 /** Joins the two parts of the line under the heading of the matrix. */
 export const SUMMARY_JOIN = " · ";
+
+/** The parts of the query of the address of the dependencies page: the question the user asked
+ * (view, level, unit, depth and the middle of the map); a part with its default is left out
+ * (ADR 0157). */
+export const GRAPH_ADDRESS = {
+  view: "view",
+  level: "level",
+  unit: "unit",
+  depth: "depth",
+  focus: "focus",
+  namespace: "ns",
+} as const;
+
+/** The parts of the query that hold the look of the matrix (ADR 0157). */
+export const MATRIX_ADDRESS = {
+  flat: "flat",
+  fold: "fold",
+  onlyUsed: "used",
+  zoom: "zoom",
+  query: "q",
+  hidden: "hide",
+  module: "module",
+} as const;
+/** The text of a switch that is on, and of one that is off, in the address. */
+export const ADDRESS_ON = "1";
+export const ADDRESS_OFF = "0";
+
+/** The name under which the matrix keeps its view (open folders, selected cell, scroll) in the
+ * entry of the history (ADR 0157). */
+export const MATRIX_VIEW_NAME = "graph.matrix";
+/** How many frames the matrix waits for its grid before it gives up putting the scroll back. */
+export const MATRIX_RESTORE_FRAMES = 30;
