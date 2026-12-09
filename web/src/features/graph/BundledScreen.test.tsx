@@ -24,8 +24,9 @@ describe("the bundled edges view", () => {
     start();
     const panel = await screen.findByRole("complementary", { name: "Module" });
     fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
-    expect(within(panel).getByText("Cart", { selector: "dd" })).toBeInTheDocument();
-    expect(within(panel).getByText("Cart, Api", { selector: "dd" })).toBeInTheDocument();
+    const values = [...panel.querySelectorAll("dd")].map((value) => value.textContent);
+    expect(values).toContain("Cart");
+    expect(values).toContain("Cart, Api");
     expect(within(panel).getByText("Strongest relations")).toBeInTheDocument();
   });
 

@@ -39,7 +39,7 @@ import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
 import { DISPLAY_ID, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
-import { ambiguousShorts, QualifiedName, shortLabel } from "./QualifiedName";
+import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
@@ -167,12 +167,18 @@ function Picture(props: {
   );
 }
 
+/** The module at the other end of a relation of the chosen one. */
+function otherEnd(cell: MatrixCell, chosen: string): string {
+  return cell.from === chosen ? cell.to : cell.from;
+}
+
 /** The relations of a module, strongest first, as buttons that choose the module on the other side. */
 function Relations(props: {
   cells: MatrixCell[];
   chosen: string;
   onChoose: (name: string) => void;
 }) {
+  const unclear = () => ambiguousShorts(mine().map((cell) => otherEnd(cell, props.chosen)));
   const mine = () =>
     props.cells
       .filter((cell) => cell.from === props.chosen || cell.to === props.chosen)
@@ -206,10 +212,21 @@ function Relations(props: {
 function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: string) => void }) {
   const uses = () => props.cells.filter((cell) => cell.from === props.chosen);
   const usedBy = () => props.cells.filter((cell) => cell.to === props.chosen);
-  const names = (cells: MatrixCell[], pick: (cell: MatrixCell) => string) =>
-    cells.length === 0
-      ? t(I18N_KEYS.GRAPH_BUNDLED_NONE)
-      : cells.map((cell) => shortLabel(pick(cell))).join(", ");
+  const names = (cells: MatrixCell[], pick: (cell: MatrixCell) => string) => {
+    const unclear = ambiguousShorts(cells.map(pick));
+    return cells.length === 0 ? (
+      t(I18N_KEYS.GRAPH_BUNDLED_NONE)
+    ) : (
+      <For each={cells}>
+        {(cell, at) => (
+          <>
+            {at() > 0 ? ", " : ""}
+            <QualifiedName name={pick(cell)} withPath={unclear.has(pick(cell))} />
+          </>
+        )}
+      </For>
+    );
+  };
   const violations = () => [...uses(), ...usedBy()].filter((cell) => cell.violation).length;
   const cyclic = () => modulesInfo()?.modules.find((row) => row.name === props.chosen)?.in_cycle;
   return (
