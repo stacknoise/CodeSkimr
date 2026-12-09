@@ -28,6 +28,12 @@ export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
 export const CALLABLE_KINDS: readonly string[] = ["function", "method", "constructor"];
 
+/** The error code of a language without a flow diagram (XPL-202). */
+export const FLOW_OFF_CODE = "XPL-202";
+
+/** The mode of `symbols.explain` that answers with the code alone. */
+export const MODE_CODE = "code";
+
 /** The views of the tab; only the flow diagram exists so far (ADR 0158). */
 export const VIEW = { flow: "flow", pseudo: "pseudo", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];

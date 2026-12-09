@@ -38,6 +38,8 @@
 
 .first {
     flex: none;
+    /* The source box keeps the height of its code and does not grow with the other column. */
+    align-self: flex-start;
     width: var(--pane-width, 300px);
     max-width: 100%;
 }

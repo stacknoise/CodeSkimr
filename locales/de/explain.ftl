@@ -19,6 +19,7 @@ explain-option-pseudo-off = Der Pseudocode wird nach den anderen Darstellungen g
 explain-source-heading = Quelltext · { $language }
 explain-flow-heading = Kontrollfluss
 explain-flow-badge = lokal · aus dem Syntaxbaum · { $count } Knoten
+explain-flow-off = Für die Sprache dieses Symbols gibt es kein Ablaufdiagramm. Die KI-Erklärung braucht keines und funktioniert trotzdem (Einrichtung in den Einstellungen).
 explain-flow-note = Knoten und Quelltextzeilen sind verknüpft: Ein Klick auf eines markiert das andere. Gezeigt wird die Struktur, keine Erklärung der Fachlichkeit.
 explain-flow-label = Ablaufdiagramm von { $name }
 explain-too-big = Diese Funktion hat { $count } Knoten, mehr als die Grenze { $max } der Einstellung explain.flow.max_nodes. Innere Zweige sind eingeklappt; ein Klick auf einen eingeklappten Kasten öffnet ihn.

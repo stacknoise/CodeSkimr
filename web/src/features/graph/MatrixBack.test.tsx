@@ -83,4 +83,15 @@ describe("going back to the matrix (ADR 0157)", () => {
     );
     expect(await screen.findByText("A.cs:3")).toBeInTheDocument();
   });
+
+  it("removes the look of the matrix from the address when another view is chosen", async () => {
+    window.history.replaceState(null, "", "/graph");
+    startPage();
+    await screen.findByRole("button", { name: "Api uses Db: 4" });
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "Db" } });
+    expect(window.location.search).toContain("q=Db");
+    setGraphView(VIEW.map);
+    await waitFor(() => expect(window.location.search).not.toContain("q=Db"));
+    expect(window.location.search).toContain("level=modules");
+  });
 });

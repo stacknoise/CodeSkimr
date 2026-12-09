@@ -31,6 +31,7 @@ import {
   choosingView,
   explainFailure,
   explainView,
+  flowOff,
   explaining,
   explanation,
   loadExplanation,
@@ -128,9 +129,11 @@ function Columns(props: { answer: ExplainAnswer }) {
   );
 }
 
-/** The view that is shown: the AI explanation only while it is set up, else the flow diagram. */
+/** The view that is shown: the AI explanation while it is set up and chosen, or the only one that
+ * works for a language without a flow diagram; else the flow diagram. */
 function shownView() {
-  return explainView() === VIEW.ai && aiStatus()?.ready === true ? VIEW.ai : VIEW.flow;
+  const aiReady = aiStatus()?.ready === true;
+  return aiReady && (explainView() === VIEW.ai || flowOff()) ? VIEW.ai : VIEW.flow;
 }
 
 /** The bar with the shown view and the button that opens the dialog. */
@@ -156,10 +159,18 @@ function Shown(props: { answer: ExplainAnswer }) {
       <Show
         when={shownView() === VIEW.ai}
         fallback={
-          <>
+          <Show
+            when={!flowOff()}
+            fallback={
+              <>
+                <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_FLOW_OFF)}</div>
+                <Code answer={props.answer} />
+              </>
+            }
+          >
             <Columns answer={props.answer} />
             <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
-          </>
+          </Show>
         }
       >
         <AiView answer={props.answer} source={<Code answer={props.answer} />} />
