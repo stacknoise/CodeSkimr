@@ -10,6 +10,14 @@ Four numbers (symbols, usages, symbols without a usage, functions above the comp
 
 ## The rankings
 
+The rankings order the symbols of the project by one measure: how often they are used, whether they seem unused, and how complex, large and coupled they are.
+
+### How to open
+
+Open **Statistics** in the left bar (available as soon as a project is open). On the overview, "Show all" on a card opens the whole ranking; "Show all" on a card of types opens the ranking cut to types.
+
+### Layout
+
 | Tab            | Shows                                                       | Sorted by                                |
 | -------------- | ----------------------------------------------------------- | ---------------------------------------- |
 | Most used      | types and functions that others use                         | certain usages (or all, the upper bound) |
@@ -18,19 +26,26 @@ Four numbers (symbols, usages, symbols without a usage, functions above the comp
 | Size           | types and functions                                         | lines of code                            |
 | Coupling       | types and functions that have the value (in practice types) | how many others they depend on (Ce)      |
 
-Filters: kind (all, types, functions; not on the complexity tab, which holds functions only) and language. "Show all" on a card of types opens the ranking cut to types. Select a row and the panel at the right shows its numbers. `Enter` or a double click opens the symbol in the explorer, `U` shows its usages, the arrow keys move the selection.
+### Controls
 
-"Include tests" at the top right counts test code as well: it appears in the lists, and calls from test code count as usages. It is off by default, because the test runner calls test functions and nobody else does: they would fill the list of unused symbols.
+- Filters: kind (all, types, functions; not on the complexity tab, which holds functions only) and language.
+- Select a row and the panel at the right shows its numbers.
+- `Enter` or a double click opens the symbol in the explorer, `U` shows its usages, the cursor keys move the selection.
+- "Include tests" at the top right counts test code as well: it appears in the lists, and calls from test code count as usages. It is off by default, because the test runner calls test functions and nobody else does: they would fill the list of unused symbols.
 
-**Which ranking answers which question?**
+### What you can read
 
-- _What must I never break?_ "Most used": the symbols that most things build on.
-- _What can go?_ "Without usage", then check each entry (see below why "no usage" does not always mean "dead code").
-- _What is hard to understand or to test?_ "Complexity": functions with many branches.
-- _Where does the code grow?_ "Size".
-- _What depends on too much?_ "Coupling": types that depend on many others and therefore break often.
+| Question                               | Answer                                                                                              |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| What must I never break?               | "Most used": the symbols that most things build on.                                                 |
+| What can go?                           | "Without usage", then check each entry (see below why "no usage" does not always mean "dead code"). |
+| What is hard to understand or to test? | "Complexity": functions with many branches.                                                         |
+| Where does the code grow?              | "Size".                                                                                             |
+| What depends on too much?              | "Coupling": types that depend on many others and therefore break often.                             |
 
-_Example:_ `PriceCalculator.Total` stands in "Most used" at place 2 and in "Complexity" at place 3. That is the most dangerous combination: many depend on it, and it is hard to change. Write tests first, then split the function.
+### Example
+
+`PriceCalculator.Total` stands in "Most used" at place 2 and in "Complexity" at place 3. That is the most dangerous combination: many depend on it, and it is hard to change. Write tests first, then split the function.
 
 ## Certain and "up to"
 
@@ -90,32 +105,54 @@ The charts keep a fixed maximum width and the text "Above the limit" stands left
 
 ## Hotspots
 
+The tab "Hotspots" shows which files change often and are complex at the same time. This is where defects and effort gather.
+
 ![The tab Hotspots with the map of the files and the side panel](../../screenshots/hotspots/hotspots-petrol.png)
 
-The tab "Hotspots" shows which files change often and are complex at the same time. Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has. The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`). A change there is where defects and effort gather.
+### How to open
 
-"Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+Open **Statistics** and choose the tab "Hotspots".
 
-The history of the files is collected with every scan and stays after the old snapshots are deleted.
+### Layout
 
+- Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has.
+- The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`).
+- "Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+- The history of the files is collected with every scan and stays after the old snapshots are deleted.
 - The picture appears as soon as at least five scans have recorded it; until then the tab says how many there are.
+
+### Controls
+
 - The time span is the last 10, 30 or 100 scans.
 - "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged").
 - The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans with a mark for every scan in which it changed.
 - The name of a file opens its first type in the explorer.
 
-**What you can read from the hotspot picture.**
+### What you can read
 
-- _Where is tidying up worth it first?_ With the bubbles in the red area: they change constantly and are hard to understand, which is where most bugs arise.
-- _Where is it quiet?_ Files at the bottom left rarely change and are simple; they need no attention. A complex file at the top left rarely changes: it is a risk when you have to touch it, but not a fire. A simple file at the right changes often, for instance a configuration; that is usually harmless. The trend in the table says whether things get better or worse.
+| Question                                  | Answer                                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Where is tidying up worth it first?       | With the bubbles in the red area: they change constantly and are hard to understand, which is where most bugs arise. |
+| Where is it quiet?                        | Files at the bottom left rarely change and are simple; they need no attention.                                       |
+| What is complex but rarely touched?       | A complex file at the top left rarely changes: it is a risk when you have to touch it, but not a fire.               |
+| What changes often but is simple?         | A simple file at the right changes often, for example a configuration; that is usually harmless.                     |
+| Is the situation getting better or worse? | The trend in the table.                                                                                              |
 
-_Example:_ `order_service.rs` sits at the top right, changed in 14 of 30 scans, complexity 31 against a limit of 10, and the trend says "getting harder". It is the best candidate to split its hardest function into smaller ones before the next task touches it again.
+### Example
+
+`order_service.rs` sits at the top right, changed in 14 of 30 scans, complexity 31 against a limit of 10, and the trend says "getting harder". It is the best candidate to split its hardest function into smaller ones before the next task touches it again.
 
 ## Code map
 
+The tab "Code map" shows the whole project at a glance. Every file is an area.
+
 ![The code map of the files by lines and complexity](../../screenshots/code-map/code-map-petrol.png)
 
-The tab "Code map" shows the whole project at a glance. Every file is an area.
+### How to open
+
+Open **Statistics** and choose the tab "Code map".
+
+### Layout
 
 - The files are grouped by folder (the first two folders of the path; a file in no folder stands in the group ".").
 - The size of an area is the number of lines of the file.
@@ -123,12 +160,24 @@ The tab "Code map" shows the whole project at a glance. Every file is an area.
 - Large areas show the name of the file, the tooltip of every area names the file with its lines and complexity.
 - Test files count as well.
 
-Select an area with a click, or with Tab and `Enter`. The panel at the right shows the path, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer. The colour "Violations" is greyed out; it follows in a later version. Only the 2000 largest files are drawn; a note names the lines of the others.
+### Controls
 
-**What you can read from the code map.**
+- Select an area with a click, or with Tab and `Enter`.
+- The panel at the right shows the path, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer.
+- The colour "Violations" is greyed out; it follows in a later version.
 
-- _Where is the weight of the project?_ Large areas are large files; the groups show which folders carry most of the code.
-- _Where does the complexity sit?_ Dark areas are files with a hard function. A large dark area is a candidate for splitting, a small dark area is usually one tricky function.
-- _Is the complexity spread or concentrated?_ A folder with many light areas and one dark one says: an outlier, not a pattern.
+### What you can read
 
-_Example:_ In the folder `src/billing` a dark area stands out that is twice as large as its neighbours. A press names `invoice.rs` with 1,800 lines and complexity 27; the button opens the file in the Explorer, and you see which function causes the colour.
+| Question                                  | Answer                                                                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where is the weight of the project?       | Large areas are large files; the groups show which folders carry most of the code.                                                           |
+| Where does the complexity sit?            | Dark areas are files with a hard function. A large dark area is a candidate for splitting, a small dark area is usually one tricky function. |
+| Is the complexity spread or concentrated? | A folder with many light areas and one dark one says: an outlier, not a pattern.                                                             |
+
+### Example
+
+In the folder `src/billing` a dark area stands out that is twice as large as its neighbours. A press names `invoice.rs` with 1,800 lines and complexity 27; the button opens the file in the explorer, and you see which function causes the colour.
+
+### Limits
+
+Only the 2000 largest files are drawn; a note gives the lines of the rest.

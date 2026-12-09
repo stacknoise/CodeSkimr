@@ -31,7 +31,9 @@ codeskimr export <project> --html <file>
 
 The command needs the built export page of the UI: `npm run build` in `web/` makes it (`dist/export/export.html`). The page is part of the program; if there is a UI folder (`ui.dir`, see [Installation](installation.md)), the page from that folder is used instead. If it is missing in both places, the command stops with `EXP-201`.
 
-_Example:_ A colleague without CodeSkimr should look at the structure of the project `shop`. You click **Export HTML** and send her the file `shop.html`. She opens it in the browser, searches for a symbol, follows the usages and sees the dependency map, without installing anything. She does not see source code. In CI the same works with `codeskimr export shop --html docs/shop.html`.
+### Example
+
+A colleague without CodeSkimr should look at the structure of the project `shop`. You click **Export HTML** and send her the file `shop.html`. She opens it in the browser, searches for a symbol, follows the usages and sees the dependency map, without installing anything. She does not see source code. In CI the same works with `codeskimr export shop --html docs/shop.html`.
 
 ## What is in the file
 

@@ -2,11 +2,11 @@
 
 Verwendungen beantworten zwei Fragen zu einem Symbol: **Wer nutzt es?** und **Was erreicht eine Änderung daran?** Sie sind die Grundlage für Planung und für die Beurteilung der Wirkung eines Umbaus; deshalb kommt es darauf an, wie weit man ihnen trauen kann. Lesen Sie dazu den Abschnitt zur Verlässlichkeit unten.
 
-## Den Bildschirm öffnen
+## Öffnen und Werkzeugleiste
 
-Wählen Sie im Explorer ein Member (oder einen Typ) und drücken `U`, klicken „Verwendungen“ oder klicken die Zahl der Verwendungen in der Membertabelle. Der Bildschirm zeigt die Verwendungen dieses Symbols.
+Wählen Sie im Explorer ein Member (oder einen Typ) und drücken `U`, klicken „Verwendungen“ oder klicken die Zahl der Verwendungen in der Membertabelle. Der Bildschirm zeigt die Verwendungen dieses Symbols, oben als [Graph](#der-graph), darunter als [Trefferliste](#die-trefferliste).
 
-## Werkzeugleiste
+Die Werkzeugleiste gilt für beide:
 
 - **Richtung:** beide, wer ruft auf (eingehend), was wird aufgerufen (ausgehend).
 - **Tiefe:** 1, 2, 3 oder alle. Es beginnt bei 1: nur direkte Verwendungen, nicht die über ein anderes Symbol; wählen Sie mehr, um sie im Diagramm zu sehen (die Trefferliste zeigt immer nur direkte Verwendungen). „Alle“ wird am konfigurierten Höchstwert gekappt (`mcp.max_depth`, Vorgabe 5).
@@ -17,11 +17,22 @@ Jede Änderung liest die Verwendungen neu.
 
 ## Der Graph
 
+Der Graph zeigt, wer ein Symbol nutzt und was es selbst nutzt, als Karten in Spalten. Er ist die Ansicht für die Frage, wer von einer Änderung betroffen ist.
+
 ![Der Bildschirm „Verwendungen“](../../screenshots/visual/usages-petrol.png)
 
-Links steht eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen. Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen. Ein Klick auf eine Karte macht dieses Symbol zum Fokus.
+### So öffnen
 
-**Die Linien**
+Der Graph steht oben auf dem Bildschirm „Verwendungen“ (Öffnen und Werkzeugleiste siehe oben).
+
+### Aufbau
+
+- Links steht eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Fokus (gelber Ring), rechts eine Spalte je Schritt der Aufgerufenen.
+- Eine Karte zeigt Typ- und Membername, Art, Schicht und die Zahl der Stellen.
+- Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt.
+- Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
+
+Die Linien:
 
 | Farbe            | Bedeutung           |
 | ---------------- | ------------------- |
@@ -30,41 +41,64 @@ Links steht eine Spalte je Schritt der Aufrufer, in der Mitte das Symbol im Foku
 | violett          | Tests               |
 | grau gestrichelt | vermutet            |
 
+### Bedienung
+
+- Ein Klick auf eine Karte macht dieses Symbol zum Fokus.
 - Ein Klick auf einen Legendeneintrag blendet diese Linienart aus (der Eintrag wird grau und durchgestrichen), ein zweiter Klick blendet sie wieder ein.
 - Die violetten Testlinien haben keinen Legendeneintrag und bleiben immer sichtbar.
-- Je Spalte werden höchstens 30 Karten gezeichnet; die Überschrift sagt, wie viele weitere es gibt.
-- Ein Verweis, der einen Zyklus schließt, wird aufgelistet, aber nicht rückwärts gezeichnet.
 
-**Was Sie aus dem Graphen lesen können.**
+### Was Sie ablesen können
 
-- _Wer ist betroffen, wenn ich das ändere?_ Die Karten links sind die Aufrufer; mit Tiefe 2 oder 3 sehen Sie auch deren Aufrufer.
-- _Wie breit ist der Einfluss?_ Viele Karten in einer Spalte oder viele Schichten in den Karten heißen: Die Änderung strahlt weit.
-- _Wird es getestet?_ Violette Linien führen zu Tests. Gibt es keine, ist das Symbol nur indirekt abgesichert.
-- _Wie sicher ist das Bild?_ Graue gestrichelte Linien sind vermutet; prüfen Sie diese Stellen von Hand.
+| Frage                                   | Antwort                                                                                            |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Wer ist betroffen, wenn ich das ändere? | Die Karten links sind die Aufrufer; mit Tiefe 2 oder 3 sehen Sie auch deren Aufrufer.              |
+| Wie breit ist der Einfluss?             | Viele Karten in einer Spalte oder viele Schichten in den Karten heißen: Die Änderung strahlt weit. |
+| Wird es getestet?                       | Violette Linien führen zu Tests. Gibt es keine, ist das Symbol nur indirekt abgesichert.           |
+| Wie sicher ist das Bild?                | Graue gestrichelte Linien sind vermutet; prüfen Sie diese Stellen von Hand.                        |
 
-_Beispiel:_ `Submit` hat links 6 Karten in 3 Schichten und eine violette Linie von einem Test. Ändern Sie die Signatur, kennen Sie die 6 Stellen, die Sie anpassen, und wissen, dass genau ein Test dazugehört.
+### Beispiel
+
+`Submit` hat links 6 Karten in 3 Schichten und eine violette Linie von einem Test. Ändern Sie die Signatur, kennen Sie die 6 Stellen, die Sie anpassen, und wissen, dass genau ein Test dazugehört.
 
 ## Die Trefferliste
 
-Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
+Die Trefferliste nennt jede Stelle, an der das Symbol verwendet wird, mit Datei und Zeile. Sie ist die Ansicht für die Frage, wo Sie etwas anpassen müssen.
 
-Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
+### So öffnen
 
-**Filter „Sicherheit“**. Die Werkzeugleiste hat einen Filter mit drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet**. Jede zeigt, wie viele Treffer sie zeigen würde.
+Die Trefferliste steht unter dem Graphen auf dem Bildschirm „Verwendungen“.
+
+### Aufbau
+
+- Eine Zeile je Stelle: Art (Aufruf, Lesen, Schreiben, Test usw.), das aufrufende Symbol, Datei und Zeile und die Verlässlichkeit. Die Liste zeigt Datei und Zeile, nicht den Code selbst.
+- Das Seitenfeld zeigt Signatur, die Beschreibung (den Dokumentationskommentar aus dem Code, nur wenn es einen gibt), Zahlen (Stellen, Dateien, Schichten), die **Auswirkung** einer Änderung (erreichte Symbole, Schichten, öffentliche Schnittstellen) und den Knopf „Im Explorer öffnen“. Konstanten, Eigenschaften und Schnittstellen-Member funktionieren wie Methoden.
+- Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, stehen in einem eigenen Abschnitt „Stellen über Brücken-Regeln“ unter der Liste, mit der Art „Brücke“ und dem Zustand „deklariert“. Sie zählen nicht zu den Treffern und haben weder Zeile noch Sicherheit.
+
+### Bedienung
+
+- Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
+- Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück.
+- `F8` und `Umschalt+F8` springen durch die Treffer.
+- `Enter` (oder Doppelklick) zeigt den gewählten Treffer im Explorer, oder das Symbol im Fokus, wenn keiner gewählt ist.
+
+Der Filter „Sicherheit“ in der Werkzeugleiste hat drei Wahlmöglichkeiten: **Alle**, **Nur geprüft** und **Nur vermutet**. Jede zeigt, wie viele Treffer sie zeigen würde.
 
 - Er wirkt im Browser auf die bereits gelesenen Treffer und grenzt nur die Liste ein, nicht das Diagramm.
 - Er springt auf „Alle“ zurück, sobald ein anderes Symbol gezeigt wird.
 - Ein Chip über der Liste sagt „Vorläufig: N von M Stellen ungeprüft“, solange ein Treffer nicht geprüft ist.
 
-**Bedienung**
+### Was Sie ablesen können
 
-- Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück.
-- `F8` und `Umschalt+F8` springen durch die Treffer.
-- `Enter` (oder Doppelklick) zeigt den gewählten Treffer im Explorer, oder das Symbol im Fokus, wenn keiner gewählt ist.
+| Frage                                     | Antwort                                                                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Wo muss ich etwas anpassen?               | Jede Zeile nennt Datei und Zeile der Stelle; `Enter` zeigt sie im Explorer.                                                   |
+| Was für eine Verwendung ist es?           | Die Art: Aufruf, Lesen, Schreiben oder Test.                                                                                  |
+| Wie sicher ist die Stelle?                | Die Verlässlichkeit: geprüft, ungeprüft oder vermutet. Der Filter „Sicherheit“ zeigt nur geprüfte oder nur vermutete Stellen. |
+| Wer nutzt das Symbol nur über eine Regel? | Der Abschnitt „Stellen über Brücken-Regeln“ unter der Liste.                                                                  |
 
-Das Seitenfeld zeigt Signatur, die Beschreibung (den Dokumentationskommentar aus dem Code, nur wenn es einen gibt), Zahlen (Stellen, Dateien, Schichten), die **Auswirkung** einer Änderung (erreichte Symbole, Schichten, öffentliche Schnittstellen) und den Knopf „Im Explorer öffnen“. Konstanten, Eigenschaften und Schnittstellen-Member funktionieren wie Methoden.
+### Beispiel
 
-Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, stehen in einem eigenen Abschnitt „Stellen über Brücken-Regeln“ unter der Liste, mit der Art „Brücke“ und dem Zustand „deklariert“. Sie zählen nicht zu den Treffern und haben weder Zeile noch Sicherheit.
+Die Liste zeigt 12 Stellen, der Chip sagt „Vorläufig: 5 von 12 Stellen ungeprüft“. Sie wählen „Nur geprüft“ und haben 7 Stellen, die sicher zu ändern sind. Dann wählen Sie „Nur vermutet“ und prüfen die übrigen von Hand: Mit `F8` springen Sie von Stelle zu Stelle, mit `Enter` öffnen Sie jede im Explorer.
 
 ## Verlässlichkeit: geprüft, ungeprüft, vermutet
 

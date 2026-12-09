@@ -18,6 +18,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |
 | Bridges / Brücken                                                        | [en/bridges.md](en/bridges.md)                                 | [de/bruecken.md](de/bruecken.md)                                 |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md)                         | [de/anmerkungen.md](de/anmerkungen.md)                           |
+| Instructions / Anweisungen                                               | [en/instructions.md](en/instructions.md)                       | [de/anweisungen.md](de/anweisungen.md)                           |
 | Design patterns / Entwurfsmuster                                         | [en/patterns.md](en/patterns.md)                               | [de/entwurfsmuster.md](de/entwurfsmuster.md)                     |
 | Language indexers / Sprach-Indexer                                       | [en/indexers.md](en/indexers.md)                               | [de/indexer.md](de/indexer.md)                                   |
 | MCP setup / MCP einrichten                                               | [en/mcp.md](en/mcp.md)                                         | [de/mcp.md](de/mcp.md)                                           |
@@ -29,6 +30,24 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 The manual describes what the program does today. Where a feature is planned but not built yet, the text says so. Technical background for developers lives in the other files of `docs/`.
 
 Das Handbuch beschreibt, was das Programm heute kann. Was geplant, aber noch nicht gebaut ist, steht ausdrücklich dabei. Technischer Hintergrund für Entwickler steht in den übrigen Dateien unter `docs/`.
+
+## Structure of a chapter / Aufbau eines Kapitels
+
+Every view or function of the program is described in the same shape, in every chapter and in both languages (decision of Anton, 2026-12-09). A `##` section for a view has an introduction and then these `###` parts in this order; `npm run manual` fails when a view section deviates.
+
+| Part (en)                 | Teil (de)                     | Form                                                                               |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| introduction (no heading) | Einleitung (ohne Überschrift) | one or two sentences: what the view is for; a screenshot may follow                |
+| `### How to open`         | `### So öffnen`               | list or short text: where the view is and how to reach it                          |
+| `### Layout` (optional)   | `### Aufbau` (optional)       | list, table or text: what the view shows                                           |
+| `### Controls`            | `### Bedienung`               | flat list; bold labels may group it; commands and keys in code, never mid-sentence |
+| `### What you can read`   | `### Was Sie ablesen können`  | always one table with the columns Question and Answer (Frage und Antwort)          |
+| `### Example`             | `### Beispiel`                | one short paragraph with a concrete case                                           |
+| `### Limits` (optional)   | `### Grenzen` (optional)      | flat list                                                                          |
+
+Further rules for all chapters: an example is always a heading "Example" / "Beispiel" (never an italic paragraph); the reader is addressed as "you" / "Sie"; no references to decision records (ADR).
+
+Aufbau auf Deutsch: Jede Ansicht und Funktion des Programms ist in jedem Kapitel und in beiden Sprachen gleich beschrieben (Beschluss von Anton, 9.12.2026). Eine `##`-Überschrift einer Ansicht hat eine Einleitung und dann diese `###`-Teile in dieser Reihenfolge; `npm run manual` bricht ab, wenn ein Abschnitt abweicht. „Was Sie ablesen können“ ist immer eine Tabelle mit den Spalten Frage und Antwort. Ein Beispiel ist immer eine Überschrift „Beispiel“, nie ein kursiver Absatz. Angesprochen wird mit „Sie“.
 
 In the program the manual is also an interactive page (button `?` in the top bar, offline, with search and screens); it is built from these files (`npm run manual` in `web/`).
 

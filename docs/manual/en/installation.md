@@ -41,7 +41,9 @@ The program is `target/release/codeskimr` (`codeskimr.exe` on Windows).
 
 In short: provide the program, start `codeskimr`, add a project in the browser. Everything else is optional.
 
-_Example:_ You put `codeskimr.exe` into `C:\Tools`, start it and let the browser scan the folder `D:\Projects\shop`. Your data lives in the data folder (see below); to uninstall it is enough to delete the program and that folder.
+### Example
+
+You put `codeskimr.exe` into `C:\Tools`, start it and let the browser scan the folder `D:\Projects\shop`. Your data lives in the data folder (see below); to uninstall it is enough to delete the program and that folder.
 
 ## First start
 

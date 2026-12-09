@@ -17,6 +17,14 @@ The tab "Scan" of the project page lists the scans and the kept snapshots. The b
 
 ## Impact
 
+The tab "Impact" shows which symbols changed between two snapshots and which places in the code this hits. It is the view for the question what breaks when you take a change over.
+
+### How to open
+
+Open **Change** in the left bar (available as soon as a project is open). The tab "Impact" is the default and compares the newest snapshot with the one before.
+
+### Layout
+
 Five figures stand at the top:
 
 - the changed symbols (new, changed, removed),
@@ -42,6 +50,10 @@ A usage is "adapted" when the symbol that holds it is itself changed, moved or r
 
 **When there is no checklist.** A symbol whose content changed, and a new symbol, have no checklist, because their usages cannot break by this change. The screen explains this itself: every chip of the kind of change has a tooltip. For a content-only row the tooltips say why there is no checklist and no number of usages ("—") and why the detail is empty: only a hash of the content is stored, so it is known that the body changed, but not what changed.
 
+Under the table the screen names new layer violations and new layer cycles (dependencies between layers that the target scan has and the base scan did not have) and the critical symbols the difference touches.
+
+### Controls
+
 **Long lists.** The table and the panel at the right use the height down to the bottom of the window and each has a scrollbar of its own; the heading, the figures and the tabs stay in place. The head of the table stays at the top while the rows scroll.
 
 **Sorting and widths.** A press on a column head sorts the list by that column; a second press turns the order round and a third press removes the sort, so the rows follow the order of the answer again.
@@ -64,40 +76,98 @@ A usage is "adapted" when the symbol that holds it is itself changed, moved or r
 - If the selected symbol is filtered out, the selection moves to the first symbol that is left. If none is left, the list says so and the panel stays empty.
 - The filter works with the keyboard: `Tab` reaches the fields and buttons, `Space` or `Enter` press a button, the arrow keys in the table select a row.
 
-Under the table the screen names new layer violations and new layer cycles (dependencies between layers that the target scan has and the base scan did not have) and the critical symbols the difference touches.
-
 The button "Copy as Markdown" at the top right copies the impact as text for a comment on a pull request: the numbers, the checklist of the places not touched, new layer violations and cycles. It is the text `codeskimr change --markdown` prints, in the language of the screen. The button says "Copied", or "Not copied" if the browser refuses the clipboard.
 
-Only direct usages are known. Calls by reflection, in strings or from other repositories are not seen; the screen says so. If a list was cut to its limit (`compare.max_symbols`, `compare.max_usages` in the configuration), a line says so.
+### What you can read
 
-**An example.** You added the parameter `priority` to `OrderService.Submit` and scanned again.
+| Question                                   | Answer                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| What breaks if I take this over?           | The figures at the top: changed symbols, how many are public, the usages they hit and the places not adapted. |
+| Where do I still have to adjust something? | The usages not touched are the checklist; "Only open" shows only the symbols that have some.                  |
+| What changed about the symbol?             | At the right stand the old and the new signature, with red and green backgrounds.                             |
+| How certain is a place?                    | Every usage is "certain" or "probable".                                                                       |
+| Does the change hit the layers?            | Under the table: new layer violations, new layer cycles and the critical symbols the difference touches.      |
+
+### Example
+
+You added the parameter `priority` to `OrderService.Submit` and scanned again.
 
 1. Open "Change". The figures say: 1 symbol changed, 1 public, 9 usages hit, 6 of them not adjusted.
 2. Select the row `OrderService.Submit`. On the right stand the old and the new signature.
 3. "Only open" shows the six places that still call `Submit` in its old form. That is your checklist: open them one by one in the Explorer and adjust them.
 4. Scan again and compare the new snapshot with the starting one: the number of open places belongs to this comparison and drops with every place you adjust. At 0 you have touched everything CodeSkimr can see. It does not see calls through reflection or from other repositories.
 
+### Limits
+
+- Only direct usages are known. Calls by reflection, in strings or from other repositories are not seen by the comparison; the screen says so.
+- If a list was cut at its limit (`compare.max_symbols`, `compare.max_usages` in the configuration), a line says so.
+
 ## Comparison
+
+The tab "Comparison" shows which symbols are new, changed, removed or moved between any two snapshots.
 
 ![The comparison of two snapshots](../../screenshots/change/compare-petrol.png)
 
+### How to open
+
+In the screen "Change" choose the tab **Comparison** and there the two snapshots.
+
+### Layout
+
 The two selectors choose the scans; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal; a renamed symbol therefore shows as removed and new.
+
+### Controls
 
 The list has the same filter row, with "Only with open places" greyed out and explained by a tooltip (the comparison has no checklist), and the same scrollbar. A name or signature that is wider than the list is cut with an ellipsis; the tooltip shows the full text.
 
+### What you can read
+
+| Question                                | Answer                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| What is new, changed, removed or moved? | The four figures at the top and the list with the reason (signature, visibility or content).    |
+| Where did a symbol go?                  | A moved symbol shows its old and its new file.                                                  |
+| Was a symbol renamed?                   | It shows as removed and new, because kind, qualified name and parameter types have to be equal. |
+
+### Example
+
+You compare the snapshot of a week ago with today's. The figures say: 12 new, 30 changed, 3 removed, 2 moved. In the filter row you choose the kind "removed" and see the three symbols with the reason; one of them turns up again in the list "new" under another name, so it was renamed.
+
 ## Metrics
 
+The tab "Metrics" shows which objects got worse and which got better in their metrics between two snapshots.
+
 ![What got worse and what got better](../../screenshots/change/metrics-petrol.png)
+
+### How to open
+
+In the screen "Change" choose the tab **Metrics**.
+
+### Layout
 
 The tab "Metrics" answers a second question with the same two snapshots: which objects got worse by their metrics and which got better. It looks at objects that exist in both snapshots (the same key as in the comparison); new and removed objects stay in the tab "Comparison". The four figures count the objects that got worse, the ones that got better, the ones that did not move and the ones that cannot be compared (new and removed).
 
 A metric counts as moved only from a threshold, so that a change of one line is not a decline: complexity from 2, maintainability index from 5 points, coupling out from 2, stability from 100 per mille, and lines only when the object grew by 20 or more (settings `compare.metric_*`). A move that crosses the bound of the rating (for example complexity from "ok" to "poor") is marked "past the limit" or "back under the limit" and ranks first. An object can be on both sides, when one of its metrics got worse and another got better.
+
+### Controls
 
 The chips narrow both lists to one metric. The level chooses what is compared: members (lines, complexity, maintainability), types (and coupling out and stability) or modules (coupling and stability). Coupling and stability do not exist for members; their chips are greyed out with a tooltip, and a metric that was chosen is reset to "All" when you change the level.
 
 Each list is a table with the columns Object, File, Metric, From → to and Change, one row per moved metric. It is sorted the way the answer is (the strongest move first) until you press a column head; the sort and the handles for the widths work as in the tab "Impact". The head of a list says how many of the objects are listed ("12 of 12", or "30 of 30 listed (212 in all)" if the answer was cut).
 
 The button "Copy as Markdown" copies the lists as text for a comment on a pull request, for the chosen level and metric. Without an answer it is greyed out and says why. It is the text `codeskimr compare --metrics --markdown` prints.
+
+### What you can read
+
+| Question                       | Answer                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| What got harder to understand? | The objects that got worse, the strongest movement first.                      |
+| What got better?               | The objects that got better, in the second list.                               |
+| Was a limit crossed?           | The mark "past the limit" or "back under the limit"; such rows stand first.    |
+| How much cannot be compared?   | The fourth figure: new and removed objects, they stay on the tab "Comparison". |
+
+### Example
+
+The method `PriceCalculator.Total` stands in the list of objects that got worse: the complexity went from 8 to 14, with the mark "past the limit". A click on the name opens it in the explorer, and you see which new branch was added.
 
 ## Names, path and the jump to the explorer
 
