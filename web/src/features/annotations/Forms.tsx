@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, For, onMount, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -13,7 +14,6 @@ import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./Forms.module.css";
 
-const ESCAPE = "Escape";
 const SUBMIT_KEY = "Enter";
 
 /** What a form does with its state: it sends, shows why that failed, and closes when it worked. */
@@ -35,7 +35,7 @@ function useSubmit(save: () => Promise<ChangeFailure | null>, done: () => void) 
 
 /** Escape closes the form, Ctrl+Enter sends it from a text field. */
 function onFieldKey(event: KeyboardEvent, submit: () => void, cancel: () => void): void {
-  if (event.key === ESCAPE) {
+  if (event.key === ESCAPE_KEY) {
     event.stopPropagation();
     cancel();
   } else if (event.key === SUBMIT_KEY && event.ctrlKey) {
