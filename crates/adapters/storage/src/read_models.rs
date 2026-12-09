@@ -43,6 +43,7 @@ fn rebuild_from(
     loaded: Option<&[Reference]>,
 ) -> StorageResult<u64> {
     let id = column_int(snapshot.get())?;
+    crate::apart_members::link(conn, id)?;
     conn.execute(
         sql::SEARCH_REBUILD,
         params![id, SymbolKind::Parameter.label()],

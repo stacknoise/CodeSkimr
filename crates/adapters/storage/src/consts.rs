@@ -196,6 +196,15 @@ pub const HEX_RADIX: u32 = 16;
 pub const HEX_DIGIT_MASK: u32 = 0xF;
 /// The character that starts an escape in JSON text.
 pub const JSON_ESCAPE: char = '\\';
+/// Kinds of members that are written apart from their type and found again by their name (a method
+/// of an `impl` or a local class in another file).
+pub const APART_MEMBER_KINDS: &[codeskimr_domain::SymbolKind] = &[
+    codeskimr_domain::SymbolKind::Method,
+    codeskimr_domain::SymbolKind::Property,
+];
+/// The character that is part of a name; what stands between the name of a type and of its member
+/// (`::`, `=>`, `.`) is a separator.
+pub const NAME_JOINER: char = '_';
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,

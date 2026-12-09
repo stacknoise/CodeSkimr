@@ -8,6 +8,7 @@
 mod alerts;
 mod annotations;
 mod answers;
+mod apart_members;
 mod baselines;
 mod bridges;
 mod catalog;

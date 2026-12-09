@@ -571,6 +571,16 @@ pub const SYMBOL_ALL: &str = "1 = 1 ORDER BY s.id";
 pub const REFERENCES_OF_SNAPSHOT: &str = "SELECT id, from_symbol, to_symbol, file_id, start_line, \
     start_column, end_line, end_column, kind, confidence, verified FROM symbol_references \
     WHERE first_snapshot <= ?1";
+/// The types of a snapshot with their qualified names: snapshot, the kinds as a JSON list. The `+`
+/// keeps the index on the kind out of it, like `OUTLINE_OF_KINDS`.
+pub const TYPE_NAMES: &str = "SELECT s.id, s.qualified_name FROM symbols s \
+    WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
+/// The members of a snapshot that a type may own: id, simple name, qualified name and parent:
+/// snapshot, the kinds as a JSON list.
+pub const MEMBER_CANDIDATES: &str = "SELECT s.id, s.name, s.qualified_name, s.parent_id \
+    FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
+/// Gives a symbol another parent: new parent, symbol.
+pub const SYMBOL_SET_PARENT: &str = "UPDATE symbol_rows SET parent_id = ?1 WHERE id = ?2";
 /// Direct members of a symbol: snapshot, symbol.
 pub const MEMBERS_OF: &str =
     "SELECT id, name, kind FROM symbols WHERE snapshot_id = ?1 AND parent_id = ?2 ORDER BY id";
