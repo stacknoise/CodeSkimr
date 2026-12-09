@@ -13,7 +13,7 @@ export function parameterFindings() {
   for (const lang of Object.keys(FILES)) {
     const path = join(ROOT, FILES[lang]);
     if (!existsSync(path)) lines.push(`${FILES[lang]}: missing`);
-    else if (readFileSync(path, "utf8") !== render(lang)) lines.push(`${FILES[lang]}: out of date`);
+    else if (readFileSync(path, "utf8").replace(/\r\n/g, "\n") !== render(lang)) lines.push(`${FILES[lang]}: out of date`);
   }
   return lines;
 }

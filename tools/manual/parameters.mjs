@@ -87,7 +87,7 @@ const T = {
   },
 };
 
-const read = (path) => readFileSync(join(ROOT, path), "utf8");
+const read = (path) => readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
 
 /** The keys of `config/default.toml`: `{key, raw, comment}` in file order. Needs one line per value. */
 export function parseDefaults(text) {
