@@ -58,6 +58,9 @@ export const INDEXER_COLUMNS = [
   { id: INDEXER_COLUMN.path, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
 ] as const;
 
+/** How many grey placeholder rows the indexer box shows while the first check runs. */
+export const PENDING_ROWS = [0, 1, 2, 3] as const;
+
 /** Id of the command that lists the settings in effect. */
 export const EFFECTIVE_COMMAND = "settings.effective";
 
