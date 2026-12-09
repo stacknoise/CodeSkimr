@@ -8,7 +8,10 @@ import { typeChosenIn } from "../explorer/explorer";
 import { requestFocus, type Focus } from "../../shared/navigation/navigation";
 import { refreshProjects } from "../projects/projects";
 import { KEY, LEVEL } from "./consts";
+import { hasGraphAddress, readGraphAddress, writeGraphAddress } from "./address";
 import {
+  applyGraphAddress,
+  graphAddress,
   graphData,
   graphDepth,
   graphFocus,
@@ -74,20 +77,34 @@ function useSummary(project: () => number | null): void {
   });
 }
 
-/** Loads the graph for the project and keeps the view and the selection in step with it. */
-export function useGraphLoading(state: MapState): void {
-  const { project, setSelected, size, fitView } = state;
-  onMount(() => void refreshProjects());
-  onCleanup(() => wantLayer(null));
+/** Forgets the map when the project changes. When the page opens, the question of the address (if it
+ * has one) is put back after that, so that the way back finds the page as it was (ADR 0157). */
+function useProjectReset(state: MapState): void {
+  const { project, setSelected } = state;
+  let starting = true;
   createEffect(
     on(project, (id) => {
       resetGraph();
+      if (starting && hasGraphAddress()) {
+        // Coming back to the page (or opening a link): the address holds the question (ADR 0157).
+        applyGraphAddress(readGraphAddress());
+      }
+      starting = false;
       setSelected(null);
       if (id !== null) {
         void loadGraph(id);
       }
     }),
   );
+}
+
+/** Loads the graph for the project and keeps the view and the selection in step with it. */
+export function useGraphLoading(state: MapState): void {
+  const { project, setSelected, size, fitView } = state;
+  onMount(() => void refreshProjects());
+  onCleanup(() => wantLayer(null));
+  useProjectReset(state);
+  createEffect(() => writeGraphAddress(graphAddress()));
   createEffect(on([() => graphData()?.snapshot, size], fitView));
   useSummary(project);
   // On the type and namespace levels the one in the middle is selected,

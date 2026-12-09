@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
@@ -13,6 +13,7 @@ import {
   UNIT,
   VIEW,
 } from "./consts";
+import type { GraphAddress } from "./address";
 import { filesAsModules } from "./files";
 import type {
   FilesData,
@@ -69,6 +70,28 @@ export function setGraphLevel(next: Level): void {
     return wanted === null || wanted === next ? now : VIEW.map;
   });
 }
+/** The question the page holds now, for the address (ADR 0157). */
+export function graphAddress(): GraphAddress {
+  return {
+    view: view(),
+    level: level(),
+    unit: unit(),
+    depth: depth(),
+    focus: focus(),
+    namespace: namespace(),
+  };
+}
+
+/** Puts the question of an address into the signals, when the page opens (ADR 0157). */
+export function applyGraphAddress(from: GraphAddress): void {
+  setLevel(from.level);
+  setView(from.view);
+  setUnit(from.unit);
+  setDepth(from.depth);
+  setFocus(from.focus);
+  setNamespace(from.namespace);
+}
+
 /** The kind of picture on the dependencies page: the map or the matrix (ADR 0192). */
 export const graphView = view;
 /** Chooses the picture; the matrix is drawn for the level "modules" only. */
@@ -140,9 +163,13 @@ export async function loadGraph(project: number): Promise<void> {
     const picture =
       level() === LEVEL.modules ? await loadModules(project) : await loadLevel(project);
     if (mine === latest) {
-      setData(picture.map);
-      setModules(picture.modules);
-      setFailed(false);
+      // One batch: the matrix reads its first state when it opens, so the map and the numbers
+      // must arrive together.
+      batch(() => {
+        setData(picture.map);
+        setModules(picture.modules);
+        setFailed(false);
+      });
     }
   } catch (error) {
     if (mine === latest) {

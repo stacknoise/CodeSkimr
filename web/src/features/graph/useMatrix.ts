@@ -1,7 +1,9 @@
 import { createMemo, createSignal } from "solid-js";
 import { currentLanguage } from "../../shared/i18n/i18n";
-import { MATRIX_FOCUS_MAX, MATRIX_FOLD_FROM, MATRIX_KEYS, MATRIX_ZOOM_DEFAULT } from "./consts";
+import { MATRIX_FOCUS_MAX, MATRIX_FOLD_FROM, MATRIX_KEYS } from "./consts";
+import { readMatrixLook, type MatrixLook } from "./address";
 import { graphData, modulesInfo } from "./graph";
+import { rememberedView, startSelection } from "./matrixMemory";
 import { buildMatrix, cellAt, type MatrixCell, type MatrixModel } from "./matrix";
 import { focusKeys, foldMatrix, restrictMatrix, usedKeys } from "./matrixFold";
 
@@ -76,9 +78,13 @@ function useBase(grouped: () => boolean, collapsed: () => string[], folded: () =
 
 /** The folding of the matrix by folders (ADR 0198): from `MATRIX_FOLD_FROM` modules on the matrix
  * starts folded, the user can change that; `open` holds the keys of the folders that are open. */
-function useFolding(count: () => number, folders: () => Map<string, string>) {
-  const [chosenFold, setFold] = createSignal<boolean | null>(null);
-  const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
+function useFolding(
+  count: () => number,
+  folders: () => Map<string, string>,
+  start: { folded: boolean | null; open: readonly string[] },
+) {
+  const [chosenFold, setFold] = createSignal<boolean | null>(start.folded);
+  const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set(start.open));
   const folded = () => chosenFold() ?? count() >= MATRIX_FOLD_FROM;
   const toggle = (key: string) =>
     setOpen((now) => {
@@ -90,6 +96,7 @@ function useFolding(count: () => number, folders: () => Map<string, string>) {
     setOpen((now) => new Set([...now, ...names.flatMap((name) => folders().get(name) ?? [])]));
   return {
     folded,
+    chosenFold,
     setFold,
     open,
     toggle,
@@ -100,13 +107,13 @@ function useFolding(count: () => number, folders: () => Map<string, string>) {
 }
 
 /** The switches of what the grid shows: layers, search, only used modules, zoom and focus. */
-function useLook() {
-  const [grouped, setGrouped] = createSignal(true);
-  const [query, setQuery] = createSignal("");
-  const [collapsed, setCollapsed] = createSignal<string[]>([]);
-  const [onlyUsed, setOnlyUsed] = createSignal(false);
-  const [zoom, setZoom] = createSignal(MATRIX_ZOOM_DEFAULT);
-  const [focus, setFocus] = createSignal<string | null>(null);
+function useLook(start: MatrixLook) {
+  const [grouped, setGrouped] = createSignal(start.grouped);
+  const [query, setQuery] = createSignal(start.query);
+  const [collapsed, setCollapsed] = createSignal<string[]>(start.collapsed);
+  const [onlyUsed, setOnlyUsed] = createSignal(start.onlyUsed);
+  const [zoom, setZoom] = createSignal(start.zoom);
+  const [focus, setFocus] = createSignal<string | null>(start.focus);
   const toggle = (layer: string) =>
     setCollapsed((now) =>
       now.includes(layer) ? now.filter((one) => one !== layer) : [...now, layer],
@@ -132,12 +139,14 @@ function useDrawn(
 }
 
 /** The state of the matrix: grouping, folders, focus, zoom, search, selection and the matrix drawn. */
-export function useMatrix() {
-  const look = useLook();
+export function useMatrix(project: number) {
+  const remembered = rememberedView(project);
+  const look = useLook(readMatrixLook());
   const full = useFull();
   const folding = useFolding(
     () => modulesInfo()?.modules.length ?? 0,
     () => full().folderOf,
+    { folded: readMatrixLook().folded, open: remembered?.open ?? [] },
   );
   const base = useBase(look.grouped, look.collapsed, folding.folded);
   const model = useDrawn(look, folding, base);
@@ -147,7 +156,9 @@ export function useMatrix() {
       look.query() === "" || text.toLocaleLowerCase().includes(look.query().toLocaleLowerCase())
     );
   };
-  return { ...look, ...useSelection(model), full, base, model, matches, folding };
+  const selection = useSelection(model);
+  startSelection(model, selection.pick, remembered?.selected ?? null);
+  return { ...look, ...selection, full, base, model, matches, folding, remembered };
 }
 
 export type MatrixState = ReturnType<typeof useMatrix>;
