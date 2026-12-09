@@ -141,12 +141,13 @@ function useDrawn(
 /** The state of the matrix: grouping, folders, focus, zoom, search, selection and the matrix drawn. */
 export function useMatrix(project: number) {
   const remembered = rememberedView(project);
-  const look = useLook(readMatrixLook());
+  const start = readMatrixLook();
+  const look = useLook(start);
   const full = useFull();
   const folding = useFolding(
     () => modulesInfo()?.modules.length ?? 0,
     () => full().folderOf,
-    { folded: readMatrixLook().folded, open: remembered?.open ?? [] },
+    { folded: start.folded, open: remembered?.open ?? [] },
   );
   const base = useBase(look.grouped, look.collapsed, folding.folded);
   const model = useDrawn(look, folding, base);

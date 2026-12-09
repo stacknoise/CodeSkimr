@@ -16,10 +16,20 @@ window.addEventListener(POPSTATE_EVENT, () => setPath(readPath()));
 /** The path of the page, for choosing the screen. */
 export const currentPath = path;
 
+const leaveHooks = new Set<() => void>();
+
+/** Calls `hook` just before the app moves on to another screen; returns the function that removes
+ * it. The same as in `app/router.ts`, for the screens that write their last state (ADR 0157). */
+export function onBeforeNavigate(hook: () => void): () => void {
+  leaveHooks.add(hook);
+  return () => leaveHooks.delete(hook);
+}
+
 /** Shows the screen of `to`. The export is one file, so the path goes into the fragment: the
  * address of a file cannot take another path. */
 export function navigate(to: string): void {
   if (to !== path()) {
+    leaveHooks.forEach((hook) => hook());
     window.history.pushState(null, document.title, `${HASH_PREFIX}${to}`);
     setPath(to);
   }

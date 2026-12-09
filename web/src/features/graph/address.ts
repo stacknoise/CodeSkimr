@@ -10,6 +10,7 @@ import {
   MATRIX_ZOOM_DEFAULT,
   UNIT,
   VIEW,
+  VIEW_LEVEL,
   DEPTH_ALL,
 } from "./consts";
 import type { Level, Unit } from "./types";
@@ -25,14 +26,6 @@ export interface GraphAddress {
   /** The namespace in the middle of the map on the namespace level. */
   namespace: string | null;
 }
-
-/** The level each picture draws; the map draws every level. */
-const VIEW_LEVEL: Record<string, Level | null> = {
-  [VIEW.map]: null,
-  [VIEW.matrix]: LEVEL.modules,
-  [VIEW.bundled]: LEVEL.modules,
-  [VIEW.picture]: LEVEL.layers,
-};
 
 /** Whether the query carries a part of the question of this page. */
 export function hasGraphAddress(query: URLSearchParams = readQuery()): boolean {

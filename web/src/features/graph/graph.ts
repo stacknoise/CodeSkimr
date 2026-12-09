@@ -12,6 +12,7 @@ import {
   PLACES_COMMAND,
   UNIT,
   VIEW,
+  VIEW_LEVEL,
 } from "./consts";
 import type { GraphAddress } from "./address";
 import { filesAsModules } from "./files";
@@ -53,13 +54,6 @@ export function wantLayer(layer: string | null): void {
 export const graphData = data;
 /** What the boxes of the map stand for. */
 export const graphLevel = level;
-/** The level a view draws, `null` if it draws on every level (the map). */
-const VIEW_LEVEL: Record<string, Level | null> = {
-  [VIEW.map]: null,
-  [VIEW.matrix]: LEVEL.modules,
-  [VIEW.bundled]: LEVEL.modules,
-  [VIEW.picture]: LEVEL.layers,
-};
 
 /** Chooses what the boxes stand for; the next load asks for it. A view that belongs to another
  * level (the matrix, the picture) gives way to the map, so the switch shows what is drawn. */
