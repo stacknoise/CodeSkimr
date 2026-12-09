@@ -1,6 +1,9 @@
-import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { LegendKey } from "../../shared/legend/LegendKey";
 import type { HiddenLines } from "../../shared/legend/hiddenLines";
+import { activeProject } from "../../shared/project/active";
+import { writeBundledLook, readBundledLook } from "./address";
+import { keepView, recall } from "./viewMemory";
 import { useNavigation } from "./useNavigation";
 import { transformOf } from "./viewport";
 import type { View } from "./types";
@@ -17,6 +20,7 @@ import { TONE } from "../../shared/ui/consts";
 import { cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
 import {
   BUNDLE_COLOR,
+  BUNDLED_VIEW_NAME,
   BUNDLE_KIND,
   BUNDLE_LABEL_MAX,
   type BundleKind,
@@ -392,10 +396,10 @@ function visibleCells(cells: MatrixCell[], only: boolean, chosen: string | null)
 }
 
 /** The zoomable and pannable drawing of the circle: the wheel zooms, a drag on the background pans. */
-function Canvas(props: { children: JSX.Element }) {
+function Canvas(props: { view: View; onView: (view: View) => void; children: JSX.Element }) {
   let area: HTMLDivElement | undefined;
-  const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
-  const navigation = useNavigation(() => area, view, setView);
+  const view = () => props.view;
+  const navigation = useNavigation(() => area, view, props.onView);
   return (
     <div
       ref={area}
@@ -412,13 +416,46 @@ function Canvas(props: { children: JSX.Element }) {
   );
 }
 
+/** What the bundled view keeps in the entry of the history: the chosen module and the zoom and
+ * place of the drawing (ADR 0157). */
+interface BundledView {
+  chosen: string | null;
+  view: View;
+}
+
+/** The state of the bundled view: its look comes from the address, the choice and the view from the
+ * entry of the history, and both are kept there again. */
+function useBundledState(model: () => MatrixModel) {
+  const look = readBundledLook();
+  const back = recall<BundledView>(BUNDLED_VIEW_NAME)(activeProject() ?? 0);
+  const known = back?.chosen != null && model().items.has(back.chosen);
+  const [chosen, setChosen] = createSignal<string | null>(known ? (back?.chosen ?? null) : null);
+  const [view, setView] = createSignal<View>(back?.view ?? { scale: 1, x: 0, y: 0 });
+  const [strength, setStrength] = createSignal<number>(look.strength);
+  const [onlyViolations, setOnlyViolations] = createSignal(look.onlyViolations);
+  createEffect(() => writeBundledLook({ strength: strength(), onlyViolations: onlyViolations() }));
+  keepView<BundledView>(BUNDLED_VIEW_NAME, activeProject, () => ({
+    chosen: chosen(),
+    view: view(),
+  }));
+  return {
+    chosen,
+    setChosen,
+    view,
+    setView,
+    strength,
+    setStrength,
+    onlyViolations,
+    setOnlyViolations,
+  };
+}
+
 /** The bundled-edges view of the dependencies page (ADR 0193, mock 82). */
 export function BundledScreen() {
-  const [chosen, setChosen] = createSignal<string | null>(null);
   const [hover, setHover] = createSignal<string | null>(null);
-  const [strength, setStrength] = createSignal<number>(BUNDLE_STRENGTH.initial);
-  const [onlyViolations, setOnlyViolations] = createSignal(false);
   const model = createMemo(() => allModules());
+  const state = useBundledState(model);
+  const { chosen, setChosen, strength, onlyViolations } = state;
   const circle = createMemo(() => layoutCircle(model()));
   const cells = createMemo(() => filledCells(model()));
   const shown = () => visibleCells(cells(), onlyViolations(), hover() ?? chosen());
@@ -427,12 +464,12 @@ export function BundledScreen() {
       <div class={styles.pane}>
         <Bar
           only={onlyViolations()}
-          onOnly={setOnlyViolations}
+          onOnly={state.setOnlyViolations}
           strength={strength()}
-          onStrength={setStrength}
+          onStrength={state.setStrength}
         />
         <Summary model={model()} />
-        <Canvas>
+        <Canvas view={state.view()} onView={state.setView}>
           <Picture
             circle={circle()}
             cells={shown()}

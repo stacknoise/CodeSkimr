@@ -8,10 +8,13 @@ import {
   MATRIX_ADDRESS,
   MATRIX_ZOOMS,
   MATRIX_ZOOM_DEFAULT,
+  VIEW_ADDRESS,
+  BUNDLE_STRENGTH,
   UNIT,
   VIEW,
   DEPTH_ALL,
 } from "./consts";
+import { SHOW, type Show as ShowChoice } from "./picture/consts";
 import type { Level, Unit } from "./types";
 
 /** What the address of the dependencies page holds: the question the user asked (ADR 0157). */
@@ -127,4 +130,63 @@ export function writeMatrixLook(now: MatrixLook): void {
     [MATRIX_ADDRESS.hidden]: now.collapsed.length === 0 ? null : JSON.stringify(now.collapsed),
     [MATRIX_ADDRESS.module]: now.focus,
   });
+}
+
+/** The look of the map that the address holds: "all connections weak" and "violations only". */
+export interface MapLook {
+  weak: boolean;
+  violationsOnly: boolean;
+}
+
+/** The look of the map as the address holds it; a missing part is the default. */
+export function readMapLook(query: URLSearchParams = readQuery()): MapLook {
+  return {
+    weak: query.get(VIEW_ADDRESS.weak) !== ADDRESS_OFF,
+    violationsOnly: query.get(VIEW_ADDRESS.mapViolations) === ADDRESS_ON,
+  };
+}
+
+/** Writes the look of the map into the address; what has its default is left out. */
+export function writeMapLook(now: MapLook): void {
+  writeQuery({
+    [VIEW_ADDRESS.weak]: now.weak ? null : ADDRESS_OFF,
+    [VIEW_ADDRESS.mapViolations]: now.violationsOnly ? ADDRESS_ON : null,
+  });
+}
+
+/** The look of the bundled view: how strongly the strands are bundled, and violations only. */
+export interface BundledLook {
+  strength: number;
+  onlyViolations: boolean;
+}
+
+/** The look of the bundled view as the address holds it; a missing or odd part is the default. */
+export function readBundledLook(query: URLSearchParams = readQuery()): BundledLook {
+  const strength = Number(query.get(VIEW_ADDRESS.strength));
+  const known =
+    query.has(VIEW_ADDRESS.strength) &&
+    strength >= BUNDLE_STRENGTH.min &&
+    strength <= BUNDLE_STRENGTH.max;
+  return {
+    strength: known ? strength : BUNDLE_STRENGTH.initial,
+    onlyViolations: query.get(VIEW_ADDRESS.bundledViolations) === ADDRESS_ON,
+  };
+}
+
+/** Writes the look of the bundled view into the address; what has its default is left out. */
+export function writeBundledLook(now: BundledLook): void {
+  writeQuery({
+    [VIEW_ADDRESS.strength]: now.strength === BUNDLE_STRENGTH.initial ? null : String(now.strength),
+    [VIEW_ADDRESS.bundledViolations]: now.onlyViolations ? ADDRESS_ON : null,
+  });
+}
+
+/** What the picture of the layers shows: all or the violations only. */
+export function readPictureShow(query: URLSearchParams = readQuery()): ShowChoice {
+  return query.get(VIEW_ADDRESS.show) === SHOW.violations ? SHOW.violations : SHOW.all;
+}
+
+/** Writes what the picture shows into the address; "all" is left out. */
+export function writePictureShow(show: ShowChoice): void {
+  writeQuery({ [VIEW_ADDRESS.show]: show === SHOW.all ? null : show });
 }
