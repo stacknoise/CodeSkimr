@@ -6,6 +6,7 @@ import { BareButton, Button } from "../../shared/ui/Button";
 import { TONE } from "../../shared/ui/consts";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ITEM, MATRIX_PARTS_MAX, RELATION } from "./consts";
 import { modulesPanelWidth } from "./layout";
 import { cellAt, violationsOf, type MatrixCell, type MatrixModel } from "./matrix";
@@ -95,14 +96,21 @@ function relationFacts(model: MatrixModel, cell: MatrixCell) {
   ];
 }
 
-/** The cells of the modules behind a cell of a closed folder, the most uses first. */
+/** The pairs of a list as the user reads them (source, then target), alphabetically. */
+function alphabetical(model: MatrixModel, cells: readonly MatrixCell[]): MatrixCell[] {
+  return sortedOptions(cells, (cell) => pairText(model, cell.from, cell.to));
+}
+
+/** The cells of the modules behind a cell of a closed folder: the ones with the most uses (at most
+ * `MATRIX_PARTS_MAX`), listed alphabetically. */
 function partsOf(full: MatrixModel, model: MatrixModel, cell: MatrixCell): MatrixCell[] {
   const owner = (name: string) => model.owner.get(name) ?? name;
-  return [...full.cells.values()]
+  const biggest = [...full.cells.values()]
     .flatMap((line) => [...line.values()])
     .filter((part) => owner(part.from) === cell.from && owner(part.to) === cell.to)
     .sort((left, right) => right.count - left.count)
     .slice(0, MATRIX_PARTS_MAX);
+  return alphabetical(full, biggest);
 }
 
 /** The pairs of modules behind a folder cell; a press opens the folders and selects the pair. */
@@ -138,7 +146,7 @@ function FolderParts(props: {
 
 /** The cells that break the layers, each a button that selects the cell. */
 function ViolationList(props: { model: MatrixModel; onSelect: (cell: MatrixCell) => void }) {
-  const found = () => violationsOf(props.model);
+  const found = () => alphabetical(props.model, violationsOf(props.model));
   return (
     <Show when={found().length > 0}>
       <section class={styles.violations}>
