@@ -32,7 +32,8 @@ Die Tabelle zeigt je Anweisung:
 - den Status,
 - wann sie zuletzt geändert wurde.
 
-- Als Autor und bei „freigegeben von“ zeigen Liste, Reiter „Herkunft“ und Prüfung den Namen des Betriebssystem-Benutzers.
+**Der Autor.** Als Autor und bei „freigegeben von“ zeigen Liste, Reiter „Herkunft“ und Prüfung den Namen des Betriebssystem-Benutzers.
+
 - Gelesen wird `USERNAME` unter Windows, sonst `USER`, sonst `LOGNAME`, einmal beim Start des Servers. Steht in der Umgebung keiner, bleibt es „local“.
 - Notizen und Aufgaben nennen denselben Namen als Autor.
 - Der Name ist nur eine Anzeige, kein Identitätsnachweis. Früher gespeicherte Texte mit „local“ bleiben unverändert.

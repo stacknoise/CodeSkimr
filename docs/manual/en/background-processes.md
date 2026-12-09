@@ -10,6 +10,8 @@ The panel shows what runs or waits right now and what has ended, and lets you ca
 
 ### How to open
 
+Click the button with the turning symbol in the top bar, or the message about background processes in the status bar.
+
 - The button with the turning symbol sits in the top bar, left of the bell. Its number is how many jobs run or wait.
 - When a job failed and you have not looked yet, the number turns red (a red `!` if nothing else runs).
 - The status bar says the same ("2 background processes running") and opens the panel with a click.

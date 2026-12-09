@@ -65,6 +65,8 @@ Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufd
 
 ### So öffnen
 
+Wählen Sie im Explorer eine Funktion, Methode oder einen Konstruktor, dann erscheint über der Quelltext-Spalte der Schalter für die Erklärung.
+
 - Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung**.
 - Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
 - Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.

@@ -65,6 +65,8 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 
 ### How to open
 
+Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
+
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
 - For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
 - The chosen tab stays when you select another method.

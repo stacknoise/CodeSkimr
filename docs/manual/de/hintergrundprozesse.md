@@ -10,6 +10,8 @@ Das Panel zeigt, was gerade läuft oder wartet und was beendet ist, und lässt S
 
 ### So öffnen
 
+Klicken Sie in der Kopfzeile auf den Knopf mit dem drehenden Symbol oder in der Statuszeile auf die Meldung zu den Hintergrundprozessen.
+
 - Der Knopf mit dem drehenden Symbol sitzt in der Kopfzeile, links von der Glocke. Seine Zahl sagt, wie viele Prozesse laufen oder warten.
 - Ist einer fehlgeschlagen und Sie haben noch nicht hingesehen, wird die Zahl rot (ein rotes `!`, wenn sonst nichts läuft).
 - Die Statuszeile sagt dasselbe („2 Hintergrundprozesse laufen“) und öffnet das Panel per Klick.

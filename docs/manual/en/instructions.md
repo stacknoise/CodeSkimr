@@ -32,7 +32,8 @@ The table shows for every instruction:
 - the status,
 - when it was last changed.
 
-- As author, and in "approved by", the list, the tab "Origin" and the review show the name of the operating-system user.
+**The author.** As author, and in "approved by", the list, the tab "Origin" and the review show the name of the operating-system user.
+
 - It is read from `USERNAME` on Windows, otherwise `USER`, otherwise `LOGNAME`, once when the server starts. If the environment has none, it stays "local".
 - Notes and tasks name the same name as author.
 - The name is only a display, no proof of identity. Texts saved earlier with "local" stay unchanged.
