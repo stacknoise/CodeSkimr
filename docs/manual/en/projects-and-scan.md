@@ -277,7 +277,7 @@ The console does the same: `codeskimr layers suggest` prints the proposal, `--wr
 
 ## Scope of a project
 
-A project can leave out languages and folders (ADR 0102). With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`.
+A project can leave out languages and folders. With no entries everything is covered; new languages and folders are included automatically. A folder that is left out takes everything below it with it. A change applies from the next scan; files that leave the scope then count as removed files. Folders that `.gitignore` or `excluded_folders` already hide are not offered in the overview. An invalid scope is refused with `PRJ-103`.
 
 ### Setting the scope in the browser
 
@@ -303,7 +303,7 @@ In the tab **Scope** you see the languages as chips and the folders as a tree, w
 
 ### Header files (`.h`)
 
-Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++ (ADR 0174). A project with both languages keeps reading `.h` as C. If the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result.
+Files ending in `.h` belong to C, unless the project has C++ files (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) and no `.c` files: then the scan reads them as C++. A project with both languages keeps reading `.h` as C. If the scope leaves out the language that `.h` gets by this rule, the headers are missing from the result.
 
 To decide it yourself, set `header_language` under `[scan]` in the `.codeskimr.toml` of the project:
 
@@ -325,7 +325,7 @@ Tick two snapshots and press "Compare the two selected" to compare them in the v
 
 ## ABAP projects (abapGit)
 
-CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder (ADR 0113). Add it like any other project; nothing extra has to be set up. ABAP is a language of the _basic tier_: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).
+CodeSkimr reads ABAP from **abapGit** repositories: a folder or a Git repository that has the file `.abapgit.xml` in its root and the objects as files below its starting folder. Add it like any other project; nothing extra has to be set up. ABAP is a language of the _basic tier_: classes, interfaces, methods, functions, forms and modules with position, size, lines of code and complexity, and calls by name. It has no documentation comments and no visibility, and its usages are less exact than those of the full tier (see [Overview](index.md)).
 
 ![The window "New project" recognises an abapGit repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
 
@@ -356,7 +356,7 @@ Every full scan writes a whole copy of the facts into the file of the project. T
 
 A project keeps `snapshots.retention_count` snapshots (5 by default) unless it has a number of its own.
 
-- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention` (ADR 0133).
+- In the tab **Scan** the button **Settings** (next to **New scan**) opens a window with the section **Kept snapshots**. On the console use `codeskimr retention`.
 - A number that is lower than the snapshots the project holds is saved at once. The window and the tab say how many snapshots the next scan deletes. Nothing is deleted when it is saved; the next scan deletes the older ones. The note stays on the tab after the window is closed.
 - The list of **Last scans** keeps the newest scans of the project, `scans.recent_count` of them (5 by default), and never more, also when a scan changed something. The kept snapshots do not depend on it. You set the number in the same window (**Keep this many last scans in the list**) or with `codeskimr retention --recent N`. It saves at once and the next scan shortens the list.
 

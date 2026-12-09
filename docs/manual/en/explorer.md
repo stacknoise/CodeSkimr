@@ -61,7 +61,7 @@ Reading source text needs the installation token. The browser has it after `code
 
 ![The tab "Explanation" with the flow diagram next to the code](../../screenshots/explain/explain-flow-petrol.png)
 
-For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
+For a selected function, method or constructor the source column has a switch **Source | Explanation**. For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
 
 The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs. The diagram has a box for:
 
@@ -129,9 +129,9 @@ _Example:_ `OrderService.Submit` calls `Validate` (same class), then `PaymentGat
 
 ![The page "Compare symbols" with two functions side by side](../../screenshots/symbol-compare/ui-compare-petrol.png)
 
-**Compare…** in the header of a symbol compares it with another one (ADR 0154). The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side. The page **Compare symbols** shows both sides next to each other:
+**Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side. The page **Compare symbols** shows both sides next to each other:
 
-- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check (a pattern of code that occurs several times counts as often as it occurs, ADR 0168; two identical functions stay at 100 %); it is given only for two symbols whose fingerprints are stored.
+- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check (a pattern of code that occurs several times counts as often as it occurs; two identical functions stay at 100 %); it is given only for two symbols whose fingerprints are stored.
   **Code.** The bar over the code switches between **Side by side** and **Mark differences**.
 
 - It counts the lines that are only left, only right or changed, and has the checkbox **Ignore white space**.
@@ -172,7 +172,7 @@ Good to know:
 - The text search needs the right to read source and a project that is a folder on your machine.
 - "Copy list" and "Copy as JSON" take the answer away; `Esc` closes the dialog.
 - CodeSkimr never says whether the code compiles after the rename; the compiler does.
-- The same answer comes from the tool `preview_rename` and the command `codeskimr preview-rename` (ADR 0110).
+- The same answer comes from the tool `preview_rename` and the command `codeskimr preview-rename`.
 
 ### AI explanation
 

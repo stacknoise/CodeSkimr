@@ -50,7 +50,7 @@ Every column has a handle on its right edge: drag it to change the width, or dou
 
 One row per place: kind (call, read, write, test and so on), the calling symbol, file and line, and the certainty. The list shows file and line, not the code itself.
 
-**Filter "Certainty"** (ADR 0171). The toolbar has a filter with three choices: **All**, **Verified only** and **Presumed only**. Each shows how many hits it would show.
+**Filter "Certainty"**. The toolbar has a filter with three choices: **All**, **Verified only** and **Presumed only**. Each shows how many hits it would show.
 
 - It works in the browser on the hits already read and narrows only the list, not the graph.
 - It returns to "All" when another symbol is shown.

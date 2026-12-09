@@ -58,13 +58,13 @@ Weitere Bedienung:
 
 ## Module
 
-Die Ebene „Module“ in der Werkzeugleiste zeigt die Namespaces des Projekts als Module, ein Kasten je Modul in der Zeile seiner Schicht (ADR 0108). Das Feld rechts hat eine Tabelle und drei Listen:
+Die Ebene „Module“ in der Werkzeugleiste zeigt die Namespaces des Projekts als Module, ein Kasten je Modul in der Zeile seiner Schicht. Das Feld rechts hat eine Tabelle und drei Listen:
 
 - **Tabelle.** Je Modul: an wie vielen Stellen in anderen Modulen es genutzt wird (`ein`), wie viele Stellen darin andere Module nutzen (`aus`), seine **Stabilität** `aus / (ein + aus)` und die Zahl seiner Typen. Stabilität 0 heißt: viele hängen vom Modul ab und es hängt von wenig ab, es sollte sich selten ändern; 1 heißt das Gegenteil. Ein Modul ohne jede Abhängigkeit hat keine. Gezählt werden Stellen im Code, nicht verschiedene Module oder Typen.
 - **Zyklen.** Module, die sich im Ring voneinander abhängen. Zu jedem Zyklus steht, welche Abhängigkeiten man wegnimmt, um ihn zu beenden, die mit den wenigsten Stellen zuerst. Das ist ein Vorschlag nach der Zahl der zu ändernden Stellen, keine Aussage darüber, welche Richtung richtig ist.
 - **Gegen die Schichtung** und **Auffällig.** Abhängigkeiten zwischen Modulen, die die Schichten nicht erlauben, und Module, die an vielen Stellen genutzt werden und von einem deutlich weniger stabilen Modul abhängen.
 
-Code, der in keinem Namespace liegt (bei ABAP die Dateien direkt im Startordner, das Wurzelpaket), bildet das Modul **(Wurzel)**. Es wird wie jedes andere Modul aufgelistet, gezeichnet und gezählt, in Matrix, Karte, gebündelten Kanten und für Agenten; dort heißt es `(root)` (ADR 0201).
+Code, der in keinem Namespace liegt (bei ABAP die Dateien direkt im Startordner, das Wurzelpaket), bildet das Modul **(Wurzel)**. Es wird wie jedes andere Modul aufgelistet, gezeichnet und gezählt, in Matrix, Karte, gebündelten Kanten und für Agenten; dort heißt es `(root)`.
 
 Mehr Module als `graph.max_modules` werden nicht gezeichnet und nicht aufgelistet (die am meisten verwendeten bleiben). Zyklen und die beiden Listen zählen immer alle Module.
 
@@ -89,7 +89,7 @@ _Beispiel:_ Das Modul `billing` hat `ein` 42 und `aus` 3, also Stabilität etwa 
 
 ![Die Matrix der Module mit dem gewählten Feld und seinem Seitenfenster](../../screenshots/matrix/matrix-petrol.png)
 
-Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte zur **Matrix** (ADR 0192). Die Matrix gibt es für die Ebene „Module“; auf einer anderen Ebene ist der Eintrag ausgegraut, und der Tooltip sagt warum.
+Der Umschalter „Ansicht“ links in der Werkzeugleiste wechselt von der Karte zur **Matrix**. Die Matrix gibt es für die Ebene „Module“; auf einer anderen Ebene ist der Eintrag ausgegraut, und der Tooltip sagt warum.
 
 Die Matrix ist eine Tabelle mit denselben Modulen als Zeilen und als Spalten. Eine Zeile nutzt eine Spalte, und die Zahl im Feld ist, wie viele Stellen sie nutzen. Die Module sind nach Schichten gruppiert, zuerst die Schicht, die alle anderen nutzen, und innerhalb einer Schicht stehen die Module vorn, die nichts nutzen. Eine Abhängigkeit in der gewollten Richtung liegt darum unter der Diagonale, eine Abhängigkeit zurück darüber. Ein Feld, das die Schichten verletzt, ist rot, ein Feld in einem Zyklus hat einen orangen Rahmen, und die Farbe der übrigen Felder wird mit der Zahl der Verwendungen kräftiger. Die Zahl steht immer im Feld.
 
@@ -140,7 +140,7 @@ _Beispiel:_ Sie sehen in der Zeile `web.checkout` ein rotes Feld in der Spalte `
 
 ![Die gebündelten Kanten der Module](../../screenshots/bundled/bundled-petrol.png)
 
-Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten** (ADR 0193), für die Ebene „Module“. Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht. Eine Linie ist eine Abhängigkeit zwischen zwei Modulen; Linien mit ähnlichem Weg laufen als Strang durch die Mitte, damit ein großes Projekt nicht zum Knäuel wird. Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
+Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten**, für die Ebene „Module“. Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht. Eine Linie ist eine Abhängigkeit zwischen zwei Modulen; Linien mit ähnlichem Weg laufen als Strang durch die Mitte, damit ein großes Projekt nicht zum Knäuel wird. Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
 
 Wähle ein Modul, im Bild oder in der Liste rechts, dann treten die Linien hervor: was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten (rot, immer sichtbar); der Rest wird abgeblendet. Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen; ein Druck auf eine davon wählt das Modul auf der anderen Seite. „Nur Verstöße“ zeigt nur die roten Linien. Das Bild taugt für die Gesamtform; für genaue Zahlen gibt es die Matrix.
 
@@ -152,7 +152,7 @@ _Beispiel:_ Sie wählen das Modul `util`: Die Linien zeigen, dass fast alle Modu
 
 ![Die Schichten als Bänder mit ihren Modulen und dem Pfeil dazwischen](../../screenshots/layers-picture/layers-picture-petrol.png)
 
-Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bild** der Schichten an (ADR 0196); auf einer anderen Ebene ist der Eintrag ausgegraut. Wie die Karte lässt es sich mit dem Mausrad zoomen und durch Ziehen verschieben; „Einpassen“ zeigt es wieder ganz, und die Legende steht unter dem Bild.
+Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bild** der Schichten an; auf einer anderen Ebene ist der Eintrag ausgegraut. Wie die Karte lässt es sich mit dem Mausrad zoomen und durch Ziehen verschieben; „Einpassen“ zeigt es wieder ganz, und die Legende steht unter dem Bild.
 
 **Was das Bild zeigt**
 

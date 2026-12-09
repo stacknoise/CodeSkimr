@@ -49,7 +49,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 ![The screen "Rules" with a violated ban](../../screenshots/rules-editor/ui-rules-petrol.png)
 
-You do not have to write the file by hand (ADR 0112). **Add rule** opens a menu:
+You do not have to write the file by hand. **Add rule** opens a menu:
 
 - **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.
 - **Forbid cycles** is a switch; it is off in the menu once it is on.
@@ -63,7 +63,7 @@ A Git project has no project folder, so **Add rule**, the pen and the bin are of
 
 ![The screen "Conventions"](../../screenshots/conventions-check/ui-conventions-petrol.png)
 
-The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does (ADR 0116): a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other (`docs/conventions.md`). It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
+The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does: a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other (`docs/conventions.md`). It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
@@ -103,13 +103,13 @@ That is how a new rule is introduced gently: it is reported, but it does not fai
 - On the screen Conventions the table "Rules and limits" has a column "Severity" with a choice per rule. It writes the two lists into the project file at once. The two rows of `CHK-106` share it, and the layer rule `CHK-103` has a severity like the others, even though its switch follows the layers.
 - In the result of a check each finding carries a pill with its severity (red for an error, orange for a warning, grey for a note), and the strip counts errors, warnings and notes apart.
 
-Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules (ADR 0134). The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
+Both are saved in the file `.codeskimr.toml` of the project, so everyone who gets the project from Git has the same rules. The rule `CHK-103` follows the layers and the rules of the project; change it on the screen "Layers". Your own rules, such as "this folder may not use that one", are the architecture rules on the screen "Rules". On the console the same is done in the file or with `--set conventions.max_parameters=4`.
 
 ### Baseline of known findings
 
 ![The screen "Conventions" with a baseline: known findings hidden](../../screenshots/conventions-baseline/ui-baseline-petrol.png)
 
-A project that starts to use the check usually has findings that it knows and lives with for now. The **baseline** remembers them, so that the check reports only what a change adds (ADR 0142). The same holds for the console (`codeskimr check`), the screen and the MCP tool `check_conventions`, because all three use the same check.
+A project that starts to use the check usually has findings that it knows and lives with for now. The **baseline** remembers them, so that the check reports only what a change adds. The same holds for the console (`codeskimr check`), the screen and the MCP tool `check_conventions`, because all three use the same check.
 
 **What it is.** A project folder may have a file `.codeskimr-conventions-baseline.toml` next to `.codeskimr.toml`. It has one entry `[[known]]` per known finding, with the rule, the path and the symbol (and, optionally, a `note` with the reason):
 
@@ -148,7 +148,7 @@ symbol = "Shop.Order.Total"
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Seeing and changing single entries (ADR 0176).** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, path, state and note.
+**Seeing and changing single entries.** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, path, state and note.
 
 - The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check. A done entry drops out at the next update anyway; **Mark done ones** marks them all for removal at once.
 - Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.

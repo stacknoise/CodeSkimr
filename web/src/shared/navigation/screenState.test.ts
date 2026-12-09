@@ -17,6 +17,13 @@ describe("state of a screen in the history", () => {
     expect(viewIfCurrent(null, 1, 5)).toBeNull();
   });
 
+  it("keeps the fragment of the address, as the export page routes by it", () => {
+    window.history.replaceState(null, "", "/export.html#/graph");
+    writeQuery({ view: "matrix" });
+    expect(window.location.search).toBe("?view=matrix");
+    expect(window.location.hash).toBe("#/graph");
+  });
+
   it("changes the query without a new entry and leaves the view state", () => {
     window.history.replaceState(null, "", "/change");
     writeView("change", { project: 1, generation: 5, data: 1 });

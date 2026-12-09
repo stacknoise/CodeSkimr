@@ -160,7 +160,7 @@ An index counts for a file only while its content is the one at indexing time. A
 
 ## Containers (optional, per project)
 
-Level 2 can run in a container instead of on your machine (ADR 0138). The global setting `level2.runtime` only turns it on (`native` is the default); no language pack names a container image yet, so nothing runs in a container today. The engine and the release of a root daemon are chosen **per project**:
+Level 2 can run in a container instead of on your machine. The global setting `level2.runtime` only turns it on (`native` is the default); no language pack names a container image yet, so nothing runs in a container today. The engine and the release of a root daemon are chosen **per project**:
 
 - `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
 - `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.

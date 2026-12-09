@@ -162,7 +162,7 @@ Ein Index gilt für eine Datei nur, solange ihr Inhalt der zum Zeitpunkt der Ind
 
 ## Container (optional, je Projekt)
 
-Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen (ADR 0138). Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
+Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen. Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
 
 - `codeskimr level2 container <Projekt> docker|podman|none` wählt die Engine für das Projekt, mit `none` wird die Wahl vergessen. Ohne Wahl startet kein Container-Lauf.
 - `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.

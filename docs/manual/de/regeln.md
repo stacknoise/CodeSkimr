@@ -49,7 +49,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 
 ![Die Seite „Regeln“ mit einer verletzten Verbotsregel](../../screenshots/rules-editor/ui-rules-petrol.png)
 
-Sie müssen die Datei nicht von Hand schreiben (ADR 0112). **Regel hinzufügen** öffnet ein Menü:
+Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ein Menü:
 
 - **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon festgehalten sind), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
 - **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist.
@@ -63,7 +63,7 @@ Ein Git-Projekt hat keinen Projektordner, darum sind **Regel hinzufügen**, Stif
 
 ![Die Seite „Konventionen“](../../screenshots/conventions-check/ui-conventions-petrol.png)
 
-Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regeln“) prüft den Code des Projektordners gegen die Code-Regeln, so wie der Konsolenbefehl `codeskimr check` es tut (ADR 0116). Geprüft werden:
+Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regeln“) prüft den Code des Projektordners gegen die Code-Regeln, so wie der Konsolenbefehl `codeskimr check` es tut. Geprüft werden:
 
 - eine zu lange oder zu verschachtelte Funktion,
 - zu viele Parameter,
@@ -110,13 +110,13 @@ So führt man eine neue Regel sanft ein: Sie wird gemeldet, lässt die Prüfung 
 - Auf der Seite Konventionen hat die Tabelle „Regeln und Grenzen“ eine Spalte „Schwere“ mit einer Auswahl je Regel. Sie schreibt die beiden Listen sofort in die Projektdatei. Die beiden Zeilen von `CHK-106` teilen sie, und die Schichtenregel `CHK-103` hat eine Schwere wie die anderen, auch wenn ihr Schalter den Schichten folgt.
 - Im Ergebnis einer Prüfung trägt jeder Fund eine Plakette mit seiner Schwere (rot für Fehler, orange für Warnung, grau für Hinweis), und der Streifen zählt Fehler, Warnungen und Hinweise getrennt.
 
-Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben (ADR 0134). Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben. Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
 
 ### Baseline der bekannten Funde
 
 ![Die Seite „Konventionen“ mit Baseline: bekannte Funde ausgeblendet](../../screenshots/conventions-baseline/ui-baseline-petrol.png)
 
-Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vorerst hinnimmt. Die **Baseline** merkt sie sich, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt (ADR 0142). Das gilt für die Konsole (`codeskimr check`), die Seite und das MCP-Werkzeug `check_conventions` gleichermaßen, denn alle drei benutzen dieselbe Prüfung.
+Ein Projekt, das die Prüfung neu einsetzt, hat meist Funde, die es kennt und vorerst hinnimmt. Die **Baseline** merkt sie sich, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt. Das gilt für die Konsole (`codeskimr check`), die Seite und das MCP-Werkzeug `check_conventions` gleichermaßen, denn alle drei benutzen dieselbe Prüfung.
 
 **Was sie ist.** Ein Projektordner kann neben `.codeskimr.toml` eine Datei `.codeskimr-conventions-baseline.toml` haben. Sie enthält je bekanntem Fund einen Eintrag `[[known]]` mit Regel, Pfad und Symbol:
 
@@ -155,7 +155,7 @@ symbol = "Shop.Order.Total"
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Einzelne Einträge ansehen und ändern (ADR 0176).** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz.
+**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz.
 
 - Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
 - Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.
