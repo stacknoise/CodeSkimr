@@ -16,8 +16,8 @@ use crate::consts::{
     VERIFY_CONFIG, VERIFY_DEVICES, VERIFY_HOST_CONFIG, VERIFY_HOST_NAMESPACE, VERIFY_MISSING,
     VERIFY_NAMESPACE_KEYS, VERIFY_NETWORK_HOST, VERIFY_NETWORK_JOINED, VERIFY_NETWORK_MODE,
     VERIFY_NETWORK_NONE, VERIFY_NETWORK_SETTINGS, VERIFY_NETWORKS, VERIFY_NO_NEW_PRIVILEGES,
-    VERIFY_NOT_JSON, VERIFY_PRIVILEGED, VERIFY_READONLY_ROOT, VERIFY_SECURITY_OPT,
-    VERIFY_UNCONFINED, VERIFY_USER,
+    VERIFY_NOT_JSON, VERIFY_PODMAN_DEFAULT_CAPS, VERIFY_PRIVILEGED, VERIFY_READONLY_ROOT,
+    VERIFY_SECURITY_OPT, VERIFY_UNCONFINED, VERIFY_USER,
 };
 
 /// What the argument list asked for and the engine has to confirm.
@@ -95,9 +95,13 @@ fn check_flags(host: &Value) -> Result<(), Mismatch> {
 
 fn check_capabilities(host: &Value) -> Result<(), Mismatch> {
     let dropped = strings(host.get(VERIFY_CAP_DROP))?;
+    // Docker says `ALL`; Podman lists the capabilities of its default set one by one.
     let all_dropped = dropped
         .iter()
-        .any(|cap| cap.eq_ignore_ascii_case(VERIFY_CAP_DROP_ALL));
+        .any(|cap| cap.eq_ignore_ascii_case(VERIFY_CAP_DROP_ALL))
+        || VERIFY_PODMAN_DEFAULT_CAPS
+            .iter()
+            .all(|cap| dropped.iter().any(|found| found.eq_ignore_ascii_case(cap)));
     if all_dropped && strings(host.get(VERIFY_CAP_ADD))?.is_empty() {
         Ok(())
     } else {
@@ -318,6 +322,23 @@ mod tests {
         assert_eq!(
             check_container(&two, &expected(false)),
             Err(Mismatch(VERIFY_BAD_NETWORK))
+        );
+    }
+
+    #[test]
+    fn podman_lists_the_capabilities_it_dropped_one_by_one() {
+        let listed = VERIFY_PODMAN_DEFAULT_CAPS
+            .iter()
+            .map(|cap| format!("\"{cap}\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        let json = changed("\"CapDrop\":[\"ALL\"]", &format!("\"CapDrop\":[{listed}]"));
+        assert_eq!(check_container(&json, &expected(false)), Ok(()));
+        // One of them missing is a container that keeps a capability.
+        let short = json.replace("\"CAP_KILL\",", "");
+        assert_eq!(
+            check_container(&short, &expected(false)),
+            Err(Mismatch(VERIFY_BAD_CAPABILITIES))
         );
     }
 

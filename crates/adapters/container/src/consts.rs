@@ -504,6 +504,21 @@ pub const VERIFY_CAP_DROP: &str = "CapDrop";
 pub const VERIFY_CAP_ADD: &str = "CapAdd";
 /// The entry of `CapDrop` for all capabilities.
 pub const VERIFY_CAP_DROP_ALL: &str = "all";
+/// The capabilities that Podman lists in `CapDrop` for `--cap-drop=all` instead of the word `all`:
+/// its default set. A list that holds all of them leaves the container with none.
+pub const VERIFY_PODMAN_DEFAULT_CAPS: &[&str] = &[
+    "CAP_CHOWN",
+    "CAP_DAC_OVERRIDE",
+    "CAP_FOWNER",
+    "CAP_FSETID",
+    "CAP_KILL",
+    "CAP_NET_BIND_SERVICE",
+    "CAP_SETFCAP",
+    "CAP_SETGID",
+    "CAP_SETPCAP",
+    "CAP_SETUID",
+    "CAP_SYS_CHROOT",
+];
 /// The network of the container.
 pub const VERIFY_NETWORK_MODE: &str = "NetworkMode";
 /// The network mode that gives the container the network of the host.
