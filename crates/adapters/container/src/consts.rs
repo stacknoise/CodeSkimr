@@ -514,6 +514,10 @@ pub const VERIFY_NETWORK_NONE: &str = "none";
 pub const VERIFY_NETWORK_JOINED: &str = "container:";
 /// The start of a namespace mode that is the one of the host.
 pub const VERIFY_HOST_NAMESPACE: &str = "host";
+/// The network section of `inspect`, and its list of networks.
+pub const VERIFY_NETWORK_SETTINGS: &str = "NetworkSettings";
+/// The networks the container is in, by name.
+pub const VERIFY_NETWORKS: &str = "Networks";
 /// The mounts of the container.
 pub const VERIFY_BINDS: &str = "Binds";
 /// Separates source and target of a mount.

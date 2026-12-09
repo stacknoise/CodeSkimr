@@ -16,15 +16,16 @@ use crate::consts::{
     VERIFY_BIND_SEPARATOR, VERIFY_BINDS, VERIFY_CAP_ADD, VERIFY_CAP_DROP, VERIFY_CAP_DROP_ALL,
     VERIFY_CONFIG, VERIFY_DEVICES, VERIFY_HOST_CONFIG, VERIFY_HOST_NAMESPACE, VERIFY_MISSING,
     VERIFY_NAMESPACE_KEYS, VERIFY_NETWORK_HOST, VERIFY_NETWORK_JOINED, VERIFY_NETWORK_MODE,
-    VERIFY_NETWORK_NONE, VERIFY_NO_NEW_PRIVILEGES, VERIFY_NOT_JSON, VERIFY_PRIVILEGED,
-    VERIFY_READONLY_ROOT, VERIFY_SECURITY_OPT, VERIFY_UNCONFINED, VERIFY_USER,
+    VERIFY_NETWORK_NONE, VERIFY_NETWORK_SETTINGS, VERIFY_NETWORKS, VERIFY_NO_NEW_PRIVILEGES,
+    VERIFY_NOT_JSON, VERIFY_PRIVILEGED, VERIFY_READONLY_ROOT, VERIFY_SECURITY_OPT,
+    VERIFY_UNCONFINED, VERIFY_USER,
 };
 
 /// What the argument list asked for and the engine has to confirm.
 #[derive(Debug, Clone, Copy)]
 pub struct Expected<'a> {
-    /// The container has no network at all.
-    pub network_none: bool,
+    /// The one network the container is in, by name; `None` means no network at all.
+    pub network: Option<&'a str>,
     /// The one named volume that may be mounted, if any.
     pub volume: Option<&'a str>,
     /// The user as `uid:gid`.
@@ -54,7 +55,7 @@ pub fn check_container(json: &str, expected: &Expected<'_>) -> Result<(), Mismat
     check_flags(host)?;
     check_capabilities(host)?;
     check_user(config, expected.user)?;
-    check_network(host, expected.network_none)?;
+    check_network(host, all, expected.network)?;
     check_mounts(host, expected.volume)?;
     check_namespaces(host)
 }
@@ -112,21 +113,38 @@ fn check_user(config: &Value, user: &str) -> Result<(), Mismatch> {
     }
 }
 
-fn check_network(host: &Value, none: bool) -> Result<(), Mismatch> {
+fn check_network(host: &Value, all: &Value, wanted: Option<&str>) -> Result<(), Mismatch> {
     let mode = host
         .get(VERIFY_NETWORK_MODE)
         .and_then(Value::as_str)
         .ok_or(Mismatch(VERIFY_BAD_NETWORK))?;
-    let joins_another = mode.starts_with(VERIFY_NETWORK_JOINED);
-    let ok = if none {
-        mode == VERIFY_NETWORK_NONE
-    } else {
-        mode != VERIFY_NETWORK_HOST && !joins_another && mode != VERIFY_NETWORK_NONE
+    let ok = match wanted {
+        None => mode == VERIFY_NETWORK_NONE,
+        // The mode is the name of the network (Docker); where an engine says another mode for a
+        // network of its own (Podman), the one network that the container is in has to be it.
+        Some(name) => {
+            mode != VERIFY_NETWORK_HOST
+                && !mode.starts_with(VERIFY_NETWORK_JOINED)
+                && (mode == name || only_network(all) == Some(name))
+        }
     };
     if ok {
         Ok(())
     } else {
         Err(Mismatch(VERIFY_BAD_NETWORK))
+    }
+}
+
+/// The name of the network that the container is in, if it is in exactly one.
+fn only_network(all: &Value) -> Option<&str> {
+    let networks = all
+        .get(VERIFY_NETWORK_SETTINGS)?
+        .get(VERIFY_NETWORKS)?
+        .as_object()?;
+    let mut names = networks.keys();
+    match (names.next(), names.next()) {
+        (Some(name), None) => Some(name.as_str()),
+        _ => None,
     }
 }
 
@@ -179,7 +197,10 @@ pub(crate) fn confirm(
         .inspect(&spec.name)
         .map_err(|failure| ContainerRunError::Failed(Failure::Engine(failure_text(&failure))))?;
     let expected = Expected {
-        network_none: matches!(spec.network, Network::None),
+        network: match &spec.network {
+            Network::None => None,
+            Network::Internal(name) => Some(name.as_str()),
+        },
         volume: spec.volume.as_ref().map(|(name, _)| name.as_str()),
         user: &spec.user,
     };
@@ -199,7 +220,7 @@ mod tests {
 
     fn expected(none: bool) -> Expected<'static> {
         Expected {
-            network_none: none,
+            network: if none { None } else { Some("codeskimr-r-net") },
             volume: Some("codeskimr-r-work"),
             user: "10001:10001",
         }
@@ -262,6 +283,20 @@ mod tests {
             "\"PidMode\":\"\"",
             "\"PidMode\":\"host\"",
             VERIFY_BAD_NAMESPACE,
+        );
+    }
+
+    #[test]
+    fn another_network_than_the_one_asked_for_is_found() {
+        assert_found("codeskimr-r-net\"", "bridge\"", VERIFY_BAD_NETWORK);
+        // A mode that is not the name passes only when the one network of the container is it.
+        let podman = changed(
+            "\"NetworkMode\":\"codeskimr-r-net\"",
+            "\"NetworkMode\":\"bridge\"",
+        );
+        assert_eq!(
+            check_container(&podman, &expected(false)),
+            Err(Mismatch(VERIFY_BAD_NETWORK))
         );
     }
 

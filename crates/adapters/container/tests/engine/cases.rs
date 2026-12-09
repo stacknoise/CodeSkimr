@@ -101,14 +101,14 @@ fn the_engine_confirms_the_hardening_that_was_asked_for() {
     let name = format!("codeskimr-{run}-indexer");
     let json = engine.inspect(&name).unwrap();
     let expected = Expected {
-        network_none: true,
+        network: None,
         volume: Some(&volume),
         user: "10001:10001",
     };
     let result = check_container(&json, &expected);
     // Another network or user than asked for is found in the same answer.
     let other = Expected {
-        network_none: false,
+        network: Some("codeskimr-other-net"),
         ..expected
     };
     let found = check_container(&json, &other);
