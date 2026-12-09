@@ -109,6 +109,10 @@ graph-modules-places-more = { $count ->
     [one] 1 weitere Stelle wird nicht gezeigt.
    *[other] { $count } weitere Stellen werden nicht gezeigt.
 }
+graph-modules-places-col-file = Datei
+graph-modules-places-col-from = Von
+graph-modules-places-col-to = Nach
+graph-modules-places-col-folder = Ordner
 graph-modules-places-failed = Die Stellen ließen sich nicht laden.
 graph-modules-legend-cycle = im Zyklus
 graph-toggle-violations-only-hint = Nur in der Ansicht „Schichten“ verfügbar: Nur dort werden Verstöße gegen die Schichtung als Verbindungen gezeichnet. Bei Modulen zeigt die Seitenleiste sie unter „Gegen die Schichtung“.
