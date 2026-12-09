@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use rusqlite::{Connection, params};
 
-use crate::codec::json_labels;
+use crate::codec::{Cols, json_labels};
 use crate::consts::{APART_MEMBER_KINDS, MEMBER_SEPARATOR_MAX, TYPE_KINDS};
 use crate::error::StorageResult;
 use crate::sql;
@@ -35,7 +35,9 @@ pub fn link(conn: &Connection, snapshot: i64) -> StorageResult<()> {
     let mut insert = conn.prepare_cached(sql::MEMBER_LINK_INSERT)?;
     let mut rows = candidates.query(params![snapshot, members, type_kinds])?;
     while let Some(row) = rows.next()? {
-        let (id, name, qualified): (i64, String, String) = (row.get(0)?, row.get(1)?, row.get(2)?);
+        let cols = Cols::new(row);
+        let (id, name, qualified): (i64, String, String) =
+            (cols.take()?, cols.take()?, cols.take()?);
         if let Some(owner) = owner_of(&types, &qualified, &name) {
             insert.execute(params![snapshot, id, owner])?;
         }
@@ -60,7 +62,8 @@ fn types_of(conn: &Connection, snapshot: i64) -> StorageResult<Types> {
     let mut statement = conn.prepare_cached(sql::TYPE_NAMES)?;
     let mut types = Types::new();
     let rows = statement.query_map(params![snapshot, kinds], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        let cols = Cols::new(row);
+        Ok((cols.take::<i64>()?, cols.take::<String>()?))
     })?;
     for row in rows {
         let (id, qualified) = row?;
