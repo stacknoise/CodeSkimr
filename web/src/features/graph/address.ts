@@ -14,6 +14,7 @@ import {
   VIEW,
   VIEW_LEVEL,
   DEPTH_ALL,
+  EMPTY_LIST,
 } from "./consts";
 import { SHOW, type Show as ShowChoice } from "./picture/consts";
 import type { Level, Unit } from "./types";
@@ -88,7 +89,7 @@ export interface MatrixLook {
 
 function listOf(text: string | null): string[] {
   try {
-    const parsed: unknown = JSON.parse(text ?? "[]");
+    const parsed: unknown = JSON.parse(text ?? EMPTY_LIST);
     return Array.isArray(parsed)
       ? parsed.filter((each): each is string => typeof each === "string")
       : [];

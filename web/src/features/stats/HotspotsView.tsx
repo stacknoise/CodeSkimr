@@ -19,6 +19,7 @@ import {
   HOT_SERIES,
   HOT_TABLE_KEY,
   HOT_TRENDS,
+  HOT_VIEW,
   HOT_VIEW_OPTIONS,
   FOCUSABLE,
   HOT_WINDOWS,
@@ -53,21 +54,16 @@ const columns = createTableColumns(HOT_TABLE_KEY, [
 ]);
 
 /** The value of a file in a column of the table; a file without a figure comes last. */
+const VALUES: Record<string, (file: HotFile) => string | number | null> = {
+  [HOT_COLUMN.changes]: (file) => file.changes,
+  [HOT_COLUMN.complexity]: (file) => file.complexity,
+  [HOT_COLUMN.before]: (file) => file.complexity_before,
+  [HOT_COLUMN.lines]: (file) => file.loc,
+  [HOT_COLUMN.trend]: (file) => file.trend,
+};
+
 function valueOf(file: HotFile, column: string): string | number | null {
-  switch (column) {
-    case HOT_COLUMN.changes:
-      return file.changes;
-    case HOT_COLUMN.complexity:
-      return file.complexity;
-    case HOT_COLUMN.before:
-      return file.complexity_before;
-    case HOT_COLUMN.lines:
-      return file.loc;
-    case HOT_COLUMN.trend:
-      return file.trend;
-    default:
-      return file.path;
-  }
+  return (VALUES[column] ?? ((one: HotFile) => one.path))(file);
 }
 
 function Bar() {
@@ -457,7 +453,7 @@ function Card(props: { project: number; answer: HotspotsAnswer }) {
   return (
     <div class={styles.card}>
       <Show
-        when={hotView() === "map"}
+        when={hotView() === HOT_VIEW.map}
         fallback={<Table answer={props.answer} project={props.project} />}
       >
         <HotMap answer={props.answer} project={props.project} />

@@ -161,5 +161,7 @@ export const ROLE_BUTTON = "button";
 export const PICK_KEYS: readonly string[] = ["Enter", " "];
 /** The commands of an SVG path. */
 export const PATH_COMMAND = { move: "M", line: "L" } as const;
+/** What stands between the numbers and the pieces of an SVG path. */
+export const PATH_SEPARATOR = " ";
 /** The unit of a pane width. */
 export const PIXEL_UNIT = "px";

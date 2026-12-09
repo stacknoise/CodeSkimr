@@ -8,8 +8,7 @@ const MODEL = buildMatrix(
   [row("Api", "app"), row("Cart", "app"), row("Db", "data")],
   [link("Api", "Db"), link("Cart", "Api")],
   BANDS,
-  true,
-  "en",
+  { grouped: true, language: "en" },
 );
 
 describe("the bundled edges", () => {
@@ -60,8 +59,7 @@ describe("the names at the circle", () => {
       Array.from({ length: 12 }, (_, at) => row(`M${at}`, at % 2 === 0 ? "app" : "data")),
       [],
       BANDS,
-      true,
-      "en",
+      { grouped: true, language: "en" },
     );
     for (const leaf of layoutCircle(many).leaves) {
       expect(Math.abs(leaf.rotation)).toBeLessThanOrEqual(90);

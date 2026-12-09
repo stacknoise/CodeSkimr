@@ -76,6 +76,8 @@ export const TAB_STOP = 0;
 /** The suffix after a called name in a label. */
 export const CALL_MARK = "()";
 export const VIEW_BOX_SEPARATOR = " ";
+/** The commands of the path of a loop arrow: start, move across, move down. */
+export const LOOP = { start: "M", across: "h", down: "v" } as const;
 export const POINT_SEPARATOR = ",";
 
 /** The words of the Mermaid text. */

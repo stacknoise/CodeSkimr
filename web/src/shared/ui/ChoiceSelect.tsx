@@ -1,3 +1,4 @@
+import { REASON_JOIN, REASON_LINES } from "./consts";
 import { For } from "solid-js";
 import { Select } from "./Select";
 import { sortedOptions } from "./sortedOptions";
@@ -17,8 +18,8 @@ function reasonsOf(options: readonly ChoiceOption<string>[]): string | undefined
   return (
     options
       .filter((option) => option.off !== undefined)
-      .map((option) => `${option.text}: ${option.off}`)
-      .join("\n") || undefined
+      .map((option) => [option.text, option.off].join(REASON_JOIN))
+      .join(REASON_LINES) || undefined
   );
 }
 
