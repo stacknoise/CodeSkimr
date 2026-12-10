@@ -25,12 +25,12 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        3
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "Shop\\Order\\__construct"
     },
@@ -38,12 +38,12 @@
       "decisions": 2,
       "loc": 6,
       "operands": [
-        0,
-        0
+        3,
+        6
       ],
       "operators": [
-        0,
-        0
+        6,
+        9
       ],
       "symbol": "Shop\\Order\\total"
     },
@@ -92,12 +92,12 @@
       "decisions": 2,
       "loc": 5,
       "operands": [
-        0,
-        0
+        6,
+        9
       ],
       "operators": [
-        0,
-        0
+        6,
+        7
       ],
       "symbol": "Shop\\helper"
     },

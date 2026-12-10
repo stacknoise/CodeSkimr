@@ -11,12 +11,12 @@
       "decisions": 0,
       "loc": 4,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "production"
     },
@@ -31,12 +31,12 @@
       "decisions": 0,
       "loc": 4,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "OrderTest\\helper"
     },
@@ -117,12 +117,12 @@
       "decisions": 0,
       "loc": 4,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "Checks\\build"
     }
