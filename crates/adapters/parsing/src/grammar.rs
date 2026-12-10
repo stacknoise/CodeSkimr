@@ -30,8 +30,7 @@ pub fn builtin(name: &str) -> Option<Language> {
 #[cfg(feature = "basic-grammars")]
 fn basic(name: &str) -> Option<Language> {
     use crate::consts::{
-        GRAMMAR_ABAP, GRAMMAR_DART, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_R, GRAMMAR_RUBY,
-        GRAMMAR_SWIFT,
+        GRAMMAR_ABAP, GRAMMAR_DART, GRAMMAR_GO, GRAMMAR_PHP, GRAMMAR_R, GRAMMAR_RUBY, GRAMMAR_SWIFT,
     };
     match name {
         GRAMMAR_ABAP => Some(codeskimr_grammar_abap::LANGUAGE.into()),
