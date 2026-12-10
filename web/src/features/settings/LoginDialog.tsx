@@ -1,15 +1,12 @@
-import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier, type CopyState } from "../../shared/ui/copier";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import { credentialNames } from "../projects/credentials";
@@ -340,9 +337,8 @@ export function LoginDialog(props: { trackId: string | null; onClose: () => void
     }
     props.onClose();
   };
-  useLayer(() => true);
-  useKeydown((event) => event.key === ESCAPE_KEY && close());
-  useDialogFocus(
+  useDialog(
+    () => close(),
     () => dialog,
     () => document.getElementById(LOGIN_NAME_FIELD_ID) ?? undefined,
   );

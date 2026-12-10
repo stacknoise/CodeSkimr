@@ -1,12 +1,9 @@
-import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, Show } from "solid-js";
 import { errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Modal } from "../../shared/ui/Modal";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { BASELINE_DIALOG_TITLE_ID } from "./consts";
 import {
@@ -94,9 +91,10 @@ export function BaselineDialog(props: {
 }) {
   let dialog: HTMLDivElement | undefined;
   const [busy, setBusy] = createSignal(false);
-  useLayer(() => true);
-  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => props.onClose(),
+    () => dialog,
+  );
   clearBaselineFailure();
   const write = async () => {
     setBusy(true);
