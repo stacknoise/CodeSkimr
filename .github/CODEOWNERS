@@ -9,3 +9,6 @@
 /CLAUDE.md                 @stacknoise
 /errors/                   @stacknoise
 /LICENSE                   @stacknoise
+# The measures of `codeskimr check --strict` in CI (ADR 0216): a change here moves the bar.
+/.codeskimr.toml                       @stacknoise
+/.codeskimr-conventions-baseline.toml  @stacknoise

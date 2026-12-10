@@ -32,7 +32,7 @@ CodeSkimr scans code repositories, either a local folder or a Git repository, an
 - Local single-user application: one executable, local web server, UI in the browser. Every action already carries the caller's identity (a `Principal`, always the local owner in 1.0), so the team edition needs no signature changes (section 10.1, ADR 0019).
 - Sources: local folders and Git repositories (clone, branch, update).
 - Languages:
-  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C and C++ (ADR 0174). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
+  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (ADR 0174) and PHP (ADR 0210). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
   - Basic tier for every language with a Tree-sitter grammar.
 - Explorer, dependency map, usages per symbol, quick search, projects with their scan and performance tab (ADR 0096).
 - MCP server (stdio and HTTP).
@@ -71,7 +71,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 ### 3.1 Structure
 
 - **R-01 No duplication.** Any block of logic that is needed more than once MUST be a function, trait or generic. CI runs a duplicate detector with zero tolerance (threshold: 5 lines / 50 tokens).
-- **R-02 Small functions.** At most 40 lines per function, cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
+- **R-02 Small functions.** At most 40 lines per function (counted from the signature to the closing brace, without blank lines and comments, ADR 0216), cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
 - **R-03 One concept per module.** Modules are named after domain concepts (`symbol`, `reference`, `snapshot`), never after technical buckets (`utils`, `helpers`, `misc`, `common`).
 - **R-04 Dependency direction.** Dependencies follow section 4.2. Cycles between modules are forbidden.
 - **R-05 No global mutable state.** No `static mut`, no lazily initialised mutable singletons. Dependencies are passed in through the composition root (section 5).
