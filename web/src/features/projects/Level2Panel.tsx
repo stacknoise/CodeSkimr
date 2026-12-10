@@ -1,10 +1,9 @@
 import { ESCAPE_KEY } from "../../shared/keys/consts";
-import { createSignal, onMount, Show } from "solid-js";
+import { onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import {
-  COPIED_MS,
   LEVEL2_COOLDOWN_SECONDS,
   LEVEL2_CONFIG_SNIPPET,
   LEVEL2_ERROR,
@@ -17,7 +16,6 @@ import { failureText } from "./failure";
 import { FailureDetails } from "./FailureDetails";
 import { clock } from "./format";
 import {
-  askRevoke,
   cancelRevoke,
   cancelWaiting,
   dismissRevoked,
@@ -31,9 +29,8 @@ import {
   type Level2View,
 } from "./level2";
 import { rescanProject } from "./projects";
+import { CopyCommand } from "./CopyCommand";
 import { Level2Container } from "./Level2Container";
-import { isChecked, noLanguage, stateLook } from "./Level2Switch";
-import { Pill } from "../../shared/ui/Pill";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import type { ProjectRow } from "./types";
 import styles from "./Level2Panel.module.css";
@@ -41,16 +38,6 @@ import styles from "./Level2Panel.module.css";
 /** The command of the terminal, with a button that copies it (the fallback of ADR 0071,
  * decision 6). */
 function CommandBox(props: { row: ProjectRow; command: string }) {
-  const [copied, setCopied] = createSignal(false);
-  const copy = () => {
-    void navigator.clipboard
-      .writeText(props.command)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), COPIED_MS);
-      })
-      .catch(() => undefined);
-  };
   return (
     <div class={styles.command}>
       <code
@@ -60,9 +47,7 @@ function CommandBox(props: { row: ProjectRow; command: string }) {
       >
         {props.command}
       </code>
-      <Button onClick={copy}>
-        {copied() ? t(I18N_KEYS.PROJECTS_LEVEL2_COPIED) : t(I18N_KEYS.PROJECTS_LEVEL2_COPY)}
-      </Button>
+      <CopyCommand command={props.command} label={I18N_KEYS.PROJECTS_LEVEL2_COPY} />
     </div>
   );
 }
@@ -230,8 +215,8 @@ function Failure(props: { project: number; view: Level2View }) {
   );
 }
 
-/** The actions that the state offers besides the switch above them: switch off, or check again if
- * the state is unknown. Switching on is the switch only, so that one control does it. */
+/** The action that the state offers besides the switch above it: check again if the state is
+ * unknown. Switching on and off is the switch only, so that one control does both. */
 function Actions(props: { row: ProjectRow; view: Level2View }) {
   const state = () => props.view.status?.state;
   const idle = () =>
@@ -241,11 +226,6 @@ function Actions(props: { row: ProjectRow; view: Level2View }) {
     props.view.phase === LEVEL2_PHASE.revoked;
   return (
     <div class={styles.buttons}>
-      <Show when={isChecked(props.view) && props.view.phase === LEVEL2_PHASE.idle}>
-        <Button onClick={() => askRevoke(props.row.id)}>
-          {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_OFF)}
-        </Button>
-      </Show>
       <Show when={state() === undefined || state() === LEVEL2_STATE.notEnabled}>
         <Button onClick={() => void loadLevel2(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_CHECK_AGAIN)}
@@ -285,7 +265,6 @@ export function Level2Panel(props: { row: ProjectRow }) {
     >
       <header class={styles.header}>
         <h2>{t(I18N_KEYS.PROJECTS_LEVEL2_TITLE, { name: props.row.name })}</h2>
-        <Pill tone={stateLook(view()).tone}>{t(stateLook(view()).text)}</Pill>
       </header>
       <div aria-live="polite" class={styles.live}>
         <Show when={NOTE[phase()]} keyed>

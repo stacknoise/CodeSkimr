@@ -411,7 +411,9 @@ describe("the level 2 switch: states that cannot be switched on", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
   });
 
-  it("shows the container choice greyed out, with the command as the tooltip", async () => {
+  it("offers the console commands of the container choice to copy, not a button that never works", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText } });
     fake({
       state: "on",
       confirmed: true,
@@ -424,19 +426,14 @@ describe("the level 2 switch: states that cannot be switched on", () => {
     const group = await screen.findByRole("group", { name: "Container" });
     expect(group).toHaveTextContent("Podman");
     expect(group).toHaveTextContent("released");
-    const changes = screen.getAllByRole("button", { name: "Change" });
-    expect(changes).toHaveLength(2);
-    for (const change of changes) {
-      expect(change).toBeDisabled();
-    }
-    expect(changes[0]).toHaveAttribute(
-      "title",
-      expect.stringContaining(`codeskimr level2 container ${ROW.id}`),
-    );
-    expect(changes[1]).toHaveAttribute(
-      "title",
-      expect.stringContaining(`codeskimr level2 container-root ${ROW.id}`),
-    );
+    expect(group).toHaveTextContent("Changes are made in the console only");
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    const copies = screen.getAllByRole("button", { name: "Copy command" });
+    expect(copies).toHaveLength(2);
+    fireEvent.click(copies[0] as HTMLElement);
+    expect(writeText).toHaveBeenCalledWith(`codeskimr level2 container ${ROW.id} `);
+    fireEvent.click(copies[1] as HTMLElement);
+    expect(writeText).toHaveBeenCalledWith(`codeskimr level2 container-root ${ROW.id}`);
   });
 
   it("says no engine is chosen and the root daemon is refused by default", async () => {
