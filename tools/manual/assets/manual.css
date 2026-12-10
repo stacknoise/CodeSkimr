@@ -52,7 +52,4 @@ mark { background: var(--mark); color: var(--ink); }
 .zoom::backdrop { background: rgba(0, 0, 0, .6); }
 @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } .menu { display: inline-block; }
   .nav { display: none; position: static; max-height: none; } .nav.open { display: block; } .page { padding: 8px 16px 24px; } }
-@media print { .top, .nav, .toc, .pn { display: none; } /* The page grows with the window; running text keeps a readable line length, tables, code and pictures use the full width. */
-.page p, .page li, .page blockquote, .page .note { max-width: 100ch; }
-.page .figure { max-width: 1400px; }
-.page article[hidden] { display: block; } .layout { display: block; } }
+@media print { .top, .nav, .toc, .pn { display: none; } .page article[hidden] { display: block; } .layout { display: block; } }
