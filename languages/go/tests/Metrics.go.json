@@ -1,0 +1,550 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 62,
+      "operands": null,
+      "operators": null,
+      "symbol": "Metrics.go"
+    },
+    {
+      "decisions": null,
+      "loc": 62,
+      "operands": null,
+      "operators": null,
+      "symbol": "metrics"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "metrics.T"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "metrics.plain"
+    },
+    {
+      "decisions": 4,
+      "loc": 8,
+      "operands": [
+        5,
+        11
+      ],
+      "operators": [
+        6,
+        11
+      ],
+      "symbol": "metrics.branches"
+    },
+    {
+      "decisions": 4,
+      "loc": 13,
+      "operands": [
+        4,
+        9
+      ],
+      "operators": [
+        8,
+        11
+      ],
+      "symbol": "metrics.loops"
+    },
+    {
+      "decisions": 4,
+      "loc": 15,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        4,
+        8
+      ],
+      "symbol": "metrics.cases"
+    },
+    {
+      "decisions": 1,
+      "loc": 8,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "metrics.outer"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "metrics.params"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "metrics.unnamed"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "metrics.T.method"
+    },
+    {
+      "decisions": 0,
+      "loc": 12,
+      "operands": [
+        10,
+        18
+      ],
+      "operators": [
+        1,
+        9
+      ],
+      "symbol": "metrics.literals"
+    }
+  ],
+  "loc": 62,
+  "references": [
+    {
+      "at": "4:13",
+      "from": "metrics.plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "6:19",
+      "from": "metrics.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "6:24",
+      "from": "metrics.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "7:4",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "7:13",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "9:11",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "9:20",
+      "from": "metrics.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "15:16",
+      "from": "metrics.loops",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "15:23",
+      "from": "metrics.loops",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "15:28",
+      "from": "metrics.loops",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "19:5",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "22:13",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "22:17",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "22:20",
+      "from": "metrics.loops",
+      "kind": "write",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "24:11",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "xs"
+    },
+    {
+      "at": "26:8",
+      "from": "metrics.loops",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "29:13",
+      "from": "metrics.cases",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "29:40",
+      "from": "metrics.cases",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "36:6",
+      "from": "metrics.cases",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "40:8",
+      "from": "metrics.cases",
+      "kind": "read",
+      "receiver": null,
+      "target": "c"
+    },
+    {
+      "at": "45:20",
+      "from": "metrics.outer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "46:15",
+      "from": "metrics.outer",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "54:17",
+      "from": "metrics.params",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "54:24",
+      "from": "metrics.params",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "54:40",
+      "from": "metrics.params",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "56:13",
+      "from": "metrics.unnamed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "56:18",
+      "from": "metrics.unnamed",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "58:8",
+      "from": "metrics.T.method",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "58:20",
+      "from": "metrics.T.method",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "61:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "62:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "63:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "64:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "65:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "66:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "67:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "68:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "70:1",
+      "from": "metrics.literals",
+      "kind": "write",
+      "receiver": null,
+      "target": "_"
+    },
+    {
+      "at": "70:5",
+      "from": "metrics.literals",
+      "kind": "read",
+      "receiver": null,
+      "target": "limit"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Metrics.go",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-72:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "metrics",
+      "parent": "Metrics.go",
+      "signature": null,
+      "span": "0:0-72:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "metrics.T",
+      "parent": "metrics",
+      "signature": null,
+      "span": "2:5-2:15",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.plain",
+      "parent": "metrics",
+      "signature": "func plain() int",
+      "span": "4:0-4:29",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.branches",
+      "parent": "metrics",
+      "signature": "func branches(a, b int) int",
+      "span": "6:0-13:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.loops",
+      "parent": "metrics",
+      "signature": "func loops(xs []int, n int) int",
+      "span": "15:0-27:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.cases",
+      "parent": "metrics",
+      "signature": "func cases(x int, v interface{}, c chan int)",
+      "span": "29:0-43:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.outer",
+      "parent": "metrics",
+      "signature": "func outer() func() int",
+      "span": "45:0-52:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.params",
+      "parent": "metrics",
+      "signature": "func params(a, b int, c string, rest ...int)",
+      "span": "54:0-54:47",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.unnamed",
+      "parent": "metrics",
+      "signature": "func unnamed(int, string)",
+      "span": "56:0-56:28",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "metrics.T.method",
+      "parent": "metrics.T",
+      "signature": "func (t T) method(x int)",
+      "span": "58:0-58:27",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "metrics.literals",
+      "parent": "metrics",
+      "signature": "func literals()",
+      "span": "60:0-71:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "metrics.literals.limit",
+      "parent": "metrics.literals",
+      "signature": "limit = 99",
+      "span": "69:7-69:17",
+      "static": false,
+      "visibility": "internal"
+    }
+  ]
+}

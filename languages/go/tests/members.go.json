@@ -53,12 +53,12 @@
       "decisions": 0,
       "loc": 6,
       "operands": [
-        0,
-        0
+        8,
+        13
       ],
       "operators": [
-        0,
-        0
+        5,
+        10
       ],
       "symbol": "shop.Item.Name"
     },
@@ -66,12 +66,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "shop.helper"
     }

@@ -113,3 +113,7 @@ A file that is not valid UTF-8 is read lossily by `FolderText` (invalid bytes be
 ## Running time on large single files (issue #220)
 
 The symbols of a file and the level 1 references of a line are searched through an interval index (`crates/adapters/scip/src/interval.rs`, sorted by start, each node knows the largest end below it), not by a scan over all of them for every occurrence, and the targets of an occurrence are shared instead of copied. A minified or generated file with thousands of symbols and occurrences on one line therefore imports in about linear time. Measured with `cargo test --release -p codeskimr_scip --test scip scale -- --nocapture` (one file, one line, N methods, each used once; before and after): 2000 methods 38 ms and 5 ms, 4000 methods 147 ms and 12 ms, 8000 methods 557 ms and 22 ms, 20000 methods 4.2 s and 61 ms. The test `a_file_with_thousands_of_symbols_on_one_line_imports_in_time` keeps it that way.
+
+## PHP property names (ADR 0210)
+
+scip-php writes a property as `Class#$name.`. The name of the last descriptor of a definition matches a project symbol if it is equal to its name, with a leading `$` also if it equals the name without it, so a property of the project (`name`) is found.

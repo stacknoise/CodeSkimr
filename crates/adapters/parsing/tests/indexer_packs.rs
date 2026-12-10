@@ -33,6 +33,7 @@ mod tests {
                 "java",
                 "javascript",
                 "kotlin",
+                "php",
                 "python",
                 "rust",
                 "tsx",
