@@ -1,6 +1,7 @@
 //! The command behind the tab "Path" and the console command `path` (ADR 0217): the shortest
 //! call path from one symbol to another, over the references of kind call in the index.
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -172,6 +173,7 @@ impl SymbolPath {
             depth: input.depth,
             paths: input.paths,
         };
+        let clipped = Cell::new(false);
         let outcome = find_paths(&from, to.id, limits, |at| {
             let query = UsageQuery {
                 symbol: at.id,
@@ -179,7 +181,9 @@ impl SymbolPath {
                 depth: DIRECT_DEPTH,
                 include_tests: input.include_tests,
             };
-            Ok(ports.usages.usages(snapshot, &query, USAGES_LIMIT)?.entries)
+            let page = ports.usages.usages(snapshot, &query, USAGES_LIMIT)?;
+            clipped.set(clipped.get() || page.total > page.entries.len());
+            Ok(page.entries)
         })?;
         Ok(PathOut {
             snapshot: snapshot.get(),
@@ -191,7 +195,7 @@ impl SymbolPath {
                 .iter()
                 .map(|found| route_of(&project, found))
                 .collect(),
-            cut: outcome.cut,
+            cut: outcome.cut || clipped.get(),
         })
     }
 }

@@ -154,7 +154,27 @@ fn steps_of(entries: Vec<UsageEntry>) -> Vec<PathStep> {
     steps.sort_by(|a, b| {
         (a.to.qualified_name.as_str(), a.line).cmp(&(b.to.qualified_name.as_str(), b.line))
     });
-    steps
+    best_per_target(steps)
+}
+
+/// One step per called symbol: the best of several calls of the same symbol is a certain one,
+/// then a verified one, then the first in the file, so a path is not listed once per call site.
+fn best_per_target(steps: Vec<PathStep>) -> Vec<PathStep> {
+    let mut best: BTreeMap<SymbolId, PathStep> = BTreeMap::new();
+    for step in steps {
+        let rank = |one: &PathStep| (one.presumed(), !one.verified);
+        match best.get(&step.to.id) {
+            Some(kept) if rank(kept) <= rank(&step) => {}
+            _ => {
+                best.insert(step.to.id, step);
+            }
+        }
+    }
+    let mut kept: Vec<PathStep> = best.into_values().collect();
+    kept.sort_by(|a, b| {
+        (a.to.qualified_name.as_str(), a.line).cmp(&(b.to.qualified_name.as_str(), b.line))
+    });
+    kept
 }
 
 /// The calls of all symbols reached so far, level by level, until the target is reached or a
@@ -195,32 +215,90 @@ where
     Ok(false)
 }
 
-/// Every simple path from `at` to `target` of at most `limit` steps, depth first.
+/// How many steps each symbol needs to reach `target` over the explored calls (a breadth first
+/// search backwards from the target). A symbol that is not in the map cannot reach it.
+fn distances(target: SymbolId, edges: &Edges) -> BTreeMap<SymbolId, usize> {
+    let mut back: BTreeMap<SymbolId, Vec<SymbolId>> = BTreeMap::new();
+    for step in edges.values().flatten() {
+        back.entry(step.to.id).or_default().push(step.from.id);
+    }
+    let mut dist = BTreeMap::from([(target, 0_usize)]);
+    let mut queue = VecDeque::from([target]);
+    while let Some(at) = queue.pop_front() {
+        let next = dist.get(&at).copied().unwrap_or_default() + 1;
+        for before in back.get(&at).into_iter().flatten() {
+            if !dist.contains_key(before) {
+                dist.insert(*before, next);
+                queue.push_back(*before);
+            }
+        }
+    }
+    dist
+}
+
+/// What the enumeration of paths needs besides the calls.
+struct Walk<'a> {
+    target: SymbolId,
+    /// Most steps of a path.
+    limit: usize,
+    edges: &'a Edges,
+    dist: &'a BTreeMap<SymbolId, usize>,
+}
+
+/// Every simple path from `at` to `target` of at most `walk.limit` steps, depth first. Only a
+/// symbol that can still reach the target within the steps left is entered, so no branch is a
+/// dead end. Returns whether the number of paths hit its fixed bound.
 fn collect(
     at: SymbolId,
-    target: SymbolId,
-    limit: usize,
-    edges: &Edges,
+    walk: &Walk<'_>,
     (trail, found): (&mut Vec<PathStep>, &mut Vec<FoundPath>),
-) {
-    if found.len() >= PATH_MAX_CANDIDATES || trail.len() >= limit {
-        return;
-    }
-    for step in edges.get(&at).into_iter().flatten() {
+) -> bool {
+    for step in walk.edges.get(&at).into_iter().flatten() {
+        if found.len() >= PATH_MAX_CANDIDATES {
+            return true;
+        }
+        let left = walk.dist.get(&step.to.id).copied();
+        let reaches = left.is_some_and(|rest| trail.len() + 1 + rest <= walk.limit);
         let again = step.to.id == at || trail.iter().any(|one| one.from.id == step.to.id);
-        if again {
+        if !reaches || again {
             continue;
         }
         trail.push(step.clone());
-        if step.to.id == target {
+        if step.to.id == walk.target {
             found.push(FoundPath {
                 steps: trail.clone(),
             });
-        } else {
-            collect(step.to.id, target, limit, edges, (trail, found));
+        } else if collect(step.to.id, walk, (trail, found)) {
+            return true;
         }
         trail.pop();
     }
+    false
+}
+
+/// The paths among the explored calls, at most `PATH_EXTRA_STEPS` longer than the shortest;
+/// also whether the enumeration was cut by its bound.
+fn enumerate(
+    start: SymbolId,
+    target: SymbolId,
+    depth: u32,
+    edges: &Edges,
+) -> (Vec<FoundPath>, bool) {
+    let dist = distances(target, edges);
+    let Some(shortest) = dist.get(&start).copied() else {
+        return (Vec::new(), false);
+    };
+    let extra = usize::try_from(PATH_EXTRA_STEPS).unwrap_or(usize::MAX);
+    let deepest = usize::try_from(depth).unwrap_or(usize::MAX);
+    let walk = Walk {
+        target,
+        limit: shortest.saturating_add(extra).min(deepest),
+        edges,
+        dist: &dist,
+    };
+    let mut found = Vec::new();
+    let cut = collect(start, &walk, (&mut Vec::new(), &mut found));
+    (found, cut)
 }
 
 /// Searches the calls for paths from `start` to `target`.
@@ -238,19 +316,8 @@ where
 {
     let depth = limits.depth();
     let mut edges = Edges::new();
-    let cut = explore(start, target, depth, &mut outgoing, &mut edges)?;
-    let mut found = Vec::new();
-    collect(
-        start.id,
-        target,
-        usize::try_from(depth).unwrap_or(usize::MAX),
-        &edges,
-        (&mut Vec::new(), &mut found),
-    );
-    let shortest = found.iter().map(|one| one.steps.len()).min();
-    let longest = shortest
-        .map(|least| least.saturating_add(usize::try_from(PATH_EXTRA_STEPS).unwrap_or(usize::MAX)));
-    found.retain(|one| longest.is_some_and(|most| one.steps.len() <= most));
+    let explore_cut = explore(start, target, depth, &mut outgoing, &mut edges)?;
+    let (mut found, enumerate_cut) = enumerate(start.id, target, depth, &edges);
     found.sort_by(|a, b| {
         let names = |path: &FoundPath| -> Vec<String> {
             path.steps
@@ -268,7 +335,7 @@ where
     Ok(PathOutcome {
         paths: found,
         depth,
-        cut,
+        cut: explore_cut || enumerate_cut,
     })
 }
 
@@ -415,5 +482,49 @@ mod tests {
         })
         .unwrap();
         assert_eq!(out.paths.len(), 0);
+    }
+
+    #[test]
+    fn two_call_sites_of_the_same_pair_make_one_path_and_the_better_one_is_kept() {
+        let out = find_paths(&label(1), SymbolId::new(2), NO_LIMITS, |at| {
+            Ok(if at.id.get() == 1 {
+                vec![
+                    call(1, 2, Confidence::Probable, 3),
+                    call(1, 2, Confidence::Certain, 9),
+                ]
+            } else {
+                Vec::new()
+            })
+        })
+        .unwrap();
+        assert_eq!(out.paths.len(), 1);
+        assert_eq!(out.paths[0].steps[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_dense_graph_without_a_way_to_the_target_ends_at_once() {
+        let nodes = 12_u64;
+        let out = find_paths(&label(1), SymbolId::new(999), NO_LIMITS, |at| {
+            Ok((1..=nodes)
+                .filter(|to| *to != at.id.get())
+                .map(|to| call(at.id.get(), to, Confidence::Certain, 1))
+                .collect())
+        })
+        .unwrap();
+        assert_eq!(out.paths.len(), 0);
+    }
+
+    #[test]
+    fn a_dense_graph_with_a_target_lists_only_short_paths_and_stays_bounded() {
+        let nodes = 12_u64;
+        let out = find_paths(&label(1), SymbolId::new(nodes), NO_LIMITS, |at| {
+            Ok((1..=nodes)
+                .filter(|to| *to != at.id.get())
+                .map(|to| call(at.id.get(), to, Confidence::Certain, 1))
+                .collect())
+        })
+        .unwrap();
+        assert_eq!(out.paths.len(), PATH_DEFAULT_PATHS);
+        assert_eq!(out.paths[0].steps.len(), 1);
     }
 }
