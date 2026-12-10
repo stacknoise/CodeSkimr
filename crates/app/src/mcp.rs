@@ -38,6 +38,7 @@ use crate::wiring::{
     Analysis, Secrets, build_analysis, index_runner, open_store, os_secrets, scanner_over,
     tool_checker,
 };
+use codeskimr_application::test_reach::TestReach;
 
 /// Serves MCP until the client disconnects.
 ///
@@ -307,7 +308,6 @@ fn build_ports(
         &store,
         running,
     );
-    let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
         projects: store.clone(),
         usages: store.clone(),
@@ -319,7 +319,7 @@ fn build_ports(
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
-        tool_check,
+        tool_check: tool_checker(&store, (locations, runner))?,
         messages,
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
@@ -327,6 +327,7 @@ fn build_ports(
         instructions: instruction_service(&store),
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
+        test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
         bridges: Arc::new(StoredBridges::new(store.clone())),
         compare: Arc::new(scan_compare::comparer(&store, config)),

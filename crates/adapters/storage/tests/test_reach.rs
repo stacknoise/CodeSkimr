@@ -8,26 +8,16 @@ mod tests {
     use codeskimr_application::ports::{
         ReachFilter, SnapshotStore, StatisticsSetup, TestReachIndex, UntestedQuery,
     };
-    use codeskimr_domain::{Confidence, ReachState, ScanMode, SnapshotId, SymbolId, SymbolKind};
+    use codeskimr_domain::{
+        Confidence, QualifiedName, ReachState, ScanMode, SnapshotId, SymbolId, SymbolKind,
+    };
 
     use super::common::{self, reference, symbol};
 
     const SNAPSHOT: SnapshotId = SnapshotId::new(10);
     const TEST_FOLDERS: &[&str] = &["tests"];
 
-    /// A test calls `Place` (20) for certain and `Audit` (21) only probably. `Place` calls `Helper`
-    /// (22) and `Deep` (24); `Deep` calls `Deeper` (25), which calls `Deepest` (26). `Orphan` (23)
-    /// has no caller.
-    fn store() -> codeskimr_storage::ProjectDb {
-        let store = common::store(3);
-        store
-            .save_project(&common::project(1, "/work/app", &[]))
-            .unwrap();
-        let mut scan = common::data(common::header(10, ScanMode::Full));
-        scan.files = vec![
-            common::file(10, 11, "src/order.cs", "a"),
-            common::file(10, 12, "tests/order_tests.cs", "b"),
-        ];
+    fn symbols() -> Vec<codeskimr_domain::Symbol> {
         let named = [
             (20, "Order.Place"),
             (21, "Order.Audit"),
@@ -48,6 +38,23 @@ mod tests {
             "OrderTests.PlaceWorks",
             None,
         ));
+        symbols
+    }
+
+    /// A test calls `Place` (20) for certain and `Audit` (21) only probably. `Place` calls `Helper`
+    /// (22) and `Deep` (24); `Deep` calls `Deeper` (25), which calls `Deepest` (26). `Orphan` (23)
+    /// has no caller.
+    fn store() -> codeskimr_storage::ProjectDb {
+        let store = common::store(3);
+        store
+            .save_project(&common::project(1, "/work/app", &[]))
+            .unwrap();
+        let mut scan = common::data(common::header(10, ScanMode::Full));
+        scan.files = vec![
+            common::file(10, 11, "src/order.cs", "a"),
+            common::file(10, 12, "tests/order_tests.cs", "b"),
+        ];
+        let symbols = symbols();
         scan.symbols = symbols;
         let mut audit = reference(41, 12, 30, 21);
         audit.confidence = Confidence::Probable;
@@ -153,7 +160,7 @@ mod tests {
         assert_eq!(hit.qualified_name.as_str(), "OrderTests.PlaceWorks");
         assert_eq!((hit.distance, hit.checked), (4, true));
         assert_eq!(
-            hit.first_step.as_ref().map(|name| name.as_str()),
+            hit.first_step.as_ref().map(QualifiedName::as_str),
             Some("Order.Place")
         );
     }
