@@ -696,7 +696,11 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
-    expect(await screen.findByText("A scan for this project is already running, in this or in another program.")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "A scan for this project is already running, in this or in another program.",
+      ),
+    ).toBeVisible();
     expect(screen.getByText("shop")).toBeInTheDocument();
   });
 
