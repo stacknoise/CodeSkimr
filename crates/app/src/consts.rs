@@ -39,6 +39,10 @@ pub const TOKEN_LOCK_WAIT: Duration = Duration::from_secs(10);
 /// How often it looks at the lock while it waits.
 pub const TOKEN_LOCK_POLL: Duration = Duration::from_millis(50);
 pub const TOKEN_LOCK_FILE: &str = "token.lock";
+/// The folder inside the data folder that holds the scan locks of the projects.
+pub const SCAN_LOCK_DIR: &str = "scan-locks";
+/// The ending of a scan lock file, after the number of the project.
+pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
 /// The user configuration file inside the configuration folder.
