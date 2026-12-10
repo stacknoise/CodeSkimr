@@ -212,8 +212,10 @@ impl CliEngine {
 fn run_id_of(name: &str) -> Option<String> {
     let rest = name.strip_prefix(NETWORK_NAME_PREFIX)?;
     let (id, _) = rest.split_once(NAME_JOIN)?;
-    let hex =
-        id.len() == RUN_ID_HEX_CHARS && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    let hex = id.len() == RUN_ID_HEX_CHARS
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
     hex.then(|| id.to_owned())
 }
 
