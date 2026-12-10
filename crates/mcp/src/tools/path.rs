@@ -52,17 +52,6 @@ struct Route {
 }
 
 fn route(project: &codeskimr_domain::Project, found: &FoundPath) -> Route {
-    let mut layers: Vec<String> = Vec::new();
-    let ends = found.steps.first().map(|first| &first.from);
-    for label in ends
-        .into_iter()
-        .chain(found.steps.iter().map(|one| &one.to))
-    {
-        let name = project.layer_name_of(label.qualified_name.as_str());
-        if let Some(name) = name.filter(|name| layers.last() != Some(name)) {
-            layers.push(name);
-        }
-    }
     let presumed_steps = found.presumed_steps();
     Route {
         length: found.steps.len(),
@@ -72,7 +61,7 @@ fn route(project: &codeskimr_domain::Project, found: &FoundPath) -> Route {
             Confidence::Probable.label()
         },
         presumed_steps,
-        layers,
+        layers: found.layers(project),
         steps: found.steps.iter().map(step).collect(),
     }
 }

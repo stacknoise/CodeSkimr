@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use codeskimr_domain::{Confidence, ReferenceKind, RelativePath, SymbolId};
+use codeskimr_domain::{Confidence, Project, ReferenceKind, RelativePath, SymbolId};
 
 use crate::consts::{
     PATH_DEFAULT_DEPTH, PATH_DEFAULT_PATHS, PATH_EXTRA_STEPS, PATH_MAX_CANDIDATES, PATH_MAX_DEPTH,
@@ -81,6 +81,20 @@ pub struct FoundPath {
 }
 
 impl FoundPath {
+    /// The names of the layers the path crosses, in order, without a repeat in a row.
+    #[must_use]
+    pub fn layers(&self, project: &Project) -> Vec<String> {
+        let mut layers: Vec<String> = Vec::new();
+        let ends = self.steps.first().map(|first| &first.from);
+        for label in ends.into_iter().chain(self.steps.iter().map(|one| &one.to)) {
+            let name = project.layer_name_of(label.qualified_name.as_str());
+            if let Some(name) = name.filter(|name| layers.last() != Some(name)) {
+                layers.push(name);
+            }
+        }
+        layers
+    }
+
     /// How many steps are only presumed.
     #[must_use]
     pub fn presumed_steps(&self) -> usize {
@@ -392,6 +406,16 @@ mod tests {
         path.steps.iter().map(|step| step.to.id.get()).collect()
     }
 
+    /// Every symbol of 1 to `nodes` calls every other one.
+    fn dense(nodes: u64) -> impl FnMut(&SymbolLabel) -> Result<Vec<UsageEntry>, CodedError> {
+        move |at| {
+            Ok((1..=nodes)
+                .filter(|to| *to != at.id.get())
+                .map(|to| call(at.id.get(), to, Confidence::Certain, 1))
+                .collect())
+        }
+    }
+
     const NO_LIMITS: PathLimits = PathLimits { depth: 0, paths: 0 };
 
     #[test]
@@ -503,27 +527,13 @@ mod tests {
 
     #[test]
     fn a_dense_graph_without_a_way_to_the_target_ends_at_once() {
-        let nodes = 12_u64;
-        let out = find_paths(&label(1), SymbolId::new(999), NO_LIMITS, |at| {
-            Ok((1..=nodes)
-                .filter(|to| *to != at.id.get())
-                .map(|to| call(at.id.get(), to, Confidence::Certain, 1))
-                .collect())
-        })
-        .unwrap();
+        let out = find_paths(&label(1), SymbolId::new(999), NO_LIMITS, dense(12)).unwrap();
         assert_eq!(out.paths.len(), 0);
     }
 
     #[test]
     fn a_dense_graph_with_a_target_lists_only_short_paths_and_stays_bounded() {
-        let nodes = 12_u64;
-        let out = find_paths(&label(1), SymbolId::new(nodes), NO_LIMITS, |at| {
-            Ok((1..=nodes)
-                .filter(|to| *to != at.id.get())
-                .map(|to| call(at.id.get(), to, Confidence::Certain, 1))
-                .collect())
-        })
-        .unwrap();
+        let out = find_paths(&label(1), SymbolId::new(12), NO_LIMITS, dense(12)).unwrap();
         assert_eq!(out.paths.len(), PATH_DEFAULT_PATHS);
         assert_eq!(out.paths[0].steps.len(), 1);
     }
