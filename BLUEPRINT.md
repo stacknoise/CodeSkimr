@@ -225,7 +225,7 @@ codeskimr/
 
 - **One process.** `codeskimr` starts the local server, opens the browser and keeps the index in memory. `codeskimr mcp` and `codeskimr scan` reuse a running instance if there is one; otherwise they run standalone.
 - **Async for I/O** (Tokio): HTTP, WebSocket, Git, file watching, database.
-- **Parallel for CPU** (`std::thread::scope` workers, ADR 0213): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated set of worker threads whose number the setting `max_workers` limits.
+- **Parallel for CPU** (`std::thread::scope` workers, ADR 0215): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated set of worker threads whose number the setting `max_workers` limits.
 - **Bind address:** `127.0.0.1` only in 1.0. Remote access exists only in the team server's server mode, with TLS or a trusted reverse proxy (ADR 0019, S-04). Server mode is chosen at start and cannot be switched at runtime.
 - **Caller identity:** the composition root resolves the `Principal` once (single-user: the local owner; team server: from the request's credentials through the `Authenticator`). Adapters receive it and never create one.
 
@@ -235,23 +235,23 @@ codeskimr/
 |---|---|---|
 | Language (core) | Rust, stable, edition 2024 | speed, safety, single binary |
 | Parsing | `tree-sitter` + grammar crates | 150+ languages, error-tolerant |
-| Parallelism | `std::thread::scope` (no `rayon`, ADR 0213) | scoped workers over the due files, limited by `max_workers`; no extra dependency |
+| Parallelism | `std::thread::scope` (no `rayon`, ADR 0215) | scoped workers over the due files, limited by `max_workers`; no extra dependency |
 | Async / HTTP | `tokio`, `axum` | standard, fast |
 | Storage | SQLite via `rusqlite` (WAL mode) | embedded, zero setup; PostgreSQL later for the team server |
-| Fuzzy search | SQL `LIKE` over the search index today; `nucleo` only if ADR 0213 decides to build it | see ADR 0213 |
+| Fuzzy search | SQL `LIKE` over the search index today; `nucleo` only if ADR 0215 decides to build it | see ADR 0215 |
 | File walking | `ignore` | `.gitignore`-aware, parallel |
 | Git | `gix` | pure Rust |
 | File watching | `notify` | OS events, no polling |
 | Hashing | `blake3` | fast content hashes for incremental scans |
 | CLI | `clap` | standard |
 | MCP | `rmcp` (official Rust SDK) | protocol compliance |
-| OpenAPI | `utoipa` – **not built yet**; ADR 0213 decides to build or to drop it | see ADR 0213 |
+| OpenAPI | `utoipa` – **not built yet**; ADR 0215 decides to build or to drop it | see ADR 0215 |
 | i18n | `fluent-bundle`, `icu4x` | shared `.ftl` files with the frontend |
 | Secrets | `keyring-core` with the native stores, `secrecy`, `zeroize`, `memsec` | section 12, ADR 0018 |
 | Errors | `thiserror` | typed errors per crate |
 | Logging | `tracing` | structured, with secret redaction |
 | Frontend | TypeScript, **SolidJS**, Vite | fine-grained reactivity, small bundle (ADR 0028) |
-| Frontend virtualisation | own windowing (`useWindow.ts` of the explorer, the shared table) instead of `@tanstack/solid-virtual` | trees and tables with 100k rows without a dependency (ADR 0213) |
+| Frontend virtualisation | own windowing (`useWindow.ts` of the explorer, the shared table) instead of `@tanstack/solid-virtual` | trees and tables with 100k rows without a dependency (ADR 0215) |
 | Graph drawing | SVG up to 200 nodes (canvas beyond that is planned, issue #625); layout computed in Rust | real elements for keyboard and screen readers (ADR 0080) |
 | E2E tests | Playwright | UI behaviour and visual comparison |
 

@@ -1,4 +1,4 @@
-# 0213 – Close the gaps between the blueprint and the code: build or drop
+# 0215 – Close the gaps between the blueprint and the code: build or drop
 
 Status: proposed (the product owner decides each point on a decision card; points not yet decided stay as the blueprint says, marked "not built yet"). Labelled `blueprint-change`.
 
