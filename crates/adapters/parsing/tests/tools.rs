@@ -80,11 +80,12 @@ fn the_languages_of_the_adr_have_a_plan_and_the_basic_tier_has_none() {
         "rust",
         "java",
         "kotlin",
+        "php",
     ] {
         let plan = tools.plan_of(&language(name)).expect(name);
         assert_eq!(plan.indexer.toolchain.len(), 1, "{name}");
     }
-    for name in ["go", "c", "cpp", "ruby", "php", "unknown"] {
+    for name in ["go", "c", "cpp", "ruby", "unknown"] {
         assert!(tools.plan_of(&language(name)).is_none(), "{name}");
     }
 }
