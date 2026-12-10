@@ -35,7 +35,7 @@
     (#match? @_of "^(?i)of$")) @symbol.constant @group.close)
 
 ; Attributes of a class or an interface: `DATA` and `CLASS-DATA` in the definition (a variable in a
-; method is no symbol) are fields, `TYPES` are type aliases (ADR 0203). Structures are grouped like
+; method is no symbol) are fields, `TYPES` are type aliases (ADR 0204). Structures are grouped like
 ; the constants (ADR 0129): `BEGIN OF s` is the symbol `s` and opens a group, `END OF s` closes it.
 (class_definition (data_declaration ["data" "class-data"]
   (declaration_entry name: (identifier) @name . (identifier) @_second

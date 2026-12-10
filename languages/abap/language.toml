@@ -24,7 +24,7 @@ group_separator = "-"
 global_names = true
 # `!io_row`, `VALUE(result)` and `CALL FUNCTION 'NAME'` carry marks that are no part of the name.
 name_escape = "!"
-# A bare name that is a constant or an attribute of the same file is a read (ADR 0129, ADR 0203).
+# A bare name that is a constant or an attribute of the same file is a read (ADR 0129, ADR 0204).
 file_bound_kinds = ["constant", "field"]
 comment_nodes = ["star_comment", "line_comment"]
 # A callable has a body if it holds a statement or a declaration.

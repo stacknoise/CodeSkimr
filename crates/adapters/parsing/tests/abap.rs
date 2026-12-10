@@ -128,7 +128,7 @@ mod tests {
     }
 
     /// The attributes and types of a definition are symbols, a variable of a method is none, and a
-    /// structure is grouped like the constants of ADR 0129 (ADR 0203).
+    /// structure is grouped like the constants of ADR 0129 (ADR 0204).
     #[test]
     fn attributes_and_types_of_a_definition_are_symbols() {
         let facts = analyze(
@@ -257,7 +257,7 @@ mod tests {
         assert_eq!(reads(&facts).len(), 0);
     }
 
-    /// A bare name that the file declares as an attribute is a read too (ADR 0203), but its
+    /// A bare name that the file declares as an attribute is a read too (ADR 0204), but its
     /// declaration is not, and a variable of the method that is no attribute finds nothing.
     #[test]
     fn a_bare_name_of_an_attribute_of_the_file_is_a_read() {
