@@ -1282,3 +1282,7 @@ pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
 pub const NUMBER_SEPARATOR: &str = ": ";
 /// The mark of a code fence.
 pub const FENCE_MARK: &str = "```";
+/// Most entries a pseudocode answer may have; more is not an answer to take.
+pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
+/// Most characters one sentence of a pseudocode answer may have.
+pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;

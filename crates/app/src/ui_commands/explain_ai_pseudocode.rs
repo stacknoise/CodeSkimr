@@ -10,7 +10,9 @@ use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use serde::{Deserialize, Serialize};
 
-use super::consts::{FENCE_MARK, LINE_JOIN, NUMBER_SEPARATOR};
+use super::consts::{
+    FENCE_MARK, LINE_JOIN, NUMBER_SEPARATOR, PSEUDOCODE_MAX_ENTRIES, PSEUDOCODE_MAX_TEXT_CHARS,
+};
 
 /// One entry as the model writes it.
 #[derive(Debug, Deserialize)]
@@ -56,6 +58,13 @@ pub(super) fn numbered(lines: &[String], first: u32) -> String {
 pub(super) fn parse(text: &str, span: Span) -> Result<Vec<PseudoLine>, CodedError> {
     let written: Vec<Written> = serde_json::from_str(strip_fence(text))
         .map_err(|_| CodedError::new(ErrorCode::AiProviderRefused))?;
+    let too_many = written.len() > PSEUDOCODE_MAX_ENTRIES;
+    let too_long = written
+        .iter()
+        .any(|entry| entry.text.chars().count() > PSEUDOCODE_MAX_TEXT_CHARS);
+    if too_many || too_long {
+        return Err(CodedError::new(ErrorCode::AiProviderRefused));
+    }
     Ok(written
         .into_iter()
         .map(|entry| {
@@ -114,6 +123,19 @@ mod tests {
     fn a_code_fence_around_the_list_is_taken_off() {
         let text = "```json\n[{\"first_line\":10,\"last_line\":10,\"text\":\"a\"}]\n```";
         assert_eq!(parse(text, SPAN).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn too_many_or_too_long_entries_are_refused() {
+        let entry = r#"{"first_line":10,"last_line":10,"text":"a"}"#;
+        let many = format!("[{}]", vec![entry; PSEUDOCODE_MAX_ENTRIES + 1].join(","));
+        let long = format!(
+            r#"[{{"first_line":10,"last_line":10,"text":"{}"}}]"#,
+            "a".repeat(PSEUDOCODE_MAX_TEXT_CHARS + 1)
+        );
+        for text in [many, long] {
+            assert!(parse(&text, SPAN).is_err());
+        }
     }
 
     #[test]

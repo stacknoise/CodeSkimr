@@ -230,15 +230,15 @@ impl SymbolExplainAi {
         let code = reader.read_symbol(principal, &read_input(input))?;
         let text = match input.output {
             AiOutput::Explanation => code.text(),
-            AiOutput::Pseudocode => numbered(code.lines(), code.span.0 + LINE_OFFSET),
+            AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
         };
         check_sendable(&text, settings.max_chars)?;
         let digest = self.digest_of(&code, (&text, input.output), settings)?;
         let mut out = preview(&code, &text, (settings.provider, digest));
         out.output = output_label(input.output);
         let span = Span {
-            first: code.span.0 + LINE_OFFSET,
-            last: code.span.1 + LINE_OFFSET,
+            first: code.span.0.saturating_add(LINE_OFFSET),
+            last: code.span.1.saturating_add(LINE_OFFSET),
         };
         Ok((out, text, span))
     }
