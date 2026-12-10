@@ -213,3 +213,23 @@ describe("the way out of a loop", () => {
     expect(new Set(xs).size).toBeLessThanOrEqual(3);
   });
 });
+
+describe("the way back of a loop", () => {
+  it("does not run through the box beside the one it leaves", () => {
+    const nodes = [node("start"), node("loop"), node("decision"), node("step"), node("step")];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(2, 3, "yes"),
+      edge(2, 4, "no"),
+      edge(3, 1, "back"),
+      edge(4, 1, "back"),
+    ];
+    const picture = layoutFlow(nodes, edges);
+    const left = picture.boxes[3];
+    const back = picture.arrows.find((arrow) => arrow.kind === "back" && arrow.from === 3);
+    // The line starts at the bottom of the left box, not at its right side beside the other box.
+    const start = back?.path.match(/^M([-\d.]+) ([-\d.]+)/);
+    expect(Number(start?.[2])).toBe((left?.y ?? 0) + (left?.height ?? 0));
+  });
+});
