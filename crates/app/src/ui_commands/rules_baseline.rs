@@ -9,7 +9,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_application::rules::{BASELINE_FILE, BaselineEntry, report};
+use codeskimr_application::rules::{BASELINE_FILE, Baseline, BaselineEntry, report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectSource, Snapshot};
 use serde::{Deserialize, Serialize};
@@ -120,23 +120,33 @@ impl Command for RulesBaselineEntries {
         Ok(HeldEntries {
             held_on: Some(held.held_on.clone()),
             scanned: snapshot.is_some(),
-            entries: held
-                .entries
-                .iter()
-                .map(|entry| HeldEntry {
-                    rule: entry.rule.clone(),
-                    from: entry.from.clone(),
-                    to: entry.to.clone(),
-                    done: gone.contains(entry),
-                    from_symbol: self.symbol(snapshot.as_ref(), &entry.from),
-                    to_symbol: self.symbol(snapshot.as_ref(), &entry.to),
-                })
-                .collect(),
+            entries: self.entry_rows(held, &gone, snapshot.as_ref()),
         })
     }
 }
 
 impl RulesBaselineEntries {
+    /// The rows of the held entries: each with the symbols of its two names and whether the finding
+    /// is gone.
+    fn entry_rows(
+        &self,
+        held: &Baseline,
+        gone: &BTreeSet<BaselineEntry>,
+        snapshot: Option<&Snapshot>,
+    ) -> Vec<HeldEntry> {
+        held.entries
+            .iter()
+            .map(|entry| HeldEntry {
+                rule: entry.rule.clone(),
+                from: entry.from.clone(),
+                to: entry.to.clone(),
+                done: gone.contains(entry),
+                from_symbol: self.symbol(snapshot, &entry.from),
+                to_symbol: self.symbol(snapshot, &entry.to),
+            })
+            .collect()
+    }
+
     /// The symbol a name stands for in the newest scan, if there is a scan and it knows the name.
     fn symbol(&self, snapshot: Option<&Snapshot>, name: &str) -> Option<SymbolRef> {
         resolve(self.ports.index.as_ref(), snapshot?.id, name)

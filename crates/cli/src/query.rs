@@ -587,24 +587,38 @@ fn compare_action(name: &str, matches: &ArgMatches) -> QueryAction {
     }
 }
 
+/// The rows a query may return, if the user limited them.
+fn row_limit(matches: &ArgMatches) -> Option<u32> {
+    matches.get_one::<u32>(ARG_ROWS).copied()
+}
+
+/// The query of `symbols`.
+fn symbols_action(matches: &ArgMatches) -> QueryAction {
+    QueryAction::Symbols(SymbolsQuery {
+        query: text_of(matches, ARG_QUERY_TEXT),
+        kind: matches.get_one::<String>(ARG_KIND).cloned(),
+        limit: row_limit(matches),
+        target: target(matches),
+    })
+}
+
+/// The query of `usages`.
+fn usages_action(matches: &ArgMatches) -> QueryAction {
+    QueryAction::Usages(UsagesQuery {
+        symbol: text_of(matches, ARG_QUERY_SYMBOL),
+        direction: matches.get_one::<String>(ARG_DIRECTION).cloned(),
+        depth: matches.get_one::<u32>(ARG_DEPTH).copied(),
+        include_tests: matches.get_flag(ARG_INCLUDE_TESTS),
+        limit: row_limit(matches),
+        target: target(matches),
+    })
+}
+
 /// The request of the query command `name`; `name` is one for which [`is_query`] is true.
 pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
-    let limit = || matches.get_one::<u32>(ARG_ROWS).copied();
     match name {
-        COMMAND_SYMBOLS => QueryAction::Symbols(SymbolsQuery {
-            query: text_of(matches, ARG_QUERY_TEXT),
-            kind: matches.get_one::<String>(ARG_KIND).cloned(),
-            limit: limit(),
-            target: target(matches),
-        }),
-        COMMAND_USAGES => QueryAction::Usages(UsagesQuery {
-            symbol: text_of(matches, ARG_QUERY_SYMBOL),
-            direction: matches.get_one::<String>(ARG_DIRECTION).cloned(),
-            depth: matches.get_one::<u32>(ARG_DEPTH).copied(),
-            include_tests: matches.get_flag(ARG_INCLUDE_TESTS),
-            limit: limit(),
-            target: target(matches),
-        }),
+        COMMAND_SYMBOLS => symbols_action(matches),
+        COMMAND_USAGES => usages_action(matches),
         COMMAND_EXPLAIN => QueryAction::Explain(crate::symbol_explain::explain_query(matches)),
         COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),
