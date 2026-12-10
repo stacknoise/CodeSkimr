@@ -1,6 +1,6 @@
 # 0217 – The shortest call path between two symbols (mock 88)
 
-Status: proposed (the product owner chose "Pfad zwischen Symbolen" from the analysis concept on 2026-12-10; this ADR goes to him on a decision card). Label `blueprint-change`: it adds a command, a CLI command, an MCP tool and a view.
+Status: accepted (the product owner chose "Pfad zwischen Symbolen" from the analysis concept on 2026-12-10 and accepted this ADR as proposed on a decision card the same day). Label `blueprint-change`: it adds a command, a CLI command, an MCP tool and a view.
 
 ## Context
 
