@@ -29,8 +29,9 @@ use crate::consts::{
     NOT_STARTED_TEXT, OOM_TRUE, OPTION_END, OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK,
     POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS, REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS,
     RUN_ID_HEX_CHARS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS, START_BACKGROUND_ARGS, STATE_ARGS,
-    STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT, STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT,
-    VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
+    STATE_ATTEMPTS, STATE_RETRY_MILLIS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
+    STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
+    VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
@@ -57,6 +58,26 @@ pub struct CliEngine {
 }
 
 impl CliEngine {
+    /// Read the exit code and the memory-kill flag of a container that was waited for.
+    ///
+    /// Rootless Podman can report a state other than `exited` for a short moment after the
+    /// attached start returned, so the state is read again a bounded number of times.
+    fn exited_state(&self, name: &str) -> Result<(Option<i32>, bool), EngineFailure> {
+        for attempt in 0..STATE_ATTEMPTS {
+            if attempt > 0 {
+                std::thread::sleep(Duration::from_millis(STATE_RETRY_MILLIS));
+            }
+            let state = self.succeed(STATE_ARGS, &[OPTION_END, name])?;
+            let mut parts = state.split_whitespace();
+            let code = parts.next().and_then(|text| text.parse::<i32>().ok());
+            let killed = parts.next().map(|text| text == OOM_TRUE);
+            if killed.is_some() && parts.next() == Some(EXITED_STATUS) {
+                return Ok((code, killed == Some(true)));
+            }
+        }
+        Err(EngineFailure::Failed(NO_STATE_TEXT.to_owned()))
+    }
+
     /// The engine `kind`, found by its absolute path in `search_path`. A folder of the search
     /// path that lies inside `project_root` is skipped, and so is a program that resolves into it.
     /// `scratch` is the neutral working folder of the program and the place where files are
@@ -485,17 +506,10 @@ impl ContainerEngine for CliEngine {
             return Err(stopped);
         }
         ended?;
-        let state = self.succeed(STATE_ARGS, &[OPTION_END, name])?;
-        let mut parts = state.split_whitespace();
-        let code = parts.next().and_then(|text| text.parse::<i32>().ok());
-        let killed = parts.next();
-        let status = parts.next();
-        if killed.is_none() || status != Some(EXITED_STATUS) {
-            return Err(EngineFailure::Failed(NO_STATE_TEXT.to_owned()));
-        }
+        let (code, out_of_memory) = self.exited_state(name)?;
         Ok(EngineExit {
             code,
-            out_of_memory: killed == Some(OOM_TRUE),
+            out_of_memory,
         })
     }
 
