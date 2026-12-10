@@ -95,7 +95,7 @@ Running an indexer runs the build tools of your project, which is project code. 
 - After a window was opened there is a pause of `level2.confirm_window_cooldown_seconds` (default 30) before another one opens (`API-504`). During that time the switch is greyed out and its tooltip names the wait.
 - Only the switch switches on; there is no second "Switch on" button. The screen asks for the state every `ui.level2_poll_seconds` (2) for at most `ui.level2_poll_max_seconds` (300).
 
-The confirmation is bound to the project's name, location and branch, **not to a commit**: if the project is pointed at another folder or repository, it is unconfirmed again, but a `git pull` at the same place stays confirmed. A `level2` setting in the project's own `.codeskimr.toml` is **ignored**, so a repository you scan cannot switch on running its own build scripts or raise a limit.
+The confirmation is bound to the project's name, location and branch, **not to a commit**: if the project is pointed at another folder or repository, it is unconfirmed again, but a `git pull` at the same place stays confirmed. If you switch a project to another source and later back, the old confirmation (and the choice of engine and the release of the root daemon) no longer holds: you confirm again, because foreign code was in the project in between. Confirmations that exist already stay valid. A `level2` setting in the project's own `.codeskimr.toml` is **ignored**, so a repository you scan cannot switch on running its own build scripts or raise a limit.
 
 ## When it runs
 

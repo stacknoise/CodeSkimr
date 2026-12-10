@@ -61,7 +61,7 @@ The tab "Scan" of a project shows the tier of every language it found in a proje
 
 Many screens keep their state in the address, so the browser's back button brings a page back as you left it: the tab, filter, search text and sort of Statistics, Conventions and Change, the tab of Bridges, and the sides of a comparison. A click in the left bar starts a page with its default values. After a new scan an old state is dropped.
 
-**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again.
+**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again. Columns with buttons carry the head "Actions" in every table.
 
 ## Language of the program
 
