@@ -102,47 +102,54 @@ pub struct PathOutcome {
 /// The calls out of one symbol, from the index.
 type Edges = BTreeMap<SymbolId, Vec<PathStep>>;
 
-/// The calls of kind call among `entries`, as steps; every other place of the same reference
-/// lists the rest of its candidates.
+/// The place of a call in a file: path, line and column.
+type Place = (String, u32, u32);
+
+fn place_of(entry: &UsageEntry) -> Place {
+    let at = entry.reference.span.start();
+    (entry.path.to_string(), at.line, at.column)
+}
+
+/// The step of one reference; a presumed one lists the other symbols its place may reach.
+fn step_of(entry: UsageEntry, places: &BTreeMap<Place, Vec<SymbolLabel>>) -> PathStep {
+    let alternatives = if entry.reference.confidence == Confidence::Certain {
+        Vec::new()
+    } else {
+        places
+            .get(&place_of(&entry))
+            .into_iter()
+            .flatten()
+            .filter(|other| other.id != entry.to.id)
+            .cloned()
+            .collect()
+    };
+    PathStep {
+        line: entry.reference.span.start().line,
+        from: entry.from,
+        to: entry.to,
+        path: entry.path,
+        confidence: entry.reference.confidence,
+        verified: entry.reference.verified,
+        alternatives,
+    }
+}
+
+/// The calls among `entries` as steps, in a fixed order (by name, then line).
 fn steps_of(entries: Vec<UsageEntry>) -> Vec<PathStep> {
     let calls: Vec<UsageEntry> = entries
         .into_iter()
         .filter(|one| one.reference.kind == ReferenceKind::Call)
         .collect();
-    let mut places: BTreeMap<(String, u32, u32), Vec<SymbolLabel>> = BTreeMap::new();
+    let mut places: BTreeMap<Place, Vec<SymbolLabel>> = BTreeMap::new();
     for entry in &calls {
-        let at = entry.reference.span.start();
         places
-            .entry((entry.path.to_string(), at.line, at.column))
+            .entry(place_of(entry))
             .or_default()
             .push(entry.to.clone());
     }
     let mut steps: Vec<PathStep> = calls
         .into_iter()
-        .map(|entry| {
-            let at = entry.reference.span.start();
-            let key = (entry.path.to_string(), at.line, at.column);
-            let alternatives = if entry.reference.confidence == Confidence::Certain {
-                Vec::new()
-            } else {
-                places
-                    .get(&key)
-                    .into_iter()
-                    .flatten()
-                    .filter(|other| other.id != entry.to.id)
-                    .cloned()
-                    .collect()
-            };
-            PathStep {
-                from: entry.from,
-                to: entry.to,
-                path: entry.path,
-                line: at.line,
-                confidence: entry.reference.confidence,
-                verified: entry.reference.verified,
-                alternatives,
-            }
-        })
+        .map(|entry| step_of(entry, &places))
         .collect();
     steps.sort_by(|a, b| {
         (a.to.qualified_name.as_str(), a.line).cmp(&(b.to.qualified_name.as_str(), b.line))

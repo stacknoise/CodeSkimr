@@ -1,13 +1,18 @@
 //! `find_path` (ADR 0217): the shortest call path between two symbols.
 
 use codeskimr_application::access;
-use codeskimr_application::path_search::{FoundPath, PathLimits, PathStep, find_paths};
+use std::cell::Cell;
+
+use codeskimr_application::path_search::{
+    FoundPath, PathLimits, PathOutcome, PathStep, find_paths,
+};
+use codeskimr_application::ports::{SymbolDetail, SymbolLabel};
 use codeskimr_domain::{Confidence, Direction, Principal, UsageQuery};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::usages::{Place, place};
-use super::{SnapshotInfo, Tools, parse_key, to_json};
+use super::{Scope, SnapshotInfo, Tools, parse_key, to_json};
 use crate::args::PathArgs;
 use crate::consts::{ARG_DEPTH, LINE_OFFSET, READ_TOOL_PERMISSION};
 use crate::error::McpError;
@@ -101,7 +106,31 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let from = self.find_symbol(&scope, &args.from)?;
         let to = self.find_symbol(&scope, &args.to)?;
-        let start = codeskimr_application::ports::SymbolLabel {
+        let (outcome, clipped) = self.search_paths(&scope, (&from, &to), args)?;
+        to_json(&Answer {
+            snapshot: scope.info,
+            from: super::usages::place_of(&from.symbol),
+            to: super::usages::place_of(&to.symbol),
+            depth: outcome.depth,
+            routes: outcome
+                .paths
+                .iter()
+                .map(|found| route(&scope.project, found))
+                .collect(),
+            cut: outcome.cut || clipped,
+        })
+    }
+}
+
+impl Tools {
+    /// Runs the search over the index; also says whether a symbol had more calls than one page.
+    fn search_paths(
+        &self,
+        scope: &Scope,
+        (from, to): (&SymbolDetail, &SymbolDetail),
+        args: &PathArgs,
+    ) -> Result<(PathOutcome, bool), McpError> {
+        let start = SymbolLabel {
             id: from.symbol.id,
             qualified_name: from.symbol.qualified_name.clone(),
             kind: from.symbol.kind,
@@ -111,7 +140,7 @@ impl Tools {
             paths: args.paths.unwrap_or_default(),
         };
         let include_tests = args.include_tests.unwrap_or(false);
-        let clipped = std::cell::Cell::new(false);
+        let clipped = Cell::new(false);
         let outcome = find_paths(&start, to.symbol.id, limits, |at| {
             let query = UsageQuery {
                 symbol: at.id,
@@ -125,17 +154,6 @@ impl Tools {
             clipped.set(clipped.get() || page.total > page.entries.len());
             Ok(page.entries)
         })?;
-        to_json(&Answer {
-            snapshot: scope.info,
-            from: super::usages::place_of(&from.symbol),
-            to: super::usages::place_of(&to.symbol),
-            depth: outcome.depth,
-            routes: outcome
-                .paths
-                .iter()
-                .map(|found| route(&scope.project, found))
-                .collect(),
-            cut: outcome.cut || clipped.get(),
-        })
+        Ok((outcome, clipped.get()))
     }
 }

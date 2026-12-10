@@ -33,24 +33,17 @@ use crate::consts::{
     ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE,
     ASSESSMENTS, BUDGETS, CAUSES, CERTAINTIES, COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT,
     COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES,
-    COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATTERNS,
-    COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR,
-    COMMAND_SNAPSHOTS, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES,
-    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET,
-    VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
-    VALUE_METRICS, VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT,
-    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATH,
+    COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS,
+    COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED,
+    COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT,
+    VALUE_BUDGET, VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE,
+    VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME,
+    VALUE_QUERY_PROJECT, VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
-use crate::query_common::{Say, limit, project_and_json, symbol, target, text_of};
+use crate::query_common::{Say, include_tests, limit, project_and_json, symbol, target, text_of};
 use crate::query_find::{constants_command, find_action, similar_command};
-
-fn include_tests(say: Say<'_>) -> Result<Arg, CliError> {
-    Ok(Arg::new(ARG_INCLUDE_TESTS)
-        .long(ARG_INCLUDE_TESTS)
-        .action(ArgAction::SetTrue)
-        .help(say(CLI_ARG_INCLUDE_TESTS)?))
-}
 
 fn symbols_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_SYMBOLS)
@@ -393,6 +386,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
     Ok(vec![
         symbols_command(say)?,
         usages_command(say)?,
+        crate::path_text::path_command(say)?,
         impact_command(say)?,
         context_command(say)?,
         unused_command(say)?,
@@ -422,6 +416,7 @@ pub fn is_query(name: &str) -> bool {
     [
         COMMAND_SYMBOLS,
         COMMAND_USAGES,
+        COMMAND_PATH,
         COMMAND_IMPACT,
         COMMAND_CONTEXT,
         COMMAND_UNUSED,
@@ -619,6 +614,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
     match name {
         COMMAND_SYMBOLS => symbols_action(matches),
         COMMAND_USAGES => usages_action(matches),
+        COMMAND_PATH => QueryAction::Path(crate::path_text::path_query(matches)),
         COMMAND_EXPLAIN => QueryAction::Explain(crate::symbol_explain::explain_query(matches)),
         COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),

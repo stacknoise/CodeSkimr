@@ -1444,3 +1444,50 @@ pub const LEVEL2_CODE_FAILED: &str = "failed";
 pub const JSON_LEVEL2: &str = "level2";
 /// The key of the reason of a line of level 2 in the JSON of a scan.
 pub const JSON_REASON: &str = "reason";
+
+/// Sub-command that finds the shortest call path between two symbols (ADR 0217).
+pub const COMMAND_PATH: &str = "path";
+/// Option of `path`: the symbol the path starts at.
+pub const ARG_PATH_FROM: &str = "from";
+/// Option of `path`: the symbol the path ends at.
+pub const ARG_PATH_TO: &str = "to";
+/// Placeholder shown for a symbol of `path`.
+pub const VALUE_PATH_SYMBOL: &str = "SYMBOL";
+
+/// What `path` reads of the answer and puts into its texts (ADR 0217).
+pub mod path_text {
+    /// Between the symbols of a path in the head of a route.
+    pub const CHAIN_ARROW: &str = " -> ";
+    /// Between the layers a route crosses.
+    pub const LAYER_JOIN: &str = " -> ";
+    /// The arguments of the texts.
+    pub mod name {
+        pub const NUMBER: &str = "number";
+        pub const LENGTH: &str = "length";
+        pub const CONFIDENCE: &str = "confidence";
+        pub const CHAIN: &str = "chain";
+        pub const LAYERS: &str = "layers";
+        pub const FROM: &str = "from";
+        pub const TO: &str = "to";
+        pub const PATH: &str = "path";
+        pub const LINE: &str = "line";
+        pub const DEPTH: &str = "depth";
+        pub const ALTERNATIVES: &str = "alternatives";
+    }
+    /// The fields of the answer this module reads.
+    pub mod field {
+        pub const ROUTES: &str = "routes";
+        pub const STEPS: &str = "steps";
+        pub const LENGTH: &str = "length";
+        pub const CONFIDENCE: &str = "confidence";
+        pub const LAYERS: &str = "layers";
+        pub const CALLER: &str = "caller";
+        pub const CALLEE: &str = "callee";
+        pub const QUALIFIED_NAME: &str = "qualified_name";
+        pub const PATH: &str = "path";
+        pub const LINE: &str = "line";
+        pub const ALTERNATIVES: &str = "alternatives";
+        pub const DEPTH: &str = "depth";
+        pub const CUT: &str = "cut";
+    }
+}

@@ -6,8 +6,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    ContextQuery, GlobalOptions, ImpactQuery, LayersSuggestQuery, ModulesQuery, QueryAction,
-    QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
+    ContextQuery, GlobalOptions, ImpactQuery, LayersSuggestQuery, ModulesQuery, PathQuery,
+    QueryAction, QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery,
+    UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_i18n::Messages;
@@ -666,4 +667,48 @@ fn layers_suggest_answers_the_proposal_and_writes_nothing_unasked() {
     let text = world.answered(&layers_suggest(false, false)).text;
     assert!(!text.is_empty(), "{text}");
     assert!(!world.folder.join(".codeskimr.toml").exists());
+}
+
+#[test]
+fn path_finds_the_call_between_two_symbols_and_tells_it_in_both_languages() {
+    let world = World::new();
+    let path = QueryAction::Path(PathQuery {
+        from: "Demo.Caller.Run".to_owned(),
+        to: SYMBOL.to_owned(),
+        depth: None,
+        paths: None,
+        include_tests: false,
+        target: target(true),
+    });
+    let answer = world.json(&path);
+    assert_eq!(answer["routes"][0]["length"], 1);
+    assert_eq!(answer["routes"][0]["confidence"], "certain");
+    let backwards = QueryAction::Path(PathQuery {
+        from: SYMBOL.to_owned(),
+        to: "Demo.Caller.Run".to_owned(),
+        depth: None,
+        paths: None,
+        include_tests: false,
+        target: target(false),
+    });
+    let english = world.run(&backwards, "en").unwrap();
+    assert!(
+        english.contains("No path found down to depth 8"),
+        "{english}"
+    );
+    let german = world.run(&backwards, "de").unwrap();
+    assert!(
+        german.contains("Kein Weg gefunden bis zur Tiefe 8"),
+        "{german}"
+    );
+    let found = QueryAction::Path(PathQuery {
+        from: "Demo.Caller.Run".to_owned(),
+        to: SYMBOL.to_owned(),
+        depth: None,
+        paths: None,
+        include_tests: false,
+        target: target(false),
+    });
+    let text = world.run(&found, "en").unwrap();
+    assert!(text.contains("Demo.Caller.Run -> Demo.Target.Do"), "{text}");
 }

@@ -24,6 +24,7 @@ mod metrics_text;
 mod modules_text;
 mod notes;
 mod parser;
+mod path_text;
 mod patterns_text;
 mod query;
 mod query_common;
@@ -45,10 +46,10 @@ pub use args::{
     DbSizesQuery, DismissAlerts, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
     InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
     ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
-    Parsed, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
-    RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
-    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery,
-    UpdateAnnotation, UsagesQuery,
+    Parsed, PathQuery, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
+    RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
+    SideArg, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
+    UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};

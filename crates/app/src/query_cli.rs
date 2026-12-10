@@ -18,18 +18,18 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
     CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ExplainQuery, ImpactQuery,
-    LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction, QueryKind,
-    RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery, UnusedQuery,
-    UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
-    query_json, query_text,
+    LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery, PatternsQuery, QueryAction,
+    QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery,
+    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
+    query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
-    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PatternsArgs,
-    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
+    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PathArgs,
+    PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -339,6 +339,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
         QueryAction::Usages(query) => tools.find_usages(&principal, &usages_args(query)),
+        QueryAction::Path(query) => tools.find_path(&principal, &path_args(query)),
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
         QueryAction::Context(query) => {
             tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
@@ -456,6 +457,17 @@ fn usages_args(query: &UsagesQuery) -> UsagesArgs {
     }
 }
 
+fn path_args(query: &PathQuery) -> PathArgs {
+    PathArgs {
+        from: query.from.clone(),
+        to: query.to.clone(),
+        depth: query.depth,
+        paths: query.paths,
+        include_tests: Some(query.include_tests),
+        project: None,
+    }
+}
+
 fn impact_args(query: &ImpactQuery) -> ImpactArgs {
     ImpactArgs {
         symbol: query.symbol.clone(),
@@ -504,6 +516,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         }
         QueryAction::Symbols(_) => QueryKind::Symbols,
         QueryAction::Usages(_) => QueryKind::Usages,
+        QueryAction::Path(_) => QueryKind::Path,
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,

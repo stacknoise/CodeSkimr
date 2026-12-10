@@ -499,6 +499,23 @@ pub struct UsagesQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr path` (ADR 0217).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathQuery {
+    /// Id or qualified name of the start.
+    pub from: String,
+    /// Id or qualified name of the target.
+    pub to: String,
+    /// Most steps of a path.
+    pub depth: Option<u32>,
+    /// Number of paths.
+    pub paths: Option<usize>,
+    /// References from tests count.
+    pub include_tests: bool,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr impact`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImpactQuery {
@@ -786,6 +803,8 @@ pub enum QueryAction {
     Symbols(SymbolsQuery),
     /// Lists where a symbol is used, or what it uses.
     Usages(UsagesQuery),
+    /// Finds the shortest call path between two symbols.
+    Path(PathQuery),
     /// Lists what a change of a symbol can reach.
     Impact(ImpactQuery),
     /// Gives signature, callers, dependencies, files and notes of a symbol.
@@ -837,6 +856,7 @@ impl QueryAction {
         match self {
             Self::Symbols(SymbolsQuery { target, .. })
             | Self::Usages(UsagesQuery { target, .. })
+            | Self::Path(PathQuery { target, .. })
             | Self::Impact(ImpactQuery { target, .. })
             | Self::Context(ContextQuery { target, .. })
             | Self::Unused(UnusedQuery { target, .. })
