@@ -92,6 +92,15 @@ describe("ExplorerScreen", () => {
     expect(await screen.findByText("Fields etc.")).toBeTruthy();
   });
 
+  it("shows the way back of the sequence in the header, greyed while there is no jump", async () => {
+    renderOrder();
+    await openOrder();
+    await screen.findByRole("heading", { name: "Order" });
+    const back = screen.getByRole("button", { name: "Back" }) as HTMLButtonElement;
+    expect(back.disabled).toBe(true);
+    expect(back.title).toMatch(/no jump yet/);
+  });
+
   it("opens the usages of a member from its count, of the type from the button and with U", async () => {
     renderOrder();
     await openOrder();
