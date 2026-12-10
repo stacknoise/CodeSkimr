@@ -44,63 +44,61 @@ const ARG_TESTS_DESCENDING: &str = "descending";
 
 /// The definition of `tests`.
 pub(crate) fn tests_command(say: Say<'_>) -> Result<Command, CliError> {
-    let command = sort_args(
-        Command::new(COMMAND_TESTS)
-            .about(say(CLI_CMD_TESTS)?)
-            .arg(
-                Arg::new(ARG_TESTS_SYMBOL)
-                    .long(ARG_TESTS_SYMBOL)
-                    .value_name(VALUE_TESTS_SYMBOL)
-                    .help(say(CLI_ARG_TESTS_SYMBOL)?),
-            )
-            .arg(
-                Arg::new(ARG_TESTS_FILTER)
-                    .long(ARG_TESTS_FILTER)
-                    .value_name(VALUE_TESTS_FILTER)
-                    .value_parser(TESTS_FILTERS)
-                    .help(say(CLI_ARG_TESTS_FILTER)?),
-            )
-            .arg(
-                Arg::new(ARG_TESTS_VISIBILITY)
-                    .long(ARG_TESTS_VISIBILITY)
-                    .value_name(VALUE_TESTS_VISIBILITY)
-                    .help(say(CLI_ARG_TESTS_VISIBILITY)?),
-            )
-            .arg(
-                Arg::new(ARG_LANGUAGE)
-                    .long(ARG_LANGUAGE)
-                    .value_name(VALUE_LANGUAGE)
-                    .help(say(CLI_ARG_LANGUAGE_FILTER)?),
-            )
-            .arg(
-                Arg::new(ARG_TESTS_ONLY_CHECKED)
-                    .long(ARG_TESTS_ONLY_CHECKED)
-                    .action(ArgAction::SetTrue)
-                    .help(say(CLI_ARG_TESTS_ONLY_CHECKED)?),
-            )
-            .arg(limit(say)?),
-        say,
-    )?;
+    let command = Command::new(COMMAND_TESTS)
+        .about(say(CLI_CMD_TESTS)?)
+        .arg(
+            Arg::new(ARG_TESTS_SYMBOL)
+                .long(ARG_TESTS_SYMBOL)
+                .value_name(VALUE_TESTS_SYMBOL)
+                .help(say(CLI_ARG_TESTS_SYMBOL)?),
+        )
+        .arg(
+            Arg::new(ARG_TESTS_FILTER)
+                .long(ARG_TESTS_FILTER)
+                .value_name(VALUE_TESTS_FILTER)
+                .value_parser(TESTS_FILTERS)
+                .help(say(CLI_ARG_TESTS_FILTER)?),
+        )
+        .arg(
+            Arg::new(ARG_TESTS_VISIBILITY)
+                .long(ARG_TESTS_VISIBILITY)
+                .value_name(VALUE_TESTS_VISIBILITY)
+                .help(say(CLI_ARG_TESTS_VISIBILITY)?),
+        )
+        .arg(
+            Arg::new(ARG_LANGUAGE)
+                .long(ARG_LANGUAGE)
+                .value_name(VALUE_LANGUAGE)
+                .help(say(CLI_ARG_LANGUAGE_FILTER)?),
+        )
+        .arg(
+            Arg::new(ARG_TESTS_ONLY_CHECKED)
+                .long(ARG_TESTS_ONLY_CHECKED)
+                .action(ArgAction::SetTrue)
+                .help(say(CLI_ARG_TESTS_ONLY_CHECKED)?),
+        )
+        .arg(sort_arg(say)?)
+        .arg(descending_arg(say)?)
+        .arg(limit(say)?);
     project_and_json(command, say)
 }
 
-/// The options of `tests` that sort the list.
-fn sort_args(command: Command, say: Say<'_>) -> Result<Command, CliError> {
-    Ok(command
-        .arg(
-            Arg::new(ARG_TESTS_SORT)
-                .long(ARG_TESTS_SORT)
-                .value_name(VALUE_TESTS_SORT)
-                .value_parser(TESTS_COLUMNS)
-                .help(say(CLI_ARG_TESTS_SORT)?),
-        )
-        .arg(
-            Arg::new(ARG_TESTS_DESCENDING)
-                .long(ARG_TESTS_DESCENDING)
-                .action(ArgAction::SetTrue)
-                .requires(ARG_TESTS_SORT)
-                .help(say(CLI_ARG_TESTS_DESCENDING)?),
-        ))
+/// The option that names the column the list is sorted by.
+fn sort_arg(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_TESTS_SORT)
+        .long(ARG_TESTS_SORT)
+        .value_name(VALUE_TESTS_SORT)
+        .value_parser(TESTS_COLUMNS)
+        .help(say(CLI_ARG_TESTS_SORT)?))
+}
+
+/// The flag that turns the sort around.
+fn descending_arg(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_TESTS_DESCENDING)
+        .long(ARG_TESTS_DESCENDING)
+        .action(ArgAction::SetTrue)
+        .requires(ARG_TESTS_SORT)
+        .help(say(CLI_ARG_TESTS_DESCENDING)?))
 }
 
 /// The request of `tests` from its arguments.

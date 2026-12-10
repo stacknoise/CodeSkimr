@@ -6,7 +6,7 @@
 //! only, so what it finds is checked; the second follows all of them, so what only it finds is
 //! assumed (ADR 0171).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::reverse_index::ReverseIndex;
 use crate::symbol::SymbolId;
@@ -60,6 +60,40 @@ struct Found {
     first_step: SymbolId,
 }
 
+/// A symbol of the frontier of a walk: where it is, the test it started at and its first step.
+type Reached = (SymbolId, SymbolId, SymbolId);
+
+/// The state of one walk.
+struct Walk<'a> {
+    index: &'a ReverseIndex,
+    starts: HashSet<SymbolId>,
+    certain_only: bool,
+    found: HashMap<SymbolId, Found>,
+}
+
+impl Walk<'_> {
+    /// One more step from the frontier: the symbols first reached at `distance`.
+    fn advance(&mut self, frontier: Vec<Reached>, distance: u32) -> Vec<Reached> {
+        let mut next = Vec::new();
+        for (symbol, test, first) in frontier {
+            for far in self.index.targets(symbol, self.certain_only) {
+                if self.starts.contains(&far) || self.found.contains_key(&far) {
+                    continue;
+                }
+                let first_step = if distance == 1 { far } else { first };
+                let seen = Found {
+                    distance,
+                    test,
+                    first_step,
+                };
+                self.found.insert(far, seen);
+                next.push((far, test, first_step));
+            }
+        }
+        next
+    }
+}
+
 /// One walk: the shortest distance of every symbol from the nearest test, tests excluded.
 fn walk(
     index: &ReverseIndex,
@@ -67,35 +101,20 @@ fn walk(
     max_depth: u32,
     certain_only: bool,
 ) -> HashMap<SymbolId, Found> {
-    let mut found: HashMap<SymbolId, Found> = HashMap::new();
-    let mut frontier: Vec<(SymbolId, SymbolId, SymbolId)> =
-        tests.iter().map(|&test| (test, test, test)).collect();
-    let starts: std::collections::HashSet<SymbolId> = tests.iter().copied().collect();
+    let mut walk = Walk {
+        index,
+        starts: tests.iter().copied().collect(),
+        certain_only,
+        found: HashMap::new(),
+    };
+    let mut frontier: Vec<Reached> = tests.iter().map(|&test| (test, test, test)).collect();
     for distance in 1..=max_depth {
-        let mut next = Vec::new();
-        for (symbol, test, first) in frontier {
-            for far in index.targets(symbol, certain_only) {
-                if starts.contains(&far) || found.contains_key(&far) {
-                    continue;
-                }
-                let first_step = if distance == 1 { far } else { first };
-                found.insert(
-                    far,
-                    Found {
-                        distance,
-                        test,
-                        first_step,
-                    },
-                );
-                next.push((far, test, first_step));
-            }
-        }
-        if next.is_empty() {
+        frontier = walk.advance(frontier, distance);
+        if frontier.is_empty() {
             break;
         }
-        frontier = next;
     }
-    found
+    walk.found
 }
 
 /// The symbols the `tests` reach within `max_depth` steps, nearest first and then by id. A symbol

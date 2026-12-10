@@ -313,6 +313,16 @@ fn tests_for(
     Ok((total, rows))
 }
 
+/// Reads from the counted rows of a snapshot on the connection `reader` asks for.
+fn read<T>(
+    db: &ProjectDb,
+    (snapshot, setup): (SnapshotId, StatisticsSetup<'_>),
+    reader: Reader,
+    work: impl Fn(&Connection) -> StorageResult<T>,
+) -> Result<T, CodedError> {
+    Ok(db.answer_statistics(snapshot, setup.test_names, reader, work)?)
+}
+
 impl TestReachIndex for ProjectDb {
     fn untested(
         &self,
@@ -320,11 +330,9 @@ impl TestReachIndex for ProjectDb {
         query: &UntestedQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<UntestedPage, CodedError> {
-        Ok(
-            self.answer_statistics(snapshot, setup.test_names, Reader::Shared, |conn| {
-                untested(conn, snapshot, query)
-            })?,
-        )
+        read(self, (snapshot, setup), Reader::Shared, |conn| {
+            untested(conn, snapshot, query)
+        })
     }
 
     fn tests_for(
@@ -334,10 +342,9 @@ impl TestReachIndex for ProjectDb {
         ask: (bool, usize),
         setup: StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<TestHit>), CodedError> {
-        Ok(
-            self.answer_statistics(snapshot, setup.test_names, Reader::Apart, |conn| {
-                tests_for(conn, snapshot, symbol, ask)
-            })?,
-        )
+        // The walk back takes long for a large project: it runs on a connection of its own.
+        read(self, (snapshot, setup), Reader::Apart, |conn| {
+            tests_for(conn, snapshot, symbol, ask)
+        })
     }
 }

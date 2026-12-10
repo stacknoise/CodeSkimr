@@ -16,7 +16,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TONE } from "../../shared/ui/consts";
 import { ExplorerLink } from "../explorer/ExplorerLink";
-import { failed } from "../explorer/failure";
+import { ListFailure } from "../explorer/ListFailure";
 import { splitName } from "../change/names";
 import { count } from "../projects/format";
 import { projects } from "../projects/projects";
@@ -25,6 +25,7 @@ import {
   INDIRECT_FROM_STEPS,
   PERCENT,
   REACH_COLUMNS,
+  SPACE,
   REACH_FILTER,
   REACH_FILTERS,
   REACH_STATE,
@@ -154,7 +155,8 @@ function Row(props: { row: ReachRow; selected: boolean; onPick: () => void }) {
       <td>{props.row.visibility ?? ""}</td>
       <td class={styles.number}>{count(props.row.usages, currentLanguage())}</td>
       <td>
-        <StatePill row={props.row} />{" "}
+        <StatePill row={props.row} />
+        {SPACE}
         <Show when={props.row.reach !== REACH_STATE.notReached}>
           <CheckChip checked={props.row.checked} />
         </Show>
@@ -230,7 +232,7 @@ function Panel(props: { project: number; row: ReachRow | undefined; onlyChecked:
               {splitName(row().qualified_name).short}
             </div>
             <div class={styles.note}>
-              {t(I18N_KEYS.REACH_PANEL_USAGES)}:{" "}
+              {t(I18N_KEYS.REACH_PANEL_USAGES)}:{SPACE}
               {t(I18N_KEYS.REACH_PANEL_USAGES_VALUE, { count: row().usages })}
             </div>
             <div class={styles.title}>{t(I18N_KEYS.REACH_PANEL_TESTS)}</div>
@@ -259,7 +261,8 @@ function TestItem(props: { test: ReachingTest }) {
     <li>
       <ExplorerLink class={styles.jump} place={place()}>
         {splitName(props.test.qualified_name).short}
-      </ExplorerLink>{" "}
+      </ExplorerLink>
+      {SPACE}
       <CheckChip checked={props.test.checked} />
       <div class={styles.note}>
         {t(I18N_KEYS.REACH_PANEL_STEPS, { count: props.test.distance })}
@@ -344,19 +347,6 @@ function Filters(props: {
   );
 }
 
-function ListFailure(props: { error: unknown }) {
-  const problem = () => failed(props.error);
-  return (
-    <NoticeBox
-      alert
-      text={
-        problem().code === null ? t(I18N_KEYS.REACH_FAILED) : errorText(problem().code as ErrorCode)
-      }
-      code={problem().code}
-    />
-  );
-}
-
 /** The table with the panel beside it, and the note when the answer was cut. */
 function Results(props: {
   project: number;
@@ -399,7 +389,9 @@ function Notices(props: { answer: Resource<UntestedAnswer> }) {
   const rows = () => (props.answer.error ? 0 : (props.answer.latest?.rows.length ?? 0));
   return (
     <>
-      <Show when={props.answer.error}>{(error) => <ListFailure error={error()} />}</Show>
+      <Show when={props.answer.error}>
+        {(error) => <ListFailure error={error()} general={I18N_KEYS.REACH_FAILED} />}
+      </Show>
       <Show when={props.answer.latest?.not_counted}>
         <NoticeBox alert text={t(I18N_KEYS.REACH_NOT_COUNTED)} />
       </Show>

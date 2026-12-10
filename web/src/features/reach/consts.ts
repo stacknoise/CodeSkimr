@@ -82,3 +82,6 @@ export const PANEL_PANE_KEY = "reach.panel";
 
 /** The name of the column of the symbol in the command `tests.untested`. */
 export const SERVER_NAME_COLUMN = "name";
+
+/** The space between a pill and the chip next to it, and after a label. */
+export const SPACE = " ";
