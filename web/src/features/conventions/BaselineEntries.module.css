@@ -105,6 +105,14 @@
     color: var(--muted);
 }
 
+/* The symbol that holds the function: grey, and cut at a small width so that the dialog keeps its
+ * width; the whole name is its tooltip, and the column can be widened by its handle. */
+.owner {
+    color: var(--muted);
+    min-width: 96px;
+    max-width: 0;
+}
+
 .nameLink {
     font-family: var(--font-mono);
     font-size: 12px;
