@@ -305,7 +305,10 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Contained in" }));
     expect(owners()).toEqual(["", "", "a"]);
     fireEvent.click(screen.getByRole("button", { name: /Contained in/ }));
+    expect(owners()).toEqual(["a", "", ""]);
+    // The third press takes the sort away again, so the next tests see the order of the server.
     fireEvent.click(screen.getByRole("button", { name: /Contained in/ }));
+    expect(owners()).toEqual(["a", "", ""]);
   });
 
   it("says that nothing was found and still names what was not checked", async () => {

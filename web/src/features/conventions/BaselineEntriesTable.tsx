@@ -24,6 +24,7 @@ const columns = createTableColumns(ENTRIES_TABLE_KEY, ENTRY_COLUMNS, true);
 const HEADS: readonly { id: string; label: MessageKey }[] = [
   { id: ENTRY_COLUMN.rule, label: I18N_KEYS.CONVENTIONS_COL_RULE },
   { id: ENTRY_COLUMN.symbol, label: I18N_KEYS.CONVENTIONS_COL_SYMBOL },
+  { id: ENTRY_COLUMN.owner, label: I18N_KEYS.CONVENTIONS_COL_OWNER },
   { id: ENTRY_COLUMN.path, label: I18N_KEYS.CONVENTIONS_COL_PATH },
   { id: ENTRY_COLUMN.state, label: I18N_KEYS.CONVENTIONS_ENTRIES_COL_STATE },
   { id: ENTRY_COLUMN.note, label: I18N_KEYS.CONVENTIONS_ENTRIES_COL_NOTE },
@@ -91,6 +92,9 @@ function Row(props: {
       <td class={styles.mono}>
         <Name project={props.project} answer={props.answer} entry={props.entry} />
       </td>
+      <td class={styles.path} title={splitName(props.entry.symbol).owner}>
+        {splitName(props.entry.symbol).owner}
+      </td>
       <td class={styles.path} title={props.entry.path}>
         {props.entry.path}
       </td>
@@ -144,6 +148,8 @@ function valueOf(answer: ConventionsOut, entry: BaselineEntry, column: string): 
   switch (column) {
     case ENTRY_COLUMN.symbol:
       return splitName(entry.symbol).short;
+    case ENTRY_COLUMN.owner:
+      return splitName(entry.symbol).owner;
     case ENTRY_COLUMN.path:
       return entry.path;
     case ENTRY_COLUMN.state:

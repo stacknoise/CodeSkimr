@@ -143,6 +143,7 @@ export const ENTRIES_TITLE_ID = "conventions-entries-title";
 export const ENTRY_COLUMN = {
   rule: "rule",
   symbol: "symbol",
+  owner: "owner",
   path: "path",
   state: "state",
   note: "note",
@@ -152,6 +153,7 @@ export type EntryColumn = (typeof ENTRY_COLUMN)[keyof typeof ENTRY_COLUMN];
 export const ENTRY_COLUMNS: readonly EntryColumn[] = [
   ENTRY_COLUMN.rule,
   ENTRY_COLUMN.symbol,
+  ENTRY_COLUMN.owner,
   ENTRY_COLUMN.path,
   ENTRY_COLUMN.state,
   ENTRY_COLUMN.note,
