@@ -16,13 +16,15 @@ mod tests {
     use codeskimr_domain::{Confidence, FolderPath, LanguageId, ReferenceKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
-    const FILES: [&str; 6] = [
+    const FILES: [&str; 8] = [
         "zcl_base.clas.abap",
         "zcl_child.clas.abap",
         "zcl_other.clas.abap",
         "zcx_failure.clas.abap",
         "zif_shape.intf.abap",
         "zsend.prog.abap",
+        "zmain.prog.abap",
+        "zinc.prog.abap",
     ];
 
     /// One resolved reference: file, zero-based line, kind, confidence and qualified target.
@@ -201,5 +203,18 @@ mod tests {
         assert_eq!(first, set(&["zcl_other=>fire:Certain"]));
         let second = at(&found, "zsend.prog.abap", 10, ReferenceKind::Call);
         assert_eq!(second, set(&["zcl_other=>get_title:Certain"]));
+    }
+
+    #[test]
+    fn a_program_or_include_is_reached_by_the_name_of_its_file() {
+        let found = resolved();
+        // `SUBMIT zmain AND RETURN.` and `INCLUDE zinc.`
+        let submit = at(&found, "zsend.prog.abap", 15, ReferenceKind::Call);
+        assert_eq!(submit, set(&["zmain:Certain"]));
+        let include = at(&found, "zsend.prog.abap", 16, ReferenceKind::Call);
+        assert_eq!(include, set(&["zinc:Certain"]));
+        // `INCLUDE TYPE zs_row.` and an include that is no file of the project find nothing.
+        assert!(at(&found, "zsend.prog.abap", 17, ReferenceKind::Call).is_empty());
+        assert!(at(&found, "zsend.prog.abap", 18, ReferenceKind::Call).is_empty());
     }
 }

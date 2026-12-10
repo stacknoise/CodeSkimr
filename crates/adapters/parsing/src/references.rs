@@ -356,7 +356,7 @@ fn file_names(ctx: &SymbolContext<'_>, table: &SymbolTable) -> (HashSet<String>,
     let mut names = HashSet::new();
     let mut declared_at = HashSet::new();
     for (symbol, range) in table.spans() {
-        if ctx.pack.file_bound_kinds.contains(&symbol.kind) {
+        if ctx.pack.kind_rules.file_bound.contains(&symbol.kind) {
             names.insert(symbol.name.to_string());
             declared_at.insert(range.start);
         }

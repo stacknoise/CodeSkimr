@@ -13,3 +13,7 @@ CLASS zcl_listener DEFINITION.
   PUBLIC SECTION.
     METHODS on_click FOR EVENT clicked OF zcl_other.
 ENDCLASS.
+SUBMIT zmain AND RETURN.
+INCLUDE zinc.
+INCLUDE TYPE zs_row.
+INCLUDE zunknown.
