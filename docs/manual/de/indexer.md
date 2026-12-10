@@ -97,7 +97,7 @@ Einen Indexer auszuführen heißt, Build-Werkzeuge Ihres Projekts auszuführen, 
 - Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`). In dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit.
 - Eingeschaltet wird nur mit dem Schalter; einen zweiten Knopf „Einschalten“ gibt es nicht. Die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.
 
-Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an einen Commit**: Wird das Projekt auf einen anderen Ordner oder ein anderes Repository gelegt, ist es wieder unbestätigt, ein `git pull` am selben Ort bleibt aber bestätigt. Eine Einstellung `level2` in der `.codeskimr.toml` des Projekts selbst wird **ignoriert**, damit ein gescanntes Repository weder einschalten kann, dass seine eigenen Build-Skripte laufen, noch eine Grenze anheben.
+Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an einen Commit**: Wird das Projekt auf einen anderen Ordner oder ein anderes Repository gelegt, ist es wieder unbestätigt, ein `git pull` am selben Ort bleibt aber bestätigt. Stellen Sie ein Projekt auf eine andere Quelle um und später zurück, gilt die alte Bestätigung (ebenso die Wahl der Engine und die Freigabe des Root-Daemons) nicht mehr: Sie bestätigen neu, weil dazwischen fremder Code im Projekt lag. Bestätigungen, die schon bestehen, bleiben gültig. Eine Einstellung `level2` in der `.codeskimr.toml` des Projekts selbst wird **ignoriert**, damit ein gescanntes Repository weder einschalten kann, dass seine eigenen Build-Skripte laufen, noch eine Grenze anheben.
 
 ## Wann es läuft
 

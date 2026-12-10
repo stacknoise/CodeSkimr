@@ -31,6 +31,8 @@ Der erste Bildschirm hat zwei Teile:
 | **Genaue Prüfung (Stufe 2)** | die Prüfung mit den Werkzeugen der Sprachen                                                                                                        |
 | **Werkzeuge**                | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                                   |
 
+Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien geprüft wurden. Teilen sich Sprachen einen Indexer-Lauf (etwa TypeScript, JavaScript und TSX), zählt jede Sprache nur ihre eigenen Dateien. Stammt das Ergebnis einer Sprache aus einem Lauf, der älter ist als der letzte Scan, zeigt der Chip zusätzlich „Ergebnis von <Zeit>, älter als der letzte Scan“.
+
 ### Projekt hinzufügen
 
 1. Öffnen Sie das Formular mit dem Knopf „Neu“ oder der Taste `N`.

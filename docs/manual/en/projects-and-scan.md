@@ -31,6 +31,8 @@ The first screen has two parts:
 | **Exact check (stage 2)** | the check with the tools of the languages                                                                                                                |
 | **Tools**                 | which indexer tools are missing or too old                                                                                                               |
 
+The tab "Exact check (stage 2)" shows per language how many files were checked. If languages share one indexer run (for example TypeScript, JavaScript and TSX), each language counts only its own files. If the result of a language comes from a run that is older than the last scan, the chip adds "result from <time>, older than the last scan".
+
 ### Add a project
 
 1. Open the form with the button "New" or the key `N`.
