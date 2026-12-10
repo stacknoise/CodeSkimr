@@ -174,7 +174,7 @@ impl<const IMPACT: bool> Command for ScansDiff<IMPACT> {
 }
 
 /// The descriptor of a read-only command of the comparison.
-const fn diff_descriptor(
+pub(super) const fn diff_descriptor(
     id: &'static str,
     title_key: &'static str,
     description_key: &'static str,

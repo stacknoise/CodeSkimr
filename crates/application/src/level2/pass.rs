@@ -5,8 +5,10 @@
 //! written and the report says why a language was skipped.
 
 use std::collections::{BTreeMap, HashSet};
+use std::error::Error;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -20,12 +22,13 @@ use super::report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
 use super::tally::Tally;
 use crate::cancel::CancelToken;
 use crate::config::Level2;
+use crate::consts::{LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_WORKSPACE_DONE, LOG_LEVEL2_WORKSPACES};
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
 use crate::ports::{
-    ConsentStore, FileDiscovery, ImportRequest, Imported, IndexJob, IndexLimits, IndexRunner,
-    IndexerSpec, IndexerStatus, Level2Replacement, PreviousIndex, ProjectRepository,
+    ConsentStore, FileDiscovery, ImportLimits, ImportRequest, Imported, IndexJob, IndexLimits,
+    IndexRunner, IndexerSpec, IndexerStatus, Level2Replacement, PreviousIndex, ProjectRepository,
     ReferenceImporter, RunPermit, SnapshotStore, StoredNames,
 };
 
@@ -34,6 +37,8 @@ use crate::ports::{
 pub trait LimitSource: Send + Sync {
     /// The limits of one run of the indexer called `indexer`, as they are now.
     fn limits_of(&self, indexer: &str) -> IndexLimits;
+    /// The limits of the import of an index, as they are now (ADR 0167).
+    fn import_limits(&self) -> ImportLimits;
 }
 
 /// The ports and settings of the second pass, wired by the composition root.
@@ -276,6 +281,7 @@ impl Level2Pass {
         if let IndexerStatus::Unavailable { problems, .. } = self.runner.check(group.spec) {
             return Err(Skipped::Unavailable(problems));
         }
+        log_workspaces(&group.spec.name, workspaces.len(), files.len());
         let mut tally = Tally::default();
         for (position, workspace) in workspaces.iter().enumerate() {
             let mine = in_workspace(&files, workspace.as_ref());
@@ -299,6 +305,14 @@ impl Level2Pass {
         )
     }
 
+    /// The limits of the import: read again if a source says so, else those of the start.
+    fn import_limits(&self) -> ImportLimits {
+        self.limits.as_ref().map_or_else(
+            || self.settings.import_limits(),
+            |source| source.import_limits(),
+        )
+    }
+
     /// One run of the indexer in `workspace` (`None`: the project root) over the `files` below it,
     /// and the import of its index.
     fn run_workspace(
@@ -312,22 +326,39 @@ impl Level2Pass {
             return Err(Skipped::Cancelled);
         }
         let language = group.languages.first().copied().ok_or(Skipped::Stale)?;
+        let listed: Vec<RelativePath> = files.iter().map(|file| file.path.clone()).collect();
         let job = IndexJob {
             language,
             spec: group.spec,
             limits: self.limits_of(&group.spec.name),
             workspace,
+            files: &listed,
             permit,
         };
         self.announce(scan.snapshot, language, Level2Stage::Running);
+        let started = Instant::now();
         let artifact = self.runner.run(&job, scan.cancel).map_err(Skipped::from)?;
+        let run_ms = elapsed_ms(started);
         let (current, stale) = self.unchanged(scan, files)?;
         self.announce(scan.snapshot, language, Level2Stage::Importing);
+        let started = Instant::now();
         let imported = self.import(scan, (group.spec, workspace), artifact.path(), &current)?;
+        let import_ms = elapsed_ms(started);
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
         }
-        self.replace(scan.snapshot, &imported, stale)
+        let started = Instant::now();
+        let stored = self.replace(scan.snapshot, &imported, stale);
+        tracing::info!(
+            event = LOG_LEVEL2_WORKSPACE_DONE,
+            indexer = %group.spec.name,
+            workspace = workspace.map(RelativePath::as_str).unwrap_or_default(),
+            files = files.len(),
+            run_ms,
+            import_ms,
+            store_ms = elapsed_ms(started)
+        );
+        stored
     }
 
     /// Reads the index at `index` against the `files` and the symbols of the scan.
@@ -339,6 +370,7 @@ impl Level2Pass {
         files: &[SourceFile],
     ) -> Result<Imported, Skipped> {
         let import_sites = self.import_sites(scan, files)?;
+        let limits = self.import_limits();
         self.importer
             .import(&ImportRequest {
                 index,
@@ -347,15 +379,23 @@ impl Level2Pass {
                 files,
                 symbols: &scan.index.symbols,
                 references: &scan.index.references,
-                max_index_bytes: self.settings.max_index_bytes,
+                max_index_bytes: limits.max_index_bytes,
                 max_file_bytes: self.max_file_bytes,
-                min_mapped: self.settings.min_mapped,
+                min_mapped: limits.min_mapped,
+                min_project_uses: u64::from(limits.min_project_uses),
                 symbol_kinds: &spec.symbol_kinds,
                 separator: &spec.separator,
                 library_root: &spec.library_root,
-                max_created_symbols: usize::try_from(self.settings.max_created_symbols)
+                max_created_symbols: usize::try_from(limits.max_created_symbols)
                     .unwrap_or(usize::MAX),
                 import_sites: &import_sites,
+            })
+            .inspect_err(|cause| {
+                tracing::warn!(
+                    event = LOG_LEVEL2_IMPORT_FAILED,
+                    code = cause.code().id(),
+                    detail = %cause.source().map_or_else(|| cause.to_string(), ToString::to_string)
+                );
             })
             .map_err(Skipped::from)
     }
@@ -424,6 +464,7 @@ impl Level2Pass {
                 files: imported.files.clone(),
                 symbols,
                 references,
+                disowned: imported.disowned.clone(),
             })
             .map_err(Skipped::from)?;
         let checked = Level2Outcome::Checked {
@@ -436,6 +477,16 @@ impl Level2Pass {
         };
         Ok((checked, fresh))
     }
+}
+
+/// Logs how many workspaces one indexer is about to run over how many files.
+fn log_workspaces(indexer: &str, workspaces: usize, files: usize) {
+    tracing::info!(event = LOG_LEVEL2_WORKSPACES, indexer, workspaces, files);
+}
+
+/// Whole milliseconds since `started`, for the log.
+fn elapsed_ms(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// The `files` that lie below `workspace` (`None`: the project root, all of them).
@@ -471,6 +522,7 @@ impl From<CodedError> for Skipped {
             ErrorCode::IndexerNotPermitted => Self::NotPermitted,
             ErrorCode::IndexerNotConfirmed => Self::NotConfirmed,
             ErrorCode::ScanCancelled => Self::Cancelled,
+            ErrorCode::ScipTooLittleMaterial => Self::TooLittleMaterial,
             other => Self::Failed(other),
         }
     }

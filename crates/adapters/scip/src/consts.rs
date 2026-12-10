@@ -187,6 +187,11 @@ pub(crate) const MAX_OVERLOAD_TARGETS: usize = 64;
 pub(crate) const MAX_TARGETS_PER_SYMBOL: usize = 1024;
 /// Most same-named symbols of one line that are weighed up to find the one declared at a place.
 pub(crate) const MAX_LINE_CANDIDATES: usize = 16;
+/// Symbols of one line that are weighed behind a definition: two tell "one" from "several".
+pub(crate) const MAX_BEHIND_CANDIDATES: usize = 2;
+/// Distance in lines from a definition to where a function that starts behind its name may begin
+/// when the formatter broke the line after the `=`.
+pub(crate) const NEXT_LINE: u32 = 1;
 /// The first segment of a path that starts at the crate root.
 pub(crate) const ROOT_SEGMENT: &str = "crate";
 /// Segments of a path that are relative to the module of the block; they are not resolved.
@@ -277,3 +282,20 @@ pub(crate) const MAX_ROOTS_PER_SYMBOL: usize = 64;
 pub(crate) const ROOT_FOLDER: &str = "";
 /// The library root of a pack that names none: the folders alone decide between several roots.
 pub(crate) const NO_LIBRARY_ROOT: &str = "";
+
+/// Label of the mapped occurrences in the log text of `RES-302`.
+pub(crate) const MAPPED_LABEL: &str = "mapped";
+/// Label of the occurrences of project symbols (mapped or not) in the log text of `RES-302`.
+pub(crate) const COUNTED_LABEL: &str = "of project symbols";
+/// Label of the occurrences that stay out of the share in the log text of `RES-302`.
+pub(crate) const LEFT_OUT_LABEL: &str = "left out (libraries, skipped folders, ignored)";
+/// Label of the documents of the index that matched a file of the snapshot in the log text of `RES-302`.
+pub(crate) const MATCHED_LABEL: &str = "documents matching a file";
+/// Between a label and its count in the log text of `RES-302`.
+pub(crate) const COUNT_SEPARATOR: &str = ": ";
+/// Between two counts in the log text of `RES-302`.
+pub(crate) const COUNTS_JOINER: &str = ", ";
+/// Opens the counts after the description in the log text of `RES-302`.
+pub(crate) const COUNTS_OPEN: &str = " (";
+/// Closes the counts in the log text of `RES-302`.
+pub(crate) const COUNTS_CLOSE: &str = ")";

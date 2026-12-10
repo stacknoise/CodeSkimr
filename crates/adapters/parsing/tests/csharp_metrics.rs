@@ -9,7 +9,27 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, highlights_compile};
+
+    #[test]
+    fn a_csharp_method_that_only_creates_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("csharp", "mapping.cs"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("TextArgument", false),
+                ("Read", true),
+                ("Fill", true),
+                ("Arrow", true),
+                ("Computes", false),
+                ("Branches", false),
+                ("Lets", false),
+                ("Arithmetic", false),
+                ("Sum", false),
+            ],
+        );
+    }
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -58,6 +78,27 @@ mod tests {
     }
 
     #[test]
+    fn a_constructor_that_only_stores_or_checks_its_parameters_is_plain() {
+        let found = by_name(&facts("csharp", "constructors.cs"));
+        let plain = |name: &str| body(&found, name).plain_body;
+        // an empty body with a call of the parent, and a body of stores and a check
+        assert_eq!(plain("Demo.Failure.Failure"), Some(true));
+        assert_eq!(plain("Demo.Stores.Stores"), Some(true));
+        // the call of the parent stands in the initializer, so the body is empty
+        assert_eq!(plain("Demo.Hands.Hands"), Some(true));
+        // a call that works, a branch and an expression body are not plain
+        assert_eq!(plain("Demo.Works.Works"), Some(false));
+        assert_eq!(plain("Demo.Branches.Branches"), Some(false));
+        assert_eq!(plain("Demo.Arrow.Arrow"), Some(false));
+        // stores of names, `this.x = y` and `y ?? new T()` are plain
+        assert_eq!(plain("Demo.Plain.Plain"), Some(true));
+        // a call inside the stored value or inside the checked argument is not plain
+        assert_eq!(plain("Demo.Computes.Computes"), Some(false));
+        assert_eq!(plain("Demo.Heavy.Heavy"), Some(false));
+        assert_eq!(plain("Demo.ChecksWithCall.ChecksWithCall"), Some(false));
+    }
+
+    #[test]
     fn literals_follow_the_exceptions_of_the_rule() {
         let found = by_name(&facts("csharp", "literals.cs"));
         let literals = |name: &str| body(&found, name).literals;
@@ -69,6 +110,8 @@ mod tests {
         assert_eq!(literals("Suffixed"), Some(1));
         // "x", 'y', the interpolated string, the 2 in its hole and @"raw"
         assert_eq!(literals("Strings"), Some(5));
+        // the empty string is an exception, plain or verbatim
+        assert_eq!(literals("Blank"), Some(0));
         // the value of a local const is an exception, the 7 is not
         assert_eq!(literals("Local"), Some(1));
         // the attribute argument is an exception; true, false and null are no literals
@@ -108,3 +151,7 @@ mod tests {
         highlights_compile("csharp", &tree_sitter_c_sharp::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

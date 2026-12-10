@@ -59,8 +59,16 @@ fn the_checklist_lists_the_usages_that_were_not_touched() {
     assert_eq!(impact["usages"]["is_cut"], true);
     assert_eq!(impact["usages"]["items"][0]["status"], "not_touched");
     assert_eq!(impact["usages"]["items"][0]["confidence"], "certain");
+    assert_eq!(impact["usages"]["items"][0]["verified"], false);
     assert_eq!(impact["usages"]["items"][0]["line"], 11);
     assert_eq!(impact["not_touched"], 1);
+}
+
+#[test]
+fn the_summary_counts_the_checklist() {
+    let answer = tools()
+        .impact_of_diff(&Principal::local_owner(), &args(Some(5), Some(6)))
+        .unwrap();
     assert_eq!(answer["summary"]["changed_symbols"], 1);
     assert_eq!(answer["summary"]["public_symbols"], 1);
     assert_eq!(answer["summary"]["usages_not_touched"], 1);

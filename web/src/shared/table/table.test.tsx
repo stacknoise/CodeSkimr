@@ -8,7 +8,7 @@ const IDS = ["one", "two", "three"] as const;
 function Sample(props: { name: string; action?: boolean | number }) {
   const columns = createTableColumns(props.name, IDS, props.action);
   return (
-    <table data-testid="table" style={columns.style()}>
+    <table data-testid="table" {...columns.attrs()}>
       <ColumnWidths columns={columns} />
       <thead>
         <tr>
@@ -33,6 +33,15 @@ describe("resizable table", () => {
     render(() => <Sample name="first" />);
     expect(screen.getAllByRole("separator")).toHaveLength(IDS.length);
     expect(screen.getByTestId("table").style.tableLayout).toBe("");
+    expect(screen.getByTestId("table").style.width).toBe("max-content");
+    expect(screen.getByTestId("table")).not.toHaveAttribute("data-fixed");
+  });
+
+  it("marks the table once its widths are fixed, and names every head in its tooltip", () => {
+    render(() => <Sample name="marked" />);
+    expect(screen.getByText("two").closest("th")).toHaveAttribute("title", "two");
+    fireEvent.keyDown(grip("two"), { key: "ArrowRight" });
+    expect(screen.getByTestId("table")).toHaveAttribute("data-fixed");
   });
 
   it("fixes the widths of all columns at the first change and widens the one that moved", () => {

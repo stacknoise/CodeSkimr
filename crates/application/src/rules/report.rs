@@ -4,7 +4,7 @@
 use codeskimr_domain::{Layer, SnapshotId};
 
 use super::baseline::{Baseline, BaselineEntry};
-use super::evaluate::{Coverage, evaluate, evaluate_covered};
+use super::evaluate::{Coverage, RuleCoverage, evaluate, evaluate_covered};
 use super::model::Outcome;
 use crate::config::Rules;
 use crate::error::CodedError;
@@ -25,6 +25,8 @@ pub struct RulesReport {
     /// How much the rules looked at and how much they left out; `None` if the answer was made
     /// without the second pass (`report`).
     pub coverage: Option<Coverage>,
+    /// The same for each rule (ADR 0184); empty without the second pass.
+    pub by_rule: Vec<RuleCoverage>,
 }
 
 impl RulesReport {
@@ -58,7 +60,7 @@ pub fn report(
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
     let outcomes = evaluate(rules, layers, references, snapshot)?;
-    Ok(judged(outcomes, baseline, (Vec::new(), None)))
+    Ok(judged(outcomes, baseline, Covered::default()))
 }
 
 /// `report` and the coverage: a second pass over the references the resolver is not sure about
@@ -74,15 +76,28 @@ pub fn report_covered(
     snapshot: SnapshotId,
 ) -> Result<RulesReport, CodedError> {
     let evaluated = evaluate_covered(rules, layers, references, snapshot)?;
-    let covered = (evaluated.possible, Some(evaluated.coverage));
+    let covered = Covered {
+        possible: evaluated.possible,
+        coverage: Some(evaluated.coverage),
+        by_rule: evaluated.by_rule,
+    };
     Ok(judged(evaluated.outcomes, baseline, covered))
 }
 
-fn judged(
-    outcomes: Vec<Outcome>,
-    baseline: Option<&Baseline>,
-    (possible, coverage): (Vec<Outcome>, Option<Coverage>),
-) -> RulesReport {
+/// What the second pass adds to an answer.
+#[derive(Default)]
+struct Covered {
+    possible: Vec<Outcome>,
+    coverage: Option<Coverage>,
+    by_rule: Vec<RuleCoverage>,
+}
+
+fn judged(outcomes: Vec<Outcome>, baseline: Option<&Baseline>, covered: Covered) -> RulesReport {
+    let Covered {
+        possible,
+        coverage,
+        by_rule,
+    } = covered;
     match baseline {
         Some(held) => {
             let judged = held.judge(outcomes);
@@ -92,6 +107,7 @@ fn judged(
                 resolved: judged.resolved,
                 possible,
                 coverage,
+                by_rule,
             }
         }
         None => RulesReport {
@@ -100,6 +116,7 @@ fn judged(
             resolved: Vec::new(),
             possible,
             coverage,
+            by_rule,
         },
     }
 }

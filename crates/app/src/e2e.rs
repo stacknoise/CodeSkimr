@@ -6,7 +6,8 @@
 //! the program: it exists only in the test build. The protocol is lines on standard output
 //! (`E2E_URL=…`, `E2E_LAUNCH_FILE=…`) and on standard input (`launch` creates a new launch file,
 //! `reset` removes the stored preferences of the user so that the next test starts as a new
-//! installation, the end of the input stops the server).
+//! installation, `wipe` removes every project so that a screen starts with an empty data folder,
+//! the end of the input stops the server).
 
 use std::io::{BufRead, Write, stdin, stdout};
 use std::path::PathBuf;
@@ -16,22 +17,27 @@ use std::thread;
 use std::time::Duration;
 
 use codeskimr_application::events::EventBus;
+use codeskimr_application::ports::{ProjectCatalog, ProjectRemoval};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_secrets::KeystoreCredentials;
+use codeskimr_storage::SqliteStore;
 use tokio::sync::oneshot;
 
 use crate::mcp_http_tests::locations;
 use crate::memory_keystore::Memory;
 use crate::open::{Plan, Ready, launch};
+use crate::running::RunningScans;
 use crate::serve::{Parts, bare_parts, serve_for_test, test_ui};
-use crate::ui_commands::command_api;
+use crate::ui_commands::command_api_with_catalog;
 
 const UI_DIR_VARIABLE: &str = "CODESKIMR_E2E_UI_DIR";
 /// The setting that names the UI folder, so that the export command finds its page there.
 const UI_DIR_KEY: &str = "ui.dir";
 const LAUNCH_COMMAND: &str = "launch";
 const RESET_COMMAND: &str = "reset";
+const WIPE_COMMAND: &str = "wipe";
 const RESET_DONE_LINE: &str = "E2E_RESET=done";
+const WIPE_DONE_LINE: &str = "E2E_WIPE=done";
 const CODE_LIFETIME: Duration = Duration::from_secs(60);
 
 fn say(line: &str) {
@@ -40,9 +46,16 @@ fn say(line: &str) {
     out.flush().unwrap();
 }
 
+/// Removes every project, so that the next screen starts with an empty data folder.
+fn wipe(catalog: &SqliteStore) {
+    for overview in catalog.overviews().unwrap() {
+        catalog.remove_project(overview.project.id).unwrap();
+    }
+}
+
 /// Creates launch files on request and stops the server when the input ends.
 fn serve_requests(
-    store: &Arc<KeystoreCredentials<Memory>>,
+    (store, catalog): (&Arc<KeystoreCredentials<Memory>>, &SqliteStore),
     (port, data): (u16, &std::path::Path),
     stop: oneshot::Sender<()>,
 ) {
@@ -52,6 +65,11 @@ fn serve_requests(
             // No file is the same as no choice.
             let _ = std::fs::remove_file(data.join(crate::ui_commands::PREFERENCES_FILE));
             say(RESET_DONE_LINE);
+            continue;
+        }
+        if line.trim() == WIPE_COMMAND {
+            wipe(catalog);
+            say(WIPE_DONE_LINE);
             continue;
         }
         if line.trim() != LAUNCH_COMMAND {
@@ -93,14 +111,15 @@ fn e2e_server() {
     };
     ui.dir = Some(ui_dir);
     let data = tempfile::tempdir().unwrap();
+    let (api, catalog) = command_api_with_catalog(
+        &options,
+        &locations(data.path()),
+        (events.clone(), crate::memory_keystore::secrets()),
+        (None, RunningScans::default()),
+    )
+    .unwrap();
     let parts = Parts {
-        api: command_api(
-            &options,
-            &locations(data.path()),
-            events.clone(),
-            crate::memory_keystore::secrets(),
-        )
-        .unwrap(),
+        api,
         events,
         ..bare_parts(ui)
     };
@@ -113,7 +132,7 @@ fn e2e_server() {
         let url = url.recv().unwrap();
         say(&format!("E2E_URL={url}"));
         let port = url.rsplit(':').next().unwrap().parse().unwrap();
-        serve_requests(&for_requests, (port, &data_path), stop);
+        serve_requests((&for_requests, &catalog), (port, &data_path), stop);
     });
     serve_for_test(&*store, parts, &found, stopped).unwrap();
     requests.join().unwrap();

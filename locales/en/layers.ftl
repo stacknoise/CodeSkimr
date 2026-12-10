@@ -38,6 +38,7 @@ layers-saving = Saving and scanning …
 layers-reset = Discard changes
 layers-invalid = Every layer needs a name of its own and at least one namespace.
 layers-saved = Saved. The new scan is done.
+layers-draft-kept = Your unsaved draft from before is back.
 layers-file-note = Saving only replaces the [[layers]] blocks of the file; the "may_use" permissions stay for layers of the same name. Comments inside the old blocks are lost.
 layers-hint-title = No layers set yet
 layers-hint-text = Without layers everything stays ungrouped and the dependency map is empty.
@@ -85,3 +86,59 @@ layers-suggest-take-title = The layers appear in the editor. Nothing is saved ye
 layers-suggest-write = Write into .codeskimr.toml
 layers-suggest-write-off-git = A Git project has no project file to write to. Take the layers over into the editor or copy the text.
 layers-suggest-writing = Saving and scanning …
+
+# The picture of the layers as stacked bands (ADR 0196, mock 83).
+layers-picture-off-scan = A picture needs a scan of the project.
+layers-picture-off-layers = A picture needs layers. Set them in the list first.
+layers-picture-show-label = Show
+layers-picture-show-all = All arrows
+layers-picture-show-violations = Violations only
+layers-picture-loading = Reading the modules and the rules …
+layers-picture-failed = The picture of the layers could not be read.
+layers-picture-svg-label = The layers as stacked bands with the references between them
+layers-picture-band-label = Layer { $name }
+layers-picture-may-use = may use: { $layers }
+layers-picture-may-use-none = may use nothing
+layers-picture-files = { $count ->
+    [one] 1 file
+   *[other] { $count } files
+}
+layers-picture-cell-uses = uses { $out } · used { $in }
+layers-picture-chip-cycle = Cycle { $from } ↔ { $to } · { $count ->
+    [one] 1 back reference
+   *[other] { $count } back references
+}
+layers-picture-chip-rule = Rule: { $from } → { $to } · { $count ->
+    [one] 1 place
+   *[other] { $count } places
+}
+layers-picture-arrow-label = { $from } to { $to }: { $count } references
+layers-picture-arrow-violation-label = Violation, { $from } to { $to }: { $count } references
+layers-picture-loose-title = No layer
+layers-picture-loose-note = No rule applies here.
+layers-picture-loose-label = Modules without a layer
+layers-picture-legend-allowed = allowed, the number is the references
+layers-picture-legend-violation = violation (layer rule or rule)
+layers-picture-legend-loose = no layer
+layers-picture-left = { $count ->
+    [one] 1 more module is not drawn (the limit of the dependency map).
+   *[other] { $count } more modules are not drawn (the limit of the dependency map).
+}
+layers-picture-panel-title = Details of the picture
+layers-picture-panel-hint = Press a red arrow or a rule to see where it is broken.
+layers-picture-panel-kind = Violation
+layers-picture-panel-layers = Layers
+layers-picture-panel-rule = Rule
+layers-picture-panel-places = Places
+layers-picture-panel-check = Check
+layers-picture-panel-judged = Checked
+layers-picture-panel-judged-hint = Only references that are certain are judged.
+layers-picture-rule-layers = { $from } may not use { $to }
+layers-picture-rule-forbid = { $from } must not use { $to }
+layers-picture-rule-edges = Against the order of the layers
+layers-picture-panel-places-title = Places ({ $count })
+layers-picture-panel-more-title = Other violations
+layers-picture-panel-edges-note = The dependency map sees this break, but the rules list no places for it.
+layers-picture-panel-help = Pressing an arrow selects it; the name of a symbol opens it in the explorer.
+layers-picture-panel-presumed = Presumed
+layers-picture-panel-presumed-hint = Only the dependency map sees this break; no rule judged it and no place is known.

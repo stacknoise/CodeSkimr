@@ -4,18 +4,21 @@
 
 use codeskimr_application::ports::ToolVersion;
 use codeskimr_application::ports::{
-    IndexerSpec, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolRequirement, ToolSpec,
+    ContainerPlan, IndexerSpec, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR, ToolRequirement, ToolSpec,
 };
-use codeskimr_domain::{Ceiling, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind};
+use codeskimr_domain::{
+    Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, SymbolKind,
+};
 use std::collections::BTreeMap;
 use std::path::{Component, Path};
 
 use serde::Deserialize;
 
 use crate::consts::{
-    INDEXER_BAD_HOME_DIR, INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION,
-    INDEXER_NO_OUTPUT, INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE,
-    PLACEHOLDER_OPEN,
+    IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
+    INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT,
+    INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
 };
 
 /// The file in which a project names the version of a tool it needs, such as `global.json`.
@@ -46,6 +49,19 @@ pub struct RollForwardManifest {
     pub default: String,
     /// The ceiling of each policy value of the file.
     pub values: BTreeMap<String, String>,
+    /// Where the same file allows or forbids prerelease tools, if it can.
+    #[serde(default)]
+    pub allow_prerelease: Option<PrereleaseManifest>,
+}
+
+/// `allow_prerelease` of a `roll_forward`: the key of the boolean flag and what counts without it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrereleaseManifest {
+    /// The keys down to the flag.
+    pub path: Vec<String>,
+    /// Whether a prerelease tool is allowed if the file holds no flag.
+    pub default: bool,
 }
 
 impl RollForwardManifest {
@@ -59,6 +75,10 @@ impl RollForwardManifest {
                 .iter()
                 .map(|(policy, text)| Ok((policy.clone(), ceiling(text)?)))
                 .collect::<Result<_, String>>()?,
+            prerelease: self.allow_prerelease.as_ref().map(|flag| PrereleaseSpec {
+                path: flag.path.clone(),
+                default: flag.default,
+            }),
         })
     }
 }
@@ -99,6 +119,10 @@ pub struct ToolManifest {
     /// does not).
     #[serde(default)]
     pub requirement: Option<RequirementManifest>,
+    /// The name of an npm package that is installed globally in place of a program on the `PATH`
+    /// (ADR 0180); `program` then only names the tool in messages.
+    #[serde(default)]
+    pub npm_package: String,
 }
 
 /// `[indexer]` of `language.toml`.
@@ -115,16 +139,28 @@ pub struct IndexerManifest {
     /// Texts of the console output of a failed run that mean the indexer ran out of memory.
     #[serde(default)]
     pub memory_markers: Vec<String>,
+    /// Texts of the console output of a failed run that mean the indexer found nothing to index.
+    #[serde(default)]
+    pub empty_markers: Vec<String>,
     /// File names the indexer needs in the project folder; `*` at the start matches any prefix.
     #[serde(default)]
     pub project_files: Vec<String>,
+    /// Folders of the project that the indexer or the build tool it starts writes into (`obj` and
+    /// `bin` for .NET); the scan summary names them (ADR 0164).
+    #[serde(default)]
+    pub writes_folders: Vec<String>,
     /// The indexer program.
     pub tool: ToolManifest,
     /// What else has to be installed.
     #[serde(default)]
     pub toolchain: Vec<ToolManifest>,
-    /// Arguments of the indexer; `{project}` and `{output}` are replaced.
+    /// Arguments of the indexer; `{project}`, `{output}`, `{script}`, `{files}`, `{package}` and
+    /// `{sep}` are replaced.
     pub args: Vec<String>,
+    /// The name of an embedded script that the runner writes into the folder of the run; the
+    /// placeholder `{script}` is its path (ADR 0180).
+    #[serde(default)]
+    pub script: String,
     /// Environment variables the indexer needs besides the base list.
     #[serde(default)]
     pub env_allow: Vec<String>,
@@ -144,6 +180,41 @@ pub struct IndexerManifest {
     /// `crate/`), a use that the folders do not place belongs to the file of this name (ADR 0061).
     #[serde(default)]
     pub library_root: String,
+    /// How the indexer runs in a container (`[indexer.container]`, ADR 0138). Without it the
+    /// language has no container run.
+    #[serde(default)]
+    pub container: Option<ContainerManifest>,
+}
+
+/// `[indexer.container]` of `language.toml`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContainerManifest {
+    /// The image, named by its digest: `name@sha256:<64 hex>`. A tag is refused.
+    pub image: String,
+    /// Variables set in the container.
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    /// Hosts the egress proxy lets through, port 443 only.
+    #[serde(default)]
+    pub allowed_hosts: Vec<String>,
+}
+
+impl ContainerManifest {
+    fn plan(&self) -> Result<ContainerPlan, String> {
+        let digest = self.image.split_once(IMAGE_DIGEST_MARK).map(|(_, hex)| hex);
+        let pinned = digest.is_some_and(|hex| {
+            hex.len() == IMAGE_DIGEST_HEX_CHARS && hex.bytes().all(|b| b.is_ascii_hexdigit())
+        });
+        if !pinned {
+            return Err([INDEXER_BAD_IMAGE, self.image.as_str()].concat());
+        }
+        Ok(ContainerPlan {
+            image: self.image.clone(),
+            env: pairs(&self.env),
+            allowed_hosts: self.allowed_hosts.clone(),
+        })
+    }
 }
 
 impl ToolManifest {
@@ -157,6 +228,7 @@ impl ToolManifest {
             program: self.program.clone(),
             version_args: self.version_args.clone(),
             min_version,
+            npm_package: self.npm_package.clone(),
         })
     }
 }
@@ -211,6 +283,25 @@ impl IndexerManifest {
             .collect()
     }
 
+    /// Checks that every placeholder of the arguments exists and that one names the output.
+    fn check_args(&self) -> Result<(), String> {
+        let mut writes_output = false;
+        for arg in &self.args {
+            writes_output |= arg.contains(PLACEHOLDER_OUTPUT);
+            let rest = KNOWN_PLACEHOLDERS
+                .iter()
+                .fold(arg.clone(), |text, known| text.replace(known, NOTHING));
+            if rest.contains(PLACEHOLDER_OPEN) || rest.contains(PLACEHOLDER_CLOSE) {
+                return Err([INDEXER_UNKNOWN_PLACEHOLDER, arg.as_str()].concat());
+            }
+        }
+        if writes_output {
+            Ok(())
+        } else {
+            Err(INDEXER_NO_OUTPUT.to_owned())
+        }
+    }
+
     /// Checks the table and turns it into what the runner needs.
     ///
     /// # Errors
@@ -219,19 +310,7 @@ impl IndexerManifest {
     /// `separator` is the separator of qualified names of the language, which level 2 needs to
     /// name the symbols it creates.
     pub fn spec(&self, separator: &str) -> Result<IndexerSpec, String> {
-        let mut writes_output = false;
-        for arg in &self.args {
-            writes_output |= arg.contains(PLACEHOLDER_OUTPUT);
-            let rest = arg
-                .replace(PLACEHOLDER_OUTPUT, NOTHING)
-                .replace(PLACEHOLDER_PROJECT, NOTHING);
-            if rest.contains(PLACEHOLDER_OPEN) || rest.contains(PLACEHOLDER_CLOSE) {
-                return Err([INDEXER_UNKNOWN_PLACEHOLDER, arg.as_str()].concat());
-            }
-        }
-        if !writes_output {
-            return Err(INDEXER_NO_OUTPUT.to_owned());
-        }
+        self.check_args()?;
         Ok(IndexerSpec {
             name: self.name.clone(),
             indexer: self.tool.spec()?,
@@ -246,14 +325,32 @@ impl IndexerManifest {
             env: pairs(&self.env),
             memory_env: pairs(&self.memory_env),
             memory_markers: self.memory_markers.clone(),
+            empty_markers: self.empty_markers.clone(),
             project_files: self.project_files.clone(),
+            writes_folders: self.writes_folders.clone(),
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
+            script: self.script.clone(),
             separator: separator.to_owned(),
             library_root: self.library_root.clone(),
+            container: self
+                .container
+                .as_ref()
+                .map(ContainerManifest::plan)
+                .transpose()?,
         })
     }
 }
+
+/// The placeholders an argument may hold.
+const KNOWN_PLACEHOLDERS: &[&str] = &[
+    PLACEHOLDER_OUTPUT,
+    PLACEHOLDER_PROJECT,
+    PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_FILES,
+    PLACEHOLDER_PACKAGE,
+    PLACEHOLDER_SEPARATOR,
+];
 
 /// The entries of a table as pairs, in the order of the names.
 fn pairs(table: &BTreeMap<String, String>) -> Vec<(String, String)> {

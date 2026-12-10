@@ -8,7 +8,7 @@ export interface SplitName {
   owner: string;
 }
 
-/** Cuts a qualified name at its last `.` or `::`; a name without a separator has no owner. */
+/** Cuts a qualified name at its last `.`, `::` or `=>`; a name without a separator has no owner. */
 export function splitName(qualified: string): SplitName {
   let cut = NOT_FOUND;
   let length = 0;

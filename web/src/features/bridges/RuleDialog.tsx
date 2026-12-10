@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -8,9 +9,10 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { LANGUAGE_NAMES } from "../projects/consts";
 import { languageName } from "../projects/format";
 import styles from "../rules/RuleDialog.module.css";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { bridgesData, inputFor, previewBridges, saveFailed, saveRuleList } from "./bridges";
 import {
-  CLOSE_KEY,
   DEFAULT_KIND,
   DIALOG_TITLE_ID,
   GLOB_ROWS,
@@ -61,14 +63,10 @@ function LanguageSelect(props: { value: string; onChange: (value: string) => voi
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{t(I18N_KEYS.BRIDGES_FIELD_LANGUAGE)}</span>
-      <select
-        class={styles.input}
-        value={props.value}
-        onChange={(event) => props.onChange(event.currentTarget.value)}
-      >
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <option value={NO_LANGUAGE}>{t(I18N_KEYS.BRIDGES_ANY_LANGUAGE)}</option>
         <For each={languages()}>{(id) => <option value={id}>{languageName(id)}</option>}</For>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -132,13 +130,9 @@ function KindSelect(props: { value: string; onChange: (value: string) => void })
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{t(I18N_KEYS.BRIDGES_FIELD_KIND)}</span>
-      <select
-        class={styles.input}
-        value={props.value}
-        onChange={(event) => props.onChange(event.currentTarget.value)}
-      >
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <For each={kinds()}>{(kind) => <option value={kind.id}>{t(kind.label)}</option>}</For>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -236,18 +230,14 @@ function Foot(props: { remove: boolean; project: number; rules: () => RuleInput[
   return (
     <div class={styles.foot}>
       <span class={styles.promise}>{t(I18N_KEYS.BRIDGES_PROMISE)}</span>
-      <button type="button" class={styles.secondary} onClick={closeDialog}>
-        {t(I18N_KEYS.BRIDGES_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
+      <Button onClick={closeDialog}>{t(I18N_KEYS.BRIDGES_CANCEL)}</Button>
+      <PrimaryButton
         disabled={busy() || props.rules() === null}
         title={props.rules() === null ? t(I18N_KEYS.BRIDGES_SAVE_OFF) : undefined}
         onClick={save}
       >
         {t(props.remove ? I18N_KEYS.BRIDGES_DELETE_CONFIRM : I18N_KEYS.BRIDGES_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -315,7 +305,7 @@ export function RuleDialog(props: { project: number; target: BridgeDialog }) {
   });
   const preview = usePreview(props.project, rules, () => draft.rule().name);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && closeDialog());
+  useKeydown((event) => event.key === ESCAPE_KEY && closeDialog());
   useDialogFocus(() => dialog);
   return (
     <Portal>

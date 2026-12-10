@@ -61,6 +61,10 @@ statistics_overview_ms = 20
 # Comparing two scans with the usages of the changed symbols, on 20,000 symbols and 100,000
 # references (ADR 0144).
 scan_compare_ms = 250
+# Finding the design patterns in a project of 100,000 lines (ADR 0152).
+patterns_find_ms = 1000
+# Checking the conventions of a whole project of 100,000 lines (ADR 0183).
+conventions_check_ms = 3000
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
 binary_size_mb = 60
@@ -91,8 +95,8 @@ retention_count = 5
 # The most scans one project may be set to keep (ADR 0133); a global retention_count above it raises the limit.
 retention_max = 20
 
-# The scan log (ADR 0155): the newest N scans of a project are kept in the list "Last scans", besides the scan that
-# created each kept snapshot. A project can set its own number (card "Kept scans").
+# The list "Last scans" (ADR 0155, amended): it shows the newest N scans of a project and never more, whether or not a
+# scan changed something. The kept snapshots are independent of it. A project can set its own number (card "Kept scans").
 [scans]
 recent_count = 5
 # The most scans one project may be set to show in the list; a global recent_count above it raises the limit.
@@ -153,6 +157,8 @@ max_function_lines = 40
 max_cognitive_complexity = 15
 # Most parameters of a function (R-02); more are reported as CHK-106.
 max_parameters = 5
+# Most parameters of a constructor (CHK-106, ADR 0159); 0 means the same limit as max_parameters. A class that gets its collaborators from a dependency injection container may need a looser limit than other functions.
+max_constructor_parameters = 0
 # Two functions whose syntax fingerprints are at least this similar, in percent, are reported as CHK-102.
 duplicate_similarity_percent = 85
 # Functions with fewer code lines than this are not compared for duplicates (CHK-102); measured on this repository: 5 gives 21 findings, 8 gives 9, mostly real.
@@ -167,9 +173,14 @@ test_patterns = []
 exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
+# Convention rules whose findings are warnings or notes instead of errors (ADR 0161), by code (CHK-101 to CHK-106). They are reported, and they do not make `codeskimr check` fail unless it runs with `--strict`. A code in neither list is an error; a code is in one list only.
+warning_rules = []
+info_rules = []
 
 # Scanning.
 [scan]
+# Which language a `.h` header is read as (ADR 0174). `auto` decides by the project: C++ if the project has C++ files and no C files, else C. A language id from the language packs (`c` or `cpp`) fixes it for the whole project; set it in the `.codeskimr.toml` of a project that mixes both.
+header_language = "auto"
 # Folder names that are never scanned, at any depth. `.claude` holds the settings of coding agents and their Git worktrees: full copies of the project that would double every finding.
 excluded_folders = ["bin", "obj", ".git", ".claude", "node_modules", "target", "dist"]
 # Four limits protect the machine that scans (parse_timeout_ms, max_source_mb, max_candidates, max_memory_mb): the `.codeskimr.toml` of a scanned project may
@@ -185,6 +196,10 @@ max_source_mb = 2048
 # Longest signature of a symbol, in characters. A constant's signature is its whole declaration with
 # the value, so a large object or array literal is cut here and ends with "…".
 max_signature_chars = 400
+# Most configuration files (`tsconfig.json`) that a chain of `extends` may pass when the aliases of TypeScript and
+# JavaScript imports are read (ADR 0146). A longer chain gives no aliases, and its imports stay plain names.
+# At most 32: the chain is followed recursively. Files that extend each other in a circle end the chain at the first file seen twice.
+max_tsconfig_depth = 5
 # Level 1 gives up a place in the code whose name reaches more than this many symbols only through the name
 # alone (a property `id`, a call `dispose()` on a receiver of unknown type): such a place is no usage of any
 # one of them. It is counted and reported as RES-304; level 2 resolves it exactly (ADR 0084). A place that
@@ -214,27 +229,40 @@ overview_max_folders = 200
 enabled = false
 # Longest time one indexer may run, in seconds; then it is stopped together with all its child
 # processes and fails with RES-502 (level 1 stays).
+# At most 43200 (12 hours).
 timeout_seconds = 900
 # Most memory, in megabytes, that an indexer and its child processes together may hold; more fails
 # with RES-504 (level 1 stays).
+# At most 1048576 (1 TiB).
 max_memory_mb = 4096
 # Most bytes an indexer may write in total, console output and files in its temporary output
 # directory (512 MiB, above max_index_bytes); more fails with RES-503 (level 1 stays).
+# At most 17179869184 (16 GiB).
 max_output_bytes = 536870912
 # Largest SCIP index file that is read, in bytes (256 MiB); a larger one is refused with RES-501 and level 1 stays.
+# At most 4294967296 (4 GiB).
 max_index_bytes = 268435456
 # Share mapped / (mapped + unmapped) among the uses of project symbols (symbols the index itself defines; library symbols are not counted) that an index must reach; a lower share, or an index where no use maps, fails with RES-302 and level 1 stays.
 min_mapped = 0.5
 # Most symbols one index may make level 2 create (ADR 0055): definitions that the index states and level 1 does not know, such as the types and enum variants a macro generates. An index that wants more fails as a whole with RES-303, nothing of it is stored and level 1 stays.
+# At most 10000000.
 max_created_symbols = 100000
+# Fewest uses of project symbols that an index must hold for level 2 to give a verdict on a language; with fewer (a handful of helper scripts next to the real code) the language gets the hint RES-305 instead of RES-302 and level 1 stays. 0 turns this off (ADR 0170).
+min_project_uses = 20
 # Pause in seconds after the console window of the level 2 confirmation was opened from the projects screen (ADR 0071). During the pause no other window is opened for any project; a request inside it is refused with API-504. Read from the user config file and command line flags only.
 confirm_window_cooldown_seconds = 30
-# Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file and command line flags only.
+# Most level 2 runs at the same time over all projects (ADR 0072). A scan that finds no free place stores level 1 and reports the skip reason "busy". Read from the user config file, the values saved in the app (ADR 0167) and command line flags only.
 # Between 1 and 8.
 max_parallel_runs = 1
 # Pause in seconds after a level 2 run that the browser started has ended in any way (checked, failed, cancelled), before the same project may start another one from the browser (ADR 0072). Inside the pause the scan stores level 1 and reports "paused". The command line is not paused. Read from the user config file and command line flags only.
 # At least 10.
 ui_cooldown_seconds = 60
+# Where the indexers run (ADR 0138): "native" starts them as programs of the user, "container" runs every
+# indexer in a container of Docker or Podman, without network, with a copy of the project and nothing
+# else of the computer. A language whose pack names no container image is then not indexed (level 1
+# stays). Read from the user config file and command line flags only, never from the project file and
+# not editable in the app (it decides where project code runs).
+runtime = "native"
 
 # Most memory, in megabytes, per indexer, by the name of the indexer (the `name` under `[indexer]` of the
 # language pack; TypeScript, JavaScript and TSX share scip-typescript, Java and Kotlin share scip-java).
@@ -280,8 +308,8 @@ approximate_languages = ["python", "csharp", "kotlin"]
 # Size of the box of one layer.
 node_width = 160
 node_height = 44
-# Space between two rows and between two boxes of a row.
-rank_gap = 60
+# Space between two rows (half of it also between two lines of a wrapped row) and between two boxes of a row.
+rank_gap = 96
 node_gap = 24
 # Effort of the layout: sweeps against crossing edges and passes that centre boxes between their neighbours.
 sweeps = 12
@@ -294,6 +322,8 @@ risk_instability_gap = 100
 risk_max = 5
 # Most modules the tab "Modules" draws and lists, the most referenced first; the rest is counted. Cycles and risks are always found among all modules.
 max_modules = 200
+# Most files the file level of the matrix and the bundled view (`graph.files`, ADR 0193) draws, the most referenced first; the rest is counted. Cycles and violations are found among all files.
+max_files = 300
 # Most places of one dependency between two modules that the tab "Modules", `get_dependencies` and `codeskimr modules` list; the total is still counted.
 max_places = 100
 # Most layers that "suggest layers" proposes (ADR 0145); if the dependencies make more levels, the adjacent levels with the fewest references between them merge.
@@ -306,6 +336,28 @@ suggest_max_layers = 6
 # Raise it on your own responsibility.
 max_references = 600000
 
+# The explanation of code in the Explorer (ADR 0158).
+[explain.flow]
+# Most nodes the flow diagram of a symbol shows unfolded; a symbol with more nodes is shown with its inner branches
+# folded, and a click unfolds one.
+max_nodes = 60
+
+# The explanation by an AI provider (ADR 0187). Off by default: nothing is sent until the user switches
+# it on and chooses a provider. Only the source text of the one symbol that is explained is sent, never other
+# files, paths or the project name. The API key is not here; it lives in the key store of the system.
+[explain.ai]
+enabled = false
+# "none", "anthropic" (API of Anthropic with an API key) or "local" (a model behind a loopback address).
+provider = "none"
+anthropic_model = "claude-sonnet-5-5"
+# Only a loopback host (127.0.0.0/8, ::1, localhost) counts as local; anything else is refused.
+local_endpoint = "http://127.0.0.1:11434"
+local_model = "llama3.2"
+# A symbol with more characters is refused with XPL-502, never cut.
+max_chars = 8000
+max_output_tokens = 4096
+timeout_seconds = 60
+
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
 [compare]
 # Most symbols one list of a comparison (added, removed, changed, moved) and the list of the symbols whose usages are
@@ -313,6 +365,9 @@ max_references = 600000
 max_symbols = 200
 # Most usages listed per symbol whose usages a change can break; the total of its usages is still counted.
 max_usages = 50
+# Most lines one side of the comparison of two symbols (ADR 0154) may have for the lines to be compared one by one; a longer
+# side is shown without the marked differences. At most 10000: the line diff needs memory of lines times lines.
+max_lines = 2000
 # From which size a move of a metric counts as worse or better in the list of metric changes (ADR 0114); a smaller
 # move is noise and is not listed. Complexity and efferent coupling are counted in units, the maintainability index in
 # points, instability in thousandths, and lines are only marked when an object grew by at least this many.

@@ -2,23 +2,24 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(10, 14, 20, 0.42);
+    background: var(--backdrop-dialog);
 }
 
 .form {
+    composes: sized from "../../shared/ui/Dialog.module.css";
     position: fixed;
     z-index: 41;
-    top: 14vh;
+    --dialog-top: 14vh;
+    top: var(--dialog-top);
     left: 50%;
     transform: translateX(-50%);
-    width: 580px;
-    max-width: calc(100vw - 2 * var(--space-16));
+    width: min(580px, calc(100vw - 2 * var(--space-16)));
     display: flex;
     flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-dialog);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--shadow-dialog);
 }
 
 .dragging {
@@ -96,8 +97,7 @@
 
 .source,
 .name,
-.branch,
-.credential {
+.branch {
     height: 34px;
     min-width: 0;
     border: 1px solid var(--line);
@@ -119,19 +119,13 @@
 
 .source:focus,
 .name:focus,
-.branch:focus,
-.credential:focus {
+.branch:focus {
     outline: 0;
     border-color: var(--accent);
     box-shadow: 0 0 0 2px var(--accent-bg);
 }
 
 .branch {
-    width: 100%;
-    font: 12px var(--font-mono);
-}
-
-.credential {
     width: 100%;
     font: 12px var(--font-mono);
 }
@@ -153,40 +147,6 @@
     font-size: 12px;
 }
 
-.cancel,
-.browse {
-    height: 34px;
-    padding: 0 var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.button {
-    height: 34px;
-    padding: 0 var(--space-16);
-    border: 0;
-    border-radius: var(--radius-button);
-    background: var(--accent);
-    color: var(--accent-fg);
-    font: 600 13px var(--font-sans);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.button:hover:not(:disabled) {
-    background: var(--accent-hover);
-}
-
-.button:disabled {
-    opacity: 0.7;
-    cursor: progress;
-}
-
 .message {
     margin: 0;
     color: var(--muted);
@@ -198,18 +158,6 @@
 
 .link {
     align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: 13px var(--font-sans);
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.browse:disabled {
-    cursor: default;
-    opacity: 0.6;
 }
 
 .waiting {
@@ -256,4 +204,9 @@
 .overlapNote {
     padding-inline-start: var(--space-16);
     font-size: 12px;
+}
+
+/* The dropdown of the credential spans the form. */
+.credential {
+    width: 100%;
 }

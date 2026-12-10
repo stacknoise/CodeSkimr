@@ -4,12 +4,15 @@
 tool-scip-dotnet-purpose = scip-dotnet reads the exact usages of C# code from the compiler (level 2). Without it, usages are shown as unchecked.
 tool-scip-dotnet-install = Install it with "dotnet tool install --global scip-dotnet".
 tool-dotnet-purpose = The .NET SDK builds the C# project, which the indexer needs, in the version the project asks for (global.json).
-tool-dotnet-install = Install the .NET SDK from dotnet.microsoft.com/download, in the version global.json names.
+tool-dotnet-install = Install the .NET SDK from dotnet.microsoft.com/download, in the version global.json names. Another SDK next to it is fine, but if none fits global.json, dotnet stops with "A compatible .NET SDK was not found": install the named version or loosen rollForward in global.json.
 
 tool-scip-typescript-purpose = scip-typescript reads the exact usages of TypeScript and JavaScript code from the compiler (level 2). Without it, usages are shown as unchecked.
 tool-scip-typescript-install = Install it with "npm install -g @sourcegraph/scip-typescript".
 tool-node-purpose = Node.js runs the indexer and the project's own tooling, in the version the project asks for (.nvmrc).
 tool-node-install = Install Node.js from nodejs.org or with a version manager, in the version .nvmrc names.
+
+tool-abaplint-purpose = abaplint resolves ABAP code exactly: which class, method or form a name belongs to (level 2). Without it, usages are shown as unchecked.
+tool-abaplint-install = Install it with "npm install --global --ignore-scripts @abaplint/core@2.120.132" (needs Node.js 22.13 or newer). Other versions are untested; the version found is shown in the tool list.
 
 tool-scip-python-purpose = scip-python reads the exact usages of Python code from the type checker (level 2). Without it, usages are shown as unchecked.
 tool-scip-python-install = Install it with "npm install -g @sourcegraph/scip-python".

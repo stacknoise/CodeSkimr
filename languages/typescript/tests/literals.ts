@@ -109,6 +109,10 @@ export function joined(a: string, b: string): string {
   return `${a}${b}`;
 }
 
+export function joinedWithSeparators(a: string, b: number): string {
+  return `${a} ${b}%` + `${a}-${b}`;
+}
+
 export function joinedWithText(a: string): string {
   return `${a}-x`;
 }

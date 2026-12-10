@@ -101,6 +101,7 @@ export function exportMcpCalls(shown: readonly McpCall[]): void {
 }
 
 /** Forgets what was read, so that a screen starts from nothing (the tests of the screen). */
+// codeskimr: allow CHK-102 lists the signals of the store to clear, as the reset of another store does
 export function resetMcpLog(): void {
   setCalls([]);
   setLoaded(false);

@@ -7,7 +7,7 @@ cli-scan-tool-missing = Werkzeug fehlt für { $languages }: { $tool } – { $pur
 cli-scan-tool-not-runnable = Werkzeug gefunden, startet aber nicht, gebraucht für { $languages }: { $tool } – { $found } { $purpose } { $install }
 cli-scan-tool-not-runnable-silent = Werkzeug gefunden, startet aber nicht, gebraucht für { $languages }: { $tool } (ohne Fehlermeldung) – { $purpose } { $install }
 cli-scan-tool-too-old = Werkzeug zu alt für { $languages }: { $tool } { $found } ist installiert, { $required } wird gefordert – { $purpose } { $install }
-cli-scan-tool-too-new = Werkzeug zu neu für { $languages }: { $tool } { $found } ist installiert, das ist mehr, als das Projekt erlaubt (es nennt { $required }) – { $purpose } { $install }
+cli-scan-tool-too-new = Werkzeug zu neu für { $languages }: { $tool } { $found } ist installiert, das ist mehr, als das Projekt erlaubt (es nennt { $required }). Passt keine installierte Version dazu, bricht das Werkzeug im Projektordner mit „kein kompatibles SDK gefunden“ ab und Stufe 2 schlägt fehl (RES-601) – { $purpose } { $install }
 cli-scan-tool-unknown = Version des Werkzeugs nicht lesbar für { $languages }: { $tool } (gefordert: { $required }) – { $purpose } { $install }
 cli-unknown-command = Unbekannter Befehl: { $command }
 cli-help-hint = Mit --help werden alle Befehle angezeigt.
@@ -42,8 +42,15 @@ cli-watch-updated = { $changed } geänderte Dateien in { $millis } ms erneut ges
 cli-cmd-check = Dateien gegen die Code-Regeln prüfen (Länge, Duplikate, kognitive Komplexität, Parameter, Literale) und bei Funden mit 1 beenden
 cli-arg-paths = Dateien oder Ordner, relativ zum aktuellen Ordner (Standard: alles)
 cli-arg-update-baseline = Alle Funde als neue Baseline bekannter Funde (.codeskimr-conventions-baseline.toml) schreiben, statt sie zu melden; prüft das ganze Projekt
+cli-arg-check-format = Den Bericht als text, json, markdown oder sarif ausgeben
+cli-arg-check-markdown = Den Bericht als Markdown für einen Kommentar ausgeben; dasselbe wie --format markdown
+cli-arg-strict = Warnungen für den Exit-Code wie Fehler zählen (Regeln mit Schwere Warnung, ADR 0161)
 cli-arg-include-known = Auch die Funde auflisten, die die Baseline des Projekts kennt
-cli-check-finding = { $path }:{ $line }: { $code } { $message }
+cli-check-finding = { $path }:{ $line }: { $severity ->
+    [warning] Warnung { $code }
+    [info] Hinweis { $code }
+   *[error] { $code }
+} { $message }
 cli-check-too-complex = { $name } hat die kognitive Komplexität { $value }, erlaubt sind höchstens { $limit }.
 cli-check-too-many-parameters = { $name } hat { $value } Parameter, erlaubt sind höchstens { $limit }.
 cli-check-literals = { $name } enthält { $count ->
@@ -110,12 +117,14 @@ cli-scan-level2-failed-workspaces =
         [one] 1 Workspace ist nicht durchgelaufen und bleibt
        *[other] { $count } Workspaces sind nicht durchgelaufen und bleiben
     } auf Stufe 1
+cli-scan-level2-build-folders = Stufe 2: Das Build-Werkzeug von { $language } schreibt in diese Ordner des Projekts: { $names }
 cli-scan-level2-outside-scan = Stufe 2: { $language } Verwendungen von Code in Ordnern, die der Scan überspringt, nicht gezählt: { $count }
 cli-level2-reason-not-permitted = dieser Aufrufer darf keine Indexer starten
 cli-level2-reason-not-confirmed = für dieses Projekt nicht aktiviert und bestätigt
 cli-level2-reason-unavailable = Indexer oder Werkzeugkette fehlt oder ist zu alt
 cli-level2-reason-no-project-file = im Projektordner fehlt die Projektdatei, die der Indexer braucht (z. B. Cargo.toml oder .sln)
 cli-level2-reason-stale = alle Dateien seit dem Scan geändert
+cli-level2-reason-too-little-material = zu wenige Verwendungen von Symbolen des Projekts für ein Urteil (RES-305)
 cli-level2-reason-cancelled = Scan abgebrochen
 cli-level2-reason-failed = fehlgeschlagen, { $code }: { $message }
 cli-cmd-level2 = Stufe 2 (Indexer) für ein Projekt erlauben oder verbieten
@@ -133,6 +142,19 @@ cli-level2-prompt = Gib den Namen des Projekts („{ $project }“) ein, um Stuf
 cli-level2-confirmed = Stufe 2 ist für Projekt { $project } erlaubt. Sie läuft beim nächsten Scan auf der Kommandozeile.
 cli-level2-declined = Nichts geändert: Stufe 2 bleibt für Projekt { $project } aus.
 cli-level2-revoked = Stufe 2 ist für Projekt { $project } wieder verboten.
+cli-cmd-level2-container = Container-Engine für ein Projekt wählen: docker, podman oder none, um die Wahl zu vergessen
+cli-cmd-level2-container-root = Einen Daemon, der als root läuft, für die Container eines Projekts freigeben, oder mit --withdraw zurücknehmen (fragt vorher nach)
+cli-arg-level2-engine = Die Engine, die die Container des Projekts startet: docker, podman oder none
+cli-arg-level2-withdraw = Die Freigabe zurücknehmen statt zu erteilen
+cli-level2-container-chosen = Projekt { $project } führt Stufe 2 in Containern von { $engine } aus. Der Daemon muss auf diesem Rechner laufen; ein Daemon, der als root läuft, braucht zusätzlich die Freigabe mit „codeskimr level2 container-root“.
+cli-level2-container-forgotten = Die Container-Wahl von Projekt { $project } ist gelöscht. Stufe 2 läuft dafür nicht in einem Container.
+cli-level2-root-warning = Ein Daemon, der als root läuft (die übliche Docker Engine), gibt jedem, der aus dem Container ausbricht, die Rechte von root auf diesem Rechner. CodeSkimr führt die Build-Werkzeuge des Projekts im Container mit weniger Rechten, ohne Netz und ohne Einbindung deiner Dateien aus, aber ein Fehler in der Container-Software oder in einem Indexer würde dann als root enden. Die Freigabe gilt für dieses Projekt, für die dafür gewählte Engine und für seine Quelle; wer Stufe 2 zurücknimmt oder eine andere Engine wählt, beendet sie. Gib nur für ein Projekt frei, dem du vertraust.
+cli-level2-root-prompt = Gib den Namen des Projekts („{ $project }“) ein, um einen Root-Daemon für seine Container freizugeben, alles andere bricht ab:
+cli-level2-root-released = Ein Daemon, der als root läuft, darf jetzt die Container von Projekt { $project } starten.
+cli-level2-root-declined = Nichts geändert: Ein Root-Daemon bleibt für Projekt { $project } abgelehnt.
+cli-level2-root-withdrawn = Ein Daemon, der als root läuft, wird für Projekt { $project } wieder abgelehnt.
+cli-scan-warning-ambiguous-share = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen.
+cli-scan-warning-ambiguous-detail = Diese Stellen sind { $whole },{ $tenth } % aller Stellen, die auf ein Symbol verweisen. Am häufigsten: { $names }.
 cli-scan-warning-ambiguous-reference = Warnung RES-301: { $count } Stellen passen auf mehrere Symbole und sind als wahrscheinlich gespeichert.
 cli-scan-warning-other = Warnung { $code }: { $count }-mal.
 cli-scan-warning-files-left-out = { $count ->
@@ -396,6 +418,19 @@ cli-syntax-errors-line = { $path }  ({ $language }, { $lines } Zeilen)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  erwartet `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unerwartet `{ $detail }`
 
+# The command patterns (ADR 0152).
+cli-cmd-patterns = Die Entwurfsmuster auflisten, die die Struktur des neuesten Snapshots zeigt (die Antwort des Befehls patterns.find); eine Näherung und ein Hinweis, kein Gütesiegel
+cli-arg-pattern = Nur die Fundstellen dieses Musters (die Kennung seiner Lektion, zum Beispiel observer)
+cli-arg-certainty = Nur die Fundstellen dieser Sicherheit
+cli-patterns-none = Kein Entwurfsmuster gefunden.
+cli-patterns-head = { $count ->
+    [one] Eine Fundstelle eines Entwurfsmusters (eine Näherung, kein Gütesiegel):
+   *[other] { $count } Fundstellen von Entwurfsmustern (eine Näherung, kein Gütesiegel):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = Die Suche hat an ihrer Grenze aufgehört: { $count } weitere Fundstellen stehen nicht in der Liste.
+cli-patterns-not-judged = Für diese Sprachen nicht beurteilt: { $languages }.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
 cli-db-sizes-head = Datenbankdatei: { $used } belegt, { $free } frei (Seite { $page })
@@ -451,3 +486,45 @@ cli-layers-none = Der neueste Snapshot hat keine Abhängigkeiten zwischen Namens
 cli-layers-written = In die Schichten der .codeskimr.toml geschrieben.
 cli-layers-exist = Nicht geschrieben: die Datei hat schon Schichten. Den Befehl mit --write --yes noch einmal starten, um sie zu ersetzen.
 cli-layers-hint = Es wurde nichts geschrieben. Mit --write kommt der Vorschlag in die .codeskimr.toml.
+cli-cmd-instructions = Anweisungen für Agenten (nur lesen; schreiben und freigeben in der App)
+cli-cmd-instructions-list = Die Anweisungen eines Projekts auflisten
+cli-cmd-instructions-get = Eine Anweisung mit Text und offenen Vorschlägen zeigen
+cli-arg-instruction = Nummer der Anweisung
+cli-instruction-line = Nr. { $id } [{ $status }/{ $origin }/{ $visibility }] { $title } ({ $scope })
+cli-instruction-none = Keine Anweisungen.
+cli-instruction-proposal = Vorschlag Nr. { $id } von { $author } (angegebener Name, nicht geprüft): { $title }
+cli-cmd-compare-symbols = Den Code zweier Symbole oder zweier Stellen in Dateien nebeneinander mit den abweichenden Zeilen zeigen (die Antwort des Befehls symbols.compare). Eine Seite ist die Id eines Symbols, ein qualifizierter Name oder Pfad:erste-letzte
+cli-arg-compare-left = Die erste Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
+cli-arg-compare-right = Die zweite Seite: Id oder qualifizierter Name eines Symbols oder Pfad:erste-letzte
+cli-arg-compare-ignore-whitespace = Zeilen, die sich nur in Leerraum unterscheiden, gelten als gleich
+cli-compare-symbols-head = { $left } mit { $right } verglichen: { $removed ->
+    [one] 1 Zeile
+   *[other] { $removed } Zeilen
+} nur links, { $added } nur rechts, { $changed } geändert
+cli-compare-symbols-left = Links
+cli-compare-symbols-right = Rechts
+cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
+cli-compare-symbols-similarity = Ähnlichkeit: { $percent } %
+cli-compare-symbols-skipped = Eine Seite ist länger als compare.max_lines, ihre Zeilen werden deshalb nicht einzeln verglichen.
+cli-compare-symbols-same = Die Zeilen beider Seiten sind gleich.
+cli-cmd-explain = Zeigen, wie der Code einer Funktion, Methode oder eines Konstruktors abläuft, als Gliederung seines Ablaufdiagramms (die Antwort des Befehls symbols.explain): die Schritte, Verzweigungen und Schleifen mit ihren Zeilen und den Ausgängen von jedem
+cli-arg-explain-mode = Die Darstellung; bisher gibt es nur das Ablaufdiagramm
+cli-explain-head = { $name } ({ $kind }, { $language }), Zeilen { $first }-{ $last }
+cli-explain-stale = Die Datei des Symbols hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.
+cli-explain-node = { $index }: { $kind }
+cli-explain-ways = -> { $ways }
+cli-explain-way = { $kind } { $to }
+cli-explain-kind-start = Start
+cli-explain-kind-step = Schritt
+cli-explain-kind-decision = Verzweigung
+cli-explain-kind-loop = Schleife
+cli-explain-kind-guard = try
+cli-explain-kind-return = return
+cli-explain-kind-throw = throw
+cli-explain-kind-end = Ende
+cli-explain-way-next = weiter
+cli-explain-way-yes = wahr
+cli-explain-way-no = falsch
+cli-explain-way-case = Fall
+cli-explain-way-handler = Handler
+cli-explain-way-back = zurück

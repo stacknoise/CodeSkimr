@@ -3,13 +3,16 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, MAX_INDEXER_MEMORY_MB, MAX_PARALLEL_RUNS_LIMIT,
-    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
-    SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
+    MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
+    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
+    MAX_TSCONFIG_DEPTH_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
+    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
+    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
-    Annotations, Budgets, Compare, Config, Conventions, Editor, Graph, KeySources, Level2,
+    Annotations, Budgets, Compare, Config, Conventions, Editor, Explain, Graph, KeySources, Level2,
     McpLimits, MetricThresholds, Scan, Ui,
 };
 
@@ -58,7 +61,44 @@ pub(super) fn validate(config: &Config) -> Result<(), ConfigError> {
     positive(keys::EXPORT_MAX_REFERENCES, config.export.max_references)?;
     positive(keys::COMPARE_MAX_SYMBOLS, config.compare.max_symbols)?;
     positive(keys::COMPARE_MAX_USAGES, config.compare.max_usages)?;
+    check_compare_lines(config.compare.max_lines)?;
+    check_explain(&config.explain)?;
     check_metric_thresholds(&config.compare)
+}
+
+/// The limits of the explanation of code must be positive.
+fn check_explain(explain: &Explain) -> Result<(), ConfigError> {
+    positive(keys::EXPLAIN_FLOW_MAX_NODES, explain.flow.max_nodes)?;
+    positive(keys::EXPLAIN_AI_MAX_CHARS, explain.ai.max_chars)?;
+    positive(
+        keys::EXPLAIN_AI_MAX_OUTPUT_TOKENS,
+        explain.ai.max_output_tokens,
+    )?;
+    positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)
+}
+
+/// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.
+fn check_tsconfig_depth(depth: u32) -> Result<(), ConfigError> {
+    positive(keys::MAX_TSCONFIG_DEPTH, depth)?;
+    if depth > MAX_TSCONFIG_DEPTH_LIMIT {
+        return fail(
+            keys::MAX_TSCONFIG_DEPTH,
+            Violation::MustNotPass(u64::from(MAX_TSCONFIG_DEPTH_LIMIT)),
+        );
+    }
+    Ok(())
+}
+
+/// `compare.max_lines` must be positive and at most `MAX_COMPARE_LINES_LIMIT`.
+fn check_compare_lines(max_lines: u32) -> Result<(), ConfigError> {
+    positive(keys::COMPARE_MAX_LINES, max_lines)?;
+    if max_lines > MAX_COMPARE_LINES_LIMIT {
+        return fail(
+            keys::COMPARE_MAX_LINES,
+            Violation::MustNotPass(u64::from(MAX_COMPARE_LINES_LIMIT)),
+        );
+    }
+    Ok(())
 }
 
 /// The sizes and limits of the dependency map must be positive.
@@ -68,6 +108,7 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
     positive(keys::GRAPH_ROW_BOXES, graph.row_boxes)?;
     positive(keys::GRAPH_RISK_MAX, graph.risk_max)?;
     positive(keys::GRAPH_MAX_MODULES, graph.max_modules)?;
+    positive(keys::GRAPH_MAX_FILES, graph.max_files)?;
     positive(keys::GRAPH_MAX_PLACES, graph.max_places)?;
     positive(keys::GRAPH_SUGGEST_MAX_LAYERS, graph.suggest_max_layers)
 }
@@ -91,6 +132,7 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
         conventions.max_cognitive_complexity,
     )?;
     positive(keys::MAX_PARAMETERS, conventions.max_parameters)?;
+    // `max_constructor_parameters` may be 0 (the same limit as `max_parameters`); it is unsigned.
     positive(
         keys::DUPLICATE_SIMILARITY_PERCENT,
         conventions.duplicate_similarity_percent,
@@ -103,7 +145,8 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
     )?;
     check_test_patterns(&conventions.test_patterns)?;
     check_exempt_calls(&conventions.exempt_calls)?;
-    check_disabled_rules(&conventions.disabled_rules)
+    check_disabled_rules(&conventions.disabled_rules)?;
+    check_severity_rules(conventions)
 }
 
 /// Every entry of `conventions.exempt_calls` is a name of letters, digits and `_`, with an optional
@@ -142,6 +185,30 @@ fn check_disabled_rules(disabled: &[String]) -> Result<(), ConfigError> {
         return Ok(());
     }
     fail(keys::DISABLED_RULES, Violation::MustBeCheckRule)
+}
+
+/// The severity lists name rules that can have one, and no rule is in both.
+fn check_severity_rules(conventions: &Conventions) -> Result<(), ConfigError> {
+    let lists = [
+        (keys::WARNING_RULES, &conventions.warning_rules),
+        (keys::INFO_RULES, &conventions.info_rules),
+    ];
+    for (key, list) in lists {
+        if !list
+            .iter()
+            .all(|code| SEVERITY_CHECKS.contains(&code.as_str()))
+        {
+            return fail(key, Violation::MustBeCheckRule);
+        }
+    }
+    if conventions
+        .warning_rules
+        .iter()
+        .any(|code| conventions.info_rules.contains(code))
+    {
+        return fail(keys::INFO_RULES, Violation::MustBeCheckRule);
+    }
+    Ok(())
 }
 
 fn check_annotations(annotations: &Annotations) -> Result<(), ConfigError> {
@@ -322,6 +389,8 @@ fn check_budgets(budgets: &Budgets) -> Result<(), ConfigError> {
         (keys::PACK_LOAD_MS, budgets.pack_load_ms),
         (keys::STATISTICS_OVERVIEW_MS, budgets.statistics_overview_ms),
         (keys::SCAN_COMPARE_MS, budgets.scan_compare_ms),
+        (keys::PATTERNS_FIND_MS, budgets.patterns_find_ms),
+        (keys::CONVENTIONS_CHECK_MS, budgets.conventions_check_ms),
         (keys::MEMORY_MB, budgets.memory_1m_loc_mb),
         (keys::BINARY_SIZE_MB, budgets.binary_size_mb),
     ];
@@ -396,14 +465,51 @@ fn check_indexer_memory(level2: &Level2) -> Result<(), ConfigError> {
     {
         return fail(
             keys::LEVEL2_INDEXER_MEMORY_MB,
-            Violation::MustNotPass(MAX_INDEXER_MEMORY_MB),
+            Violation::MustNotPass(u64::from(MAX_INDEXER_MEMORY_MB)),
         );
     }
     Ok(())
 }
 
+/// The ceilings of the limits of level 2: the UI lets the owner change them, so a slip of a zero
+/// cannot exhaust the memory or the disk (ADR 0167).
+fn check_level2_ceilings(level2: &Level2) -> Result<(), ConfigError> {
+    let ceilings = [
+        (
+            keys::LEVEL2_MAX_INDEX_BYTES,
+            level2.max_index_bytes,
+            MAX_INDEX_BYTES_LIMIT,
+        ),
+        (
+            keys::LEVEL2_MAX_OUTPUT_BYTES,
+            level2.max_output_bytes,
+            MAX_OUTPUT_BYTES_LIMIT,
+        ),
+        (
+            keys::LEVEL2_MAX_MEMORY_MB,
+            u64::from(level2.max_memory_mb),
+            u64::from(MAX_INDEXER_MEMORY_MB),
+        ),
+        (
+            keys::LEVEL2_MAX_CREATED_SYMBOLS,
+            u64::from(level2.max_created_symbols),
+            u64::from(MAX_CREATED_SYMBOLS_LIMIT),
+        ),
+        (
+            keys::LEVEL2_TIMEOUT_SECONDS,
+            u64::from(level2.timeout_seconds),
+            u64::from(MAX_TIMEOUT_SECONDS_LIMIT),
+        ),
+    ];
+    match ceilings.into_iter().find(|(_, value, limit)| value > limit) {
+        Some((key, _, limit)) => fail(key, Violation::MustNotPass(limit)),
+        None => Ok(()),
+    }
+}
+
 fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
     check_indexer_memory(level2)?;
+    check_level2_ceilings(level2)?;
     if level2.max_index_bytes == 0 {
         return fail(keys::LEVEL2_MAX_INDEX_BYTES, Violation::MustBePositive);
     }
@@ -424,7 +530,7 @@ fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
     if level2.max_parallel_runs > MAX_PARALLEL_RUNS_LIMIT {
         return fail(
             keys::LEVEL2_MAX_PARALLEL_RUNS,
-            Violation::MustNotPass(MAX_PARALLEL_RUNS_LIMIT),
+            Violation::MustNotPass(u64::from(MAX_PARALLEL_RUNS_LIMIT)),
         );
     }
     if level2.ui_cooldown_seconds < UI_COOLDOWN_MIN_SECONDS {
@@ -440,12 +546,16 @@ fn check_scan(scan: &Scan) -> Result<(), ConfigError> {
     positive(keys::PARSE_TIMEOUT_MS, scan.parse_timeout_ms)?;
     positive(keys::MAX_SOURCE_MB, scan.max_source_mb)?;
     positive(keys::MAX_SIGNATURE_CHARS, scan.max_signature_chars)?;
+    check_tsconfig_depth(scan.max_tsconfig_depth)?;
     positive(keys::MAX_CANDIDATES, scan.max_candidates)?;
     positive(keys::MAX_MEMORY_MB, scan.max_memory_mb)?;
     positive(keys::MAX_LEFT_OUT_LISTED, scan.max_left_out_listed)?;
     positive(keys::MAX_SCOPE_ENTRIES, scan.max_scope_entries)?;
     positive(keys::OVERVIEW_DEPTH, scan.overview_depth)?;
     positive(keys::OVERVIEW_MAX_FOLDERS, scan.overview_max_folders)?;
+    if !is_language_choice(&scan.header_language) {
+        return fail(keys::HEADER_LANGUAGE, Violation::MustBeLanguageId);
+    }
     if scan.excluded_folders.is_empty() {
         return fail(keys::EXCLUDED_FOLDERS, Violation::MustNotBeEmpty);
     }
@@ -454,6 +564,16 @@ fn check_scan(scan: &Scan) -> Result<(), ConfigError> {
         return fail(keys::EXCLUDED_FOLDERS, Violation::MustBeFolderName);
     }
     Ok(())
+}
+
+/// Whether the text is `auto` or the id of a language: a lower-case letter, then lower-case
+/// letters, digits and the characters of [`LANGUAGE_ID_EXTRA_CHARS`].
+fn is_language_choice(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(|first| first.is_ascii_lowercase())
+        && chars.all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || LANGUAGE_ID_EXTRA_CHARS.contains(&c)
+        })
 }
 
 /// A URL scheme in the form the allow-list needs: a lower-case letter, then lower-case letters,

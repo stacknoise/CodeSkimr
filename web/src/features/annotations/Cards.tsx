@@ -1,7 +1,9 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { createSignal, Show, type JSX } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button, DangerButton } from "../../shared/ui/Button";
 import { deleteAnnotation, updateAnnotation } from "./api";
 import { MS_PER_SECOND, STATUS } from "./consts";
 import { dueDate, isLate, shortDate } from "./format";
@@ -30,17 +32,17 @@ export function DeleteAction(props: {
     <Show
       when={asking()}
       fallback={
-        <button type="button" {...lock} onClick={() => setAsking(true)}>
+        <Button small {...lock} onClick={() => setAsking(true)}>
           {t(I18N_KEYS.ANNOTATIONS_DELETE)}
-        </button>
+        </Button>
       }
     >
-      <button type="button" class={styles.danger} {...lock} onClick={() => void remove()}>
+      <DangerButton small {...lock} onClick={() => void remove()}>
         {t(I18N_KEYS.ANNOTATIONS_DELETE_CONFIRM)}
-      </button>
-      <button type="button" onClick={() => setAsking(false)}>
+      </DangerButton>
+      <Button small onClick={() => setAsking(false)}>
         {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
-      </button>
+      </Button>
     </Show>
   );
 }
@@ -63,9 +65,9 @@ function CardActions(props: {
   const lock = useScanLock();
   return (
     <ActionRow>
-      <button type="button" {...lock} onClick={props.onEdit}>
+      <Button small {...lock} onClick={props.onEdit}>
         {t(I18N_KEYS.ANNOTATIONS_EDIT)}
-      </button>
+      </Button>
       <DeleteAction onDelete={props.onDelete} onFailed={props.onFailed} />
     </ActionRow>
   );
@@ -159,9 +161,8 @@ function Check(props: { task: Annotation; onToggle: () => void }) {
   const lock = useScanLock();
   const done = () => props.task.status === STATUS.done;
   return (
-    <button
-      type="button"
-      role="checkbox"
+    <BareButton
+      role={ARIA_ROLE.checkbox}
       class={cx(styles.box, done() && styles.done)}
       aria-checked={done()}
       aria-label={t(I18N_KEYS.ANNOTATIONS_TASK_DONE_TOGGLE, { title: props.task.title ?? "" })}

@@ -34,6 +34,10 @@ def substituted(first, second):
     return f"{first}{second}"
 
 
+def substituted_with_separators(first, second):
+    return f"{first} {second}%" + f"{first}-{second}"
+
+
 def substituted_with_text(first):
     return f"{first}-x"
 

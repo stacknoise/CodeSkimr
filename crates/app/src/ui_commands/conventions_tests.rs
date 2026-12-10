@@ -5,7 +5,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::tests::{Fixture, run_as};
+use super::tests::{Fixture, run_as, waits_for_the_file_lock};
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::principal;
@@ -90,6 +90,34 @@ fn reading_the_code_needs_the_right_to_read_source() {
     let fixture = Fixture::new();
     let project = fixture.scanned();
     refused_for(&fixture, project, "conventions.check");
+}
+
+#[test]
+fn the_exports_need_the_right_to_read_source_too() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    refused_for(&fixture, project, "conventions.markdown");
+    refused_for(&fixture, project, "conventions.sarif");
+}
+
+#[test]
+fn the_exports_give_the_text_of_the_console() {
+    let (fixture, project, _) = with_long_method();
+    let markdown = fixture
+        .call(
+            "conventions.markdown",
+            json!({ "project": project, "language": "en" }),
+        )
+        .unwrap();
+    assert!(
+        markdown["text"].as_str().unwrap().contains("CHK-104"),
+        "{markdown}"
+    );
+    let sarif = fixture
+        .call("conventions.sarif", json!({ "project": project }))
+        .unwrap();
+    let parsed: Value = serde_json::from_str(sarif["text"].as_str().unwrap()).unwrap();
+    assert_eq!(parsed["version"], "2.1.0");
 }
 
 #[test]
@@ -179,4 +207,109 @@ fn writing_the_baseline_needs_the_right_to_manage() {
     let fixture = Fixture::new();
     let project = fixture.scanned();
     refused_for(&fixture, project, "conventions.baseline");
+}
+
+#[test]
+fn the_entries_of_the_baseline_are_listed_and_a_removed_one_is_a_new_finding_again() {
+    let (fixture, project, _app) = with_long_method();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let listed = fixture
+        .call(
+            "conventions.baseline_entries",
+            json!({ "project": project }),
+        )
+        .unwrap();
+    let all = listed["entries"].as_array().unwrap().len() as u64;
+    let entry = listed["entries"][0].clone();
+    assert!(all >= 1, "{listed}");
+    let named = json!({ "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"] });
+    let edited = fixture
+        .call(
+            "conventions.baseline_edit",
+            json!({ "project": project, "remove": [named] }),
+        )
+        .unwrap();
+    assert_eq!(edited["entries"], all - 1);
+    assert_eq!(edited["removed"], 1);
+    let after = check(&fixture, project);
+    assert_eq!(after["known"], all - 1, "{after}");
+}
+
+#[test]
+fn a_note_stays_with_its_entry_when_the_baseline_is_written_again() {
+    let (fixture, project, app) = with_long_method();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let entry = fixture
+        .call(
+            "conventions.baseline_entries",
+            json!({ "project": project }),
+        )
+        .unwrap()["entries"][0]
+        .clone();
+    let noted = json!({
+        "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"],
+        "note": "split with the order work"
+    });
+    fixture
+        .call(
+            "conventions.baseline_edit",
+            json!({ "project": project, "notes": [noted] }),
+        )
+        .unwrap();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let text = fs::read_to_string(app.join(".codeskimr-conventions-baseline.toml")).unwrap();
+    assert!(text.contains("split with the order work"), "{text}");
+    assert!(check(&fixture, project)["known"].as_u64().unwrap() >= 1);
+}
+
+#[test]
+fn listing_and_editing_the_entries_need_their_rights() {
+    let fixture = Fixture::new();
+    let project = fixture.scanned();
+    refused_for(&fixture, project, "conventions.baseline_edit");
+    refused_for(&fixture, project, "conventions.baseline_entries");
+}
+
+#[test]
+fn a_note_that_is_too_long_is_refused() {
+    let (fixture, project, _app) = with_long_method();
+    let long = "x".repeat(501);
+    let error = fixture
+        .call(
+            "conventions.baseline_edit",
+            json!({ "project": project, "notes": [{ "rule": "CHK-104", "path": "a", "symbol": "b", "note": long }] }),
+        )
+        .unwrap_err();
+    assert_eq!(error, "CFG-101");
+}
+
+#[test]
+fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
+    let (fixture, project, app) = with_long_method();
+    fixture
+        .call("conventions.baseline", json!({ "project": project }))
+        .unwrap();
+    let file = app.join(".codeskimr-conventions-baseline.toml");
+    let listed = fixture
+        .call(
+            "conventions.baseline_entries",
+            json!({ "project": project }),
+        )
+        .unwrap();
+    let entry = listed["entries"][0].clone();
+    let named = json!({ "rule": entry["rule"], "path": entry["path"], "symbol": entry["symbol"] });
+    waits_for_the_file_lock(&file, || {
+        fixture
+            .call(
+                "conventions.baseline_edit",
+                json!({ "project": project, "remove": [named] }),
+            )
+            .unwrap()
+    });
 }

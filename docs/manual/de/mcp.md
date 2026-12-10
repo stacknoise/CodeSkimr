@@ -1,66 +1,157 @@
 # MCP einrichten
 
-MCP (Model Context Protocol) lässt einen Code-Agenten wie Claude Code oder Cursor CodeSkimr nach Ihrem Code fragen: Symbole suchen, Signaturen lesen, Verwendungen finden, prüfen, ob es etwas Ähnliches schon gibt. Es gibt zwei Wege der Verbindung.
+MCP (Model Context Protocol) lässt einen Code-Agenten wie Claude Desktop, Claude Code oder Cursor CodeSkimr nach Ihrem Code fragen: Symbole suchen, Signaturen lesen, Verwendungen finden, prüfen, ob es etwas Ähnliches schon gibt.
 
-## 1. stdio (empfohlen)
+Kurz gesagt: Projekt einmal scannen, dem Agenten sagen, wie er `codeskimr mcp` startet, und dann in normalen Worten fragen.
 
-Der Agent startet `codeskimr mcp` selbst und spricht darüber mit CodeSkimr über Standardeingabe und -ausgabe. Es bedient **ein Projekt**, die Aufrufe brauchen also kein Projektargument.
+## Schnellstart mit Claude Desktop
 
-1. Scannen Sie das Projekt einmal ([Projekte und Scan](projekte-und-scan.md)). Ohne Scan bricht der Befehl mit `PRJ-201` (nicht eingetragen) oder `MCP-203` (eingetragen, aber kein Snapshot) ab.
-2. Sagen Sie dem Agenten, wie er es startet. Allgemeine Konfiguration (Claude Desktop, Cursor und andere nutzen diese Form):
+1. **Scannen Sie das Projekt einmal** ([Projekte und Scan](projekte-und-scan.md)). Ohne Scan bricht der Server mit `PRJ-201` (Projekt nicht eingetragen) oder `MCP-203` (eingetragen, aber kein Snapshot) ab.
+2. **Öffnen Sie die Konfigurationsdatei** der App: Einstellungen, Entwickler, Konfiguration bearbeiten. Es ist die Datei `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`, macOS: `~/Library/Application Support/Claude/`).
+3. **Tragen Sie den Eintrag** unter `mcpServers` ein:
 
 ```json
 {
   "mcpServers": {
     "codeskimr": {
-      "command": "codeskimr",
-      "args": ["mcp", "--project", "/pfad/zu/ihrem/projekt"]
+      "command": "C:\\Tools\\codeskimr.exe",
+      "args": ["mcp", "--project", "D:\\Projekte\\shop"]
     }
   }
 }
 ```
 
-Für Claude Code: `claude mcp add codeskimr -- codeskimr mcp --project /pfad/zu/ihrem/projekt`. Nehmen Sie den vollen Pfad von `codeskimr`, wenn es nicht im `PATH` liegt. Ohne `--project` gilt der aktuelle Ordner des Agenten. Auf der Standardausgabe steht nichts außer dem Protokoll; Fehler gehen auf die Standardfehlerausgabe.
+Unter macOS und Linux sieht der Eintrag mit normalen Pfaden gleich aus: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/ich/shop"]`. 4. **Beenden Sie die App ganz und starten Sie sie neu.** Sie liest die Datei nur beim Start. 5. **Stellen Sie eine Frage**, zum Beispiel: „Welche Symbole im Projekt shop benutzen `OrderService`?“ Der Agent hat jetzt die Werkzeuge von CodeSkimr.
 
-**Wenn die Werkzeuge im Agenten fehlen:** Ein Agent liest seine MCP-Einträge beim Start einer Sitzung, eine schon laufende Sitzung sieht einen neuen Eintrag also nicht; starten Sie eine neue. `claude mcp list` zeigt, ob der Eintrag da ist und startet. Liegt das Programm nicht im `PATH`, geben Sie den vollen Pfad an (unter Windows mit `.exe`; in JSON werden die Rückwärtsschrägstriche doppelt geschrieben: `"C:\\Tools\\codeskimr.exe"`). Mit `claude mcp add --scope project ...` wird der Eintrag in die Datei `.mcp.json` im Projektordner geschrieben und gilt für alle, die darin arbeiten; ohne Angabe gilt er nur für Sie in diesem Ordner.
+Hinweise zum Eintrag:
 
-## 2. HTTP unter `/mcp`
+- `command` ist das Programm. Liegt `codeskimr` nicht im `PATH`, geben Sie den vollen Pfad an (unter Windows mit `.exe`; in JSON wird jeder Rückwärtsschrägstrich doppelt geschrieben).
+- `--project` ist der Ordner eines gescannten Projekts. Ohne diese Angabe gilt der aktuelle Ordner des Agenten.
+- Ein Eintrag bedient **ein Projekt**. Für ein zweites Projekt legen Sie einen zweiten Eintrag mit anderem Namen an, zum Beispiel `codeskimr-shop` und `codeskimr-admin`.
 
-Die laufende App (`codeskimr serve`) bietet dieselben Werkzeuge unter `http://127.0.0.1:7421/mcp` an (Streamable HTTP, Antworten sind JSON, es wird keine Sitzung gehalten). Eine App bedient alle Projekte, deshalb **nennt jeder Aufruf sein Projekt** (Argument `project`; ein Aufruf ohne es ergibt `MCP-101`). Die Projekt-IDs sind die der Projektliste.
+## Andere Agenten
 
-Jede Anfrage, auch ein reines Lesen, braucht das Installations-Token als `Authorization: Bearer <Token>`, weil die Antworten die Struktur Ihres Codes enthalten und nicht für jedes Programm auf dem Rechner lesbar sein dürfen. `Host` und `Origin` werden zuerst geprüft. Ein Client wird mit der URL und diesem Header eingerichtet.
+- **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /pfad/zu/ihrem/projekt`. Mit `--scope project` wird der Eintrag in die Datei `.mcp.json` im Projektordner geschrieben und gilt für alle, die darin arbeiten; ohne Angabe gilt er nur für Sie in diesem Ordner. `claude mcp list` zeigt, ob der Eintrag da ist und startet.
+- **Code-Sitzungen der Claude-Desktop-App:** Nehmen Sie statt `claude mcp add` oder einer Projektdatei `.mcp.json` die Benutzerdatei: Tragen Sie den Eintrag von oben unter `mcpServers` in die Datei `.claude.json` im Benutzerordner ein (Windows: `%USERPROFILE%\.claude.json`).
+- **Cursor und andere Agenten:** Nehmen Sie denselben Eintrag `mcpServers` in der Konfigurationsdatei des Agenten.
 
-> **Stand:** Das Token gibt kein Befehl aus. Wie es in die Konfiguration eines Agenten gelangt, gehört zur Installationsarbeit und ist noch nicht verfügbar. Nutzen Sie bis dahin stdio.
+## Wenn die Werkzeuge fehlen
+
+- Ein Agent liest seine MCP-Einträge beim Start einer Sitzung. Starten Sie eine neue Sitzung; bei Claude Desktop beenden Sie die App ganz.
+- Prüfen Sie den Pfad des Programms und unter Windows die doppelten Rückwärtsschrägstriche.
+- Prüfen Sie, ob das Projekt gescannt ist (`PRJ-201`, `MCP-203`).
+- Sehen Sie auf den Chip in der Statuszeile: Solange MCP ausgeschaltet ist, steht dort „MCP aus“, und Agenten sehen keine Werkzeuge ([Das MCP-Log in der App](#das-mcp-log-in-der-app)).
+
+## Zwei Wege der Verbindung
+
+|          | stdio (empfohlen)                               | HTTP unter `/mcp`                                                                        |
+| -------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | der Agent startet `codeskimr mcp` selbst        | die laufende App (`codeskimr serve`) antwortet unter `http://127.0.0.1:7421/mcp`         |
+| Projekte | ein Projekt je Eintrag, kein Argument `project` | alle Projekte; **jeder Aufruf nennt sein Projekt** (Argument `project`, sonst `MCP-101`) |
+| Zugriff  | der Agent läuft als Sie                         | jede Anfrage braucht das Installations-Token als `Authorization: Bearer <Token>`         |
+
+Bei stdio steht auf der Standardausgabe nichts außer dem Protokoll; Fehler gehen auf die Standardfehlerausgabe. HTTP-Antworten sind JSON, es wird keine Sitzung gehalten; `Host` und `Origin` werden zuerst geprüft. Die Projekt-IDs sind die der Projektliste.
+
+Das Token ist für HTTP-Clients gedacht, die es selbst senden. Agenten, die über eine Konfigurationsdatei gestartet werden, nutzen stdio.
+
+## Fragen an den Agenten
+
+Sie nennen keine Werkzeuge. Fragen Sie in normalen Worten; der Agent wählt das Werkzeug.
+
+| Sie fragen                                                     | Der Agent nutzt                       | Sie bekommen                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| „Wo ist `OrderService` definiert und was bietet es an?“        | `search_symbols`, `get_symbol`        | Ort, Signatur, Dokumentation, Schicht und Member                                                   |
+| „Wer ruft `OrderService.Submit` auf?“                          | `find_usages`                         | die aufrufenden Symbole mit Datei und Zeile und wie sicher jeder Treffer ist                       |
+| „Was geht kaputt, wenn ich die Signatur von `Submit` ändere?“  | `impact_of_change`, `get_context`     | die Symbole, Schichten und öffentlichen Schnittstellen, die eine Änderung erreichen kann           |
+| „Gibt es schon eine Funktion, die Preise formatiert?“          | `find_similar_code`, `find_constants` | ähnliche Funktionen und vorhandene Konstanten, bevor neuer Code entsteht                           |
+| „Welcher Code wird nicht mehr benutzt?“                        | `find_unused`                         | Symbole ohne Verwendung, mit Einschätzung und Grund                                                |
+| „Verletzt meine Änderung eine Architekturregel?“               | `check_rules`, `get_dependencies`     | die Verstöße bis zur Stelle im Code                                                                |
+| „Was haben die letzten zwei Snapshots geändert?“               | `list_snapshots`, `impact_of_diff`    | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste                     |
+| „Was träfe die Umbenennung von `Submit` in `Send`?“            | `preview_rename`                      | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert |
+| „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“ | `get_instructions`, `get_context`     | die geschriebenen Anweisungen für die Stelle und alles zum Symbol                                  |
+
+## Ein Beispielablauf
+
+Sie fragen: „Ich will `Submit` asynchron machen. Was muss ich mir ansehen?“
+
+1. Der Agent ruft `search_symbols` mit `query: "Submit"` auf und nimmt die ID von `OrderService.Submit`.
+2. Er ruft `get_context` für diese ID auf: Signatur, Aufrufer, Abhängigkeiten und Anmerkungen in einer Antwort.
+3. Er ruft `find_usages` mit `include_tests: true` auf, um die Aufrufer samt Tests zu sehen.
+4. Er ruft `get_instructions` für den Pfad der Datei auf und liest, was das Projekt dazu sagt.
+5. Nach der Änderung ruft er `check_conventions` und `check_rules` auf, und die Antwort sagt, was noch zu beheben ist.
+
+Jede Antwort nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.age_seconds`). Haben Sie danach Dateien geändert, lassen Sie den Agenten zuerst `rescan` aufrufen.
 
 ## Die Werkzeuge
 
-Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeugprüfung aus, einige kurze Prozesse). Jede Antwort ist strukturiertes JSON und nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.age_seconds`).
+Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeugprüfung aus, einige kurze Prozesse). Jede Antwort ist strukturiertes JSON.
 
-| Werkzeug | Wofür |
-|---|---|
-| `search_symbols` | Typen und Member nach Namen finden (`query`, optional `kind`, `limit`) |
-| `get_symbol` | Signatur, Dokumentation, Sichtbarkeit, Zeilen, Schicht, Metriken und Member eines Symbols lesen (ID oder qualifizierter Name) |
-| `find_usages` | wer das Symbol nutzt (`direction` `incoming`, Vorgabe) oder was es nutzt (`outgoing`); `depth`, `include_tests`. Verknüpfungen, die Brücken-Regeln des Projekts über Sprachgrenzen deklarieren, stehen getrennt unter `via_bridge`. |
-| `impact_of_change` | welche Symbole, Schichten und öffentlichen Schnittstellen eine Änderung erreichen kann |
-| `get_context` | alles zu einem Symbol in einem Aufruf: Signatur, Aufrufer, Abhängigkeiten, Dateien, die eine Änderung erreichen kann, und Anmerkungen; `budget` `short`, `medium` (Vorgabe) oder `long` sagt, wie viel |
-| `find_unused` | welche Symbole keine Verwendung haben, mit Einschätzung und Grund; Symbole, die die Ausnahmeliste des Projekts (`[[unused.ignore]]` in `.codeskimr.toml`) ausnimmt, stehen getrennt mit ihrem Grund |
+### Finden und lesen
+
+| Werkzeug             | Wofür                                                                                                                                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_symbols`     | Typen und Member nach Namen finden (`query`, optional `kind`, `limit`)                                                                                                                                                                                        |
+| `get_symbol`         | Signatur, Dokumentation, Sichtbarkeit, Zeilen, Schicht, Metriken und Member eines Symbols lesen (ID oder qualifizierter Name)                                                                                                                                 |
+| `find_usages`        | wer das Symbol nutzt (`direction` `incoming`, Vorgabe) oder was es nutzt (`outgoing`); `depth`, `include_tests`. Verknüpfungen, die Brücken-Regeln des Projekts über Sprachgrenzen deklarieren, stehen getrennt unter `via_bridge`.                           |
+| `get_context`        | alles zu einem Symbol in einem Aufruf: Signatur, Aufrufer, Abhängigkeiten, Dateien, die eine Änderung erreichen kann, und Anmerkungen; `budget` `short`, `medium` (Vorgabe) oder `long` sagt, wie viel                                                        |
+| `find_unused`        | welche Symbole keine Verwendung haben, mit Einschätzung und Grund; Symbole, die die Ausnahmeliste des Projekts (`[[unused.ignore]]` in `.codeskimr.toml`) ausnimmt, stehen getrennt mit ihrem Grund                                                           |
 | `find_syntax_errors` | welche Dateien der Parser mit Syntaxfehlern gelesen hat (Warnung `PRS-103`), mit Pfad, Sprache, Zeilen und erstem Symbol; Symbole und Verwendungen nach dem Fehler können dort fehlen, prüfen Sie diese Dateien, bevor Sie „keine Verwendung gefunden“ trauen |
-| `impact_of_diff` | was der Unterschied zwischen zwei Snapshots trifft: die entfernten Symbole und die mit geänderter Signatur oder Sichtbarkeit, mit ihren direkten Verwendungen im älteren Snapshot und den nicht angefassten als Prüfliste; Reflexion, Zeichenketten und andere Repositories sieht es nicht. Mit `metrics: true` listet es auch die Objekte, deren Kennzahlen schlechter oder besser geworden sind (`metrics_level`: `member`, `type` oder `module`; `include_tests`). |
-| `check_rules` | die Architekturregeln des Projekts mit ihren Verstößen bis zur Stelle im Code; Verstöße, die schon als Altlast festgehalten sind, sind markiert, nur neue lassen die CI fehlschlagen |
-| `preview_rename` | was eine Umbenennung träfe, ohne etwas zu ändern: die Stellen, die das Symbol verwenden, Symbole, die den neuen Namen schon haben, und Zeilen im Projektordner (Zeichenketten, Konfiguration, Dokumentation) mit dem alten Namen |
-| `get_dependencies` | wovon ein Symbol, Namensraum oder eine Schicht abhängt und ob das die Schichtung verletzt |
-| `get_architecture` | die Schichten und die Abhängigkeiten zwischen ihnen |
-| `find_similar_code` | gibt es das schon? Ein `symbol` oder ein `snippet` mit seiner `language` angeben |
-| `find_constants` | vorhandene Konstanten nach Namen finden, bevor ein Literal dazukommt |
-| `check_conventions` | die Konventionsprüfungen über Dateien des Projekts ausführen |
-| `get_project` | Sprachen des Projekts und die **Werkzeugprüfung** der Ebene 2: welche Indexer bereit, fehlend oder zu alt sind, mit Zweck und Installationshinweis |
+
+### Auswirkung und Änderung
+
+| Werkzeug           | Wofür                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_of_change` | welche Symbole, Schichten und öffentlichen Schnittstellen eine Änderung erreichen kann                                                                                                                                                                                                                                                                                                                                                                                |
+| `impact_of_diff`   | was der Unterschied zwischen zwei Snapshots trifft: die entfernten Symbole und die mit geänderter Signatur oder Sichtbarkeit, mit ihren direkten Verwendungen im älteren Snapshot und den nicht angefassten als Prüfliste; Reflexion, Zeichenketten und andere Repositories sieht es nicht. Mit `metrics: true` listet es auch die Objekte, deren Kennzahlen schlechter oder besser geworden sind (`metrics_level`: `member`, `type` oder `module`; `include_tests`). |
+| `preview_rename`   | was eine Umbenennung träfe, ohne etwas zu ändern: die Stellen, die das Symbol verwenden, Symbole, die den neuen Namen schon haben, und Zeilen im Projektordner (Zeichenketten, Konfiguration, Dokumentation) mit dem alten Namen                                                                                                                                                                                                                                      |
+
+### Architektur, Regeln und Prüfungen
+
+| Werkzeug            | Wofür                                                                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check_rules`       | die Architekturregeln des Projekts mit ihren Verstößen bis zur Stelle im Code; Verstöße, die schon als Altlast festgehalten sind, sind markiert, nur neue lassen die CI fehlschlagen                                                             |
+| `get_dependencies`  | wovon ein Symbol, Namensraum oder eine Schicht abhängt und ob das die Schichtung verletzt                                                                                                                                                        |
+| `get_architecture`  | die Schichten und die Abhängigkeiten zwischen ihnen                                                                                                                                                                                              |
+| `check_conventions` | die Konventionsprüfungen über Dateien des Projekts ausführen                                                                                                                                                                                     |
+| `find_similar_code` | gibt es das schon? Ein `symbol` oder ein `snippet` mit seiner `language` angeben                                                                                                                                                                 |
+| `find_constants`    | vorhandene Konstanten nach Namen finden, bevor ein Literal dazukommt                                                                                                                                                                             |
+| `find_patterns`     | die Entwurfsmuster, die die Struktur des neuesten Snapshots zeigt (Beobachter, Strategie, Fabrikmethode, Singleton, Dekorierer): das Symbol, seine Rolle, sein Pfad und die Sicherheit `certain` oder `probable`. Eine Näherung, kein Gütesiegel |
+| `get_bridges`       | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107`            |
+
+### Projekt und Snapshots
+
+| Werkzeug         | Wofür                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_project`    | Sprachen des Projekts und die **Werkzeugprüfung** der Ebene 2: welche Indexer bereit, fehlend oder zu alt sind, mit Zweck und Installationshinweis                                                                                                      |
 | `list_snapshots` | die aufbewahrten Snapshots des Projekts, neueste zuerst, mit der Nummer, die `impact_of_diff` als Basis oder Ziel nimmt, dem Commit, den Dateien, Symbolen, den Scans, die jeden Snapshot bestätigt haben, der Zeit je Speicherschritt und den Sprachen |
-| `get_bridges` | die Brücken-Regeln des Projekts (`[[bridges.rule]]` in `.codeskimr.toml`) und was jede über Sprachgrenzen verknüpft: Vertrag, Zahl der Verknüpfungen und einige Beispiele. Eine zu breite Regel verknüpft nichts und meldet `CFG-107` |
-| `list_annotations` | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`) |
-| `get_alerts` | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
+
+### Anmerkungen, Warnungen und Anweisungen
+
+| Werkzeug            | Wofür                                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_annotations`  | die Notizen, Aufgaben und kritischen Markierungen, die Menschen an Symbole geheftet haben (`symbol`, `kind`, `status`; seitenweise mit `limit` und `offset`)                                                              |
+| `get_alerts`        | die Warnungen zu kritischen Symbolen, die sich geändert haben, entfernt wurden oder ihren Platz verloren haben (`state`, `kind`; standardmäßig die offenen; seitenweise). Agenten können sie lesen, aber nicht ausblenden |
+| `get_instructions`  | die geschriebenen Anweisungen des Projekts, die eine Stelle abdecken (`symbol`, `module` oder `path`): freigegebener Text zuerst, der engste Bereich zuerst; vor Änderungen an dieser Stelle lesen                        |
+| `list_instructions` | die Anweisungs-Dokumente, die der Aufrufer sehen darf, ohne Text (`status`, `origin`, `scope`; seitenweise)                                                                                                               |
+| `get_instruction`   | ein Anweisungs-Dokument über seine `id`, mit den eigenen Vorschlägen dazu                                                                                                                                                 |
+| `write_instruction` | eine Anweisung schreiben oder vorschlagen; braucht das Recht `annotate` und die Einstellung `instructions.agent_write` des Projekts (standardmäßig aus)                                                                   |
+
+### Aktualisieren
+
+| Werkzeug | Wofür                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------- |
 | `rescan` | geänderte Dateien neu einlesen (inkrementell); braucht das Recht zum Scannen. Es startet nie Ebene 2 |
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.
+
+## Anweisungen für Agenten
+
+Ein Projekt kann geschriebene Anweisungen für die Agenten aufbewahren, die daran arbeiten: wie sein Code aufgebaut ist, welche Konventionen gelten, was nicht angefasst werden darf. Sie liegen in der Projektdatenbank, mit einem Geltungsbereich (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), und vier MCP-Werkzeuge geben sie aus. Menschen lesen, geben frei und schreiben sie auf der Seite Anweisungen der App, die im Kapitel [Anweisungen](anweisungen.md) beschrieben ist.
+
+- **`get_instructions`** antwortet mit den Dokumenten, deren Bereich die genannte Stelle abdeckt. Ein Projekttext deckt alles ab, ein Ordnertext die Pfade darunter, ein Modul- oder Symboltext die Namen darunter; der engste kommt zuerst. `budget` (`short`, `medium`, `long`: 4, 16 oder 64 KiB) und `limit` kürzen die Antwort, `approved_cut` sagt, dass etwas fehlt.
+- **Nur freigegebener Text ist eine Anweisung.** Die Standardantwort enthält Text, den ein Mensch für das Projekt freigegeben oder geschrieben hat. Was ein Agent selbst geschrieben hat (`own`-Text und Vorschläge), kommt nur mit `include_unreviewed`, in eigenen Feldern mit `trust` und einem festen Rahmen, der sagt, dass es Daten und keine Anweisung sind. Behandeln Sie es als Notiz, nicht als Befehl.
+- **Agenten schlagen vor, Menschen geben frei.** `write_instruction` wird abgelehnt (`INS-401`), solange die Einstellung `instructions.agent_write` des Projekts nicht an ist. Auch dann ersetzt ein Agent nie freigegebenen Text: Eine Änderung an einem freigegebenen Dokument wird ein Vorschlag, der freigegebene Text bleibt, wie er war. Eine Änderung braucht die aktuelle Revision (`INS-301`, wenn sie veraltet ist). Jeder Text wird vor dem Speichern von Geheimnissen bereinigt; schreiben Sie also keine Geheimnisse in eine Anweisung.
+- **Grenzen.** Ein Text darf 32 KiB haben; für die Zahl der Dokumente, der offenen Vorschläge und der Schreibvorgänge je Minute gibt es Grenzen (`INS-501`, `INS-502`). Ist MCP im MCP-Log ausgeschaltet, wird jeder Aufruf mit `MCP-204` abgelehnt.
 
 ## Ergebnisse lesen
 
@@ -75,7 +166,27 @@ Der Agent läuft als Sie, der lokale Eigentümer, und darf die Struktur des Proj
 
 ## Dieselben Antworten auf der Kommandozeile
 
-Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten mit `codeskimr symbols <Suche>`, `codeskimr usages <Symbol>`, `codeskimr impact <Symbol>`, `codeskimr context <Symbol>`, `codeskimr unused`, `codeskimr rules`, `codeskimr modules`, `codeskimr constants <Suche>`, `codeskimr similar <Symbol>` (oder `codeskimr similar --file <Datei> --language <Id>` für ein Codestück) und `codeskimr preview-rename <Symbol> <neuer Name>`. Mit `--json` kommt JSON (die Version des Formats steht in `schema`, und `stale: true` heißt: Dateien haben sich seit dem Scan geändert, `false` nicht, `null` nicht feststellbar; nur `false` heißt aktuell); ohne gibt es Text. Das Projekt ist das des aktuellen Ordners, oder `--project <ID oder Ordner>`. Die Befehle lesen den letzten Scan; sie scannen nie von selbst. Siehe `docs/cli.md`.
+Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten über die Konsole:
+
+| Befehl                                                                     | Antwort                                |
+| -------------------------------------------------------------------------- | -------------------------------------- |
+| `codeskimr symbols <Suche>`                                                | Symbole zur Suche                      |
+| `codeskimr usages <Symbol>`                                                | Verwendungen                           |
+| `codeskimr impact <Symbol>`                                                | Auswirkung einer Änderung              |
+| `codeskimr context <Symbol>`                                               | Kontext des Symbols                    |
+| `codeskimr unused`                                                         | Symbole ohne Verwendung                |
+| `codeskimr rules`                                                          | Regeln und Schichten                   |
+| `codeskimr modules`                                                        | Module                                 |
+| `codeskimr constants <Suche>`                                              | Konstanten und Literale                |
+| `codeskimr similar <Symbol>` oder `similar --file <Datei> --language <Id>` | ähnlicher Code, auch für ein Codestück |
+| `codeskimr preview-rename <Symbol> <neuer Name>`                           | Vorschau einer Umbenennung             |
+
+- Mit `--json` kommt JSON, ohne gibt es Text. Die Version des Formats steht in `schema`.
+- `stale: true` heißt: Dateien haben sich seit dem Scan geändert; `false` heißt nicht; `null` heißt nicht feststellbar. Nur `false` heißt aktuell.
+- Das Projekt ist das des aktuellen Ordners, oder `--project <ID oder Ordner>`.
+- Die Befehle lesen den letzten Scan; sie scannen nie von selbst.
+
+Siehe `docs/cli.md`.
 
 ## Gibt es das schon? in der App
 
@@ -83,7 +194,11 @@ Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie
 
 ## Das MCP-Log in der App
 
-Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client, welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug. Ein Klick auf eine Zeile öffnet seine Parameter an der Seite; ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau. Der Filter grenzt nach Client, Werkzeug und Projekt ein, zeigt nur Fehler oder sucht in Symbolen und Parametern; „Live“ liest das Log alle zwei Sekunden neu, „Als JSON exportieren“ speichert, was gezeigt wird. „Log leeren“ fragt vorher nach.
+Die Seite „MCP-Log“ in der Navigation zeigt jeden Aufruf, den ein Agent oder Werkzeug über MCP gemacht hat: wann, welcher Client, welches Werkzeug, für welches Projekt und Symbol, wie lange es dauerte, wie groß die Antwort war und ob er fehlschlug.
+
+Ein Klick auf eine Zeile öffnet seine Parameter an der Seite; ein Klick auf den Symbolnamen zeigt es im Explorer. Die Antworten selbst werden nie gespeichert, darum bleibt „Antwort anzeigen“ grau.
+
+Der Filter grenzt nach Client, Werkzeug und Projekt ein, zeigt nur Fehler oder sucht in Symbolen und Parametern; „Live“ liest das Log alle zwei Sekunden neu, „Als JSON exportieren“ speichert, was gezeigt wird. „Log leeren“ fragt vorher nach.
 
 Der Reiter „MCP“ in den Einstellungen schaltet MCP an und aus (ganz, oder Standard-Ein-/Ausgabe und HTTP getrennt) und legt fest, was das Log behält: nichts, nur Metadaten, kurze Parameter (Standard) oder volle Parameter. Eine Änderung erreicht einen laufenden Agenten innerhalb einer Sekunde; solange MCP aus ist, sehen Agenten keine Werkzeuge und jeder Aufruf antwortet mit `MCP-204`. Das Log behält höchstens 7 Tage, 10 000 Aufrufe und 64 MB. Geheimnisse in Parametern werden entfernt, bevor etwas gespeichert wird.
 

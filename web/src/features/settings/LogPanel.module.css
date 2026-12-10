@@ -1,12 +1,9 @@
 .panel {
+    composes: stack from "../../shared/ui/Blocks.module.css";
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     padding: var(--space-16);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-12);
-    min-width: 0;
 }
 
 .panel h2 {
@@ -30,40 +27,6 @@
     letter-spacing: 0.04em;
 }
 
-.levels {
-    display: inline-flex;
-    width: max-content;
-    max-width: 100%;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    overflow: hidden;
-}
-
-.level {
-    padding: var(--space-8) var(--space-16);
-    border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-}
-
-.level:last-child {
-    border-right: 0;
-}
-
-.level:disabled {
-    cursor: default;
-    color: var(--muted);
-}
-
-.level[aria-checked="true"] {
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
-
 .row {
     display: flex;
     flex-wrap: wrap;
@@ -75,27 +38,6 @@
     font: 12px var(--font-mono);
     font-variant-ligatures: none;
     overflow-wrap: anywhere;
-}
-
-.button {
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-}
-
-.button:disabled {
-    cursor: default;
-    color: var(--muted);
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
 }
 
 .lines {

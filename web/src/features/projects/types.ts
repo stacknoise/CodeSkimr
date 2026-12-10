@@ -148,6 +148,10 @@ export interface Level2Status {
   confirmed: boolean;
   /** `window` if the server can open the console window, `copy` if the screen shows the command. */
   launch: "window" | "copy";
+  /** The container engine the owner chose for the project (ADR 0138); `null` if none. Shown only. */
+  container_engine: "docker" | "podman" | null;
+  /** The owner released a daemon that runs as root for the containers of the project. Shown only. */
+  root_release: boolean;
 }
 
 /** The answer of `POST /api/v1/level2/confirm-window`. */

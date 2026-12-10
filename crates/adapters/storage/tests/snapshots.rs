@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod common;
 
+use std::sync::atomic::AtomicBool;
+
 use codeskimr_application::ports::{
     Confirmation, PreviousIndex, ProjectRepository, ScanEntry, ScanWarning, SkippedFile,
     SnapshotData, SnapshotStore, SymbolKey,
@@ -138,6 +140,7 @@ fn confirmation(snapshot: u64, commit: Option<CommitHash>) -> Confirmation {
         at: Timestamp(2_000),
         commit,
         began: None,
+        mode: ScanMode::Incremental,
     }
 }
 
@@ -162,6 +165,7 @@ fn a_confirmed_snapshot_tells_the_warnings_of_its_scan() {
     scan.warnings = vec![ScanWarning {
         code: ErrorCode::AmbiguousReference,
         count: 4,
+        detail: None,
     }];
     store.persist(scan.clone()).unwrap();
     let confirmed = store.confirm(&confirmation(10, None)).unwrap().unwrap();
@@ -321,9 +325,52 @@ fn only_the_newest_snapshots_are_kept() {
             )
             .unwrap()
     };
+    // The retention only hides snapshot 10; the sweep deletes its rows (ADR 0179).
+    assert_eq!(
+        kept(10),
+        1,
+        "a hidden snapshot is still there until the sweep"
+    );
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
     assert_eq!(kept(10), 0, "pruned snapshots lose their read models");
     assert_eq!(kept(20), 1);
     assert_eq!(kept(30), 1);
+}
+
+#[test]
+fn a_hidden_snapshot_is_not_in_the_history_and_a_stopped_sweep_is_finished_later() {
+    let store = common::store(1);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    for snapshot in [10, 20] {
+        store.persist(first_scan_with_ids(snapshot)).unwrap();
+    }
+    let history = store.scan_history(PROJECT).unwrap();
+    assert_eq!(
+        history.len(),
+        1,
+        "the scan of the hidden snapshot is not listed"
+    );
+    assert_eq!(history[0].snapshot, SnapshotId::new(20));
+    // A sweep that is told to stop at once deletes nothing and says so.
+    let stopped = store
+        .sweep_expired(PROJECT, &AtomicBool::new(true))
+        .unwrap();
+    assert!(!stopped);
+    // The next sweep finishes the work, and a third one has nothing to do.
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
+    assert!(
+        store
+            .sweep_expired(PROJECT, &AtomicBool::new(false))
+            .unwrap()
+    );
 }
 
 #[cfg(test)]
@@ -633,6 +680,27 @@ fn the_log_keeps_the_row_of_every_kept_snapshot_beyond_the_newest_scans() {
         snapshots,
         vec![40, 40, 10],
         "the newest scan, the scan that wrote snapshot 40 and the one that wrote snapshot 10"
+    );
+}
+
+#[test]
+fn the_newest_snapshot_is_known_as_written_by_this_version() {
+    let store = store_listing(5);
+    let state = store.latest_head(PROJECT).unwrap();
+    assert!(state.by_this_version);
+}
+
+#[test]
+fn the_history_names_the_scan_that_wrote_each_snapshot() {
+    let history = history_after_confirming(2, &[2_000, 3_000, 4_000]);
+    let wrote: Vec<(i64, bool)> = history
+        .iter()
+        .map(|entry| (entry.created.0, entry.wrote))
+        .collect();
+    assert_eq!(
+        wrote,
+        vec![(4_000, false), (3_000, false), (1_000, true)],
+        "only the oldest scan of a snapshot wrote it"
     );
 }
 

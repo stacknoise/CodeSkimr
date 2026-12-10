@@ -11,6 +11,10 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# Doubles of ports (an instruction store in memory) for the tests of the crates that use them.
+test-doubles = []
+
 [dependencies]
 codeskimr_domain = { path = "../domain" }
 codeskimr_codes = { path = "../codes" }
@@ -22,3 +26,4 @@ tracing.workspace = true
 
 [dev-dependencies]
 codeskimr_domain = { path = "../domain", features = ["issue-principals"] }
+tracing-subscriber = { workspace = true }

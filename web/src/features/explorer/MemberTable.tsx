@@ -1,3 +1,4 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 // explorer-jump: the explorer itself
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -44,6 +45,7 @@ import { tipFor } from "./metrics";
 import { pressColumn, tableRows } from "./memberSort";
 import { ratingClass } from "./ratingClass";
 import { Code } from "../../shared/code/Code";
+import { BareButton } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./MemberTable.module.css";
 
@@ -91,14 +93,13 @@ function NameCell(props: { row: MemberRow; critical: boolean; onPick: (row: Memb
   const row = () => props.row;
   return (
     <td class={styles.name}>
-      <button
-        type="button"
+      <BareButton
         class={styles.pick}
         aria-current={currentMember() === row().id ? TRUE : undefined}
         onClick={() => props.onPick(row())}
       >
         <KindBadge kind={row().kind} /> <span class={styles.pickName}>{row().name}</span>
-      </button>
+      </BareButton>
       <Show when={props.critical}>
         <span class={styles.label}>
           <CriticalLabel />
@@ -118,14 +119,13 @@ function MeasureCells(props: { row: MemberRow }) {
         {metricValue(row().complexity ?? undefined, currentLanguage())}
       </td>
       <td class={styles.number}>
-        <button
-          type="button"
+        <BareButton
           class={styles.uses}
           title={t(I18N_KEYS.EXPLORER_USES_OPEN)}
           onClick={() => showUsages(row().id, explorerPlace())}
         >
           {metricValue(row().usages, currentLanguage())}
-        </button>
+        </BareButton>
       </td>
       <td class={styles.number}>{lines(row())}</td>
     </>
@@ -165,14 +165,13 @@ function Chips(props: { chip: ChipId; onChip: (chip: ChipId) => void }) {
     <div class={styles.chips}>
       <For each={CHIPS}>
         {(item) => (
-          <button
-            type="button"
+          <BareButton
             class={cx(styles.chip, props.chip === item.id && styles.on)}
             aria-pressed={props.chip === item.id}
             onClick={() => props.onChip(item.id)}
           >
             {t(item.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -246,11 +245,11 @@ export function MemberTable(props: {
   return (
     <div class={styles.table}>
       <div class={styles.bar} role="tablist">
-        <button type="button" role="tab" aria-selected={true} class={styles.tab}>
+        <BareButton role={ARIA_ROLE.tab} aria-selected={true} class={styles.tab}>
           {t(I18N_KEYS.EXPLORER_TAB_MEMBERS, {
             count: metricValue(props.info.members.length, currentLanguage()),
           })}
-        </button>
+        </BareButton>
         <Show when={annotationsAvailable() !== false}>
           <ShowTextSwitch />
         </Show>
@@ -261,7 +260,7 @@ export function MemberTable(props: {
         fallback={<p class={styles.empty}>{t(I18N_KEYS.EXPLORER_NO_MEMBERS)}</p>}
       >
         <div class={styles.scroll}>
-          <table style={columns().style()}>
+          <table {...columns().attrs()}>
             <ColumnWidths columns={columns()} />
             <Head thresholds={props.thresholds} />
             <tbody>

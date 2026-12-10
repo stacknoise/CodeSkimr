@@ -141,6 +141,39 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
   });
 
+  it("shows how many references each rule judged and how many it left out as presumed", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.coverage")
+          ? answer({
+              rules: [
+                { id: "forbid:Shop.Reports>Shop.Checkout", checked: 30, uncertain: 10 },
+                { id: "public_api:Shop.Data", checked: 8, uncertain: 0 },
+              ],
+            })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    expect(await screen.findByText("30 judged, 10 presumed")).toBeInTheDocument();
+    expect(screen.getByText("all 8 judged")).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /Certain references: / })[0]).toBeInTheDocument();
+  });
+
+  it("puts the card on how sure the result is below the rules", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("stats.overview")
+          ? answer({ snapshot: 3, references: { certain: 30, probable: 10 } })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const rule = await screen.findByText("Only through the public interface");
+    const card = await screen.findByRole("region", { name: "How sure is this result?" });
+    expect(rule.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens an explanation with all places under a violation and closes it again", async () => {
     serve();
     render(() => <RulesScreen />);
@@ -159,7 +192,7 @@ describe("RulesScreen", () => {
     serve();
     render(() => <RulesScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Shop.Reports.Job1.Run" }));
-    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null });
+    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null, line: 18 });
     const gone = screen.getAllByRole("button", { name: "Shop.Checkout.Cart.Total" })[0];
     expect(gone).toBeDisabled();
     expect(gone).toHaveAttribute("title", expect.stringContaining("Scan again"));

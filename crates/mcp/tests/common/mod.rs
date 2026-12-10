@@ -9,6 +9,8 @@ use codeskimr_application::config::{
 };
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
+use codeskimr_application::instructions::memory::{MemoryInstructions, NoRedaction};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnalyzeRequest, AnnotationCreation,
     AnnotationFilter, AnnotationStore, AnnotationUpdate, Clock, CodeIndex, CodeSpan, Compaction,
@@ -22,8 +24,9 @@ use codeskimr_application::ports::{
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
+use codeskimr_application::ports::{PreviousState, StoredReferences};
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
     FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
@@ -36,7 +39,18 @@ use codeskimr_domain::{
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
-use codeskimr_mcp::{Ports, Tools};
+use codeskimr_mcp::{McpError, Ports, Tools};
+
+/// Asserts that every result is a denial that names nothing in its parameters.
+pub fn assert_all_denied<T: std::fmt::Debug>(
+    results: impl IntoIterator<Item = Result<T, McpError>>,
+) {
+    for result in results {
+        let error = result.unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        assert!(error.report().params.is_empty());
+    }
+}
 
 /// When a module stands out: from 5 places that use it, and a gap of 0.1 in stability.
 pub fn risks() -> RiskLimits {
@@ -73,6 +87,9 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -129,6 +146,7 @@ fn logged(scan: u64, snapshot: u64, files_changed: Option<u32>) -> ScanEntry {
         files_changed,
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 
@@ -286,6 +304,7 @@ fn demo_graph() -> NamespaceGraph {
     let node = |name: &str| NamespaceNode {
         name: QualifiedName::new(name).unwrap(),
         types: 2,
+        files: 2,
     };
     let edge = |from, to, count| NamespaceEdge { from, to, count };
     NamespaceGraph {
@@ -418,6 +437,94 @@ impl ProjectRepository for FakeProjects {
     fn latest_index(&self, _id: ProjectId) -> Result<PreviousIndex, CodedError> {
         Ok(PreviousIndex::default())
     }
+
+    fn latest_state(&self, _id: ProjectId) -> Result<PreviousState, CodedError> {
+        Ok(PreviousState {
+            files: vec![pattern_file()],
+            symbols: pattern_symbols(),
+            snapshot: Some(SNAPSHOT),
+            ..PreviousState::default()
+        })
+    }
+
+    fn stored_references(
+        &self,
+        _snapshot: SnapshotId,
+        _which: StoredReferences<'_>,
+    ) -> Result<Vec<Reference>, CodedError> {
+        Ok(pattern_references())
+    }
+}
+
+/// The file of the types that the pattern tool finds.
+fn pattern_file() -> SourceFile {
+    SourceFile {
+        id: FileId::new(1),
+        snapshot: SNAPSHOT,
+        path: RelativePath::new("src/bus.ts").unwrap(),
+        language: LanguageId::new("typescript").unwrap(),
+        content_hash: ContentHash::new("h").unwrap(),
+        loc: Loc(10),
+        syntax_problems: Vec::new(),
+    }
+}
+
+/// `OrderObserver` (an interface) with two implementers and an `EventBus` whose method
+/// `subscribe` takes an observer.
+fn pattern_symbols() -> Vec<Symbol> {
+    let make = |id: u64, name: &str, kind: SymbolKind, parent: Option<u64>| Symbol {
+        id: SymbolId::new(id),
+        file: FileId::new(1),
+        kind,
+        name: SymbolName::new(name).unwrap(),
+        qualified_name: QualifiedName::new(name).unwrap(),
+        parent: parent.map(SymbolId::new),
+        visibility: None,
+        is_static: false,
+        span: Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 1, column: 0 },
+        )
+        .unwrap(),
+        signature: None,
+        doc: None,
+        origin: codeskimr_domain::SymbolOrigin::Syntax,
+        is_test: false,
+        is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
+    };
+    vec![
+        make(1, "OrderObserver", SymbolKind::Interface, None),
+        make(2, "MailObserver", SymbolKind::Class, None),
+        make(3, "AuditObserver", SymbolKind::Class, None),
+        make(4, "EventBus", SymbolKind::Class, None),
+        make(5, "subscribe", SymbolKind::Method, Some(4)),
+        make(6, "observer", SymbolKind::Parameter, Some(5)),
+    ]
+}
+
+fn pattern_references() -> Vec<Reference> {
+    let make = |id: u64, from: u64, to: u64, kind: ReferenceKind| Reference {
+        id: ReferenceId::new(id),
+        from: SymbolId::new(from),
+        to: SymbolId::new(to),
+        file: FileId::new(1),
+        span: Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 0, column: 1 },
+        )
+        .unwrap(),
+        kind,
+        confidence: Confidence::Certain,
+        verified: false,
+    };
+    vec![
+        make(1, 2, 1, ReferenceKind::Implement),
+        make(2, 3, 1, ReferenceKind::Implement),
+        make(3, 6, 1, ReferenceKind::TypeUse),
+    ]
 }
 
 pub struct FixedClock;
@@ -800,6 +907,7 @@ pub fn checker() -> Arc<ConventionChecker> {
             max_function_lines: 40,
             max_cognitive_complexity: 15,
             max_parameters: 5,
+            max_constructor_parameters: 0,
             duplicate_similarity_percent: 85,
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
@@ -807,6 +915,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
         },
     ))
 }
@@ -903,6 +1013,7 @@ fn assemble_with(
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(FakeAnnotations::default()),
+            instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
@@ -910,6 +1021,7 @@ fn assemble_with(
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            pattern_languages: Arc::new(judged_languages()),
         },
         (limits, risks()),
         PROJECT,
@@ -1431,6 +1543,23 @@ impl AnnotationStore for FakeAnnotations {
 
 /// Tools over the same fakes, with these annotations and alerts.
 pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
+    tools_over(
+        annotations,
+        instruction_service(&Arc::new(MemoryInstructions::default())),
+    )
+}
+
+/// The service of the instructions over `store`, with the fixed clock and no redaction.
+pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionService> {
+    Arc::new(InstructionService::new(
+        (store.clone(), store.clone()),
+        Arc::new(NoRedaction),
+        Arc::new(FixedClock),
+    ))
+}
+
+/// Tools over the same fakes, with these annotations and this service of the instructions.
+pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionService>) -> Tools {
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1452,6 +1581,7 @@ pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
             keys: Arc::new(FakeKeys),
             key_sources: key_sources(),
             annotations: Arc::new(annotations),
+            instructions,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
@@ -1459,6 +1589,7 @@ pub fn tools_annotated(annotations: FakeAnnotations) -> Tools {
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            pattern_languages: Arc::new(judged_languages()),
         },
         (limits(), risks()),
         PROJECT,
@@ -1535,6 +1666,7 @@ fn scan_entry(id: u64) -> codeskimr_application::ports::ScanEntry {
         files_changed: Some(1),
         program_version: None,
         steps: Vec::new(),
+        wrote: true,
     }
 }
 
@@ -1692,4 +1824,14 @@ fn sample_metrics(
         worse: Listed::cut(vec![worse], 10),
         better: Listed::cut(Vec::new(), 10),
     }
+}
+
+/// The languages the fake packs judge: those whose files the pattern tests use.
+fn judged_languages() -> codeskimr_application::ports::FixedPatternLanguages {
+    codeskimr_application::ports::FixedPatternLanguages(
+        ["rust", "typescript"]
+            .map(str::to_owned)
+            .into_iter()
+            .collect(),
+    )
 }

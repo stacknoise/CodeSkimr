@@ -2,8 +2,8 @@
 
 use crate::consts::{
     STAGE_FETCH, STAGE_LABELS, STEP_COMMIT, STEP_DETAILS, STEP_FACTS, STEP_FINGERPRINTS,
-    STEP_HEADER, STEP_INTEGRITY, STEP_PRUNE, STEP_PRUNE_BEFORE, STEP_READ_MODELS,
-    STEP_REFERENCE_INDEXES, STEP_REFERENCES,
+    STEP_HEADER, STEP_INTEGRITY, STEP_PRUNE, STEP_READ_MODELS, STEP_REFERENCE_INDEXES,
+    STEP_REFERENCES,
 };
 
 /// Identifies a pipeline stage in events and errors.
@@ -66,8 +66,6 @@ impl StageKind {
 pub enum PersistStep {
     /// Insert the snapshot header.
     Header,
-    /// Drop the reference indexes and delete expired snapshots before a large full scan loads.
-    PruneBeforeLoad,
     /// Insert files, symbols and metrics.
     Facts,
     /// Insert the references.
@@ -82,7 +80,7 @@ pub enum PersistStep {
     Integrity,
     /// Build the read models and set the totals.
     ReadModels,
-    /// Delete the snapshots beyond the retention.
+    /// Hide the snapshots beyond the retention; the sweep deletes them after the commit (ADR 0179).
     Prune,
     /// Commit the transaction.
     Commit,
@@ -92,7 +90,6 @@ impl PersistStep {
     /// Every step in the order of a write.
     pub const ALL: &'static [Self] = &[
         Self::Header,
-        Self::PruneBeforeLoad,
         Self::Facts,
         Self::References,
         Self::ReferenceIndexes,
@@ -113,7 +110,6 @@ impl PersistStep {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Header => STEP_HEADER,
-            Self::PruneBeforeLoad => STEP_PRUNE_BEFORE,
             Self::Facts => STEP_FACTS,
             Self::References => STEP_REFERENCES,
             Self::ReferenceIndexes => STEP_REFERENCE_INDEXES,

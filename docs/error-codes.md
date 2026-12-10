@@ -36,6 +36,7 @@ Owner: `codeskimr_application`
 | CFG-106 | `project_file_changed` | error | no | 1.1.0 | The project file `.codeskimr.toml` changed after the screen read it, so saving would overwrite that change. |
 | CFG-107 | `bridge_rule_too_wide` | warning | no | 1.1.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
 | CFG-108 | `baseline_not_writable` | error | no | 1.1.0 | The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142). |
+| CFG-109 | `layers_not_replaceable` | error | no | 1.1.0 | The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487). |
 
 ## PRJ – Projects and snapshots
 
@@ -43,11 +44,12 @@ Owner: `codeskimr_application`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| PRJ-101 | `project_source_invalid` | error | no | 0.1.0 | The given source is neither an existing folder nor a valid Git URL. |
+| PRJ-101 | `project_source_invalid` | error | no | 0.1.0 | The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name. |
 | PRJ-102 | `project_name_invalid` | error | no | 1.0.0 | The display name of a project is empty, has control or invisible characters or is too long. |
 | PRJ-103 | `project_scope_invalid` | error | no | 1.1.0 | The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows. |
 | PRJ-104 | `project_retention_invalid` | error | no | 1.1.0 | The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count). |
 | PRJ-105 | `project_recent_scans_invalid` | error | no | 1.1.0 | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
+| PRJ-106 | `project_name_ambiguous` | error | no | 1.1.0 | The display name belongs to several registered projects; give the id of one from the project list (issue 1333). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
 | PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running. |
@@ -80,6 +82,7 @@ Owner: `codeskimr_parsing`
 | PRS-101 | `file_encoding_unsupported` | error | no | 0.1.0 | A source file is not valid UTF-8/UTF-16 and was skipped. |
 | PRS-102 | `file_unreadable` | error | yes | 1.0.0 | A source file could not be read during the scan (gone or locked) and was skipped. |
 | PRS-103 | `file_syntax_errors` | warning | no | 1.1.0 | The parser read a source file with syntax errors; symbols and usages after the error may be missing. |
+| PRS-104 | `tsconfig_unreadable` | warning | no | 1.1.0 | A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names. |
 | PRS-201 | `language_pack_missing` | error | no | 0.1.0 | No language pack is installed for this file type. |
 | PRS-301 | `language_pack_invalid` | error | no | 0.1.0 | A language pack's TOML or query files are invalid. |
 | PRS-501 | `parse_timeout` | error | no | 0.1.0 | Parsing a single file exceeded the configured time limit. |
@@ -96,6 +99,7 @@ Owner: `codeskimr_parsing, codeskimr_application, codeskimr_scip, codeskimr_inde
 | RES-302 | `scip_mapping_too_low` | error | no | 0.1.0 | Too few occurrences of a SCIP index map onto project symbols; level 1 references stay. |
 | RES-303 | `scip_too_many_created_symbols` | error | no | 0.1.0 | A SCIP index wants level 2 to create more symbols than level2.max_created_symbols allows; the whole import is refused and level 1 stays. |
 | RES-304 | `name_too_common` | warning | no | 1.0.0 | A name reaches more symbols than scan.max_candidates and no scope or type narrows it down; the place was given up (ADR 0084). |
+| RES-305 | `scip_too_little_material` | warning | no | 1.1.0 | A SCIP index holds fewer uses of project symbols than level2.min_project_uses; level 2 gave no verdict for the language and level 1 references stay (ADR 0170). |
 | RES-501 | `scip_index_too_large` | error | no | 0.1.0 | A SCIP index is larger than the configured limit and was refused; level 1 references stay. |
 | RES-502 | `indexer_timeout` | error | no | 0.1.0 | An indexer ran longer than level2.timeout_seconds and was stopped with all its child processes; level 1 references stay. |
 | RES-503 | `indexer_output_too_large` | error | no | 0.1.0 | An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay. |
@@ -232,7 +236,7 @@ Owner: `codeskimr_application, codeskimr_storage`
 | ANN-202 | `alert_not_found` | error | no | 0.1.0 | No alert with this id exists. |
 | ANN-301 | `critical_already_marked` | error | no | 0.1.0 | The symbol already has a critical mark; a symbol has at most one. |
 
-## CMP – Scan comparison and impact (ADR 0097)
+## CMP – Comparison of scans and of symbols (ADR 0097, ADR 0154)
 
 Owner: `codeskimr_application, codeskimr_storage`
 
@@ -241,6 +245,8 @@ Owner: `codeskimr_application, codeskimr_storage`
 | CMP-101 | `comparison_order_invalid` | error | no | 1.1.0 | The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097). |
 | CMP-201 | `snapshot_not_found` | error | no | 1.1.0 | A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097). |
 | CMP-301 | `naming_rules_differ` | error | yes | 1.1.0 | The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097). |
+| CMP-401 | `symbol_compared_with_itself` | error | no | 1.1.0 | Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154). |
+| CMP-402 | `no_code_to_compare` | error | no | 1.1.0 | A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154). |
 
 ## UI – Frontend
 
@@ -273,3 +279,40 @@ Owner: `codeskimr_application, codeskimr_storage`
 |---|---|---|---|---|---|
 | JOB-101 | `job_not_cancellable` | error | no | 1.1.0 | There is no such job, it has ended already or its program cannot be stopped from here. |
 | JOB-102 | `job_cancelled` | info | yes | 1.1.0 | A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123). |
+
+## INS – Instructions for agents (ADR 0153)
+
+Owner: `codeskimr_application, codeskimr_storage, codeskimr_mcp`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| INS-101 | `instruction_scope_unknown` | error | no | 1.1.0 | The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind. |
+| INS-102 | `instruction_text_too_large` | error | no | 1.1.0 | The title, the text or the reason of an instruction is longer than the limit. |
+| INS-103 | `instruction_invalid` | error | no | 1.1.0 | The title or the text of an instruction is empty, or a field does not fit the document. |
+| INS-104 | `instruction_path_not_allowed` | error | no | 1.1.0 | A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written. |
+| INS-105 | `instruction_export_empty` | error | no | 1.1.0 | The export holds no approved instruction for all agents, so no file is written; an existing file is kept. |
+| INS-201 | `instruction_not_found` | error | no | 1.1.0 | No instruction with this id exists, or the caller may not see it. |
+| INS-301 | `instruction_conflict` | error | no | 1.1.0 | The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved. |
+| INS-401 | `instruction_not_allowed` | error | no | 1.1.0 | Agents may not write instructions: the setting instructions.agent_write is off. |
+| INS-501 | `instruction_too_many` | error | no | 1.1.0 | The project holds the most instructions or open proposals that are allowed. |
+| INS-502 | `instruction_too_many_writes` | error | yes | 1.1.0 | Too many instruction writes in the last minute; try again later. |
+
+## XPL – Explanation of code (ADR 0158)
+
+Owner: `codeskimr`
+
+| Code | Name | Severity | Retryable | Since | Description |
+|---|---|---|---|---|---|
+| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158). |
+| XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
+| XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
+| XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |
+| XPL-401 | `ai_explanation_switched_off` | error | no | 1.1.0 | The AI explanation is switched off in the settings, so no source text is sent (ADR 0187). |
+| XPL-403 | `code_holds_a_secret` | error | no | 1.1.0 | The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187). |
+| XPL-402 | `ai_provider_not_set_up` | error | no | 1.1.0 | The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187). |
+| XPL-404 | `ai_preview_not_confirmed` | error | no | 1.1.0 | The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187). |
+| XPL-502 | `symbol_too_long_to_send` | error | no | 1.1.0 | The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187). |
+| XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
+| XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
+| XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
+| XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |

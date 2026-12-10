@@ -140,3 +140,8 @@ requirement = { file = "rust-toolchain.toml", format = "toml", path = ["toolchai
 decoration_kinds = ["attribute_item"]
 words = ["test", "test_case", "rstest", "bench"]
 except_words = ["not", "cfg_attr"]
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

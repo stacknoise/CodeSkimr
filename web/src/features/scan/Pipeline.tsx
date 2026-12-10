@@ -2,7 +2,7 @@ import { createResource, createSignal, For, onCleanup, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { count, seconds } from "../projects/format";
+import { count, languageName, parseShare, parseTime, seconds } from "../projects/format";
 import {
   COMMAND_SCANS_LIST,
   FILE_STAGE,
@@ -32,7 +32,8 @@ import {
   type StageState,
 } from "./run";
 import type { Run, ScanHistoryAnswer, Stage } from "./types";
-import { StepTimes } from "./StepTimes";
+import { FoldSection } from "./FoldSection";
+import type { LanguageInfo } from "../projects/types";
 import { cx } from "../../shared/ui/cx";
 import styles from "./Pipeline.module.css";
 
@@ -146,27 +147,73 @@ function Row(props: { run: Run | undefined; stage: Stage }) {
   );
 }
 
-/** The times of the steps of the write for a scan that is over and wrote a snapshot, read from the
- * list of the last scans once the scan has ended: the server keeps them with the scan. */
-function SavedSteps(props: { run: Run }) {
-  const source = () =>
-    props.run.state === STATE.done && !props.run.unchanged
-      ? { project: props.run.project, endedAt: props.run.endedAt }
-      : undefined;
-  const [answer] = createResource(source, (input) =>
-    runCommand<ScanHistoryAnswer>(COMMAND_SCANS_LIST, { project: input.project }),
-  );
-  return <StepTimes steps={answer.latest?.scans[0]?.steps ?? []} />;
+/** The languages whose parse time is known, the slowest first. */
+function timed(languages: readonly LanguageInfo[]): LanguageInfo[] {
+  return languages
+    .filter((item) => item.parse_micros !== null)
+    .sort((left, right) => (right.parse_micros ?? 0) - (left.parse_micros ?? 0));
 }
 
-/** The six stages of the pipeline with state, detail, bar and the time each took (mock 5). The
- * times are measured in the browser between the events of the stream. */
-export function Pipeline(props: { run: Run | undefined }) {
+/** The parse times of the languages as sub-steps of the stage "Parse", shown once the stage is
+ * over. The server keeps the times of the last full scan, so the list says so. */
+function ParseTimes(props: { run: Run | undefined; languages: readonly LanguageInfo[] }) {
+  const items = () => timed(props.languages);
+  const total = () => items().reduce((sum, item) => sum + (item.parse_micros ?? 0), 0);
+  const over = () =>
+    props.run !== undefined && stageState(props.run, FILE_STAGE) === STAGE_STATE.done;
   return (
-    <div class={styles.card}>
-      <div class={styles.title}>{t(I18N_KEYS.SCAN_PIPELINE)}</div>
-      <For each={STAGES}>{(stage) => <Row run={props.run} stage={stage} />}</For>
-      <Show when={props.run}>{(run) => <SavedSteps run={run()} />}</Show>
+    <Show when={over() && items().length > 0}>
+      <ul class={styles.sub} aria-label={t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}>
+        <li class={styles.subHead}>{t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}</li>
+        <For each={items()}>
+          {(item) => (
+            <li class={styles.subRow}>
+              <span>{languageName(item.language)}</span>
+              <span class={styles.time}>
+                {parseShare(item.parse_micros ?? 0, total(), currentLanguage())}
+              </span>
+              <span class={styles.subTime}>
+                {parseTime(item.parse_micros ?? 0, currentLanguage())}
+              </span>
+            </li>
+          )}
+        </For>
+        <li class={styles.subNote}>{t(I18N_KEYS.SCAN_PARSE_SHARE_NOTE)}</li>
+      </ul>
+    </Show>
+  );
+}
+
+/** The six stages of the pipeline with state, detail, bar and the time each took (mock 5); under
+ * "Parse" the parse time of each language. The times are measured in the browser between the events
+ * of the stream. */
+export function Pipeline(props: { run: Run | undefined; languages?: readonly LanguageInfo[] }) {
+  return (
+    <div>
+      <For each={STAGES}>
+        {(stage) => (
+          <>
+            <Row run={props.run} stage={stage} />
+            <Show when={stage === FILE_STAGE}>
+              <ParseTimes run={props.run} languages={props.languages ?? []} />
+            </Show>
+          </>
+        )}
+      </For>
     </div>
+  );
+}
+
+/** The pipeline right under the percentage of the scan (ADR 0173): a section that opens by itself
+ * while the scan runs and that the user can fold and open again, with an arrow in its head. */
+export function PipelineSection(props: {
+  run: Run;
+  languages: readonly LanguageInfo[];
+  running: boolean;
+}) {
+  return (
+    <FoldSection title={t(I18N_KEYS.SCAN_PIPELINE)} wanted={props.running} flush>
+      <Pipeline run={props.run} languages={props.languages} />
+    </FoldSection>
   );
 }

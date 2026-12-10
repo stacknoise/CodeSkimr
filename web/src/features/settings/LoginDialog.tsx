@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
@@ -12,6 +13,7 @@ import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import { credentialNames } from "../projects/credentials";
+import { Button, DangerButton, PrimaryButton } from "../../shared/ui/Button";
 import {
   LOGIN_CLIENT_FIELD_ID,
   LOGIN_DIALOG_TITLE_ID,
@@ -20,7 +22,6 @@ import {
   LOGIN_PROVIDER,
   LOGIN_STATE,
   LOGIN_TICK_MS,
-  SETTING_CANCEL_KEY,
 } from "./consts";
 import {
   cancelLogin,
@@ -97,12 +98,8 @@ function Providers(props: { state: ReturnType<typeof formState> }) {
 function FormActions(props: { onClose: () => void; onStart: () => void }) {
   return (
     <div class={styles.actions}>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.SETTINGS_LOGIN_CANCEL)}
-      </button>
-      <button type="button" class={styles.primary} onClick={props.onStart}>
-        {t(I18N_KEYS.SETTINGS_LOGIN_START)}
-      </button>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.SETTINGS_LOGIN_CANCEL)}</Button>
+      <PrimaryButton onClick={props.onStart}>{t(I18N_KEYS.SETTINGS_LOGIN_START)}</PrimaryButton>
     </div>
   );
 }
@@ -160,14 +157,13 @@ function Choice(props: {
   onPick: (value: LoginInput["provider"]) => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
       class={styles.choice}
       aria-pressed={props.chosen() === props.value}
       onClick={() => props.onPick(props.value)}
     >
       {t(props.label)}
-    </button>
+    </Button>
   );
 }
 
@@ -219,13 +215,7 @@ function CodeBlock(props: { row: LoginRow }) {
       </div>
       <div class={styles.link}>{props.row.verification_uri}</div>
       <div class={`${styles.row} ${styles.center}`}>
-        <button
-          type="button"
-          class={styles.secondary}
-          onClick={() => copy(props.row.user_code ?? "")}
-        >
-          {t(copyLabel(state()))}
-        </button>
+        <Button onClick={() => copy(props.row.user_code ?? "")}>{t(copyLabel(state()))}</Button>
         <Show when={link()}>
           {(href) => (
             <a class={styles.primary} href={href()} target="_blank" rel="noopener noreferrer">
@@ -265,12 +255,10 @@ function Waiting(props: { row: LoginRow; onClose: () => void }) {
       <Countdown row={props.row} />
       <p class={styles.secret}>{t(I18N_KEYS.SETTINGS_LOGIN_SECRET_NOTE)}</p>
       <div class={styles.actions}>
-        <button type="button" class={styles.danger} onClick={() => void cancelLogin(props.row.id)}>
+        <DangerButton onClick={() => void cancelLogin(props.row.id)}>
           {t(I18N_KEYS.SETTINGS_LOGIN_CANCEL)}
-        </button>
-        <button type="button" class={styles.secondary} onClick={props.onClose}>
-          {t(I18N_KEYS.SETTINGS_LOGIN_BACKGROUND)}
-        </button>
+        </DangerButton>
+        <Button onClick={props.onClose}>{t(I18N_KEYS.SETTINGS_LOGIN_BACKGROUND)}</Button>
       </div>
     </>
   );
@@ -301,9 +289,7 @@ function Ended(props: { row: LoginRow; onClose: () => void }) {
         </Match>
       </Switch>
       <div class={styles.actions}>
-        <button type="button" class={styles.primary} onClick={props.onClose}>
-          {t(I18N_KEYS.SETTINGS_LOGIN_CLOSE)}
-        </button>
+        <PrimaryButton onClick={props.onClose}>{t(I18N_KEYS.SETTINGS_LOGIN_CLOSE)}</PrimaryButton>
       </div>
     </>
   );
@@ -355,7 +341,7 @@ export function LoginDialog(props: { trackId: string | null; onClose: () => void
     props.onClose();
   };
   useLayer(() => true);
-  useKeydown((event) => event.key === SETTING_CANCEL_KEY && close());
+  useKeydown((event) => event.key === ESCAPE_KEY && close());
   useDialogFocus(
     () => dialog,
     () => document.getElementById(LOGIN_NAME_FIELD_ID) ?? undefined,

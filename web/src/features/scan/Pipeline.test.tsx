@@ -51,57 +51,51 @@ describe("Pipeline while the snapshot is written", () => {
   });
 });
 
-describe("Pipeline after the scan", () => {
-  useServerSession();
+describe("Pipeline parse times of the languages", () => {
+  const languages = [
+    {
+      language: "rust",
+      files: 3,
+      loc: 9,
+      symbols: 4,
+      parse_micros: 1_200_000,
+      tier: "full" as const,
+    },
+    {
+      language: "python",
+      files: 3,
+      loc: 9,
+      symbols: 4,
+      parse_micros: 3_400_000,
+      tier: "full" as const,
+    },
+    { language: "go", files: 1, loc: 2, symbols: 1, parse_micros: null, tier: null },
+  ];
+  const over: WireEvent[] = [
+    { type: "scan_progressed", project: 1, stage: "analyze", done: 4, total: 4 },
+    { type: "scan_progressed", project: 1, stage: "resolve", done: 0, total: 0 },
+  ];
+  const fold = (events: WireEvent[]) =>
+    events.reduce<Run[]>((runs, event) => applyEvent(runs, event, STARTED), [])[0];
 
-  beforeEach(() => {
-    setLanguage("en");
-  });
+  beforeEach(() => setLanguage("en"));
 
-  it("lists the time of each step of saving under the stages once the scan is over", async () => {
-    serve({
-      "scans.list": () =>
-        answer({
-          keep: 5,
-          average_ms: null,
-          scans: [
-            {
-              snapshot: 5,
-              scan: 5,
-              created: 1,
-              commit: null,
-              mode: "full",
-              files: 1,
-              symbols: 1,
-              duration_ms: 900,
-              files_changed: 1,
-              steps: [
-                { step: "references", duration_ms: 400 },
-                { step: "reference_indexes", duration_ms: 1500 },
-              ],
-            },
-          ],
-        }),
+  it("lists them as sub-steps of Parse, slowest first, once the stage is over", () => {
+    render(() => <Pipeline run={fold(over)} languages={languages} />);
+    const list = screen.getByRole("list", {
+      name: "Share of the parse time per language (last full scan)",
     });
-    const events: WireEvent[] = [
-      { type: "scan_progressed", project: 1, stage: "persist", done: 1, total: 1 },
-      { type: "snapshot_created", project: 1, snapshot: 5 },
-    ];
-    const run = events.reduce<Run[]>((runs, event) => applyEvent(runs, event, STARTED), []);
-    render(() => <Pipeline run={run[0]} />);
-    expect(await screen.findByText("Time per step of saving")).toBeTruthy();
-    expect(screen.getByText("Build reference indexes")).toBeTruthy();
-    expect(screen.getByText("1.9 s")).toBeTruthy();
+    expect(list.textContent).toMatch(/Python.*73\.9%.*3\.40 s.*Rust.*26\.1%.*1\.20 s/);
+    expect(list.textContent).not.toMatch(/Go/);
   });
 
-  it("offers no list for a scan that found nothing changed", () => {
-    serve({ "scans.list": () => answer({ keep: 5, average_ms: null, scans: [] }) });
-    const events: WireEvent[] = [
-      { type: "scan_progressed", project: 1, stage: "persist", done: 1, total: 1 },
-      { type: "snapshot_created", project: 1, snapshot: 5, unchanged: true },
-    ];
-    const run = events.reduce<Run[]>((runs, event) => applyEvent(runs, event, STARTED), []);
-    render(() => <Pipeline run={run[0]} />);
-    expect(screen.queryByText("Time per step of saving")).toBeNull();
+  it("shows none while the stage still parses", () => {
+    render(() => (
+      <Pipeline
+        run={fold(over.slice(0, 1).map((e) => ({ ...e, done: 1 })))}
+        languages={languages}
+      />
+    ));
+    expect(screen.queryByRole("list", { name: /Share of the parse time per language/ })).toBeNull();
   });
 });

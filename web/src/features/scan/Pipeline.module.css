@@ -1,16 +1,3 @@
-.card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-panel);
-    overflow: hidden;
-}
-
-.title {
-    padding: var(--space-12) var(--space-16);
-    font-weight: 600;
-    border-bottom: 1px solid var(--line-soft);
-}
-
 .row {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) 200px 48px 80px;
@@ -125,4 +112,42 @@
     .track {
         display: none;
     }
+}
+
+.sub {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-8)
+        calc(var(--space-16) + var(--space-24) + var(--space-12) + var(--space-24));
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+}
+
+/* The indent on the left marks the languages as sub-steps of the stage above. */
+.subRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 120px;
+    gap: var(--space-12);
+    font-size: 12.5px;
+    padding: var(--space-4) 0 var(--space-4) var(--space-12);
+}
+
+.subHead {
+    font-size: 12px;
+    font-weight: 500;
+    padding: var(--space-4) 0 var(--space-4) var(--space-12);
+}
+
+.subNote {
+    font-size: 12px;
+    color: var(--muted);
+    padding: var(--space-4) 0 var(--space-4) var(--space-12);
+}
+
+/* Compute time over all cores: a muted figure, left-aligned like every table value. */
+.subTime {
+    text-align: left;
+    font: 12px var(--font-mono);
+    color: var(--muted);
 }

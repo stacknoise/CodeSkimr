@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   blankRow,
   buildRows,
+  heldIds,
   groupKey,
   groupOfKind,
   layerKey,
@@ -614,6 +615,22 @@ describe("holders of a namespace", () => {
     expect(group?.meta).toBe("2");
     const members = rows.filter((one) => one.kind === "member");
     expect(members.map((one) => one.type)).toEqual([5, 6]);
+  });
+
+  it("finds a function of a holder by its name when filtering, once the holder is read", () => {
+    const details = new Map([
+      [5, info(5, fn(30, "load_smw0"), fn(32, "other"))],
+      [6, info(6, fn(31, "b"))],
+    ]);
+    const rows = buildRows(outline, new Set(), details, "smw0", LABELS);
+    expect(rows.filter((one) => one.kind === "member").map((one) => one.label)).toEqual([
+      "load_smw0",
+    ]);
+  });
+
+  it("shows nothing for a function name before the holder is read, and lists the holders to read", () => {
+    expect(buildRows(outline, new Set(), new Map(), "smw0", LABELS)).toEqual([]);
+    expect(heldIds(outline)).toEqual([5, 6]);
   });
 });
 

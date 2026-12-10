@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { BareButton } from "../../shared/ui/Button";
 import { DEPTH_PROPERTY, OPENER } from "./consts";
 import { ownerOf } from "./draft";
 import { buildTree, initiallyOpen, visibleRows } from "./prefixes";
@@ -11,8 +12,7 @@ import styles from "./LayersScreen.module.css";
 function Opener(props: { node: PrefixNode; open: boolean; onToggle: (prefix: string) => void }) {
   return (
     <Show when={props.node.children.length > 0} fallback={<span class={styles.opener} />}>
-      <button
-        type="button"
+      <BareButton
         class={styles.opener}
         aria-expanded={props.open}
         aria-label={t(props.open ? I18N_KEYS.LAYERS_COLLAPSE : I18N_KEYS.LAYERS_EXPAND, {
@@ -21,7 +21,7 @@ function Opener(props: { node: PrefixNode; open: boolean; onToggle: (prefix: str
         onClick={() => props.onToggle(props.node.prefix)}
       >
         {props.open ? OPENER.open : OPENER.closed}
-      </button>
+      </BareButton>
     </Show>
   );
 }

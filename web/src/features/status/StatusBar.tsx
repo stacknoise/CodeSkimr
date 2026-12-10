@@ -13,6 +13,9 @@ import { pollUnanswered } from "../../shared/api/poll";
 import { COUNT_SEPARATOR, LANGUAGE_LABELS, STATUS_POLL_MS } from "./consts";
 import { openJobs, showJobs } from "../jobs/store";
 import { loadMcpSettings } from "../mcplog/store";
+import { loadAgentWrite, resetAgentWrite } from "../instructions/store";
+import { BareButton } from "../../shared/ui/Button";
+import { InstructionsChip } from "./InstructionsChip";
 import { McpChip } from "./McpChip";
 import { Performance } from "./Performance";
 import styles from "./StatusBar.module.css";
@@ -78,11 +81,11 @@ function ReferenceIndex() {
 function Background() {
   const count = () => openJobs().length;
   return (
-    <button type="button" class={styles.jobs} onClick={showJobs}>
+    <BareButton class={styles.jobs} onClick={showJobs}>
       {count() > 0
         ? t(I18N_KEYS.JOBS_STATUS_RUNNING, { count: count() })
         : t(I18N_KEYS.JOBS_STATUS_NONE)}
-    </button>
+    </BareButton>
   );
 }
 
@@ -109,23 +112,28 @@ function LanguageSwitch() {
     <div class={styles.language} role="group" aria-label={t(I18N_KEYS.APP_LANGUAGE)}>
       <For each={LANGUAGES}>
         {(language) => (
-          <button
-            type="button"
+          <BareButton
             class={cx(styles.choice, currentLanguage() === language && styles.on)}
             aria-pressed={currentLanguage() === language}
             onClick={() => isLanguage(language) && setLanguage(language)}
           >
             {LANGUAGE_LABELS[language]}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
   );
 }
 
-/** Reads what the status bar shows and changes by itself: the status and the MCP switch. */
+/** Reads what the status bar shows and changes by itself: the status, the MCP switch and the
+ * setting of what agents may write in the open project. */
 function refreshStatusAndMcp(signal: AbortSignal): Promise<unknown> {
-  return Promise.all([refreshStatus(signal), loadMcpSettings()]);
+  const project = activeProject();
+  return Promise.all([
+    refreshStatus(signal),
+    loadMcpSettings(),
+    project === null ? undefined : loadAgentWrite(project),
+  ]);
 }
 
 /** The status bar of every screen: connection, counts, start time, memory and the language
@@ -142,6 +150,13 @@ export function StatusBar() {
     }
     onCleanup(pollUnanswered(refreshStatusAndMcp, STATUS_POLL_MS));
   });
+  createEffect(() => {
+    const project = activeProject();
+    resetAgentWrite();
+    if (project !== null && sessionState().kind === KIND.connected) {
+      void loadAgentWrite(project);
+    }
+  });
   return (
     <footer class={styles.status}>
       <Connection />
@@ -151,6 +166,7 @@ export function StatusBar() {
       <Performance />
       <Background />
       <McpChip />
+      <InstructionsChip />
       <LanguageSwitch />
     </footer>
   );

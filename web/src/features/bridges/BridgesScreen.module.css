@@ -115,30 +115,6 @@
     gap: var(--space-8);
 }
 
-.button {
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-}
-
-.button:disabled {
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
-.primary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-}
-
-.danger {
-    color: var(--bad);
-}
-
 .wrap {
     overflow: auto;
 }
@@ -157,27 +133,6 @@
     overflow-wrap: anywhere;
 }
 
-.link {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.link:hover:not(:disabled) {
-    text-decoration: underline;
-}
-
-.link:disabled {
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
 .language {
     margin-left: var(--space-6);
     color: var(--muted);
@@ -193,4 +148,9 @@
 .path {
     color: var(--muted);
     font-size: 12px;
+}
+
+/* Long qualified names wrap inside the link button. */
+.link {
+    overflow-wrap: anywhere;
 }

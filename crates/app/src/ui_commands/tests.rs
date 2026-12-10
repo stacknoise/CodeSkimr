@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 103] = [
+const COMMAND_IDS: [&str; 138] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -198,15 +198,20 @@ const COMMAND_IDS: [&str; 103] = [
     "annotations.mark_critical",
     "annotations.summary",
     "annotations.update",
+    "auth.me",
     "bridges.preview",
     "bridges.set",
     "bridges.show",
     "bridges.suggest",
     "code.highlight",
     "conventions.baseline",
+    "conventions.baseline_edit",
+    "conventions.baseline_entries",
     "conventions.check",
+    "conventions.markdown",
     "conventions.preview",
     "conventions.rules",
+    "conventions.sarif",
     "conventions.set",
     "credentials.delete",
     "credentials.list",
@@ -214,14 +219,33 @@ const COMMAND_IDS: [&str; 103] = [
     "credentials.login_list",
     "credentials.login_start",
     "credentials.set",
+    "explain_ai.cache_clear",
+    "explain_ai.key_delete",
+    "explain_ai.key_set",
+    "explain_ai.save",
+    "explain_ai.status",
     "explorer.locate",
     "explorer.outline",
     "explorer.source",
     "explorer.symbol",
     "export.html",
+    "graph.files",
     "graph.layers",
     "graph.module_places",
     "graph.modules",
+    "instructions.approve",
+    "instructions.delete",
+    "instructions.export",
+    "instructions.files",
+    "instructions.for_place",
+    "instructions.get",
+    "instructions.import",
+    "instructions.limits",
+    "instructions.list",
+    "instructions.reject",
+    "instructions.settings_get",
+    "instructions.settings_set",
+    "instructions.write",
     "jobs.cancel",
     "jobs.clear",
     "jobs.list",
@@ -240,6 +264,7 @@ const COMMAND_IDS: [&str; 103] = [
     "mcp_log.list",
     "mcp_log.settings",
     "mcp_log.settings_set",
+    "patterns.find",
     "preferences.get",
     "preferences.set",
     "project_file.open",
@@ -259,6 +284,9 @@ const COMMAND_IDS: [&str; 103] = [
     "retention.get",
     "retention.set",
     "retention.set_recent",
+    "rules.baseline_edit",
+    "rules.baseline_entries",
+    "rules.coverage",
     "rules.hold",
     "rules.preview",
     "rules.set",
@@ -279,9 +307,16 @@ const COMMAND_IDS: [&str; 103] = [
     "settings.effective",
     "settings.list_preview",
     "snapshots.list",
+    "stats.code_map",
+    "stats.hotspot_series",
+    "stats.hotspots",
     "stats.overview",
     "stats.ranking",
     "status.info",
+    "symbols.compare",
+    "symbols.explain",
+    "symbols.explain_ai",
+    "symbols.sequence",
     "tools.indexers",
     "ui_settings.get",
     "ui_settings.set_indexer_memory",
@@ -511,6 +546,55 @@ fn a_symbol_comes_with_breadcrumb_and_members() {
     assert_eq!(shown["members"][0]["complexity"], 1.0);
     assert_eq!(shown["members"][0]["complexity_rating"], "good");
     assert_eq!(shown["breadcrumb"][1]["name"], "Demo");
+    assert_eq!(shown["module"], "Demo");
+    let member = fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": project, "symbol": shown["members"][0]["id"] }),
+        )
+        .unwrap();
+    assert_eq!(
+        member["module"], "Demo",
+        "a member sits in the module of its type"
+    );
+}
+
+const NESTED: &str = "namespace Demo;\n\npublic class Outer\n{\n    public class Inner\n    {\n        public int Go() { return 1; }\n    }\n}\n";
+
+/// The answer of `explorer.symbol` for `symbol`.
+fn symbol_answer(fixture: &Fixture, project: u64, symbol: &Value) -> Value {
+    fixture
+        .call(
+            "explorer.symbol",
+            json!({ "project": project, "symbol": symbol }),
+        )
+        .unwrap()
+}
+
+#[test]
+fn the_module_of_a_nested_type_and_of_its_members_is_the_namespace() {
+    let fixture = Fixture::new();
+    fs::write(fixture.root.path().join("app/Outer.cs"), NESTED).unwrap();
+    let project = added(&fixture);
+    let outline = fixture
+        .call("explorer.outline", json!({ "project": project }))
+        .unwrap();
+    let types = outline["layers"][0]["namespaces"][0]["types"]
+        .as_array()
+        .unwrap();
+    let outer = types.iter().find(|node| node["name"] == "Outer").unwrap();
+    let outer = symbol_answer(&fixture, project, &outer["id"]);
+    let inner = outer["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|member| member["name"] == "Inner")
+        .expect("the nested type is a member of its outer type");
+    let inner = symbol_answer(&fixture, project, &inner["id"]);
+    assert_eq!(outer["module"], "Demo");
+    assert_eq!(inner["module"], "Demo", "not Demo.Outer");
+    let go = inner["members"][0]["id"].clone();
+    assert_eq!(symbol_answer(&fixture, project, &go)["module"], "Demo");
 }
 
 #[test]
@@ -625,12 +709,17 @@ fn a_token_without_the_read_right_is_refused() {
         "explorer.outline",
         "explorer.source",
         "explorer.symbol",
+        "graph.files",
         "graph.layers",
         "graph.module_places",
         "graph.modules",
+        "patterns.find",
         "search.constants",
         "search.query",
         "search.similar",
+        "stats.code_map",
+        "stats.hotspot_series",
+        "stats.hotspots",
         "stats.overview",
         "stats.ranking",
         "status.info",
@@ -835,7 +924,7 @@ fn a_cancelled_scan_ends_with_its_own_code_and_writes_no_snapshot() {
     assert_eq!(rows[0]["scan"], Value::Null);
 }
 
-fn type_id(fixture: &Fixture, project: u64) -> Value {
+pub(super) fn type_id(fixture: &Fixture, project: u64) -> Value {
     fixture
         .call("explorer.outline", json!({ "project": project }))
         .unwrap()["layers"][0]["namespaces"][0]["types"][0]["id"]
@@ -971,6 +1060,25 @@ fn the_source_is_refused_for_an_unknown_symbol_a_missing_scan_and_a_vanished_fil
 }
 
 #[test]
+fn a_declaration_of_more_than_four_hundred_lines_is_returned_whole() {
+    let fixture = Fixture::new();
+    let method = "    public int M() => 1;\n";
+    let body = method.repeat(600);
+    let text = format!("namespace Demo;\n\npublic class Calculator\n{{\n{body}}}\n");
+    fs::write(fixture.root.path().join("app/Calculator.cs"), text).unwrap();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["lines"].as_array().unwrap().len(), 603);
+    assert_eq!(shown["truncated"], false);
+}
+
+#[test]
 fn the_source_of_a_project_without_a_scan_is_refused() {
     let fixture = Fixture::new();
     let project = fixture.register_unscanned();
@@ -985,7 +1093,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(
@@ -1636,6 +1744,35 @@ fn the_places_of_a_module_dependency_name_file_line_and_both_symbols() {
 }
 
 #[test]
+fn the_files_of_a_project_carry_module_layer_and_dependencies() {
+    let (fixture, input) = ring_project();
+    let found = fixture.call("graph.files", input).unwrap();
+    assert!(found["snapshot"].is_u64());
+    let files = found["files"].as_array().unwrap();
+    assert!(files.len() >= 2);
+    assert_eq!(found["files_more"], 0);
+    assert!(files.iter().all(|file| file["path"].is_string()));
+    assert!(
+        files.iter().any(|file| file["module"] == "Demo.Core"),
+        "{found}"
+    );
+    let links = found["links"].as_array().unwrap();
+    assert_ne!(links.len(), 0);
+    assert!(links.iter().all(|link| link["from"] != link["to"]));
+}
+
+#[test]
+fn the_files_of_a_project_without_a_scan_are_empty() {
+    let fixture = Fixture::new();
+    let unscanned = fixture.register_unscanned();
+    let found = fixture
+        .call("graph.files", json!({ "project": unscanned }))
+        .unwrap();
+    assert!(found["snapshot"].is_null());
+    assert_eq!(found["files"], json!([]));
+}
+
+#[test]
 fn the_places_of_a_project_without_a_scan_are_empty() {
     let fixture = Fixture::new();
     let unscanned = fixture.register_unscanned();
@@ -1663,4 +1800,23 @@ fn the_signature_of_an_interface_method_is_coloured_as_a_method() {
         && token["start"] == 5
         && token["end"] == 9
         && token["class"] == "function"));
+}
+
+/// Runs `edit` in a second thread while the lock of the project files is held here, and checks
+/// that it waits (the file at `path` stays as it was) and finishes once the lock is released.
+pub(super) fn waits_for_the_file_lock<T: Send>(
+    path: &std::path::Path,
+    edit: impl FnOnce() -> T + Send,
+) {
+    let before = std::fs::read_to_string(path).unwrap();
+    let held = crate::project_file::lock_project_files();
+    std::thread::scope(|scope| {
+        let running = scope.spawn(edit);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!running.is_finished());
+        assert_eq!(std::fs::read_to_string(path).unwrap(), before);
+        drop(held);
+        running.join().unwrap();
+    });
+    assert_ne!(std::fs::read_to_string(path).unwrap(), before);
 }

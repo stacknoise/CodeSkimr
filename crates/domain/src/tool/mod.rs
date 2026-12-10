@@ -4,4 +4,6 @@ mod report;
 mod spec;
 
 pub use report::{ToolEntry, ToolFinding, ToolReport, ToolState};
-pub use spec::{Ceiling, RequirementFormat, RequirementSpec, RollForwardSpec, ToolRole};
+pub use spec::{
+    Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolRole,
+};

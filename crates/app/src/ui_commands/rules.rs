@@ -13,7 +13,8 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    JobKind, Layer, Permission, Project, ProjectSource, QualifiedName, SnapshotId, Timestamp,
+    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
+    SnapshotId, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,7 @@ use super::layers::write_project_file;
 use super::rules_symbols::attach_symbols;
 use super::tracked::Tracked;
 use crate::clock::SystemClock;
+use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
 
 /// The input of `rules.show`.
@@ -188,8 +190,8 @@ fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
                 .iter()
                 .map(|place| PlaceOut {
                     path: place.path.to_string(),
-                    line: place.span.start().line + 1,
-                    column: place.span.start().column + 1,
+                    line: place.span.start().line + LINE_OFFSET,
+                    column: place.span.start().column + COLUMN_OFFSET,
                 })
                 .collect(),
         })
@@ -432,6 +434,7 @@ pub(crate) fn hold(
     let answer = report(&files.rules, layers, None, references, snapshot)?;
     let held_on = now.iso_date();
     let state = Baseline::holding(&held_on, &answer.outcomes);
+    let _files = lock_project_files();
     write_project_file(
         &Path::new(folder.as_str()).join(BASELINE_FILE),
         &state.to_text()?,

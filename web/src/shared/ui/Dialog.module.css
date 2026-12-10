@@ -1,0 +1,12 @@
+/* The size limits of every dialog (docs/design.md, section 9): the width follows the content
+   between 360 and 960 px and is never wider than the window minus 32 px; the height follows the
+   content up to 85 % of the window (and never below the bottom edge: the box sets its `top` through
+   `--dialog-top`) and then the dialog scrolls inside. A dialog box takes this
+   with `composes: sized from "../../shared/ui/Dialog.module.css"` and keeps only its preferred
+   `width`. */
+.sized {
+    min-width: min(360px, calc(100vw - 2 * var(--space-16)));
+    max-width: min(960px, calc(100vw - 2 * var(--space-16)));
+    max-height: min(85vh, calc(100vh - var(--dialog-top, 8vh) - var(--space-16)));
+    overflow-y: auto;
+}

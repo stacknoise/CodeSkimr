@@ -352,10 +352,41 @@ fn status_text(speak: &Speaker<'_>, usage: &Value) -> Result<String, I18nError> 
     speak.say(message, &[])
 }
 
-/// A usage as `usages` shows it, with whether the change adapted it or not.
-fn usage_line(speak: &Speaker<'_>, usage: &Value) -> Result<String, I18nError> {
+/// What makes two usages one row: the same line of the same file, the same holder, kind,
+/// confidence and status. Different columns do not, so a line that uses a symbol twice is one row.
+fn same_row(one: &Value, other: &Value) -> bool {
+    [
+        key::PATH,
+        key::LINE,
+        key::KIND,
+        key::CONFIDENCE,
+        field_name::STATUS,
+    ]
+    .iter()
+    .all(|name| field(one, name) == field(other, name))
+        && field(&child(one, key::FROM), key::QUALIFIED_NAME)
+            == field(&child(other, key::FROM), key::QUALIFIED_NAME)
+}
+
+/// The usages as rows, in the order of the answer: each with how many usages it holds. The first
+/// usage of a row tells its column.
+fn merged_usages(usages: &[Value]) -> Vec<(&Value, u64)> {
+    let mut rows: Vec<(&Value, u64)> = Vec::new();
+    for usage in usages {
+        match rows.iter_mut().find(|(first, _)| same_row(first, usage)) {
+            Some((_, times)) => *times += 1,
+            None => rows.push((usage, 1)),
+        }
+    }
+    rows
+}
+
+/// A usage as `usages` shows it, with how often its line uses the symbol and whether the change
+/// adapted it or not.
+fn usage_line(speak: &Speaker<'_>, (usage, times): (&Value, u64)) -> Result<String, I18nError> {
     let status = [
         (name::LINE, text(query_usage_line(speak, usage)?)),
+        (name::TIMES, FluentValue::from(times)),
         (name::STATUS, text(status_text(speak, usage)?)),
     ];
     speak.say(CHANGE_USAGE_LINE, &status)
@@ -374,8 +405,8 @@ fn impact_block(speak: &Speaker<'_>, entry: &Value) -> Result<Vec<String>, I18nE
         ],
     )?;
     let mut lines = vec![head];
-    for usage in entries(&child(entry, key::USAGES), key::ITEMS) {
-        lines.push([LIST_INDENT, usage_line(speak, usage)?.as_str()].concat());
+    for row in merged_usages(entries(&child(entry, key::USAGES), key::ITEMS)) {
+        lines.push([LIST_INDENT, usage_line(speak, row)?.as_str()].concat());
     }
     lines.extend(bridge_use_text::change_lines(speak, entry, status_text)?);
     Ok(lines)
@@ -445,7 +476,7 @@ fn markdown_checklist(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>
             speak,
             (entry, &symbol, &cause),
         )?);
-        for usage in entries(&child(entry, key::USAGES), key::ITEMS) {
+        for (usage, times) in merged_usages(entries(&child(entry, key::USAGES), key::ITEMS)) {
             if field(usage, field_name::STATUS) != NOT_TOUCHED_STATUS {
                 continue;
             }
@@ -459,6 +490,7 @@ fn markdown_checklist(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>
                 &[
                     (name::PATH, text(code(&field(usage, key::PATH)))),
                     (name::LINE, count(usage, key::LINE)),
+                    (name::TIMES, FluentValue::from(times)),
                     (name::KIND, text(plain(&field(usage, key::KIND)))),
                     (name::SYMBOL, text(code(&symbol))),
                     (name::CAUSE, text(plain(&cause))),

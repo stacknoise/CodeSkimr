@@ -13,12 +13,14 @@ vi.mock("../../shared/editor/editor", async (original) => ({
 }));
 
 import { setLanguage } from "../../shared/i18n/i18n";
+import { currentPath, navigate } from "../../app/router";
 import { openProject } from "../../shared/project/active";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
-import { TAB } from "./consts";
+import { ADDRESS, RULE_ALL, TAB } from "./consts";
+import { setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
 import type { ConventionsOut, Finding } from "./types";
@@ -46,6 +48,7 @@ function finding(over: Partial<Finding>): Finding {
     duplicate_of: null,
     similarity_percent: null,
     symbol_ref: null,
+    severity: "error",
     ...over,
   };
 }
@@ -55,6 +58,7 @@ const ANSWER: ConventionsOut = {
   total: 3,
   known: 0,
   baseline_entries: 0,
+  by_severity: { error: 3 },
   findings: [
     finding({}),
     finding({
@@ -88,34 +92,70 @@ const RULES = {
   rules: [
     {
       id: "CHK-101",
+      code: "CHK-101",
       enabled: true,
       unit: "none",
       value: null,
       default: null,
       max: 0,
       fixed: false,
+      severity: "error",
     },
     {
       id: "CHK-102",
+      code: "CHK-102",
       enabled: true,
       unit: "percent",
       value: 85,
       default: 85,
       max: 100,
       fixed: false,
+      severity: "error",
     },
-    { id: "CHK-103", enabled: true, unit: "none", value: null, default: null, max: 0, fixed: true },
+    {
+      id: "CHK-103",
+      code: "CHK-103",
+      enabled: true,
+      unit: "none",
+      value: null,
+      default: null,
+      max: 0,
+      fixed: true,
+      severity: "error",
+    },
     {
       id: "CHK-104",
+      code: "CHK-104",
       enabled: true,
       unit: "lines",
       value: 40,
       default: 40,
       max: 1000,
       fixed: false,
+      severity: "error",
     },
-    { id: "CHK-105", enabled: true, unit: "count", value: 12, default: 15, max: 200, fixed: false },
-    { id: "CHK-106", enabled: false, unit: "count", value: 5, default: 5, max: 50, fixed: false },
+    {
+      id: "CHK-105",
+      code: "CHK-105",
+      enabled: true,
+      unit: "count",
+      value: 12,
+      default: 15,
+      max: 200,
+      fixed: false,
+      severity: "error",
+    },
+    {
+      id: "CHK-106",
+      code: "CHK-106",
+      enabled: false,
+      unit: "count",
+      value: 5,
+      default: 5,
+      max: 50,
+      fixed: false,
+      severity: "error",
+    },
   ],
 };
 
@@ -162,6 +202,53 @@ describe("the screen Conventions", () => {
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
+  });
+
+  it("marks each finding with its severity and counts errors, warnings and notes apart", async () => {
+    const mixed: ConventionsOut = {
+      ...ANSWER,
+      by_severity: { error: 1, warning: 1, info: 1 },
+      findings: [
+        finding({}),
+        finding({
+          code: "CHK-105",
+          path: "src/b.rs",
+          symbol: "b::run",
+          value: 19,
+          max_value: 15,
+          severity: "warning",
+        }),
+        finding({
+          code: "CHK-106",
+          path: "src/c.rs",
+          symbol: "c::new",
+          value: 9,
+          max_value: 8,
+          severity: "info",
+        }),
+      ],
+    };
+    serveCheck(mixed);
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("1");
+    expect(figures("Warnings")).toHaveTextContent("1");
+    expect(figures("Notes")).toHaveTextContent("1");
+    const table = findingsTable();
+    expect(table.getByText("Error")).toBeInTheDocument();
+    expect(table.getByText("Warning")).toBeInTheDocument();
+    expect(table.getByText("Note")).toBeInTheDocument();
+  });
+
+  it("counts the severities of the server, also those of findings a short list leaves out", async () => {
+    serveCheck({ ...ANSWER, total: 12, by_severity: { error: 4, warning: 8 } });
+    render(() => <ConventionsScreen />);
+    await check();
+    const figures = (label: string) => screen.getByText(label).previousElementSibling;
+    expect(figures("Errors")).toHaveTextContent("4");
+    expect(figures("Warnings")).toHaveTextContent("8");
+    expect(figures("Notes")).toHaveTextContent("0");
   });
 
   it("sorts by a column, turns the order around and takes the sort away with the next presses", async () => {
@@ -252,6 +339,25 @@ describe("the screen Conventions", () => {
     expect(open).toHaveBeenCalledWith("vscode://file/work/app/src/a.rs:10");
   });
 
+  it("jumps from a finding of duplicated code into the comparison of both places", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const buttons = screen.getAllByRole("button", { name: "Compare" });
+    expect(buttons.map((button) => (button as HTMLButtonElement).disabled)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect(buttons[0]?.getAttribute("title")).toMatch(/CHK-102/);
+    fireEvent.click(buttons[1] as HTMLElement);
+    await waitFor(() => expect(currentPath()).toBe("/compare"));
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("symbols.compare"));
+    const body = JSON.parse(String((call?.[1] as RequestInit).body)) as Record<string, unknown>;
+    expect(body["left"]).toEqual({ path: "src/web/format.ts", first_line: 40, last_line: 70 });
+    expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
+  });
+
   it("lists the lines of the single literals and opens the file at one of them", async () => {
     serveCheck({
       ...ANSWER,
@@ -294,7 +400,7 @@ describe("the screen Conventions", () => {
     expect(off).toBeDisabled();
     expect(off?.getAttribute("title")).toMatch(/Scan again/);
     fireEvent.click(on as HTMLElement);
-    expect(pendingFocus()).toEqual({ type: 42, member: null, kind: null });
+    expect(pendingFocus()).toEqual({ type: 42, member: null, kind: null, line: 10 });
   });
 
   it("switches the open button off without an editor and says why", async () => {
@@ -330,19 +436,52 @@ describe("the screen Conventions", () => {
     expect(screen.queryByText(/No result yet/)).not.toBeInTheDocument();
   });
 
-  it("copies the result as Markdown and says so", async () => {
-    serveCheck();
+  it("asks the server for the Markdown text in the language of the screen and copies it", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        String(path).endsWith("conventions.markdown")
+          ? answer({ text: "Convention check of app: 3 findings in 212 files" })
+          : String(path).endsWith("conventions.rules")
+            ? answer(RULES)
+            : answer(ANSWER),
+      ),
+    );
     const write = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText: write } });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("button", { name: "Copy as Markdown" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save as SARIF" })).toBeDisabled();
     await check();
     fireEvent.click(screen.getByRole("button", { name: "Copy as Markdown" }));
-    await waitFor(() => expect(write).toHaveBeenCalled());
-    const text = write.mock.calls[0]?.[0] as string;
-    expect(text.split("\n")[0]).toBe("Convention check of app: 3 findings in 212 files");
-    expect(text).toContain("- `CHK-104` · `src/a.rs:10` · run · 52 lines, at most 40");
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith("Convention check of app: 3 findings in 212 files"),
+    );
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([path]) =>
+      String(path).endsWith("conventions.markdown"),
+    );
+    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toMatchObject({ language: "en" });
+  });
+
+  it("saves the SARIF text the server gives as a file", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        String(path).endsWith("conventions.sarif")
+          ? answer({ text: '{"version":"2.1.0"}' })
+          : String(path).endsWith("conventions.rules")
+            ? answer(RULES)
+            : answer(ANSWER),
+      ),
+    );
+    const created = vi.fn().mockReturnValue("blob:sarif");
+    vi.stubGlobal("URL", { createObjectURL: created, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(() => <ConventionsScreen />);
+    await check();
+    fireEvent.click(screen.getByRole("button", { name: "Save as SARIF" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(created).toHaveBeenCalled();
+    click.mockRestore();
   });
 
   it("keeps the result of a project while the screen is left, and keeps projects apart", async () => {
@@ -378,6 +517,19 @@ describe("the screen Conventions", () => {
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "zzz" } });
     expect(screen.getByText("No finding matches the filter.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+  });
+
+  it("finds the filter again after going away and back (ADR 0157)", async () => {
+    serveCheck();
+    const first = render(() => <ConventionsScreen />);
+    await check();
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
+    expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
+    first.unmount();
+    // A page that opens again knows only the address, not the signals of before.
+    setFindingFilter({ text: "", rule: RULE_ALL });
+    render(() => <ConventionsScreen />);
+    expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });
 
   it("shows the rules in their own tab, apart from the result of the check", async () => {

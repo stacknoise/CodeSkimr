@@ -13,20 +13,28 @@ These names must be entered as required status checks in the ruleset `main` (nam
 | `fmt` | `cargo fmt --check`, `prettier --check` once `web/` exists | 17.3 (1) |
 | `clippy` | clippy with workspace lints, warnings are errors | 17.3 (2) |
 | `test` | `cargo test --workspace`, then the credential store tests against a real Secret Service (`gnome-keyring` inside `dbus-run-session`, switch `CODESKIMR_REAL_KEYSTORE`, issue #197) | 17.3 (8), 12.2 |
-| `deps` | `cargo audit`, `cargo deny` (`deny.toml`) for the workspace and again for the lint workspace in `tools/lints/no_literals`, `cargo machete`, the same strict audit, deny and machete for `tools/accuracy/import_scip` (issue #243; its `Cargo.lock` follows the product crates it depends on, so a PR that changes their dependencies also runs `cargo update --workspace --manifest-path tools/accuracy/import_scip/Cargo.toml`), and a check that `http-client-insecure-credentials` (plain-HTTP logins, only for the login tests) is not in the product's feature tree | 17.3 (10), S-03 |
+| `deps` | `cargo audit` (`tools/ci/audit.sh`, all three lock files; a yanked crate only warns, ADR 0165), `cargo deny` (`deny.toml`) for the workspace and again for the lint workspace in `tools/lints/no_literals`, `cargo machete`, the same strict audit, deny and machete for `tools/accuracy/import_scip` (issue #243; its `Cargo.lock` follows the product crates it depends on, so a PR that changes their dependencies also runs `cargo update --workspace --manifest-path tools/accuracy/import_scip/Cargo.toml`), and a check that `http-client-insecure-credentials` (plain-HTTP logins, only for the login tests) is not in the product's feature tree | 17.3 (10), S-03 |
 | `build (ubuntu-latest)` | release build | 17.3 (11) |
 | `build (windows-latest)` | release build; the credential store tests against the real Credential Manager (issue #197) | 17.3 (11) |
 | `build (macos-latest)` | release build; the credential store tests against the real Keychain, and the connection and stream limit tests with `ulimit -n 4096` (the test holds about 512 sockets, macOS allows 256 by default; issue #320) | 17.3 (11) |
 | `test (windows-latest, indexer)` | `cargo test -p codeskimr_indexer` on Windows: process group (job object), timeout, cancel and limits of the level 2 runner (ADR 0033). Not in the ruleset yet. | 17.1, ADR 0033 |
+| `container engine (docker)`, `container engine (podman)` | The tests of the container engine adapter (`crates/adapters/container/tests/engine`) against a real Docker and a real Podman on ubuntu-latest, with a test image made from busybox by `import` (no pull). Not in the ruleset yet (issue #1378, ADR 0138). | ADR 0138 |
 | `architecture` | crate dependency direction (`tools/ci/architecture.toml`, rule file must match the workspace) and module cycles between the top-level modules of each crate (`tools/ci/check_architecture.py`, own unit tests); also runs the unit tests of the changelog generator (`tools/release`); also lists every use of `expose_secret` and `expose_user` in product code (method call, path call or function reference) and fails on a use that is not in `tools/ci/expose-secret-approved.toml` (`tools/ci/check_expose_secret.py`, blueprint 12.4); fails if two tracked paths differ only in case, which Windows and macOS cannot check out | 4.2, R-04, 17.3 (5) |
-| `duplicates` | `jscpd`, threshold 0, 5 lines / 50 tokens (`.jscpd.json`) | R-01 |
+| `duplicates` | `jscpd`, threshold 0, 5 lines / 50 tokens (`.jscpd.json`); the screens of the manual exist and are written by an e2e test (not their age, ADR 0166) | R-01 |
 | `literals` | Dylint lint `no_literals` on the product crates (`tools/lints/no_literals`, own test cases), ESLint rules from `web/eslint.literals.config.js` once `web/package.json` exists | R-06, 3.2 |
 | `codegen` | regenerates the error code artifacts and fails on any diff; i18n keys, tokens and OpenAPI client follow | 17.3 (6) |
-| `bench` | criterion benchmarks of `tools/bench` for the base commit and the change on the same runner; fails on a slowdown above the tolerance or a budget breach (`docs/benchmarks.md`) | 16.1 |
+| `bench` | skipped in pull requests and in the merge queue (ADR 0165), runs on request; the benchmarks run every night in `bench-nightly.yml` | 16.1 |
 | `e2e` | placeholder until the frontend project (`web/package.json`) exists | 17.3 |
 
 The placeholder `e2e` passes with a clearly printed "NOT ACTIVE YET" notice.
 As soon as `web/package.json` appears, the job fails on purpose until it is wired up, so a placeholder cannot be forgotten.
+
+## Scheduled runs and the merge queue (ADR 0165)
+
+- `bench-nightly.yml` (02:17 UTC): `tools/bench/ci.sh` on `main` against the last commit that is a day old. Failure: issue `bench-regression`.
+- `deps-daily.yml` (04:43 UTC): `tools/ci/audit.sh strict` and `cargo deny` for the three workspaces; yanked crates fail here. Failure: issue `deps-yanked`.
+- `screens-nightly.yml` (03:31 UTC): `node tools/manual/check-screens.mjs --age`, no screen of the manual older than its e2e test (ADR 0166). Failure: issue `screens-stale`. The Release workflow runs the same check first.
+- `ci.yml` reacts to `merge_group`. Turning the queue on, and taking `bench` out of the required checks, are changes of the ruleset (product owner). `pr-title` and `bench` are skipped in the queue.
 
 ## The `no_literals` lint
 

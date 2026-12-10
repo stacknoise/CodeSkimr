@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use codeskimr_domain::{FileId, Position, Span, Symbol, SymbolId, SymbolKind};
 
 use crate::consts::{
-    ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_LINE_CANDIDATES, NAME_SEGMENT_SEPARATOR,
+    ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES,
+    NAME_SEGMENT_SEPARATOR, NEXT_LINE,
 };
 use crate::interval::IntervalIndex;
 use crate::symbol::{Descriptor, DescriptorKind};
@@ -190,18 +191,39 @@ impl<'a> SymbolTable<'a> {
             .min()
     }
 
-    /// The symbol of that name that starts on the line of `range`, behind it. Several of them
-    /// are not told apart: nothing is returned.
+    /// The symbol of that name that starts on the line of `range`, behind it, or else on the next
+    /// line (a formatter puts a nested arrow function there: `const f =\n  (a) => (b) => ...`).
+    /// Several of them on the first line that has any are not told apart: nothing is returned.
     fn after_name(&self, file: FileId, range: Span, descriptor: &Descriptor) -> Option<SymbolId> {
+        let line = range.start().line;
+        let found = [line, line.saturating_add(NEXT_LINE)]
+            .into_iter()
+            .map(|candidate| self.behind_on_line(file, candidate, range, descriptor))
+            .find(|ids| !ids.is_empty())?;
+        match found.as_slice() {
+            [only] => Some(*only),
+            _ => None,
+        }
+    }
+
+    /// The ids of up to two symbols of that name that start on `line` behind `range` (two are
+    /// enough to tell "exactly one" from "several").
+    fn behind_on_line(
+        &self,
+        file: FileId,
+        line: u32,
+        range: Span,
+        descriptor: &Descriptor,
+    ) -> Vec<SymbolId> {
         let end = range.end();
-        let mut behind = self
-            .named_on_line(file, range.start().line, descriptor)
+        self.named_on_line(file, line, descriptor)
             .flat_map(|list| {
                 list.iter()
                     .skip(list.partition_point(|s| s.span.start() < end))
-            });
-        let first = behind.next()?;
-        behind.next().is_none().then_some(first.id)
+            })
+            .map(|symbol| symbol.id)
+            .take(MAX_BEHIND_CANDIDATES)
+            .collect()
     }
 
     /// The symbol of the file that is declared at `at`: its span starts on that line at or before

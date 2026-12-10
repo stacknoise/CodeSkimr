@@ -18,10 +18,14 @@
     color: var(--muted);
 }
 
+/* The drawing keeps its own scale (one unit is about one pixel), so its texts stay as small as
+   the rest of the screen instead of growing with the card. */
 .chart {
     display: block;
     width: 100%;
+    max-width: 560px;
     height: auto;
+    margin: 0 auto;
 }
 
 .chart text {
@@ -56,6 +60,10 @@
 
 .chart text.limitText {
     fill: var(--bad);
+    /* A halo in the colour of the card keeps a grid line from running through the letters. */
+    stroke: var(--surface);
+    stroke-width: 3px;
+    paint-order: stroke;
 }
 
 .spot {

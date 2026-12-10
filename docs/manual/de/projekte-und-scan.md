@@ -2,41 +2,119 @@
 
 Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechner oder ein Git-Repository. Ein **Scan** liest die Quelle und speichert das Ergebnis als **Snapshot**. Durchsehen, Suche, Verwendungen und MCP antworten immer aus dem neuesten Snapshot. CodeSkimr behält die letzten fünf Snapshots je Projekt.
 
+## Ein Beispiel von Anfang bis Ende
+
+Sie haben einen Ordner `D:\Projekte\shop` mit C#-Code und möchten ihn verstehen.
+
+1. Drücken Sie `N`, fügen Sie den Pfad ein und wählen „Hinzufügen & scannen“. Der Anzeigename ist schon ausgefüllt (`shop`).
+2. Im Reiter „Scan“ sehen Sie die Schritte und die Sprachen. Nach dem Scan steht in der Übersicht, wie viele Typen, Zeilen und Dateien es gibt und mit welcher Genauigkeit die Sprachen gelesen wurden.
+3. Fehlen Dateien? Der Reiter „Scan“ nennt, was der Scan übersprungen hat und warum, zum Beispiel ein Ordner `bin` oder eine zu große Datei.
+4. Nach Änderungen im Code öffnet `R` den Reiter „Scan“, und dort scannen Sie mit „Neu scannen“ neu. Der zweite Scan liest nur, was sich geändert hat, und ist deshalb viel schneller.
+5. Dasselbe auf der Konsole: `codeskimr scan D:\Projekte\shop --name "Mein Shop"`.
+
+Die folgenden Abschnitte erklären jeden Teil im Einzelnen.
+
 ## Im Browser
 
 ![Das Fenster „Neues Projekt“](../../screenshots/new-project-popup/new-project-petrol.png)
 
-Der erste Bildschirm zeigt links die Liste Ihrer Projekte (Zustandspunkt, Name, Hauptsprache und letzter Scan; ein dünner Balken, solange ein Scan läuft; ein Filterfeld) und rechts die Seite des gewählten Projekts. Die Seite hat fünf Reiter: **Übersicht** (Typen, Zeilen, Dateien, die Sprachen mit ihrer Genauigkeit in Worten, der letzte Scan, die Werkzeuge und die Datenbankdatei des Projekts mit Pfad und Größe), **Scan** (Fortschritt, Schritte, Sprachen, ausgelassene Dateien), **Umfang** (welche Sprachen und Ordner erfasst werden), **Genaue Prüfung (Stufe 2)** und **Werkzeuge**. Der Knopf „Neu“ (Taste `N`) öffnet das Formular für ein neues Projekt.
+Der erste Bildschirm hat zwei Teile:
 
-- **Projekt hinzufügen:** Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein und bestätigen. Das Formular öffnet der Knopf „Neu“ oder die Taste `N`. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld; manche Browser verraten den Pfad eines gezogenen Ordners nicht, dann bittet der Bildschirm, ihn einzufügen.
-- **Ordner mit einem Dialog wählen:** unter Windows und macOS öffnet der Knopf „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems. Der gewählte Pfad erscheint im Feld; mit „Hinzufügen & scannen“ legen Sie das Projekt an. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Pfad ein.
-- **Projekt benennen:** Das kleine Fenster „Neues Projekt“ (Knopf „Neu“ oben in der Liste oder Taste `N`) hat das Feld „Anzeigename“, schon ausgefüllt; ein Ordner `src` heißt nach dem übergeordneten Ordner `shop/src`, so bleiben viele Projekte „src“ unterscheidbar. Sie können einen anderen Namen eintippen. Später ändert das Stiftsymbol auf der Seite des Projekts den Namen (leer = zurück zum vorgeschlagenen Namen); in der Konsole: `codeskimr scan <Ordner> --name "Mein Shop"`. Der Name ist nur eine Beschriftung: Ordner, Scans und Notizen bleiben. Höchstens 80 Zeichen, sonst `PRJ-102`.
-- **Projekt öffnen:** mit den Pfeiltasten oder der Maus auswählen und `Enter` drücken. Es wird das aktive Projekt, das Explorer, Abhängigkeitskarte und Verwendungen zeigen.
-- **Eingeklappte Abschnitte:** Im Reiter „Scan“ sind die Liste „Scans anderer Programme“ (Konsole, Watch-Modus, Agent; mit der Zahl der letzten 24 Stunden) und der Abschnitt „Leistung“ (Pipeline, Sprachen und Parsezeiten) eingeklappt. Sie klappen von selbst auf, solange ein Scan eines anderen Programms oder dieses Projekts läuft; ein Klick klappt sie auf oder zu, und Ihre Wahl bleibt.
-- **Neu scannen:** Die Knöpfe stehen im Reiter „Scan“ der Projektseite; die Taste `R` öffnet diesen Reiter für das gewählte Projekt. Während ein Scan läuft, steht dort „Scan läuft“, die Seite zeigt den Reiter „Scan“, und oben rechts steht „Abbrechen“ (`Esc`; ist eine Namensänderung oder die Rückfrage vor dem Entfernen offen, schließt `Esc` zuerst diese).
-- **Projekt entfernen:** das Papierkorb-Symbol auf der Seite des Projekts (nicht, solange ein Scan des Projekts läuft). Ein Fenster nennt, was gelöscht wird und was bleibt, und fragt einmal nach („Endgültig entfernen“ oder „Abbrechen“; `Esc` bricht ab). Danach sind das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen aus CodeSkimr gelöscht. **Ihre Dateien bleiben unberührt**: bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt wird nur die Kopie gelöscht, die CodeSkimr in seinem eigenen Datenordner angelegt hat. Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)). War es das aktive Projekt, ist danach keines aktiv. Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt. Läuft gerade ein Scan des Projekts, wird das Entfernen mit `PRJ-302` abgelehnt: erst abbrechen oder abwarten.
-- **Werkzeuge für Ebene 2:** nennt der Reiter „Werkzeuge“ jedes fehlende oder zu alte Indexer-Werkzeug, wofür es gebraucht wird und wie man es installiert, mit einem Knopf „Erneut prüfen“ ([Sprach-Indexer](indexer.md)). Sie blockiert nie einen Scan.
-- **Bericht von Stufe 2:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert: fehlgeschlagen, übersprungen, geprüft. Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache. Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in einer eigenen Gruppe „Keine Stufe 2 verfügbar“: Ihre Verweise bleiben Näherungen aus Stufe 1. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
+- **Links** die Liste Ihrer Projekte: Zustandspunkt, Name, Hauptsprache und letzter Scan, ein dünner Balken, solange ein Scan läuft, und ein Filterfeld.
+- **Rechts** die Seite des gewählten Projekts mit fünf Reitern.
 
-Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint auf der Seite des Projekts mit seinem Fortschritt, und **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle. Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen (die Schaltfläche ist ausgegraut und sagt warum).
+| Reiter                       | Zeigt                                                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Übersicht**                | Typen, Zeilen und Dateien, die Sprachen mit ihrer Genauigkeit in Worten, den letzten Scan, die Werkzeuge und die Datenbankdatei mit Pfad und Größe |
+| **Scan**                     | Fortschritt, Schritte, Sprachen und ausgelassene Dateien                                                                                           |
+| **Umfang**                   | welche Sprachen und Ordner erfasst werden                                                                                                          |
+| **Genaue Prüfung (Stufe 2)** | die Prüfung mit den Werkzeugen der Sprachen                                                                                                        |
+| **Werkzeuge**                | welche Indexer-Werkzeuge fehlen oder zu alt sind                                                                                                   |
 
-Dieselbe Quelle wird nur einmal eingetragen. Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
+### Projekt hinzufügen
 
-Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt, mit dem Tooltip „Während des Scans nicht möglich.“: Notizen und Aufgaben anlegen, ändern, löschen und abhaken, ein Symbol als kritisch markieren (auch mit den Tasten `K`, `N` und `T`), Hinweise verwerfen, umbenennen und, bei einem Scan eines anderen Programms, das Projekt entfernen. Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+1. Öffnen Sie das Formular mit dem Knopf „Neu“ oder der Taste `N`.
+2. Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld. Manche Browser verraten den Pfad eines gezogenen Ordners nicht; dann bittet der Bildschirm, ihn einzufügen.
+3. Unter Windows und macOS öffnet „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Pfad erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Pfad ein.
+4. Bestätigen Sie mit „Hinzufügen & scannen“.
 
-Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist. Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei; beides geht nach dem Scan wieder.
+Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
+
+### Projekt benennen
+
+Das Formular hat das Feld „Anzeigename“, schon ausgefüllt. Ein Ordner `src` heißt nach dem übergeordneten Ordner `shop/src`, so bleiben viele Projekte „src“ unterscheidbar. Sie können einen anderen Namen eintippen.
+
+- Später ändert das Stiftsymbol auf der Seite des Projekts den Namen; leer bedeutet: zurück zum vorgeschlagenen Namen.
+- Auf der Konsole geben Sie den Namen beim Scan an:
+
+```
+codeskimr scan <Ordner> --name "Mein Shop"
+```
+
+Der Name ist nur eine Beschriftung: Ordner, Scans und Notizen bleiben. Er hat höchstens 80 Zeichen, sonst meldet CodeSkimr `PRJ-102`.
+
+### Projekt öffnen
+
+Wählen Sie ein Projekt mit den Pfeiltasten oder der Maus und drücken `Enter`. Es wird das aktive Projekt, das Explorer, Abhängigkeitskarte und Verwendungen zeigen.
+
+### Neu scannen und abbrechen
+
+Die Knöpfe zum Scannen stehen im Reiter „Scan“ der Projektseite. Die Taste `R` öffnet diesen Reiter für das gewählte Projekt.
+
+- Während ein Scan läuft, steht dort „Scan läuft“, die Seite zeigt den Reiter „Scan“, und oben rechts steht „Abbrechen“ (`Esc`).
+- Ist eine Namensänderung oder die Rückfrage vor dem Entfernen offen, schließt `Esc` zuerst diese.
+- Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint mit seinem Fortschritt auf der Seite des Projekts. **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle.
+- Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen. Die Schaltfläche ist ausgegraut und sagt warum.
+- Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
+
+Im Reiter „Scan“ sind die Abschnitte eingeklappt. Jeder einklappbare Bereich hat einen Pfeil (▶ zu, ▼ offen). Er klappt von selbst auf, solange ein Scan läuft; ein Klick klappt ihn auf oder zu, und Ihre Wahl bleibt. Die Liste „Scans anderer Programme“ (Konsole, Watch-Modus, Agent der letzten 24 Stunden) ist immer offen und sieht aus wie „Letzte Scans“.
+
+### Projekt entfernen
+
+Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solange ein Scan des Projekts läuft. Ein Fenster nennt, was gelöscht wird und was bleibt, und fragt einmal nach („Endgültig entfernen“ oder „Abbrechen“; `Esc` bricht ab).
+
+- **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen.
+- **Ihre Dateien bleiben unberührt.** Bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt nur die Kopie, die CodeSkimr in seinem eigenen Datenordner angelegt hat.
+- Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)).
+- War es das aktive Projekt, ist danach keines aktiv.
+- Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt.
+- Läuft gerade ein Scan des Projekts, lehnt CodeSkimr das Entfernen mit `PRJ-302` ab. Brechen Sie den Scan ab oder warten Sie.
+
+### Werkzeuge und Bericht für Stufe 2
+
+- **Werkzeuge:** Der Reiter „Werkzeuge“ nennt jedes fehlende oder zu alte Indexer-Werkzeug, wofür es gebraucht wird und wie man es installiert. Der Knopf „Erneut prüfen“ prüft noch einmal ([Sprach-Indexer](indexer.md)). Die Prüfung blockiert nie einen Scan.
+- **Bericht:** Der Reiter „Scan“ zeigt, was der letzte Lauf von Stufe 2 getan hat, gruppiert nach fehlgeschlagen, übersprungen und geprüft. Der Knopf „Erneut prüfen“ in einer Zeile prüft nur diese Sprache.
+- Ist Stufe 2 für das Projekt aus oder nicht bestätigt, nennt ein Hinweis die Sprachen, die geprüft würden, ohne Knopf je Sprache.
+- Sprachen, für die es keinen Indexer gibt (zum Beispiel C, C++ und Ruby), stehen in der Gruppe „Keine Stufe 2 verfügbar“. Ihre Verweise bleiben Näherungen aus Stufe 1.
+
+### Was während eines Scans gesperrt ist
+
+Solange ein Scan eines Projekts läuft (in diesem Fenster, in einer Konsole, im Watch-Modus oder durch einen Agenten), ist alles ausgegraut, was in die Datenbank des Projekts schreibt. Der Tooltip sagt „Während des Scans nicht möglich.“ Das betrifft:
+
+- Notizen und Aufgaben anlegen, ändern, löschen und abhaken,
+- ein Symbol als kritisch markieren, auch mit den Tasten `K`, `N` und `T`,
+- Hinweise verwerfen und umbenennen,
+- bei einem Scan eines anderen Programms das Projekt entfernen.
+
+Lesen geht weiter; die Knöpfe gehen wieder, sobald der Scan endet.
+
+In der Navigationsleiste links gilt:
+
+- „Statistik“ ist ausgegraut, solange ein Scan des geöffneten Projekts läuft. Die Statistik zeigt den Hinweis „Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.“ und lädt von selbst, wenn der Scan zu Ende ist.
+- Die Ansichten mit Scan-Daten (Explorer, Abhängigkeiten, Änderung, Schichten, Regeln, Brücken, Syntaxfehler, „Gibt es das schon?“) sind während des allerersten Scans eines Projekts ausgegraut, weil es noch nichts anzuzeigen gibt. Der Tooltip nennt den Grund.
+- Projekte, Anmerkungen, Konventionen, MCP-Log und Einstellungen bleiben aktiv, ebenso die Ansichten, die den älteren Scan lesen, während ein neuer läuft.
+
+Die Größen der Tabellen im Dialog der Projektdatenbank sagen „Während ein Scan läuft nicht möglich: Die Datei wird gerade geschrieben.“, ebenso das Verkleinern der Datei. Beides geht nach dem Scan wieder.
 
 ![Die Statistik, solange ein Scan läuft](../../screenshots/scan-progress/scan-locked-petrol.png)
-
-Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ## Der Reiter „Scan“ und die Leistungsziele
 
 ![Ein laufender Scan mit seinen Stufen](../../screenshots/scan-progress/scan-progress-parse-petrol.png)
 
-Der Reiter „Scan“ eines Projekts zeigt den laufenden oder zuletzt gelaufenen Scan: die Stufe, in der er steht (Quelle holen, Dateien finden, Parsen, Abhängigkeiten auflösen, Metriken, Speichern und Stufe 2), Dateien und Zeilen pro Sekunde, genutzte Kerne, Speicher und eine Tabelle je Sprache mit Stufe, Dateien, Symbolen und Parse-Zeit. Sie können den Scan jedes Projekts der Liste verfolgen, auch wenn mehrere laufen. Die Seite springt in den Reiter, sobald ein Scan des gewählten Projekts startet. Der frühere Bildschirm „Scan und Leistung“ entfällt; seine Adresse führt zu diesem Reiter. Der Eintrag **„Leistung“** in der Statusleiste öffnet die Liste der Leistungsziele: Sie vergleicht gemessene Werte des Programms mit seinen Budgets (Programmstart, Suche je Tastendruck, Typwechsel, Verwendungsabfrage, Kartenlayout). Die Ziele gelten für das ganze Programm, nicht für ein Projekt.
+Der Reiter „Scan“ eines Projekts zeigt die Pipeline direkt unter der Prozentzahl. Prozentzahl und Balken gehören zum aktuellen Schritt („Schritt 3 von 6: Parsen“): Jeder Schritt läuft von 0 bis 100, dann beginnt der nächste wieder bei 0; ein fertiger Scan zeigt 100. Unter „Parsen“ stehen die Parsezeiten der Sprachen als Unterschritte (langsamste zuerst, sobald der Schritt fertig ist; es sind die Zeiten des letzten Voll-Scans). Der Reiter zeigt den laufenden oder zuletzt gelaufenen Scan: die Stufe, in der er steht (Quelle holen, Dateien finden, Parsen, Abhängigkeiten auflösen, Metriken, Speichern und Stufe 2), Dateien und Zeilen pro Sekunde, genutzte Kerne und Speicher. Stufe (voll oder Basis), Dateien, Zeilen und Symbole je Sprache zeigt die Übersicht des Projekts. Sie können den Scan jedes Projekts der Liste verfolgen, auch wenn mehrere laufen. Die Seite springt in den Reiter, sobald ein Scan des gewählten Projekts startet. Der frühere Bildschirm „Scan und Leistung“ entfällt; seine Adresse führt zu diesem Reiter. Der Eintrag **„Leistung“** in der Statusleiste öffnet die Liste der Leistungsziele: Sie vergleicht gemessene Werte des Programms mit seinen Budgets (Programmstart, Suche je Tastendruck, Typwechsel, Verwendungsabfrage, Kartenlayout). Die Ziele gelten für das ganze Programm, nicht für ein Projekt.
 
-Der erste Scan eines Projekts ist vollständig. Spätere Scans sind **inkrementell**: Dateien werden über einen Inhalts-Hash verglichen, und nur geänderte Dateien werden neu gelesen; ein Scan nach einer kleinen Änderung ist in einem Bruchteil einer Sekunde fertig. Der Knopf **„Vollständig neu scannen“** im Abschnitt „Scan“ des ausgewählten Projekts liest stattdessen alle Dateien neu ein, wie `codeskimr scan` in der Kommandozeile. Die Oberfläche bleibt während eines Scans bedienbar, und Sie können einen laufenden Scan mit dem Knopf „Abbrechen“ oder `Esc` **abbrechen**; er endet, ohne einen Snapshot zu schreiben.
+Der erste Scan eines Projekts ist vollständig. Spätere Scans sind **inkrementell**: Dateien werden über einen Inhalts-Hash verglichen, und nur geänderte Dateien werden neu gelesen; ein Scan nach einer kleinen Änderung ist in einem Bruchteil einer Sekunde fertig. Kommt eine Datei hinzu oder fällt weg, werden nur die Dateien neu analysiert, die sie importieren könnten, nicht das ganze Projekt. Der Knopf **„Vollständig neu scannen“** im Abschnitt „Scan“ des ausgewählten Projekts liest stattdessen alle Dateien neu ein, wie `codeskimr scan` in der Kommandozeile. Die Oberfläche bleibt während eines Scans bedienbar, und Sie können einen laufenden Scan mit dem Knopf „Abbrechen“ oder `Esc` **abbrechen**; er endet, ohne einen Snapshot zu schreiben.
 
 ## Auf der Kommandozeile
 
@@ -49,7 +127,22 @@ codeskimr scan <Pfad|Git-Adresse> [--branch <Name>] [--json] [--watch] [--creden
 - **`--watch`** lässt den Befehl nach dem ersten Scan weiterlaufen. Ändern sich Dateien im Ordner, werden sie einen kurzen Moment gesammelt und inkrementell neu gescannt; jeder Neuscan gibt eine Zeile aus. Nur Ordner lassen sich beobachten (`CLI-102` bei einer Git-Adresse). Beenden mit Strg+C. Ein fehlgeschlagener Neuscan gibt seinen Fehler aus, das Beobachten geht weiter.
 - **Geheimnisse in einer Git-Adresse** (Benutzername und Passwort, ein Token, eine Query oder ein Fragment) werden mit `PRJ-101` abgelehnt. Den richtigen Weg zeigt [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md) (`--credential`).
 
-Das bloße `codeskimr` startet den Server und öffnet den Browser. Unter Windows und macOS läuft es im Infobereich (Tray): das Konsolenfenster lässt sich schließen, und das Symbol hat ein Rechtsklick-Menü, um den Browser erneut zu öffnen, das Log zu zeigen (`codeskimr.log` im Datenordner) und das Programm zu beenden. `codeskimr --console` bleibt im Fenster; unter Linux ist es ebenso. Weitere Befehle: `codeskimr level2 confirm|revoke` erlaubt oder verbietet Indexer für ein Projekt ([Sprach-Indexer](indexer.md)), `codeskimr credential` verwaltet Git-Anmeldungen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)), `codeskimr annotations` und `codeskimr alerts` verwalten Notizen, Aufgaben, kritische Markierungen und deren Meldungen ([Notizen, Aufgaben und kritische Markierungen](anmerkungen.md)), `codeskimr serve` startet den lokalen Server, `codeskimr open` öffnet den Browser (`--no-browser` schreibt nur die Startdatei und gibt ihren Pfad aus; `--no-browser --print-url` gibt stattdessen eine Adresse mit einmaligem Code aus, für ferngesteuerte Browser-Tests, die keine `file://`-Seiten öffnen können. Der Code gilt einmal und nur kurz, steht aber im Terminal oder Protokoll: nur dort verwenden, wo niemand mitliest), `codeskimr mcp` startet den MCP-Server über Standardeingabe und -ausgabe ([MCP einrichten](mcp.md)), `codeskimr export` schreibt ein Projekt als eine HTML-Datei ([HTML-Export](export.md)), und `codeskimr check` führt die Konventionsprüfungen über einen Ordner aus, ohne Scan.
+Das bloße `codeskimr` startet den Server und öffnet den Browser. Unter Windows und macOS läuft es im Infobereich (Tray): Das Konsolenfenster lässt sich schließen, und das Symbol hat ein Rechtsklick-Menü, um den Browser erneut zu öffnen, das Log zu zeigen (`codeskimr.log` im Datenordner) und das Programm zu beenden. `codeskimr --console` bleibt im Fenster; unter Linux ist es ebenso.
+
+Weitere Befehle:
+
+| Befehl                                      | Wofür                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr level2 confirm\|revoke`          | erlaubt oder verbietet Indexer für ein Projekt ([Sprach-Indexer](indexer.md))                                                            |
+| `codeskimr credential`                      | verwaltet Git-Anmeldungen ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md))                                                      |
+| `codeskimr annotations`, `codeskimr alerts` | verwalten Notizen, Aufgaben, kritische Markierungen und deren Meldungen ([Notizen, Aufgaben und kritische Markierungen](anmerkungen.md)) |
+| `codeskimr serve`                           | startet den lokalen Server                                                                                                               |
+| `codeskimr open`                            | öffnet den Browser                                                                                                                       |
+| `codeskimr mcp`                             | startet den MCP-Server über Standardeingabe und -ausgabe ([MCP einrichten](mcp.md))                                                      |
+| `codeskimr export`                          | schreibt ein Projekt als eine HTML-Datei ([HTML-Export](export.md))                                                                      |
+| `codeskimr check`                           | führt die Konventionsprüfungen über einen Ordner aus, ohne Scan                                                                          |
+
+`codeskimr open --no-browser` schreibt nur die Startdatei und gibt ihren Pfad aus. `--no-browser --print-url` gibt stattdessen eine Adresse mit einmaligem Code aus, für ferngesteuerte Browser-Tests, die keine `file://`-Seiten öffnen können. Der Code gilt einmal und nur kurz, steht aber im Terminal oder Protokoll: Verwenden Sie ihn nur dort, wo niemand mitliest.
 
 Globale Optionen für alle Befehle: `--data-dir`, `--languages`, `--config` und `--set key=value` (siehe [Installation](installation.md)).
 
@@ -57,11 +150,70 @@ Exit-Codes: `0` Erfolg, `1` ein Befehl ist fehlgeschlagen (`error[CODE]: Text` a
 
 ## Was ein Scan überspringt
 
-![Die Dateien, die ein Scan ausgelassen hat](../../screenshots/scan-left-out/scan-left-out-petrol.png)
+CodeSkimr liest nicht alles, was im Ordner liegt. Der Scan lässt aus:
 
-Dateien, die `.gitignore` ausschließt (auch außerhalb von Git-Repositories), die Ordner in `scan.excluded_folders`, den Ordner `.git` und Dateien unbekannter Sprachen (sie zählen nicht gegen die Größengrenze). Grenzen: Ein Projekt über `scan.max_source_mb` (Vorgabe 2048 MB) scheitert mit `SRC-501`; eine einzelne Datei, deren Parsen länger als `scan.parse_timeout_ms` (Vorgabe 5000 ms) dauert, wird übersprungen (`PRS-501`). Signaturen (bei Konstanten die ganze Deklaration mit Wert) sind auf `scan.max_signature_chars` Zeichen begrenzt (Vorgabe 400); Längeres wird abgeschnitten und endet mit `…`. Bei sehr großen Projekten gilt außerdem `scan.max_candidates` (Vorgabe 100): Eine Stelle im Code, die nur über ihren Namen auf mehr Symbole passt (zum Beispiel `x.id` oder `.dispose()` an einem Wert mit unbekanntem Typ), wird nicht an alle verteilt, sondern gezählt und als Warnung `RES-304` gemeldet; Stellen, die Gültigkeitsbereich, Typ oder Importe eingrenzen, sind nie betroffen, und Stufe 2 liefert dort exakte Treffer. Mit einem kleineren Wert wird der Scan großer Projekte schneller und kleiner. Damit ein zu großes Projekt nicht das ganze Programm beendet, prüft CodeSkimr während eines Scans den Arbeitsspeicher: Belegt der Scan mehr als `scan.max_memory_mb` (Vorgabe 16384, höchstens 70 % des eingebauten Speichers), wird er mit `PRJ-503` angehalten und speichert nichts. Eine `.codeskimr.toml` in einem gescannten Projekt darf diese vier Grenzen (`scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates`, `scan.max_memory_mb`) senken, aber nicht anheben; das können nur Ihre eigene Konfigurationsdatei und Befehlszeilen-Flags. Eine Datei, die kein gültiger Text ist (`PRS-101`), wird ebenfalls übersprungen, genauso eine Datei, die während des Scans verschwindet oder gesperrt ist (`PRS-102`). Der Scan läuft in allen drei Fällen weiter. Die Zusammenfassung von `codeskimr scan` und die Antwort des MCP-Werkzeugs `rescan` nennen die ausgelassenen Dateien mit Pfad und Code, höchstens `scan.max_left_out_listed` (Vorgabe 20), die übrigen als Anzahl; der Bildschirm „Scans und Leistung“ listet dieselben Dateien des neuesten Scans, jede mit ihrem Code und dem Vermerk, ob sie im Ergebnis fehlt oder so bleibt, wie der vorige Scan sie sah (die Meldung eines Codes einmal, bei seiner ersten Datei), und nennt, wie viele weitere es gab (die Liste gehört zum Scan und wird vom nächsten ersetzt); das Protokoll nennt jede (`scan_file_skipped`). Eine Datei, die der Parser mit Syntaxfehlern liest, bleibt mit dem im Ergebnis, was der Parser gefunden hat; Symbole und Verwendungen nach dem Fehler können fehlen. Der Scan zählt solche Dateien als eine Warnung `PRS-103` (Zusammenfassung von `codeskimr scan`, `--json` unter `warnings`, Projektliste), auch für Dateien, die ein inkrementeller Scan nicht angesehen hat. Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Pfad, Sprache, Zeilen und erstes Symbol der Datei) in einer Tabelle, die sich nach jeder Spalte sortieren lässt und deren Spaltenbreiten man ziehen kann; ein Klick auf das Symbol öffnet es im Explorer (hat der Parser in der Datei kein Symbol gefunden, ist die Schaltfläche ausgegraut und sagt im Tooltip warum). Dieselbe Liste gibt `codeskimr syntax-errors` aus (`--json` für Skripte). Ein Snapshot, der vor dieser Warnung geschrieben wurde, zeigt sie erst, nachdem seine Dateien neu gelesen wurden (ein Vollscan genügt). Was das Ergebnis von einer ausgelassenen Datei zeigt: Bei falscher Kodierung fehlt die Datei im Ergebnis; war sie im vorigen Scan noch gültiger Text, gelten ihre Symbole als entfernt, und kritische Markierungen darin melden das. Bei Zeitüberschreitung oder nicht lesbarer Datei behält jeder Scan, auch ein Vollscan, die Daten des vorigen Snapshots, damit Symbole, Anmerkungen und kritische Markierungen nicht wegen einer kurzen Störung verschwinden; der nächste Scan versucht die Datei erneut. Ein Vollscan, der so eine Datei behält, wird als inkrementeller Scan gespeichert und gezählt (`mode` ist dann `incremental`). Gibt es keinen vorigen Scan oder haben sich seither die Namensregeln der Sprachpakete geändert, fehlt die Datei im Ergebnis. Bleibt keine einzige Datei übrig (zum Beispiel ein Projekt, das ganz in Windows-1252 gespeichert ist), scheitert der Scan mit dem Code der ersten ausgelassenen Datei, statt ein leeres Ergebnis zu speichern. Ein Scan analysiert Dateien mit einem Thread je Kern; `scan.max_workers` (Vorgabe 0, also alle Kerne) setzt eine niedrigere Grenze, etwa um einem parallelen Build Kerne zu lassen. `scan --json` nennt neben `seconds` auch `cpu_seconds` (CPU-Zeit aller Threads) und `pack_load_seconds` (Zeit für das Laden der Sprachpakete, die in `seconds` nicht enthalten ist). Die Speichergrenze `scan.max_memory_mb` wirkt mit dem Wert der Konfiguration beim Programmstart; ein Wert in `.codeskimr.toml` (nur senkbar) gilt für Scans im Terminal und über den MCP-Server, nicht in der App.
+- Dateien, die `.gitignore` ausschließt (auch außerhalb von Git-Repositories),
+- die Ordner in `scan.excluded_folders` und den Ordner `.git`,
+- Dateien unbekannter Sprachen (sie zählen nicht gegen die Größengrenze).
 
 Standardmäßig steht in `scan.excluded_folders` auch `.claude` (Einstellungen und Git-Worktrees von Coding-Agenten; das sind vollständige Kopien des Projekts und würden jedes Symbol und jeden Fund verdoppeln). Soll der Ordner wieder erfasst werden, setzen Sie `scan.excluded_folders` in Ihrer Konfigurationsdatei oder in der `.codeskimr.toml` des Projekts ohne `.claude`.
+
+Eine Datei, die der Scan nicht lesen kann, wird übersprungen, und der Scan läuft weiter.
+
+![Die Dateien, die ein Scan ausgelassen hat](../../screenshots/scan-left-out/scan-left-out-petrol.png)
+
+### Grenzen
+
+| Einstellung                | Vorgabe                             | Was passiert                                                                                                      | Code      |
+| -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------- |
+| `scan.max_source_mb`       | 2048 MB                             | Ein Projekt darüber scheitert.                                                                                    | `SRC-501` |
+| `scan.parse_timeout_ms`    | 5000 ms                             | Eine Datei, deren Parsen länger dauert, wird übersprungen.                                                        | `PRS-501` |
+| `scan.max_signature_chars` | 400 Zeichen                         | Eine längere Signatur wird abgeschnitten und endet mit `…` (bei Konstanten zählt die ganze Deklaration mit Wert). |           |
+| `scan.max_candidates`      | 100                                 | Eine Stelle, die nur über ihren Namen auf mehr Symbole passt, wird gezählt statt verteilt (siehe unten).          | `RES-304` |
+| `scan.max_memory_mb`       | 16384, höchstens 70 % des Speichers | Belegt der Scan mehr, wird er angehalten und speichert nichts.                                                    | `PRJ-503` |
+| `scan.max_tsconfig_depth`  | 5, höchstens 32                     | Eine längere `extends`-Kette liefert keine Aliase; die Importe bleiben einfache Namen.                            |           |
+| `scan.max_workers`         | 0 (alle Kerne)                      | Ein Thread je Kern; ein niedrigerer Wert lässt Kerne frei, etwa für einen parallelen Build.                       |           |
+| `scan.max_left_out_listed` | 20                                  | So viele ausgelassene Dateien nennt die Zusammenfassung mit Pfad und Code, die übrigen als Anzahl.                |           |
+
+Eine `.codeskimr.toml` in einem gescannten Projekt darf `scan.max_source_mb`, `scan.parse_timeout_ms`, `scan.max_candidates` und `scan.max_memory_mb` senken, aber nicht anheben. Das können nur Ihre eigene Konfigurationsdatei und Befehlszeilen-Flags. Die Speichergrenze wirkt mit dem Wert der Konfiguration beim Programmstart; ein Wert in `.codeskimr.toml` (nur senkbar) gilt für Scans im Terminal und über den MCP-Server, nicht in der App.
+
+**Mehrdeutige Namen (`scan.max_candidates`).** Bei sehr großen Projekten wird eine Stelle wie `x.id` oder `.dispose()` an einem Wert mit unbekanntem Typ nicht an alle passenden Symbole verteilt, sondern gezählt und als Warnung `RES-304` gemeldet. Stellen, die Gültigkeitsbereich, Typ oder Importe eingrenzen, sind nie betroffen, und Stufe 2 liefert dort exakte Treffer. Ein kleinerer Wert macht den Scan großer Projekte schneller und kleiner.
+
+**Arbeitsspeicher.** Damit ein zu großes Projekt nicht das ganze Programm beendet, prüft CodeSkimr während eines Scans den Arbeitsspeicher (`scan.max_memory_mb`, `PRJ-503`).
+
+**TypeScript und JavaScript.** Die Aliase der Importe stammen aus der nächsten `tsconfig.json`. Eine Kette von `extends` darf `scan.max_tsconfig_depth` Dateien durchlaufen.
+
+### Dateien, die nicht gelesen werden können
+
+| Fall                                                | Code      | Was das Ergebnis zeigt                                                                                                                                  |
+| --------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kein gültiger Text (zum Beispiel falsche Kodierung) | `PRS-101` | Die Datei fehlt im Ergebnis. War sie im vorigen Scan noch gültiger Text, gelten ihre Symbole als entfernt, und kritische Markierungen darin melden das. |
+| Datei verschwindet oder ist gesperrt                | `PRS-102` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
+| Zeitüberschreitung beim Parsen                      | `PRS-501` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
+
+Bei Zeitüberschreitung oder nicht lesbarer Datei behält jeder Scan, auch ein Vollscan, die Daten des vorigen Snapshots, damit Symbole, Anmerkungen und kritische Markierungen nicht wegen einer kurzen Störung verschwinden. Der nächste Scan versucht die Datei erneut. Ein Vollscan, der so eine Datei behält, wird als inkrementeller Scan gespeichert und gezählt (`mode` ist dann `incremental`).
+
+Gibt es keinen vorigen Scan oder haben sich seither die Namensregeln der Sprachpakete geändert, fehlt die Datei im Ergebnis. Bleibt keine einzige Datei übrig (zum Beispiel ein Projekt, das ganz in Windows-1252 gespeichert ist), scheitert der Scan mit dem Code der ersten ausgelassenen Datei, statt ein leeres Ergebnis zu speichern.
+
+### Wo Sie die ausgelassenen Dateien sehen
+
+- Die Zusammenfassung von `codeskimr scan` und die Antwort des MCP-Werkzeugs `rescan` nennen die ausgelassenen Dateien mit Pfad und Code (höchstens `scan.max_left_out_listed`), die übrigen als Anzahl.
+- Der Bildschirm „Scans und Leistung“ listet dieselben Dateien des neuesten Scans, jede mit ihrem Code und dem Vermerk, ob sie im Ergebnis fehlt oder so bleibt, wie der vorige Scan sie sah. Die Meldung eines Codes steht einmal, bei seiner ersten Datei; darunter steht, wie viele weitere es gab. Die Liste gehört zum Scan und wird vom nächsten ersetzt.
+- Das Protokoll nennt jede Datei (`scan_file_skipped`).
+
+### Dateien mit Syntaxfehlern
+
+Eine Datei, die der Parser mit Syntaxfehlern liest, bleibt mit dem im Ergebnis, was der Parser gefunden hat; Symbole und Verwendungen nach dem Fehler können fehlen. Der Scan zählt solche Dateien als eine Warnung `PRS-103` (Zusammenfassung von `codeskimr scan`, `--json` unter `warnings`, Projektliste), auch für Dateien, die ein inkrementeller Scan nicht angesehen hat.
+
+Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Pfad, Sprache, Zeilen und erstes Symbol der Datei) in einer Tabelle, die sich nach jeder Spalte sortieren lässt und deren Spaltenbreiten man ziehen kann. Ein Klick auf das Symbol öffnet es im Explorer; hat der Parser in der Datei kein Symbol gefunden, ist die Schaltfläche ausgegraut und sagt im Tooltip warum. Dieselbe Liste gibt `codeskimr syntax-errors` aus (`--json` für Skripte). Ein Snapshot, der vor dieser Warnung geschrieben wurde, zeigt sie erst, nachdem seine Dateien neu gelesen wurden (ein Vollscan genügt).
+
+### Mehrdeutige Treffer in der Zusammenfassung
+
+Passen Stellen auf mehrere Symbole (Warnung `RES-301`), ergänzt die Zusammenfassung eine zweite Zeile mit ihrem Anteil an allen Stellen mit Symbolbezug und den fünf Namen, die am häufigsten mehrdeutig sind; `--json` hat `share_per_mille` und `names` an der Warnung. Ein Scan, der die Zahl der unveränderten Dateien übernimmt (`--watch`, kleine Änderungen), liest diese Stellen nicht und zeigt dann nur die Zahl.
+
+### Laufzeit in der Ausgabe
+
+`scan --json` nennt neben `seconds` auch `cpu_seconds` (CPU-Zeit aller Threads) und `pack_load_seconds` (Zeit für das Laden der Sprachpakete, die in `seconds` nicht enthalten ist).
 
 ## Schichten
 
@@ -87,37 +239,157 @@ namespaces = ["Shop.Infrastructure", "Shop.Data"]
 
 ![Die Seite „Schichten“](../../screenshots/rules-editor/ui-layers-screen-petrol.png)
 
-Sie müssen die Datei nicht von Hand schreiben. Auf der Seite **Schichten** (linke Leiste; auch über den Hinweis im Explorer und auf der leeren Abhängigkeitskarte) zeigt CodeSkimr die Namensräume des letzten Scans als Baum. Haken Sie die Namensräume an, die zusammengehören (ein Haken gilt samt allem darunter), geben Sie der Schicht einen Namen und legen Sie sie an. Reihenfolge ändern, umbenennen und Namensräume herausnehmen geht in der Liste rechts. **Speichern und neu scannen** schreibt die `[[layers]]`-Blöcke in die `.codeskimr.toml` Ihres Projektordners und scannt das Projekt neu, danach gelten die Schichten. Nur diese Blöcke werden ersetzt; alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten `[[layers]]`-Blöcke gehen verloren. Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein. Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
+Sie müssen die Datei nicht von Hand schreiben. Die Seite **Schichten** (linke Leiste; auch über den Hinweis im Explorer und auf der leeren Abhängigkeitskarte) zeigt die Namensräume des letzten Scans als Baum.
 
+1. Haken Sie die Namensräume an, die zusammengehören. Ein Haken gilt samt allem darunter.
+2. Geben Sie der Schicht einen Namen und legen Sie sie an.
+3. Reihenfolge ändern, umbenennen und Namensräume herausnehmen geht in der Liste rechts.
+4. **Speichern und neu scannen** schreibt die `[[layers]]`-Blöcke in die `.codeskimr.toml` Ihres Projektordners und scannt das Projekt neu. Danach gelten die Schichten.
 
+Was dabei geschieht und was Sie wissen sollten:
+
+- Nur die `[[layers]]`-Blöcke werden ersetzt. Alles andere in der Datei bleibt, ebenso `may_use` bei gleichnamigen Schichten. Kommentare innerhalb der alten Blöcke gehen verloren.
+- Ein Git-Projekt hat keinen Projektordner; dort tragen Sie die Schichten im Repository ein.
+- Was jede Schicht nutzen darf (`may_use`), stellen Sie auf der Seite **Regeln** ein, siehe [Regeln](regeln.md).
+- Verlassen Sie die Seite mit einem ungespeicherten Entwurf, bleibt er erhalten: Kommen Sie zum selben Projekt zurück und die Datei hat sich nicht geändert, ist er wieder da (mit einem Hinweis). Ein anderes Projekt, eine geänderte Datei oder das Neuladen der Seite verwirft ihn.
+- Stehen die Schichten in der Datei als Inline-Array (`layers = [ ... ]`), kann der Editor sie nicht ersetzen und meldet `CFG-109`. Schreiben Sie sie dann als `[[layers]]`-Blöcke.
 
 ### Schichten von CodeSkimr vorschlagen lassen
 
 ![Das Fenster „Schichten vorschlagen“](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
-Wenn Sie nicht wissen, wo Sie anfangen sollen, drücken Sie auf der Seite **Schichten** auf **Vorschlag aus Abhängigkeiten …**. CodeSkimr schaut, welche Namensräume welche nutzen, und bildet daraus Schichten: Ein Namensraum, der nichts nutzt, kommt in die unterste Schicht, einer, der nur diese nutzt, in die nächste, und so weiter. Abhängigkeiten, die im Kreis laufen, werden zuerst beiseitegelegt, und gibt es zu viele Schichten, werden die mit den wenigsten Verweisen dazwischen zusammengelegt (höchstens sechs, Einstellung `graph.suggest_max_layers`). Die Schichten heißen `layer-1` (die unterste, von den meisten genutzt), `layer-2` und so weiter; was sie bedeuten, kann CodeSkimr nicht wissen, benennen Sie sie also um.
+Wenn Sie nicht wissen, wo Sie anfangen sollen, drücken Sie auf der Seite **Schichten** auf **Vorschlag aus Abhängigkeiten …**. CodeSkimr schaut, welche Namensräume welche nutzen, und bildet daraus Schichten:
 
-Das Fenster zeigt die Schichten mit dem, was jede nutzen darf, und den Text, der in die Datei käme. Zeilen mit einer Warnung sind Schichten, die auf eine *höhere* Schicht verweisen: Nach dem Speichern würde die Abhängigkeitskarte das als Verstoß melden, prüfen Sie sie also (meist ist der beiseitegelegte Kreis die Ursache). Namensräume, die nichts berührt, bekommen keine Schicht. **Zum Ansehen wird nichts gespeichert.** **In den Editor übernehmen** legt die Schichten in den Editor der Seite, wo Sie sie umbenennen und korrigieren, bevor Sie **Speichern und neu scannen**; **In .codeskimr.toml schreiben** ersetzt die Schichten der Datei sofort (mit `may_use`) und scannt neu. Die Konsole kann dasselbe: `codeskimr layers suggest` gibt den Vorschlag aus, `--write` schreibt ihn (`codeskimr layers suggest --help` listet die Optionen).
+- Ein Namensraum, der nichts nutzt, kommt in die unterste Schicht, einer, der nur diese nutzt, in die nächste, und so weiter.
+- Abhängigkeiten, die im Kreis laufen, werden zuerst beiseitegelegt.
+- Gibt es zu viele Schichten, werden die mit den wenigsten Verweisen dazwischen zusammengelegt (höchstens sechs, Einstellung `graph.suggest_max_layers`).
+- Die Schichten heißen `layer-1` (die unterste, von den meisten genutzt), `layer-2` und so weiter. Was sie bedeuten, kann CodeSkimr nicht wissen; benennen Sie sie also um.
+
+Das Fenster zeigt die Schichten mit dem, was jede nutzen darf, und den Text, der in die Datei käme.
+
+- Zeilen mit einer Warnung sind Schichten, die auf eine _höhere_ Schicht verweisen. Nach dem Speichern würde die Abhängigkeitskarte das als Verstoß melden; prüfen Sie sie also (meist ist der beiseitegelegte Kreis die Ursache).
+- Namensräume, die nichts berührt, bekommen keine Schicht.
+- **Zum Ansehen wird nichts gespeichert.**
+- **In den Editor übernehmen** legt die Schichten in den Editor der Seite, wo Sie sie umbenennen und korrigieren, bevor Sie **Speichern und neu scannen**.
+- **In .codeskimr.toml schreiben** ersetzt die Schichten der Datei sofort (mit `may_use`) und scannt neu.
+
+Die Konsole kann dasselbe: `codeskimr layers suggest` gibt den Vorschlag aus, `--write` schreibt ihn (`codeskimr layers suggest --help` listet die Optionen).
 
 ## Umfang eines Projekts
 
-Ein Projekt kann Sprachen und Ordner auslassen (ADR 0102). Ohne Einträge gilt alles; neue Sprachen und Ordner sind automatisch dabei. Ein ausgelassener Ordner schließt alles darunter ein. Auf der Konsole zeigt `codeskimr scope <projekt>` den Umfang mit den Dateizahlen, `--without-language`, `--with-language`, `--without-folder`, `--with-folder` und `--reset` ändern ihn. Die Änderung gilt ab dem nächsten Scan; Dateien, die aus dem Umfang fallen, zählen dann wie entfernte Dateien. Ordner, die `.gitignore` oder `excluded_folders` schon verbergen, bietet die Übersicht nicht an. Ein ungültiger Umfang wird mit `PRJ-103` abgelehnt. Dasselbe Code zweimal in zwei Projekten zu laden bleibt erlaubt.
+Ein Projekt kann Sprachen und Ordner auslassen. Ohne Einträge gilt alles; neue Sprachen und Ordner sind automatisch dabei. Ein ausgelassener Ordner schließt alles darunter ein. Die Änderung gilt ab dem nächsten Scan; Dateien, die aus dem Umfang fallen, zählen dann wie entfernte Dateien. Ordner, die `.gitignore` oder `excluded_folders` schon verbergen, bietet die Übersicht nicht an. Ein ungültiger Umfang wird mit `PRJ-103` abgelehnt.
 
-Im Browser stellen Sie den Umfang im Reiter **Umfang** ein: Sprachen als Chips, Ordner als Baum, mit Dateizahlen. Ein Ordner mit einer Projektdatei (`package.json`, `Cargo.toml`, `.sln`) trägt den Hinweis „Stufe 2“; er nutzt die genaue Prüfung im selben Projekt, ein eigenes Projekt ist dafür nicht nötig. Sobald Sie etwas ändern, zeigt ein Kasten, was beim nächsten Scan verschwindet; „Speichern & neu scannen“ speichert und startet den Scan. Geben Sie im Fenster „Neues Projekt“ einen Ordner ein, der schon in einem Projekt liegt, weist ein Hinweis darauf hin: Sie können ihn im Projekt erfassen (Standard) oder trotzdem als eigenes Projekt anlegen.
+### Umfang im Browser einstellen
 
-Der Reiter **Scan** hat zwei Listen. „Letzte Scans“ zeigt die neuesten Läufe (wie viele, ist eine Einstellung des Projekts) mit Zeitpunkt, Art, Dauer, geänderten Dateien und Ergebnis: ein Scan, der etwas geändert hat, erzeugt einen neuen Snapshot, ein Scan ohne Änderung bestätigt den neuesten. „Gespeicherte Snapshots“ zeigt, was aufbewahrt wird; eine Zeile klappt auf zu den Sprachen, den Scans, die den Snapshot erzeugt und bestätigt haben, und der Zeit je Teilschritt des Speicherns. Die Version des Programms, das den Snapshot gemacht hat, steht dort als gelbes Etikett, wenn es nicht das laufende ist, weil seine Ergebnisse von einem neuen Scan abweichen können. Hake zwei Snapshots an und drücke „Die zwei gewählten vergleichen“, um sie in der Ansicht „Änderung“ zu vergleichen; „Mit aktuellem vergleichen“ tut das für einen Snapshot.
+Im Reiter **Umfang** sehen Sie die Sprachen als Chips und die Ordner als Baum, mit Dateizahlen.
+
+- Das Suchfeld über dem Baum zeigt nur die Ordner, deren Pfad zu allen eingegebenen Wörtern passt. Die Treffer sind markiert, die Ordner darüber bleiben sichtbar.
+- Mit dem Pfeil vor einem Ordner klappen Sie ihn zu und wieder auf; „Alle zuklappen“ und „Alle aufklappen“ erledigen das für den ganzen Baum.
+- Ein Ordner mit einer Projektdatei (`package.json`, `Cargo.toml`, `.sln`) trägt den Hinweis „Stufe 2“. Er nutzt die genaue Prüfung im selben Projekt, ein eigenes Projekt ist dafür nicht nötig.
+- Sobald Sie etwas ändern, zeigt ein Kasten, was beim nächsten Scan verschwindet. „Speichern & neu scannen“ speichert und startet den Scan.
+- Eine nicht gespeicherte Auswahl bleibt je Projekt erhalten, auch wenn Sie den Reiter wechseln. Der Reiter „Umfang“ zeigt dann einen Punkt mit dem Tooltip „Ungespeicherte Änderungen“.
+- Ein Scan nutzt immer den gespeicherten Umfang. Darum fragt „Neuer Scan“ vorher: **Speichern und scannen**, **Ohne die Änderungen scannen** oder **Abbrechen**.
+- Geben Sie im Fenster „Neues Projekt“ einen Ordner ein, der schon in einem Projekt liegt, weist ein Hinweis darauf hin. Sie können ihn im Projekt erfassen (Standard) oder trotzdem als eigenes Projekt anlegen. Denselben Code zweimal in zwei Projekten zu laden bleibt erlaubt.
+
+### Umfang auf der Konsole
+
+`codeskimr scope <projekt>` zeigt den Umfang mit den Dateizahlen. Diese Optionen ändern ihn:
+
+| Option                                  | Wirkung                                     |
+| --------------------------------------- | ------------------------------------------- |
+| `--without-language`, `--with-language` | eine Sprache auslassen oder wieder erfassen |
+| `--without-folder`, `--with-folder`     | einen Ordner auslassen oder wieder erfassen |
+| `--reset`                               | den Umfang zurücksetzen                     |
+
+### Header-Dateien (`.h`)
+
+Dateien mit der Endung `.h` gehören zu C, außer das Projekt hat C++-Dateien (`.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`) und keine `.c`-Dateien: Dann liest der Scan sie als C++. Ein Projekt mit beiden Sprachen liest `.h` weiter als C. Schließt der Umfang die Sprache aus, die `.h` nach dieser Regel bekommt, fehlen die Header im Ergebnis.
+
+Wer es selbst festlegen will, setzt in der `.codeskimr.toml` des Projekts unter `[scan]` die Einstellung `header_language`:
+
+```toml
+[scan]
+header_language = "cpp"
+```
+
+Möglich sind `"c"`, `"cpp"` und der Standard `"auto"` (die Regel oben). Ein Wert, der keine Sprache nennt, die `.h` lesen kann, wird übergangen und im Protokoll vermerkt. Die Einstellung gilt ab dem nächsten Scan für das ganze Projekt, und die Header werden neu gelesen, wenn sich dadurch ihre Sprache ändert.
+
+## Scans und Snapshots ansehen
+
+Der Reiter **Scan** hat zwei Listen.
+
+- **Letzte Scans** zeigt die neuesten Läufe (wie viele, ist eine Einstellung des Projekts) mit Zeitpunkt, Art, Dauer, geänderten Dateien und Ergebnis. Ein Scan, der etwas geändert hat, erzeugt einen neuen Snapshot, ein Scan ohne Änderung bestätigt den neuesten.
+- **Gespeicherte Snapshots** zeigt, was aufbewahrt wird. Eine Zeile klappt auf zu den Sprachen, den Scans, die den Snapshot erzeugt und bestätigt haben, und der Zeit je Teilschritt des Speicherns. Die Version des Programms, das den Snapshot gemacht hat, steht dort als gelbes Etikett, wenn es nicht das laufende ist, weil seine Ergebnisse von einem neuen Scan abweichen können.
+
+Haken Sie zwei Snapshots an und drücken Sie „Die zwei gewählten vergleichen“, um sie in der Ansicht „Änderung“ zu vergleichen; „Mit aktuellem vergleichen“ tut das für einen Snapshot.
+
+## ABAP-Projekte (abapGit)
+
+CodeSkimr liest ABAP aus **abapGit**-Repositories: einem Ordner oder Git-Repository, das im Wurzelordner die Datei `.abapgit.xml` hat und die Objekte als Dateien unterhalb seines Startordners. Sie legen es an wie jedes andere Projekt; es muss nichts Zusätzliches eingestellt werden. ABAP gehört zur _Basisstufe_: Klassen, Schnittstellen, Methoden, Funktionen, Formulare und Module mit Position, Größe, Codezeilen und Komplexität sowie Aufrufe über den Namen. Es gibt keine Dokumentationskommentare und keine Sichtbarkeit, und die Verwendungen sind weniger genau als in der vollen Stufe (siehe [Übersicht](index.md)).
+
+![Das Fenster „Neues Projekt“ erkennt ein abapGit-Repository](../../screenshots/abapgit/abapgit-new-project-petrol.png)
+
+- **Vor dem Anlegen.** Hat der Ordner, den Sie im Fenster „Neues Projekt“ eintippen, eine `.abapgit.xml`, sagt ein Hinweis, dass es ein abapGit-Repository ist, wie viele Objekte und Pakete es enthält, unterhalb welches Ordners und mit welcher Ordnerlogik. Der Hinweis sperrt nichts; bei einer Git-Adresse erscheint er nicht.
+- **Was aus `.abapgit.xml` gelesen wird.** `STARTING_FOLDER` (Standard `/src/`) ist der Ordner, unter dem die Objekte liegen, und `FOLDER_LOGIC` (`PREFIX` oder `FULL`) bestimmt, wie sich das Paket eines Objekts aus seinem Ordner ergibt. Ohne lesbare Einstellungen gelten die Standardwerte, und die Karte sagt es.
+- **Welche Dateien zählen.** Ein Dateiname hat die Form `<Objekt>.<Typ>.<Teil>.abap`, etwa `zcl_a.clas.abap`, `zif_a.intf.abap` oder `zlog.fugr.saplzlog.abap`. Die `.abap`-Dateien sind Code. Die `.xml`-Dateien sind Metadaten und werden nicht als Sprache gelesen. `*.testclasses.abap` sind die lokalen Testklassen und zählen als Testdateien.
+- **Namen in Kleinbuchstaben.** ABAP unterscheidet Groß- und Kleinschreibung nicht, darum schreibt CodeSkimr alle Namen klein, so wie abapGit es in den Dateinamen tut. Methoden stehen als `zcl_box=>run`.
+
+![Der Reiter „Umfang“ mit der Karte des abapGit-Repositorys](../../screenshots/abapgit/abapgit-scope-petrol.png)
+
+Die Karte oben im Reiter **Umfang** nennt den Startordner, die Ordnerlogik, die Zahl der Pakete und der Dateien mit Quelltext sowie die Objekte je Typ (`CLAS`, `INTF`, `PROG` und so weiter) mit ihrer Anzahl. Sie sagt auch, was ABAP noch nicht kann.
+
+![Der Explorer zeigt die Pakete des Repositorys](../../screenshots/abapgit/abapgit-explorer-petrol.png)
+
+Im Explorer sind die erste Ebene des Baums die **Pakete** (die Ordner der Dateien unterhalb des Startordners, also ist `src/zfoo/zbar` das Paket `zfoo.zbar`), darunter Klasse oder Schnittstelle, dann Methode. Eine Datei direkt im Startordner gehört zu einem Paket ohne Namen. Nur der Explorer zeigt die Ordner als Pakete; Abhängigkeitskarte, Schichten und Regeln benutzen weiter die qualifizierten Namen.
+
+**Was noch nicht gefunden wird.** Verweise werden nur über den Namen gefunden: `PERFORM name`, `CALL METHOD x=>name` und `name( ... )`. `CALL FUNCTION 'NAME'`, `SUBMIT` und `INCLUDE` werden nicht gefunden, und über Typen wird nichts aufgelöst. Die Verwendungsliste eines ABAP-Symbols kann deshalb unvollständig sein.
+
+![Ein Ordner mit ABAP-Dateien, aber ohne .abapgit.xml](../../screenshots/abapgit/abapgit-missed-petrol.png)
+
+Hat ein Ordner ABAP-Dateien, aber keine `.abapgit.xml` (und keine Objekte unter `src/`), sagt der Reiter **Umfang**, dass kein abapGit-Aufbau erkannt wurde. Die Dateien werden wie gewohnt gelesen und der Explorer zeigt den Ordner jeder Datei als ihr Paket, aber Startordner und Ordnerlogik werden nicht angewendet.
 
 ## Behaltene Snapshots und die Größe der Datei
 
-Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts, die Datei wächst also mit der Zahl der behaltenen Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie). Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat. Die Zahl stellen Sie im Reiter **Scan** in der Karte **Behaltene Snapshots** ein, oder mit `codeskimr retention` (ADR 0133). Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert, und die Karte nennt, wie viele ältere Snapshots der nächste Scan löscht; beim Speichern wird nichts gelöscht, der nächste Scan löscht die älteren. Gelöschte Snapshots lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen, aber die Datei selbst wird nicht kleiner. **Datei verkleinern** in der Speicherbelegung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu; es braucht freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB und geht nicht, solange ein Scan des Projekts läuft.
+Jeder volle Scan schreibt eine ganze Kopie der Fakten in die Datei des Projekts. Die Datei wächst also mit der Zahl der behaltenen Snapshots (bei einem großen Projekt mehrere Gigabyte je Kopie).
 
-Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und immer den Scan, der einen behaltenen Snapshot angelegt hat. Die Zahl stellen Sie in derselben Karte ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`; sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
+### Wie viele Snapshots bleiben
+
+Ein Projekt behält `snapshots.retention_count` Snapshots (standardmäßig 5), wenn es keine eigene Zahl hat.
+
+- Im Reiter **Scan** öffnet der Knopf **Einstellungen** (neben **Neuer Scan**) ein Fenster mit dem Abschnitt **Behaltene Snapshots**. Auf der Konsole geht es mit `codeskimr retention`.
+- Eine Zahl unter der Zahl der gehaltenen Snapshots wird sofort gespeichert. Das Fenster und der Reiter nennen, wie viele ältere Snapshots der nächste Scan löscht. Beim Speichern wird nichts gelöscht; der nächste Scan löscht die älteren. Der Hinweis bleibt im Reiter stehen, auch wenn das Fenster zu ist.
+- Die Liste **Letzte Scans** behält die neuesten Scans des Projekts, `scans.recent_count` davon (standardmäßig 5), und nie mehr, auch wenn ein Scan etwas geändert hat. Die behaltenen Snapshots sind davon unabhängig. Die Zahl stellen Sie im selben Fenster ein (**So viele letzte Scans in der Liste behalten**) oder mit `codeskimr retention --recent N`. Sie wird sofort gespeichert, und der nächste Scan kürzt die Liste.
+
+### Die Datei verkleinern
+
+Gelöschte Snapshots lassen freien Platz in der Datei, den die nächsten Scans wieder nutzen. Die Datei selbst wird aber nicht kleiner.
+
+**Datei verkleinern** in der Speicherbelegung der Datenbank (Projektseite, Karte **Datenbank**) oder `codeskimr compact` schreibt die Datei ohne den freien Platz neu. Dafür brauchen Sie freien Plattenplatz von etwa dem Doppelten des belegten Platzes plus 1 GiB, und es geht nicht, solange ein Scan des Projekts läuft.
 
 Nach jedem Scan schneidet CodeSkimr außerdem das Schreibprotokoll neben der Datei (die `-wal`-Datei) ab, damit es nicht groß bleibt.
 
+### Auf der Konsole ansehen
+
+| Befehl                          | Zeigt                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeskimr snapshots [Projekt]` | die behaltenen Snapshots, neueste zuerst, mit der Nummer (die `codeskimr change --base` und `--target` nehmen), der Zeit, der Art, den Dateien und Symbolen, der Zahl der bestätigenden Scans und dem Commit, darunter je Snapshot die Sprachen und die Zeit je Speicherschritt. `--json` gibt dasselbe wie der REST-Befehl `snapshots.list`. |
+| `codeskimr db-sizes [Projekt]`  | was der Dialog „Speicherbelegung“ zeigt: wie viel der Datei belegt und frei ist, dann jede Tabelle und jeden Index mit Größe, ungenutztem Platz und Zellen, die größten zuerst. Der Befehl liest jede Seite und braucht bei einer großen Datei Minuten.                                                                                       |
+
 ## Dateien mit Syntaxfehlern
 
-Die Seite **Syntaxfehler** (Punkt in der linken Leiste) listet die Dateien, die der Parser des neuesten Snapshots mit Fehlern gelesen hat (`PRS-103`); Symbole und Verwendungen nach dem Fehler können fehlen, der Rest des Projekts wird vollständig gescannt. Jede Zeile zeigt Pfad, Sprache, Zeilen, das erste Symbol und das **Problem**: die Zeile, den Text „Erwartet `x`“ oder „Unerwartet `x`“ (der Tooltip nennt die Spalte) und die Codezeile mit Syntax-Farben. Eine Datei mit weiteren Problemen hat einen Chip „+n“, der die übrigen zeigt oder verbirgt, die der Scan behalten hat. Bei einem Scan von vor dieser Aufzeichnung sagt die Zeile, dass die Stelle nicht gespeichert ist; ein neuer Scan der Datei zeigt sie. Der Knopf am Zeilenende (eine schmale Spalte) öffnet die Datei im Editor der Einstellungen an der Zeile des ersten Problems; der Name des ersten Symbols öffnet es im Explorer. Auf der Konsole zeigt `codeskimr syntax-errors` dasselbe.
+Die Seite **Syntaxfehler** (Punkt in der linken Leiste) listet die Dateien, die der Parser des neuesten Snapshots mit Fehlern gelesen hat (`PRS-103`). Symbole und Verwendungen nach dem Fehler können fehlen; der Rest des Projekts wird vollständig gescannt.
+
+Jede Zeile zeigt:
+
+- Pfad, Sprache, Zeilen und das erste Symbol,
+- das **Problem**: die Zeile, den Text „Erwartet `x`“ oder „Unerwartet `x`“ (der Tooltip nennt die Spalte) und die Codezeile mit Syntax-Farben.
+
+Weitere Hinweise zur Seite:
+
+- Eine Datei mit weiteren Problemen hat einen Chip „+n“, der die übrigen zeigt oder verbirgt, die der Scan behalten hat.
+- Bei einem Scan von vor dieser Aufzeichnung sagt die Zeile, dass die Stelle nicht gespeichert ist; ein neuer Scan der Datei zeigt sie.
+- Der Knopf am Zeilenende (eine schmale Spalte) öffnet die Datei im Editor der Einstellungen an der Zeile des ersten Problems. Der Name des ersten Symbols öffnet es im Explorer.
+- Auf der Konsole zeigt `codeskimr syntax-errors` dasselbe.
 
 ## Während ein Scan läuft
 

@@ -115,6 +115,9 @@ pub struct ScanEntry {
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for a scan stored before the times were kept.
     pub steps: Vec<StepTime>,
+    /// Whether the scan wrote its snapshot (the oldest scan of those that name it); the others
+    /// confirmed it. The store knows it also when the older scans are not listed.
+    pub wrote: bool,
 }
 
 /// The time one step of writing a snapshot took.
@@ -211,6 +214,35 @@ pub trait CodeIndex: Send + Sync {
         path: &RelativePath,
         lines: (u32, u32),
     ) -> Result<Vec<CodeSpan>, CodedError>;
+
+    /// Whether the snapshot holds the file with exactly this path, that is, whether the scan read
+    /// it: a file that the scan leaves out (an excluded folder, `.gitignore`, `.git`) is none. The
+    /// default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_in_snapshot(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<bool, CodedError> {
+        let _ = (snapshot, path);
+        Ok(false)
+    }
+
+    /// The hash of the content that the snapshot holds for the file with exactly this path, `None`
+    /// if it holds no such file. The default knows no file.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_hash(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Option<codeskimr_domain::ContentHash>, CodedError> {
+        let _ = (snapshot, path);
+        Ok(None)
+    }
 
     /// The dependency map of a snapshot, aggregated per pair of layers.
     ///

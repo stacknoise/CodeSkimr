@@ -258,3 +258,56 @@ fn a_yaml_openapi_file_gives_drafts_like_a_json_one() {
     assert_eq!(rules[0]["name"], "openapi-getOrder");
     assert_eq!(rules[0]["contract"], "GET /orders/{id}");
 }
+
+#[test]
+fn files_that_are_too_big_or_too_deep_are_counted_as_left_out() {
+    let (fixture, id) = with_rules("");
+    let big = format!(
+        "{{\"openapi\":\"3\",\"paths\":{{}},\"pad\":\"{}\"}}",
+        "x".repeat(9 * 1024 * 1024)
+    );
+    write(&fixture, "big/openapi.json", &big);
+    let deep = format!("openapi: 3\nx: {}{}\n", "[".repeat(70), "]".repeat(70));
+    write(&fixture, "deep/openapi.yaml", &deep);
+    write(&fixture, "api/openapi.json", SPEC);
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["left_out"], 2, "{answer}");
+    assert_eq!(answer["suggestions"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_source_file_that_is_not_utf8_is_still_read() {
+    let (fixture, id) = with_rules("");
+    let mut text = b"// caf\xe9\n[HttpGet(\"/orders\")]\npublic int List() { }".to_vec();
+    text.push(b'\n');
+    let full = fixture.root.path().join("app/Old.cs");
+    fs::write(full, text).unwrap();
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["suggestions"][0]["name"], "attr-get-orders");
+}
+
+#[test]
+fn files_without_a_route_attribute_do_not_use_up_the_limit_of_source_files() {
+    let (fixture, id) = with_rules("");
+    for number in 0..250 {
+        write(
+            &fixture,
+            &format!("a/Plain{number:03}.cs"),
+            "public class X { }",
+        );
+    }
+    write(
+        &fixture,
+        "z/Orders.cs",
+        "[HttpGet(\"/orders\")]\npublic int List() { }",
+    );
+    let answer = fixture
+        .call("bridges.suggest", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(answer["suggestions"][0]["name"], "attr-get-orders");
+    assert_eq!(answer["search_cut"], false);
+}

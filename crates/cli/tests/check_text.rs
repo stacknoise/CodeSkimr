@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod cases {
-    use codeskimr_application::conventions::CheckReport;
+    use codeskimr_application::conventions::{CheckReport, RuleSeverities};
     use codeskimr_cli::check_text;
     use codeskimr_codes::ErrorCode;
     use codeskimr_i18n::Messages;
@@ -16,6 +16,7 @@ mod cases {
             unchecked: Vec::new(),
             unmatched: Vec::new(),
             not_checked,
+            severities: RuleSeverities::default(),
         }
     }
 

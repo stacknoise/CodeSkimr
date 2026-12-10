@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createSignal, type JSX, on, onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -5,7 +6,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
-import { CLOSE_KEY, DIALOG, DIALOG_TITLE_ID, PREVIEW_DELAY_MS } from "./consts";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { DIALOG, DIALOG_TITLE_ID, PREVIEW_DELAY_MS } from "./consts";
 import { closeDialog, type DialogTarget, previewRules, saveFailed, saveRules } from "./editor";
 import { ForbidForm, LayersForm, PublicApiForm, RemoveBody, type Draft } from "./RuleForms";
 import type { RuleOut, RulesInput, RulesOut } from "./types";
@@ -102,12 +104,8 @@ function Foot(props: { target: DialogTarget; build: () => RulesInput | null }) {
   return (
     <div class={styles.foot}>
       <span class={styles.promise}>{t(I18N_KEYS.RULES_PROMISE)}</span>
-      <button type="button" class={styles.secondary} onClick={closeDialog}>
-        {t(I18N_KEYS.RULES_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
+      <Button onClick={closeDialog}>{t(I18N_KEYS.RULES_CANCEL)}</Button>
+      <PrimaryButton
         disabled={busy() || props.build() === null}
         title={props.build() === null ? t(I18N_KEYS.RULES_SAVE_OFF) : undefined}
         onClick={save}
@@ -115,7 +113,7 @@ function Foot(props: { target: DialogTarget; build: () => RulesInput | null }) {
         {busy()
           ? t(I18N_KEYS.RULES_SAVING)
           : t(remove() ? I18N_KEYS.RULES_DELETE_CONFIRM : I18N_KEYS.RULES_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -127,7 +125,7 @@ export function RuleDialog(props: { project: number; data: RulesOut; target: Dia
   const draft = draftOf(props.project, props.data, props.target);
   const preview = usePreview(draft);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && closeDialog());
+  useKeydown((event) => event.key === ESCAPE_KEY && closeDialog());
   useDialogFocus(() => dialog);
   const shown: () => JSX.Element = () => draft.body;
   return (

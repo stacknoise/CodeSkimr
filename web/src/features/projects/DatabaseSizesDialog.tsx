@@ -3,18 +3,17 @@ import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
 import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { failed } from "../explorer/failure";
-import { CANCEL_KEY, PERCENT_SIGN } from "../scan/consts";
+import { PERCENT_SIGN } from "../scan/consts";
+import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_DATABASE_SIZES,
   DB_KIND,
@@ -106,7 +105,7 @@ function Table(props: { answer: DatabaseSizesAnswer }) {
   const sorted = createMemo(() => sortSpaces(props.answer.entries, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead
           columns={columns}
           heads={DB_SIZES_COLUMNS}
@@ -186,19 +185,15 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.hint}>{t(I18N_KEYS.PROJECTS_DB_SIZES_CELLS_HINT)}</span>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={props.answer.loading || props.running}
         title={props.running ? t(I18N_KEYS.PROJECTS_DB_SIZES_RUNNING) : undefined}
         onClick={props.onAgain}
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_MEASURE_AGAIN)}
-      </button>
+      </Button>
       <CompactButton sizes={ready()} running={props.running} compact={props.compact} />
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={ready() === undefined}
         onClick={() => {
           const table = ready();
@@ -208,7 +203,7 @@ function Foot(props: {
         {copier.state() === COPY.copied
           ? t(I18N_KEYS.PROJECTS_DB_SIZES_COPIED)
           : t(I18N_KEYS.PROJECTS_DB_SIZES_COPY)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -243,9 +238,9 @@ function Head(props: {
       <h2 id={DB_SIZES_DIALOG_TITLE_ID} class={styles.title}>
         {t(I18N_KEYS.PROJECTS_DB_SIZES_TITLE, { name: props.name })}
       </h2>
-      <button type="button" class={styles.button} ref={props.closeRef} onClick={props.onClose}>
+      <Button ref={props.closeRef} onClick={props.onClose}>
         {t(I18N_KEYS.PROJECTS_DB_SIZES_CLOSE)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -267,13 +262,8 @@ export function DatabaseSizesDialog(props: { row: ProjectRow; onClose: () => voi
   let dialog: HTMLDivElement | undefined;
   let close: HTMLButtonElement | undefined;
   const { answer, again, compact } = createSizes(() => props.row.id);
-  useLayer(() => true);
-  useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
-      props.onClose();
-    }
-  });
-  useDialogFocus(
+  useDialog(
+    props.onClose,
     () => dialog,
     () => close,
   );

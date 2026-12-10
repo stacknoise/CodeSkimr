@@ -1,0 +1,21 @@
+[package]
+name = "codeskimr_explain_ai"
+description = "Asks an AI provider to explain the code of one symbol (ADR 0187). The only adapter that sends source text out."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+codeskimr_application = { path = "../../application" }
+codeskimr_domain = { path = "../../domain" }
+codeskimr_codes = { path = "../../codes" }
+reqwest = { workspace = true }
+tokio = { workspace = true, features = ["rt", "time"] }
+serde = { workspace = true }
+serde_json = { workspace = true }

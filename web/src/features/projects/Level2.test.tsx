@@ -12,6 +12,19 @@ const ROW: ProjectRow = projectRow();
 
 const CONFIRM = "/api/v1/level2/confirm-window";
 const POLL_MS = 2000;
+const RETRY_AFTER_SECONDS = 90;
+
+async function expectWait(seconds: number) {
+  expect(await screen.findByRole("alert")).toHaveTextContent(`Wait ${seconds} seconds`);
+}
+
+/** The answer of the server while the window is paused (API-504), asking to wait. */
+function paused(retryAfter: number | string): Response {
+  return new Response(JSON.stringify({ code: "API-504" }), {
+    status: 429,
+    headers: { "Retry-After": String(retryAfter) },
+  });
+}
 
 /** The fake of the server until the real one exists: its answers follow ADR 0071. */
 interface Fake {
@@ -50,6 +63,7 @@ const COPY = { ...WINDOW, launch: "copy" };
 
 useServerSession();
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   resetLevel2();
 });
@@ -108,12 +122,13 @@ describe("the level 2 switch: switching on", () => {
     expect(screen.getByText(/Level 2 is on\./)).toBeInTheDocument();
   });
 
-  it("keeps the focus on the switch when the button Switch on disappears", async () => {
+  it("has no second Switch on button: the switch is the one control", async () => {
     fake(WINDOW);
     const toggle = await loaded();
-    fireEvent.click(await screen.findByRole("button", { name: "Switch on" }));
-    await screen.findByText("Finish the confirmation in the console window");
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
+    toggle().focus();
+    fireEvent.click(toggle());
+    await screen.findByText("Finish the confirmation in the console window");
     expect(toggle()).toHaveFocus();
   });
 
@@ -234,28 +249,46 @@ describe("the level 2 switch: switching on", () => {
     expect(screen.queryByText("Finish the confirmation in the console window")).toBeNull();
   });
 
-  it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
-    fake(
-      WINDOW,
-      () =>
-        new Response(JSON.stringify({ code: "API-504" }), {
-          status: 429,
-          headers: { "Retry-After": "90" },
-        }),
-    );
+  it("greys out the switch with the wait as its tooltip while the pause runs (API-504)", async () => {
+    fake(WINDOW, () => answer({ code: "API-504" }, 429));
     fireEvent.click((await loaded())());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Wait 90 seconds");
+    await screen.findByRole("alert");
+    const toggle = await theSwitch();
+    expect(toggle()).toHaveAttribute("aria-disabled", "true");
+    expect(toggle()).toHaveAttribute("title", expect.stringContaining("Wait 30 seconds"));
+  });
+
+  it("frees the switch and drops the wait message when the pause is over (API-504)", async () => {
+    fake(WINDOW, () => answer({ code: "API-504" }, 429));
+    const toggle = await loaded();
+    vi.useFakeTimers({ toFake: [...FAKE_TIMERS] });
+    fireEvent.click(toggle());
+    await screen.findByRole("alert");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(screen.getByRole("alert")).toHaveTextContent("Wait 20 seconds");
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect(toggle()).toHaveAttribute("aria-disabled", "false");
+    expect(toggle()).not.toHaveAttribute("title");
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/Wait \d+ seconds/);
+  });
+
+  it("shows the wait exactly even when the clock moves on between two readings (API-504)", async () => {
+    // Every reading of the clock is a millisecond later than the one before, as on a slow runner.
+    let tick = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => tick++);
+    fake(WINDOW, () => paused(RETRY_AFTER_SECONDS));
+    fireEvent.click((await loaded())());
+    await expectWait(RETRY_AFTER_SECONDS);
+  });
+
+  it("tells the wait that the server asks for in Retry-After (API-504)", async () => {
+    fake(WINDOW, () => paused(RETRY_AFTER_SECONDS));
+    fireEvent.click((await loaded())());
+    await expectWait(RETRY_AFTER_SECONDS);
   });
 
   it("falls back to 30 seconds when Retry-After is not a number of seconds", async () => {
-    fake(
-      WINDOW,
-      () =>
-        new Response(JSON.stringify({ code: "API-504" }), {
-          status: 429,
-          headers: { "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT" },
-        }),
-    );
+    fake(WINDOW, () => paused("Wed, 21 Oct 2026 07:28:00 GMT"));
     fireEvent.click((await loaded())());
     expect(await screen.findByRole("alert")).toHaveTextContent("Wait 30 seconds");
   });
@@ -378,6 +411,49 @@ describe("the level 2 switch: states that cannot be switched on", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
   });
 
+  it("shows the container choice greyed out, with the command as the tooltip", async () => {
+    fake({
+      state: "on",
+      confirmed: true,
+      launch: "window",
+      container_engine: "podman",
+      root_release: true,
+    });
+    render(() => <ProjectsScreen />);
+    await theSwitch();
+    const group = await screen.findByRole("group", { name: "Container" });
+    expect(group).toHaveTextContent("Podman");
+    expect(group).toHaveTextContent("released");
+    const changes = screen.getAllByRole("button", { name: "Change" });
+    expect(changes).toHaveLength(2);
+    for (const change of changes) {
+      expect(change).toBeDisabled();
+    }
+    expect(changes[0]).toHaveAttribute(
+      "title",
+      expect.stringContaining(`codeskimr level2 container ${ROW.id}`),
+    );
+    expect(changes[1]).toHaveAttribute(
+      "title",
+      expect.stringContaining(`codeskimr level2 container-root ${ROW.id}`),
+    );
+  });
+
+  it("says no engine is chosen and the root daemon is refused by default", async () => {
+    fake({
+      state: "off",
+      confirmed: false,
+      launch: "window",
+      container_engine: null,
+      root_release: false,
+    });
+    render(() => <ProjectsScreen />);
+    await theSwitch();
+    const group = await screen.findByRole("group", { name: "Container" });
+    expect(group).toHaveTextContent("not chosen");
+    expect(group).toHaveTextContent("not released");
+  });
+
   it("no language with a level 2: greyed out with the reason, nothing opens", async () => {
     const server = fake({ state: "no_language", confirmed: false, launch: "window" });
     render(() => <ProjectsScreen />);
@@ -386,11 +462,8 @@ describe("the level 2 switch: states that cannot be switched on", () => {
       expect(toggle()).toHaveAttribute("title", expect.stringMatching(/none of the languages/)),
     );
     expect(toggle()).toHaveAttribute("aria-disabled", "true");
-    const button = await screen.findByRole("button", { name: "Switch on" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringMatching(/none of the languages/));
+    expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
     fireEvent.click(toggle());
-    fireEvent.click(button);
     expect(server.confirms).toBe(0);
   });
 

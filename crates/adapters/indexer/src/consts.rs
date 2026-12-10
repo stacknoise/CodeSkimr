@@ -137,3 +137,50 @@ pub const HEAP_SHARE_PERCENT: u64 = 75;
 pub const BYTES_PER_MB: u64 = 1024 * 1024;
 /// Divisor that turns a share in percent into a fraction.
 pub const PERCENT: u64 = 100;
+
+/// Name of the program that tells where npm packages are installed globally.
+pub const NPM_PROGRAM: &str = "npm";
+/// Arguments that make it print the folder of the global packages.
+pub const NPM_ROOT_ARGS: &[&str] = &["root", "-g"];
+/// The variable through which Node.js finds a package that is installed globally.
+pub const NODE_PATH_ENV: &str = "NODE_PATH";
+/// File of an npm package that names its version.
+pub const PACKAGE_JSON: &str = "package.json";
+/// The key of the version in it.
+pub const PACKAGE_VERSION_KEY: &str = "version";
+/// Largest `package.json` that is read, in bytes.
+pub const MAX_PACKAGE_JSON_BYTES: u64 = 1_048_576;
+/// Folder of the run that holds the files the indexer reads: the script and the list of files.
+pub const INPUT_DIR_NAME: &str = "input";
+/// Name of the copy of the embedded script.
+pub const SCRIPT_FILE_NAME: &str = "indexer-script.cjs";
+/// Name of the list of files.
+pub const FILES_FILE_NAME: &str = "files.txt";
+/// Separator of the lines of the list of files.
+pub const LINE_END: &str = "\n";
+/// The scripts that are part of the program, by the name a pack gives them (ADR 0180).
+pub const SCRIPTS: &[(&str, &str)] = &[(
+    "abaplint-scip",
+    include_str!("../../../../tools/abaplint-scip/abaplint-scip.cjs"),
+)];
+
+/// The separator of a project-relative path, which is `/` on every system.
+pub const PATH_SEPARATOR: char = '/';
+
+/// The start of an argument that grants a right of the permission model of Node.js.
+pub const PERMISSION_GRANT_PREFIX: &str = "--allow-";
+/// What separates the name of a grant from its value (`--allow-fs-read=<path>`).
+pub const PERMISSION_GRANT_ASSIGN: char = '=';
+/// Characters that Node.js reads in a granted path as the end of the path (`,`) or as a pattern
+/// (`*`); a path that holds one cannot be granted exactly.
+pub const PERMISSION_LIST_MARKS: &[char] = &[',', '*'];
+/// What an error says when a granted path holds one of them.
+pub const PERMISSION_PATH_REFUSED: &str = "a permission grant is not in the form --allow-name=value or its path holds a comma or an asterisk";
+
+/// The prefix that `canonicalize` puts before a path on Windows.
+pub const VERBATIM_PREFIX: &str = r"\\?\";
+
+/// The character after the drive letter of a Windows path.
+pub const DRIVE_COLON: char = ':';
+/// The separator of a Windows path.
+pub const WINDOWS_SEPARATOR: char = '\\';

@@ -1,6 +1,7 @@
 //! The REST routes: the list of commands, the call of one command, and the answers for
 //! everything else.
 
+use axum::Extension;
 use axum::Json;
 use axum::body::{Body, Bytes, to_bytes};
 use axum::extract::{Path, Request, State};
@@ -9,7 +10,7 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use codeskimr_application::access;
-use codeskimr_application::registry::CommandDescriptor;
+use codeskimr_application::registry::{CommandDescriptor, UiProof, UiProven};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Permission;
 use http_body_util::LengthLimitError;
@@ -22,6 +23,7 @@ use crate::consts::{
     API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_JSON, MEDIA_PARAMETER_SEPARATOR,
 };
 use crate::error::Failure;
+use crate::peer::PeerAddr;
 use crate::state::AppState;
 
 /// `GET /api/v1/commands`: the commands the caller may run.
@@ -36,6 +38,22 @@ fn needs_token(descriptor: &CommandDescriptor) -> bool {
     !descriptor.read_only || descriptor.permission == Permission::ReadSource
 }
 
+/// The proof of the UI for the call of command `id`, if it can have one. A command that requires
+/// it is refused without; one that only uses it runs as an agent's call without.
+fn ui_proof_of(
+    app: &AppState,
+    id: &str,
+    headers: &HeaderMap,
+    peer: Option<PeerAddr>,
+) -> Result<Option<UiProven>, Failure> {
+    let proof = || app.guard.check_ui_proof(headers, peer);
+    match app.api.ui_proof(id) {
+        Some(UiProof::Required) => Ok(Some(proof()?)),
+        Some(UiProof::Optional) => Ok(proof().ok()),
+        Some(UiProof::Never) | None => Ok(None),
+    }
+}
+
 /// `POST /api/v1/commands/{id}`: runs a command with the JSON body as its input and answers with
 /// its output.
 ///
@@ -46,19 +64,23 @@ fn needs_token(descriptor: &CommandDescriptor) -> bool {
 pub async fn run(
     State(app): State<AppState>,
     Path(id): Path<String>,
+    peer: Option<Extension<PeerAddr>>,
     headers: HeaderMap,
     body: Body,
 ) -> Result<Json<Value>, Failure> {
+    // The proof of the UI comes before the right (ADR 0153): a command that requires it is
+    // refused here, whatever the caller may do.
+    let proof = ui_proof_of(&app, &id, &headers, peer.map(|Extension(peer)| peer))?;
     let descriptor = app
         .api
         .descriptor(&id)
         .filter(|descriptor| access::require(&app.principal, descriptor.permission).is_ok());
-    if descriptor.is_none_or(needs_token) {
+    if descriptor.is_none_or(needs_token) || app.api.token_required(&id) {
         app.guard.check_token(&headers)?;
     }
     descriptor.ok_or_else(|| Failure::code(ErrorCode::CommandNotFound))?;
     let input = read_input(&headers, body, MAX_BODY_BYTES).await?;
-    let output = app.api.run(app.principal, &id, input).await?;
+    let output = app.api.run_with(app.principal, proof, &id, input).await?;
     Ok(Json(output))
 }
 

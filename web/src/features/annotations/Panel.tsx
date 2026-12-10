@@ -1,3 +1,4 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { createMemo, For, Match, Show, Switch, type JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
@@ -5,6 +6,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
 import { OptionalErrorDetails } from "../../shared/ui/ErrorDetails";
+import { BareButton } from "../../shared/ui/Button";
 import { CriticalTab } from "./CriticalTab";
 import {
   CLOSE_MARK,
@@ -19,7 +21,7 @@ import {
   type TabId,
 } from "./consts";
 import { countersOf } from "./join";
-import { NoteIcon, Shield, TaskIcon } from "./Marks";
+import { InstructionIcon, NoteIcon, Shield, TaskIcon } from "./Marks";
 import { NotesTab } from "./NotesTab";
 import { activeTab, clearNotice, panelNotice, selectTab } from "./panelState";
 import { annotationIndex } from "./store";
@@ -35,12 +37,23 @@ const TAB_NAME: Record<TabId, MessageKey> = {
   [TAB.critical]: I18N_KEYS.ANNOTATIONS_TAB_CRITICAL,
   [TAB.notes]: I18N_KEYS.ANNOTATIONS_TAB_NOTES,
   [TAB.tasks]: I18N_KEYS.ANNOTATIONS_TAB_TASKS,
+  [TAB.instructions]: I18N_KEYS.INSTR_PLACE_TAB,
 };
 
+/** What the tab Instructions holds, given by the caller so that this feature does not know the
+ * instructions: the number that applies here and the content of the tab. */
+export interface InstructionsTab {
+  count: number;
+  content: JSX.Element;
+}
+
 /** The counter of a tab: the notes, or the tasks done of all; nothing while there are none. */
-function Counter(props: { id: TabId; counters: Counters | undefined }) {
+function Counter(props: { id: TabId; counters: Counters | undefined; instructions: number }) {
   return (
     <Switch>
+      <Match when={props.id === TAB.instructions && props.instructions > 0}>
+        <b class={styles.count}>{props.instructions}</b>
+      </Match>
       <Match when={props.id === TAB.notes && (props.counters?.notes ?? 0) > 0}>
         <b class={styles.count}>{props.counters?.notes}</b>
       </Match>
@@ -68,18 +81,20 @@ function TabIcon(props: { id: TabId; marked: boolean }) {
       <Match when={props.id === TAB.tasks}>
         <TaskIcon size={SHIELD.tab} />
       </Match>
+      <Match when={props.id === TAB.instructions}>
+        <InstructionIcon size={SHIELD.tab} />
+      </Match>
     </Switch>
   );
 }
 
-function TabButton(props: { id: TabId; counters: Counters | undefined }) {
+function TabButton(props: { id: TabId; counters: Counters | undefined; instructions: number }) {
   const name = () => TAB_NAME[props.id];
   const label = () => t(name());
   const on = () => activeTab() === props.id;
   return (
-    <button
-      type="button"
-      role="tab"
+    <BareButton
+      role={ARIA_ROLE.tab}
       id={`${TAB_ID_PREFIX}${props.id}`}
       class={cx(styles.tab, on() && styles.on, props.id === TAB.info && styles.iconless)}
       aria-selected={on()}
@@ -90,8 +105,8 @@ function TabButton(props: { id: TabId; counters: Counters | undefined }) {
     >
       <TabIcon id={props.id} marked={props.counters?.critical ?? false} />
       <span class={styles.name}>{label()}</span>
-      <Counter id={props.id} counters={props.counters} />
-    </button>
+      <Counter id={props.id} counters={props.counters} instructions={props.instructions} />
+    </BareButton>
   );
 }
 
@@ -102,7 +117,7 @@ function onTabKey(event: KeyboardEvent): void {
 
 /** The tab list of the panel (mock 14). It sits in a container whose width decides whether an
  * inactive tab shows its name or only its symbol and counter (blueprint 15.4). */
-function TabBar(props: { counters: Counters | undefined }) {
+function TabBar(props: { counters: Counters | undefined; instructions: number }) {
   return (
     <div class={styles.wrap}>
       <div
@@ -111,7 +126,11 @@ function TabBar(props: { counters: Counters | undefined }) {
         aria-label={t(I18N_KEYS.ANNOTATIONS_TABS_LABEL)}
         onKeyDown={onTabKey}
       >
-        <For each={TABS}>{(id) => <TabButton id={id} counters={props.counters} />}</For>
+        <For each={TABS}>
+          {(id) => (
+            <TabButton id={id} counters={props.counters} instructions={props.instructions} />
+          )}
+        </For>
       </div>
     </div>
   );
@@ -125,14 +144,13 @@ function Notice() {
         <div class={styles.notice} role={notice().failed ? ROLE.alert : ROLE.status}>
           <span>{notice().text}</span>
           <OptionalErrorDetails code={notice().code} message={notice().text} />
-          <button
-            type="button"
+          <BareButton
             class={styles.close}
             aria-label={t(I18N_KEYS.ANNOTATIONS_CANCEL)}
             onClick={clearNotice}
           >
             {CLOSE_MARK}
-          </button>
+          </BareButton>
         </div>
       )}
     </Show>
@@ -193,13 +211,34 @@ function Tab(props: {
   );
 }
 
-/** The side panel of the explorer (mock 14, `Annotations.dc.html`): the tabs Info, Critical, Notes
- * and Tasks for one symbol. `info` is the content of the first tab. */
-export function AnnotationPanel(props: { project: number; target: Target; info: JSX.Element }) {
+/** The content of the tab that is not Info: the instructions come from the caller, the others
+ * are read for the symbol. */
+function Other(props: {
+  project: number;
+  target: Target;
+  marked: boolean;
+  instructions: InstructionsTab;
+}) {
+  return (
+    <Show when={activeTab() !== TAB.instructions} fallback={props.instructions.content}>
+      <TabContent project={props.project} target={props.target} marked={props.marked} />
+    </Show>
+  );
+}
+
+/** The side panel of the explorer (mock 14, `Annotations.dc.html`, and mock 56 c): the tabs Info,
+ * Critical, Notes, Tasks and Instructions for one symbol. `info` is the content of the first
+ * tab. */
+export function AnnotationPanel(props: {
+  project: number;
+  target: Target;
+  info: JSX.Element;
+  instructions: InstructionsTab;
+}) {
   const counters = createMemo(() => countersOf(annotationIndex(), props.target));
   return (
     <div class={styles.panel}>
-      <TabBar counters={counters()} />
+      <TabBar counters={counters()} instructions={props.instructions.count} />
       <Notice />
       <div
         id={PANEL_ID}
@@ -208,10 +247,11 @@ export function AnnotationPanel(props: { project: number; target: Target; info: 
         aria-labelledby={`${TAB_ID_PREFIX}${activeTab()}`}
       >
         <Show when={activeTab() !== TAB.info} fallback={props.info}>
-          <TabContent
+          <Other
             project={props.project}
             target={props.target}
             marked={counters()?.critical ?? false}
+            instructions={props.instructions}
           />
         </Show>
       </div>

@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::ProjectCatalog;
 use codeskimr_application::registry::Registry;
 use codeskimr_cli::{ExportArgs, GlobalOptions};
 use codeskimr_codes::ErrorCode;
@@ -51,16 +52,48 @@ pub fn run(
     })
 }
 
-/// A number names a project by its id; anything else is the source it was scanned from.
+/// A number names a project by its id; anything else is the source it was scanned from (an
+/// existing folder or a Git URL). If no project carries that source, for instance because the
+/// folder of that name is not registered, the text is tried as a display name (issues #1333,
+/// #1366).
+///
+/// # Errors
+/// `PRJ-201` if the source is registered nowhere and no name matches, `PRJ-106` if the name
+/// belongs to several projects, `PRJ-101` if the text is none of the three.
 pub(crate) fn resolve(argument: &str, store: &SqliteStore) -> Result<u64, CodedError> {
     if let Ok(id) = argument.parse::<u64>() {
         return Ok(id);
     }
-    let spec = classify(argument, None)?;
-    store
-        .project_by_source(&spec.source)?
-        .map(|project| project.id.get())
-        .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound))
+    match classify(argument, None) {
+        Ok(spec) => match store.project_by_source(&spec.source)? {
+            Some(project) => Ok(project.id.get()),
+            None => match_name(argument, store)?
+                .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotFound)),
+        },
+        Err(not_a_source) => match_name(argument, store)?.ok_or_else(|| not_a_source.into()),
+    }
+}
+
+/// The project whose display name is `name`: an exact match first, else one that differs only in
+/// letter case. `None` if no project has that name.
+fn match_name(name: &str, store: &SqliteStore) -> Result<Option<u64>, CodedError> {
+    let projects = store.overviews()?;
+    let named = |same: &dyn Fn(&str) -> bool| -> Vec<u64> {
+        projects
+            .iter()
+            .filter(|overview| same(overview.project.name.as_str()))
+            .map(|overview| overview.project.id.get())
+            .collect()
+    };
+    let mut found = named(&|candidate| candidate == name);
+    if found.is_empty() {
+        found = named(&|candidate| candidate.eq_ignore_ascii_case(name));
+    }
+    match found.as_slice() {
+        [] => Ok(None),
+        [only] => Ok(Some(*only)),
+        _ => Err(CodedError::new(ErrorCode::ProjectNameAmbiguous)),
+    }
 }
 
 fn write_file(path: &Path, html: &str) -> Result<(), CodedError> {

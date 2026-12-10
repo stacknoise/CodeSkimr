@@ -1,5 +1,7 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { runsElsewhere } from "../scan/jobs";
+import { elsewhereText } from "../scan/jobsView";
 import { projects, projectsScanning } from "./projects";
 
 /** Whether a scan of the project runs, in this tab or in another program (console, watch mode,
@@ -33,4 +35,14 @@ export function whileScanning(project: () => number | null): {
       return busyReason(project());
     },
   };
+}
+
+/** Why a scan cannot start now, as the tooltip of its button: a scan of another program names
+ * itself as the reason, else `usual` (a function that is not available is shown greyed out with
+ * the reason). */
+export function scanOffReason(
+  origin: string | null | undefined,
+  usual?: string,
+): string | undefined {
+  return runsElsewhere(origin) ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin) : usual;
 }

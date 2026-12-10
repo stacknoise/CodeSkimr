@@ -101,6 +101,7 @@ const HISTORY = {
       files_changed: 0,
       program_version: "1.1.0",
       steps: [],
+      wrote: false,
     },
     {
       snapshot: 5,
@@ -118,6 +119,7 @@ const HISTORY = {
         { step: "reference_indexes", duration_ms: 1500 },
         { step: "commit", duration_ms: 100 },
       ],
+      wrote: true,
     },
     {
       snapshot: 4,
@@ -131,6 +133,7 @@ const HISTORY = {
       files_changed: 4,
       program_version: "1.1.0",
       steps: [],
+      wrote: true,
     },
     {
       snapshot: 3,
@@ -144,6 +147,7 @@ const HISTORY = {
       files_changed: null,
       program_version: "1.0.0",
       steps: [],
+      wrote: true,
     },
   ],
 };
@@ -264,6 +268,15 @@ async function shownHistory() {
   return { stop, history };
 }
 
+/** The tab of a project whose scan already runs when the page loads. */
+async function shownRunning() {
+  serve({
+    "projects.list": () => answer([{ ...ROW, running: true }]),
+    "status.info": () => answer(STATUS),
+  });
+  return shown();
+}
+
 async function shownWithCancel() {
   setLanguage("en");
   serve({
@@ -286,6 +299,22 @@ describe("the tab Scan", () => {
     expect(recent.getAllByText("—").length).toBeGreaterThan(0);
     expect(recent.getAllByText("New snapshot 5")).toHaveLength(1);
     expect(recent.getByText("Confirmed snapshot 5")).toBeInTheDocument();
+    stop();
+  });
+
+  it("calls a listed scan a confirmation when the scan that wrote its snapshot is not in the list", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "scans.list": () => answer({ ...HISTORY, scans: HISTORY.scans.slice(0, 1) }),
+      "snapshots.list": () => answer(SNAPSHOTS),
+    });
+    const stop = await shown();
+    const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
+    expect(await recent.findByText("1 scan")).toBeInTheDocument();
+    expect(recent.getByText("Confirmed snapshot 5")).toBeInTheDocument();
+    expect(recent.queryByText("New snapshot 5")).toBeNull();
     stop();
   });
 
@@ -357,7 +386,7 @@ describe("the tab Scan", () => {
     const older = list.getByText("1.0.0");
     expect(older).toHaveAttribute(
       "title",
-      "Made by another version than the running program (1.1.0); its results can differ.",
+      "1.0.0: Made by another version than the running program (1.1.0); its results can differ.",
     );
     stop();
   });
@@ -414,7 +443,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("shows the budgets with the measured start time, the languages and recent scans when idle", async () => {
+  it("shows the budgets with the measured start time and recent scans when idle", async () => {
     setLanguage("en");
     const stop = await shown();
     expect(await screen.findByText("No scan running")).toBeInTheDocument();
@@ -422,8 +451,6 @@ describe("the tab Scan", () => {
     expect(screen.getByText("Program start")).toBeInTheDocument();
     expect(screen.getAllByText("Target < 300 ms")).toHaveLength(2);
     expect(screen.getByText("180 ms")).toBeInTheDocument();
-    expect(screen.getByText("C#")).toBeInTheDocument();
-    expect(screen.getByText("38,000")).toBeInTheDocument();
     stop();
   });
 
@@ -480,7 +507,7 @@ describe("the tab Scan", () => {
     stop();
   });
 
-  it("lists tier, files, lines and symbols per language and the place of the scan", async () => {
+  it("shows the place of the scan", async () => {
     setLanguage("en");
     serve({
       "projects.list": () =>
@@ -514,14 +541,6 @@ describe("the tab Scan", () => {
     });
     const stop = await shown();
     expect(await screen.findByText("shop · main @ e07c4a1 · full")).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Tier")).toBeInTheDocument();
-    expect(within(table).getByText("Symbols")).toBeInTheDocument();
-    expect(within(table).getByText("full")).toBeInTheDocument();
-    expect(within(table).getByText("basic")).toBeInTheDocument();
-    expect(within(table).getByText("9,120")).toBeInTheDocument();
-    expect(within(table).getByText("Parse time")).toBeInTheDocument();
-    expect(within(table).getByText("0.62 s")).toBeInTheDocument();
     stop();
   });
 
@@ -642,6 +661,47 @@ describe("the tab Scan", () => {
     stop();
   });
 
+  it("moves the kept snapshots into the dialog of the button Settings and keeps the warning on the page", async () => {
+    setLanguage("en");
+    serve({
+      "projects.list": () => answer([ROW]),
+      "status.info": () => answer(STATUS),
+      "retention.get": () =>
+        answer({
+          project: 1,
+          count: 2,
+          own: true,
+          default: 5,
+          max: 20,
+          kept: 5,
+          recent: 5,
+          recent_own: false,
+          recent_default: 5,
+          recent_max: 50,
+        }),
+    });
+    const stop = await shown();
+    expect(
+      await screen.findByText("3 older snapshots are deleted by the next scan."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Keep this many snapshots" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("group", { name: "Keep this many snapshots" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    stop();
+  });
+
+  it("switches the button Settings off while a scan runs and says why", async () => {
+    setLanguage("en");
+    const stop = await shownRunning();
+    const button = (await screen.findByRole("button", { name: "Settings" })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("Not possible while a scan is running.");
+    stop();
+  });
+
   it("cancels the running scan with the button and with Esc", async () => {
     const stop = await shownWithCancel();
     expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull();
@@ -718,7 +778,7 @@ describe("the tab Scan", () => {
       "62",
     );
     expect(screen.getByText("2,364 of 3,812 files", { exact: false })).toBeInTheDocument();
-    const pipeline = screen.getByText("Pipeline").parentElement as HTMLElement;
+    const pipeline = screen.getByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("Fetch source")).toBeInTheDocument();
     expect(
       within(pipeline).getByText(/Tree-sitter, in parallel · 2,364 \/ 3,812/),
@@ -758,7 +818,7 @@ describe("the tab Scan", () => {
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", done: 100, total: 100 });
     FakeSocket.last?.send({ ...RUNNING, stage: "resolve", done: 0, total: 5000 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getAllByText("100 %")).toHaveLength(2);
     const resolving = within(pipeline).getByRole("progressbar", { name: "Resolve dependencies" });
     expect(resolving).not.toHaveAttribute("aria-valuenow");
@@ -776,11 +836,7 @@ describe("the tab Scan", () => {
 
   it("picks up a scan that was running before the page was loaded", async () => {
     setLanguage("en");
-    serve({
-      "projects.list": () => answer([{ ...ROW, running: true }]),
-      "status.info": () => answer(STATUS),
-    });
-    const stop = await shown();
+    const stop = await shownRunning();
     expect(await screen.findByText("Scan starting")).toBeInTheDocument();
     expect(screen.getByText(/The progress shows up with the next report/)).toBeInTheDocument();
     // What the server replays when the stream opens: the stages that are over and the open one.
@@ -796,7 +852,7 @@ describe("the tab Scan", () => {
     const stop = await shown();
     FakeSocket.last?.send({ ...RUNNING, stage: "fetch", done: 1, total: 1, elapsed_ms: 1200 });
     FakeSocket.last?.send({ ...RUNNING, stage: "analyze", elapsed_ms: 40 });
-    const pipeline = (await screen.findByText("Pipeline")).parentElement as HTMLElement;
+    const pipeline = await screen.findByRole("group", { name: "Pipeline" });
     expect(within(pipeline).getByText("1.2 s")).toBeInTheDocument();
     stop();
   });

@@ -18,10 +18,12 @@ codeskimr_codes = { path = "../codes" }
 codeskimr_parsing = { path = "../adapters/parsing" }
 codeskimr_storage = { path = "../adapters/storage" }
 codeskimr_indexer = { path = "../adapters/indexer" }
+codeskimr_container = { path = "../adapters/container" }
 codeskimr_scip = { path = "../adapters/scip" }
 codeskimr_fsguard = { path = "../adapters/fsguard" }
 codeskimr_source = { path = "../adapters/source" }
 codeskimr_secrets = { path = "../adapters/secrets" }
+codeskimr_explain_ai = { path = "../adapters/explain_ai" }
 codeskimr_i18n = { path = "../adapters/i18n" }
 codeskimr_server = { path = "../server" }
 codeskimr_cli = { path = "../cli" }
@@ -33,6 +35,7 @@ sysinfo.workspace = true
 secrecy.workspace = true
 rpassword.workspace = true
 zeroize.workspace = true
+blake3.workspace = true
 fs4.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

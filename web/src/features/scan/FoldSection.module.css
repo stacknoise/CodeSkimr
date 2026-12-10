@@ -5,11 +5,8 @@
 }
 
 .head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
+    --fold-gap: var(--space-12);
     padding: var(--space-10) var(--space-16);
-    cursor: pointer;
 }
 
 .hint {
@@ -22,4 +19,10 @@
     flex-direction: column;
     gap: var(--space-16);
     padding: 0 var(--space-16) var(--space-16);
+}
+
+.flush {
+    padding: 0;
+    gap: 0;
+    border-top: 1px solid var(--line-soft);
 }

@@ -1,10 +1,11 @@
+import { Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { count, seconds } from "../projects/format";
 import { statusInfo } from "../status/status";
-import { PERCENT_SIGN, PROGRESS_MAX, PROGRESS_MIN, STATE } from "./consts";
+import { PERCENT_SIGN, PROGRESS_MAX, PROGRESS_MIN, STAGE_TEXT, STAGES, STATE } from "./consts";
 import { lastEventAt } from "./events";
-import { checkedOnly, files, filesPerSecond, percent, secondsLeft } from "./run";
+import { checkedOnly, currentStage, files, filesPerSecond, secondsLeft, stepPercent } from "./run";
 import type { Run } from "./types";
 import styles from "./Progress.module.css";
 
@@ -80,6 +81,35 @@ function Cores(props: { run: Run; measured: boolean }) {
   );
 }
 
+/** "Step 3 of 6: Parse": the step the percentage belongs to; nothing before the first report. */
+function stepName(run: Run): string | null {
+  const stage = currentStage(run);
+  if (stage === undefined) {
+    return null;
+  }
+  return t(I18N_KEYS.SCAN_PROGRESS_STEP, {
+    number: STAGES.indexOf(stage) + 1,
+    of: STAGES.length,
+    name: t(STAGE_TEXT[stage].name),
+  });
+}
+
+/** The bar under the percentage: the share of the current step. */
+function Bar(props: { run: Run }) {
+  return (
+    <div
+      class={styles.track}
+      role="progressbar"
+      aria-label={t(I18N_KEYS.SCAN_PROGRESS_LABEL)}
+      aria-valuemin={PROGRESS_MIN}
+      aria-valuemax={PROGRESS_MAX}
+      aria-valuenow={stepPercent(props.run)}
+    >
+      <div class={styles.fill} style={{ width: stepPercent(props.run) + PERCENT_SIGN }} />
+    </div>
+  );
+}
+
 /** Percentage, progress bar and the measured rates of the scan (mock 5, top card). The lines per
  * second are known only once a full scan is over. */
 export function Progress(props: {
@@ -93,20 +123,14 @@ export function Progress(props: {
     <div class={styles.card}>
       <div class={styles.head}>
         <span class={styles.percent}>
-          {percent(props.run)} {PERCENT_SIGN}
+          {stepPercent(props.run)} {PERCENT_SIGN}
         </span>
+        <Show when={stepName(props.run)}>
+          {(name) => <span class={styles.step}>{name()}</span>}
+        </Show>
         <span class={styles.caption}>{caption(props.run)}</span>
       </div>
-      <div
-        class={styles.track}
-        role="progressbar"
-        aria-label={t(I18N_KEYS.SCAN_PROGRESS_LABEL)}
-        aria-valuemin={PROGRESS_MIN}
-        aria-valuemax={PROGRESS_MAX}
-        aria-valuenow={percent(props.run)}
-      >
-        <div class={styles.fill} style={{ width: percent(props.run) + PERCENT_SIGN }} />
-      </div>
+      <Bar run={props.run} />
       <div class={styles.metrics}>
         <Metric
           value={rate(filesPerSecond(props.run, now()))}

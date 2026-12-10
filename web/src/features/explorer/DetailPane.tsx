@@ -14,9 +14,12 @@ import { showInGraph } from "../graph/show";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
+import { CodeParts } from "../explain/ExplainView";
 import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
+import { pickSecond } from "../compare/compare";
+import { Button } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./DetailPane.module.css";
 
@@ -50,22 +53,20 @@ function Action(props: {
   reason?: string;
 }) {
   return (
-    <button
-      type="button"
+    <Button
       disabled={props.disabled}
       title={props.disabled ? props.reason : undefined}
       onClick={() => props.onClick()}
     >
       {props.label} <kbd class={styles.kbd}>{props.hotkey}</kbd>
-    </button>
+    </Button>
   );
 }
 
 /** The button "Check a rename…": it opens the dialog for the shown symbol and changes nothing. */
 function RenameAction(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => {
         const project = activeProject();
         if (project !== null) {
@@ -80,12 +81,24 @@ function RenameAction(props: { symbol: number; name: string; qualified: string; 
       }}
     >
       {t(I18N_KEYS.RENAME_ACTION)}
-    </button>
+    </Button>
   );
 }
 
-/** The four buttons of the header: usages, the layer on the dependency map, the editor, and the
- * check of a rename (which changes nothing). */
+/** The button "Compare…": it opens the search to pick the second symbol (ADR 0154). */
+function CompareAction(props: { symbol: number; qualified: string }) {
+  return (
+    <Button
+      title={t(I18N_KEYS.SYMBOLCOMPARE_ACTION_TIP)}
+      onClick={() => pickSecond({ id: props.symbol, name: props.qualified })}
+    >
+      {t(I18N_KEYS.SYMBOLCOMPARE_ACTION)}
+    </Button>
+  );
+}
+
+/** The five buttons of the header: usages, the layer on the dependency map, the editor, the
+ * comparison with another symbol and the check of a rename (which changes nothing). */
 function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
     <div class={styles.actions}>
@@ -116,6 +129,7 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
           }
         }}
       />
+      <CompareAction symbol={props.symbol} qualified={props.qualified} />
       <RenameAction
         symbol={props.symbol}
         name={props.name}
@@ -140,9 +154,7 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   return (
     <div class={styles.title}>
       <Show when={props.member !== null && memberFromTable()}>
-        <button type="button" class={styles.back} onClick={back}>
-          {t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}
-        </button>
+        <Button onClick={back}>{t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}</Button>
       </Show>
       <h1>{shown().name}</h1>
       <Show when={counters()?.critical}>
@@ -178,7 +190,16 @@ export function DetailPane(props: {
     >
       <Breadcrumb info={props.info} member={member()} />
       <Title info={props.info} member={member()} />
-      <Show when={member() === null} fallback={props.source}>
+      <Show
+        when={member() === null}
+        fallback={
+          <CodeParts
+            symbol={member()?.id ?? props.info.id}
+            kind={member()?.kind ?? props.info.kind}
+            source={props.source}
+          />
+        }
+      >
         <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
         <MetricStrip info={props.info} thresholds={props.thresholds} />
         <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />

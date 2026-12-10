@@ -1,9 +1,11 @@
+import { ARIA_ROLE } from "../../shared/ui/consts";
 import { For, Show } from "solid-js";
 import { moveAlongTabs } from "../../shared/keys/tabs";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { BareButton } from "../../shared/ui/Button";
 import { ConstantsTab } from "./ConstantsTab";
 import { LOOKUP_TAB, PANEL_ID, TAB_ID_PREFIX, TAB_STOP, type LookupTab } from "./consts";
 import { lookupTab, showLookupTab } from "./lookup";
@@ -29,9 +31,8 @@ function TabBar() {
     >
       <For each={TABS}>
         {(tab) => (
-          <button
-            type="button"
-            role="tab"
+          <BareButton
+            role={ARIA_ROLE.tab}
             id={`${TAB_ID_PREFIX}${tab.id}`}
             aria-controls={PANEL_ID}
             aria-selected={lookupTab() === tab.id}
@@ -40,7 +41,7 @@ function TabBar() {
             onClick={() => showLookupTab(tab.id)}
           >
             {t(tab.label)}
-          </button>
+          </BareButton>
         )}
       </For>
     </div>

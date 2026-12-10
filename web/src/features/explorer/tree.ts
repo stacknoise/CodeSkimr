@@ -161,6 +161,7 @@ function groupRows(
   depth: number,
   ctx: Context,
   withTypes = true,
+  forceOpen = false,
 ): TreeRow[] {
   const [first] = infos;
   if (!first) {
@@ -183,7 +184,7 @@ function groupRows(
       return [];
     }
     const row = groupRow(first.id, depth, id, label, members);
-    const open = ctx.expanded.has(row.key);
+    const open = forceOpen || ctx.expanded.has(row.key);
     const children =
       id === GROUP.nested
         ? members.flatMap((member) =>
@@ -302,9 +303,31 @@ function shown(node: Segment, ctx: Context): boolean {
   return (
     matching(node, ctx) > 0 ||
     [node, ...descendants(node)].some((part) =>
-      holdersOf(part).some((one) => ctx.matches(one.name)),
+      holdersOf(part).some((one) => ctx.matches(one.name) || matchingMembers(one, ctx).length > 0),
     )
   );
+}
+
+/** The members of a holder that a filter finds, once the holder has been read: all of them if the
+ * holder itself matches (a module named like the filter). Without a filter, none. */
+function matchingMembers(holder: TypeNode, ctx: Context): MemberRow[] {
+  const info = ctx.details.get(holder.id);
+  if (!ctx.filtering || !info) {
+    return [];
+  }
+  return ctx.matches(holder.name) ? info.members : info.members.filter((m) => ctx.matches(m.name));
+}
+
+/** The ids of the symbols that hold functions and constants of a namespace and have members. A
+ * filter has to read them to find the members by name. */
+export function heldIds(outline: Outline): number[] {
+  return outline.layers
+    .flatMap((layer) => layer.namespaces)
+    .flatMap((space) =>
+      space.module ? [space.module, ...(space.holders ?? [])] : (space.holders ?? []),
+    )
+    .filter((holder) => holder.members > 0)
+    .map((holder) => holder.id);
 }
 
 /** The symbols that hold members of a segment that are no types: its module and holders. */
@@ -348,10 +371,12 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     return [row];
   }
   // The members that are no types: constants and functions of the module and the holders.
-  const infos = ctx.expanded.has(key)
-    ? holdersOf(node).flatMap((one) => ctx.details.get(one.id) ?? [])
-    : [];
-  const held = groupRows(infos, depth + 1, ctx, false);
+  const infos = ctx.filtering
+    ? heldFound(node, ctx)
+    : holdersOf(node).flatMap((one) =>
+        ctx.expanded.has(key) ? (ctx.details.get(one.id) ?? []) : [],
+      );
+  const held = groupRows(infos, depth + 1, ctx, false, ctx.filtering);
   const below = [...node.children.values()].flatMap((child) =>
     segmentRows(layer, child, depth + 1, ctx),
   );
@@ -359,6 +384,14 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     .filter((type) => ctx.matches(type.name))
     .flatMap((type) => typeRows(type, depth + 1, ctx));
   return [row, ...held, ...below, ...own];
+}
+
+/** The read holders of a segment, cut down to the members that the filter finds. */
+function heldFound(node: Segment, ctx: Context): SymbolInfo[] {
+  return holdersOf(node).flatMap((one) => {
+    const info = ctx.details.get(one.id);
+    return info ? [{ ...info, members: matchingMembers(one, ctx) }] : [];
+  });
 }
 
 function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean): TreeRow[] {

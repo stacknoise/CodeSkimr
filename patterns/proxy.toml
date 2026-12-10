@@ -1,0 +1,134 @@
+# Lesson "Proxy" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-proxy-*.
+id = "proxy"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "show()", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Image", sub = "show()" },
+  { id = "proxy", x = 419, y = 26, w = 132, title = "LazyImage", sub = "loads on first show" },
+  { id = "real", x = 216, y = 166, w = 138, title = "RealImage", sub = "show, loads the file" },
+]
+edges = [
+  { id = "calls", path = "M128 46H245" },
+  { id = "stands", path = "M419 46H325" },
+  { id = "inner", path = "M485 66V186H356" },
+  { id = "is", path = "M285 166V68" },
+]
+
+[[steps]]
+nodes = ["client", "real"]
+edges = []
+show = "before"
+lines = { rust = [1, 4], typescript = [1, 4], python = [1, 3] }
+
+[[steps]]
+nodes = ["iface", "client"]
+edges = ["calls"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["real", "iface"]
+edges = ["is"]
+lines = { rust = [5, 11], typescript = [5, 8], python = [4, 8] }
+
+[[steps]]
+nodes = ["proxy", "iface", "real"]
+edges = ["stands", "inner"]
+lines = { rust = [13, 23], typescript = [10, 17], python = [10, 17] }
+
+[[steps]]
+nodes = ["client", "iface", "proxy", "real"]
+edges = ["calls", "stands", "inner", "is"]
+lines = { rust = [1, 23], typescript = [1, 17], python = [1, 17] }
+
+[code.rust]
+before = '''fn open(path: &str) {
+    let mut image = RealImage { path: path.to_string() };
+    image.show();
+}'''
+after = '''pub trait Image {
+    fn show(&mut self);
+}
+
+pub struct RealImage {
+    path: String,
+}
+
+impl Image for RealImage {
+    fn show(&mut self) { println!("showing {}", self.path); }
+}
+
+pub struct LazyImage {
+    path: String,
+    real: Option<RealImage>,
+}
+
+impl Image for LazyImage {
+    fn show(&mut self) {
+        let path = self.path.clone();
+        self.real.get_or_insert_with(|| RealImage { path }).show();
+    }
+}'''
+
+[code.typescript]
+before = '''function open(path: string): void {
+  const image = new RealImage(path);
+  image.show();
+}'''
+after = '''interface Image {
+  show(): void;
+}
+
+class RealImage implements Image {
+  constructor(private path: string) {}
+  show(): void { console.log(`showing ${this.path}`); }
+}
+
+class LazyImage implements Image {
+  private real?: RealImage;
+  constructor(private path: string) {}
+  show(): void {
+    this.real ??= new RealImage(this.path);
+    this.real.show();
+  }
+}'''
+
+[code.python]
+before = '''def open_image(path):
+    image = RealImage(path)
+    image.show()'''
+after = '''class Image(Protocol):
+    def show(self) -> None: ...
+
+class RealImage:
+    def __init__(self, path: str) -> None:
+        self._path = path
+    def show(self) -> None:
+        print(f"showing {self._path}")
+
+class LazyImage:
+    def __init__(self, path: str) -> None:
+        self._path = path
+        self._real = None
+    def show(self) -> None:
+        if self._real is None:
+            self._real = RealImage(self._path)
+        self._real.show()'''
+
+[tryout]
+event = "show(photo.png)"
+parts = [
+  { id = "lazy", name = "LazyImage", on = true, log = "waits until show is called" },
+  { id = "load", name = "Load on first show", on = true, log = "loads photo.png" },
+  { id = "real", name = "RealImage", on = true, log = "showing photo.png" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "delegator"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Proxy", "Lazy*", "*Guard"]
+member_hints = []
+measured = false

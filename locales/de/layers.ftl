@@ -38,6 +38,7 @@ layers-saving = Speichere und scanne …
 layers-reset = Änderungen verwerfen
 layers-invalid = Jede Schicht braucht einen eigenen Namen und mindestens einen Namensraum.
 layers-saved = Gespeichert. Der neue Scan ist fertig.
+layers-draft-kept = Dein ungespeicherter Entwurf von vorhin ist wieder da.
 layers-file-note = Beim Speichern werden nur die [[layers]]-Blöcke der Datei ersetzt; die Erlaubnisse „may_use“ bleiben für gleichnamige Schichten erhalten. Kommentare innerhalb der alten Blöcke gehen verloren.
 layers-hint-title = Noch keine Schichten festgelegt
 layers-hint-text = Ohne Schichten bleibt alles ungruppiert und die Abhängigkeitskarte ist leer.
@@ -85,3 +86,59 @@ layers-suggest-take-title = Die Schichten erscheinen im Editor. Es wird noch nic
 layers-suggest-write = In .codeskimr.toml schreiben
 layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die geschrieben werden kann. Übernimm die Schichten in den Editor oder kopiere den Text.
 layers-suggest-writing = Speichern und neu scannen …
+
+# Das Bild der Schichten als gestapelte Bänder (ADR 0196, Mock 83).
+layers-picture-off-scan = Für ein Bild muss das Projekt gescannt sein.
+layers-picture-off-layers = Für ein Bild braucht es Schichten. Lege sie zuerst in der Liste fest.
+layers-picture-show-label = Zeigen
+layers-picture-show-all = alle Pfeile
+layers-picture-show-violations = nur Verstöße
+layers-picture-loading = Module und Regeln werden gelesen …
+layers-picture-failed = Das Bild der Schichten konnte nicht gelesen werden.
+layers-picture-svg-label = Die Schichten als gestapelte Bänder mit den Verweisen dazwischen
+layers-picture-band-label = Schicht { $name }
+layers-picture-may-use = darf nutzen: { $layers }
+layers-picture-may-use-none = darf nichts nutzen
+layers-picture-files = { $count ->
+    [one] 1 Datei
+   *[other] { $count } Dateien
+}
+layers-picture-cell-uses = nutzt { $out } · genutzt { $in }
+layers-picture-chip-cycle = Zyklus { $from } ↔ { $to } · { $count ->
+    [one] 1 Rückgriff
+   *[other] { $count } Rückgriffe
+}
+layers-picture-chip-rule = Regel: { $from } → { $to } · { $count ->
+    [one] 1 Stelle
+   *[other] { $count } Stellen
+}
+layers-picture-arrow-label = { $from } nach { $to }: { $count } Verweise
+layers-picture-arrow-violation-label = Verstoß, { $from } nach { $to }: { $count } Verweise
+layers-picture-loose-title = Ohne Schicht
+layers-picture-loose-note = Hier gilt keine Regel.
+layers-picture-loose-label = Module ohne Schicht
+layers-picture-legend-allowed = erlaubt, die Zahl sind die Verweise
+layers-picture-legend-violation = Verstoß (Schichtregel oder Regel)
+layers-picture-legend-loose = ohne Schicht
+layers-picture-left = { $count ->
+    [one] 1 weiteres Modul ist nicht gezeichnet (Grenze der Abhängigkeitskarte).
+   *[other] { $count } weitere Module sind nicht gezeichnet (Grenze der Abhängigkeitskarte).
+}
+layers-picture-panel-title = Einzelheiten zum Bild
+layers-picture-panel-hint = Klicke einen roten Pfeil oder eine Regel an, um zu sehen, wo sie verletzt wird.
+layers-picture-panel-kind = Verstoß
+layers-picture-panel-layers = Schichten
+layers-picture-panel-rule = Regel
+layers-picture-panel-places = Stellen
+layers-picture-panel-check = Prüfung
+layers-picture-panel-judged = Geprüft
+layers-picture-panel-judged-hint = Es werden nur Verweise beurteilt, die sicher sind.
+layers-picture-rule-layers = { $from } darf { $to } nicht nutzen
+layers-picture-rule-forbid = { $from } darf { $to } nicht nutzen
+layers-picture-rule-edges = Gegen die Reihenfolge der Schichten
+layers-picture-panel-places-title = Stellen ({ $count })
+layers-picture-panel-more-title = Weitere Verstöße
+layers-picture-panel-edges-note = Die Abhängigkeitskarte sieht diesen Verstoß, die Regeln nennen aber keine Stellen dazu.
+layers-picture-panel-help = Ein Klick auf einen Pfeil wählt ihn aus; der Name eines Symbols öffnet es im Explorer.
+layers-picture-panel-presumed = Vermutet
+layers-picture-panel-presumed-hint = Nur die Abhängigkeitskarte sieht diesen Verstoß; keine Regel hat ihn beurteilt und keine Stelle ist bekannt.

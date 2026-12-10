@@ -1,0 +1,53 @@
+/* The frame of every side panel on the right (docs/design.md, section 3): the width comes from
+   `--panel-width`, the divider is on the left and the body keeps the facts in one rhythm. */
+.panel {
+    width: var(--panel-width, 300px) /* fallback */;
+    flex: none;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+}
+
+/* A panel that follows a long list on a page with its own margin (the statistics): a card with a
+   border on every side that keeps its own height and sticks below the page head. */
+.sticky {
+    position: sticky;
+    top: var(--space-12);
+    align-self: flex-start;
+    max-height: calc(100vh - 2 * var(--space-12));
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.kind {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.title {
+    margin: var(--space-4) 0 0;
+    overflow-wrap: anywhere;
+    font: 700 17px var(--font-sans);
+}
+
+/* The name of a symbol, a layer or a namespace. */
+.code {
+    font-family: var(--font-mono);
+}
+
+@media (max-width: 900px) {
+    .panel {
+        width: auto;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .sticky {
+        border: 1px solid var(--line);
+    }
+}

@@ -96,6 +96,7 @@ impl Tools {
                 fingerprints: &query,
                 minimum_percent: minimum,
                 exclude: own,
+                exclude_paths: &[],
                 limit: limit.value.saturating_add(1),
             },
         )?;

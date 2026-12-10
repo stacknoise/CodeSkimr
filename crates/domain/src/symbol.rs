@@ -97,6 +97,7 @@ impl SymbolKind {
     }
 
     /// Whether the symbol is a type that holds members.
+    // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
     #[must_use]
     pub const fn is_type(self) -> bool {
         matches!(
@@ -136,6 +137,16 @@ impl SymbolKind {
     }
 }
 
+/// How the callable of a symbol is reached by a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CallForm {
+    /// Declared in a type or a module and reached by its name.
+    #[default]
+    Member,
+    /// An extension method: also reached on a receiver of another type.
+    Extension,
+}
+
 /// Anything with a name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Symbol {
@@ -171,4 +182,14 @@ pub struct Symbol {
     /// calls by name (`__post_init__`, `async_setup_entry`; ADR 0151), so that no usage in the
     /// code says nothing about it.
     pub is_entry: bool,
+    /// The fewest arguments a call of a function, method or constructor can pass, as the pack
+    /// computes it from the parameter list (ADR 0191); `None` if not known.
+    pub min_arguments: Option<u16>,
+    /// The most arguments such a call can pass; `None` if not known or without an upper limit
+    /// (a variadic one).
+    pub max_arguments: Option<u16>,
+    /// How a call reaches the callable. An extension method is a static method whose first
+    /// parameter is the receiver (`this string text` in C#): a call `value.Name()` that no member
+    /// of the type of `value` answers reaches it (ADR 0191, amendment of 2026-12-07).
+    pub form: CallForm,
 }

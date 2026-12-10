@@ -29,3 +29,8 @@
     background: var(--line);
     font-size: 11px;
 }
+
+.off {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

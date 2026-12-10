@@ -13,6 +13,7 @@ import { sortedBy } from "../../shared/table/sort";
 import { busyReason } from "../projects/busy";
 import type { ProjectRow } from "../projects/types";
 import { statusInfo } from "../status/status";
+import { Button } from "../../shared/ui/Button";
 import {
   COMMAND_SNAPSHOTS_LIST,
   COMPARE_PICKS,
@@ -167,15 +168,14 @@ function Compare(props: { row: ProjectRow; entry: SnapshotEntry; newest: boolean
   const reason = () =>
     props.newest ? t(I18N_KEYS.SCAN_HISTORY_COMPARE_CURRENT) : busyReason(props.row.id);
   return (
-    <button
-      type="button"
-      class={styles.compare}
+    <Button
+      small
       disabled={reason() !== undefined}
       title={reason() ?? t(I18N_KEYS.SCAN_HISTORY_COMPARE_TITLE)}
       onClick={() => compareWithCurrent(props.row.id, props.entry.scan)}
     >
       {t(I18N_KEYS.SCAN_HISTORY_COMPARE)}
-    </button>
+    </Button>
   );
 }
 
@@ -283,15 +283,14 @@ function CompareTicked(props: {
     }
   };
   return (
-    <button
-      type="button"
-      class={styles.compare}
+    <Button
+      small
       disabled={reason() !== undefined}
       title={reason() ?? t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_SELECTED_HINT)}
       onClick={run}
     >
       {t(I18N_KEYS.SCAN_SNAPSHOTS_COMPARE_SELECTED)}
-    </button>
+    </Button>
   );
 }
 
@@ -324,7 +323,7 @@ function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) 
         <CompareTicked row={props.row} snapshots={props.snapshots} ticked={picks.ticked()} />
       </div>
       <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
+        <table class={styles.table} {...columns.attrs()}>
           <ColumnWidths columns={columns} />
           <Head />
           <tbody>
@@ -360,7 +359,7 @@ export function Snapshots(props: { row: ProjectRow }) {
   const answer = createProjectList<SnapshotListAnswer>(() => props.row, COMMAND_SNAPSHOTS_LIST);
   return (
     <ListSection answer={answer} texts={SNAPSHOT_TEXTS} entries={(list) => list.snapshots.length}>
-      {(list) => <Table row={props.row} snapshots={list.snapshots} />}
+      {(list) => <Table row={props.row} snapshots={list().snapshots} />}
     </ListSection>
   );
 }

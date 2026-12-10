@@ -38,3 +38,15 @@ describe("the folded section", () => {
     expect(group()).toHaveAttribute("open");
   });
 });
+
+describe("the arrow of the folded section", () => {
+  it("is in the head and hidden from assistive technology", () => {
+    render(() => (
+      <FoldSection title="Part" wanted={false}>
+        inside
+      </FoldSection>
+    ));
+    const arrow = screen.getByRole("group", { name: "Part" }).querySelector("summary > span");
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+  });
+});

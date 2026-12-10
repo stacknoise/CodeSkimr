@@ -2,8 +2,8 @@
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    JobKind, JobRef, JobStatus, LanguageId, Level2Stage, ProjectId, ScanOrigin, Snapshot,
-    SnapshotId,
+    JobKind, JobRef, JobStatus, LanguageId, Level2Stage, ProjectId, ScanOrigin, SkipReason,
+    Snapshot, SnapshotId,
 };
 
 use crate::stage::{PersistStep, StageKind};
@@ -21,6 +21,8 @@ pub enum Event {
     ScanStopped(ScanStopped),
     /// The alerts of a project changed (ADR 0068).
     AlertsChanged(AlertsChanged),
+    /// A level 2 run started, before it works on its first language (ADR 0123).
+    Level2Started(Level2Started),
     /// A level 2 run moved on to a language or a stage (ADR 0072).
     Level2Progressed(Level2Progressed),
     /// A level 2 run ended, in any way (ADR 0072).
@@ -61,6 +63,13 @@ pub struct JobProgressed {
     pub total: u32,
 }
 
+/// A level 2 run started. It names the project only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Level2Started {
+    /// Project whose run it is.
+    pub project: ProjectId,
+}
+
 /// A level 2 run works on a language. It names ids and labels only, never a path or a tool.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Level2Progressed {
@@ -85,6 +94,8 @@ pub struct Level2Finished {
     pub skipped: u32,
     /// Languages whose run failed.
     pub failed: u32,
+    /// Why the run did not start, if it was refused as a whole (ADR 0123).
+    pub reason: Option<SkipReason>,
 }
 
 /// Progress inside one stage. `total` is zero while the amount of work is unknown.

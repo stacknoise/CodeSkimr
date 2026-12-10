@@ -300,6 +300,40 @@ describe("UsagesScreen", () => {
     expect(screen.getByText(/Level 2 has not checked some of these hits/)).toBeTruthy();
   });
 
+  it("narrows the list to the verified or to the presumed hits without reading again (ADR 0171)", async () => {
+    const mixed = structuredClone(ANSWER);
+    mixed.incoming!.hits[0]!.verified = true;
+    mixed.level2 = "active";
+    shown(mixed);
+    await screen.findByText("Hits 3");
+    expect(screen.getByText("Preliminary: 2 of 3 places are not verified")).toBeTruthy();
+    const reads = () =>
+      fetchMock.mock.calls.filter(([path]) => String(path).endsWith("usages.query")).length;
+    const before = reads();
+    fireEvent.click(screen.getByRole("button", { name: "Verified only 1" }));
+    expect(await screen.findByText("Hits 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Presumed only 2" }));
+    expect(await screen.findByText("Hits 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "All 3" }));
+    expect(await screen.findByText("Hits 3")).toBeTruthy();
+    expect(reads()).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "Verified only 1" }));
+    moveUsages(VIEW.id);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+  });
+
+  it("says that no hit is verified, not that nothing uses the symbol, when the filter hides all", async () => {
+    shown();
+    await screen.findByText("Hits 3");
+    fireEvent.click(screen.getByRole("button", { name: "Verified only 0" }));
+    expect(await screen.findByText(/No place is verified by level 2\./)).toBeTruthy();
+    expect(screen.queryByText(/No usages found/)).toBeNull();
+  });
+
   it("reads again with the direction, the depth and the tests of the toolbar", async () => {
     shown();
     await screen.findByText("Hits 3");
@@ -308,7 +342,7 @@ describe("UsagesScreen", () => {
     await waitFor(() => expect(lastRequest().way).toBe("incoming"));
     fireEvent.change(screen.getByLabelText("Depth"), { target: { value: "0" } });
     await waitFor(() => expect(lastRequest().depth).toBe(0));
-    fireEvent.click(screen.getByLabelText("Show tests"));
+    fireEvent.click(screen.getByRole("switch", { name: "Show tests" }));
     await waitFor(() => expect(lastRequest().include_tests).toBe(false));
   });
 

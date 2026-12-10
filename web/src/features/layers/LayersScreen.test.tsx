@@ -59,15 +59,34 @@ function server(first: Partial<LayersData> = {}) {
   });
 }
 
+/** Ticks Shop.Domain and turns it into an unsaved layer called "domain". */
+async function draftDomainLayer() {
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
+  fireEvent.input(screen.getByLabelText("Name of the new layer"), {
+    target: { value: "domain" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+}
+
 describe("LayersScreen", () => {
+  it("puts the card on how sure the result is below the editor", async () => {
+    server();
+    const layers = fetchMock.getMockImplementation() as (path: string) => Promise<Response>;
+    fetchMock.mockImplementation((path: string) =>
+      path.endsWith("stats.overview")
+        ? Promise.resolve(answer({ snapshot: 2, references: { certain: 30, probable: 10 } }))
+        : layers(path),
+    );
+    render(() => <LayersScreen />);
+    const editor = await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
+    const card = await screen.findByRole("region", { name: "How sure is this result?" });
+    expect(editor.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("builds a layer from the ticked namespaces and saves it with a new scan", async () => {
     server();
     render(() => <LayersScreen />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Shop.Domain" }));
-    fireEvent.input(screen.getByLabelText("Name of the new layer"), {
-      target: { value: "domain" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create layer from selection" }));
+    await draftDomainLayer();
     expect(screen.getByText("Shop.Domain", { selector: "span" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save and scan again" }));
     expect(await screen.findByText("Saved. The new scan is done.")).toBeInTheDocument();
@@ -76,6 +95,52 @@ describe("LayersScreen", () => {
     const sent = fetchMock.mock.calls.find(([path]) => String(path).endsWith("layers.set"));
     expect(JSON.parse((sent?.[1] as { body: string }).body)).toMatchObject({ file_version: "5" });
     expect(calls.some((path) => path.endsWith("projects.rescan"))).toBe(true);
+  });
+
+  it("shows an unsaved draft again when the screen is left and opened for the same project", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    await draftDomainLayer();
+    first.unmount();
+    render(() => <LayersScreen />);
+    expect(await screen.findByLabelText("Name of the layer")).toHaveValue("domain");
+    expect(screen.getByText("Your unsaved draft from before is back.")).toBeInTheDocument();
+  });
+
+  it("drops the unsaved draft when the project file changed meanwhile", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    await draftDomainLayer();
+    first.unmount();
+    server({ file_version: "6" });
+    render(() => <LayersScreen />);
+    await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
+    expect(screen.queryByLabelText("Name of the layer")).toBeNull();
+    expect(screen.queryByText("Your unsaved draft from before is back.")).toBeNull();
+  });
+
+  it("does not bring a draft back after it was saved", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    await draftDomainLayer();
+    fireEvent.click(screen.getByRole("button", { name: "Save and scan again" }));
+    await screen.findByText("Saved. The new scan is done.");
+    first.unmount();
+    render(() => <LayersScreen />);
+    await screen.findByLabelText("Name of the layer");
+    expect(screen.queryByText("Your unsaved draft from before is back.")).toBeNull();
+  });
+
+  it("drops the unsaved draft when another project is opened", async () => {
+    server();
+    const first = render(() => <LayersScreen />);
+    await draftDomainLayer();
+    openProject(2);
+    first.unmount();
+    openProject(1);
+    render(() => <LayersScreen />);
+    await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
+    expect(screen.queryByLabelText("Name of the layer")).toBeNull();
   });
 
   it("does not offer to save layers that are not valid", async () => {

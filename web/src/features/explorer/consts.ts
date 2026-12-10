@@ -8,11 +8,16 @@ export const COMMAND = {
   source: "explorer.source",
 } as const;
 
+/** How many symbols a filter reads at the same time. */
+export const READ_PARALLEL = 4;
+
 /** The icons of the button to copy: ready, done and failed. */
 export const COPY_ICON = { idle: "copy", copied: "check", failed: "cross" } as const;
 
 /** The key of `COPY_ICON` while nothing was tried lately. */
 export const COPY_IDLE = "idle";
+/** Where in the code box the marked line is put: the middle. */
+export const MARK_CENTRE = 0.5;
 
 /** The text of a status that has nothing to say. */
 export const NO_TEXT = "";
@@ -68,6 +73,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   c: "C",
   cpp: "C++",
   csharp: "C#",
+  dart: "Dart",
   go: "Go",
   java: "Java",
   javascript: "JS",
@@ -78,6 +84,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   rust: "Rs",
   tsx: "TSX",
   typescript: "TS",
+  xaml: "XAML",
 };
 
 export const KIND_TONE_OTHER = "other";

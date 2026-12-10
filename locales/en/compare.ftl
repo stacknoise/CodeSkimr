@@ -35,7 +35,10 @@ compare-cut = The lists were cut to the configured limit; use --json for the tot
 change-head = Change from snapshot { $base } to snapshot { $target }: { $changed } symbols changed or removed, { $public } of them public.
 change-usages = Usages: { $certain } sure, { $probable } probable; not touched: { $open_certain } sure, { $open_probable } probable.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
-change-usage-line = { $line }  ({ $status })
+change-usage-line = { $line }{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+}  ({ $status })
 change-cause-removed = removed
 change-cause-changed = changed: { $reasons }
 change-status-adapted = adapted
@@ -51,8 +54,14 @@ change-md-usages = - Usages: { $certain } sure, { $probable } probable
 change-md-open = - Not touched: { $open_certain } sure, { $open_probable } probable
 change-md-bridged = - Via bridge (declared, not checked): { $bridged }, not touched: { $open_bridged }
 change-md-checklist = ### Not touched: check these places
-change-md-item = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }`
-change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }` (probable, often only the same name)
+change-md-item = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }` (probable, often only the same name)
 change-md-item-bridge = - [ ] `{ $path }` of `{ $symbol }` ({ $cause }), in `{ $holder }` (via bridge rule `{ $rule }`, declared, not checked)
 change-md-none = Every usage that the change can break is adapted in the same change.
 change-md-violations = ### New layer violations

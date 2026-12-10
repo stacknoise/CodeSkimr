@@ -144,8 +144,9 @@ function LimitZone(props: { edge: number }) {
       />
       <text
         class={styles.limitText}
-        x={props.edge + HOTSPOTS.labelGap}
+        x={props.edge - HOTSPOTS.labelGap}
         y={HOTSPOTS.top + HOTSPOTS.tickGap}
+        text-anchor={TEXT_ANCHOR.end}
       >
         {t(I18N_KEYS.STATS_OVER_LIMIT)}
       </text>

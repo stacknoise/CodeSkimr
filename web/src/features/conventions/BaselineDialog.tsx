@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, Show } from "solid-js";
 import { errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -6,7 +7,8 @@ import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
-import { BASELINE_DIALOG_TITLE_ID, CLOSE_KEY } from "./consts";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { BASELINE_DIALOG_TITLE_ID } from "./consts";
 import {
   baselineWriteFailure,
   clearBaselineFailure,
@@ -70,19 +72,15 @@ function Foot(props: {
 }) {
   return (
     <div class={styles.foot}>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.CONVENTIONS_BASELINE_CANCEL)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={props.onLook}>
-        {t(I18N_KEYS.CONVENTIONS_BASELINE_LOOK)}
-      </button>
-      <button type="button" class={styles.primary} disabled={props.busy} onClick={props.onWrite}>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.CONVENTIONS_BASELINE_CANCEL)}</Button>
+      <Button onClick={props.onLook}>{t(I18N_KEYS.CONVENTIONS_BASELINE_LOOK)}</Button>
+      <PrimaryButton disabled={props.busy} onClick={props.onWrite}>
         {t(
           props.busy
             ? I18N_KEYS.CONVENTIONS_BASELINE_WRITING
             : I18N_KEYS.CONVENTIONS_BASELINE_WRITE,
         )}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -97,7 +95,7 @@ export function BaselineDialog(props: {
   let dialog: HTMLDivElement | undefined;
   const [busy, setBusy] = createSignal(false);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(() => dialog);
   clearBaselineFailure();
   const write = async () => {

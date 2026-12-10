@@ -16,9 +16,10 @@ use codeskimr_application::config::{Config, ConfigLayer, LayerSource, MAX_INDEXE
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
-    UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
-    UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
+    UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS, UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS,
+    UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER,
+    UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS,
+    UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
 };
 
 /// A value the UI saves for a setting: a switch, a number or a list of texts.
@@ -128,9 +129,9 @@ pub fn editable(key: &str) -> Option<Editable> {
         return None;
     }
     let table = key.split(UI_KEY_SEPARATOR).next()?;
-    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) {
+    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
         Applies::Scan
-    } else if UI_EDIT_START_TABLES.contains(&table) {
+    } else if UI_EDIT_START_TABLES.contains(&table) || UI_EDIT_LEVEL2_START_KEYS.contains(&key) {
         Applies::Start
     } else {
         return None;
@@ -281,6 +282,21 @@ impl UiSettingsFile {
 mod tests {
     use super::*;
 
+    /// The settings of the AI explanation decide whether source text leaves the machine, so none of
+    /// them can be saved through the dialog or `ui_settings.set_value` (ADR 0187).
+    #[test]
+    fn no_setting_of_the_ai_explanation_is_editable() {
+        let keys: Vec<_> = Config::effective(&[])
+            .unwrap()
+            .into_iter()
+            .filter(|setting| setting.key.starts_with("explain.ai."))
+            .collect();
+        assert!(keys.len() >= 8);
+        for setting in keys {
+            assert!(editable(&setting.key).is_none(), "{}", setting.key);
+        }
+    }
+
     /// Every key the dialog can change has an explanation in both languages and an entry in the
     /// table of the web UI that points to it (ADR 0118): a missing one would show nothing.
     #[test]
@@ -333,6 +349,7 @@ mod tests {
                 "scan.max_scope_entries",
                 "scan.max_signature_chars",
                 "scan.max_source_mb",
+                "scan.max_tsconfig_depth",
                 "scan.max_workers",
                 "scan.parse_timeout_ms",
             ]
@@ -459,7 +476,33 @@ mod tests {
     fn a_setting_says_when_a_saved_value_counts() {
         assert_eq!(editable("scan.max_workers").unwrap().applies, Applies::Scan);
         assert_eq!(editable("mcp.max_limit").unwrap().applies, Applies::Start);
+        assert_eq!(
+            editable("explain.flow.max_nodes").unwrap().applies,
+            Applies::Start
+        );
         assert!(editable("level2.enabled").is_none());
+        assert_eq!(
+            editable("level2.min_mapped").unwrap().applies,
+            Applies::Scan
+        );
+        assert_eq!(
+            editable("level2.max_parallel_runs").unwrap().applies,
+            Applies::Start
+        );
+        assert_eq!(
+            editable("budgets.cold_start_ms").unwrap().applies,
+            Applies::Start
+        );
+        for locked in [
+            "level2.confirm_window_cooldown_seconds",
+            "level2.ui_cooldown_seconds",
+        ] {
+            assert!(editable(locked).is_none(), "{locked} must stay locked");
+        }
+        assert!(
+            editable("level2.runtime").is_none(),
+            "level2.runtime must stay locked"
+        );
         assert!(editable("editor.url_template").is_none());
         assert!(editable("ui.default_theme").is_none());
     }

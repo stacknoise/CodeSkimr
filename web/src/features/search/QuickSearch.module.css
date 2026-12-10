@@ -18,7 +18,7 @@
     color: var(--ink);
     border: 1px solid var(--line);
     border-radius: var(--radius-dialog);
-    box-shadow: 0 20px 50px color-mix(in srgb, var(--ink) 30%, transparent);
+    box-shadow: var(--shadow-dialog);
     overflow: hidden;
 }
 
@@ -293,4 +293,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-16);
+}
+
+/* The title of the dialog when it picks a symbol for the comparison. */
+.pick {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
 }

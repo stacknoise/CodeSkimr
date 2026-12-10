@@ -106,7 +106,10 @@ impl Registry {
             )?;
         }
         let mut statement = conn.prepare_cached(JOB_LIST)?;
-        let rows = statement.query_map([], |row| Ok(job_columns(row)))?;
+        let rows = statement.query_map(
+            params![now_ms, limits.keep_ms, JobStatus::Running.label()],
+            |row| Ok(job_columns(row)),
+        )?;
         let mut jobs = Vec::new();
         for row in rows {
             // A row that this version cannot read (a label it does not know) is left out.
@@ -373,6 +376,19 @@ mod tests {
             2
         );
         let _ = running;
+    }
+
+    #[test]
+    fn a_closed_row_past_its_age_is_not_listed_although_nothing_started_since() {
+        let store = store();
+        let id = store.begin(&start(3), 0, &LIMITS).unwrap();
+        store.end(id, &finished(), 10).unwrap();
+        let running = store.begin(&start(4), 0, &LIMITS).unwrap();
+        store.beat(running, &progress(1), 1_005).unwrap();
+        assert_eq!(store.list(1_010, &LIMITS).unwrap().len(), 2);
+        let rows = store.list(1_011, &LIMITS).unwrap();
+        let kept: Vec<_> = rows.iter().map(|row| row.id).collect();
+        assert_eq!(kept, [running]);
     }
 
     #[test]

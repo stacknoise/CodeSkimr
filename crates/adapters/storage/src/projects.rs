@@ -17,7 +17,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::codec::{Cols, column_int, id_from, ordinals, rows_of_snapshot, small_from};
 use crate::consts::{
-    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, SOURCE_FOLDER, SOURCE_GIT,
+    FIRST_PROJECT_ID, ID_STEP, NO_BRANCH, NO_CREDENTIAL, PROGRAM_VERSION, SOURCE_FOLDER, SOURCE_GIT,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::pending;
@@ -432,7 +432,19 @@ fn load_latest_state_with(
         names_stored: pending::is_stored(conn, snapshot)?,
         ambiguous_places: ambiguous.map(id_from).transpose()?,
         skipped: load_skipped(conn, snapshot)?,
+        by_this_version: written_by_this_version(conn, snapshot)?,
     })
+}
+
+/// Whether the scan that wrote `snapshot` was made by the running program version. A snapshot
+/// stored before the version was kept counts as another version.
+fn written_by_this_version(conn: &Connection, snapshot: i64) -> StorageResult<bool> {
+    let version: Option<Option<String>> = conn
+        .query_row(sql::SNAPSHOT_WRITER_VERSION, params![snapshot], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    Ok(version.flatten().as_deref() == Some(PROGRAM_VERSION))
 }
 
 /// The files the scan of `snapshot` left out for good. A row with a code that this version does

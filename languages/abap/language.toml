@@ -19,6 +19,11 @@ name_case = "lower"
 namespace = "folder"
 # `BEGIN OF s ... END OF s` groups constants: a component is named `s-a`, as it is written (ADR 0129).
 group_separator = "-"
+# The repository is one flat namespace: a class, an interface or a program is reached by its name
+# from every file without an import (ADR 0178).
+global_names = true
+# `!io_row`, `VALUE(result)` and `CALL FUNCTION 'NAME'` carry marks that are no part of the name.
+name_escape = "!"
 # A bare name that is a constant of the same file is a read (ADR 0129).
 file_bound_kinds = ["constant"]
 comment_nodes = ["star_comment", "line_comment"]
@@ -38,3 +43,23 @@ literal_nodes = ["string", "backtick_string", "number", "string_template", "text
 decoration_kinds = ["identifier"]
 words = ["testing"]
 ignore_case = true
+
+[indexer]
+# abaplint (ADR 0180) resolves the files; the adapter script of the program turns its result into an index. Node.js runs it with the permission model: it may read the project folder, its own copy of the script, the list of files and the folder of the package, and write the index file only; it may start no process and no worker.
+name = "abaplint"
+install_hint = "npm install --global --ignore-scripts @abaplint/core@2.120.132 (needs Node.js 22.13 or newer)"
+script = "abaplint-scip"
+# What each argument allows (node reads nothing else and writes only the index): --permission turns the permission model on; the five --allow-fs-* grants are read access to the project folder, the copy of the script, the list of files and the folder of the package (a folder with all below it ends in the separator) and write access to the index file only; no child process, no worker and no addon is granted. Then the script and its own arguments. A granted path with a comma or an asterisk stops the run (the runner checks it); every --allow-* argument must have the form --allow-name=value.
+args = ["--permission", "--allow-fs-read={project}{sep}", "--allow-fs-read={script}", "--allow-fs-read={files}", "--allow-fs-read={package}{sep}", "--allow-fs-write={output}", "{script}", "--project", "{project}", "--files", "{files}", "--output", "{output}"]
+memory_env = { NODE_OPTIONS = "--max-old-space-size={heap_mb}" }
+
+[indexer.tool]
+program = "node"
+version_args = ["--version"]
+min_version = "22.13.0"
+
+[[indexer.toolchain]]
+program = "abaplint"
+version_args = ["--version"]
+min_version = "2.120.132"
+npm_package = "@abaplint/core"

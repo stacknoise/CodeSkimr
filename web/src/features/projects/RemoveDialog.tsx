@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -5,7 +6,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
-import { CANCEL_KEY } from "../scan/consts";
+
+import { Button, DangerFilledButton } from "../../shared/ui/Button";
 import { REMOVE_DIALOG_TITLE_ID, REMOVE_MARKS, SOURCE_KIND } from "./consts";
 import { size } from "./format";
 import type { ProjectRow } from "./types";
@@ -68,7 +70,7 @@ export function RemoveDialog(props: { row: ProjectRow; onYes: () => void; onNo: 
   let cancel: HTMLButtonElement | undefined;
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
+    if (event.key === ESCAPE_KEY) {
       props.onNo();
     }
   });
@@ -90,12 +92,12 @@ export function RemoveDialog(props: { row: ProjectRow; onYes: () => void; onNo: 
         <Effects row={props.row} />
         <div class={styles.foot}>
           <span class={styles.keys}>{t(I18N_KEYS.PROJECTS_REMOVE_KEYS)}</span>
-          <button type="button" class={styles.cancel} ref={cancel} onClick={props.onNo}>
+          <Button ref={(el) => (cancel = el)} onClick={props.onNo}>
             {t(I18N_KEYS.PROJECTS_REMOVE_CANCEL)}
-          </button>
-          <button type="button" class={styles.danger} onClick={props.onYes}>
+          </Button>
+          <DangerFilledButton onClick={props.onYes}>
             {t(I18N_KEYS.PROJECTS_REMOVE_CONFIRM)}
-          </button>
+          </DangerFilledButton>
         </div>
       </div>
     </Portal>

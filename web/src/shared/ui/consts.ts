@@ -25,6 +25,7 @@ export const ICON_PATHS = {
   projects: ["M3 7h6l2 2h10v10H3z"],
   explorer: ["M4 5h7M8 10h8M8 15h8M4 20h7M4 5v15"],
   collapse: ["M7 15l5-5 5 5", "M7 9l5-5 5 5"],
+  expand: ["M7 9l5 5 5-5", "M7 15l5 5 5-5"],
   locate: ["M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", "M12 2v4M12 18v4M2 12h4M18 12h4"],
   refresh: ["M20 11a8 8 0 1 0-2.3 5.7", "M20 4v7h-7"],
   graph: [
@@ -34,6 +35,9 @@ export const ICON_PATHS = {
     "M8.4 6.4l7.2 1.2M7 8.3l2.2 7.4M16.6 10.2l-5 6",
   ],
   scan: ["M13 3L5 14h6l-1 7 8-11h-6z"],
+  patterns: ["M4 4h7v7H4zM13 13h7v7h-7z", "M13 7.5h7M7.5 13v7"],
+  patternPlaces: ["M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z", "M14 7.5l2 2 3.5-4.5"],
+  compare: ["M9 4H5v16h4M15 4h4v16h-4M12 3v18"],
   pen: ["M4 20l4-1 11-11-3-3L5 16z"],
   bin: ["M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"],
   conventions: [
@@ -51,6 +55,7 @@ export const ICON_PATHS = {
     "M15.5 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
     "M6 9v9M18 15V9a3 3 0 0 0-3-3h-3l2-2m-2 2l2 2",
   ],
+  instructions: ["M5 3h11l3 3v15H5z", "M9 10h6M9 14h6M9 18h4"],
   stats: ["M4 20V10", "M10 20V4", "M16 20v-8", "M2 20h20"],
   mcp: ["M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z", "M12 18v3"],
   search: ["M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M20 20l-4.5-4.5"],
@@ -80,6 +85,9 @@ export const ICON_PATHS = {
   ],
   edit: ["M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z", "M14 7l3 3"],
   trash: ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6M14 11v6"],
+  pin: ["M7 3h10v18l-5-4-5 4z"],
+  eye: ["M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"],
+  undo: ["M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-3"],
   settings: [
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     "M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
@@ -88,6 +96,16 @@ export const ICON_PATHS = {
 
 /** Separates class names in the `class` attribute. */
 export const CLASS_SEPARATOR = " ";
+
+/** A space between two inline elements (the JSX text `{" "}`) or two joined words. */
+export const TEXT_SPACE = " ";
+/** What stands between the name of a greyed-out choice and its reason. */
+export const REASON_JOIN = ": ";
+/** What stands between the reasons of several greyed-out choices. */
+export const REASON_LINES = "\n";
+
+/** The start and end of a reference to an SVG element by id (`url(#id)`). */
+export const URL_REF = { open: "url(#", close: ")" } as const;
 
 /** Tone of a pill that has none. */
 export const NEUTRAL_TONE = "neutral";
@@ -125,3 +143,33 @@ export const FOCUSABLE =
 
 /** Where a search text breaks into its words. */
 export const SEARCH_WORD_BREAK = /\s+/u;
+
+/** Looks of a button (`Button.tsx`): the main action, the usual one, the two that destroy, a link. */
+export const BUTTON_VARIANT = {
+  primary: "primary",
+  secondary: "secondary",
+  danger: "danger",
+  dangerFilled: "dangerFilled",
+  link: "link",
+  bare: "bare",
+} as const;
+/** The `type` of a button that does not submit a form. */
+export const BUTTON_TYPE = "button";
+/** The properties of `Button` and `Select` that are not passed on to the element. `variant` is no
+ * property of `ButtonProps`: only the named buttons set it, on their way to `Base`. */
+export const BUTTON_OWN_PROPS = ["variant", "small", "icon", "class", "ref"] as const;
+export const SELECT_OWN_PROPS = ["small", "class", "ref"] as const;
+
+/** Roles and popup kinds that a `Button` takes (a literal text on a component is refused by lint). */
+export const ARIA_ROLE = {
+  tab: "tab",
+  radio: "radio",
+  checkbox: "checkbox",
+  switch: "switch",
+  menuitem: "menuitem",
+} as const;
+/** The role of a row of related buttons. */
+export const ARIA_ROLE_GROUP = "group";
+export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
+
+export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";

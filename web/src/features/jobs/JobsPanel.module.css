@@ -3,7 +3,7 @@
 .dim {
     position: fixed;
     inset: 48px 430px 28px 0;
-    background: rgb(0 0 0 / 0.12);
+    background: var(--backdrop-drawer);
     z-index: 40;
 }
 
@@ -18,7 +18,7 @@
     flex-direction: column;
     background: var(--surface);
     border-left: 1px solid var(--line);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-drawer);
     z-index: 41;
     outline: none;
 }
@@ -33,25 +33,6 @@
 
 .title {
     font-size: 15px;
-}
-
-.btn {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    padding: 5px var(--space-10);
-    background: var(--surface);
-    color: var(--ink-2);
-    font: 12px var(--font-sans);
-    cursor: pointer;
-}
-
-.btn:hover:not(:disabled) {
-    background: var(--bg);
-}
-
-.btn:disabled {
-    color: var(--faint);
-    cursor: not-allowed;
 }
 
 .tabs {
@@ -131,7 +112,6 @@
     white-space: nowrap;
 }
 
-.btn:focus-visible,
 .tab:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;

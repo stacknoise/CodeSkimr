@@ -10,6 +10,9 @@ fn symbol(id: u64, kind: SymbolKind, name: &str) -> Result<Symbol, ModelError> {
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         span: Span::new(at, at)?,
         qualified_name: QualifiedName::new(name)?,
         name: SymbolName::new(name)?,

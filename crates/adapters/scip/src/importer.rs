@@ -51,6 +51,7 @@ fn creation_of<'a>(request: &ImportRequest<'a>) -> Creation<'a> {
         max_symbols: request.max_created_symbols,
         library_root: request.library_root,
         max_references: MAX_REFERENCES_PER_IMPORT,
+        min_uses: request.min_project_uses,
     }
 }
 
@@ -105,6 +106,7 @@ impl ReferenceImporter for ScipImporter {
             files: outcome.covered,
             symbols: outcome.symbols,
             references,
+            disowned: outcome.disowned,
             mapped: outcome.stats.mapped,
             dropped: outcome.stats.dropped(),
             outside_scan: outcome.stats.outside_scan,

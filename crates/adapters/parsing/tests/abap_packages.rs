@@ -130,7 +130,11 @@ mod tests {
             [SymbolKind::Module, SymbolKind::Class, SymbolKind::Method]
         );
         let targets: Vec<_> = facts.pending.iter().map(|p| p.target.as_str()).collect();
-        assert_eq!(targets, ["helper"], "references stay by simple name");
+        assert_eq!(
+            targets,
+            ["run", "helper"],
+            "references stay by simple name, the method names itself as a possible override"
+        );
     }
 
     #[test]

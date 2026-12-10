@@ -9,6 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
@@ -53,8 +54,9 @@ mod tests {
         assert_eq!(literals("clean"), Some(0));
         // 42 and 2.5; 0 and 1 are exceptions
         assert_eq!(literals("numbers"), Some(2));
-        // "x", 'y', the template with a hole and the plain template
-        assert_eq!(literals("strings"), Some(4));
+        // "x", 'y' and the plain template; a template whose fixed text has no letter is none
+        // (ADR 0135)
+        assert_eq!(literals("strings"), Some(3));
         // the literal types and the default value stand outside the value positions
         assert_eq!(literals("types"), Some(0));
         // a key is no value; true, false, null and undefined are no literals
@@ -68,6 +70,35 @@ mod tests {
         // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
         assert_eq!(literals("describingKeys"), Some(1));
         assert_eq!(literals("typeTests"), Some(0));
+    }
+
+    #[test]
+    fn a_function_that_only_builds_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("typescript", "mapping.ts"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("read", true),
+                ("shorthand", true),
+                ("arrow", true),
+                ("convert", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("sum", false),
+                ("nested", false),
+                ("textArgument", false),
+            ],
+        );
+    }
+
+    #[test]
+    fn the_tsx_pack_reads_plain_mappings_with_the_same_queries() {
+        let found = by_name(&facts("tsx", "mapping.tsx"));
+        let cases = [("props", true), ("arrow", true), ("textArgument", false)];
+        assert_plain_mappings(&found, &cases);
+        assert_plain_mappings(&found, &[("view", false), ("branches", false)]);
     }
 
     #[test]
@@ -112,6 +143,7 @@ mod tests {
         assert_eq!(literals("returning"), Some(1));
         // a template of substitutions alone only joins values; one with text still counts
         assert_eq!(literals("joined"), Some(0));
+        assert_eq!(literals("joinedWithSeparators"), Some(0));
         assert_eq!(literals("joinedWithText"), Some(1));
         assert_eq!(
             body(
@@ -248,3 +280,7 @@ mod tests {
         highlights_compile("javascript", &tree_sitter_javascript::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

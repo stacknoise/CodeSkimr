@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../shared/i18n/keys";
 import { currentPath } from "./router";
 import { ALERT_ROLE } from "../shared/ui/consts";
 import { CopyDetails } from "../shared/ui/CopyDetails";
+import { Button } from "../shared/ui/Button";
 import { DETAILS_LINE_BREAK, ERROR_CODE_FIELD, UNEXPECTED_CODE } from "./consts";
 import styles from "./UnexpectedError.module.css";
 
@@ -28,9 +29,9 @@ export function UnexpectedError(props: { error: unknown; reset: () => void }) {
       <code class={styles.code}>{UNEXPECTED_CODE}</code>
       <div class={styles.actions}>
         <CopyDetails text={details()} />
-        <button type="button" class={styles.button} onClick={() => props.reset()}>
+        <Button small onClick={() => props.reset()}>
           {t(I18N_KEYS.APP_ERROR_RETRY)}
-        </button>
+        </Button>
       </div>
     </section>
   );

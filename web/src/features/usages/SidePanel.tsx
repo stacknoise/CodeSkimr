@@ -16,7 +16,8 @@ import { accuracyNote } from "./accuracyNote";
 import { approximationNote, isApproximate } from "./approximation";
 import { shortName } from "./names";
 import type { UsagesAnswer } from "./types";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
+import { PrimaryButton } from "../../shared/ui/Button";
 import { panelWidth } from "./layout";
 import styles from "./SidePanel.module.css";
 
@@ -133,18 +134,14 @@ function Signature(props: { answer: UsagesAnswer }) {
 export function SidePanel(props: { answer: UsagesAnswer; onOpen: () => void }) {
   const symbol = () => props.answer.symbol;
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(panelWidth)}
-      aria-label={t(I18N_KEYS.USAGES_TITLE)}
-    >
+    <Frame pane={panelWidth} label={t(I18N_KEYS.USAGES_TITLE)}>
       <div>
-        <div class={styles.kind}>
-          {[symbol().kind, symbol().layer ?? MISSING].join(KIND_SEPARATOR)}
-        </div>
-        <h2 aria-label={shortName(symbol().qualified_name)}>
-          <Breakable text={shortName(symbol().qualified_name)} />
-        </h2>
+        <SidePanelHead
+          kind={[symbol().kind, symbol().layer ?? MISSING].join(KIND_SEPARATOR)}
+          title={<Breakable text={shortName(symbol().qualified_name)} />}
+          label={shortName(symbol().qualified_name)}
+          code
+        />
         <Signature answer={props.answer} />
       </div>
       <div class={styles.tiles}>
@@ -159,9 +156,9 @@ export function SidePanel(props: { answer: UsagesAnswer; onOpen: () => void }) {
         <p>{t(I18N_KEYS.USAGES_WORKS_TEXT)}</p>
       </section>
       <Accuracy answer={props.answer} />
-      <button type="button" class={styles.open} onClick={() => props.onOpen()}>
+      <PrimaryButton onClick={() => props.onOpen()}>
         {t(I18N_KEYS.USAGES_OPEN_EXPLORER)} <kbd>{KEY.open}</kbd>
-      </button>
-    </aside>
+      </PrimaryButton>
+    </Frame>
   );
 }

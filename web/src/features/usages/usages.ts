@@ -11,6 +11,7 @@ import {
   type TypeFocus,
 } from "../../shared/navigation/navigation";
 import { SLOW_LOAD_DELAY_MS } from "../../shared/ui/consts";
+import { MODULE_KIND } from "../annotations/consts";
 import { COMMAND, TYPE_KINDS } from "../explorer/consts";
 import { failed, type Failure } from "../explorer/failure";
 import type { SymbolInfo } from "../explorer/types";
@@ -23,6 +24,7 @@ import {
   WAY,
   type Way,
 } from "./consts";
+import { CERTAINTY, type Certainty } from "../../shared/certainty/consts";
 import { codeByPlace, depthsUpTo } from "./hits";
 import type { CodeAnswer, Place, UsagesAnswer } from "./types";
 
@@ -84,6 +86,12 @@ export const selectedHit = selected;
 export const setSelectedHit = setSelected;
 /** The code lines of the hits by place; empty until read, or if the code cannot be read. */
 export const hitCode = code;
+
+/** Which hits the list shows by their certainty (ADR 0171). Not part of the question to the
+ * server: the list is narrowed in the browser, so no read is needed. */
+const [certainty, setCertainty] = createSignal<Certainty>(CERTAINTY.all);
+export const certaintyChoice = certainty;
+export const setCertaintyChoice = setCertainty;
 
 /** The text the hit list is filtered by. */
 export const hitFilter = filter;
@@ -200,16 +208,33 @@ export function clearUsages(): void {
   setLoading(false);
 }
 
-/** Shows the symbol in the explorer: a type itself, a member within the type that holds it. The
- * type of a member comes from the breadcrumb of the symbol. */
+/** What holds members in the tree of the explorer: a type, or the module of a file that has
+ * functions of its own (Python, Rust, TypeScript, C). A function of a module opens in its module,
+ * not as a row of its own, which the tree does not have. */
+const HOLDER_KINDS: readonly string[] = [...TYPE_KINDS, MODULE_KIND];
+
+/** The line of a place for the focus, nothing if it has none. */
+function lineOf(place: Place): { line: number } | Record<string, never> {
+  return place.line === undefined || place.line === null ? {} : { line: place.line };
+}
+
+/** Shows the symbol in the explorer: a type or a module itself, a member within the type or module
+ * that holds it. The holder of a member comes from the breadcrumb of the symbol. */
 export async function openInExplorer(project: number, place: Place): Promise<void> {
-  if (TYPE_KINDS.includes(place.kind)) {
-    requestFocus({ type: place.id, member: null, kind: null });
+  if (HOLDER_KINDS.includes(place.kind)) {
+    requestFocus({ type: place.id, member: null, kind: null, ...lineOf(place) });
   } else {
     const info = await runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol: place.id });
-    const holder = [...info.breadcrumb].reverse().find((crumb) => TYPE_KINDS.includes(crumb.kind));
+    const holder = [...info.breadcrumb]
+      .reverse()
+      .find((crumb) => HOLDER_KINDS.includes(crumb.kind));
     const owner = holder?.id ?? place.id;
-    requestFocus({ type: owner, member: owner === place.id ? null : place.id, kind: place.kind });
+    requestFocus({
+      type: owner,
+      member: owner === place.id ? null : place.id,
+      kind: place.kind,
+      ...lineOf(place),
+    });
   }
   navigate(EXPLORER_ROUTE.path);
 }

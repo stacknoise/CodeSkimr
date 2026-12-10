@@ -3,7 +3,7 @@
 
 use codeskimr_application::config::Level2;
 use codeskimr_application::level2::LimitSource;
-use codeskimr_application::ports::IndexLimits;
+use codeskimr_application::ports::{ImportLimits, IndexLimits};
 use codeskimr_cli::GlobalOptions;
 
 use crate::config_files;
@@ -23,6 +23,13 @@ impl LimitSource for FreshLimits {
         match config_files::load(&self.locations, &self.global, None) {
             Ok(config) => config.level2.limits_of(indexer),
             Err(_) => self.started_with.limits_of(indexer),
+        }
+    }
+
+    fn import_limits(&self) -> ImportLimits {
+        match config_files::load(&self.locations, &self.global, None) {
+            Ok(config) => config.level2.import_limits(),
+            Err(_) => self.started_with.import_limits(),
         }
     }
 }
@@ -72,6 +79,19 @@ mod tests {
             8192 * MIB
         );
         assert_eq!(limits.limits_of("rust-analyzer").max_memory_bytes, before);
+    }
+
+    #[test]
+    fn an_import_limit_saved_after_the_start_counts_for_the_next_run() {
+        let folder = tempfile::tempdir().unwrap();
+        let limits = source(folder.path());
+        std::fs::write(
+            folder.path().join(UI_SETTINGS_FILE),
+            r#"{"values": {"level2.min_mapped": 0.25}}"#,
+        )
+        .unwrap();
+        assert!((limits.import_limits().min_mapped - 0.25).abs() < f64::EPSILON);
+        assert!((limits.started_with.import_limits().min_mapped - 0.5).abs() < f64::EPSILON);
     }
 
     #[test]

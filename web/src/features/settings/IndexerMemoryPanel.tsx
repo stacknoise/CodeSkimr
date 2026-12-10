@@ -4,22 +4,28 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
   GENERAL_MEMORY_KEY,
   INDEXER_MEMORY_ID_PREFIX,
   INDEXER_MEMORY_MAX,
   INDEXER_MEMORY_PREFIX,
   ORIGIN,
+  WHOLE_NUMBER,
 } from "./consts";
-import { effectiveSettings, loadEffectiveSettings, type EffectiveSetting } from "./effective";
+import { AboveRamNote } from "./AboveRamNote";
+import {
+  effectiveFailed,
+  effectiveSettings,
+  loadEffectiveSettings,
+  type EffectiveSetting,
+} from "./effective";
 import { loadUiSettings, saveIndexerMemory, uiSettings } from "./indexerMemory";
 import styles from "./IndexerMemoryPanel.module.css";
 
 /** What a row says below its buttons after the last action. */
 const NOTE = { none: "none", saved: "saved", failed: "failed", invalid: "invalid" } as const;
 type Note = (typeof NOTE)[keyof typeof NOTE];
-
-const WHOLE_NUMBER = /^\d+$/;
 
 /** The megabytes in a text, or `null` if the text is not a whole number the server accepts. */
 export function parseMegabytes(text: string): number | null {
@@ -38,12 +44,19 @@ function followsText(draft: string, general: string): string {
     : "";
 }
 
+/** The general limit as text and the installed memory in MB, which the rows compare with. */
+interface Limits {
+  general: string;
+  installed: number | null;
+}
+
 /** The words after the buttons of a row: what 0 means, the flag, and the result of the last
  * action. */
-function Notes(props: { state: RowState; byFlag: boolean; general: string }) {
+function Notes(props: { state: RowState; byFlag: boolean; limits: Limits }) {
   return (
     <>
-      <span class={styles.muted}>{followsText(props.state.draft(), props.general)}</span>
+      <AboveRamNote draft={props.state.draft()} installed={props.limits.installed} />
+      <span class={styles.muted}>{followsText(props.state.draft(), props.limits.general)}</span>
       <Show when={props.byFlag}>
         <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_BY_FLAG)}</span>
       </Show>
@@ -105,31 +118,49 @@ function rowState(name: () => string, shown: () => string) {
 function Buttons(props: { saved: boolean; byFlag: boolean; save: () => void; forget: () => void }) {
   return (
     <>
-      <button
-        type="button"
-        class={`${styles.button} ${styles.primary}`}
+      <PrimaryButton
         disabled={props.byFlag}
         title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
         onClick={props.save}
       >
         {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_SAVE)}
-      </button>
+      </PrimaryButton>
       <Show when={props.saved}>
-        <button
-          type="button"
-          class={styles.button}
+        <Button
           disabled={props.byFlag}
           title={props.byFlag ? t(I18N_KEYS.SETTINGS_EFFECTIVE_BY_FLAG) : undefined}
           onClick={props.forget}
         >
           {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_RESET)}
-        </button>
+        </Button>
       </Show>
     </>
   );
 }
 
-function Row(props: { name: string; setting: EffectiveSetting | undefined; general: string }) {
+/** The text field for the megabytes of one indexer. */
+function MemoryField(props: {
+  id: string;
+  name: string;
+  value: string;
+  disabled: boolean;
+  onInput: (text: string) => void;
+}) {
+  return (
+    <input
+      id={props.id}
+      class={styles.field}
+      type="text"
+      inputmode="numeric"
+      aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FIELD, { name: props.name })}
+      value={props.value}
+      disabled={props.disabled}
+      onInput={(event) => props.onInput(event.currentTarget.value)}
+    />
+  );
+}
+
+function Row(props: { name: string; setting: EffectiveSetting | undefined; limits: Limits }) {
   const saved = () => uiSettings()?.indexer_memory_mb[props.name];
   const state = rowState(
     () => props.name,
@@ -142,15 +173,12 @@ function Row(props: { name: string; setting: EffectiveSetting | undefined; gener
       <label class={styles.name} for={id()}>
         {props.name}
       </label>
-      <input
+      <MemoryField
         id={id()}
-        class={styles.field}
-        type="text"
-        inputmode="numeric"
-        aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FIELD, { name: props.name })}
+        name={props.name}
         value={state.draft()}
         disabled={byFlag()}
-        onInput={(event) => state.type(event.currentTarget.value)}
+        onInput={state.type}
       />
       <div class={styles.actions}>
         <Buttons
@@ -159,9 +187,20 @@ function Row(props: { name: string; setting: EffectiveSetting | undefined; gener
           save={state.save}
           forget={state.forget}
         />
-        <Notes state={state} byFlag={byFlag()} general={props.general} />
+        <Notes state={state} byFlag={byFlag()} limits={props.limits} />
       </div>
     </li>
+  );
+}
+
+/** The note that the limits are loading, until the first answer or a failure. */
+function Loading() {
+  return (
+    <Show when={effectiveSettings() === null && !effectiveFailed()}>
+      <p role="status" class={styles.note}>
+        {t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_LOADING)}
+      </p>
+    </Show>
   );
 }
 
@@ -185,15 +224,20 @@ export function IndexerMemoryPanel() {
   const general = () =>
     effectiveSettings()?.settings.find((setting) => setting.key === GENERAL_MEMORY_KEY)?.value ??
     "";
+  const limits = (): Limits => ({
+    general: general(),
+    installed: effectiveSettings()?.installed_memory_mb ?? null,
+  });
   return (
     <section class={styles.panel} aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_TITLE)}>
       <div>
         <h2>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_TITLE)}</h2>
         <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_NOTE)}</p>
       </div>
+      <Loading />
       <ul class={styles.rows}>
         <For each={names()}>
-          {(name) => <Row name={name} setting={settingOf(name)} general={general()} />}
+          {(name) => <Row name={name} setting={settingOf(name)} limits={limits()} />}
         </For>
       </ul>
     </section>

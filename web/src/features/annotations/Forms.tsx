@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, For, onMount, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -9,9 +10,10 @@ import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { ChangeFailure } from "./store";
 import type { Annotation, Draft } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./Forms.module.css";
 
-const ESCAPE = "Escape";
 const SUBMIT_KEY = "Enter";
 
 /** What a form does with its state: it sends, shows why that failed, and closes when it worked. */
@@ -33,7 +35,7 @@ function useSubmit(save: () => Promise<ChangeFailure | null>, done: () => void) 
 
 /** Escape closes the form, Ctrl+Enter sends it from a text field. */
 function onFieldKey(event: KeyboardEvent, submit: () => void, cancel: () => void): void {
-  if (event.key === ESCAPE) {
+  if (event.key === ESCAPE_KEY) {
     event.stopPropagation();
     cancel();
   } else if (event.key === SUBMIT_KEY && event.ctrlKey) {
@@ -47,12 +49,10 @@ function FormButtons(props: { busy: boolean; onCancel: () => void }) {
   const lock = useScanLock();
   return (
     <div class={styles.buttons}>
-      <button type="submit" class={styles.primary} {...lock} disabled={props.busy || lock.disabled}>
+      <PrimaryButton type="submit" {...lock} disabled={props.busy || lock.disabled}>
         {t(I18N_KEYS.ANNOTATIONS_SAVE)}
-      </button>
-      <button type="button" class={styles.plain} onClick={props.onCancel}>
-        {t(I18N_KEYS.ANNOTATIONS_CANCEL)}
-      </button>
+      </PrimaryButton>
+      <Button onClick={props.onCancel}>{t(I18N_KEYS.ANNOTATIONS_CANCEL)}</Button>
     </div>
   );
 }
@@ -137,8 +137,7 @@ export function NoteForm(props: {
 function StatusSelect(props: { value: TaskStatus; onChange: (status: TaskStatus) => void }) {
   return (
     <Field label={t(I18N_KEYS.ANNOTATIONS_TASK_STATUS)}>
-      <select
-        class={styles.input}
+      <Select
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value as TaskStatus)}
       >
@@ -149,7 +148,7 @@ function StatusSelect(props: { value: TaskStatus; onChange: (status: TaskStatus)
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </Field>
   );
 }

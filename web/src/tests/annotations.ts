@@ -27,6 +27,14 @@ export const SUMMARY: SummaryRow[] = [
   },
 ];
 
+/** The answers of a server that has annotations, none of them written yet but the summary. */
+export function annotationAnswers(): Record<string, () => Response> {
+  return {
+    "annotations.summary": () => answer(page(SUMMARY)),
+    "annotations.list": () => answer(page([])),
+  };
+}
+
 const base = {
   project: 1,
   target: { kind: "class", name: "Shop.Domain.Order" },

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
 import { answer, serve, useServerSession } from "../../tests/commands";
@@ -105,11 +105,20 @@ describe("the level Modules", () => {
     expect(within(panel).getByText("1 violation")).toBeInTheDocument();
     expect(
       within(panel).getByText(/Ending the cycle takes away the weakest edge/),
-    ).toHaveTextContent("Shop.Checkout → Shop.Orders (2 places)");
-    expect(within(panel).getByText(/Shop.Api \(api\) → Shop.Data \(data\)/)).toBeInTheDocument();
+    ).toHaveTextContent("Checkout → Orders (2 places)");
+    expect(within(panel).getByText(/Api \(api\) → Data \(data\)/)).toBeInTheDocument();
     expect(within(panel).getByRole("note", { name: "" })).toHaveTextContent(
-      "Shop.Checkout (stability 0.54) is used in 17 places",
+      "Checkout (stability 0.54) is used in 17 places",
     );
+  });
+
+  it("shows the short name in the table with the whole name as tooltip", async () => {
+    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
+    render(() => <GraphScreen />);
+    const panel = await screen.findByRole("complementary", { name: "Modules" });
+    const name = within(panel).getByRole("button", { name: "Orders" });
+    expect(name.querySelector("span")).toHaveAttribute("title", "Shop.Orders");
+    expect(within(panel).queryByRole("button", { name: "Shop.Orders" })).toBeNull();
   });
 
   it("switches from the modules to the layers without a crash", async () => {
@@ -139,6 +148,8 @@ describe("the level Modules", () => {
     );
   });
 
+  const located = vi.fn();
+
   it("opens the places of the edge that ends a cycle, with file, line and both symbols", async () => {
     const places = {
       snapshot: 5,
@@ -162,19 +173,28 @@ describe("the level Modules", () => {
       "projects.list": () => answer([ROW]),
       "graph.modules": () => answer(MODULES),
       "graph.module_places": () => answer(places),
+      "explorer.locate": () => {
+        located();
+        return answer({ symbol: null });
+      },
     });
     render(() => <GraphScreen />);
     const panel = await screen.findByRole("complementary", { name: "Modules" });
     const button = within(panel).getByRole("button", { name: "Show the 2 places" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(button);
-    expect(await within(panel).findByText("src/Checkout.cs:12")).toBeInTheDocument();
-    expect(
-      within(panel).getByText("Shop.Checkout.Cart.Pay → Shop.Orders.Order.Total"),
-    ).toBeInTheDocument();
+    expect(await within(panel).findByText("Checkout.cs:12")).toHaveAttribute(
+      "title",
+      "src/Checkout.cs:12",
+    );
+    const pay = within(panel).getByRole("button", { name: "Cart.Pay" });
+    expect(pay).toHaveAttribute("title", "Shop.Checkout.Cart.Pay");
+    expect(within(panel).getByRole("button", { name: "Order.Total" })).toBeInTheDocument();
     expect(within(panel).getByText("1 more place is not shown.")).toBeInTheDocument();
+    fireEvent.click(pay);
+    await waitFor(() => expect(located).toHaveBeenCalled());
     fireEvent.click(within(panel).getByRole("button", { name: "Hide the places" }));
-    expect(within(panel).queryByText("src/Checkout.cs:12")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("Checkout.cs:12")).not.toBeInTheDocument();
   });
 
   it("says that the places could not be loaded", async () => {
@@ -191,17 +211,40 @@ describe("the level Modules", () => {
     );
   });
 
-  it("says when there is no cycle and marks a click on a row as the selection", async () => {
+  const serveWithoutFindings = () =>
     serve({
       "projects.list": () => answer([ROW]),
       "graph.modules": () => answer({ ...MODULES, cycles: [], violations: [], risks: [] }),
     });
+
+  it("says when there is no cycle and marks a click on a row as the selection", async () => {
+    serveWithoutFindings();
     render(() => <GraphScreen />);
     expect(await screen.findByText("No cycles between modules.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Shop.Orders" }));
+    fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Shop.Orders" }).closest("tr")).toHaveClass(/on/),
+      expect(screen.getByRole("button", { name: "Orders" }).closest("tr")).toHaveClass(/on/),
     );
+  });
+
+  describe("scrolling", () => {
+    const original = Element.prototype.scrollIntoView;
+    afterEach(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+
+    it("scrolls the table to the row of the selected module, as far as needed", async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      serveWithoutFindings();
+      render(() => <GraphScreen />);
+      await screen.findByText("No cycles between modules.");
+      fireEvent.click(screen.getByRole("button", { name: "Orders" }));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
+      expect(scroll.mock.contexts.at(-1)).toBe(
+        screen.getByRole("button", { name: "Orders" }).closest("tr"),
+      );
+    });
   });
 
   it("writes the stability with the digits of the language", () => {

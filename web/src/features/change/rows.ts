@@ -2,6 +2,7 @@ import {
   CAUSE,
   CAUSE_MOVED,
   CAUSE_PILL,
+  LINE_KEY_SEPARATOR,
   MOVE_ARROW,
   REASON,
   REASON_PILL,
@@ -235,23 +236,53 @@ export function bridgedUses(impact: SymbolImpactOut, onlyOpen: boolean): Bridged
   return onlyOpen ? all.filter((use) => use.status === STATUS.notTouched) : all;
 }
 
+/** The usages of one holder in one line of a file, shown as one row: the places that are the same
+ * to the reader (a line that uses the symbol twice or three times). */
+export interface UsageLine {
+  /** The first usage of the line; it tells the line, the holder, the confidence and the status. */
+  usage: UsageOut;
+  /** How many usages the line holds. */
+  count: number;
+  /** The columns of the usages, in the order the answer has them. */
+  columns: number[];
+}
+
 /** Usages of one file, in the order the answer has them. */
 export interface UsageGroup {
   path: string;
+  /** How many usages (places, not lines) are still open. */
   open: number;
-  usages: UsageOut[];
+  /** The usages as rows: one for each line and holder, with how often it is used there. */
+  lines: UsageLine[];
 }
 
-/** Groups usages by file; `onlyOpen` leaves out the ones that were adapted. */
+/** What makes two usages one row: the same line, the same holder, the same confidence and the same
+ * status. A different status or confidence stays its own row, so no open place is hidden. */
+function lineKey(usage: UsageOut): string {
+  return [usage.line, usage.from.id, usage.confidence, usage.status].join(LINE_KEY_SEPARATOR);
+}
+
+/** Groups usages by file and the usages of one line into one row; `onlyOpen` leaves out the ones
+ * that were adapted. The count of open places stays the count of usages. */
 export function groupUsages(usages: readonly UsageOut[], onlyOpen: boolean): UsageGroup[] {
   const groups = new Map<string, UsageGroup>();
+  const lines = new Map<string, UsageLine>();
   for (const usage of usages) {
     if (onlyOpen && usage.status !== STATUS.notTouched) {
       continue;
     }
-    const group = groups.get(usage.path) ?? { path: usage.path, open: 0, usages: [] };
-    group.usages.push(usage);
+    const group = groups.get(usage.path) ?? { path: usage.path, open: 0, lines: [] };
     group.open += usage.status === STATUS.notTouched ? 1 : 0;
+    const key = `${usage.path}${LINE_KEY_SEPARATOR}${lineKey(usage)}`;
+    const line = lines.get(key);
+    if (line === undefined) {
+      const created = { usage, count: 1, columns: [usage.column] };
+      lines.set(key, created);
+      group.lines.push(created);
+    } else {
+      line.count += 1;
+      line.columns.push(usage.column);
+    }
     groups.set(usage.path, group);
   }
   return [...groups.values()];

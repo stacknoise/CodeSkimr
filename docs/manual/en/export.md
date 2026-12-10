@@ -6,7 +6,18 @@ The export is available two ways: the **Export HTML** button in the app and the 
 
 ![The export button](../../screenshots/export/export-knopf-petrol.png)
 
-Open the project (Projects, choose the row, Enter). The top bar has the button **Export HTML** next to the name and the branch. A click makes the page from the newest snapshot, and the browser downloads it as `<project name>.html` into its download folder. Nothing is sent anywhere else. The button is grey while the project has not been scanned. The quick search does the same (`Ctrl K`, then `>` and "Export project as HTML"). While the export runs, the button shows the seconds that have passed, and **Cancel** stands next to it. Cancel and the time limit only end the wait of the app; the server may finish the export anyway. A large project can take several minutes because the usages of every symbol are read. After five minutes the app stops waiting and says so next to the button; the command `codeskimr export` in a console has no time limit. If the export fails, the reason with its error code appears next to the button.
+Open the project (Projects, choose the row, Enter). The top bar has the button **Export HTML** next to the name and the branch.
+
+1. A click makes the page from the newest snapshot, and the browser downloads it as `<project name>.html` into its download folder. Nothing is sent anywhere else.
+2. The button is grey while the project has not been scanned.
+3. The quick search does the same (`Ctrl K`, then `>` and "Export project as HTML").
+
+While the export runs:
+
+- The button shows the seconds that have passed, and **Cancel** stands next to it. Cancel and the time limit only end the wait of the app; the server may finish the export anyway.
+- A large project can take several minutes because the usages of every symbol are read.
+- After five minutes the app stops waiting and says so next to the button; the command `codeskimr export` in a console has no time limit.
+- If the export fails, the reason with its error code appears next to the button.
 
 ## On the command line
 
@@ -19,6 +30,10 @@ codeskimr export <project> --html <file>
 - The command prints where the file went and how many symbols it holds. A file that already exists is replaced.
 
 The command needs the built export page of the UI: `npm run build` in `web/` makes it (`dist/export/export.html`). The page is part of the program; if there is a UI folder (`ui.dir`, see [Installation](installation.md)), the page from that folder is used instead. If it is missing in both places, the command stops with `EXP-201`.
+
+### Example
+
+A colleague without CodeSkimr should look at the structure of the project `shop`. You click **Export HTML** and send her the file `shop.html`. She opens it in the browser, searches for a symbol, follows the usages and sees the dependency map, without installing anything. She does not see source code. In CI the same works with `codeskimr export shop --html docs/shop.html`.
 
 ## What is in the file
 
@@ -52,11 +67,11 @@ Every usage keeps its mark (verified, unchecked, presumed) and the page shows th
 
 ## Errors
 
-| Code | Meaning | What to do |
-|---|---|---|
-| `PRJ-201` | the project is not registered | add and scan it first |
-| `MCP-203` | the project has not been scanned | scan it |
+| Code      | Meaning                                      | What to do                                                                                          |
+| --------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PRJ-201` | the project is not registered                | add and scan it first                                                                               |
+| `MCP-203` | the project has not been scanned             | scan it                                                                                             |
 | `EXP-201` | the built export page is missing or unusable | use a program built with the UI (`npm run build` in `web/`, then build the program), check `ui.dir` |
-| `EXP-501` | an export of the project is already running | wait until it has ended |
-| `EXP-502` | more references than `export.max_references` | raise the limit or export a smaller project |
-| `EXP-601` | the file cannot be written | check the path, the rights and the free space |
+| `EXP-501` | an export of the project is already running  | wait until it has ended                                                                             |
+| `EXP-502` | more references than `export.max_references` | raise the limit or export a smaller project                                                         |
+| `EXP-601` | the file cannot be written                   | check the path, the rights and the free space                                                       |

@@ -32,6 +32,9 @@ pub struct Creation<'a> {
     pub library_root: &'a str,
     /// Most references one import may produce; more fails the whole import.
     pub max_references: usize,
+    /// Fewest uses of project symbols an index must hold for a verdict (`level2.min_project_uses`,
+    /// ADR 0170); fewer is [`ScipError::TooLittleMaterial`], 0 asks for none.
+    pub min_uses: u64,
 }
 
 impl Creation<'static> {
@@ -44,6 +47,7 @@ impl Creation<'static> {
             max_symbols: 0,
             library_root: NO_LIBRARY_ROOT,
             max_references: MAX_REFERENCES_PER_IMPORT,
+            min_uses: 0,
         }
     }
 }
@@ -329,6 +333,9 @@ fn build(
             Some(Symbol {
                 is_test: false,
                 is_entry: false,
+                min_arguments: None,
+                max_arguments: None,
+                form: codeskimr_domain::CallForm::Member,
                 id: *ids.get(at)?,
                 file: candidate.file,
                 kind: candidate.kind,

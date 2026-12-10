@@ -38,11 +38,20 @@ async function oneProjectScans() {
   openProject(OPEN);
 }
 
+const NO_INSTRUCTIONS = { count: 0, content: null };
+
 describe("the side panel of a card of another project", () => {
   it("is greyed out while that project is scanned, though the open one is not", async () => {
     await oneProjectScans();
     selectTab("notes");
-    render(() => <AnnotationPanel project={SCANNED} target={TARGET} info={<p>Info</p>} />);
+    render(() => (
+      <AnnotationPanel
+        project={SCANNED}
+        target={TARGET}
+        info={<p>Info</p>}
+        instructions={NO_INSTRUCTIONS}
+      />
+    ));
     const add = await screen.findByRole("button", { name: "Add note" });
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute("title", REASON);
@@ -51,7 +60,14 @@ describe("the side panel of a card of another project", () => {
   it("stays on while only the open project is not the scanned one", async () => {
     await oneProjectScans();
     selectTab("notes");
-    render(() => <AnnotationPanel project={OPEN} target={TARGET} info={<p>Info</p>} />);
+    render(() => (
+      <AnnotationPanel
+        project={OPEN}
+        target={TARGET}
+        info={<p>Info</p>}
+        instructions={NO_INSTRUCTIONS}
+      />
+    ));
     expect(await screen.findByRole("button", { name: "Add note" })).toBeEnabled();
   });
 });

@@ -8,8 +8,9 @@ use std::sync::OnceLock;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT,
-    PLACEHOLDER_PROJECT, ToolProblem, ToolSeen, matches_project_file,
+    IndexArtifact, IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_FILES,
+    PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT, PLACEHOLDER_SCRIPT,
+    PLACEHOLDER_SEPARATOR, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
 };
 use codeskimr_codes::Coded;
 use codeskimr_domain::RelativePath;
@@ -17,12 +18,15 @@ use tempfile::TempDir;
 
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
-    LOG_EXCERPT, LOG_INDEXER, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT, PLACEHOLDER_HEAP_MB,
-    SCRATCH_DIR_NAME, SURVIVED_CODE,
+    LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
+    PERMISSION_GRANT_ASSIGN, PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS,
+    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
+use crate::inputs::{self, Inputs};
 use crate::orphans;
+use crate::package::{self, Installed};
 use crate::process::{Finished, Launch, Limits, RunError, Stop, run_guarded};
 use crate::redact::{Redact, excerpt};
 use crate::tools::{Probe, check_tool, resolve};
@@ -63,12 +67,44 @@ impl ProcessIndexRunner {
         env::build(self.source_env.iter().cloned(), spec, folders)
     }
 
+    /// Runs `ask` with a probe that looks outside every project: in the environment of `spec`, from
+    /// the data folder.
+    fn with_neutral_probe<T>(&self, spec: &IndexerSpec, ask: impl FnOnce(&Probe<'_>) -> T) -> T {
+        let neutral = if self.data_dir.is_dir() {
+            self.data_dir.clone()
+        } else {
+            std::env::temp_dir()
+        };
+        let root = neutral.clone();
+        let environment = self.environment(
+            spec,
+            &Folders {
+                scratch: &neutral,
+                home: &neutral,
+                project_root: &root,
+            },
+        );
+        ask(&Probe {
+            env: &environment,
+            redact: self.redact,
+            neutral_dir: &neutral,
+            project_root: &root,
+            npm_home: &env::real_home_variables(&self.source_env),
+        })
+    }
+
     /// Asks every tool of `spec` once: what is wrong, and the version of every tool that is fine.
     fn examine(spec: &IndexerSpec, probe: &Probe<'_>) -> (Vec<ToolProblem>, Vec<ToolSeen>) {
         let mut problems = Vec::new();
         let mut found = Vec::new();
         for tool in std::iter::once(&spec.indexer).chain(&spec.toolchain) {
-            match check_tool(tool, probe) {
+            // A tool that is an npm package is looked up by its package, not on the `PATH`.
+            let checked = if tool.npm_package.is_empty() {
+                check_tool(tool, probe)
+            } else {
+                package::check(tool, probe)
+            };
+            match checked {
                 Ok(seen) => found.push(seen),
                 Err(problem) => problems.push(problem),
             }
@@ -97,17 +133,31 @@ impl ProcessIndexRunner {
                 project_root: job.permit.project_root(),
             },
         );
+        let npm_home = env::real_home_variables(&self.source_env);
         let probe = Probe {
             env: &environment,
             redact: self.redact,
             neutral_dir: &output.scratch,
             project_root: job.permit.project_root(),
+            npm_home: &npm_home,
         };
         let (problems, _) = Self::examine(job.spec, &probe);
         if !problems.is_empty() {
             return Err(IndexerError::Unavailable(problems));
         }
-        let launch = launch_of(job, &environment, &output)?;
+        let inputs = inputs::write(output.dir.path(), job)?;
+        let installed = installed_package(job.spec, &probe);
+        let launch = launch_of(
+            job,
+            &environment,
+            &output,
+            &Prepared {
+                inputs: &inputs,
+                installed: installed.as_ref(),
+            },
+        )?;
+        // The script is compared with the embedded text once more, right before the start.
+        inputs.verify()?;
         // Consent is read again right before the process starts: it may have been withdrawn, or
         // the project pointed elsewhere, since the permit was issued.
         job.permit.recheck().map_err(IndexerError::NotConfirmed)?;
@@ -155,6 +205,11 @@ impl ProcessIndexRunner {
                     excerpt: self.excerpt(finished),
                 });
             }
+            if says_nothing_to_index(spec, finished) {
+                return Err(IndexerError::NothingToIndex {
+                    excerpt: self.excerpt(finished),
+                });
+            }
             return Err(failed(
                 FailureReason::Exit(finished.code),
                 self.excerpt(finished),
@@ -169,9 +224,9 @@ impl ProcessIndexRunner {
 
     fn log(spec: &IndexerSpec, error: &IndexerError) {
         let excerpt = match error {
-            IndexerError::Failed { excerpt, .. } | IndexerError::MemoryLimit { excerpt } => {
-                excerpt.as_str()
-            }
+            IndexerError::Failed { excerpt, .. }
+            | IndexerError::MemoryLimit { excerpt }
+            | IndexerError::NothingToIndex { excerpt } => excerpt.as_str(),
             _ => Default::default(),
         };
         // A cancel by the user or a missing tool is routine, not a warning.
@@ -184,6 +239,14 @@ impl ProcessIndexRunner {
         }
         tracing::warn!({ LOG_INDEXER } = %spec.name, { LOG_CODE } = error.code().id(), { LOG_EXCERPT } = %excerpt);
     }
+}
+
+/// Whether the console of a failed run says that the indexer found nothing to index.
+fn says_nothing_to_index(spec: &IndexerSpec, finished: &Finished) -> bool {
+    let console = [finished.stdout_text(), finished.stderr_text()].concat();
+    spec.empty_markers
+        .iter()
+        .any(|marker| console.contains(marker.as_str()))
 }
 
 /// Whether the console of a failed run says that the indexer used up its own memory budget.
@@ -261,32 +324,112 @@ fn program_of(job: &IndexJob<'_>, environment: &Environment) -> Result<PathBuf, 
     })
 }
 
-/// The arguments of the indexer with the project folder and the index file filled in.
-fn args_of(workdir: &Path, output: &OutputDir, job: &IndexJob<'_>) -> Vec<OsString> {
+/// What the run prepared besides the output folder: the files it wrote and the npm package it
+/// found (ADR 0180).
+struct Prepared<'a> {
+    inputs: &'a Inputs,
+    installed: Option<&'a Installed>,
+}
+
+/// Where the npm package of the pack is installed, if the pack asks for one.
+fn installed_package(spec: &IndexerSpec, probe: &Probe<'_>) -> Option<Installed> {
+    std::iter::once(&spec.indexer)
+        .chain(&spec.toolchain)
+        .find(|tool| !tool.npm_package.is_empty())
+        .and_then(|tool| package::locate(tool, probe))
+}
+
+/// The arguments of the indexer with the placeholders filled in.
+///
+/// An argument that grants access to the file system (`--allow-fs-read=`, `--allow-fs-write=` of
+/// the permission model of Node.js) must name exactly the paths that were meant: Node reads a
+/// comma as the end of a path and `*` as a pattern, so a value with one of them is refused and the
+/// run does not start.
+fn args_of(
+    workdir: &Path,
+    index: &Path,
+    args: &[String],
+    made: &Prepared<'_>,
+) -> Result<Vec<OsString>, IndexerError> {
     let root = workdir.to_string_lossy();
-    let index = output.index();
     let index_text = index.to_string_lossy();
+    let script = made
+        .inputs
+        .script
+        .as_ref()
+        .map(|(path, _)| path.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let files = made.inputs.files.to_string_lossy();
+    let package = made
+        .installed
+        .map(|found| found.folder.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let replacements = [
         (PLACEHOLDER_PROJECT, root.as_ref()),
         (PLACEHOLDER_OUTPUT, index_text.as_ref()),
+        (PLACEHOLDER_SCRIPT, script.as_str()),
+        (PLACEHOLDER_FILES, files.as_ref()),
+        (PLACEHOLDER_PACKAGE, package.as_str()),
+        (PLACEHOLDER_SEPARATOR, std::path::MAIN_SEPARATOR_STR),
     ];
-    job.spec
-        .args
-        .iter()
-        .map(|arg| OsString::from(substitute(arg, &replacements)))
+    args.iter()
+        .map(|arg| {
+            let text = substitute(arg, &replacements);
+            if grants_access(&text) && !is_exact_grant(&text) {
+                return Err(failed(
+                    FailureReason::Inputs(PERMISSION_PATH_REFUSED.to_owned()),
+                    String::new(),
+                ));
+            }
+            Ok(OsString::from(text))
+        })
         .collect()
+}
+
+/// Whether a grant has the form `--allow-<name>=<value>` with a name and a value. A grant in
+/// another form (the path as the next argument, no `=`) is not read by the check of the path.
+fn has_grant_form(arg: &str) -> bool {
+    arg.strip_prefix(PERMISSION_GRANT_PREFIX)
+        .and_then(|rest| rest.split_once(PERMISSION_GRANT_ASSIGN))
+        .is_some_and(|(name, value)| !name.is_empty() && !value.is_empty())
+}
+
+/// Whether a grant names its path exactly: the form `--allow-<name>=<value>`, and no comma or
+/// asterisk in the value.
+fn is_exact_grant(arg: &str) -> bool {
+    has_grant_form(arg) && !arg.contains(PERMISSION_LIST_MARKS)
+}
+
+/// Whether an argument is a grant of the permission model.
+fn grants_access(arg: &str) -> bool {
+    arg.starts_with(PERMISSION_GRANT_PREFIX)
+}
+
+/// The environment of the run with `NODE_PATH` set to the folder of the global packages, if the
+/// pack uses one.
+fn with_package_path(environment: Environment, installed: Option<&Installed>) -> Environment {
+    let mut result = environment;
+    if let Some(found) = installed {
+        result.retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case(NODE_PATH_ENV));
+        result.push((
+            OsString::from(NODE_PATH_ENV),
+            found.root.clone().into_os_string(),
+        ));
+    }
+    result
 }
 
 fn launch_of(
     job: &IndexJob<'_>,
     environment: &Environment,
     output: &OutputDir,
+    made: &Prepared<'_>,
 ) -> Result<Launch, IndexerError> {
     let workdir = workdir_of(job)?;
     Ok(Launch {
         program: program_of(job, environment)?,
-        args: args_of(&workdir, output, job),
-        env: with_memory_env(job, environment),
+        args: args_of(&workdir, &output.index(), &job.spec.args, made)?,
+        env: with_package_path(with_memory_env(job, environment), made.installed),
         cwd: workdir,
         limits: Limits {
             timeout: job.limits.timeout,
@@ -360,32 +503,20 @@ fn substitute(arg: &str, replacements: &[(&str, &str)]) -> String {
 
 impl IndexRunner for ProcessIndexRunner {
     fn check(&self, spec: &IndexerSpec) -> IndexerStatus {
-        let neutral = if self.data_dir.is_dir() {
-            self.data_dir.clone()
-        } else {
-            std::env::temp_dir()
-        };
-        let root = neutral.clone();
-        let environment = self.environment(
-            spec,
-            &Folders {
-                scratch: &neutral,
-                home: &neutral,
-                project_root: &root,
-            },
-        );
-        let probe = Probe {
-            env: &environment,
-            redact: self.redact,
-            neutral_dir: &neutral,
-            project_root: &root,
-        };
-        let (problems, found) = Self::examine(spec, &probe);
+        let (problems, found) = self.with_neutral_probe(spec, |probe| Self::examine(spec, probe));
         if problems.is_empty() {
             IndexerStatus::Ready { found }
         } else {
             IndexerStatus::Unavailable { problems, found }
         }
+    }
+
+    fn locate_tool(&self, spec: &IndexerSpec, tool: &ToolSpec) -> Option<String> {
+        if tool.npm_package.is_empty() {
+            return self.locate(&tool.program);
+        }
+        self.with_neutral_probe(spec, |probe| package::locate(tool, probe))
+            .map(|installed| installed.folder.to_string_lossy().into_owned())
     }
 
     fn locate(&self, program: &str) -> Option<String> {
@@ -481,9 +612,116 @@ fn project_file_near(wanted: &[String], root: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+
     use super::{
-        heap_mb, matches_project_file, outermost_project_folders, project_file_near, substitute,
+        Inputs, Installed, Prepared, args_of, heap_mb, matches_project_file,
+        outermost_project_folders, project_file_near, substitute, with_package_path,
     };
+
+    fn texts(args: &[OsString]) -> Vec<String> {
+        args.iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn prepared<'a>(inputs: &'a Inputs, installed: Option<&'a Installed>) -> Prepared<'a> {
+        Prepared { inputs, installed }
+    }
+
+    fn inputs() -> Inputs {
+        Inputs {
+            script: Some((PathBuf::from("/run/input/s.cjs"), "text")),
+            files: PathBuf::from("/run/input/files.txt"),
+        }
+    }
+
+    fn installed() -> Installed {
+        Installed {
+            root: PathBuf::from("/g/node_modules"),
+            folder: PathBuf::from("/g/node_modules/@abaplint/core"),
+            version: codeskimr_application::ports::ToolVersion::parse("2.0.0").unwrap(),
+        }
+    }
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|arg| (*arg).to_owned()).collect()
+    }
+
+    #[test]
+    fn every_placeholder_of_an_argument_is_replaced() {
+        let inputs = inputs();
+        let found = installed();
+        let made = prepared(&inputs, Some(&found));
+        let list = args(&[
+            "{script}",
+            "{files}",
+            "{package}{sep}",
+            "{project}",
+            "{output}",
+            "--allow-fs-read={project}{sep}",
+        ]);
+        let result = args_of(Path::new("/p"), Path::new("/run/index.scip"), &list, &made).unwrap();
+        let sep = std::path::MAIN_SEPARATOR;
+        assert_eq!(
+            texts(&result),
+            [
+                "/run/input/s.cjs".to_owned(),
+                "/run/input/files.txt".to_owned(),
+                format!("/g/node_modules/@abaplint/core{sep}"),
+                "/p".to_owned(),
+                "/run/index.scip".to_owned(),
+                format!("--allow-fs-read=/p{sep}"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_comma_or_an_asterisk_in_a_granted_path_stops_the_run() {
+        let inputs = inputs();
+        let made = prepared(&inputs, None);
+        let list = args(&["--allow-fs-read={project}{sep}"]);
+        for folder in ["/home/u/a,b", "/data/proj*"] {
+            let result = args_of(Path::new(folder), Path::new("/run/i"), &list, &made);
+            assert!(result.is_err(), "{folder}");
+        }
+        // The same folder in an argument that grants nothing is only text.
+        let plain = args(&["--project", "{project}"]);
+        assert!(args_of(Path::new("/home/u/a,b"), Path::new("/run/i"), &plain, &made).is_ok());
+    }
+
+    #[test]
+    fn a_grant_that_is_not_in_the_form_name_equals_value_stops_the_run() {
+        let inputs = inputs();
+        let made = prepared(&inputs, None);
+        for bad in [
+            "--allow-fs-read",
+            "--allow-fs-read=",
+            "--allow-=x",
+            "--allow-child-process",
+        ] {
+            let list = args(&[bad, "/data"]);
+            let result = args_of(Path::new("/p"), Path::new("/run/i"), &list, &made);
+            assert!(result.is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn node_path_is_replaced_in_any_spelling_and_not_doubled() {
+        let environment = vec![
+            (OsString::from("Node_Path"), OsString::from("/planted")),
+            (OsString::from("PATH"), OsString::from("/bin")),
+        ];
+        let found = installed();
+        let result = with_package_path(environment, Some(&found));
+        let node_paths: Vec<&OsString> = result
+            .iter()
+            .filter(|(name, _)| name.to_string_lossy().eq_ignore_ascii_case("NODE_PATH"))
+            .map(|(_, value)| value)
+            .collect();
+        assert_eq!(node_paths, [&OsString::from("/g/node_modules")]);
+    }
 
     fn wanted(names: &[&str]) -> Vec<String> {
         names.iter().map(|name| (*name).to_owned()).collect()

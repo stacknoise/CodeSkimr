@@ -35,6 +35,7 @@ pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;
 pub use git::{GitCache, Login};
+pub use hash::hash_file;
 pub use keys::FolderKeys;
 pub use languages::LanguageMap;
 pub use mentions::FolderMentions;

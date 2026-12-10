@@ -110,6 +110,9 @@ export interface ScanEntry {
   /** How long each step of writing the snapshot took, in the order of the write; empty for a scan
    * that wrote nothing and for one stored before the times were kept. */
   steps: StepTime[];
+  /** Whether the scan wrote its snapshot (`true`) or confirmed it; the server knows it also when
+   * the scan that wrote the snapshot is not in the list. */
+  wrote: boolean;
 }
 
 /** The time one step of writing a snapshot took. */

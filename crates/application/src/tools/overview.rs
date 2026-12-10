@@ -40,13 +40,28 @@ impl IndexerOverview {
     }
 }
 
+impl IndexerOverview {
+    /// Where the tool called `name` is found: the first indexer that names it knows how it is
+    /// looked up (on the `PATH`, or as an npm package).
+    fn locate(&self, specs: &[IndexerSpec], name: &str) -> Option<String> {
+        specs.iter().find_map(|spec| {
+            std::iter::once(&spec.indexer)
+                .chain(&spec.toolchain)
+                .find(|tool| tool.program == name)
+                .and_then(|tool| self.runner.locate_tool(spec, tool))
+        })
+    }
+}
+
 impl IndexerCheck for IndexerOverview {
     fn check(&self) -> ToolsView {
         // Languages with the same indexer (TypeScript, JavaScript, TSX) share it: ask once.
         let mut asked: Vec<(IndexerSpec, IndexerStatus)> = Vec::new();
         let mut findings = Vec::new();
+        let mut specs = Vec::new();
         for (language, plan) in self.catalog.plans() {
             let spec = plan.indexer;
+            specs.push(spec.clone());
             let status = status_once(self.runner.as_ref(), &mut asked, &spec);
             findings.extend(findings_of(&language, &spec, &status, &[]));
         }
@@ -56,7 +71,7 @@ impl IndexerCheck for IndexerOverview {
         };
         let mut view = ToolsView::of(&report);
         for tool in &mut view.tools {
-            tool.path = self.runner.locate(&tool.tool);
+            tool.path = self.locate(&specs, &tool.tool);
         }
         view
     }

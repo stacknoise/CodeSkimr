@@ -18,7 +18,7 @@ use crate::access;
 use crate::consts::{COPY_COMMAND_PROGRAM, COPY_COMMAND_SEPARATOR, COPY_COMMAND_WORDS};
 use crate::error::CodedError;
 use crate::ports::{
-    ConfirmationWindow, ConsentStore, Level2Coverage, Level2Switch, ProjectRepository,
+    ConfirmationWindow, ConsentStore, EngineKind, Level2Coverage, Level2Switch, ProjectRepository,
     WindowOutcome,
 };
 
@@ -38,6 +38,25 @@ pub enum State {
     /// 0128): the switch has nothing to allow, so it stays off. A confirmation that exists (the
     /// languages went away with a new scan) keeps its normal state, so it can be taken back.
     NoLanguage,
+}
+
+/// The container engine of a project as the screen shows it (ADR 0138).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EngineName {
+    /// Docker Engine or Docker Desktop.
+    Docker,
+    /// Podman.
+    Podman,
+}
+
+impl From<EngineKind> for EngineName {
+    fn from(kind: EngineKind) -> Self {
+        match kind {
+            EngineKind::Docker => Self::Docker,
+            EngineKind::Podman => Self::Podman,
+        }
+    }
 }
 
 /// How the screen gets the owner to the confirmation (ADR 0071, decisions 5 and 6).
@@ -62,6 +81,12 @@ pub struct Status {
     pub confirmed: bool,
     /// How the confirmation is reached on this system.
     pub launch: Launch,
+    /// The container engine the owner chose for the project (ADR 0138); `None` if none. The
+    /// screen only shows it: choosing is the command `codeskimr level2 container`.
+    pub container_engine: Option<EngineName>,
+    /// The owner released a daemon that runs as root for the containers of the project. Shown
+    /// only; the release is the command `codeskimr level2 container-root`.
+    pub root_release: bool,
 }
 
 /// What `open_confirmation` did.
@@ -133,6 +158,7 @@ impl ConfirmationDesk {
 pub fn status(desk: &ConfirmationDesk, project: ProjectId) -> Result<Status, CodedError> {
     desk.parts.projects.project(project)?;
     let confirmed = desk.parts.consents.consent(project)?.confirmed;
+    let choice = desk.parts.consents.container_choice(project)?;
     let state = if desk.parts.locked {
         State::Locked
     } else if !confirmed && !desk.parts.coverage.has_language(project)? {
@@ -149,6 +175,8 @@ pub fn status(desk: &ConfirmationDesk, project: ProjectId) -> Result<Status, Cod
         state,
         confirmed,
         launch: desk.parts.launch,
+        container_engine: choice.engine.map(EngineName::from),
+        root_release: choice.root_release,
     })
 }
 

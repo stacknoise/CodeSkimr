@@ -49,6 +49,7 @@ mod tests {
             files_changed: None,
             program_version: None,
             steps: Vec::new(),
+            wrote: true,
         }
     }
 
@@ -432,10 +433,22 @@ mod tests {
             scan,
             files_changed: Some(0),
             program_version: None,
+            wrote: false,
             ..entry(NEW)
         };
         world.index.history = vec![again(103), again(102), entry(NEW), entry(MID), entry(OLD)];
         world
+    }
+
+    #[test]
+    fn the_list_of_scans_shows_no_more_than_the_number_set_also_if_an_older_scan_wrote_a_snapshot()
+    {
+        let world = world_with_repeated_scans();
+        let answer =
+            codeskimr_application::compare::ScanListAnswer::new(&world.index.history, (5, 2));
+        let shown: Vec<(u64, bool)> = answer.scans.iter().map(|s| (s.scan, s.wrote)).collect();
+        assert_eq!(shown.len(), 2, "{shown:?}");
+        assert!(shown.iter().all(|(_, wrote)| !wrote), "{shown:?}");
     }
 
     #[test]
@@ -567,6 +580,9 @@ mod tests {
             symbol: Symbol {
                 is_test: false,
                 is_entry: false,
+                min_arguments: None,
+                max_arguments: None,
+                form: codeskimr_domain::CallForm::Member,
                 id: SymbolId::new(id),
                 file: FileId::new(1),
                 kind: SymbolKind::Function,

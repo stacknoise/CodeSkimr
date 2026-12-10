@@ -17,6 +17,27 @@ const CONST_FILES = ["**/consts.ts"];
 /** Generated files are checked at their source, see tools/codegen. */
 const GENERATED_FILES = ["**/*.generated.ts", "**/shared/i18n/keys.ts", "**/theme/tokens.ts"];
 
+const LITERAL_SELECTOR = {
+  selector: "Literal[value>1]",
+  message: "A number other than 0 and 1 belongs in consts.ts.",
+};
+
+/**
+ * Every button and dropdown of the UI is `Button` or `Select` of shared/ui, so that all of them have
+ * the same look (issue #1201). A raw element gets the look of the browser, which is how a button
+ * ends up unlike the others.
+ */
+const RAW_CONTROLS = [
+  {
+    selector: "JSXOpeningElement[name.name='button']",
+    message: "Use `Button` of shared/ui/Button.tsx, not a raw <button> (same look everywhere).",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: "Use `Select` of shared/ui/Select.tsx, not a raw <select> (same look everywhere).",
+  },
+];
+
 /**
  * `consts.ts` may hold literals only as the value of a `const`. Everything else is refused there:
  * other statements, `let` and `var`, and function bodies (where a literal would hide).
@@ -51,13 +72,7 @@ export default tseslint.config(
       ],
       // `no-magic-numbers` lets `const limit = 4096` pass (a number "defined as a constant"), the
       // Rust lint does not: a number above 1 belongs in consts.ts, whatever it is assigned to.
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "Literal[value>1]",
-          message: "A number other than 0 and 1 belongs in consts.ts.",
-        },
-      ],
+      "no-restricted-syntax": ["error", LITERAL_SELECTOR, ...RAW_CONTROLS],
       // User-visible text lives in locales/, everything else in consts.ts.
       "i18next/no-literal-string": ["error", { mode: "all" }],
       // Functions of at most 40 lines of code (blueprint section 3), like CHK-104.
@@ -68,5 +83,11 @@ export default tseslint.config(
     files: CONST_FILES.map((file) => file.replace("**/", "src/**/")),
     languageOptions: { parser: tseslint.parser },
     rules: { "no-restricted-syntax": ["error", ...CONST_FILE_SHAPE] },
+  },
+  {
+    // The components that draw the controls.
+    files: ["src/shared/ui/**/*.tsx"],
+    ignores: TEST_FILES,
+    rules: { "no-restricted-syntax": ["error", LITERAL_SELECTOR] },
   },
 );

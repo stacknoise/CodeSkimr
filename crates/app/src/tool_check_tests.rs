@@ -255,7 +255,7 @@ fn the_scan_summary_names_the_missing_tool_its_purpose_and_how_to_install_it() {
     );
     assert!(german.contains("Installation mit"), "{german}");
 
-    let machine_readable = scan_json(&summary).unwrap();
+    let machine_readable = scan_json(&summary, (&messages, "en")).unwrap();
     assert!(
         machine_readable.contains("\"state\":\"missing\""),
         "{machine_readable}"

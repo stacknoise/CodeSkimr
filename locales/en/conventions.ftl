@@ -15,6 +15,8 @@ conventions-failed = The check could not be done.
 conventions-copy = Copy as Markdown
 conventions-copied = Copied
 conventions-copy-failed = Could not copy
+conventions-sarif = Save as SARIF
+conventions-sarif-failed = Could not save
 conventions-copy-none = There is nothing to copy before a check has run.
 conventions-figure-files = Files checked
 conventions-figure-findings = Findings
@@ -31,6 +33,9 @@ conventions-col-measure = Measured
 conventions-col-measure-hint = The measure and what the rule allows
 conventions-open = Open
 conventions-open-hint = Opens the file at this line in the editor of the settings.
+conventions-compare = Compare
+conventions-compare-hint = Shows both places of this finding side by side, differences marked.
+conventions-compare-only-duplicates = Only possible for findings of duplicated code (CHK-102).
 conventions-explorer-gone = Not in the last snapshot, so the explorer cannot show it. Scan again.
 conventions-explorer-hint = Shows the function in the explorer, as the last snapshot has it.
 conventions-open-unavailable = The editor of the settings is not available, so the file cannot be opened from here.
@@ -48,6 +53,11 @@ conventions-measure-duplicate = { $percent } % like { $place }
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
 conventions-unchecked-title = Files that could not be analysed:
 conventions-markdown-head = Convention check of { $project }: { $findings } findings in { $files } files
+conventions-markdown-severity = { $severity ->
+    [warning] **warning**
+    [info] **note**
+   *[error] **error**
+}
 conventions-markdown-none = No findings.
 conventions-table-label = Findings of the check
 conventions-more = { $hidden } more findings are not listed: the list holds { $shown } at most (mcp.max_limit).
@@ -90,6 +100,8 @@ conventions-rule-chk-103 = A symbol must not use a layer that its own layer may 
 conventions-rule-chk-104 = A function may have at most this many code lines (rule R-02).
 conventions-rule-chk-105 = The cognitive complexity of a function, which counts branches, loops and nesting, may be at most this high (rule R-02).
 conventions-rule-chk-106 = A function may have at most this many parameters, the receiver not counted (rule R-02).
+conventions-rule-chk-106-constructor = A constructor may have at most this many parameters, the receiver not counted. Without an own limit it follows the limit for functions (ADR 0159).
+conventions-rule-name-constructor = { $code } (constructors)
 conventions-dialog-title = { $rule }: limit
 conventions-dialog-limit = Limit
 conventions-dialog-range = The limit must be a whole number from 1 to { $max }.
@@ -136,3 +148,58 @@ conventions-baseline-look = Look at the new findings
 conventions-baseline-write = Write baseline
 conventions-baseline-writing = Writing …
 conventions-baseline-failed = The baseline could not be written.
+
+# The severity of a rule (ADR 0161, mock 71 variant A).
+conventions-rules-col-severity = Severity
+conventions-rules-severity = Severity of rule { $code }
+conventions-severity-error = Error
+conventions-severity-warning = Warning
+conventions-severity-info = Note
+conventions-figure-errors = Errors
+conventions-figure-warnings = Warnings
+conventions-figure-notes = Notes
+
+conventions-entries-open = View entries …
+conventions-entries-open-hint = Shows the entries of the baseline and lets you remove single ones.
+conventions-entries-title = View and edit the baseline
+conventions-entries-intro = Nothing is written until you press “Save”.
+conventions-entries-tab-conventions = Conventions
+conventions-entries-tab-rules = Rules
+conventions-entries-col-state = State
+conventions-entries-col-note = Note
+conventions-entries-state-label = State
+conventions-entries-state-all = all
+conventions-entries-state-open = Finding still there
+conventions-entries-state-done = done
+conventions-entries-state-removed = will be removed
+conventions-entries-search = Search symbol, path or note
+conventions-entries-remove = Remove entry
+conventions-entries-undo = Undo
+conventions-entries-mark-done = Mark done ones ({ $count })
+conventions-entries-mark-done-none = No entry is done.
+conventions-entries-mark-done-hint = Marks every done entry for removal.
+conventions-entries-note-hint = Double click to edit the note.
+conventions-entries-note-placeholder = Reason, for example an issue number
+conventions-entries-note-label = Note on { $symbol }
+conventions-entries-pending = { $count ->
+    [one] 1 entry will be removed: its finding is reported as new again.
+   *[other] { $count } entries will be removed: their findings are reported as new again.
+}
+conventions-entries-notes-changed = { $count ->
+    [one] 1 note changed.
+   *[other] { $count } notes changed.
+}
+conventions-entries-nothing = Nothing changed.
+conventions-entries-empty = The baseline has no entries.
+conventions-entries-loading = Loading the entries …
+conventions-entries-failed = The entries of the baseline could not be loaded.
+conventions-entries-save = Save
+conventions-entries-saving = Writing …
+conventions-entries-save-failed = The baseline could not be changed.
+conventions-entries-table-label = Entries of the baseline
+conventions-entries-note-public = Notes are written to the file in the project folder and so end up in the repository, a public one too. Do not write secrets into them.
+conventions-entries-col-from = From
+conventions-entries-col-to = To
+conventions-entries-held-table-label = Held violations of the rules
+conventions-entries-held-empty = The held state of the rules has no entries.
+conventions-entries-held-search = Search rule, from or to

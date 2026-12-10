@@ -2,10 +2,9 @@
 //! and the dialog of the explorer all put the same rows into their answers (ADR 0110). Lines and
 //! columns are counted from 1 here, as people read them.
 
-use codeskimr_domain::Confidence;
+use codeskimr_domain::{COLUMN_OFFSET, Confidence, LINE_OFFSET};
 use serde::Serialize;
 
-use crate::consts::{RENAME_COLUMN_OFFSET, RENAME_LINE_OFFSET};
 use crate::ports::SymbolLabel;
 use crate::rename::{Conflict, LayerCount, RenamePreview, Site, TextHit};
 
@@ -96,8 +95,8 @@ impl From<&Site> for SiteRow {
         Self {
             kind: site.kind.label(),
             path: site.path.clone(),
-            line: site.line + RENAME_LINE_OFFSET,
-            column: site.column + RENAME_COLUMN_OFFSET,
+            line: site.line + LINE_OFFSET,
+            column: site.column + COLUMN_OFFSET,
             confidence: site.confidence.map(Confidence::label),
             verified: site.verified,
             from: site.container.as_ref().map(PlaceRow::from),
@@ -122,7 +121,7 @@ impl From<&TextHit> for TextRow {
     fn from(hit: &TextHit) -> Self {
         Self {
             path: hit.path.clone(),
-            line: hit.line + RENAME_LINE_OFFSET,
+            line: hit.line + LINE_OFFSET,
             text: hit.text.clone(),
             kind: hit.kind.label(),
         }

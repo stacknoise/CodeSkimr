@@ -1,12 +1,16 @@
-# C language pack, basic tier (blueprint 8.2, WP-66): types and functions, spans, lines, CC.
-# Mapping: struct -> struct, union -> union, enum -> enum, function definition -> function.
+# C language pack (ADR 0174): full tier: symbols with members, visibility and docs, references, metrics, flow; counts checked against clang (docs/accuracy.md).
+# Mapping: struct -> struct, union -> union, enum -> enum, enumerator -> enum_member, member of a
+# struct or union -> field, typedef -> type_alias, function definition -> function, `const` object at
+# file scope and object-like macro with a value -> constant.
 # Only definitions with a body are symbols, a plain `struct x;` or a prototype is not. C has no
-# visibility keywords in the sense of the domain, so symbols carry no visibility.
+# visibility keywords: `static` at file scope is `private` (internal to the file), all else is public.
 id = "c"
 # C and C++ use each other's symbols (resolver, `family`).
 family = "c"
 grammar = "c"
-tier = "basic"
+tier = "full"
+# What the grammar cannot read is blanked out before parsing, in this order (ADR 0174): the lines of `#if`/`#else`/`#endif`, the export macro of `class API_MACRO Name`, a line with only a macro call without a semicolon, and an annotation macro between a parameter list and a body.
+blank = { c_family = ["conditional_directives", "export_macro", "macro_line", "annotation_macro"] }
 extensions = ["c", "h"]
 separator = "."
 comment_nodes = ["comment"]
@@ -22,3 +26,28 @@ literal_nodes = [
     "false",
     "null",
 ]
+static_keywords = []
+
+# Doxygen: `///`, `//!` and `/** */` directly above a declaration.
+doc_before_declaration = []
+doc_prefixes = ["///", "//!"]
+
+[doc_block]
+open = "/**"
+close = "*/"
+line_prefix = "*"
+stop_at = "@"
+
+[visibility]
+default = "public"
+
+[visibility.keywords]
+static = "private"
+
+# The file an `#include "x.h"` names (ADR 0174): first as a path from the folder of the including
+# file, then below the project folder and the usual include folders; the extension may be left
+# out. `#include <x.h>` is external and stays out.
+[module_paths]
+extensions = ["h"]
+relative_first = true
+search_folders = ["", "include", "inc", "src"]

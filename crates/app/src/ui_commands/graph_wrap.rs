@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use codeskimr_application::config::Graph;
 
-use super::consts::{BAND_PAD_DIVISOR, CENTRE_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES};
+use super::consts::{
+    BAND_PAD_DIVISOR, CENTRE_DIVISOR, LINE_GAP_DIVISOR, MARGIN_SIDES, MIN_LINE_BOXES,
+};
 use super::graph::BoxOut;
 
 /// The size of the picture after [`arrange`].
@@ -70,10 +72,10 @@ fn wrap_rows(boxes: &mut [BoxOut], look: &Graph, purpose: Purpose) -> Option<Ext
     if purpose == Purpose::Stripes && !needs_change(&rows, per_line) {
         return None;
     }
-    let (cell_width, cell_height) = (
-        look.node_width + look.node_gap,
-        look.node_height + look.node_gap,
-    );
+    // Lines of one row are further apart than the boxes of a line, so that an edge between two
+    // lines can be followed.
+    let line_gap = look.rank_gap / LINE_GAP_DIVISOR;
+    let (cell_width, cell_height) = (look.node_width + look.node_gap, look.node_height + line_gap);
     let widest = rows.values().map(Vec::len).max().unwrap_or(0).min(per_line);
     let width = (to_u32(widest) * cell_width).saturating_sub(look.node_gap);
     let mut top = 0;
@@ -89,7 +91,7 @@ fn wrap_rows(boxes: &mut [BoxOut], look: &Graph, purpose: Purpose) -> Option<Ext
                 }
             }
         }
-        top += to_u32(row.len().div_ceil(per_line)) * cell_height - look.node_gap + look.rank_gap;
+        top += to_u32(row.len().div_ceil(per_line)) * cell_height - line_gap + look.rank_gap;
     }
     Some(Extent {
         width,
@@ -139,6 +141,7 @@ mod tests {
             risk_instability_gap: 100,
             risk_max: 5,
             max_modules: 200,
+            max_files: 300,
             max_places: 100,
             suggest_max_layers: 6,
         }
@@ -210,6 +213,23 @@ mod tests {
         assert!(out.width <= 400, "wrapped width {}", out.width);
         assert!(placed.iter().all(|b| b.x + b.width <= out.width));
         assert!(placed.iter().all(|b| b.y + b.height <= out.height));
+    }
+
+    #[test]
+    fn the_lines_of_a_wrapped_row_are_half_a_row_gap_apart() {
+        let mut placed = boxes(&[0; 4]);
+        arrange(
+            &mut placed,
+            Extent {
+                width: 9999,
+                height: 40,
+            },
+            &look(),
+        );
+        let lines: BTreeSet<u32> = placed.iter().map(|b| b.y).collect();
+        let tops: Vec<u32> = lines.into_iter().collect();
+        // Box height 40 plus half of the row gap of 60.
+        assert_eq!(tops[1] - tops[0], 40 + 30);
     }
 
     #[test]

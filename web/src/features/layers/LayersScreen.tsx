@@ -23,7 +23,9 @@ import {
   layersSaved,
   layersSaving,
   loadLayers,
-  resetLayers,
+  clearLayers,
+  leaveLayers,
+  layersRestored,
   saveLayers,
   setLayersDraft,
 } from "./layers";
@@ -31,7 +33,9 @@ import { NamespacePicker } from "./NamespacePicker";
 import { openSuggest, suggestOpen } from "./suggest";
 import { SuggestDialog } from "./SuggestDialog";
 import type { LayersData } from "./types";
+import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import styles from "./LayersScreen.module.css";
 
 /** The choice, the name of a new layer, and what they do together. */
@@ -77,15 +81,13 @@ function NewLayerRow(props: { choice: Choice }) {
         aria-label={t(I18N_KEYS.LAYERS_NEW_NAME)}
         onInput={(event) => choice.setName(event.currentTarget.value)}
       />
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={!canCreate()}
         title={canCreate() ? undefined : t(I18N_KEYS.LAYERS_CREATE_OFF)}
         onClick={choice.create}
       >
         {t(I18N_KEYS.LAYERS_NEW_ACTION)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -122,14 +124,9 @@ function Editor(props: { data: LayersData; project: number }) {
   return (
     <>
       <div class={styles.toolbar}>
-        <button
-          type="button"
-          class={styles.primary}
-          title={t(I18N_KEYS.LAYERS_SUGGEST_OPEN_TITLE)}
-          onClick={openSuggest}
-        >
+        <PrimaryButton title={t(I18N_KEYS.LAYERS_SUGGEST_OPEN_TITLE)} onClick={openSuggest}>
           {t(I18N_KEYS.LAYERS_SUGGEST_OPEN)}
-        </button>
+        </PrimaryButton>
       </div>
       <Show when={suggestOpen()}>
         <SuggestDialog project={props.project} />
@@ -156,26 +153,27 @@ function saveOffReason(): string {
 function SaveRow(props: { project: number }) {
   return (
     <div class={styles.saveRow}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={!layersSavable()}
         title={layersSavable() ? undefined : saveOffReason()}
         onClick={() => void saveLayers(props.project)}
       >
         {layersSaving() ? t(I18N_KEYS.LAYERS_SAVING) : t(I18N_KEYS.LAYERS_SAVE)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
+      </PrimaryButton>
+      <Button
         disabled={!layersChanged() || layersSaving()}
         title={layersChanged() ? undefined : t(I18N_KEYS.LAYERS_RESET_OFF)}
         onClick={() => setLayersDraft(layersData()?.layers ?? [])}
       >
         {t(I18N_KEYS.LAYERS_RESET)}
-      </button>
+      </Button>
       <Show when={layersChanged() && !layersSavable() && !layersSaving()}>
         <span class={styles.note}>{t(I18N_KEYS.LAYERS_INVALID)}</span>
+      </Show>
+      <Show when={layersRestored() && layersChanged()}>
+        <span class={styles.note} role="status">
+          {t(I18N_KEYS.LAYERS_DRAFT_KEPT)}
+        </span>
       </Show>
       <Show when={layersSaved() && !layersChanged()}>
         <span class={styles.note} role="status">
@@ -207,6 +205,7 @@ function ProjectView(props: { project: number }) {
           </Show>
         )}
       </Show>
+      <JudgedOn project={props.project} />
     </>
   );
 }
@@ -215,13 +214,13 @@ function ProjectView(props: { project: number }) {
 export function LayersScreen() {
   createEffect(
     on(layersProject, (id) => {
-      resetLayers();
+      clearLayers();
       if (id !== null) {
         void loadLayers(id);
       }
     }),
   );
-  onCleanup(resetLayers);
+  onCleanup(() => leaveLayers(layersProject()));
   void refreshProjects();
   return (
     <>

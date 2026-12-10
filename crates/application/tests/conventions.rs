@@ -16,7 +16,7 @@ mod tests {
         ReferenceSite, ReferenceSites, SimilarHit, SimilarQuery, SimilarityIndex, SourceText,
         SymbolFingerprints,
     };
-    use codeskimr_codes::{Coded, ErrorCode};
+    use codeskimr_codes::{Coded, ErrorCode, Severity};
     use codeskimr_domain::{
         BodyCounts, ContentHash, FingerprintParams, FolderPath, LanguageId, Layer, LayerName, Loc,
         Permission, PermissionSet, Position, Principal, QualifiedName, RelativePath, SnapshotId,
@@ -31,6 +31,9 @@ mod tests {
         inner: bool,
         /// Whether its functions are constructors, and whether their bodies are plain (ADR 0135).
         constructor: Option<bool>,
+        /// Whether it is a function that is no constructor and whose body is a plain mapping
+        /// (ADR 0160): one step, and a plain one.
+        mapping: bool,
         /// Cognitive complexity and parameters of its functions; `None` is a pack that does not count.
         counted: Option<(u32, u32, u32)>,
     }
@@ -86,6 +89,9 @@ mod tests {
         Ok(Symbol {
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {
@@ -145,7 +151,8 @@ mod tests {
                 cognitive: body.counted.map(|(cognitive, _, _)| cognitive),
                 parameters: body.counted.map(|(_, parameters, _)| parameters),
                 literals: body.counted.map(|(_, _, literals)| literals),
-                plain_body: body.constructor,
+                plain_body: body.constructor.or(body.mapping.then_some(true)),
+                steps: u32::from(body.mapping),
                 ..BodyCounts::default()
             }),
             counted: true,
@@ -206,6 +213,7 @@ mod tests {
             max_function_lines: 40,
             max_cognitive_complexity: 15,
             max_parameters: 5,
+            max_constructor_parameters: 0,
             duplicate_similarity_percent: 85,
             duplicate_min_lines: 5,
             duplicate_max_owners: 50,
@@ -213,6 +221,8 @@ mod tests {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
         }
     }
 
@@ -281,6 +291,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: Some((cognitive, 1, 0)),
         };
         Disk {
@@ -346,6 +357,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: Some((cognitive, 9, 0)),
         };
         Disk {
@@ -407,6 +419,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -417,6 +430,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -427,6 +441,7 @@ mod tests {
                         seed: 500,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -543,6 +558,42 @@ mod tests {
         assert_eq!(BASELINE_FILE, ".codeskimr-conventions-baseline.toml");
     }
 
+    #[test]
+    fn a_note_does_not_change_what_an_entry_hides_and_editing_never_adds_entries() {
+        let all = with_baseline(None).expect("checked");
+        let first = Baseline::of(&all.findings);
+        let identity = first.entries()[0].identity();
+        let noted = first
+            .clone()
+            .edited(&[], &[(identity.clone(), " ticket 7 ".to_owned())]);
+        assert_eq!(noted.entries()[0].note.as_deref(), Some("ticket 7"));
+        let text = noted.render().expect("written");
+        let report = with_baseline(Some(text.clone())).expect("checked");
+        assert_eq!(report.known.len(), 2);
+        let again =
+            Baseline::of(&all.findings).keeping_notes_of(&Baseline::parse(&text).expect("read"));
+        assert_eq!(again, noted);
+        let cleared = noted.edited(&[], &[(identity.clone(), String::new())]);
+        assert_eq!(cleared.entries()[0].note, None);
+        let ghost = ("CHK-999".to_owned(), "x".to_owned(), "y".to_owned());
+        let removed = cleared.edited(&[identity], &[(ghost, "n".to_owned())]);
+        assert_eq!(removed.len(), 1);
+    }
+
+    #[test]
+    fn a_hostile_note_stays_text_and_adds_no_entry() {
+        let all = with_baseline(None).expect("checked");
+        let first = Baseline::of(&all.findings);
+        let identity = first.entries()[0].identity();
+        let hostile =
+            "say \"hi\"\n[[known]]\nrule = \"CHK-999\"\npath = \"x\"\nsymbol = \"y\" # \\ \u{0}";
+        let noted = first.edited(&[], &[(identity, hostile.to_owned())]);
+        let again = Baseline::parse(&noted.render().expect("written")).expect("read");
+        assert_eq!(again, noted);
+        assert_eq!(again.len(), 2);
+        assert_eq!(again.entries()[0].note.as_deref(), Some(hostile));
+    }
+
     /// The codes of the findings for the sample files under `limits`.
     fn codes_with(limits: Conventions) -> Vec<ErrorCode> {
         let report = run(
@@ -578,6 +629,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: Some(plain),
+            mapping: false,
             counted: Some((0, parameters, 0)),
         };
         Disk {
@@ -608,6 +660,42 @@ mod tests {
         );
     }
 
+    fn constructor_codes_with(limit: u32) -> Vec<ErrorCode> {
+        let mut own = limits();
+        own.max_constructor_parameters = limit;
+        let report = run(
+            &checker_with(constructors(false, 9), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        report.findings.iter().map(|finding| finding.code).collect()
+    }
+
+    #[test]
+    fn constructors_have_their_own_parameter_limit_and_zero_means_the_general_one() {
+        // 0: the general limit of 5 holds, 9 parameters are too many
+        assert!(constructor_codes_with(0).contains(&ErrorCode::TooManyParameters));
+        // a looser limit for constructors lets 9 parameters pass
+        assert!(!constructor_codes_with(10).contains(&ErrorCode::TooManyParameters));
+        // a limit below the count reports them
+        assert!(constructor_codes_with(8).contains(&ErrorCode::TooManyParameters));
+    }
+
+    #[test]
+    fn the_own_constructor_limit_does_not_loosen_the_limit_of_other_functions() {
+        let mut own = limits();
+        own.max_constructor_parameters = 20;
+        let report = run(
+            &checker_with(counted(1, 6, 0), own),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let codes: Vec<ErrorCode> = report.findings.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, [ErrorCode::TooManyParameters]);
+    }
+
     #[test]
     fn a_plain_body_does_not_excuse_a_function_that_is_no_constructor() {
         let mut disk = constructors(true, 9);
@@ -615,6 +703,46 @@ mod tests {
             body.constructor = None;
         }
         assert_eq!(codes_of(disk).len(), 3);
+    }
+
+    fn mappings(cognitive: u32, plain: bool) -> Disk {
+        mappings_taking(cognitive, plain, 0)
+    }
+
+    fn mappings_taking(cognitive: u32, plain: bool, parameters: u32) -> Disk {
+        let body = || Body {
+            loc: 9,
+            seed: 0,
+            inner: false,
+            constructor: None,
+            mapping: plain,
+            counted: Some((cognitive, parameters, 0)),
+        };
+        Disk {
+            files: vec![("src/a.rs", body()), ("src/b.rs", body())],
+            broken: None,
+        }
+    }
+
+    #[test]
+    fn a_plain_mapping_is_no_copy_of_logic() {
+        assert_eq!(codes_of(mappings(0, true)), []);
+    }
+
+    #[test]
+    fn a_plain_mapping_with_too_many_parameters_is_still_reported() {
+        // unlike a plain constructor (ADR 0135), a mapping only loses CHK-102 (ADR 0160)
+        assert_eq!(
+            codes_of(mappings_taking(0, true, 9)),
+            [ErrorCode::TooManyParameters, ErrorCode::TooManyParameters]
+        );
+    }
+
+    #[test]
+    fn a_function_with_a_decision_or_with_a_body_that_works_is_still_a_copy() {
+        let copy = [ErrorCode::DuplicateBlock];
+        assert_eq!(codes_of(mappings(0, false)), copy);
+        assert_eq!(codes_of(mappings(2, true)), copy);
     }
 
     fn counted(cognitive: u32, parameters: u32, literals: u32) -> Disk {
@@ -626,11 +754,30 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((cognitive, parameters, literals)),
                 },
             )],
             broken: None,
         }
+    }
+
+    #[test]
+    fn the_report_carries_the_severity_of_each_rule() {
+        let mut gentle = limits();
+        gentle.warning_rules = vec!["CHK-106".to_owned()];
+        gentle.info_rules = vec!["CHK-101".to_owned()];
+        let report = run(
+            &checker_with(counted(16, 6, 3), gentle),
+            Principal::local_owner(),
+            &[],
+        )
+        .expect("checked");
+        let severity = |code| report.severities.of(code);
+        assert_eq!(severity(ErrorCode::TooManyParameters), Severity::Warning);
+        assert_eq!(severity(ErrorCode::LiteralFound), Severity::Info);
+        assert_eq!(severity(ErrorCode::ComplexityTooHigh), Severity::Error);
+        assert!(report.fails(false), "the complexity finding is an error");
     }
 
     #[test]
@@ -706,6 +853,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((0, 0, 3)),
                 },
             )],
@@ -740,6 +888,8 @@ mod tests {
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
             disabled_rules: Vec::new(),
+            warning_rules: Vec::new(),
+            info_rules: Vec::new(),
             ..limits()
         };
         let report = run(
@@ -840,6 +990,7 @@ mod tests {
             seed: 0,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: None,
         };
         let checker = only(vec![("a.rs", copy()), ("b.rs", copy()), ("c.rs", copy())]);
@@ -948,6 +1099,7 @@ mod tests {
             seed,
             inner: false,
             constructor: None,
+            mapping: false,
             counted: None,
         }
     }
@@ -969,6 +1121,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: Some((0, 1, 0)),
                 },
             )],
@@ -1018,6 +1171,75 @@ mod tests {
         assert_eq!(none, []);
     }
 
+    /// A stored project that lists its files with fingerprints and counts the queries it gets.
+    struct Listed {
+        files: Vec<&'static str>,
+        asked: std::sync::atomic::AtomicUsize,
+    }
+
+    impl SimilarityIndex for Listed {
+        fn fingerprints_of(
+            &self,
+            _: SnapshotId,
+            _: SymbolId,
+        ) -> Result<Option<codeskimr_domain::Fingerprints>, CodedError> {
+            Ok(None)
+        }
+
+        fn similar(
+            &self,
+            _: SnapshotId,
+            _: &SimilarQuery<'_>,
+        ) -> Result<Vec<SimilarHit>, CodedError> {
+            self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(vec![hit("old/x.rs", 91)])
+        }
+
+        fn fingerprinted_files(
+            &self,
+            _: SnapshotId,
+        ) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError> {
+            let language = LanguageId::new("rust").expect("language");
+            Ok(Some(
+                self.files
+                    .iter()
+                    .map(|path| (RelativePath::new(*path).expect("path"), language.clone()))
+                    .collect(),
+            ))
+        }
+    }
+
+    /// How many queries the checker asks the index for one short function in `a.rs`.
+    fn queries_with(files: Vec<&'static str>) -> usize {
+        let stored = Listed {
+            files,
+            asked: std::sync::atomic::AtomicUsize::new(0),
+        };
+        let request = CheckRequest {
+            principal: &Principal::local_owner(),
+            root: &root(),
+            paths: &[],
+            stored: Some(StoredProject {
+                index: &stored,
+                references: &NoReferences,
+                layers: &[],
+                snapshot: SnapshotId::new(1),
+            }),
+        };
+        only(vec![("a.rs", short(0))])
+            .check(&request)
+            .expect("checked");
+        stored.asked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[test]
+    fn nothing_is_asked_when_every_stored_file_is_checked_or_a_test() {
+        // The older version of a.rs is checked now, the other one lies in a test folder.
+        assert_eq!(queries_with(vec!["a.rs", "spec/t.rs"]), 0);
+        // A stored file outside the check can hold an original: the function is asked for.
+        assert_eq!(queries_with(vec!["a.rs", "lib/y.rs"]), 1);
+    }
+
     #[test]
     fn the_stored_version_of_a_checked_file_without_functions_is_no_original() {
         // A function moved from empty-now.rs to a.rs: the stored copy lies in a checked file.
@@ -1033,6 +1255,7 @@ mod tests {
                         seed: 0,
                         inner: false,
                         constructor: None,
+                        mapping: false,
                         counted: None,
                     },
                 ),
@@ -1062,6 +1285,7 @@ mod tests {
             seed: 0,
             inner: true,
             constructor: None,
+            mapping: false,
             counted: None,
         };
         let report =
@@ -1079,6 +1303,7 @@ mod tests {
                     seed: 0,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: None,
                 },
             ),
@@ -1089,6 +1314,7 @@ mod tests {
                     seed: 9,
                     inner: false,
                     constructor: None,
+                    mapping: false,
                     counted: None,
                 },
             ),

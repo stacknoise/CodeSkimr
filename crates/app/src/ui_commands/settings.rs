@@ -60,6 +60,8 @@ pub struct SettingsOut {
     pub overrides: Vec<String>,
     /// Every setting, in the order of the key paths.
     pub settings: Vec<SettingOut>,
+    /// The installed memory of this computer in megabytes; `None` if the system cannot say.
+    pub installed_memory_mb: Option<u64>,
 }
 
 /// Shows the settings that hold for this run of the program. They are read when the program
@@ -97,6 +99,7 @@ impl EffectiveSettings {
                 }),
                 overrides: global.overrides.iter().map(override_text).collect(),
                 settings: Vec::new(),
+                installed_memory_mb: crate::memory_limit::installed_mb(),
             },
             started,
             defaults,

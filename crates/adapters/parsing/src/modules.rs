@@ -5,7 +5,7 @@
 //! The configuration is read, never run. Only files inside the project folder are opened, and a
 //! link that leads out of it is not followed.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -14,22 +14,39 @@ use std::time::SystemTime;
 use serde_json::Value;
 
 use crate::consts::{
-    COMMENT_MARK_LEN, EXTENDS_DEPTH, JSON_BACKSLASH, JSON_CLOSERS, JSON_COMMA, JSON_NEWLINE,
-    JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY, MODULE_CONFIG_MAX_BYTES, MODULE_DOT,
-    MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT, MODULE_PATHS_KEY,
-    MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT, PATH_SEPARATOR_TEXT,
+    COMMENT_MARK_LEN, EXTENDS_DEPTH_DEFAULT, HIDDEN_FOLDER_PREFIX, JSON_BACKSLASH, JSON_CLOSERS,
+    JSON_COMMA, JSON_NEWLINE, JSON_QUOTE, JSON_SLASH, JSON_STAR, MODULE_BASE_URL_KEY,
+    MODULE_CONFIG_MAX_BYTES, MODULE_CONFIG_SKIPPED_FOLDERS, MODULE_CONFIG_UNREADABLE, MODULE_DOT,
+    MODULE_DOT_CHAR, MODULE_EXTENDS_KEY, MODULE_JSON_EXTENSION, MODULE_OPTIONS_KEY, MODULE_PARENT,
+    MODULE_PATHS_KEY, MODULE_RELATIVE_PREFIXES, MODULE_WILDCARD, NO_EXTENSION, NO_STAR_TEXT,
+    PATH_SEPARATOR_TEXT, ROOT_RELATIVE,
 };
 
 /// How a pack names the files of its imports (`[module_paths]` of `language.toml`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModulePaths {
-    /// File name of the configuration with the aliases, such as `tsconfig.json`.
+    /// File name of the configuration with the aliases, such as `tsconfig.json`; empty for a
+    /// language without one.
+    #[serde(default)]
     pub config: String,
     /// Extensions, without the dot, that an import may leave out; the first existing file wins.
     pub extensions: Vec<String>,
-    /// File stem of the file a folder stands for (`index`).
+    /// File stem of the file a folder stands for (`index`); empty if a folder stands for nothing.
+    #[serde(default)]
     pub index: String,
+    /// Whether a specifier without `./` is first a path from the folder of the importing file
+    /// (`#include "x.h"` in C).
+    #[serde(default)]
+    pub relative_first: bool,
+    /// Folders of the project, relative to its root and in this order, below which a specifier
+    /// that is no relative path is also looked for; an empty entry is the project folder itself.
+    #[serde(default)]
+    pub search_folders: Vec<String>,
+    /// Whether the specifier is a dotted module name (`a.b`, `.a`, `..a.b`: Python) and not a path:
+    /// each leading dot after the first goes one folder up, the other dots are folder separators.
+    #[serde(default)]
+    pub dotted: bool,
 }
 
 /// The aliases one configuration file defines: `paths` entries and the folder they count from.
@@ -62,15 +79,35 @@ struct Cached {
 }
 
 /// Resolves the module of an import to a file of the project.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct ModuleResolver {
+    /// How many configuration files a chain of `extends` may pass (`scan.max_tsconfig_depth`).
+    extends_depth: usize,
     /// What was read per project folder and configuration file (relative path).
     read: Mutex<HashMap<(PathBuf, PathBuf), Cached>>,
     /// The real place of every project folder that was asked about, so that it is looked up once.
     roots: Mutex<HashMap<PathBuf, PathBuf>>,
 }
 
+impl Default for ModuleResolver {
+    fn default() -> Self {
+        Self {
+            extends_depth: EXTENDS_DEPTH_DEFAULT,
+            read: Mutex::default(),
+            roots: Mutex::default(),
+        }
+    }
+}
+
 impl ModuleResolver {
+    /// A resolver that follows at most `depth` configuration files of a chain of `extends`
+    /// (`scan.max_tsconfig_depth`); a longer chain gives no aliases.
+    #[must_use]
+    pub fn with_extends_depth(mut self, depth: usize) -> Self {
+        self.extends_depth = depth;
+        self
+    }
+
     /// The file that `specifier`, written in the file `from`, names, as a path relative to
     /// `root` with `/` as separator and without its extension; `None` if no file of the project
     /// answers to it (a package, a file that is not there).
@@ -85,15 +122,151 @@ impl ModuleResolver {
             real: self.real_root(root)?,
         };
         let inside = Path::new(from).parent().map(Path::to_path_buf)?;
+        let path = if rules.dotted {
+            dotted_path(specifier)?
+        } else {
+            specifier.to_owned()
+        };
+        let specifier = path.as_str();
         let candidates = if is_relative(specifier) {
             vec![join(&inside, specifier)?]
         } else {
-            self.aliased(rules, &project, &inside, specifier)
+            let mut found = rules
+                .relative_first
+                .then(|| join(&inside, specifier))
+                .flatten()
+                .into_iter()
+                .collect::<Vec<_>>();
+            found.extend(
+                rules
+                    .search_folders
+                    .iter()
+                    .filter_map(|folder| join(Path::new(folder), specifier)),
+            );
+            found.extend(self.aliased(rules, &project, &inside, specifier));
+            found
         };
         candidates
             .into_iter()
             .find_map(|candidate| project.existing(rules, &candidate))
             .map(|file| without_extension(&file))
+    }
+
+    /// The configuration files below `root`, relative to it, that cannot be read or are not valid
+    /// (too large, not JSON): their aliases are ignored and the imports stay plain names.
+    pub fn config_problems(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+    ) -> Vec<String> {
+        self.with_configs(rules, root, excluded, |project, mut configs| {
+            configs.sort();
+            configs
+                .into_iter()
+                .filter(|config| {
+                    project
+                        .read_aliases(config, self.extends_depth, &mut Vec::new())
+                        .is_none()
+                })
+                .map(|config| slash_path(&config))
+                .collect()
+        })
+    }
+
+    /// A fingerprint of every configuration file below `root` and of the files they extend: it
+    /// changes when one of them is edited, added or removed, because the aliases (and with them
+    /// what an import names) can then differ although no source file did (ADR 0146). Empty for a
+    /// pack without a configuration file or a project without one.
+    pub fn config_state(&self, rules: &ModulePaths, root: &Path, excluded: &[String]) -> String {
+        self.with_configs(rules, root, excluded, |project, configs| {
+            let mut files = BTreeSet::new();
+            for config in configs {
+                let mut seen = Vec::new();
+                project.read_aliases(&config, self.extends_depth, &mut seen);
+                files.extend(seen);
+            }
+            if files.is_empty() {
+                return String::new();
+            }
+            let mut hasher = blake3::Hasher::new();
+            hasher.update(&self.extends_depth.to_le_bytes());
+            for file in &files {
+                hasher.update(file.to_string_lossy().as_bytes());
+                hasher.update(&state_of(&root.join(file)));
+            }
+            hasher.finalize().to_hex().to_string()
+        })
+    }
+
+    /// The words of which one must stand in a file that imports one of the `moved` files (paths
+    /// relative to `root`): the name of the moved file without its extension and every alias without a star, all in lower
+    /// case. `None` if the aliases cannot be told in words (a target that does not end in the star
+    /// of its pattern, a moved index file or a moved file whose extension the pack does not know): every file may
+    /// then import it (ADR 0146, addendum).
+    pub fn import_needles(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+        moved: &[String],
+    ) -> Option<Vec<String>> {
+        let mut needles = moved
+            .iter()
+            .map(|file| moved_word(rules, file))
+            .collect::<Option<Vec<String>>>()?;
+        if !rules.config.is_empty() {
+            let keys = self.with_configs(rules, root, excluded, |project, configs| {
+                self.alias_words(project, configs)
+            })?;
+            needles.extend(keys);
+        }
+        Some(needles)
+    }
+
+    /// The aliases without a star of the configuration files `configs`, in lower case; `None` if
+    /// an alias with a star has a target that does not end in the star (its file name is then not
+    /// in the import).
+    fn alias_words(&self, project: &Project<'_>, configs: Vec<PathBuf>) -> Option<Vec<String>> {
+        let mut words = Vec::new();
+        for config in configs {
+            let read = project.read_aliases(&config, self.extends_depth, &mut Vec::new());
+            for (pattern, targets) in read.map(|aliases| aliases.paths).unwrap_or_default() {
+                if !pattern.contains(MODULE_WILDCARD) {
+                    words.push(pattern.to_lowercase());
+                } else if targets.iter().any(|target| !ends_in_star(target)) {
+                    return None;
+                }
+            }
+        }
+        Some(words)
+    }
+
+    /// Hands the project at `root` and the configuration files found below it to `with` and returns
+    /// its result; the default value when the pack names no configuration file or the folder cannot
+    /// be resolved.
+    fn with_configs<T: Default>(
+        &self,
+        rules: &ModulePaths,
+        root: &Path,
+        excluded: &[String],
+        with: impl FnOnce(&Project, Vec<PathBuf>) -> T,
+    ) -> T {
+        if rules.config.is_empty() {
+            return T::default();
+        }
+        let Some(real) = self.real_root(root) else {
+            return T::default();
+        };
+        let project = Project { root, real };
+        let mut configs = Vec::new();
+        let search = Search {
+            root,
+            name: &rules.config,
+            excluded,
+        };
+        find_named(&search, Path::new(ROOT_RELATIVE), &mut configs);
+        with(&project, configs)
     }
 
     /// The real place of the project folder `root`; looked up once per folder.
@@ -115,6 +288,9 @@ impl ModuleResolver {
         inside: &Path,
         specifier: &str,
     ) -> Vec<PathBuf> {
+        if rules.config.is_empty() {
+            return Vec::new();
+        }
         let Some(aliases) = self.nearest(rules, project, inside) else {
             return Vec::new();
         };
@@ -166,7 +342,7 @@ impl ModuleResolver {
             return known.aliases;
         }
         let mut files = Vec::new();
-        let aliases = project.read_aliases(file, EXTENDS_DEPTH, &mut files);
+        let aliases = project.read_aliases(file, self.extends_depth, &mut files);
         let files = files
             .into_iter()
             .map(|path| {
@@ -224,8 +400,10 @@ impl Project<'_> {
                 tries.push(candidate.with_extension(extension));
             }
         }
-        for extension in &rules.extensions {
-            tries.push(candidate.join(with_dot(&rules.index, extension)));
+        if !rules.index.is_empty() {
+            for extension in &rules.extensions {
+                tries.push(candidate.join(with_dot(&rules.index, extension)));
+            }
         }
         tries.into_iter().find(|file| self.is_file(file))
     }
@@ -233,6 +411,9 @@ impl Project<'_> {
     /// The aliases of the configuration `file` and of the ones it extends, at most `depth` deep;
     /// every file that was looked at is added to `seen`.
     fn read_aliases(&self, file: &Path, depth: usize, seen: &mut Vec<PathBuf>) -> Option<Aliases> {
+        if seen.iter().any(|known| known == file) {
+            return None;
+        }
         seen.push(file.to_path_buf());
         if !self.is_file(file) {
             return None;
@@ -253,6 +434,62 @@ impl Project<'_> {
             _ => Aliases::default(),
         };
         Some(own_aliases(&json, &folder, inherited))
+    }
+}
+
+/// What a configuration file adds to the fingerprint: its content, or only its size and change
+/// time if it is over the limit that is read for the aliases, or a mark if it cannot be read.
+fn state_of(place: &Path) -> Vec<u8> {
+    let Ok(meta) = fs::metadata(place) else {
+        return MODULE_CONFIG_UNREADABLE.to_vec();
+    };
+    if meta.len() > MODULE_CONFIG_MAX_BYTES {
+        let changed = meta
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
+        return format!("{}{:?}", meta.len(), changed).into_bytes();
+    }
+    fs::read(place).unwrap_or_else(|_| MODULE_CONFIG_UNREADABLE.to_vec())
+}
+
+/// What the search for configuration files looks for and where it does not go.
+struct Search<'a> {
+    /// The project folder.
+    root: &'a Path,
+    /// The file name looked for.
+    name: &'a str,
+    /// Folder names a scan never enters (`scan.excluded_folders`).
+    excluded: &'a [String],
+}
+
+impl Search<'_> {
+    /// Whether the search goes into a folder of this name: not into a hidden folder, a package
+    /// folder or an excluded one.
+    fn enters(&self, folder: &str) -> bool {
+        !folder.starts_with(HIDDEN_FOLDER_PREFIX)
+            && !MODULE_CONFIG_SKIPPED_FOLDERS.contains(&folder)
+            && !self.excluded.iter().any(|item| item == folder)
+    }
+}
+
+/// Adds the paths (relative to `root`) of the files called `name` below `inside` to `found`. A
+/// hidden folder, a package folder, an excluded folder and a link to a folder are not entered.
+fn find_named(search: &Search<'_>, inside: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(search.root.join(inside)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let (file_name, Ok(kind)) = (entry.file_name(), entry.file_type()) else {
+            continue;
+        };
+        let text = file_name.to_string_lossy();
+        let relative = inside.join(&file_name);
+        if kind.is_file() && text == search.name {
+            found.push(relative);
+        } else if kind.is_dir() && search.enters(&text) {
+            find_named(search, &relative, found);
+        }
     }
 }
 
@@ -292,6 +529,53 @@ fn strings(value: &Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Whether the last part of the alias target `target` is the star of its pattern.
+fn ends_in_star(target: &str) -> bool {
+    let last = target.rsplit(JSON_SLASH).next().unwrap_or_default();
+    last.chars().eq(std::iter::once(MODULE_WILDCARD))
+}
+
+/// The word an import of `file` (relative to the project) contains: its name without the
+/// extension that the pack lets an import leave out, in lower case. `None` for a name without such an
+/// extension and for an index file:
+/// besides its folder (`"./ui"`) an import of only dots (`".."`) names it, and that has no word.
+fn moved_word(rules: &ModulePaths, file: &str) -> Option<String> {
+    let path = Path::new(file);
+    let name = path.file_name()?.to_str()?;
+    let stem = rules
+        .extensions
+        .iter()
+        .filter_map(|extension| name.strip_suffix(&with_dot(NO_STAR_TEXT, extension)))
+        .min_by_key(|stem| stem.len())?;
+    if !rules.index.is_empty() && stem == rules.index {
+        return None;
+    }
+    Some(stem.to_lowercase())
+}
+
+/// The path a dotted module name stands for: `.a` is `./a`, `..a.b` is `../a/b`, `a.b` is `a/b`.
+/// `None` for a name of only dots (`.`, `..`): it names a package folder, not a module, and what
+/// is imported from it may be a module of that folder.
+fn dotted_path(specifier: &str) -> Option<String> {
+    let rest = specifier.trim_start_matches(MODULE_DOT_CHAR);
+    if rest.is_empty() {
+        return None;
+    }
+    let dots = specifier.len() - rest.len();
+    let up = match dots {
+        0 => String::new(),
+        1 => MODULE_RELATIVE_PREFIXES[0].to_owned(),
+        _ => MODULE_RELATIVE_PREFIXES[1].repeat(dots - 1),
+    };
+    Some(
+        [
+            up.as_str(),
+            &rest.replace(MODULE_DOT_CHAR, PATH_SEPARATOR_TEXT),
+        ]
+        .concat(),
+    )
 }
 
 /// Whether the specifier names a file next to the importing one.
@@ -338,8 +622,12 @@ fn with_dot(stem: &str, extension: &str) -> String {
 
 /// The path of `file` with `/` and without its extension: the start of the qualified names in it.
 fn without_extension(file: &Path) -> String {
-    let parts: Vec<String> = file
-        .with_extension(NO_EXTENSION)
+    slash_path(&file.with_extension(NO_EXTENSION))
+}
+
+/// `path` written with `/` between its parts, whatever the system uses.
+fn slash_path(path: &Path) -> String {
+    let parts: Vec<String> = path
         .components()
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
         .collect();

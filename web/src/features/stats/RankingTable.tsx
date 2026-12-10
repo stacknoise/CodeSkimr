@@ -1,5 +1,5 @@
 // explorer-jump: a row opens the symbol in the explorer through onOpen of the screen
-import { createEffect, For, Match, Show, Switch } from "solid-js";
+import { createEffect, For, type JSX, Match, Show, Switch } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { MessageKey } from "../../shared/i18n/i18n";
@@ -10,6 +10,7 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { KindBadge } from "../explorer/KindBadge";
 import { count } from "../projects/format";
+import { LinkButton } from "../../shared/ui/Button";
 import {
   ASSESSMENTS,
   RANKING_COLUMNS,
@@ -112,13 +113,11 @@ function useInView(selected: () => boolean): (row: HTMLTableRowElement) => void 
 
 /** The cell of the symbol: its kind and its short name as a button that opens it in the explorer
  * (UI principle: the name of a symbol leads there; the file is the next column). */
-function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
+export function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
   return (
     <td class={styles.name}>
       <KindBadge kind={props.row.kind} />{" "}
-      <button
-        type="button"
-        class={styles.nameLink}
+      <LinkButton
         title={t(I18N_KEYS.STATS_OPEN_EXPLORER_ROW, { name: props.row.qualified_name })}
         onClick={(event) => {
           event.stopPropagation();
@@ -126,7 +125,7 @@ function NameCell(props: { row: Row; onOpen: (row: Row) => void }) {
         }}
       >
         {props.row.name}
-      </button>
+      </LinkButton>
     </td>
   );
 }
@@ -228,6 +227,8 @@ export function RankingTable(props: {
   rows: Row[];
   selected: number | null;
   keep: KeepTarget;
+  /** Rows that stand above the ranked ones (the left-out symbols). */
+  leading?: JSX.Element;
   onSelect: (row: Row) => void;
   onOpen: (row: Row) => void;
 }) {
@@ -235,14 +236,11 @@ export function RankingTable(props: {
   const shown = () => sortedRows(props.rows, statsSort());
   const columns = () => columnsOf[props.ranking]!;
   return (
-    <table
-      class={styles.table}
-      style={columns().style()}
-      aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}
-    >
+    <table class={styles.table} {...columns().attrs()} aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}>
       <ColumnWidths columns={columns()} />
       <Head ranking={props.ranking} />
       <tbody>
+        {props.leading}
         <For each={shown()}>
           {(row) => (
             <TableRow

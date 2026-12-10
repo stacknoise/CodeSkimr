@@ -67,6 +67,7 @@ mod cases {
             max_index_bytes: u64::from(u32::MAX),
             max_file_bytes: u64::from(u32::MAX),
             min_mapped: 0.0,
+            min_project_uses: 0,
             symbol_kinds: &[],
             separator: "",
             library_root: "",
@@ -74,8 +75,7 @@ mod cases {
             import_sites: &[],
             workspace: None,
         });
-        let found = outcome.ok();
-        assert_eq!(found.map_or(0, |imported| imported.references.len()), 0);
+        assert_eq!(outcome.map_or(0, |imported| imported.references.len()), 0);
         assert!(text_behind_link_is_refused(&root, &files[0].path));
     }
 

@@ -6,7 +6,8 @@
 
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_domain::{
-    ChangeReason, CommitHash, ImpactCause, ImpactSubject, Matched, SymbolFact, Visibility,
+    COLUMN_OFFSET, ChangeReason, CommitHash, ImpactCause, ImpactSubject, LINE_OFFSET, Matched,
+    SymbolFact, Visibility,
 };
 use serde::Serialize;
 
@@ -20,9 +21,6 @@ use crate::consts::{
     REASON_CONTENT, REASON_SIGNATURE, REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
 };
 use crate::ports::{ScanEntry, StepTime, SymbolLabel};
-
-/// The lines of the editor start at one, the positions of the model at zero.
-const LINE_OFFSET: u32 = 1;
 
 /// One retained scan, as the list of scans and the head of a comparison show it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -52,6 +50,8 @@ pub struct ScanOut {
     /// How long each step of writing the snapshot took, in the order of the write; empty for a
     /// scan that wrote nothing and for one stored before the times were kept.
     pub steps: Vec<StepOut>,
+    /// Whether this scan wrote the snapshot (`true`) or confirmed it (`false`).
+    pub wrote: bool,
 }
 
 /// The time one step of writing a snapshot took.
@@ -86,6 +86,7 @@ impl From<&ScanEntry> for ScanOut {
             files_changed: entry.files_changed,
             program_version: entry.program_version.clone(),
             steps: entry.steps.iter().map(StepOut::from).collect(),
+            wrote: entry.wrote,
         }
     }
 }
@@ -95,7 +96,8 @@ impl From<&ScanEntry> for ScanOut {
 pub struct ScanListAnswer {
     /// Version of this format.
     pub schema: u32,
-    /// The retained scans, newest first.
+    /// The newest `recent` scans, newest first; never more, whether or not a scan changed
+    /// something.
     pub scans: Vec<ScanOut>,
     /// How many scans the project keeps (`snapshots.retention_count`).
     pub keep: u32,
@@ -106,11 +108,13 @@ pub struct ScanListAnswer {
 }
 
 impl ScanListAnswer {
-    /// The list for the retained scans `history`, newest first, of a project that keeps `keep`
-    /// snapshots and lists `recent` last scans.
+    /// The list for the scans of `history`, newest first, of a project that keeps `keep`
+    /// snapshots and lists `recent` last scans: only the newest `recent` are listed. The older
+    /// rows that `history` holds stay in the store as the detail of their snapshot.
     #[must_use]
     pub fn new(history: &[ScanEntry], (keep, recent): (u32, u32)) -> Self {
-        let scans: Vec<ScanOut> = history.iter().map(ScanOut::from).collect();
+        let shown = usize::try_from(recent).unwrap_or(usize::MAX);
+        let scans: Vec<ScanOut> = history.iter().take(shown).map(ScanOut::from).collect();
         Self {
             schema: COMPARE_SCHEMA,
             average_ms: average(&scans),
@@ -258,6 +262,8 @@ pub struct UsageOut {
     pub kind: &'static str,
     /// `certain` or `probable`.
     pub confidence: &'static str,
+    /// Whether level 2 verified the usage (ADR 0033, ADR 0171).
+    pub verified: bool,
     /// `adapted` if the holder is changed, moved or removed too, `not_touched` otherwise.
     pub status: &'static str,
 }
@@ -269,9 +275,10 @@ impl From<&ImpactUsage> for UsageOut {
             from: HolderOut::from(&usage.from),
             path: usage.path.as_str().to_owned(),
             line: start.line + LINE_OFFSET,
-            column: start.column + LINE_OFFSET,
+            column: start.column + COLUMN_OFFSET,
             kind: usage.reference.kind.label(),
             confidence: usage.reference.confidence.label(),
+            verified: usage.reference.verified,
             status: match usage.status {
                 UsageStatus::Adapted => STATUS_ADAPTED,
                 UsageStatus::NotTouched => STATUS_NOT_TOUCHED,

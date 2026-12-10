@@ -239,11 +239,7 @@ fn a_principal_without_read_permission_gets_no_answer_from_any_tool() {
         tools.find_usages(&nobody, &usages_of("1")),
         tools.impact_of_change(&nobody, &impact_of("1")),
     ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
-    }
+    common::assert_all_denied(errors);
 }
 
 #[test]

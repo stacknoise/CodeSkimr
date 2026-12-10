@@ -1,0 +1,4 @@
+.warning {
+    color: var(--warn);
+    font-size: 12px;
+}

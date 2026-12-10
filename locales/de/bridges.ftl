@@ -36,6 +36,11 @@ bridges-links-foot = { $shown } von { $total } Verknüpfungen gezeigt. Ein Klick
 bridges-suggest-title = Vorschläge aus den Dateien des Projekts
 bridges-suggest-source = aus { $file }
 bridges-suggest-cut = Die Suche hat eine Grenze erreicht; es können weitere Dateien fehlen.
+bridges-suggest-left-out =
+    { $count ->
+        [one] Eine Datei wurde nicht gelesen, weil sie zu groß oder zu tief verschachtelt ist.
+       *[other] { $count } Dateien wurden nicht gelesen, weil sie zu groß oder zu tief verschachtelt sind.
+    }
 bridges-accept = Übernehmen
 bridges-accept-hint = Öffnet den Vorschlag als neue Regel; Sie wählen noch die Sprachen.
 bridges-dialog-new = Regel hinzufügen

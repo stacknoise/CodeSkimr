@@ -97,7 +97,7 @@ function MetricsGrid(props: { side: MetricsSide; rows: readonly MetricRow[]; tag
     <div class={styles.scroll}>
       <table
         class={parts.table}
-        style={grid.style()}
+        {...grid.attrs()}
         aria-label={t(I18N_KEYS.CHANGE_METRICS_LIST_LABEL)}
       >
         <ColumnWidths columns={grid} />

@@ -65,7 +65,10 @@ pub const REGISTRY_SCHEMA: &str = "\
         duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
         result_count INTEGER, snapshot INTEGER, code TEXT, \
         bytes INTEGER NOT NULL) STRICT; \
-    CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;";
+    CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
+    CREATE TABLE IF NOT EXISTS instruction_state ( \
+        project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
+        PRIMARY KEY (project, key)) WITHOUT ROWID;";
 /// The installation id, if one was written.
 pub const INSTALLATION_ID: &str = "SELECT id FROM installation LIMIT 1";
 /// Writes the installation id.
@@ -102,6 +105,9 @@ pub const CHECK_OK: &str = "ok";
 /// Marks a project file with the installation and the project it belongs to.
 pub const FILE_IDENTITY_SCHEMA: &str = "\
     CREATE TABLE IF NOT EXISTS identity (installation TEXT NOT NULL, project INTEGER NOT NULL) STRICT;";
+/// Whether the table of the identity exists in a project file.
+pub const FILE_IDENTITY_TABLE_EXISTS: &str =
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'identity'";
 /// The identity of a project file.
 pub const FILE_IDENTITY: &str = "SELECT installation, project FROM identity LIMIT 1";
 /// Writes the identity of a project file: installation, project.
@@ -149,9 +155,12 @@ pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status <> ?3 AND ended <
 /// Closed rows beyond the newest `keep` go: keep, running.
 pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status <> ?2 AND id NOT IN \
     (SELECT id FROM jobs WHERE status <> ?2 ORDER BY id DESC LIMIT ?1)";
-/// Every row, newest first.
+/// Every row that is running or ended within `keep`, newest first: now, keep, running. Reading
+/// never deletes (blueprint 16.1), so a row past its age stays out of the list until a start
+/// forgets it.
 pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, stage, done, total, \
-    stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs ORDER BY id DESC";
+    stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs \
+    WHERE status = ?3 OR ended >= ?1 - ?2 ORDER BY id DESC";
 /// The rows of a project that goes.
 pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 
@@ -195,3 +204,22 @@ pub const MCP_KEY_LEVEL: &str = "level";
 pub const MCP_VALUE_ON: &str = "on";
 /// The stored value of a switch that is off.
 pub const MCP_VALUE_OFF: &str = "off";
+
+/// The key of the setting `instructions.agent_write` in `instruction_state` (ADR 0153).
+pub const INSTRUCTION_KEY_AGENT_WRITE: &str = "agent_write";
+/// The value of a setting of a project: project, key.
+pub const INSTRUCTION_STATE_GET: &str =
+    "SELECT value FROM instruction_state WHERE project = ?1 AND key = ?2";
+/// Writes the value of a setting of a project: project, key, value.
+pub const INSTRUCTION_STATE_SET: &str =
+    "INSERT OR REPLACE INTO instruction_state (project, key, value) VALUES (?1, ?2, ?3)";
+/// The settings of a project that goes.
+pub const INSTRUCTION_STATE_DELETE_PROJECT: &str =
+    "DELETE FROM instruction_state WHERE project = ?1";
+
+/// Name of the thread that deletes hidden snapshots (ADR 0179).
+pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
+/// The name that the debug output of the observer of the sweeps shows.
+pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
+/// Log event of a sweep that failed; the next one finishes the work.
+pub const LOG_SWEEP_FAILED: &str = "sweep_failed";

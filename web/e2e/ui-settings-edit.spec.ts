@@ -106,3 +106,18 @@ for (const theme of THEMES) {
     await shot(page, SHOTS, `ui-search-${theme}`, info);
   });
 }
+
+test("shows the search field of the parameters only on the tab Parameters", async ({
+  page,
+  harness,
+}) => {
+  await openEffective(page, harness as Harness, "petrol", "settingssearchtab");
+  const field = page.getByLabel("Search parameters …");
+  await expect(field).toBeVisible();
+  for (const name of ["Appearance", "Analysis", "Access", "MCP", "Info", "Diagnosis"]) {
+    await page.getByRole("tab", { name }).click();
+    await expect(field).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: "Parameters" }).click();
+  await expect(field).toBeVisible();
+});

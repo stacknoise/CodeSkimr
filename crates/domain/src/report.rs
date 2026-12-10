@@ -3,7 +3,8 @@
 use crate::consts::{
     LEVEL_ONE, LEVEL_TWO, OUTCOME_CHECKED, OUTCOME_FAILED, OUTCOME_SKIPPED, SKIP_BUSY,
     SKIP_CANCELLED, SKIP_NO_PROJECT_FILE, SKIP_NOT_CONFIRMED, SKIP_NOT_PERMITTED, SKIP_PAUSED,
-    SKIP_STALE, SKIP_TOOLS_UNAVAILABLE, STAGE_LEVEL2_IMPORTING, STAGE_LEVEL2_RUNNING,
+    SKIP_STALE, SKIP_TOO_LITTLE_MATERIAL, SKIP_TOOLS_UNAVAILABLE, STAGE_LEVEL2_IMPORTING,
+    STAGE_LEVEL2_RUNNING,
 };
 use crate::vocabulary::labeled_enum;
 
@@ -36,6 +37,8 @@ labeled_enum!(
         Busy => SKIP_BUSY,
         /// A run of the same project ended a moment ago.
         Paused => SKIP_PAUSED,
+        /// The index holds too few uses of project symbols for a verdict (ADR 0170).
+        TooLittleMaterial => SKIP_TOO_LITTLE_MATERIAL,
     }
 );
 

@@ -2,6 +2,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 
 /** Ids of the commands of the annotations (ADR 0068, crates/app/src/ui_commands). */
 export const COMMAND = {
+  me: "auth.me",
   list: "annotations.list",
   summary: "annotations.summary",
   create: "annotations.create",
@@ -29,6 +30,8 @@ export const MODULE_KIND = "module";
 /** Rows per call. The summary and the project-wide list are read page by page until the server
  * names no next page. */
 export const PAGE_SIZE = 500;
+/** Notes the board reads per call: it shows a page and reads the next one on "Show more" (#522). */
+export const NOTE_PAGE_SIZE = 100;
 /** Most pages that are read for one list, so a runaway answer cannot loop for ever. */
 export const MAX_PAGES = 100;
 
@@ -36,14 +39,24 @@ export const MAX_PAGES = 100;
 export const TARGET_SEPARATOR = "\u0001";
 /** Characters that follow the name of a container in the qualified name of a symbol inside it. */
 export const NAME_BOUNDARY = /^[.:]/;
-/** Separates the parts of a qualified name. */
-export const NAME_SEPARATOR = ".";
 
 /** The tabs of the side panel. */
-export const TAB = { info: "info", critical: "critical", notes: "notes", tasks: "tasks" } as const;
+export const TAB = {
+  info: "info",
+  critical: "critical",
+  notes: "notes",
+  tasks: "tasks",
+  instructions: "instructions",
+} as const;
 export type TabId = (typeof TAB)[keyof typeof TAB];
-/** The tabs in the order of the mock. */
-export const TABS: readonly TabId[] = [TAB.info, TAB.critical, TAB.notes, TAB.tasks];
+/** The tabs in the order of the mock; the last one holds what the instructions say here (mock 56 c). */
+export const TABS: readonly TabId[] = [
+  TAB.info,
+  TAB.critical,
+  TAB.notes,
+  TAB.tasks,
+  TAB.instructions,
+];
 
 /** `localStorage` key and values of the switch "Show annotations" (a per-viewer convenience). */
 export const SHOW_TEXT_KEY = "codeskimr.annotations.show-text";
@@ -63,9 +76,6 @@ export type BoardView = (typeof VIEW)[keyof typeof VIEW];
 export const FILTER = { mine: "mine", critical: "critical", due: "due" } as const;
 /** The columns of the board, left to right (mock 16). */
 export const COLUMNS: readonly TaskStatus[] = [STATUS.open, STATUS.inProgress, STATUS.done];
-
-/** `localStorage` key of the name of the author of the last annotation made in this browser. */
-export const ME_KEY = "codeskimr.annotations.me";
 
 /** The keys of the actions (blueprint 15.4). */
 export const HOTKEY = { critical: "K", note: "N", task: "T" } as const;
@@ -88,6 +98,9 @@ export const SHIELD_TICK_WIDTH = 2.2;
 export const NOTE_PATH = "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5";
 export const TASK_RECT = { x: 4, y: 4, width: 16, height: 16, rx: 3 } as const;
 export const TASK_TICK = "M8 12l3 3 5-6";
+/** Drawing of the instructions icon: an open book. */
+export const INSTRUCTION_PATH =
+  "M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z";
 export const ICON_BOX = "0 0 24 24";
 export const ICON_STROKE_WIDTH = 2;
 

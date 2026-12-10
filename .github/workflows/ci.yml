@@ -1,13 +1,19 @@
-# CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset:
+# CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset, except
+# `container engine (docker)` and `container engine (podman)` (issue #1378, not required yet):
 # pr-title, fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
 # build (macos-latest), architecture, duplicates, literals, codegen, bench, e2e.
 # Never rename a job without telling the product owner; the ruleset matches by name.
+# ADR 0165: `bench` measures nightly (bench-nightly.yml), here it is skipped, and a skipped job counts as passed.
+# The workflow also answers the merge queue (`merge_group`), so the ruleset can switch it on.
 name: CI
 
 on:
   pull_request:
     # edited: re-check the PR title after a rename (pr-title would stay red otherwise).
     types: [opened, synchronize, reopened, edited]
+  # The merge queue checks "main plus the PRs ahead" with the same jobs (docs/ci.md).
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   workflow_dispatch:
@@ -81,6 +87,10 @@ jobs:
       # Workspace lints in Cargo.toml and thresholds in clippy.toml are binding; warnings are errors.
       - name: cargo clippy
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      # The slim build (ADR 0020, ADR 0174) is built by no other job: a feature gate that breaks it
+      # would go unseen (issue #1280).
+      - name: cargo clippy (slim build of codeskimr_parsing)
+        run: cargo clippy -p codeskimr_parsing --no-default-features --all-targets --locked -- -D warnings
 
   test:
     name: test
@@ -111,6 +121,21 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
+      # ADR 0180: the real abaplint of the version the ABAP pack names, run through the real script and
+      # the permission model of Node.js. CODESKIMR_REAL_ABAPLINT turns the tests on, so a missing Node.js
+      # fails here instead of being skipped. Installed with --ignore-scripts, as the install hint says, but
+      # from the lock file tools/abaplint-scip/package-lock.json, so the integrity values are checked (issue
+      # #1359). The nested layout keeps the packages below @abaplint/core, as a global install does. The
+      # version in package.json must stay equal to `min_version` of the ABAP pack.
+      - name: abaplint script and permission model against real Node.js
+        run: |
+          pinned=$(grep -A3 'program = "abaplint"' languages/abap/language.toml | sed -n 's/^min_version = "\(.*\)"/\1/p')
+          grep -q "\"@abaplint/core\": \"$pinned\"" tools/abaplint-scip/package.json
+          mkdir "$RUNNER_TEMP/abaplint"
+          cp tools/abaplint-scip/package.json tools/abaplint-scip/package-lock.json "$RUNNER_TEMP/abaplint/"
+          npm ci --ignore-scripts --install-strategy=nested --prefix "$RUNNER_TEMP/abaplint"
+          node --test tools/abaplint-scip/abaplint-scip.test.cjs
+          CODESKIMR_REAL_ABAPLINT="$RUNNER_TEMP/abaplint/node_modules" cargo test -p codeskimr_indexer --test permission --locked
       # The unit tests and the type check of the UI (ADR 0028).
       - name: UI type check and unit tests
         run: |
@@ -132,21 +157,18 @@ jobs:
           persist-credentials: false
       - name: Install Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-audit,cargo-deny,cargo-machete
-      # S-03: a known vulnerability blocks the merge.
-      # ADR 0069: chrono is unmaintained and only reachable through rmcp; time-limited exception until 2027-02-28.
-      # ADR 0073: nine "unsound" heapless 0.8 advisories (0574 to 0582), unreachable, only through gix -> faster-hex;
-      # time-limited exception until 2027-02-28.
-      - name: cargo audit
-        run: cargo audit --deny warnings --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0574 --ignore RUSTSEC-2026-0575 --ignore RUSTSEC-2026-0576 --ignore RUSTSEC-2026-0577 --ignore RUSTSEC-2026-0578 --ignore RUSTSEC-2026-0579 --ignore RUSTSEC-2026-0580 --ignore RUSTSEC-2026-0581 --ignore RUSTSEC-2026-0582
+      # S-03: a known vulnerability blocks the merge; so do unmaintained and unsound crates. A yanked
+      # crate only warns (ADR 0165): the daily run (deps-daily.yml) reports it as an issue.
+      # The time-limited exceptions (ADR 0069) live in tools/ci/audit.sh, for all three lock files.
+      - name: cargo audit (all lock files)
+        run: tools/ci/audit.sh
       - name: cargo deny
         run: cargo deny --locked check
       # The lint lives in its own Cargo workspace (about 120 packages), which the two checks above do
       # not see. It runs in CI with the same rules (issue #25).
-      - name: cargo audit (lint workspace)
-        run: cargo audit --file tools/lints/no_literals/Cargo.lock --deny warnings --ignore RUSTSEC-2024-0436
       - name: cargo deny (lint workspace)
         run: cargo deny --locked --manifest-path tools/lints/no_literals/Cargo.toml --config deny.toml check
       # Section 16: lean dependencies, no unused ones.
@@ -154,7 +176,7 @@ jobs:
         run: cargo machete
       # Issue #243: the measuring tool tools/accuracy/import_scip is a workspace of its own with its own
       # Cargo.lock, so the checks above do not see it. Same strict rules. (The lint workspace is covered above.)
-      - name: cargo audit, deny and machete (import_scip workspace)
+      - name: cargo deny and machete (import_scip workspace)
         run: |
           # This lock file follows the product crates it depends on (path dependencies): a PR that adds or
           # changes a dependency of them must refresh it, otherwise this step fails here with a clear hint.
@@ -162,7 +184,6 @@ jobs:
             echo "::error::tools/accuracy/import_scip/Cargo.lock is out of date. Run 'cargo update --workspace --manifest-path tools/accuracy/import_scip/Cargo.toml' and commit it."
             exit 1
           fi
-          cargo audit --deny warnings -f tools/accuracy/import_scip/Cargo.lock --ignore RUSTSEC-2026-0574 --ignore RUSTSEC-2026-0575 --ignore RUSTSEC-2026-0576 --ignore RUSTSEC-2026-0577 --ignore RUSTSEC-2026-0578 --ignore RUSTSEC-2026-0579 --ignore RUSTSEC-2026-0580 --ignore RUSTSEC-2026-0581 --ignore RUSTSEC-2026-0582
           cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
           cargo machete tools/accuracy/import_scip
       # Issue #595: the measuring tool is built and linted, too: a change of the product crates that
@@ -271,6 +292,53 @@ jobs:
       - name: cargo test (installation token lock on Windows)
         run: cargo test -p codeskimr --bins installation_token --locked
 
+  # Issue #1378: the tests of the container engine adapter run against a real Docker and a real
+  # Podman (ADR 0138). Not yet a required check: the ruleset is the product owner's.
+  container-engine:
+    name: container engine (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, podman]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # A tiny image without a network: busybox only, made on the spot with `import`.
+      - name: Make the test image
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends busybox-static
+          root="$(mktemp -d)"
+          mkdir -p "$root/bin"
+          cp /bin/busybox "$root/bin/busybox"
+          for applet in sh cat ls mkdir touch sleep nc nslookup head printf; do ln -s busybox "$root/bin/$applet"; done
+          tar -C "$root" -c . | "$ENGINE" import - codeskimr-test:ci
+      # The real proxy, built from this commit (issue #1441): the stand-in indexer tests run against it.
+      - name: Build the proxy image
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --release --locked -p codeskimr_egress --target x86_64-unknown-linux-musl
+          root="$(mktemp -d)"
+          cp target/x86_64-unknown-linux-musl/release/codeskimr-egress-proxy "$root/"
+          cp containers/egress/Dockerfile "$root/Dockerfile"
+          "$ENGINE" build -t codeskimr-egress:ci "$root"
+      - name: Engine tests against ${{ matrix.engine }}
+        env:
+          CODESKIMR_TEST_ENGINE: ${{ matrix.engine }}
+          CODESKIMR_TEST_IMAGE: codeskimr-test:ci
+          CODESKIMR_TEST_PROXY_IMAGE: codeskimr-egress:ci
+        run: cargo test -p codeskimr_container --test engine --locked -- --ignored
+
   architecture:
     name: architecture
     runs-on: ubuntu-latest
@@ -302,18 +370,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The check of the screens of the manual compares commit times.
-          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
       # R-01: zero tolerance, 5 lines / 50 tokens. Settings live in .jscpd.json.
       - name: jscpd
         run: npx --yes jscpd@4.0.5 --config .jscpd.json
-      # Every screen named in the manual exists in all themes, is written by an e2e test and is not
-      # older than that test (issue #916). It compares commit times, so it needs the history.
+      # Every screen named in the manual exists in all themes and is written by an e2e test (issue
+      # #916). Whether a screen is older than its test is not asked here but every night and before a
+      # release (ADR 0166, screens-nightly.yml), so a pull request carries no pictures.
       - name: Screens of the manual
         run: node tools/manual/check-screens.mjs
+      # The manual holds no test, acceptance or release-candidate remarks (docs/release.md).
+      - name: Wording of the manual
+        run: node tools/manual/check-wording.mjs
 
   # The next checks exist so that the ruleset can already require them.
   # They pass trivially until their tool exists (literals and codegen are already real), and they then run for real without a rename.
@@ -391,8 +461,11 @@ jobs:
         run: |
           echo "NOT ACTIVE YET: the OpenAPI client needs real command types (ADR 0024)."
 
+  # ADR 0165: runs nightly on main (bench-nightly.yml) and on request (workflow_dispatch). In a pull
+  # request and in the merge queue the job is skipped; the budgets and the tolerance are unchanged.
   bench:
     name: bench
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

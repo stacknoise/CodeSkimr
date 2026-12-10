@@ -268,9 +268,12 @@ fn namespaces(names: &[&str], edges: &[(usize, usize, u32)]) -> NamespaceGraph {
     NamespaceGraph {
         namespaces: names
             .iter()
-            .map(|name| NamespaceNode {
-                name: QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
-                types: 1,
+            .map(|name| {
+                NamespaceNode::counted(
+                    QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
+                    1,
+                    1,
+                )
             })
             .collect(),
         edges: edges
@@ -479,6 +482,42 @@ fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_lis
     let found = &covered.possible[0].violations[0];
     assert_eq!(found.from.as_str(), "Shop.Reports.D.Run");
     assert_eq!(found.places.len(), 1);
+}
+
+#[test]
+fn each_rule_counts_the_references_it_is_about_certain_and_uncertain() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/D.cs",
+            2,
+            "Shop.Reports.D.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place("Data/X.cs", 8, "Shop.Data.X.Run", "Shop.Other.Thing"),
+    ];
+    let covered = evaluate_covered(
+        &rules(&format!("{CYCLES}\n{PROJECT}")),
+        &[],
+        &store,
+        SNAPSHOT,
+    )
+    .unwrap();
+    let share = |id: &str| {
+        let found = covered.by_rule.iter().find(|rule| rule.id == id);
+        found.map(|rule| (rule.checked, rule.uncertain)).unwrap()
+    };
+    // The forbid rule is about what Shop.Reports refers to, the public API about what leaves
+    // Shop.Data's neighbours, the cycle rule about everything.
+    let forbid = share("forbid:Shop.Reports>Shop.Checkout");
+    assert!(forbid.0 > 0);
+    assert_eq!(forbid.1, 1);
+    assert_eq!(share("public_api:Shop.Data").1, 1);
+    let cycles = share("cycles");
+    assert_eq!(
+        cycles,
+        (covered.coverage.checked, covered.coverage.uncertain)
+    );
 }
 
 #[test]

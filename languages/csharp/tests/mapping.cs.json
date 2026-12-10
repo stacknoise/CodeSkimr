@@ -1,0 +1,649 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 38,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 38,
+      "operands": null,
+      "operators": null,
+      "symbol": "Mapping"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Mapping.Row"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Mapping.Pair"
+    },
+    {
+      "decisions": null,
+      "loc": 31,
+      "operands": null,
+      "operators": null,
+      "symbol": "Mapping.Mapper"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.Read"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "Mapping.Mapper.Fill"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.Arrow"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "Mapping.Mapper.Computes"
+    },
+    {
+      "decisions": 1,
+      "loc": 4,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "Mapping.Mapper.Branches"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.Lets"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.Arithmetic"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "Mapping.Mapper.Sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "Mapping.Mapper.TextArgument"
+    }
+  ],
+  "loc": 38,
+  "references": [
+    {
+      "at": "15:11",
+      "from": "Mapping.Mapper.Read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "15:20",
+      "from": "Mapping.Mapper.Read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "15:32",
+      "from": "Mapping.Mapper.Read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Owner"
+    },
+    {
+      "at": "17:19",
+      "from": "Mapping.Mapper.Read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "17:27",
+      "from": "Mapping.Mapper.Read",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Id"
+    },
+    {
+      "at": "17:37",
+      "from": "Mapping.Mapper.Read",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "Name"
+    },
+    {
+      "at": "21:11",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "21:21",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "21:33",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Owner"
+    },
+    {
+      "at": "23:19",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pair"
+    },
+    {
+      "at": "23:26",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "Id"
+    },
+    {
+      "at": "23:35",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Id"
+    },
+    {
+      "at": "23:39",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "write",
+      "receiver": "typed Pair",
+      "target": "Name"
+    },
+    {
+      "at": "23:52",
+      "from": "Mapping.Mapper.Fill",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "Name"
+    },
+    {
+      "at": "27:11",
+      "from": "Mapping.Mapper.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "27:21",
+      "from": "Mapping.Mapper.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "27:40",
+      "from": "Mapping.Mapper.Arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "27:48",
+      "from": "Mapping.Mapper.Arrow",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "Get"
+    },
+    {
+      "at": "27:60",
+      "from": "Mapping.Mapper.Arrow",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    },
+    {
+      "at": "30:11",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "30:24",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "32:19",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "32:27",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "Get"
+    },
+    {
+      "at": "32:31",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "call",
+      "receiver": null,
+      "target": "Compute"
+    },
+    {
+      "at": "32:48",
+      "from": "Mapping.Mapper.Computes",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    },
+    {
+      "at": "36:11",
+      "from": "Mapping.Mapper.Branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "36:24",
+      "from": "Mapping.Mapper.Branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "38:19",
+      "from": "Mapping.Mapper.Branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "38:41",
+      "from": "Mapping.Mapper.Branches",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    },
+    {
+      "at": "42:11",
+      "from": "Mapping.Mapper.Lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "42:20",
+      "from": "Mapping.Mapper.Lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "44:21",
+      "from": "Mapping.Mapper.Lets",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Id"
+    },
+    {
+      "at": "45:19",
+      "from": "Mapping.Mapper.Lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "45:31",
+      "from": "Mapping.Mapper.Lets",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    },
+    {
+      "at": "49:11",
+      "from": "Mapping.Mapper.Arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "49:26",
+      "from": "Mapping.Mapper.Arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "49:45",
+      "from": "Mapping.Mapper.Arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "49:53",
+      "from": "Mapping.Mapper.Arithmetic",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Id"
+    },
+    {
+      "at": "49:65",
+      "from": "Mapping.Mapper.Arithmetic",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    },
+    {
+      "at": "58:11",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "58:28",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "58:47",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "58:55",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "Get"
+    },
+    {
+      "at": "58:70",
+      "from": "Mapping.Mapper.TextArgument",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "Name"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "mapping.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-60:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Mapping",
+      "parent": "mapping.cs",
+      "signature": null,
+      "span": "2:0-60:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "record",
+      "name": "Mapping.Row",
+      "parent": "Mapping",
+      "signature": null,
+      "span": "4:0-4:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Mapping.Row.Id",
+      "parent": "Mapping.Row",
+      "signature": null,
+      "span": "4:18-4:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Mapping.Row.Name",
+      "parent": "Mapping.Row",
+      "signature": null,
+      "span": "4:26-4:37",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Mapping.Pair",
+      "parent": "Mapping",
+      "signature": null,
+      "span": "6:0-10:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Mapping.Pair.Id",
+      "parent": "Mapping.Pair",
+      "signature": null,
+      "span": "8:4-8:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Mapping.Pair.Name",
+      "parent": "Mapping.Pair",
+      "signature": null,
+      "span": "9:4-9:36",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Mapping.Mapper",
+      "parent": "Mapping",
+      "signature": null,
+      "span": "12:0-59:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Read",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Read(Source row, Owner owner)",
+      "span": "15:4-18:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Fill",
+      "parent": "Mapping.Mapper",
+      "signature": "public Pair Fill(Source row, Owner owner)",
+      "span": "21:4-24:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Arrow",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Arrow(Source row)",
+      "span": "27:4-27:66",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Computes",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Computes(Source row)",
+      "span": "30:4-33:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Branches",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Branches(Source row, bool flag)",
+      "span": "36:4-39:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Lets",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Lets(Source row)",
+      "span": "42:4-46:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Arithmetic",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row Arithmetic(Source row)",
+      "span": "49:4-49:71",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.Sum",
+      "parent": "Mapping.Mapper",
+      "signature": "public int Sum(int a, int b)",
+      "span": "52:4-55:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Mapping.Mapper.TextArgument",
+      "parent": "Mapping.Mapper",
+      "signature": "public Row TextArgument(Source row)",
+      "span": "58:4-58:76",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

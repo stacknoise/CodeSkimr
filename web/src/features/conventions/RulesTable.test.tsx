@@ -14,12 +14,14 @@ useServerSession();
 
 const rule = (id: string, over: object) => ({
   id,
+  code: id.split(".")[0],
   enabled: true,
   unit: "none",
   value: null,
   default: null,
   max: 0,
   fixed: false,
+  severity: "error",
   ...over,
 });
 
@@ -31,6 +33,7 @@ const RULES = {
     rule("CHK-104", { unit: "lines", value: 40, default: 40, max: 1000 }),
     rule("CHK-105", { unit: "count", value: 12, default: 15, max: 200 }),
     rule("CHK-106", { unit: "count", value: 5, default: 5, max: 50, enabled: false }),
+    rule("CHK-106.constructor", { unit: "count", value: 6, default: 5, max: 50, enabled: false }),
   ],
 };
 
@@ -42,7 +45,8 @@ function serveRules(extra: Record<string, () => Response> = {}) {
   });
 }
 
-const rowOf = (code: string) => screen.getByRole("row", { name: new RegExp(code) });
+const rowOf = (code: string) =>
+  screen.getByRole("row", { name: new RegExp(`${code}(?!.*constructor)`) });
 
 beforeEach(() => {
   resetRuleSettings();
@@ -52,6 +56,35 @@ beforeEach(() => {
 });
 
 describe("the table of convention rules", () => {
+  it("changes the limit of constructors in a row of its own, with its own name", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Change the limit of CHK-106 (constructors)" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "CHK-106 (constructors): limit" });
+    expect(within(dialog).getByText(/A constructor may have at most/)).toBeInTheDocument();
+    fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "8" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toMatchObject({
+      changes: [{ id: "CHK-106.constructor", enabled: false, value: 8 }],
+    });
+  });
+
+  it("sends the id of the constructor row when its switch is pressed", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await screen.findByRole("switch", { name: "Rule CHK-106 (constructors) on or off" }),
+    );
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toMatchObject({
+      changes: [{ id: "CHK-106.constructor", enabled: true }],
+    });
+    expect(screen.getByRole("switch", { name: "Rule CHK-106 on or off" })).not.toBeChecked();
+  });
+
   it("lists every rule with what it checks and its limit, and marks a changed limit", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);
@@ -62,6 +95,28 @@ describe("the table of convention rules", () => {
     expect(screen.getByText(/Literals are not allowed in code/)).toBeInTheDocument();
     const off = within(rowOf("CHK-106")).getByRole("switch");
     expect(off).not.toBeChecked();
+  });
+
+  it("shows the severity of a rule and writes a new one at once, also for the layer rule", async () => {
+    serveRules();
+    render(() => <RulesTable project={7} />);
+    const choice = await screen.findByRole("combobox", { name: "Severity of rule CHK-105" });
+    expect(choice).toHaveValue("error");
+    // The choices are in alphabetical order, like every dropdown.
+    expect(
+      within(choice)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Error", "Note", "Warning"]);
+    fireEvent.change(choice, { target: { value: "warning" } });
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toEqual({
+      project: 7,
+      file_version: "7",
+      changes: [{ id: "CHK-105", enabled: true, severity: "warning" }],
+    });
+    // The layer rule has a severity like the others; only its switch follows the layers.
+    expect(screen.getByRole("combobox", { name: "Severity of rule CHK-103" })).toBeEnabled();
   });
 
   it("writes a switch at once and keeps the limit as it is", async () => {
@@ -84,7 +139,7 @@ describe("the table of convention rules", () => {
     serveRules();
     render(() => <RulesTable project={7} />);
     const layers = await screen.findByRole("row", { name: /CHK-103/ });
-    expect(within(layers).getByRole("switch")).toBeDisabled();
+    expect(within(layers).getByRole("switch")).toHaveAttribute("aria-disabled", "true");
     expect(within(layers).getByRole("switch")).toHaveAttribute(
       "title",
       expect.stringContaining("Layers"),

@@ -1,0 +1,44 @@
+# Design pattern detection: measurement (ADR 0152, package 2)
+
+Measured on 2026-12-02 with `codeskimr patterns` on the newest snapshot of public projects only: CodeSkimr (Rust), pallets/click (Python), stacknoise/detailed-energy-card (TypeScript, the entry `corpus/typescript`) and google/gson (Java, the entry `corpus/java`, whole repository including its tests). Pack level 1, no level 2 tools. Only percentages and kinds of causes are given here, no private counts.
+
+## What the ADR asks for
+
+A pattern may be shown as `certain` only if the precision of its `certain` level on a set of known places is at least 90 %. Below that it is delivered as `probable` only and marked "experimental". The recall is reported and sets no limit.
+
+## Precision of the level `certain`
+
+Every `certain` place the command lists was checked by hand against the code.
+
+| Project | `certain` places | Judged right |
+|---|---|---|
+| Rust (CodeSkimr) | none | none to judge |
+| Python (click) | none | none to judge |
+| TypeScript (detailed-energy-card) | none | none to judge |
+| Java (gson) | 32 places of 2 patterns | 100 % (the factory method and decorator places are the `TypeAdapterFactory` and `InstanceCreator` families and the wrapper `TypeAdapterRuntimeTypeWrapper`) |
+
+The decorator and factory method rules were measured (all `certain` places on gson, one project of one language, are right) and deliver `certain` places (`measured = true` in their `[detect]` table).
+
+The eleven later lessons were run on the same four projects on 2026-12-02 with their rules set to `measured = true` for the run only; every `certain` place (a place is one row of the answer: a symbol in a role) was checked against the code. A place counts as right if the symbol plays the role in the pattern as the lesson explains it.
+
+| Pattern | `certain` places | Judged right | Cause of the wrong places |
+|---|---|---|---|
+| Adapter | 27 (gson, 1 project) | 4 of 27 | In gson `Adapter` is the name of its own concept (`TypeAdapter`, type adapter factories); only `TreeTypeAdapter` and `ProtoTypeAdapter` adapt one interface to another, `InterceptorAdapter` is a decorator |
+| Builder | 2 (gson) | 1 of 2 | `ProtoTypeAdapter.Builder` is a builder; `JsonReader.JsonStringBuilder` collects characters and is none |
+| Command | 4 (click) | 2 of 4 | In click a `Command` is the command line command of the library; `Command` and the invoking `Context` fit the pattern, the subclasses fit by structure only |
+| Composite | 4 (click, one family of classes) | 4 of 4 | none; but the four places are one instance (`Command`, `Group`, `CommandCollection`) in one project, and the name hints `Group`, `Folder` and `Directory` are generic, so the result says too little |
+| Abstract factory, prototype, facade, proxy, state, iterator, template method | none | none to judge | no place has the structure together with a name hint in these four projects |
+
+A rule needs at least 90 % on its `certain` places; below that, or without any `certain` place, it delivers `probable` places only and marks them "experimental" (`measured = false`, field `experimental` in the answer, a chip in the table and a mark at the count in the catalogue). That holds for observer, strategy, singleton and all eleven later patterns; a rule changes to `measured = true` together with its measurement. A measurement counts only with at least 10 checked `certain` places from at least 2 projects (decision of 2026-12-02, ADR 0152); composite stays experimental although it scored 4 of 4 on 4 places of 1 project. The seven patterns without a place need a project that has one (a set of known places, see recall).
+
+## What the level `probable` shows
+
+`probable` means that only the structure matches; it makes no claim of its own and is not measured against a threshold. It is noisy where a language gives many types the same shape: in the Python and Java projects the rule of the decorator and the strategy marks classes that extend a base and hold a value of that base type (for example the command classes of click or the adapter classes of gson), which is the structure of the pattern but not always its intent. That is why the page calls the detection an approximation.
+
+## Recall
+
+Not measured yet. The set of known places per pattern (ADR 0152, "Accuracy is measured") has to be written by hand by the author of the rule and checked by the reviewer; this package brings the measurement of the precision and the list above. The set for the recall is an open follow-up.
+
+## Time
+
+`patterns/find_100k_loc`: about 65 ms against a budget of 1,000 ms (`docs/benchmarks.md`).

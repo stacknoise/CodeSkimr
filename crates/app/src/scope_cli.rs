@@ -94,7 +94,11 @@ pub fn run_scope(args: &ScopeArgs, around: &Surroundings<'_>) -> Result<String, 
     let store = open_store(around.locations, &config)?;
     let project = export::resolve(&args.project, &store)?;
     let mut registry = Registry::new();
-    register_scope(&mut registry, &store, (&config, around.locations))?;
+    register_scope(
+        &mut registry,
+        &store,
+        (&config, around.locations, around.global),
+    )?;
     let owner = principal::resolve();
     let show = ScopeGetInput { project };
     let now = registry.execute::<ScopeGet>(&owner, show)?;

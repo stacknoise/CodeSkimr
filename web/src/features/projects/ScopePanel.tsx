@@ -2,6 +2,10 @@ import { createEffect, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
+import { Highlight } from "../../shared/ui/Highlight";
+import { SearchField } from "../../shared/ui/SearchField";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { AbapGitCard, AbapGitMissed } from "./AbapGitCard";
 import { PART_SEPARATOR, SCOPE_DEPTH_VAR, SCOPE_HEADING_ID } from "./consts";
 import { failureText } from "./failure";
@@ -23,6 +27,7 @@ import {
   type ScopeChoice,
   type ScopeFolder,
 } from "./scope";
+import { useTreeView, type FoldState } from "./scopeFold";
 import { useScopeState, type ScopeState } from "./scopeState";
 import { languageList, languageName } from "./tools";
 import type { ProjectRow } from "./types";
@@ -73,27 +78,53 @@ function folderNote(choice: ScopeChoice, path: string): string | null {
   return folderCovered(choice, path) ? null : t(I18N_KEYS.PROJECTS_SCOPE_FOLDER_LEFT_OUT);
 }
 
-/** One folder of the tree: checkbox, name, the files of the exact check, files and languages. */
-function FolderRow(props: {
+/** The arrow in front of a folder that holds folders; other rows keep the room of the arrow. A
+ * search shows its hits unfolded, so the arrow is off then and says why. */
+function FoldToggle(props: { fold: FoldState; path: string }) {
+  const open = () => props.fold.searching || !props.fold.folded.has(props.path);
+  return (
+    <Show when={props.fold.parents.has(props.path)} fallback={<span class={styles.toggleSpace} />}>
+      <DisclosureButton
+        open={open()}
+        title={t(
+          open() ? I18N_KEYS.PROJECTS_SCOPE_FOLDER_OPEN : I18N_KEYS.PROJECTS_SCOPE_FOLDER_CLOSED,
+        )}
+        classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+        onToggle={() => props.fold.toggle(props.path)}
+      />
+    </Show>
+  );
+}
+
+/** The checkbox and the name of a folder; the name shows what the search hit. */
+function FolderPick(props: {
   folder: ScopeFolder;
   choice: ScopeChoice;
+  terms: string[];
   onChoice: (choice: ScopeChoice) => void;
 }) {
-  const covered = () => folderCovered(props.choice, props.folder.path);
-  const note = () => folderNote(props.choice, props.folder.path);
   const parentOff = () => leftOutByParent(props.choice, props.folder.path);
   return (
-    <li class={cx(styles.folder, !covered() && styles.off)}>
-      <label class={styles.folderLabel} style={{ [SCOPE_DEPTH_VAR]: depthOf(props.folder.path) }}>
-        <input
-          type="checkbox"
-          checked={covered()}
-          disabled={parentOff()}
-          title={parentOff() ? t(I18N_KEYS.PROJECTS_SCOPE_PARENT_LEFT_OUT) : undefined}
-          onChange={() => props.onChoice(toggleFolder(props.choice, props.folder.path))}
-        />
-        <span class={styles.name}>{baseName(props.folder.path)}</span>
-      </label>
+    <label class={styles.pick}>
+      <input
+        type="checkbox"
+        checked={folderCovered(props.choice, props.folder.path)}
+        disabled={parentOff()}
+        title={parentOff() ? t(I18N_KEYS.PROJECTS_SCOPE_PARENT_LEFT_OUT) : undefined}
+        onChange={() => props.onChoice(toggleFolder(props.choice, props.folder.path))}
+      />
+      <span class={styles.name}>
+        <Highlight text={baseName(props.folder.path)} terms={props.terms} />
+      </span>
+    </label>
+  );
+}
+
+/** What a folder holds: the files of the exact check, the note, the files and the languages. */
+function FolderFacts(props: { folder: ScopeFolder; choice: ScopeChoice }) {
+  const note = () => folderNote(props.choice, props.folder.path);
+  return (
+    <>
       <Show when={props.folder.project_files.length > 0}>
         <span class={styles.badge}>
           {t(I18N_KEYS.PROJECTS_SCOPE_STAGE2, {
@@ -110,6 +141,26 @@ function FolderRow(props: {
       <span class={styles.languagesOf}>
         {languageList(props.folder.languages.map((entry) => entry.language))}
       </span>
+    </>
+  );
+}
+
+/** One folder of the tree: arrow, checkbox, name and what the folder holds. */
+function FolderRow(props: {
+  folder: ScopeFolder;
+  choice: ScopeChoice;
+  fold: FoldState;
+  terms: string[];
+  onChoice: (choice: ScopeChoice) => void;
+}) {
+  const covered = () => folderCovered(props.choice, props.folder.path);
+  return (
+    <li class={cx(styles.folder, !covered() && styles.off)}>
+      <div class={styles.folderLabel} style={{ [SCOPE_DEPTH_VAR]: depthOf(props.folder.path) }}>
+        <FoldToggle fold={props.fold} path={props.folder.path} />
+        <FolderPick {...props} />
+      </div>
+      <FolderFacts folder={props.folder} choice={props.choice} />
     </li>
   );
 }
@@ -156,26 +207,104 @@ function RootRow(props: {
   );
 }
 
-/** The tree of the folders of the project. */
+/** The search field and the two buttons that fold the whole tree open or shut. */
+function TreeTools(props: {
+  search: string;
+  onSearch: (text: string) => void;
+  onExpand: () => void;
+  onCollapse: () => void;
+  /** Why the two buttons do nothing now, or `null` while they work. */
+  foldOff: string | null;
+}) {
+  return (
+    <div class={styles.tools}>
+      <SearchField
+        label={t(I18N_KEYS.PROJECTS_SCOPE_SEARCH)}
+        value={props.search}
+        onInput={props.onSearch}
+      />
+      <Button
+        disabled={props.foldOff !== null}
+        title={props.foldOff ?? undefined}
+        onClick={props.onExpand}
+      >
+        {t(I18N_KEYS.PROJECTS_SCOPE_EXPAND_ALL)}
+      </Button>
+      <Button
+        disabled={props.foldOff !== null}
+        title={props.foldOff ?? undefined}
+        onClick={props.onCollapse}
+      >
+        {t(I18N_KEYS.PROJECTS_SCOPE_COLLAPSE_ALL)}
+      </Button>
+    </div>
+  );
+}
+
+/** The rows of the tree, or the line that says no folder matches the search. */
+function FolderList(props: {
+  answer: ScopeAnswer;
+  choice: ScopeChoice;
+  view: ReturnType<typeof useTreeView>;
+  onChoice: (choice: ScopeChoice) => void;
+}) {
+  return (
+    <>
+      <ul class={styles.tree} aria-label={t(I18N_KEYS.PROJECTS_SCOPE_FOLDERS_LABEL)}>
+        <For each={props.view.shown()}>
+          {(folder) => (
+            <FolderRow
+              folder={folder}
+              choice={props.choice}
+              fold={props.view.fold}
+              terms={props.view.terms()}
+              onChoice={props.onChoice}
+            />
+          )}
+        </For>
+      </ul>
+      <Show when={props.view.fold.searching && props.view.shown().length === 0}>
+        <p class={styles.muted}>{t(I18N_KEYS.PROJECTS_SCOPE_SEARCH_EMPTY)}</p>
+      </Show>
+    </>
+  );
+}
+
+/** Why folding the whole tree does nothing: a search shows it open, or no folder holds folders. */
+function foldOff(view: ReturnType<typeof useTreeView>): string | null {
+  if (view.fold.searching) {
+    return t(I18N_KEYS.PROJECTS_SCOPE_FOLD_OFF_SEARCH);
+  }
+  return view.fold.parents.size === 0 ? t(I18N_KEYS.PROJECTS_SCOPE_FOLD_OFF_FLAT) : null;
+}
+
+/** The tree of the folders of the project, narrowed by the search and foldable. */
 function Folders(props: {
   answer: ScopeAnswer;
   choice: ScopeChoice;
   row: ProjectRow;
   onChoice: (choice: ScopeChoice) => void;
 }) {
+  const view = useTreeView(() => props.answer.folders);
   return (
     <section class={styles.section} aria-labelledby={SCOPE_HEADING_ID.folders}>
       <h3 id={SCOPE_HEADING_ID.folders} class={styles.heading}>
         {t(I18N_KEYS.PROJECTS_SCOPE_FOLDERS)}
       </h3>
+      <TreeTools
+        search={view.search()}
+        onSearch={view.setSearch}
+        onExpand={view.expandAll}
+        onCollapse={view.collapseAll}
+        foldOff={foldOff(view)}
+      />
       <RootRow {...props} />
-      <ul class={styles.tree} aria-label={t(I18N_KEYS.PROJECTS_SCOPE_FOLDERS_LABEL)}>
-        <For each={props.answer.folders}>
-          {(folder) => (
-            <FolderRow folder={folder} choice={props.choice} onChoice={props.onChoice} />
-          )}
-        </For>
-      </ul>
+      <FolderList
+        answer={props.answer}
+        choice={props.choice}
+        view={view}
+        onChoice={props.onChoice}
+      />
       <Show when={props.answer.folders_more > 0}>
         <p class={styles.muted}>
           {t(I18N_KEYS.PROJECTS_SCOPE_FOLDERS_MORE, { count: props.answer.folders_more })}
@@ -245,18 +374,14 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.muted}>{t(I18N_KEYS.PROJECTS_SCOPE_FOOTER)}</span>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={!props.changed}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onReset}
       >
         {props.confirming ? t(I18N_KEYS.PROJECTS_SCOPE_CANCEL) : t(I18N_KEYS.PROJECTS_SCOPE_RESET)}
-      </button>
-      <button
-        type="button"
-        class={cx(styles.button, styles.primary)}
+      </Button>
+      <PrimaryButton
         disabled={!props.changed || props.saving}
         title={props.changed ? undefined : t(I18N_KEYS.PROJECTS_SCOPE_NOTHING_CHANGED)}
         onClick={props.onSave}
@@ -266,7 +391,7 @@ function Foot(props: {
           : props.confirming
             ? t(I18N_KEYS.PROJECTS_SCOPE_APPLY)
             : t(I18N_KEYS.PROJECTS_SCOPE_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

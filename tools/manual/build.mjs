@@ -4,6 +4,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { structureFindings } from "./check-structure.mjs";
+import { parameterFindings } from "./check-parameters.mjs";
 import { convert, escapeHtml, slugify } from "./markdown.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -56,7 +58,15 @@ function shotFiles(source) {
 function makeOptions(lang, chapter, slugs, shots) {
   return {
     heading(level, text) {
-      const id = slugify(text);
+      let id = slugify(text);
+      if (level === 2) {
+        chapter.section = id;
+      }
+      // A heading that repeats in a chapter (Controls, Example, ...) gets the id of its section in front.
+      if (chapter.ids.has(id) && level > 2) {
+        id = `${chapter.section}-${id}`;
+      }
+      chapter.ids.add(id);
       if (level === 1) {
         chapter.title = text;
       } else if (level === 2) {
@@ -95,7 +105,7 @@ function makeOptions(lang, chapter, slugs, shots) {
 function readChapters(rows, lang, shots) {
   const slugs = { [lang]: new Set(rows.map((row) => row.file[lang])) };
   return rows.map((row) => {
-    const chapter = { slug: row.file[lang], title: row.title[lang], headings: [] };
+    const chapter = { slug: row.file[lang], title: row.title[lang], headings: [], ids: new Set(), section: "" };
     const markdown = readFileSync(join(MANUAL, lang, `${chapter.slug}.md`), "utf8");
     const html = convert(markdown, makeOptions(lang, chapter, slugs, shots));
     return { ...chapter, html, label: row.title[lang] };
@@ -138,6 +148,14 @@ export function build(out) {
     LANGS.map((lang) => [lang, readdirSync(join(MANUAL, lang)).filter((f) => f.endsWith(".md")).map((f) => basename(f, ".md"))]),
   );
   checkComplete(rows, folderFiles);
+  const structure = structureFindings();
+  if (structure.length > 0) {
+    throw new Error(`the chapters break the structure rule (docs/manual/README.md):\n${structure.join("\n")}`);
+  }
+  const stale = parameterFindings();
+  if (stale.length > 0) {
+    throw new Error(`the chapter "Parameters" is not generated from the program (node tools/manual/parameters.mjs --write):\n${stale.join("\n")}`);
+  }
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "img"), { recursive: true });
   const shots = new Map();

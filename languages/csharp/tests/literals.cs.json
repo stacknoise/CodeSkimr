@@ -2,21 +2,21 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 24,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "literals.cs"
     },
     {
       "decisions": null,
-      "loc": 24,
+      "loc": 29,
       "operands": null,
       "operators": null,
       "symbol": "Demo"
     },
     {
       "decisions": null,
-      "loc": 23,
+      "loc": 28,
       "operands": null,
       "operators": null,
       "symbol": "Demo.Literals"
@@ -61,6 +61,19 @@
       "symbol": "Demo.Literals.Strings"
     },
     {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        2,
+        3
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "Demo.Literals.Blank"
+    },
+    {
       "decisions": 1,
       "loc": 1,
       "operands": [
@@ -100,7 +113,7 @@
       "symbol": "Demo.Literals.Flags"
     }
   ],
-  "loc": 24,
+  "loc": 29,
   "references": [],
   "symbols": [
     {
@@ -109,7 +122,7 @@
       "name": "literals.cs",
       "parent": null,
       "signature": null,
-      "span": "0:0-30:0",
+      "span": "0:0-36:0",
       "static": false,
       "visibility": null
     },
@@ -119,7 +132,7 @@
       "name": "Demo",
       "parent": "literals.cs",
       "signature": null,
-      "span": "0:0-30:0",
+      "span": "0:0-36:0",
       "static": false,
       "visibility": null
     },
@@ -129,7 +142,7 @@
       "name": "Demo.Literals",
       "parent": "Demo",
       "signature": null,
-      "span": "2:0-29:1",
+      "span": "2:0-35:1",
       "static": false,
       "visibility": "public"
     },
@@ -166,10 +179,20 @@
     {
       "doc": null,
       "kind": "method",
+      "name": "Demo.Literals.Blank",
+      "parent": "Demo.Literals",
+      "signature": "public string Blank()",
+      "span": "19:4-23:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
       "name": "Demo.Literals.Suffixed",
       "parent": "Demo.Literals",
       "signature": "public decimal Suffixed(decimal? value)",
-      "span": "19:4-19:94",
+      "span": "25:4-25:94",
       "static": false,
       "visibility": "public"
     },
@@ -179,7 +202,7 @@
       "name": "Demo.Literals.Local",
       "parent": "Demo.Literals",
       "signature": "public int Local()",
-      "span": "21:4-25:5",
+      "span": "27:4-31:5",
       "static": false,
       "visibility": "public"
     },
@@ -189,7 +212,7 @@
       "name": "Demo.Literals.Flags",
       "parent": "Demo.Literals",
       "signature": "[Obsolete(\"old\")] public bool Flags(object value)",
-      "span": "27:4-28:70",
+      "span": "33:4-34:70",
       "static": false,
       "visibility": "public"
     }

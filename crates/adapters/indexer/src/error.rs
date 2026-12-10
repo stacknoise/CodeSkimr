@@ -33,6 +33,13 @@ pub enum IndexerError {
     /// The consent was withdrawn, or the project changed, after the permit was issued.
     #[error("{}", ErrorCode::IndexerNotConfirmed.description())]
     NotConfirmed(#[source] codeskimr_application::error::CodedError),
+    /// The indexer said it had nothing to index (a project of a few scripts without project file):
+    /// a hint, not a failure (ADR 0170).
+    #[error("{}", ErrorCode::ScipTooLittleMaterial.description())]
+    NothingToIndex {
+        /// The end of the console output, after redaction, for the log.
+        excerpt: String,
+    },
     /// The caller cancelled the run.
     #[error("{}", ErrorCode::ScanCancelled.description())]
     Cancelled,
@@ -45,6 +52,9 @@ pub enum FailureReason {
     Io(String),
     /// The output folder could not be created; the text is the operating system's.
     OutputDir(String),
+    /// The script or the list of files of the run could not be written or no longer is what was
+    /// written; the text is the operating system's or names the script.
+    Inputs(String),
     /// The process ended with an error; the code is absent if a signal ended it.
     Exit(Option<i32>),
     /// The process ended well but wrote no index file.
@@ -61,6 +71,7 @@ impl Coded for IndexerError {
             Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
             Self::MemoryLimit { .. } => ErrorCode::IndexerMemoryLimit,
             Self::Failed { .. } => ErrorCode::IndexerFailed,
+            Self::NothingToIndex { .. } => ErrorCode::ScipTooLittleMaterial,
             Self::NotConfirmed(cause) => cause.code(),
             Self::Cancelled => ErrorCode::ScanCancelled,
         }

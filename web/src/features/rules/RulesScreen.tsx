@@ -5,6 +5,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
+import { Button } from "../../shared/ui/Button";
+import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import {
   heldNow,
   holdFailed,
@@ -97,6 +99,7 @@ function Answer(props: { data: RulesOut; project: number | null }) {
             />
           )}
         </For>
+        <JudgedOn project={props.project} />
       </Show>
     </Show>
   );
@@ -112,9 +115,7 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
     setBusy(false);
   };
   return (
-    <button
-      type="button"
-      class={styles.hold}
+    <Button
       disabled={busy() || props.answer?.holdable !== true || props.answer.scanned !== true}
       title={
         offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
@@ -123,7 +124,7 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
       onClick={hold}
     >
       {t(I18N_KEYS.RULES_HOLD)}
-    </button>
+    </Button>
   );
 }
 
@@ -137,15 +138,13 @@ function OpenButton(props: { project: number; answer: RulesOut | null }) {
     setBusy(false);
   };
   return (
-    <button
-      type="button"
-      class={styles.hold}
+    <Button
       disabled={busy() || props.answer?.holdable !== true}
       title={offReason(props.answer, I18N_KEYS.RULES_OPEN_GIT) ?? t(I18N_KEYS.RULES_OPEN_HINT)}
       onClick={open}
     >
       {t(I18N_KEYS.RULES_OPEN)}
-    </button>
+    </Button>
   );
 }
 

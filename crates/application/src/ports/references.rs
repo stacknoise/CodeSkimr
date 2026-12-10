@@ -17,6 +17,27 @@ pub struct ReferenceSite {
     pub to: QualifiedName,
 }
 
+/// The references from one file to another: how many certain references lead from the first to
+/// the second (ADR 0193, the file level of the bundled edges and the matrix).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileEdge {
+    /// The file that holds the references.
+    pub from: RelativePath,
+    /// The file that holds the symbols they refer to.
+    pub to: RelativePath,
+    /// Number of references.
+    pub count: u32,
+}
+
+/// The first symbol on the top level of a file: its namespace is the module the file belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileOwner {
+    /// The file.
+    pub path: RelativePath,
+    /// Qualified name of one of its top-level symbols; a file has one entry per symbol.
+    pub symbol: QualifiedName,
+}
+
 /// Queries on the references of the newest snapshots (blueprint 10.4: layering for
 /// `check_conventions`).
 pub trait ReferenceSites: Send + Sync {
@@ -78,4 +99,24 @@ pub trait ReferencePlaces: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+
+    /// The certain references between two different files, counted for each pair of files, with
+    /// the same filter as the layer graph (ADR 0193). A store that does not know them answers none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
+
+    /// The top-level symbols of every file (not namespaces or modules), so that a file finds its
+    /// module by the majority of them.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
 }

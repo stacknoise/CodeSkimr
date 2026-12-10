@@ -1,0 +1,136 @@
+# Lesson "Facade" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-facade-*.
+id = "facade"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "client", x = 47, y = 96, w = 76, title = "Caller", sub = "run", dashed = true },
+  { id = "facade", x = 227, y = 96, w = 96, title = "VideoFacade", sub = "watch(file)" },
+  { id = "decoder", x = 457, y = 26, w = 76, title = "Decoder", sub = "decode" },
+  { id = "player", x = 457, y = 166, w = 76, title = "Player", sub = "play" },
+]
+edges = [
+  { id = "calls", path = "M123 116H225" },
+  { id = "d", path = "M323 100L455 46" },
+  { id = "p", path = "M323 132L455 186" },
+]
+
+[[steps]]
+nodes = ["client", "decoder", "player"]
+edges = []
+show = "before"
+lines = { rust = [1, 4], typescript = [1, 4], python = [1, 3] }
+
+[[steps]]
+nodes = ["decoder", "player"]
+edges = []
+lines = { rust = [1, 11], typescript = [1, 7], python = [1, 7] }
+
+[[steps]]
+nodes = ["facade", "decoder", "player"]
+edges = ["d", "p"]
+lines = { rust = [13, 23], typescript = [9, 12], python = [9, 14] }
+
+[[steps]]
+nodes = ["client", "facade"]
+edges = ["calls"]
+lines = { rust = [25, 27], typescript = [14, 16], python = [16, 17] }
+
+[[steps]]
+nodes = ["client", "facade", "decoder", "player"]
+edges = ["calls", "d", "p"]
+lines = { rust = [1, 27], typescript = [1, 16], python = [1, 17] }
+
+[code.rust]
+before = '''fn watch(file: &str) {
+    let data = Decoder.decode(file);
+    Player.play(&data);
+}'''
+after = '''pub struct Decoder;
+
+impl Decoder {
+    pub fn decode(&self, file: &str) -> Vec<u8> { file.as_bytes().to_vec() }
+}
+
+pub struct Player;
+
+impl Player {
+    pub fn play(&self, data: &[u8]) { println!("{} bytes", data.len()); }
+}
+
+pub struct VideoFacade {
+    decoder: Decoder,
+    player: Player,
+}
+
+impl VideoFacade {
+    pub fn watch(&self, file: &str) {
+        let data = self.decoder.decode(file);
+        self.player.play(&data);
+    }
+}
+
+pub fn run(video: &VideoFacade) {
+    video.watch("film.mp4");
+}'''
+
+[code.typescript]
+before = '''function watch(file: string): void {
+  const data = new Decoder().decode(file);
+  new Player().play(data);
+}'''
+after = '''class Decoder {
+  decode(file: string): string { return file; }
+}
+
+class Player {
+  play(data: string): void { console.log(data); }
+}
+
+class VideoFacade {
+  constructor(private decoder: Decoder, private player: Player) {}
+  watch(file: string): void { this.player.play(this.decoder.decode(file)); }
+}
+
+function run(video: VideoFacade): void {
+  video.watch("film.mp4");
+}'''
+
+[code.python]
+before = '''def watch(file):
+    data = Decoder().decode(file)
+    Player().play(data)'''
+after = '''class Decoder:
+    def decode(self, file: str) -> str:
+        return file
+
+class Player:
+    def play(self, data: str) -> None:
+        print(data)
+
+class VideoFacade:
+    def __init__(self, decoder: Decoder, player: Player) -> None:
+        self._decoder = decoder
+        self._player = player
+    def watch(self, file: str) -> None:
+        self._player.play(self._decoder.decode(file))
+
+def run(video: VideoFacade) -> None:
+    video.watch("film.mp4")'''
+
+[tryout]
+event = "watch(film.mp4)"
+parts = [
+  { id = "decoder", name = "Decoder", on = true, log = "decoded film.mp4" },
+  { id = "player", name = "Player", on = true, log = "playing the data" },
+  { id = "subtitles", name = "Subtitles", on = false, log = "loads the subtitle file" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "hub"
+base_kinds = ["class", "struct", "record"]
+min_variants = 2
+type_hints = ["*Facade", "*Gateway"]
+member_hints = []
+measured = false

@@ -29,8 +29,9 @@ export function writersOf(screen, specs) {
 }
 
 /** The problems of one screen: `time(path)` is the seconds of the last commit of a file (0 if
- * it has none), `exists(path)` tells whether a file is there. */
-export function problemsOf(screen, specs, { shots, exists, time }) {
+ * it has none), `exists(path)` tells whether a file is there. With `age: false` the age of the
+ * screen is not compared (a pull request, ADR 0166); everything else still is. */
+export function problemsOf(screen, specs, { shots, exists, time, age = true }) {
   const name = join(screen.dir, screen.stem);
   const problems = [];
   for (const theme of THEMES) {
@@ -42,7 +43,7 @@ export function problemsOf(screen, specs, { shots, exists, time }) {
   if (writers.length === 0) {
     problems.push(`${name}: no e2e test writes this screen (only screens of web/e2e are shown in the manual)`);
   }
-  for (const theme of THEMES) {
+  for (const theme of age ? THEMES : []) {
     const file = join(shots, `${name}-${theme}.png`);
     const shotTime = exists(file) ? time(file) : 0;
     for (const spec of writers) {
@@ -78,8 +79,10 @@ export function readSpecs(root) {
 }
 
 /** Checks every screen in `sources` (the image paths of the chapters); throws with all problems.
- * Without history (a shallow clone) the age is not compared; the result says so. */
-export function checkScreens(root, sources) {
+ * With `age: false` (a pull request, ADR 0166) the age is not compared and no history is needed.
+ * With `age: true` (nightly, release) the history must be complete: a cut history is an error,
+ * because a check that cannot compare must not report "current". */
+export function checkScreens(root, sources, { age }) {
   const screens = new Map();
   for (const source of sources) {
     const screen = screenOf(source);
@@ -88,15 +91,18 @@ export function checkScreens(root, sources) {
     }
   }
   const specs = readSpecs(root);
-  const cut = shallow(root);
+  if (age && shallow(root)) {
+    throw new Error("the age of the screens needs the full history (fetch-depth: 0)");
+  }
   const environment = {
     shots: join(root, "docs/screenshots"),
     exists: existsSync,
-    time: (path) => (cut ? 0 : commitTime(root, path)),
+    time: (path) => commitTime(root, path),
+    age,
   };
   const problems = [...screens.values()].flatMap((screen) => problemsOf(screen, specs, environment));
   if (problems.length > 0) {
     throw new Error(`screens of the manual:\n  ${problems.join("\n  ")}`);
   }
-  return { screens: screens.size, compared: !cut };
+  return { screens: screens.size, compared: age };
 }

@@ -20,8 +20,6 @@ export const TAB_NAME: Record<TabId, MessageKey> = {
   ended: I18N_KEYS.JOBS_TAB_ENDED,
 };
 
-/** The key that closes the panel, and the tab stops of the tab buttons. */
-export const KEY_CLOSE = "Escape";
 export const TAB_STOP = { reachable: 0, skipped: -1 } as const;
 
 /** The largest number the badge of the button writes out, and what it writes above it. */
@@ -41,6 +39,8 @@ export const KIND = {
   export: "export",
   rules: "rules",
   compact: "compact",
+  sweep: "sweep",
+  ai_explain: "ai_explain",
 } as const;
 export const KIND_TEXT: Record<string, MessageKey> = {
   scan: I18N_KEYS.JOBS_KIND_SCAN,
@@ -49,6 +49,8 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   export: I18N_KEYS.JOBS_KIND_EXPORT,
   rules: I18N_KEYS.JOBS_KIND_RULES,
   compact: I18N_KEYS.JOBS_KIND_COMPACT,
+  sweep: I18N_KEYS.JOBS_KIND_SWEEP,
+  ai_explain: I18N_KEYS.JOBS_KIND_AI_EXPLAIN,
 };
 
 /** The icon of a state of a job. */
@@ -59,6 +61,7 @@ export const STATUS_ICON: Record<string, IconName> = {
   failed: "alert",
   cancelled: "halt",
   lost: "alert",
+  skipped: "halt",
 };
 /** The icon of a state this version does not know. */
 export const STATUS_ICON_UNKNOWN: IconName = "halt";
@@ -77,6 +80,7 @@ export const STATUS_TONE: Record<string, "busy" | "good" | "bad" | "quiet"> = {
   failed: "bad",
   cancelled: "quiet",
   lost: "bad",
+  skipped: "quiet",
 };
 
 /** Lengths of time in milliseconds, and the span below which seconds are written with a decimal. */

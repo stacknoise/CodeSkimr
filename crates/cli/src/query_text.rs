@@ -73,6 +73,8 @@ pub enum QueryKind {
     Scans,
     /// `snapshots`.
     Snapshots,
+    /// `patterns`.
+    Patterns,
     /// `syntax-errors`.
     SyntaxErrors,
     /// `db-sizes`.
@@ -87,6 +89,10 @@ pub enum QueryKind {
     Compare,
     /// `change`.
     Change,
+    /// `compare-symbols`.
+    CompareSymbols,
+    /// `explain`.
+    Explain,
     /// `compare --metrics`; says which lists are printed: the worse ones, the better ones.
     Metrics {
         /// Whether the list of what got worse is printed.
@@ -576,6 +582,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Similar => similar_lines(speak, answer),
         QueryKind::Scans => scans_lines(speak, answer),
         QueryKind::Snapshots => crate::snapshots_text::snapshots_lines(speak, answer),
+        QueryKind::Patterns => crate::patterns_text::patterns_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
         QueryKind::Compact => compact_lines(speak, answer),
@@ -583,6 +590,8 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Bridges => bridges_lines(speak, answer),
         QueryKind::Compare => compare_lines(speak, answer),
         QueryKind::Change => change_lines(speak, answer),
+        QueryKind::CompareSymbols => crate::symbol_compare::compare_symbols_lines(speak, answer),
+        QueryKind::Explain => crate::symbol_explain::explain_lines(speak, answer),
         QueryKind::Metrics { worse, better } => {
             crate::metrics_text::metrics_lines(speak, answer, (worse, better))
         }

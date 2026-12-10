@@ -53,7 +53,10 @@ pub const LOG_LAUNCH_CODE_REFUSED: &str = "launch_code_refused";
 pub const FETCH_SITE_HEADER: &str = "sec-fetch-site";
 /// Values of `Sec-Fetch-Site` that a request of this server's own page or of the address bar
 /// has. A request from another site (`cross-site`, `same-site`) never does.
-pub const FETCH_SITE_OWN: [&str; 2] = ["same-origin", "none"];
+pub const FETCH_SITE_OWN: [&str; 2] = [FETCH_SITE_SAME_ORIGIN, "none"];
+/// The only `Sec-Fetch-Site` value that proves a request comes from the page of this server: the
+/// proof of the UI (ADR 0153) does not accept a request without the header or typed into the bar.
+pub const FETCH_SITE_SAME_ORIGIN: &str = "same-origin";
 
 /// Name of the `Content-Security-Policy` header.
 pub const CSP_HEADER: &str = "content-security-policy";

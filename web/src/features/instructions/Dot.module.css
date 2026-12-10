@@ -1,0 +1,12 @@
+.above {
+    background: transparent;
+    border: 1.5px solid var(--accent);
+}
+
+.dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}

@@ -166,7 +166,9 @@ export function ImpactTab(props: { answer: ChangeAnswer }) {
           <div class={styles.handle}>
             <Splitter pane={impactWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
           </div>
-          <Show when={selected()}>{(row) => <UsagesPanel row={row()} />}</Show>
+          <Show when={selected()}>
+            {(row) => <UsagesPanel row={row()} base={props.answer.base} />}
+          </Show>
         </div>
       </Show>
     </>

@@ -9,6 +9,7 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { showInGraph } from "../graph/show";
 import { annotationsAvailable, loadSummary, loadTexts } from "../annotations/store";
 import { showAnnotationText } from "../annotations/flags";
+import { loadInstructions } from "../instructions/store";
 import { noteOnSelection, taskOnSelection, toggleSelectionCritical } from "./annotate";
 import { DetailPane } from "./DetailPane";
 import {
@@ -109,6 +110,8 @@ function useReadingOfTheProject(): void {
     on(activeProject, (id) => {
       if (id !== null) {
         void loadOutline(id);
+        // The dots of the tree: where an instruction is written (the list, no call for each row).
+        void loadInstructions(id);
       }
     }),
   );

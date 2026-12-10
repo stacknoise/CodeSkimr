@@ -33,6 +33,17 @@ pub enum NamespaceSource {
     Folder,
 }
 
+/// The `[patterns]` table of `language.toml` (ADR 0185).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatternFacts {
+    /// Whether the pack delivers the facts that the pattern rules ask for: inheritance,
+    /// implementation and type-use edges. A project in a language without them is not judged;
+    /// the answer names the language.
+    #[serde(default)]
+    pub judged: bool,
+}
+
 /// How much a language pack delivers (blueprint 8.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -98,6 +109,43 @@ pub struct WorkspaceRules {
     pub name_from: String,
     /// ... and how it writes it (`_`).
     pub name_to: String,
+}
+
+/// How the names inside the value of a markup attribute are read (ADR 0156): the value is one
+/// token for the grammar, so the pack says where the names are in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValueNames {
+    /// Characters that may enclose the value and are dropped (`"` and `'`).
+    pub quotes: Vec<char>,
+    /// The forms a value can have; the first whose `open` the value starts with counts. A form
+    /// with an empty `open` is a plain name and counts unless the value starts with one of its
+    /// `except_prefix` texts.
+    pub forms: Vec<ValueForm>,
+    /// The text that separates a namespace prefix from a name (`:`): a segment `local:Total`
+    /// gives the name `Total` (ADR 0156, step 2). Without it such a segment is no name.
+    #[serde(default)]
+    pub prefix: Option<String>,
+}
+
+/// One form of an attribute value that holds names (`{x:Bind Path.To.Name, Mode=OneWay}`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ValueForm {
+    /// The text the value starts with, after the quotes (`{x:Bind `); empty for a plain name.
+    pub open: String,
+    /// For a plain name (empty `open`): texts a value must not start with to count, such as the
+    /// opening of an expression the other forms read.
+    #[serde(default)]
+    pub except_prefix: Vec<String>,
+    /// Characters that end the path of names (`,` and `}`).
+    #[serde(default)]
+    pub close: Vec<char>,
+    /// The key that may name the path (`Path=`), dropped when the path starts with it.
+    #[serde(default)]
+    pub path_key: Option<String>,
+    /// The text that separates the names of the path (`.`).
+    pub separator: String,
 }
 
 /// A frame for a fragment of code that is no valid code on its own (`fragment_frames`).
@@ -167,9 +215,27 @@ pub struct EntryPointRules {
     pub prefixes: Vec<String>,
 }
 
+/// How a pack reads the parameter list of a callable for the number of arguments a call can pass
+/// (ADR 0191). Each entry is a text that the parameter, as written in the signature, starts with
+/// (`variadic`, `receiver`) or contains (`defaults`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentRules {
+    /// A parameter that takes any number of arguments (`params `, `vararg `, `...`).
+    #[serde(default)]
+    pub variadic: Vec<String>,
+    /// A parameter that has a default value (` = `): a call may leave it out.
+    #[serde(default)]
+    pub defaults: Vec<String>,
+    /// A parameter that stands for the receiver of an extension method (`this `): the call writes
+    /// it in front of the dot, so it is not counted.
+    #[serde(default)]
+    pub receiver: Vec<String>,
+}
+
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
 /// part the grammar cannot read by spaces of the same width.
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Blanking {
     /// The question mark of a null-conditional assignment (`a?.B = x`, C# 14, ADR 0094).
@@ -178,6 +244,25 @@ pub struct Blanking {
     /// The annotation name of a function type, `@Name () -> T` (Kotlin, ADR 0137).
     #[serde(default)]
     pub function_type_annotation: bool,
+    /// What the grammar of C and C++ cannot read (ADR 0174).
+    #[serde(default)]
+    pub c_family: Vec<CFamilyStep>,
+}
+
+/// One preparation of C and C++ source for the grammar (ADR 0174).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CFamilyStep {
+    /// The export macro in the head of a type, `class API_MACRO Name`.
+    ExportMacro,
+    /// The export macro in front of a function, `GTEST_API_ std::string Name()` in the first column.
+    FunctionExportMacro,
+    /// A line that holds only a macro call without a semicolon.
+    MacroLine,
+    /// The lines of `#if`, `#else`, `#endif` and their relatives.
+    ConditionalDirectives,
+    /// The annotation macro between a parameter list and the body of a function.
+    AnnotationMacro,
 }
 
 /// Visibility rules of a language.
@@ -203,6 +288,19 @@ pub struct VisibilityRules {
     /// keyword does.
     #[serde(default)]
     pub name_rules: Vec<NameRule>,
+    /// Blocks in which a marker sets the visibility of the declarations behind it, such as the
+    /// access specifiers of a C++ class (ADR 0174).
+    pub sections: Option<VisibilitySections>,
+}
+
+/// Where a marker sets the visibility of the declarations that follow it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VisibilitySections {
+    /// Node kind of the block that holds the declarations (`field_declaration_list`).
+    pub container: String,
+    /// Node kind of the marker (`access_specifier`); its text is a keyword of the pack.
+    pub marker: String,
 }
 
 /// Tags that enclose the summary inside a documentation comment, such as `<summary>` in C#.
@@ -246,6 +344,10 @@ pub struct PackManifest {
     pub tier: Tier,
     /// File extensions without the dot.
     pub extensions: Vec<String>,
+    /// Extensions another pack owns, which this pack takes when the project holds files of this
+    /// pack and none of the other (`h` in C++ projects, ADR 0174).
+    #[serde(default)]
+    pub shared_extensions: Vec<String>,
     /// Separator inside qualified names.
     pub separator: String,
     /// Whether the path of the file is the first part of every qualified name inside it. True
@@ -267,6 +369,20 @@ pub struct PackManifest {
     /// receiver (Python: `self.count`), so the name there is a local or an outer name (ADR 0053).
     #[serde(default = "bare_names_default")]
     pub bare_names_reach_members: bool,
+    /// What the pack gives the design pattern rules (ADR 0185).
+    #[serde(default)]
+    pub patterns: PatternFacts,
+    /// Whether the names of the top-level declarations are visible from every file of the project
+    /// (ABAP: the repository is one flat namespace of classes, interfaces and programs, ADR 0178).
+    /// A name that only one such declaration bears is then `certain` without an import.
+    #[serde(default)]
+    pub global_names: bool,
+    /// The mark that the code puts before a declared name (ABAP: `!` in `!io_row`). A pack that
+    /// sets it also writes names in brackets (`VALUE(result)`) and in strings (`CALL FUNCTION
+    /// 'NAME'`): the adapter takes the marks off before names meet (ADR 0178). Other languages
+    /// read names as they stand.
+    #[serde(default)]
+    pub name_escape: Option<char>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
@@ -352,6 +468,9 @@ pub struct PackManifest {
     /// language has no such convention.
     #[serde(default)]
     pub test_code: Option<TestCodeRules>,
+    /// Where the names are inside the value of an attribute, for markup packs (ADR 0156).
+    #[serde(default)]
+    pub value_names: Option<ValueNames>,
     /// How the module of an import names a file (ADR 0146); without it imports are read by the
     /// names they import only.
     #[serde(default)]
@@ -360,6 +479,10 @@ pub struct PackManifest {
     /// the language has none.
     #[serde(default)]
     pub entry_points: Option<EntryPointRules>,
+    /// How the parameters of a callable give the number of arguments of a call (ADR 0191); without
+    /// it a pack counts nothing and no overload is ruled out.
+    #[serde(default)]
+    pub arguments: Option<ArgumentRules>,
 }
 
 impl PackManifest {

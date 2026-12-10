@@ -1,0 +1,571 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 40,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping.Row"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "mapping.read"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "mapping.shorthand"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "mapping.arrow"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping.Mapper"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "mapping.Mapper.convert"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "mapping.computes"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "mapping.branches"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        3,
+        5
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "mapping.lets"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "mapping.arithmetic"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "mapping.sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "mapping.nested"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "mapping.textArgument"
+    }
+  ],
+  "loc": 40,
+  "references": [
+    {
+      "at": "9:26",
+      "from": "mapping.read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "9:41",
+      "from": "mapping.read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Owner"
+    },
+    {
+      "at": "9:49",
+      "from": "mapping.read",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "11:12",
+      "from": "mapping.read",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "12:16",
+      "from": "mapping.read",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "name"
+    },
+    {
+      "at": "13:13",
+      "from": "mapping.read",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "extra"
+    },
+    {
+      "at": "18:53",
+      "from": "mapping.shorthand",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "23:27",
+      "from": "mapping.arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "23:36",
+      "from": "mapping.arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "23:54",
+      "from": "mapping.arrow",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "23:68",
+      "from": "mapping.arrow",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "27:15",
+      "from": "mapping.Mapper.convert",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "27:24",
+      "from": "mapping.Mapper.convert",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "28:21",
+      "from": "mapping.Mapper.convert",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "28:35",
+      "from": "mapping.Mapper.convert",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "33:30",
+      "from": "mapping.computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "33:39",
+      "from": "mapping.computes",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "34:19",
+      "from": "mapping.computes",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "34:23",
+      "from": "mapping.computes",
+      "kind": "call",
+      "receiver": null,
+      "target": "compute"
+    },
+    {
+      "at": "34:46",
+      "from": "mapping.computes",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "38:30",
+      "from": "mapping.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "38:54",
+      "from": "mapping.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "39:39",
+      "from": "mapping.branches",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "43:26",
+      "from": "mapping.lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "43:35",
+      "from": "mapping.lets",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "44:17",
+      "from": "mapping.lets",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "45:25",
+      "from": "mapping.lets",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "49:32",
+      "from": "mapping.arithmetic",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "49:54",
+      "from": "mapping.arithmetic",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "57:28",
+      "from": "mapping.nested",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "58:28",
+      "from": "mapping.nested",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "62:34",
+      "from": "mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "63:19",
+      "from": "mapping.textArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "63:40",
+      "from": "mapping.textArgument",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "mapping",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-65:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "mapping.Row",
+      "parent": "mapping",
+      "signature": null,
+      "span": "3:0-6:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "mapping.Row.id",
+      "parent": "mapping.Row",
+      "signature": null,
+      "span": "4:2-4:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "mapping.Row.name",
+      "parent": "mapping.Row",
+      "signature": null,
+      "span": "5:2-5:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.read",
+      "parent": "mapping",
+      "signature": "function read(row: Source, owner: Owner): Row",
+      "span": "9:7-15:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.shorthand",
+      "parent": "mapping",
+      "signature": "function shorthand(id: number, name: string): Row",
+      "span": "18:7-20:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.arrow",
+      "parent": "mapping",
+      "signature": "(row: Source): Row =>",
+      "span": "23:21-23:75",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "mapping.Mapper",
+      "parent": "mapping",
+      "signature": null,
+      "span": "26:7-30:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "mapping.Mapper.convert",
+      "parent": "mapping.Mapper",
+      "signature": "convert(row: Source): Row",
+      "span": "27:2-29:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.computes",
+      "parent": "mapping",
+      "signature": "function computes(row: Source): Row",
+      "span": "33:7-35:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.branches",
+      "parent": "mapping",
+      "signature": "function branches(row: Source, flag: boolean): Row",
+      "span": "38:7-40:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.lets",
+      "parent": "mapping",
+      "signature": "function lets(row: Source): Row",
+      "span": "43:7-46:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.arithmetic",
+      "parent": "mapping",
+      "signature": "(row: Source) =>",
+      "span": "49:26-49:63",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.sum",
+      "parent": "mapping",
+      "signature": "function sum(a: number, b: number): number",
+      "span": "52:7-54:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.nested",
+      "parent": "mapping",
+      "signature": "function nested(row: Source)",
+      "span": "57:7-59:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.textArgument",
+      "parent": "mapping",
+      "signature": "function textArgument(row: Source)",
+      "span": "62:7-64:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

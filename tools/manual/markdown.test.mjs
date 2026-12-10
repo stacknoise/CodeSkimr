@@ -77,3 +77,21 @@ test("every text the page's controls use has a non-empty text and none says unde
     }
   }
 });
+
+test("underscore italic is converted, snake_case is left alone", () => {
+  assert.equal(convert("_Beispiel:_ ein Satz", options), "<p><em>Beispiel:</em> ein Satz</p>");
+  assert.equal(convert("a (_Wo ist es sicher?_) b", options), "<p>a (<em>Wo ist es sicher?</em>) b</p>");
+  assert.equal(convert("scan_log und parse_timeout_ms", options), "<p>scan_log und parse_timeout_ms</p>");
+});
+
+test("no chapter shows a raw underscore marker", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const root = new URL("../../docs/manual/", import.meta.url);
+  for (const lang of ["de", "en"]) {
+    for (const file of readdirSync(new URL(`${lang}/`, root)).filter((name) => name.endsWith(".md"))) {
+      const html = convert(readFileSync(new URL(`${lang}/${file}`, root), "utf8"), options);
+      const text = html.replace(/<(pre|code)[^>]*>.*?<\/\1>/gs, "");
+      assert.doesNotMatch(text, /(^|[\s(>])_[^\s_]/, `${lang}/${file} shows a raw underscore marker`);
+    }
+  }
+});

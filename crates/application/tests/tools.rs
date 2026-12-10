@@ -15,9 +15,9 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
 use codeskimr_domain::{
-    Ceiling, FolderPath, LanguageId, Project, ProjectId, ProjectName, ProjectSource,
-    RequirementFormat, RequirementSpec, RollForwardSpec, SourceFile, Timestamp, ToolReport,
-    ToolState,
+    Ceiling, FolderPath, LanguageId, PrereleaseSpec, Project, ProjectId, ProjectName,
+    ProjectSource, RequirementFormat, RequirementSpec, RollForwardSpec, SourceFile, Timestamp,
+    ToolReport, ToolState,
 };
 
 const PROJECT: ProjectId = ProjectId::new(1);
@@ -35,6 +35,7 @@ fn tool(program: &str, min: &str) -> ToolSpec {
         program: program.to_owned(),
         version_args: vec!["--version".to_owned()],
         min_version: version(min),
+        npm_package: String::new(),
     }
 }
 
@@ -49,6 +50,10 @@ fn roll_forward() -> RollForwardSpec {
             ("latestMinor".to_owned(), Ceiling::SameMajor),
             ("latestMajor".to_owned(), Ceiling::Any),
         ]),
+        prerelease: Some(PrereleaseSpec {
+            path: vec!["prerelease".to_owned()],
+            default: true,
+        }),
     }
 }
 
@@ -87,6 +92,8 @@ struct World {
     files: HashMap<String, String>,
     /// The policy that the file of that path holds besides its version.
     policies: HashMap<String, String>,
+    /// The `allowPrerelease` flag that the file of that path holds.
+    prerelease: HashMap<String, bool>,
     asked: Mutex<Vec<IndexerSpec>>,
     stored: Mutex<Option<ToolReport>>,
     missing_project: bool,
@@ -168,6 +175,7 @@ impl RequirementReader for World {
             .map(|(path, text)| RequirementValue {
                 version: text.clone(),
                 policy: self.policies.get(path).cloned(),
+                allow_prerelease: self.prerelease.get(path).copied(),
             })
             .collect()
     }
@@ -596,6 +604,33 @@ fn any_manifest_folder_can_make_the_tool_too_new_and_names_its_version() {
 }
 
 #[test]
+fn a_prerelease_tool_is_too_new_if_the_file_forbids_prereleases() {
+    let mut world = too_new_world("8.0.150-preview.2", Some("latestPatch"));
+    world.prerelease.insert("global.json".to_owned(), false);
+    let (state, found, _) = dotnet_of(world);
+    assert_eq!(state, ToolState::TooNew);
+    assert_eq!(found.as_deref(), Some("8.0.150-preview.2"));
+}
+
+#[test]
+fn a_prerelease_tool_is_ready_if_the_file_allows_prereleases_or_says_nothing() {
+    let mut allowed = too_new_world("8.0.150-rc.1", None);
+    allowed.prerelease.insert("global.json".to_owned(), true);
+    assert_eq!(dotnet_of(allowed).0, ToolState::Ready);
+    assert_eq!(
+        dotnet_of(too_new_world("8.0.150-rc.1", None)).0,
+        ToolState::Ready
+    );
+}
+
+#[test]
+fn a_release_tool_is_ready_although_the_file_forbids_prereleases() {
+    let mut world = too_new_world("8.0.100", None);
+    world.prerelease.insert("global.json".to_owned(), false);
+    assert_eq!(dotnet_of(world).0, ToolState::Ready);
+}
+
+#[test]
 fn a_too_new_tool_does_not_make_level_2_ready() {
     let report = run(too_new_world("9.0.100", None)).1.unwrap();
     assert!(!report.level2_ready(&language("csharp")));
@@ -638,4 +673,38 @@ fn the_listing_of_all_indexers_needs_no_project_and_reports_every_tool_once() {
     );
     assert!(view.tools.iter().all(|tool| tool.path.is_none()));
     assert!(view.checked_at.is_some());
+}
+
+#[test]
+fn a_prerelease_is_older_than_its_release_and_ordered_by_stage_and_number() {
+    let order = [
+        "9.0.100-alpha",
+        "9.0.100-preview.1",
+        "9.0.100-preview.2",
+        "9.0.100-rc.1",
+        "9.0.100",
+    ];
+    let versions: Vec<_> = order
+        .iter()
+        .map(|text| ToolVersion::parse(text).unwrap())
+        .collect();
+    assert!(versions.windows(2).all(|pair| pair[0] < pair[1]));
+    assert!(versions[1].is_prerelease() && !versions[4].is_prerelease());
+    assert_eq!(versions[2].to_string(), "9.0.100-preview.2");
+}
+
+#[test]
+fn a_suffix_that_is_no_prerelease_stage_is_ignored() {
+    let version = ToolVersion::find_in("openjdk version \"17-ea\"").unwrap();
+    assert!(!version.is_prerelease());
+    assert_eq!(version.to_string(), "17.0.0");
+}
+
+#[test]
+fn a_prerelease_of_the_required_version_is_too_old() {
+    // global.json names 8.0.100; 8.0.100-rc.1 is older than that release (ADR 0177, point 4).
+    let (state, found, required) = dotnet_of(too_new_world("8.0.100-rc.1", None));
+    assert_eq!(state, ToolState::TooOld);
+    assert_eq!(found.as_deref(), Some("8.0.100-rc.1"));
+    assert_eq!(required.as_deref(), Some("8.0.100"));
 }

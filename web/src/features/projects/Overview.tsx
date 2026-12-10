@@ -7,6 +7,7 @@ import { SortedHead } from "../../shared/table/SortedHead";
 import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { LinkButton } from "../../shared/ui/Button";
 import { ago, clock, count, languageName, languageShares } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
 import { LanguageBar } from "./LanguageBar";
@@ -68,6 +69,16 @@ function accuracy(row: ProjectRow, language: LanguageInfo): { text: string; tone
     : { text: t(I18N_KEYS.PROJECTS_ACCURACY_APPROXIMATE), tone: TONE.neutral };
 }
 
+const TIER_TEXT = {
+  full: I18N_KEYS.SCAN_TIER_FULL,
+  basic: I18N_KEYS.SCAN_TIER_BASIC,
+} as const;
+
+/** The tier of a language in words (what the pack of the language can do), a dash if unknown. */
+function tierText(language: LanguageInfo): string {
+  return language.tier === null ? t(I18N_KEYS.SCAN_UNAVAILABLE) : t(TIER_TEXT[language.tier]);
+}
+
 const columns = createTableColumns(
   OVERVIEW_LANGUAGE_TABLE_KEY,
   OVERVIEW_LANGUAGE_COLUMNS.map((column) => column.id),
@@ -75,7 +86,7 @@ const columns = createTableColumns(
 
 /** The value of a language in a column: the share and the counts are numbers, the name and the
  * accuracy the texts the user reads. */
-function valueOf(row: ProjectRow, language: LanguageInfo, column: string): string | number {
+function valueOf(row: ProjectRow, language: LanguageInfo, column: string): string | number | null {
   switch (column) {
     case OVERVIEW_LANGUAGE_COLUMN.share:
       return (
@@ -84,6 +95,8 @@ function valueOf(row: ProjectRow, language: LanguageInfo, column: string): strin
       );
     case OVERVIEW_LANGUAGE_COLUMN.accuracy:
       return accuracy(row, language).text;
+    case OVERVIEW_LANGUAGE_COLUMN.tier:
+      return language.tier === null ? null : tierText(language);
     case OVERVIEW_LANGUAGE_COLUMN.files:
       return language.files;
     case OVERVIEW_LANGUAGE_COLUMN.lines:
@@ -95,7 +108,7 @@ function valueOf(row: ProjectRow, language: LanguageInfo, column: string): strin
   }
 }
 
-/** One language: share, accuracy in words, files, lines, symbols. */
+/** One language: share, accuracy in words, tier, files, lines, symbols. */
 function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
   const share = () =>
     languageShares(props.row.languages).find((item) => item.language === props.language.language);
@@ -109,6 +122,7 @@ function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
       <td>
         <Pill tone={look().tone}>{look().text}</Pill>
       </td>
+      <td>{tierText(props.language)}</td>
       <td class={styles.number}>{count(props.language.files, currentLanguage())}</td>
       <td class={styles.number}>{count(props.language.loc, currentLanguage())}</td>
       <td class={styles.number}>{count(props.language.symbols, currentLanguage())}</td>
@@ -127,7 +141,7 @@ function Languages(props: { row: ProjectRow }) {
       <section aria-label={t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}>
         <h3 class={styles.cardTitle}>{t(I18N_KEYS.PROJECTS_LANGUAGES_TITLE)}</h3>
         <LanguageBar languages={props.row.languages} />
-        <table class={styles.table} style={columns.style()}>
+        <table class={styles.table} {...columns.attrs()}>
           <SortedHead
             columns={columns}
             heads={OVERVIEW_LANGUAGE_COLUMNS}
@@ -157,9 +171,9 @@ function FailureNote(props: { row: ProjectRow }) {
               code: failure().code,
             })}
           </span>{" "}
-          <button type="button" class={styles.link} onClick={() => showTab(PROJECT_TAB.level2)}>
+          <LinkButton class={styles.link} onClick={() => showTab(PROJECT_TAB.level2)}>
             {t(I18N_KEYS.PROJECTS_TAB_LEVEL2)}
-          </button>
+          </LinkButton>
         </div>
       )}
     </Show>

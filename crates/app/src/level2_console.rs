@@ -10,12 +10,12 @@ use std::cell::RefCell;
 use std::io::{self, BufRead, IsTerminal, Write};
 
 use codeskimr_application::error::CodedError;
-use codeskimr_cli::{confirm_prompt, confirm_target, confirm_warning};
+use codeskimr_cli::{confirm_prompt, confirm_target, confirm_warning, root_prompt, root_warning};
 use codeskimr_codes::ErrorCode;
 use codeskimr_i18n::Messages;
 
 use crate::consts::LINE_BREAK;
-use crate::level2_consent::Target;
+use crate::level2_consent::{Purpose, Target};
 
 /// Opens the console output at `path` (`CONOUT$` on Windows) for reading and writing. Windows asks
 /// for the right to read a screen buffer when it is asked whether the handle is a console
@@ -121,8 +121,17 @@ pub(crate) fn ask(
         &target.place,
         target.branch.as_deref(),
     );
-    let prompt = confirm_prompt(messages, language, &target.name);
-    for text in [confirm_warning(messages, language), target_text, prompt] {
+    let (warning, prompt) = match target.purpose {
+        Purpose::Level2 => (
+            confirm_warning(messages, language),
+            confirm_prompt(messages, language, &target.name),
+        ),
+        Purpose::RootDaemon => (
+            root_warning(messages, language),
+            root_prompt(messages, language, &target.name),
+        ),
+    };
+    for text in [warning, target_text, prompt] {
         console.say(&say(text)?);
     }
     console.answer()
@@ -155,6 +164,7 @@ mod tests {
             name: "shop".to_owned(),
             place: "/work/shop".to_owned(),
             branch: None,
+            purpose: Purpose::Level2,
         }
     }
 

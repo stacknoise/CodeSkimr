@@ -77,6 +77,8 @@ pub const PASSWORD_SEPARATOR: char = ':';
 pub const AUTHORITY_END: [char; 3] = ['/', '?', '#'];
 /// Stands for the scheme of an address that has none.
 pub const NO_SCHEME: &str = "";
+/// The name under which the console asks for the instructions of `query context`.
+pub const QUERY_CLI_CLIENT: &str = "cli";
 /// Where tokens hide in a URL: query and fragment.
 pub const QUERY_MARKERS: [char; 2] = ['?', '#'];
 /// Prefix of a Windows verbatim path.
@@ -119,6 +121,11 @@ pub const BRANCH_FORBIDDEN_ENDS: [&str; 3] = [".lock", ".", "/"];
 pub const BRANCH_SEPARATOR: char = '/';
 /// Marks a transport helper in a Git address (`ext::command`), which would run a program.
 pub const TRANSPORT_HELPER_MARKER: &str = "::";
+
+/// The value of `scan.header_language` that lets the project decide (ADR 0174).
+pub const HEADER_LANGUAGE_AUTO: &str = "auto";
+/// The extension whose language `scan.header_language` fixes (ADR 0174).
+pub const HEADER_EXTENSION: &str = "h";
 
 /// Bytes in a megabyte, for the size limit of a source.
 pub const BYTES_PER_MB: u64 = 1_048_576;
@@ -189,6 +196,10 @@ pub const VALUE_END: [char; 3] = ['&', '"', '\''];
 pub const ARROW: char = '>';
 /// Opens the content of a `Debug`-formatted wrapper such as `Some("x")` or `Token("x")`.
 pub const CALL_OPEN: char = '(';
+/// Closes a bracket in prose; ends its first word like a blank does.
+pub const PROSE_CLOSE: char = ')';
+/// Punctuation that may stick to a word in prose: `(auch, ...)`.
+pub const PROSE_PUNCTUATION: [char; 4] = [',', ';', '.', ':'];
 /// Beginning of a PEM block.
 pub const PEM_BEGIN: &str = "-----BEGIN ";
 /// What the header of a PEM block says if the block holds a private key.
@@ -339,8 +350,34 @@ pub const ACL_QUIET: &str = "/q";
 #[cfg(any(windows, test))]
 pub const ACL_FULL_RULE: &str = ":(OI)(CI)F";
 /// Environment variable with the name of the user on Windows.
-#[cfg(any(windows, test))]
 pub const ENV_USERNAME: &str = "USERNAME";
+/// Environment variable with the name of the user on Linux and macOS.
+pub const ENV_USER: &str = "USER";
+/// Environment variable with the login name, where `USER` is not set.
+pub const ENV_LOGNAME: &str = "LOGNAME";
+/// The most characters of the name of the person that are kept (ADR 0153).
+pub const PERSON_NAME_MAX_CHARS: usize = 64;
+/// Invisible formatting characters that could reorder or hide text: the soft hyphen, the Arabic
+/// letter mark, zero-width characters, the direction marks, overrides and isolates, the invisible
+/// operators, the variation selectors, the filler characters, the byte order mark and the tag
+/// characters. Rust has no property for this class, so the list is a choice, not complete.
+pub const PERSON_NAME_FORMAT_RANGES: &[(char, char)] = &[
+    ('\u{00AD}', '\u{00AD}'),
+    ('\u{034F}', '\u{034F}'),
+    ('\u{061C}', '\u{061C}'),
+    ('\u{17B4}', '\u{17B5}'),
+    ('\u{180E}', '\u{180E}'),
+    ('\u{200B}', '\u{200F}'),
+    ('\u{2028}', '\u{2029}'),
+    ('\u{202A}', '\u{202E}'),
+    ('\u{2060}', '\u{206F}'),
+    ('\u{3164}', '\u{3164}'),
+    ('\u{FE00}', '\u{FE0F}'),
+    ('\u{FEFF}', '\u{FEFF}'),
+    ('\u{FFA0}', '\u{FFA0}'),
+    ('\u{FFF9}', '\u{FFFB}'),
+    ('\u{E0000}', '\u{E007F}'),
+];
 /// Environment variable with the domain (or computer name) of the user on Windows.
 #[cfg(any(windows, test))]
 pub const ENV_USERDOMAIN: &str = "USERDOMAIN";
@@ -432,6 +469,8 @@ pub const MAX_SECRET_BYTES: u64 = 65_536;
 pub const LOG_TOOL_CHECK_FAILED: &str = "tool_check_failed";
 /// Log event: the settings saved in the app break a rule of the configuration and are left out.
 pub const LOG_SAVED_SETTINGS_IGNORED: &str = "saved_settings_ignored";
+/// Log event: `scan.header_language` names a language that cannot own `.h`, so it is ignored.
+pub const LOG_HEADER_LANGUAGE_IGNORED: &str = "header_language_ignored";
 
 /// Largest file that is read for the version a project requires (`global.json`, `.nvmrc` and so
 /// on), in bytes.
@@ -529,7 +568,28 @@ pub const CLI_KEPT_CONTROLS: [char; 2] = ['\t', '\n'];
 /// Separates the parts of the summary of an annotation or of the detail of an alert.
 pub const CLI_LIST_SEPARATOR: &str = ", ";
 
-/// Names of the Fluent arguments of the messages of `annotations` and `alerts`.
+/// Separates the kind and the name of a scope in the output of `instructions`.
+pub const CLI_SCOPE_SEPARATOR: &str = " ";
+
+/// Names of the Fluent arguments of the messages of `instructions`.
+pub mod instruction_arg {
+    /// `{ $id }`: id of an instruction or a proposal.
+    pub const ID: &str = "id";
+    /// `{ $status }`: `approved` or `proposed`.
+    pub const STATUS: &str = "status";
+    /// `{ $origin }`: who wrote the text.
+    pub const ORIGIN: &str = "origin";
+    /// `{ $visibility }`: `own` or `project`.
+    pub const VISIBILITY: &str = "visibility";
+    /// `{ $title }`: the title.
+    pub const TITLE: &str = "title";
+    /// `{ $scope }`: kind and name of the scope.
+    pub const SCOPE: &str = "scope";
+    /// `{ $author }`: the name the client gave.
+    pub const AUTHOR: &str = "author";
+}
+
+/// Names of the arguments in the texts of `codeskimr annotations` and `codeskimr alerts`.
 pub mod note_arg {
     /// `{ $id }`: id of an annotation or an alert.
     pub const ID: &str = "id";
@@ -627,8 +687,9 @@ pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
-pub const UI_EDIT_START_TABLES: [&str; 9] = [
+pub const UI_EDIT_START_TABLES: [&str; 11] = [
     "metrics",
+    "budgets",
     "mcp",
     "snapshots",
     "scans",
@@ -636,12 +697,36 @@ pub const UI_EDIT_START_TABLES: [&str; 9] = [
     "annotations",
     "graph",
     "compare",
+    "explain",
     "keys",
 ];
 
+/// The numbers of the table `level2` that the UI may save (ADR 0167); each run of level 2 reads them
+/// again, so they count from the next scan. The switch `level2.enabled` and the two pauses protect the
+/// owner from running project code and stay in the configuration file; the configuration caps every
+/// number here (`MAX_*_LIMIT`).
+pub const UI_EDIT_LEVEL2_KEYS: [&str; 7] = [
+    "level2.timeout_seconds",
+    "level2.max_memory_mb",
+    "level2.max_output_bytes",
+    "level2.max_index_bytes",
+    "level2.min_mapped",
+    "level2.min_project_uses",
+    "level2.max_created_symbols",
+];
+
+/// The number of level 2 runs at the same time (ADR 0167); the running program builds its gate
+/// from it when it starts, so a saved value counts from the next start. It only limits load.
+pub const UI_EDIT_LEVEL2_START_KEYS: [&str; 1] = ["level2.max_parallel_runs"];
+
 /// Values the UI never changes although they are numbers in an editable table: they delete kept
 /// data (old scans, dismissed alerts), so they stay with the configuration file (ADR 0118).
-pub const UI_EDIT_LOCKED_KEYS: [&str; 3] = [
+pub const UI_EDIT_LOCKED_KEYS: [&str; 7] = [
+    // The AI explanation sends source text out; only its own command (ADR 0187) may change these.
+    "explain.ai.enabled",
+    "explain.ai.max_chars",
+    "explain.ai.max_output_tokens",
+    "explain.ai.timeout_seconds",
     "snapshots.retention_count",
     "snapshots.retention_max",
     "annotations.dismissed_retention_days",
@@ -891,6 +976,12 @@ pub const MCP_LOG_QUEUE: usize = 256;
 pub const MCP_LOG_BUSY_MS: u64 = 50;
 /// The writer takes at most this many rows into one transaction.
 pub const MCP_LOG_BATCH: usize = 64;
+/// The rows that wait for a locked catalog; a row beyond this is dropped. A row is at most a few
+/// KB (parameters up to 4 KB, three text fields up to `MCP_LOG_FIELD_MAX`), so the backlog holds
+/// about 10 MB at most.
+pub const MCP_LOG_BACKLOG_MAX: usize = 2_000;
+/// The writer waits this long before it tries a batch again.
+pub const MCP_LOG_RETRY_PAUSE: Duration = Duration::from_millis(250);
 /// The writer forgets old rows at most this often.
 pub const MCP_LOG_PRUNE_INTERVAL: Duration = Duration::from_secs(60);
 /// A failure of the MCP log is logged at most this often.
@@ -911,3 +1002,11 @@ pub const MCP_SWITCH_THREAD_NAME: &str = "codeskimr-mcp-switch";
 
 /// Added to the name of the baseline file for the neighbour it is written to first (ADR 0142).
 pub const BASELINE_NEIGHBOUR_SUFFIX: &str = ".new";
+
+/// The environment variable that lists the folders where programs are searched.
+pub const PATH_VARIABLE: &str = "PATH";
+
+/// The name of Docker in the lines of `codeskimr level2 container`.
+pub const ENGINE_NAME_DOCKER: &str = "docker";
+/// The name of Podman in the lines of `codeskimr level2 container`.
+pub const ENGINE_NAME_PODMAN: &str = "podman";

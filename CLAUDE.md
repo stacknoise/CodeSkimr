@@ -27,7 +27,11 @@ The binding specification is `BLUEPRINT.md`. Every rule in it applies to every p
 
 ## Binding code rules (short form, see blueprint section 3)
 
-No duplication, functions of at most 40 lines and cognitive complexity 15, no literals in production code (values live in `consts`, `config/default.toml`, `locales/`, `errors/error-codes.toml`, `languages/`, `design/tokens.toml`), no panics in production code, no `unsafe` outside `codeskimr_secrets::memory`, every public item documented, dependency direction as in blueprint 4.2.
+No duplication, functions of at most 40 lines and cognitive complexity 15, no literals in production code (values live in `consts`, `config/default.toml`, `locales/`, `errors/error-codes.toml`, `languages/`, `design/tokens.toml`, `patterns/`), no panics in production code, no `unsafe` outside `codeskimr_secrets::memory`, every public item documented, dependency direction as in blueprint 4.2.
+
+## Design rules
+
+Every UI change follows `docs/design.md` (ADR 0169) and names in its PR description which rules it touches.
 
 ## Definition of done
 

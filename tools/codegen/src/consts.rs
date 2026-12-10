@@ -74,3 +74,45 @@ pub const MODULE_KEYWORD: &str = "mod";
 pub const BODY_OPEN: char = '{';
 /// Ends a declaration without a body.
 pub const STATEMENT_END: char = ';';
+/// Folder with the lesson files of the page "Design patterns" (ADR 0152), relative to the root.
+pub const PATTERNS_DIR: &str = "patterns";
+/// Generated TypeScript file with the lessons, relative to the repository root.
+pub const LESSONS_TS_PATH: &str = "web/src/features/patterns/lessons.generated.ts";
+/// Marker line at the top of the generated lessons.
+pub const LESSONS_NOTICE: &str = "Generated from patterns/*.toml by tools/codegen. Do not edit.";
+/// Extension of a lesson file.
+pub const LESSON_EXTENSION: &str = "toml";
+/// The languages every lesson has code for, in the order of the switch.
+pub const LESSON_LANGUAGES: [&str; 3] = ["rust", "typescript", "python"];
+/// Number of steps of every lesson.
+pub const LESSON_STEPS: usize = 5;
+/// The categories of a lesson, in the order of the list.
+pub const LESSON_CATEGORIES: [&str; 3] = ["creation", "structure", "behavior"];
+/// The value of `show` that shows the code without the pattern; any other step shows the code
+/// with it.
+pub const SHOW_BEFORE: &str = "before";
+/// Prefix of every message key of a lesson.
+pub const LESSON_KEY_PREFIX: &str = "patterns-";
+/// Names of the texts that every lesson has, after the prefix and the id.
+pub const LESSON_TEXTS: [&str; 4] = ["title", "summary", "when", "when-not"];
+/// Names of the two texts of every step, after `step-<n>-`.
+pub const STEP_TEXTS: [&str; 2] = ["title", "text"];
+
+/// Where the generated table of the pattern rules is written (a `consts.rs`, so that the
+/// literals of the generated values are allowed).
+pub const PATTERN_TABLE_PATH: &str = "crates/domain/src/pattern_table/consts.rs";
+/// The shapes a rule may name, as `codeskimr_domain::PatternShape` labels them.
+pub const DETECT_SHAPES: [&str; 7] = [
+    "family",
+    "wrapper",
+    "single_instance",
+    "override_family",
+    "delegator",
+    "hub",
+    "named_type",
+];
+/// The kinds a base type may have, as `codeskimr_domain::SymbolKind` labels them.
+pub const DETECT_KINDS: [&str; 5] = ["class", "interface", "trait", "struct", "record"];
+/// The first line of the generated table.
+pub const PATTERN_TABLE_NOTICE: &str =
+    "Generated from the [detect] tables of patterns/*.toml by tools/codegen. Do not edit.";

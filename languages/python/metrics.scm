@@ -150,8 +150,9 @@
 ; exceptions like the integers 0 and 1.
 ((float) @literal_exempt (#any-of? @literal_exempt "0.0" "1.0"))
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
-; An f-string of substitutions alone (f"{a}{b}") holds no text: it only joins the values (ADR 0135).
-((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\})+(\"|')$"))
+; An f-string whose fixed parts hold no letter (f"{a}{b}", f"{a} {b}", f"{x}%") holds no text: it
+; only joins the values (ADR 0135, addendum 2026-12-04).
+((string) @literal_exempt (#match? @literal_exempt "^([rR]?[fF]|[fF][rR])(\"|')(\\{[^{}\"']*\\}|[^{}\"'\\\\\\p{L}])*(\"|')$"))
 ; A string key of a dict literal names the entry; the value is what counts (ADR 0149).
 (dictionary (pair key: (string) @literal_exempt))
 ; The first string argument of a call is no literal when the project lists the call in
@@ -197,3 +198,20 @@
   body: (block (expression_statement
     (call function: (attribute object: (call function: (identifier) @_super) attribute: (identifier) @_init))) @step_plain)
   (#eq? @_ctor "__init__") (#eq? @_super "super") (#eq? @_init "__init__"))
+
+; Plain mappings (ADR 0160): a function whose body is one returned call or dictionary, every member of which only copies a
+; name, a field chain, a fixed value or the result of a method call on a name with names as arguments
+; (`row[0]`, `owner.name`, `row.get(a, b)`). It builds a value and decides nothing. Every statement of the body is a step, and so is
+; every member; the plain ones are marked. A statement before the `return`, a call outside the value or a
+; member that works is not plain. The checks leave a plain mapping out of `CHK-102` (never out of the
+; other rules).
+(function_definition name: (identifier) @_n body: (block (_) @step) (#not-eq? @_n "__init__") (#not-match? @step "^#"))
+(function_definition name: (identifier) @_n body: (block (return_statement [(call) (dictionary)] @step_plain)) (#not-eq? @_n "__init__"))
+(function_definition name: (identifier) @_n body: (block (return_statement (call function: [(identifier) (attribute)] arguments: (argument_list (_) @step)))) (#not-eq? @_n "__init__") (#not-match? @step "^#"))
+(function_definition name: (identifier) @_n body: (block (return_statement (dictionary (_) @step))) (#not-eq? @_n "__init__") (#not-match? @step "^#"))
+(function_definition name: (identifier) @_n body: (block (return_statement (call function: [(identifier) (attribute)] arguments: (argument_list (keyword_argument value: [(identifier) (integer) (float) (string) (true) (false) (none) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])]) (subscript value: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])] subscript: [(integer) (string)])]) @step_plain)))) (#not-eq? @_n "__init__"))
+(function_definition name: (identifier) @_n body: (block (return_statement (call function: [(identifier) (attribute)] arguments: (argument_list (keyword_argument value: (call function: (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])]) arguments: (argument_list) @_args)) @step_plain)))) (#not-eq? @_n "__init__") (#match? @_args "^\\([\\w.,\\s]*\\)$"))
+(function_definition name: (identifier) @_n body: (block (return_statement (call function: [(identifier) (attribute)] arguments: (argument_list [(identifier) (integer) (float) (string) (true) (false) (none) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])]) (subscript value: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])] subscript: [(integer) (string)])] @step_plain)))) (#not-eq? @_n "__init__"))
+(function_definition name: (identifier) @_n body: (block (return_statement (call function: [(identifier) (attribute)] arguments: (argument_list (call function: (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])]) arguments: (argument_list) @_args) @step_plain)))) (#not-eq? @_n "__init__") (#match? @_args "^\\([\\w.,\\s]*\\)$"))
+(function_definition name: (identifier) @_n body: (block (return_statement (dictionary (pair value: [(identifier) (integer) (float) (string) (true) (false) (none) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])]) (subscript value: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])] subscript: [(integer) (string)])]) @step_plain))) (#not-eq? @_n "__init__"))
+(function_definition name: (identifier) @_n body: (block (return_statement (dictionary (pair value: (call function: (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier) (attribute object: [(identifier)])])])]) arguments: (argument_list) @_args)) @step_plain))) (#not-eq? @_n "__init__") (#match? @_args "^\\([\\w.,\\s]*\\)$"))

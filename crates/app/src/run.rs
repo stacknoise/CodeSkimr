@@ -8,13 +8,14 @@ use std::process::ExitCode;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::{
-    Action, CheckArgs, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation, Level2Action,
-    OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs, baseline_written_text,
-    check_json, check_text, codes_text, credential_deleted, credential_stored, device_prompt,
+    Action, CheckArgs, CheckFormat, CliError, CodesArgs, CredentialAction, ExportArgs, Invocation,
+    Level2Action, OpenArgs, Parsed, ScanArgs, ScanSummary, ScopeArgs, StartArgs,
+    baseline_written_text, check_json, check_markdown, check_sarif, check_text, codes_text,
+    container_chosen, container_forgotten, credential_deleted, credential_stored, device_prompt,
     error_line, export_written, from_ui_notice, from_ui_wait, language_from, level2_confirmed,
-    level2_declined, level2_revoked, open_ready, open_url_warning, parse, scan_finished, scan_json,
-    scan_started, secret_prompt, serve_started, start_keep_open, start_tray, tray_labels,
-    watch_started, watch_updated,
+    level2_declined, level2_revoked, open_ready, open_url_warning, parse, root_declined,
+    root_released, root_withdrawn, scan_finished, scan_json, scan_started, secret_prompt,
+    serve_started, start_keep_open, start_tray, tray_labels, watch_started, watch_updated,
 };
 use codeskimr_codes::i18n::{CLI_CREDENTIAL_UNUSABLE_HINT, CLI_CREDENTIALS_HINT};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -34,8 +35,8 @@ use crate::source_arg::SourceError;
 use crate::watch::{self, Report};
 use crate::wiring::os_secrets;
 use crate::{
-    annotations_cli, check, credential, export, level2_consent, level2_console, mcp, open,
-    query_cli, scan, scope_cli, serve, start, tray, ui_commands,
+    annotations_cli, check, credential, export, instructions_cli, level2_consent, level2_console,
+    mcp, open, query_cli, scan, scope_cli, serve, start, tray, ui_commands,
 };
 
 /// Why a command did not finish: a registered code, plus the parser's text for usage errors.
@@ -166,6 +167,19 @@ fn run_scope(
     print_text(scope_cli::run_scope(args, &around))
 }
 
+/// The commands on annotations, alerts and instructions, which all run commands of the registry.
+fn run_notes(
+    action: &Action,
+    around: &annotations_cli::Surroundings<'_>,
+) -> Result<String, CodedError> {
+    match action {
+        Action::Annotations(action) => annotations_cli::run_annotations(action, around),
+        Action::Instructions(action) => instructions_cli::run_instructions(action, around),
+        Action::Alerts(action) => annotations_cli::run_alerts(action, around),
+        _ => Err(CodedError::new(ErrorCode::UnexpectedInternalError)),
+    }
+}
+
 fn run_invocation(
     invocation: &Invocation,
     env: Lookup<'_>,
@@ -181,13 +195,9 @@ fn run_invocation(
         needs_packs(&invocation.action),
     )?;
     match &invocation.action {
-        Action::Annotations(action) => {
+        Action::Annotations(_) | Action::Instructions(_) | Action::Alerts(_) => {
             let around = surroundings(invocation, &locations, (messages, language));
-            print_text(annotations_cli::run_annotations(action, &around))
-        }
-        Action::Alerts(action) => {
-            let around = surroundings(invocation, &locations, (messages, language));
-            print_text(annotations_cli::run_alerts(action, &around))
+            print_text(run_notes(&invocation.action, &around))
         }
         Action::Query(action) => {
             let around = surroundings(invocation, &locations, (messages, language));
@@ -207,7 +217,7 @@ fn run_invocation(
         Action::Codes(args) => print_codes(args, messages, language),
         Action::Check(args) => {
             let checked = check::run(args, &invocation.global, &locations, &current_dir)?;
-            print_check(args, &checked, messages, language)
+            print_check(args, &checked, (messages, language), &current_dir)
         }
     }
 }
@@ -297,18 +307,37 @@ fn run_level2(
     };
     let result = level2_consent::run(action, &invocation.global, locations, &ask);
     let line = result.map_err(Failure::from).and_then(|done| {
-        let text = match &done {
-            level2_consent::Done::Confirmed(name) => level2_confirmed(messages, language, name),
-            level2_consent::Done::Declined(name) => level2_declined(messages, language, name),
-            level2_consent::Done::Revoked(name) => level2_revoked(messages, language, name),
-        };
-        text.map_err(|error| Failure::from(CliError::from(error)))
+        level2_line(&done, messages, language).map_err(|error| Failure::from(CliError::from(error)))
     });
     if !from_ui {
         write_out(&line?);
         return Ok(Outcome::Done);
     }
     finish_window(&mut console.borrow_mut(), line, (messages, language))
+}
+
+/// The line that says what `codeskimr level2` did.
+fn level2_line(
+    done: &level2_consent::Done,
+    messages: &Messages,
+    language: &str,
+) -> Result<String, codeskimr_i18n::I18nError> {
+    use level2_consent::Done;
+    match done {
+        Done::Confirmed(name) => level2_confirmed(messages, language, name),
+        Done::Declined(name) => level2_declined(messages, language, name),
+        Done::Revoked(name) => level2_revoked(messages, language, name),
+        Done::Container(name, Some(engine)) => container_chosen(
+            messages,
+            language,
+            name,
+            level2_consent::engine_name(*engine),
+        ),
+        Done::Container(name, None) => container_forgotten(messages, language, name),
+        Done::RootReleased(name) => root_released(messages, language, name),
+        Done::RootDeclined(name) => root_declined(messages, language, name),
+        Done::RootWithdrawn(name) => root_withdrawn(messages, language, name),
+    }
 }
 
 /// The end of a window the server opened: the answer or the error is shown in the window itself
@@ -559,25 +588,34 @@ fn run_scan(
 fn print_check(
     args: &CheckArgs,
     checked: &Checked,
-    messages: &Messages,
-    language: &str,
+    (messages, language): (&Messages, &str),
+    current_dir: &Path,
 ) -> Result<Outcome, Failure> {
     let report = &checked.report;
-    let text = if args.json {
-        check_json(report, args.include_known)
-            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
-    } else {
-        check_text(messages, language, (report, args.include_known)).map_err(CliError::from)?
+    let project = current_dir
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    let text = match args.format {
+        CheckFormat::Json => check_json(report, args.include_known)
+            .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?,
+        CheckFormat::Markdown => {
+            check_markdown(messages, language, (report, &project)).map_err(CliError::from)?
+        }
+        CheckFormat::Sarif => check_sarif(messages, language, (report, env!("CARGO_PKG_VERSION")))
+            .map_err(CliError::from)?,
+        CheckFormat::Text => {
+            check_text(messages, language, (report, args.include_known)).map_err(CliError::from)?
+        }
     };
     write_out(&text);
     if let Some(count) = checked.written {
         write_out(&baseline_written_text(messages, language, count).map_err(CliError::from)?);
     }
     Ok(
-        if report.findings.is_empty() && report.unmatched.is_empty() {
-            Outcome::Done
-        } else {
+        if report.fails(args.strict) || !report.unmatched.is_empty() {
             Outcome::FindingsReported
+        } else {
+            Outcome::Done
         },
     )
 }
@@ -589,7 +627,7 @@ fn summary_text(
     language: &str,
 ) -> Result<String, Failure> {
     if json {
-        Ok(scan_json(summary).map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?)
+        Ok(scan_json(summary, (messages, language)).map_err(CliError::from)?)
     } else {
         Ok(scan_finished(messages, language, summary).map_err(CliError::from)?)
     }

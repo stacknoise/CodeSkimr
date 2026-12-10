@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { LinkButton } from "../../shared/ui/Button";
 import { projectBusy } from "./busy";
 import { DatabaseSizesDialog } from "./DatabaseSizesDialog";
 import { DB_STATE } from "./consts";
@@ -35,15 +36,13 @@ function BreakdownButton(props: { row: ProjectRow }) {
   const reason = () => breakdownReason(props.row);
   return (
     <>
-      <button
-        type="button"
-        class={styles.link}
+      <LinkButton
         disabled={reason() !== undefined}
         title={reason() ?? t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN_HINT)}
         onClick={() => setOpen(true)}
       >
         {t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN)}
-      </button>
+      </LinkButton>
       <Show when={open()}>
         <DatabaseSizesDialog row={props.row} onClose={() => setOpen(false)} />
       </Show>
@@ -62,11 +61,11 @@ function Details(props: { row: ProjectRow; database: Database }) {
           size: size(props.database.size_bytes, currentLanguage()),
         })}
       </p>
-      <button type="button" class={styles.link} onClick={() => copier.copy(props.database.path)}>
+      <LinkButton onClick={() => copier.copy(props.database.path)}>
         {copier.state() === COPY.copied
           ? t(I18N_KEYS.PROJECTS_DB_COPIED)
           : t(I18N_KEYS.PROJECTS_DB_COPY)}
-      </button>
+      </LinkButton>
       <BreakdownButton row={props.row} />
     </>
   );

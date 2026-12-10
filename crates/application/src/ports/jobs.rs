@@ -54,7 +54,7 @@ pub struct JobEnd {
 pub struct JobLimits {
     /// A running row that was not updated for this long is `Lost`, in milliseconds.
     pub stale_ms: i64,
-    /// A closed row older than this is deleted, in milliseconds.
+    /// A closed row older than this is deleted and is no longer listed, in milliseconds.
     pub keep_ms: i64,
     /// At most this many closed rows are kept.
     pub keep_count: u32,

@@ -14,8 +14,9 @@ use codeskimr_domain::LanguageId;
 
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS,
-    NAMING_FILE_IN_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_PATTERN_SEPARATOR,
-    NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    NAMING_FILE_IN_NAMES, NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED,
+    NAMING_NOTHING, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
+    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{
@@ -131,8 +132,10 @@ pub struct PackSummary {
     id: LanguageId,
     tier: Tier,
     extensions: Vec<String>,
+    shared_extensions: Vec<String>,
     file_in_names: bool,
     namespace_from_folder: bool,
+    global_names: bool,
     test_patterns: Vec<String>,
     indexer: Option<IndexerSpec>,
     workspace: Option<WorkspaceRules>,
@@ -158,6 +161,12 @@ impl PackSummary {
     #[must_use]
     pub const fn indexer(&self) -> Option<&IndexerSpec> {
         self.indexer.as_ref()
+    }
+
+    /// Whether the names of the top-level declarations are visible from every file (ADR 0178).
+    #[must_use]
+    pub const fn global_names(&self) -> bool {
+        self.global_names
     }
 
     /// The `test_patterns` of the pack: which files are test files.
@@ -191,6 +200,12 @@ impl PackSummary {
         self.test_code.as_ref()
     }
 
+    /// How the pack names the files of its imports, if it does (ADR 0146).
+    #[must_use]
+    pub const fn module_paths(&self) -> Option<&ModulePaths> {
+        self.module_paths.as_ref()
+    }
+
     /// Whether the pack resolves the module of an import to a file of the project (ADR 0146).
     #[must_use]
     pub const fn resolves_imports_by_file(&self) -> bool {
@@ -208,6 +223,13 @@ impl PackSummary {
     #[must_use]
     pub fn extensions(&self) -> &[String] {
         &self.extensions
+    }
+
+    /// Extensions that another pack owns and this pack takes in a project that holds files of
+    /// this pack and none of the other (ADR 0174).
+    #[must_use]
+    pub fn shared_extensions(&self) -> &[String] {
+        &self.shared_extensions
     }
 }
 
@@ -241,8 +263,10 @@ impl Slot {
                 .map_err(|e| ParsingError::invalid(folder(&dir), e.to_string()))?,
             tier: manifest.tier,
             extensions: manifest.extensions,
+            shared_extensions: manifest.shared_extensions,
             file_in_names: manifest.file_in_names,
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
+            global_names: manifest.global_names,
             test_patterns: manifest.test_patterns,
             indexer,
             workspace: manifest.workspace,
@@ -308,6 +332,22 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
         .collect())
 }
 
+/// The ids of the packs below `root` that deliver the facts of the design pattern rules
+/// (`[patterns] judged` in `language.toml`, ADR 0185), read from the manifests alone, in order.
+///
+/// # Errors
+/// [`ParsingError::Unreadable`] if `root` cannot be listed.
+pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    let mut ids: Vec<String> = pack_dirs(root)?
+        .iter()
+        .filter_map(|dir| PackManifest::read(dir).ok())
+        .filter(|manifest| manifest.patterns.judged)
+        .map(|manifest| manifest.id)
+        .collect();
+    ids.sort();
+    Ok(ids)
+}
+
 /// All language packs found below one folder, by language id.
 pub struct LanguagePacks {
     slots: HashMap<LanguageId, Slot>,
@@ -367,6 +407,12 @@ impl LanguagePacks {
                     format!("{:?}", pack.module_paths).as_str(),
                     NAMING_ENTRY_POINTS,
                     format!("{:?}", pack.entry_points).as_str(),
+                    // Only a pack with global names says so, the rules of the others stay as they were.
+                    if pack.global_names() {
+                        NAMING_GLOBAL_NAMES
+                    } else {
+                        NAMING_NOTHING
+                    },
                 ]
                 .concat()
             })

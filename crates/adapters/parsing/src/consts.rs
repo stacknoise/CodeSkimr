@@ -72,6 +72,20 @@ pub const BODY_FIELD: &str = "body";
 /// Field that holds the value of a declaration (`const f = () => {}`).
 pub const VALUE_FIELD: &str = "value";
 
+/// The brackets around the name of a value parameter (`VALUE(result)`) and of an inline
+/// declaration (`DATA(lo)`), which the grammar reads as one token.
+pub const OPEN_BRACKET: char = '(';
+
+/// Part of the node kind of a string literal in the grammars (`string`, `backtick_string`).
+pub const STRING_KIND_PART: &str = "string";
+
+/// The marks that enclose a string literal: a name written in one (`CALL FUNCTION 'NAME'`) is the
+/// text between them.
+pub const QUOTE_MARKS: [char; 3] = ['\'', '"', '`'];
+
+/// See [`OPEN_BRACKET`].
+pub const CLOSE_BRACKET: char = ')';
+
 /// Part of the node kind of every comment in the grammars (`comment`, `line_comment`, ...).
 pub const COMMENT_KIND: &str = "comment";
 
@@ -183,6 +197,8 @@ pub const GRAMMAR_PYTHON: &str = "python";
 pub const GRAMMAR_JAVA: &str = "java";
 /// Grammar name of Kotlin in `language.toml`.
 pub const GRAMMAR_KOTLIN: &str = "kotlin";
+/// Name of the XML grammar (the pack `xaml`, ADR 0156).
+pub const GRAMMAR_XML: &str = "xml";
 
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
@@ -190,11 +206,9 @@ pub const GRAMMAR_ABAP: &str = "abap";
 /// Grammar name of Go in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_GO: &str = "go";
-/// Grammar name of C in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of C in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_C: &str = "c";
-/// Grammar name of C++ in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of C++ in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
@@ -202,6 +216,9 @@ pub const GRAMMAR_RUBY: &str = "ruby";
 /// Grammar name of PHP in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_PHP: &str = "php";
+/// Grammar name of Dart in `language.toml` (basic tier).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_DART: &str = "dart";
 
 /// Start of the reason when the `id` of a pack differs from its folder name.
 pub const ID_MISMATCH: &str = "id differs from the folder name: ";
@@ -262,6 +279,12 @@ pub const INDEXER_BAD_VERSION: &str = "indexer version cannot be read: ";
 pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown placeholder: ";
 /// Reason: a `home_dirs` entry of an `[indexer]` is empty, absolute or leaves the home.
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
+/// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
+pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
+/// What precedes the hexadecimal digest in an image name.
+pub const IMAGE_DIGEST_MARK: &str = "@sha256:";
+/// Length of a sha256 digest in hexadecimal characters.
+pub const IMAGE_DIGEST_HEX_CHARS: usize = 64;
 /// Reason: a kind of `[indexer.symbol_kinds]` is not a symbol kind of the model.
 pub const INDEXER_BAD_SYMBOL_KIND: &str = "indexer symbol_kinds names an unknown symbol kind: ";
 /// Reason: no argument of an `[indexer]` names the index file.
@@ -296,6 +319,12 @@ pub const NAMING_PATTERN_SEPARATOR: &str = ",";
 pub const NAMING_TEST_CODE: &str = "+test_code:";
 /// Marks the module path rules (ADR 0146) of a pack in the naming rules.
 pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
+/// Marks the flag `global_names` of a pack in the naming rules (ADR 0178).
+pub const NAMING_GLOBAL_NAMES: &str = "+global_names";
+
+/// Stands for a flag that a pack does not set, in the naming rules.
+pub const NAMING_NOTHING: &str = "";
+
 /// Marks the entry point rules of a pack in the naming rules (ADR 0151).
 pub const NAMING_ENTRY_POINTS: &str = "+entry_points:";
 
@@ -317,8 +346,15 @@ pub const SIGNATURE_CUT: &str = "…";
 
 /// Tree-sitter query that colours the code of a language in the UI (blueprint 8.1); optional.
 pub const HIGHLIGHT_QUERY_FILE: &str = "highlights.scm";
-/// Longest time the highlighter may take to parse the code of one answer.
+/// Time the highlighter may take to parse a short piece of code (#1340).
 pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(200);
+/// Extra time for every full block of `HIGHLIGHT_LINES_PER_STEP` lines, so that a whole long
+/// declaration keeps its colours (#1340).
+pub const HIGHLIGHT_TIMEOUT_PER_STEP: std::time::Duration = std::time::Duration::from_millis(150);
+/// Number of lines that earn `HIGHLIGHT_TIMEOUT_PER_STEP`.
+pub const HIGHLIGHT_LINES_PER_STEP: usize = 1_000;
+/// The most time the highlighter ever takes for one answer, however long the code is.
+pub const HIGHLIGHT_TIMEOUT_MAX: std::time::Duration = std::time::Duration::from_secs(5);
 /// Separates the parts of a capture name (`function.call`).
 pub const CAPTURE_PART_SEPARATOR: char = '.';
 /// Joins lines into the text that is parsed.
@@ -355,6 +391,57 @@ pub const HIGHLIGHT_VARIABLE_BUILTIN: &str = "variable.builtin";
 pub const NULL_CONDITIONAL_MARK: char = '?';
 /// What replaces that question mark: a space is as wide and means nothing.
 pub const BLANK: char = ' ';
+/// The keywords that open the head of a type; an export macro may stand behind them.
+pub const TYPE_HEAD_KEYWORDS: [&str; 4] = ["class", "struct", "union", "enum"];
+/// The brace that opens a function body.
+pub const BODY_OPEN: char = '{';
+/// The words that may stand between a parameter list and the body of a function.
+pub const SIGNATURE_QUALIFIERS: [&str; 4] = ["const", "override", "final", "noexcept"];
+/// The character that ends a line.
+pub const LINE_FEED: char = '\n';
+/// The character that may precede it.
+pub const CARRIAGE_RETURN: char = '\r';
+/// The words looked at together in a type head: keyword, name and the word after it.
+pub const TYPE_HEAD_WORDS: usize = 3;
+/// The comma that separates the items of a list.
+pub const LIST_SEPARATOR: char = ',';
+/// The sign that opens a preprocessor directive.
+pub const DIRECTIVE_MARK: char = '#';
+/// The backslash at the end of a line that goes on in the next one.
+pub const LINE_CONTINUATION: char = '\\';
+/// The directives that open, split or close a conditional block of the preprocessor.
+pub const CONDITIONAL_DIRECTIVES: [&str; 8] = [
+    "if", "ifdef", "ifndef", "elif", "elifdef", "elifndef", "else", "endif",
+];
+/// The parenthesis that opens the arguments of a call.
+pub const CALL_OPEN: char = '(';
+/// The parenthesis that closes the arguments of a call.
+pub const CALL_CLOSE: char = ')';
+/// The words looked at together when an attribute stands in a type head: keyword, attribute, name,
+/// the word after it.
+pub const ATTRIBUTE_HEAD_WORDS: usize = 4;
+/// The brackets around an attribute in a type head (`class [[nodiscard]] API Name`).
+pub const ATTRIBUTE_OPENING: &str = "[[";
+/// The closing brackets of an attribute.
+pub const ATTRIBUTE_CLOSING: &str = "]]";
+/// The bracket that opens an attribute in a type head (`class API [[nodiscard]] Name`).
+pub const ATTRIBUTE_OPEN: char = '[';
+/// The blanks that may stand between an export macro and the word behind it.
+pub const INLINE_BLANKS: [char; 2] = [' ', '\t'];
+/// The start of a line comment of the C family.
+pub const LINE_COMMENT: &str = "//";
+/// The parts of a macro name (split at the underscores) that mark an export macro
+/// (`GTEST_API_`, `LIB_EXPORT`).
+pub const EXPORT_MACRO_PARTS: [&str; 2] = ["API", "EXPORT"];
+/// The node of a conversion operator (`operator bool() const`), whose name is the text before its
+/// declarator.
+pub const CONVERSION_OPERATOR_NODE: &str = "operator_cast";
+/// The field of a node that holds the declarator.
+pub const DECLARATOR_FIELD: &str = "declarator";
+/// The characters that open a type body or a base list.
+pub const DEFINITION_OPENERS: [char; 2] = ['{', ':'];
+/// The word that may follow a type name in its head; it is no name of its own.
+pub const FINAL_KEYWORD: &str = "final";
 /// The dot of a member access.
 pub const MEMBER_DOT: char = '.';
 /// The bracket that opens an element access.
@@ -405,8 +492,19 @@ pub const WORD_JOINER: char = '_';
 pub const COMMENT_MARK_LEN: usize = 2;
 /// What the `*` of an alias pattern without star stands for.
 pub const NO_STAR_TEXT: &str = "";
-/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146).
-pub const EXTENDS_DEPTH: usize = 5;
+/// Folders the search for configuration files of imports does not enter: what a package manager
+/// puts there is not part of the project (ADR 0146).
+pub const MODULE_CONFIG_SKIPPED_FOLDERS: &[&str] = &["node_modules"];
+/// A folder whose name starts with this is hidden; the search for configuration files skips it.
+pub const HIDDEN_FOLDER_PREFIX: char = '.';
+/// What the fingerprint of the configuration files holds for a file that cannot be read.
+pub const MODULE_CONFIG_UNREADABLE: &[u8] = &[0];
+/// How deep a configuration file may extend others when the aliases of imports are read (ADR 0146)
+/// until `scan.max_tsconfig_depth` is given to the analyzer; the same as `config/default.toml`.
+pub const EXTENDS_DEPTH_DEFAULT: usize = 5;
+
+/// The folder, relative to the project root, where the search for configuration files starts.
+pub const ROOT_RELATIVE: &str = "";
 /// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
 /// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
 pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
@@ -420,10 +518,16 @@ pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
 pub const MODULE_EXTENDS_KEY: &str = "extends";
 /// The character of an alias that stands for any text.
 pub const MODULE_WILDCARD: char = '*';
+/// Capture of the node that holds the arguments of a call (ADR 0191).
+pub const ARGUMENTS_CAPTURE: &str = "arguments";
+/// Capture inside a call that makes its number of arguments unknown: a spread (ADR 0191).
+pub const SPREAD_CAPTURE: &str = "spread";
 /// Capture of the module an import comes from: its text without the quotes (ADR 0146).
 pub const MODULE_CAPTURE: &str = "module";
 /// The folder of the importing file and the one above it, as an import writes them.
 pub const MODULE_DOT: &str = ".";
+/// The dot of a dotted module name, as a character.
+pub const MODULE_DOT_CHAR: char = '.';
 /// The folder above, as an import writes it.
 pub const MODULE_PARENT: &str = "..";
 /// What a relative import starts with.
@@ -446,3 +550,62 @@ pub const JSON_NEWLINE: char = '\n';
 pub const JSON_COMMA: char = ',';
 /// The characters that close an object or a list.
 pub const JSON_CLOSERS: [char; 2] = ['}', ']'];
+
+/// Tree-sitter query that tells which statements are branches, loops and exits (ADR 0158);
+/// optional.
+pub const FLOW_QUERY_FILE: &str = "flow.scm";
+/// How deep statements may nest before the flow takes the rest for one step.
+pub const FLOW_MAX_DEPTH: usize = 40;
+/// Capture: the body of a callable.
+pub const FLOW_BODY_CAPTURE: &str = "body";
+/// Capture: a statement; it tells the statements of a block from the other nodes inside it.
+pub const FLOW_STATEMENT_CAPTURE: &str = "statement";
+/// Capture: a node that only holds statements and is no step of its own (a block).
+pub const FLOW_TRANSPARENT_CAPTURE: &str = "transparent";
+/// Capture: a statement with a condition and one or two ways.
+pub const FLOW_BRANCH_CAPTURE: &str = "branch";
+/// Capture: the condition of a branch or a loop.
+pub const FLOW_CONDITION_CAPTURE: &str = "condition";
+/// Capture: the statement run when the condition holds.
+pub const FLOW_THEN_CAPTURE: &str = "then";
+/// Capture: the statement run when it does not.
+pub const FLOW_OTHERWISE_CAPTURE: &str = "otherwise";
+/// Capture: a loop.
+pub const FLOW_LOOP_CAPTURE: &str = "loop";
+/// Capture: the body of a loop.
+pub const FLOW_LOOP_BODY_CAPTURE: &str = "loop_body";
+/// Capture: a statement that switches on a value.
+pub const FLOW_SWITCH_CAPTURE: &str = "switch";
+/// Capture: the value that is switched on.
+pub const FLOW_VALUE_CAPTURE: &str = "value";
+/// Capture: one case of a switch.
+pub const FLOW_SECTION_CAPTURE: &str = "section";
+/// Capture: a case of a switch that takes every other value.
+pub const FLOW_DEFAULT_CAPTURE: &str = "default_section";
+/// Capture: a statement with a guarded body and handlers.
+pub const FLOW_TRY_CAPTURE: &str = "try";
+/// Capture: the guarded body of a `try`.
+pub const FLOW_TRY_BODY_CAPTURE: &str = "try_body";
+/// Capture: the body of one handler of a `try`.
+pub const FLOW_HANDLER_CAPTURE: &str = "handler";
+/// Capture: the statements that run in every case after a `try`.
+pub const FLOW_FINALLY_CAPTURE: &str = "finally";
+/// Capture: a `return`.
+pub const FLOW_RETURN_CAPTURE: &str = "return";
+/// Capture: a `throw`.
+pub const FLOW_THROW_CAPTURE: &str = "throw";
+/// Capture: a `break`.
+pub const FLOW_BREAK_CAPTURE: &str = "break";
+/// Capture: a `continue`.
+pub const FLOW_CONTINUE_CAPTURE: &str = "continue";
+/// Capture of `flow.scm`: a statement that always stands as a step of its own.
+pub const FLOW_ALONE_CAPTURE: &str = "alone";
+/// Capture of `flow.scm`: a statement that holds a body under a head, such as `using` or `lock`.
+pub const FLOW_SCOPE_CAPTURE: &str = "scope";
+/// Capture of `flow.scm`: the body of a scope statement.
+pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
+
+/// The largest file that the look for imports of a file that came or went reads (ADR 0146,
+/// addendum); a larger one counts as importing it. The scan leaves out such a file anyway
+/// (`scan.max_source_mb`), so reading it would only cost time.
+pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;

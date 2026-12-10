@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::config::{
@@ -26,7 +26,7 @@ use super::consts::{
 };
 use super::explorer::{ExplorerPorts, namespace_of};
 use crate::consts::PROJECT_FILE_MAX_BYTES;
-use crate::project_file::{read_project_file, require_version};
+use crate::project_file::{lock_project_files, read_project_file, require_version};
 use crate::rules_check::project_files;
 
 /// The input of `layers.get`.
@@ -189,7 +189,7 @@ fn limits_of(entries: &[LayerEntry]) -> Vec<LayerLimit> {
 
 /// Writes `text` to the new file `temp`, gives it the mode of the file it replaces and makes sure
 /// it is on disk.
-fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+pub(super) fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -216,19 +216,13 @@ pub(super) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedErr
     moved.map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
 }
 
-/// Held while a project file is read, changed and written, so that two edits at the same time
-/// (two tabs, a dialog and a layer editor) do not overwrite each other without a trace.
-static PROJECT_FILE_LOCK: Mutex<()> = Mutex::new(());
-
 /// Reads the project file, lets `change` build the new text (and an answer) from it and writes
 /// that text, all under one process-wide lock (ADR 0112). A failed `change` writes nothing.
 pub(super) fn update_project_file<T>(
     path: &Path,
     change: impl FnOnce(&str) -> Result<(String, T), CodedError>,
 ) -> Result<T, CodedError> {
-    let _held = PROJECT_FILE_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _held = lock_project_files();
     let (text, answer) = change(&read_project_file(path)?)?;
     write_project_file(path, &text)?;
     Ok(answer)

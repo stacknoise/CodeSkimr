@@ -68,6 +68,19 @@ export interface RulesOut {
   new: number;
 }
 
+/** The references one rule is about (`rules.coverage`, ADR 0184): the certain ones it judges and
+ * the presumed ones it leaves out. */
+export interface RuleShareOut {
+  id: string;
+  checked: number;
+  uncertain: number;
+}
+
+/** The answer of `rules.coverage`. */
+export interface CoverageOut {
+  rules: RuleShareOut[];
+}
+
 /** The answer of `rules.hold`: the day written into the file and how many violations it holds. */
 export interface HeldOut {
   held_on: string;

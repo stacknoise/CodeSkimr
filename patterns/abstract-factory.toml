@@ -1,0 +1,122 @@
+# Lesson "Abstract Factory" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-abstract-factory-*.
+id = "abstract-factory"
+category = "creation"
+
+[diagram]
+nodes = [
+  { id = "client", x = 39, y = 26, w = 102, title = "Caller", sub = "needs a button", dashed = true },
+  { id = "iface", x = 240, y = 26, w = 110, title = "WidgetFactory", sub = "button()" },
+  { id = "dark", x = 447, y = 26, w = 96, title = "DarkFactory", sub = "button" },
+  { id = "button", x = 247, y = 166, w = 76, title = "Button", sub = "draw()" },
+  { id = "dbtn", x = 450, y = 166, w = 90, title = "DarkButton", sub = "draw" },
+]
+edges = [
+  { id = "uses", path = "M141 46H238" },
+  { id = "is", path = "M447 46H352" },
+  { id = "makes", path = "M495 66V164", label_x = 500, label_y = 118 },
+  { id = "isb", path = "M450 186H325" },
+]
+
+[[steps]]
+nodes = ["client"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["iface", "button", "client"]
+edges = ["uses"]
+lines = { rust = [1, 7], typescript = [1, 7], python = [1, 5] }
+
+[[steps]]
+nodes = ["dbtn", "button"]
+edges = ["isb"]
+lines = { rust = [9, 13], typescript = [9, 11], python = [7, 9] }
+
+[[steps]]
+nodes = ["dark", "iface", "dbtn"]
+edges = ["is", "makes"]
+lines = { rust = [15, 19], typescript = [13, 15], python = [11, 13] }
+
+[[steps]]
+nodes = ["iface", "dark", "button", "dbtn"]
+edges = ["is", "makes", "isb"]
+lines = { rust = [1, 19], typescript = [1, 15], python = [1, 13] }
+
+[code.rust]
+before = '''fn draw_button(dark: bool) -> String {
+    if dark { "dark button".to_string() } else { "light button".to_string() }
+}'''
+after = '''pub trait Button {
+    fn draw(&self) -> String;
+}
+
+pub trait WidgetFactory {
+    fn button(&self) -> Box<dyn Button>;
+}
+
+pub struct DarkButton;
+
+impl Button for DarkButton {
+    fn draw(&self) -> String { "dark button".to_string() }
+}
+
+pub struct DarkFactory;
+
+impl WidgetFactory for DarkFactory {
+    fn button(&self) -> Box<dyn Button> { Box::new(DarkButton) }
+}'''
+
+[code.typescript]
+before = '''function drawButton(dark: boolean): string {
+  return dark ? "dark button" : "light button";
+}'''
+after = '''interface Button {
+  draw(): string;
+}
+
+interface WidgetFactory {
+  button(): Button;
+}
+
+class DarkButton implements Button {
+  draw(): string { return "dark button"; }
+}
+
+class DarkFactory implements WidgetFactory {
+  button(): Button { return new DarkButton(); }
+}'''
+
+[code.python]
+before = '''def draw_button(dark):
+    return "dark button" if dark else "light button"'''
+after = '''class Button(Protocol):
+    def draw(self) -> str: ...
+
+class WidgetFactory(Protocol):
+    def button(self) -> Button: ...
+
+class DarkButton:
+    def draw(self) -> str:
+        return "dark button"
+
+class DarkFactory:
+    def button(self) -> Button:
+        return DarkButton()'''
+
+[tryout]
+event = "draw the window"
+parts = [
+  { id = "dark", name = "DarkFactory", on = true, log = "dark button" },
+  { id = "light", name = "LightFactory", on = false, log = "light button" },
+  { id = "checkbox", name = "Checkbox in the kit", on = false, log = "dark checkbox" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "override_family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 2
+type_hints = ["*AbstractFactory", "*Kit", "*Toolkit"]
+member_hints = ["create*", "make*", "new*"]
+measured = false

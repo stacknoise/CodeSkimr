@@ -4,8 +4,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 export const USAGES_COMMAND = "usages.query";
 /** Command that reads the code line of each hit; it needs the right to read source. */
 export const USAGES_CODE_COMMAND = "usages.code";
-/** Separates the parts of a qualified name: `.` and `::`. */
-export const NAME_SEPARATOR = /[.:]+/;
+/** Separates the parts of a qualified name: `.`, `::` and ABAP's `=>`. */
+export const NAME_SEPARATOR = /[.:]+|=>/;
 
 /** The directions of the toolbar, named as the command names them. */
 export const WAY = { both: "both", incoming: "incoming", outgoing: "outgoing" } as const;
@@ -79,7 +79,7 @@ export const COLUMN = { callers: "callers", focus: "focus", callees: "callees" }
 export type ColumnKind = (typeof COLUMN)[keyof typeof COLUMN];
 
 /** Where a qualified name is cut into its parts, and how the last parts are joined. */
-export const NAME_SEPARATORS = ["::", "."] as const;
+export const NAME_SEPARATORS = ["::", "=>", "."] as const;
 export const NAME_JOIN = ".";
 /** Parts of a qualified name that a card shows: the type and the member. */
 export const NAME_PARTS = 2;
@@ -102,7 +102,7 @@ export const MISSING = "–";
 export const LOCATION_JOIN = ":";
 
 /** Roles of the groups of the toolbar. */
-export const ROLE = { group: "group", region: "region" } as const;
+export const ROLE = { region: "region" } as const;
 /** Rating of the verification of a hit, named as the styles name it. */
 export const STATE = {
   verified: "verified",
@@ -140,9 +140,8 @@ export const ZOOM_SYMBOL = { in: "+", out: "−", fit: "⤢" } as const;
 /** The smallest scale a new graph opens with; a larger graph is centred on the focus instead. */
 export const START_MIN_SCALE = 0.6;
 
-/** The width of the side panel, and the key under which it is remembered. */
+/** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "usages.panel";
-export const PANEL_PANE_BOUNDS = { initial: 300, min: 240, max: 720 } as const;
 
 /** A character that can be part of an identifier: a word is only a whole word next to others. */
 export const IDENTIFIER_CHAR = /[\p{L}\p{N}_]/u;
@@ -164,3 +163,10 @@ export const WORD_SEPARATOR = /\s+/;
 export const LEFTOVER_COLUMN_WIDTH = "minmax(0, 1fr)";
 export const PIXEL_UNIT = "px";
 export const COLUMN_JOIN = " ";
+
+/** Marks the box of the hit list, within which a handle measures the cells of its column. */
+export const HIT_LIST_ATTRIBUTE = "data-hit-list";
+/** Marks the row of a hit (a bridge row has other cells and is not measured). */
+export const HIT_ROW_ATTRIBUTE = "data-hit-row";
+/** Room that a fitted column keeps beside its longest content, in pixels. */
+export const FIT_SLACK_PX = 2;

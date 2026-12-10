@@ -88,6 +88,7 @@ export const LANGUAGE_EXTENSION: Record<string, string> = {
   c: "c",
   cpp: "cpp",
   csharp: "cs",
+  dart: "dart",
   go: "go",
   java: "java",
   javascript: "js",

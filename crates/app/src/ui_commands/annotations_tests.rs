@@ -10,6 +10,7 @@ use codeskimr_application::events::{AlertsChanged, Event};
 use codeskimr_domain::{Principal, ProjectId};
 use serde_json::{Value, json};
 
+use super::current_person;
 use super::tests::Fixture;
 use crate::principal;
 
@@ -64,7 +65,7 @@ fn a_note_is_written_listed_and_counted() {
         .unwrap();
     assert_eq!(created["kind"], "note");
     assert_eq!(created["text"], "Rounds half up");
-    assert_eq!(created["author"], "local");
+    assert_eq!(created["author"], current_person());
     assert_eq!(created["without_target"], false);
     assert_eq!(created["target"]["name"], CLASS);
     let listed = fixture

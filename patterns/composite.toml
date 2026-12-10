@@ -1,0 +1,127 @@
+# Lesson "Composite" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-composite-*.
+id = "composite"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "size()", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Node", sub = "size()" },
+  { id = "file", x = 247, y = 166, w = 76, title = "File", sub = "size" },
+  { id = "folder", x = 425, y = 26, w = 120, title = "Folder", sub = "sums its children" },
+]
+edges = [
+  { id = "calls", path = "M128 46H245" },
+  { id = "isleaf", path = "M285 166V68" },
+  { id = "isgroup", path = "M425 46H325" },
+  { id = "holds", path = "M485 66V186H325", label_x = 490, label_y = 130 },
+]
+
+[[steps]]
+nodes = ["client", "file", "folder"]
+edges = []
+show = "before"
+lines = { rust = [1, 6], typescript = [1, 4], python = [1, 4] }
+
+[[steps]]
+nodes = ["iface", "client"]
+edges = ["calls"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["file", "iface"]
+edges = ["isleaf"]
+lines = { rust = [5, 11], typescript = [5, 8], python = [4, 8] }
+
+[[steps]]
+nodes = ["folder", "iface", "file"]
+edges = ["isgroup", "holds"]
+lines = { rust = [13, 19], typescript = [10, 13], python = [10, 14] }
+
+[[steps]]
+nodes = ["client", "iface", "file", "folder"]
+edges = ["calls", "isleaf", "isgroup", "holds"]
+lines = { rust = [1, 19], typescript = [1, 13], python = [1, 14] }
+
+[code.rust]
+before = '''fn total(item: &Item) -> u64 {
+    match item {
+        Item::File(bytes) => *bytes,
+        Item::Folder(items) => items.iter().map(total).sum(),
+    }
+}'''
+after = '''pub trait Node {
+    fn size(&self) -> u64;
+}
+
+pub struct File {
+    bytes: u64,
+}
+
+impl Node for File {
+    fn size(&self) -> u64 { self.bytes }
+}
+
+pub struct Folder {
+    children: Vec<Box<dyn Node>>,
+}
+
+impl Node for Folder {
+    fn size(&self) -> u64 { self.children.iter().map(|c| c.size()).sum() }
+}'''
+
+[code.typescript]
+before = '''function total(item: File | Folder): number {
+  if (item instanceof File) return item.bytes;
+  return item.items.reduce((sum, i) => sum + total(i), 0);
+}'''
+after = '''interface Node {
+  size(): number;
+}
+
+class File implements Node {
+  constructor(private bytes: number) {}
+  size(): number { return this.bytes; }
+}
+
+class Folder implements Node {
+  constructor(private children: Node[]) {}
+  size(): number { return this.children.reduce((sum, c) => sum + c.size(), 0); }
+}'''
+
+[code.python]
+before = '''def total(item):
+    if isinstance(item, File):
+        return item.nbytes
+    return sum(total(i) for i in item.items)'''
+after = '''class Node(Protocol):
+    def size(self) -> int: ...
+
+class File:
+    def __init__(self, nbytes: int) -> None:
+        self._nbytes = nbytes
+    def size(self) -> int:
+        return self._nbytes
+
+class Folder:
+    def __init__(self, children: list[Node]) -> None:
+        self._children = children
+    def size(self) -> int:
+        return sum(c.size() for c in self._children)'''
+
+[tryout]
+event = "size(folder)"
+parts = [
+  { id = "file", name = "File a", on = true, log = "file a: 10" },
+  { id = "sub", name = "Subfolder b", on = true, log = "folder b: 20 (two files)" },
+  { id = "big", name = "File c", on = false, log = "file c: 70" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "wrapper"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Composite", "*Group", "*Folder", "*Directory"]
+member_hints = []
+measured = false
+hint_required = true

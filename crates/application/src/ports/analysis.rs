@@ -1,6 +1,7 @@
 //! Understanding code (adapters: `codeskimr_parsing` and the metrics of `codeskimr_domain`).
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::time::Duration;
 
 use codeskimr_domain::{
@@ -73,6 +74,8 @@ pub struct PendingReference {
     pub target: QualifiedName,
     /// What the syntax says about the receiver in front of the name, if there is one.
     pub receiver: Option<Receiver>,
+    /// The number of arguments of a call, if the pack reports it (ADR 0191); `None` is "not known".
+    pub arguments: Option<u16>,
 }
 
 /// The syntax fingerprints of one function-like symbol (blueprint 10.4).
@@ -137,6 +140,13 @@ pub trait FileAnalyzer: Send + Sync {
         Duration::ZERO
     }
 
+    /// The pack loading time that has come since `before`, a value of [`Self::pack_load_time`] that
+    /// was read earlier. This is what a scan leaves out of its time; the scanner and the summary
+    /// of the console take it the same way.
+    fn pack_load_time_since(&self, before: Duration) -> Duration {
+        self.pack_load_time().saturating_sub(before)
+    }
+
     /// Whether an installed pack names the symbols of a file after its folder (ADR 0119). The scan
     /// then asks for the starting folder of the project and records it with the naming rules.
     fn names_by_folder(&self) -> bool {
@@ -146,14 +156,49 @@ pub trait FileAnalyzer: Send + Sync {
     /// Whether the analysis of a file of `language` depends on which other files exist, because
     /// the pack resolves the module of an import to a file (ADR 0146). A file that comes or goes
     /// then changes what the files that import it name, so an incremental scan that sees one analyses
-    /// all files of the language again. The default knows no such language.
+    /// the files of the language whose imports could name it again ([`Self::files_naming_moved`]). The
+    /// default knows no such language.
     fn resolves_imports_by_file(&self, _language: &LanguageId) -> bool {
         false
+    }
+
+    /// Of the `candidates` (files of `language`, paths relative to `root`) those whose imports
+    /// could name one of the `moved` files, which came or went since the last scan (ADR 0146,
+    /// addendum). It may name too many, never too few. The default names all of them.
+    fn files_naming_moved(
+        &self,
+        _root: &Path,
+        _language: &LanguageId,
+        _moved: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        candidates.to_vec()
+    }
+
+    /// A fingerprint of the configuration files below `root` that decide what an import names
+    /// (the `tsconfig.json` files and what they extend, ADR 0146). It becomes part of the naming
+    /// rules of a scan, so an incremental scan after one of them changed is a full scan. The
+    /// default knows no such file.
+    fn module_config_state(&self, _root: &Path) -> String {
+        String::new()
+    }
+
+    /// The configuration files below `root` (see [`Self::module_config_state`]) that could not be
+    /// read or are invalid, so that their aliases are ignored (ADR 0146). The scan names them in
+    /// the list of files left out. The default knows none.
+    fn module_config_problems(&self, _root: &Path) -> Vec<RelativePath> {
+        Vec::new()
     }
 
     /// Whether `path` is a test file of `language` (`test_patterns` of its pack). The resolver
     /// reports a use from a test file with the kind `test`. The default knows no test file.
     fn is_test_file(&self, _language: &LanguageId, _path: &RelativePath) -> bool {
+        false
+    }
+
+    /// Whether the names of the top-level declarations of `language` are visible from every file
+    /// of the project (`global_names` of the pack, ADR 0178). The default says no.
+    fn names_are_global(&self, _language: &LanguageId) -> bool {
         false
     }
 
@@ -193,6 +238,9 @@ pub struct Reach {
     /// The language family of each file: names of one family may refer to each other (`family` of
     /// the pack); a file without an entry belongs to no family and reaches everything.
     pub families: HashMap<FileId, String>,
+    /// Files of a language whose top-level names are visible from every file (ADR 0178): a name
+    /// that only one top-level declaration of the project bears is no last resort there.
+    pub global_files: HashSet<FileId>,
     /// The package (workspace crate) of each file, by index into `units`.
     pub package_of: HashMap<FileId, usize>,
     /// For each package the packages whose symbols its files may use: itself, its dependencies and

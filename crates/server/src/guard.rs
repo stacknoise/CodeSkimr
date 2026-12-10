@@ -10,15 +10,17 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::registry::UiProven;
 use codeskimr_codes::ErrorCode;
 
 use crate::consts::{
     BEARER_SCHEME, CACHE_CONTROL_VALUE, CSP_CONNECT, CSP_FIXED, CSP_HEADER, CSP_SEPARATOR,
-    FETCH_SITE_HEADER, FETCH_SITE_OWN, HOST_PORT_SEPARATOR, LOCALHOST_NAME, NO_SNIFF_HEADER,
-    NO_SNIFF_VALUE, OPENER_HEADER, OPENER_VALUE, ORIGIN_SCHEME, PERMISSIONS_HEADER,
-    PERMISSIONS_VALUE, REFERRER_HEADER, REFERRER_VALUE, WEBSOCKET_SCHEME,
+    FETCH_SITE_HEADER, FETCH_SITE_OWN, FETCH_SITE_SAME_ORIGIN, HOST_PORT_SEPARATOR, LOCALHOST_NAME,
+    NO_SNIFF_HEADER, NO_SNIFF_VALUE, OPENER_HEADER, OPENER_VALUE, ORIGIN_SCHEME,
+    PERMISSIONS_HEADER, PERMISSIONS_VALUE, REFERRER_HEADER, REFERRER_VALUE, WEBSOCKET_SCHEME,
 };
 use crate::error::Failure;
+use crate::peer::PeerAddr;
 use crate::token::InstallationToken;
 
 /// The names under which this server may be reached, and the token that allows changes.
@@ -93,6 +95,36 @@ impl Guard {
             });
         if own {
             Ok(())
+        } else {
+            Err(CodedError::new(ErrorCode::HostOrOriginRejected))
+        }
+    }
+
+    /// The proof that a request comes from the UI of the app (ADR 0153): `Host` is ours, `Origin`
+    /// is present and ours, `Sec-Fetch-Site` is `same-origin`, the token is right and the peer is
+    /// on this machine, checked in this order, like the route of `level2/confirm-window` but
+    /// stricter: a browser always sends both headers on a request of the page, a program that
+    /// sends neither is not the page. It stops a browser page of another site and an agent that
+    /// only follows its tool list; a hostile program on this machine that holds the token can
+    /// forge the headers (ADR 0153, "residual risk").
+    ///
+    /// # Errors
+    /// `API-402` if a header or the peer does not fit, `API-401` if the token is wrong.
+    pub fn check_ui_proof(
+        &self,
+        headers: &HeaderMap,
+        peer: Option<PeerAddr>,
+    ) -> Result<UiProven, CodedError> {
+        self.check_origin(headers)?;
+        let page = headers.get(ORIGIN).is_some()
+            && text(headers, &HeaderName::from_static(FETCH_SITE_HEADER))
+                == Some(FETCH_SITE_SAME_ORIGIN);
+        if !page {
+            return Err(CodedError::new(ErrorCode::HostOrOriginRejected));
+        }
+        self.check_token(headers)?;
+        if peer.is_some_and(PeerAddr::is_local) {
+            Ok(UiProven::attested())
         } else {
             Err(CodedError::new(ErrorCode::HostOrOriginRejected))
         }

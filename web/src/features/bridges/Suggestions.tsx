@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
 import { suggestedData } from "./bridges";
 import { openDialog } from "./dialog";
 import { inputOf } from "./edit";
@@ -20,15 +21,13 @@ function Draft(props: { draft: SuggestedRule; running: boolean }) {
           {sideText(props.draft.provider)}
         </div>
       </div>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
         disabled={props.running}
         title={t(props.running ? I18N_KEYS.BRIDGES_RUNNING : I18N_KEYS.BRIDGES_ACCEPT_HINT)}
         onClick={() => openDialog({ index: null, draft: inputOf(props.draft), remove: false })}
       >
         {t(I18N_KEYS.BRIDGES_ACCEPT)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -39,7 +38,7 @@ export function Suggestions(props: { running: boolean }) {
   return (
     <Show when={suggestedData()}>
       {(found) => (
-        <Show when={found().suggestions.length > 0}>
+        <Show when={found().suggestions.length > 0 || found().left_out > 0}>
           <section class={styles.card} aria-label={t(I18N_KEYS.BRIDGES_SUGGEST_TITLE)}>
             <div class={styles.cardTitle}>
               {t(I18N_KEYS.BRIDGES_SUGGEST_TITLE)} · {found().suggestions.length}
@@ -49,6 +48,11 @@ export function Suggestions(props: { running: boolean }) {
             </For>
             <Show when={found().truncated || found().search_cut}>
               <div class={styles.foot}>{t(I18N_KEYS.BRIDGES_SUGGEST_CUT)}</div>
+            </Show>
+            <Show when={found().left_out > 0}>
+              <div class={styles.foot}>
+                {t(I18N_KEYS.BRIDGES_SUGGEST_LEFT_OUT, { count: found().left_out })}
+              </div>
             </Show>
           </section>
         </Show>

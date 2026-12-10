@@ -27,3 +27,7 @@ export type Side = (typeof SIDE)[keyof typeof SIDE];
 
 /** The custom property that carries the width of a side panel into its style sheet. */
 export const PANEL_WIDTH_VAR = "--panel-width";
+
+/** The width of every side panel on the right (docs/design.md, section 3): the first value and the
+ * limits the user can drag it between. */
+export const SIDE_PANEL_BOUNDS = { initial: 300, min: 280, max: 480 } as const;

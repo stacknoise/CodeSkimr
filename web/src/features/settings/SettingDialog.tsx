@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { For, Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
@@ -17,7 +18,6 @@ import {
   LIST_FIELD_ROWS,
   PREVIEW_KEYS,
   ORIGIN,
-  SETTING_CANCEL_KEY,
   SETTING_DIALOG_FIELD_ID,
   SETTING_DIALOG_TITLE_ID,
   SETTING_SUBMIT_KEY,
@@ -26,11 +26,14 @@ import {
   VALUE_KIND,
   VALUE_REFUSED_CODE,
 } from "./consts";
+import { SettingMemoryNote } from "./AboveRamNote";
 import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
 import { createListPreview } from "./listPreview";
 import { ListPreviewPanel } from "./ListPreviewPanel";
 import { KIND_TEXTS, kindOf, linesToList, listToLines, parseEntry } from "./settingEdit";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./SettingDialog.module.css";
 
 /** What the dialog says after a failed save: a registered code if the server named one. */
@@ -109,17 +112,16 @@ function Field(props: {
     return <ListField text={props.text} onText={props.onText} ref={props.ref} />;
   }
   return props.switchKind ? (
-    <select
+    <Select
       id={SETTING_DIALOG_FIELD_ID}
       ref={props.ref}
-      class={styles.field}
       value={props.text}
       onChange={(event) => props.onText(event.currentTarget.value)}
     >
       <For each={sortedOptions(SWITCH_CHOICES, (choice) => t(choice.label))}>
         {(choice) => <option value={choice.value}>{t(choice.label)}</option>}
       </For>
-    </select>
+    </Select>
   ) : (
     <input
       id={SETTING_DIALOG_FIELD_ID}
@@ -206,6 +208,7 @@ function FieldRow(props: {
           <PreviewColumn settingKey={props.setting.key} text={state().text} />
         </div>
       </Show>
+      <SettingMemoryNote settingKey={props.setting.key} draft={state().text()} />
       <span class={styles.hint}>
         {state().kind() === VALUE_KIND.list
           ? t(I18N_KEYS.SETTINGS_SETTING_LIST_HINT)
@@ -228,21 +231,15 @@ function Actions(props: {
   const saved = () => props.setting.origin === ORIGIN.ui || props.setting.pending !== null;
   return (
     <div class={styles.actions}>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.SETTINGS_SETTING_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button onClick={props.onClose}>{t(I18N_KEYS.SETTINGS_SETTING_CANCEL)}</Button>
+      <Button
         disabled={!saved()}
         title={saved() ? undefined : t(I18N_KEYS.SETTINGS_SETTING_NOTHING_SAVED)}
         onClick={() => void props.state.run(null)}
       >
         {t(I18N_KEYS.SETTINGS_SETTING_TO_DEFAULT)}
-      </button>
-      <button type="button" class={styles.primary} onClick={props.state.save}>
-        {t(I18N_KEYS.SETTINGS_SETTING_SAVE)}
-      </button>
+      </Button>
+      <PrimaryButton onClick={props.state.save}>{t(I18N_KEYS.SETTINGS_SETTING_SAVE)}</PrimaryButton>
     </div>
   );
 }
@@ -255,7 +252,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
   let field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
   const state = dialogState(() => props.setting, props.onClose);
   useLayer(() => true);
-  useKeydown((event) => event.key === SETTING_CANCEL_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(
     () => dialog,
     () => field,

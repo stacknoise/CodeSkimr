@@ -21,11 +21,13 @@ export type ErrorCode =
   | "CFG-106"
   | "CFG-107"
   | "CFG-108"
+  | "CFG-109"
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
   | "PRJ-104"
   | "PRJ-105"
+  | "PRJ-106"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -44,6 +46,7 @@ export type ErrorCode =
   | "PRS-101"
   | "PRS-102"
   | "PRS-103"
+  | "PRS-104"
   | "PRS-201"
   | "PRS-301"
   | "PRS-501"
@@ -53,6 +56,7 @@ export type ErrorCode =
   | "RES-302"
   | "RES-303"
   | "RES-304"
+  | "RES-305"
   | "RES-501"
   | "RES-502"
   | "RES-503"
@@ -114,6 +118,8 @@ export type ErrorCode =
   | "CMP-101"
   | "CMP-201"
   | "CMP-301"
+  | "CMP-401"
+  | "CMP-402"
   | "UI-201"
   | "UI-901"
   | "CHK-101"
@@ -125,6 +131,29 @@ export type ErrorCode =
   | "CHK-107"
   | "JOB-101"
   | "JOB-102"
+  | "INS-101"
+  | "INS-102"
+  | "INS-103"
+  | "INS-104"
+  | "INS-105"
+  | "INS-201"
+  | "INS-301"
+  | "INS-401"
+  | "INS-501"
+  | "INS-502"
+  | "XPL-201"
+  | "XPL-202"
+  | "XPL-501"
+  | "XPL-301"
+  | "XPL-401"
+  | "XPL-403"
+  | "XPL-402"
+  | "XPL-404"
+  | "XPL-502"
+  | "XPL-601"
+  | "XPL-602"
+  | "XPL-603"
+  | "XPL-604"
 ;
 
 /** Static data of one error code. */
@@ -162,11 +191,13 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CFG-106": { id: "CFG-106", name: "project_file_changed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The project file `.codeskimr.toml` changed after the screen read it, so saving would overwrite that change.", since: "1.1.0", deprecated: false, messageKey: "error-CFG-106" },
   "CFG-107": { id: "CFG-107", name: "bridge_rule_too_wide", group: "CFG", class: "invalid_input", severity: "warning", retryable: false, description: "A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-107" },
   "CFG-108": { id: "CFG-108", name: "baseline_not_writable", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-108" },
-  "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
+  "CFG-109": { id: "CFG-109", name: "layers_not_replaceable", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-109" },
+  "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },
   "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
+  "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
@@ -185,6 +216,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRS-101": { id: "PRS-101", name: "file_encoding_unsupported", group: "PRS", class: "invalid_input", severity: "error", retryable: false, description: "A source file is not valid UTF-8/UTF-16 and was skipped.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-101" },
   "PRS-102": { id: "PRS-102", name: "file_unreadable", group: "PRS", class: "invalid_input", severity: "error", retryable: true, description: "A source file could not be read during the scan (gone or locked) and was skipped.", since: "1.0.0", deprecated: false, messageKey: "error-PRS-102" },
   "PRS-103": { id: "PRS-103", name: "file_syntax_errors", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "The parser read a source file with syntax errors; symbols and usages after the error may be missing.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-103" },
+  "PRS-104": { id: "PRS-104", name: "tsconfig_unreadable", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-104" },
   "PRS-201": { id: "PRS-201", name: "language_pack_missing", group: "PRS", class: "not_found", severity: "error", retryable: false, description: "No language pack is installed for this file type.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-201" },
   "PRS-301": { id: "PRS-301", name: "language_pack_invalid", group: "PRS", class: "conflict", severity: "error", retryable: false, description: "A language pack's TOML or query files are invalid.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-301" },
   "PRS-501": { id: "PRS-501", name: "parse_timeout", group: "PRS", class: "limit", severity: "error", retryable: false, description: "Parsing a single file exceeded the configured time limit.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-501" },
@@ -194,6 +226,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "RES-302": { id: "RES-302", name: "scip_mapping_too_low", group: "RES", class: "conflict", severity: "error", retryable: false, description: "Too few occurrences of a SCIP index map onto project symbols; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-302" },
   "RES-303": { id: "RES-303", name: "scip_too_many_created_symbols", group: "RES", class: "conflict", severity: "error", retryable: false, description: "A SCIP index wants level 2 to create more symbols than level2.max_created_symbols allows; the whole import is refused and level 1 stays.", since: "0.1.0", deprecated: false, messageKey: "error-RES-303" },
   "RES-304": { id: "RES-304", name: "name_too_common", group: "RES", class: "conflict", severity: "warning", retryable: false, description: "A name reaches more symbols than scan.max_candidates and no scope or type narrows it down; the place was given up (ADR 0084).", since: "1.0.0", deprecated: false, messageKey: "error-RES-304" },
+  "RES-305": { id: "RES-305", name: "scip_too_little_material", group: "RES", class: "conflict", severity: "warning", retryable: false, description: "A SCIP index holds fewer uses of project symbols than level2.min_project_uses; level 2 gave no verdict for the language and level 1 references stay (ADR 0170).", since: "1.1.0", deprecated: false, messageKey: "error-RES-305" },
   "RES-501": { id: "RES-501", name: "scip_index_too_large", group: "RES", class: "limit", severity: "error", retryable: false, description: "A SCIP index is larger than the configured limit and was refused; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-501" },
   "RES-502": { id: "RES-502", name: "indexer_timeout", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer ran longer than level2.timeout_seconds and was stopped with all its child processes; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-502" },
   "RES-503": { id: "RES-503", name: "indexer_output_too_large", group: "RES", class: "limit", severity: "error", retryable: false, description: "An indexer wrote more than level2.max_output_bytes and was stopped; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-503" },
@@ -255,6 +288,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CMP-101": { id: "CMP-101", name: "comparison_order_invalid", group: "CMP", class: "invalid_input", severity: "error", retryable: false, description: "The base of a comparison is not an older snapshot than its target; the base is the older snapshot, the target the newer one (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-101" },
   "CMP-201": { id: "CMP-201", name: "snapshot_not_found", group: "CMP", class: "not_found", severity: "error", retryable: false, description: "A snapshot of the comparison does not exist or retention has removed it; only the retained snapshots of the project can be compared, and a project with one snapshot has nothing to compare (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-201" },
   "CMP-301": { id: "CMP-301", name: "naming_rules_differ", group: "CMP", class: "conflict", severity: "error", retryable: true, description: "The two snapshots were scanned with different naming rules, so their symbols cannot be matched by name; a full scan of the project writes a snapshot with the current rules and the comparison can be repeated (ADR 0097).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-301" },
+  "CMP-401": { id: "CMP-401", name: "symbol_compared_with_itself", group: "CMP", class: "permission", severity: "error", retryable: false, description: "Both sides of the comparison of two symbols name the same symbol or the same lines; choose a second one (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-401" },
+  "CMP-402": { id: "CMP-402", name: "no_code_to_compare", group: "CMP", class: "permission", severity: "error", retryable: false, description: "A side of the comparison of two symbols has no code that can be shown: the project is a Git source and not a folder on this machine, or the lines do not exist (ADR 0154).", since: "1.1.0", deprecated: false, messageKey: "error-CMP-402" },
   "UI-201": { id: "UI-201", name: "api_unreachable", group: "UI", class: "not_found", severity: "error", retryable: false, description: "The UI cannot reach the local server.", since: "0.1.0", deprecated: false, messageKey: "error-UI-201" },
   "UI-901": { id: "UI-901", name: "unexpected_ui_error", group: "UI", class: "internal", severity: "error", retryable: false, description: "An uncaught exception was converted at a feature boundary (bug).", since: "0.1.0", deprecated: false, messageKey: "error-UI-901" },
   "CHK-101": { id: "CHK-101", name: "literal_found", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "A literal outside the allowed exceptions was found.", since: "0.1.0", deprecated: false, messageKey: "error-CHK-101" },
@@ -266,4 +301,27 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CHK-107": { id: "CHK-107", name: "rule_violation", group: "CHK", class: "invalid_input", severity: "error", retryable: false, description: "Code breaks an architecture rule of the project.", since: "1.1.0", deprecated: false, messageKey: "error-CHK-107" },
   "JOB-101": { id: "JOB-101", name: "job_not_cancellable", group: "JOB", class: "invalid_input", severity: "error", retryable: false, description: "There is no such job, it has ended already or its program cannot be stopped from here.", since: "1.1.0", deprecated: false, messageKey: "error-JOB-101" },
   "JOB-102": { id: "JOB-102", name: "job_cancelled", group: "JOB", class: "invalid_input", severity: "info", retryable: true, description: "A statistics query or an export was cancelled from the list of background jobs; nothing was returned (ADR 0123).", since: "1.1.0", deprecated: false, messageKey: "error-JOB-102" },
+  "INS-101": { id: "INS-101", name: "instruction_scope_unknown", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The scope of an instruction is unknown: its kind is not project, folder, module or symbol, or its name does not fit the kind.", since: "1.1.0", deprecated: false, messageKey: "error-INS-101" },
+  "INS-102": { id: "INS-102", name: "instruction_text_too_large", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title, the text or the reason of an instruction is longer than the limit.", since: "1.1.0", deprecated: false, messageKey: "error-INS-102" },
+  "INS-103": { id: "INS-103", name: "instruction_invalid", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The title or the text of an instruction is empty, or a field does not fit the document.", since: "1.1.0", deprecated: false, messageKey: "error-INS-103" },
+  "INS-104": { id: "INS-104", name: "instruction_path_not_allowed", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "A file of an import or an export is not allowed: it is outside the project folder, a link, not a regular text file, not one of the names that may be written, the project has no folder on this machine, or the file could not be read or written.", since: "1.1.0", deprecated: false, messageKey: "error-INS-104" },
+  "INS-105": { id: "INS-105", name: "instruction_export_empty", group: "INS", class: "invalid_input", severity: "error", retryable: false, description: "The export holds no approved instruction for all agents, so no file is written; an existing file is kept.", since: "1.1.0", deprecated: false, messageKey: "error-INS-105" },
+  "INS-201": { id: "INS-201", name: "instruction_not_found", group: "INS", class: "not_found", severity: "error", retryable: false, description: "No instruction with this id exists, or the caller may not see it.", since: "1.1.0", deprecated: false, messageKey: "error-INS-201" },
+  "INS-301": { id: "INS-301", name: "instruction_conflict", group: "INS", class: "conflict", severity: "error", retryable: false, description: "The revision does not match: the text was changed since it was read, or since the proposal was reviewed. Nothing was saved.", since: "1.1.0", deprecated: false, messageKey: "error-INS-301" },
+  "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
+  "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
+  "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
+  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
+  "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
+  "XPL-301": { id: "XPL-301", name: "file_changed_since_scan", group: "XPL", class: "conflict", severity: "error", retryable: true, description: "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-301" },
+  "XPL-401": { id: "XPL-401", name: "ai_explanation_switched_off", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-401" },
+  "XPL-403": { id: "XPL-403", name: "code_holds_a_secret", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-403" },
+  "XPL-402": { id: "XPL-402", name: "ai_provider_not_set_up", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-402" },
+  "XPL-404": { id: "XPL-404", name: "ai_preview_not_confirmed", group: "XPL", class: "permission", severity: "error", retryable: false, description: "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-404" },
+  "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
+  "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
+  "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
+  "XPL-603": { id: "XPL-603", name: "ai_answer_cut_off", group: "XPL", class: "external", severity: "error", retryable: false, description: "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-603" },
+  "XPL-604": { id: "XPL-604", name: "ai_too_many_requests", group: "XPL", class: "external", severity: "error", retryable: true, description: "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-604" },
 };

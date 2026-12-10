@@ -21,6 +21,8 @@ export const DEFAULT_KIND = "route";
 
 /** The two tabs of the screen. */
 export const TAB = { rules: "rules", links: "links" } as const;
+/** One of the two tabs. */
+export type Tab = (typeof TAB)[keyof typeof TAB];
 /** Id prefix of the tab buttons. */
 export const TAB_ID_PREFIX = "bridges-tab-";
 
@@ -39,8 +41,6 @@ export const GLOB_JOIN = ", ";
 export const NO_LANGUAGE = "";
 /** The id of the title of the dialog, for `aria-labelledby`. */
 export const DIALOG_TITLE_ID = "bridge-dialog-title";
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** How many lines the fields for the globs of a side show. */
 export const GLOB_ROWS = 2;
 
@@ -61,3 +61,8 @@ export const SUGGEST_COLUMNS: readonly { id: string; label: MessageKey }[] = [
   { id: "contract", label: I18N_KEYS.BRIDGES_COL_CONTRACT },
   { id: "source", label: I18N_KEYS.BRIDGES_COL_SOURCE },
 ];
+
+/** The part of the address that holds the sort of the table of links (ADR 0157). */
+export const SORT_KEY = "sort";
+/** The part of the address that holds the tab of the screen (ADR 0157). */
+export const TAB_KEY = "tab";

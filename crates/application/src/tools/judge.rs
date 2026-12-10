@@ -20,6 +20,16 @@ pub struct ToolLimit {
     pub asked: ToolVersion,
     /// How far above it a tool may go.
     pub ceiling: Ceiling,
+    /// Whether a prerelease tool is allowed (`allowPrerelease`, ADR 0177).
+    pub prerelease_allowed: bool,
+}
+
+impl ToolLimit {
+    /// Whether `version` is within this limit.
+    fn lets_through(&self, version: ToolVersion) -> bool {
+        self.asked.allows(self.ceiling, version)
+            && (self.prerelease_allowed || !version.is_prerelease())
+    }
 }
 
 /// What the check found out about one tool.
@@ -37,7 +47,7 @@ fn exceeded<'a>(
 ) -> Option<&'a ToolLimit> {
     limits
         .iter()
-        .find(|limit| limit.program == tool.program && !limit.asked.allows(limit.ceiling, version))
+        .find(|limit| limit.program == tool.program && !limit.lets_through(version))
 }
 
 /// The state and the version found of `tool`, given what the runner reported. A version is known
@@ -171,6 +181,7 @@ mod tests {
             program: program.to_owned(),
             version_args: Vec::new(),
             min_version: ToolVersion::find_in("0.6.0").unwrap(),
+            npm_package: String::new(),
         }
     }
 

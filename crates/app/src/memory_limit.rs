@@ -31,13 +31,24 @@ pub fn ram_ceiling_mb(installed_bytes: u64) -> Option<u64> {
         .then(|| installed_bytes / BYTES_PER_MB * MEMORY_RAM_SHARE_PERCENT / PERCENT_WHOLE)
 }
 
+/// The installed memory of the computer in bytes; `0` if the system cannot say.
+fn installed_bytes() -> u64 {
+    System::new().map_or(0, |mut system| {
+        system.refresh_memory();
+        system.total_memory()
+    })
+}
+
+/// The installed memory of the computer in megabytes; `None` if the system cannot say. The UI
+/// warns about a limit above it (a typing error such as one zero too many).
+pub fn installed_mb() -> Option<u64> {
+    Some(installed_bytes() / BYTES_PER_MB).filter(|megabytes| *megabytes != 0)
+}
+
 /// The memory limit of the scans of this program.
 pub fn scan_limit(config: &Config) -> MemoryLimit {
     // A system that cannot say how much memory it has leaves the configured value alone.
-    let installed = System::new().map_or(0, |mut system| {
-        system.refresh_memory();
-        system.total_memory()
-    });
+    let installed = installed_bytes();
     let limit = MemoryLimit::new(
         Arc::new(ProcessMemory),
         u64::from(config.scan.max_memory_mb),
@@ -51,6 +62,11 @@ mod tests {
     use super::ram_ceiling_mb;
 
     const GB: u64 = 1_073_741_824;
+
+    #[test]
+    fn the_installed_memory_is_never_zero() {
+        assert!(super::installed_mb().is_none_or(|megabytes| megabytes > 0));
+    }
 
     #[test]
     fn seventy_percent_of_the_installed_memory_is_the_ceiling() {

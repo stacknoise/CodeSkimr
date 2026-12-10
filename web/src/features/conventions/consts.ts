@@ -7,7 +7,18 @@ export const COMMAND = {
   set: "conventions.set",
   preview: "conventions.preview",
   baseline: "conventions.baseline",
+  baselineEntries: "conventions.baseline_entries",
+  baselineEdit: "conventions.baseline_edit",
+  heldEntries: "rules.baseline_entries",
+  heldEdit: "rules.baseline_edit",
+  markdown: "conventions.markdown",
+  sarif: "conventions.sarif",
 } as const;
+
+/** The file the button "Save as SARIF" hands to the browser, and its media type. */
+export const SARIF_FILE = "codeskimr-check.sarif";
+export const SARIF_TYPE = "application/sarif+json";
+export const LINK_TAG = "a";
 
 /** The key under which the column widths of the table of findings are kept. */
 export const CONVENTIONS_TABLE_KEY = "conventions";
@@ -53,24 +64,29 @@ export const CODE = {
   lines: "CHK-104",
   complexity: "CHK-105",
   parameters: "CHK-106",
+  constructor: "CHK-106.constructor",
 } as const;
-
-/** Separates the lines of a list of lines. */
-export const LINE_LIST_SEPARATOR = ", ";
 
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
-export const MARKDOWN = { lineBreak: "\n", bullet: "- ", join: " · ", code: "`" } as const;
 
 /** The icon of the button that opens the file of a finding in the editor. */
 export const OPEN_ICON = "pen";
+/** The icon of the button that compares the two places of a finding of duplicated code. */
+export const COMPARE_ICON = "compare";
 
 /** The key under which the column widths of the table of rules are kept. */
 export const RULES_TABLE_KEY = "conventions-rules";
 
 /** The columns of the table of rules. */
-export const RULE_COLUMN = { on: "on", rule: "rule", meaning: "meaning", limit: "limit" } as const;
+export const RULE_COLUMN = {
+  on: "on",
+  rule: "rule",
+  meaning: "meaning",
+  limit: "limit",
+  severity: "severity",
+} as const;
 export type RuleColumn = (typeof RULE_COLUMN)[keyof typeof RULE_COLUMN];
 /** The columns of the table of rules in their order. */
 export const RULE_COLUMNS: readonly RuleColumn[] = [
@@ -78,6 +94,7 @@ export const RULE_COLUMNS: readonly RuleColumn[] = [
   RULE_COLUMN.rule,
   RULE_COLUMN.meaning,
   RULE_COLUMN.limit,
+  RULE_COLUMN.severity,
 ];
 /** The columns that hold numbers: they start with the largest. */
 export const RULE_NUMBER_COLUMNS: readonly RuleColumn[] = [RULE_COLUMN.limit];
@@ -97,11 +114,70 @@ export const LIMIT_MIN = 1;
 export const LIMIT_STEP = 1;
 /** The id of the title of the dialog, which names it for screen readers. */
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** Id of the title of the dialog "Update baseline", which names it for screen readers. */
 export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */
 export const WHOLE_NUMBER = /^\d+$/;
 /** The code of the rule that follows the layers. */
 export const LAYER_RULE_CODE = "CHK-103";
+
+/** The parts of the query of the address of the screen (ADR 0157); a part that has its default
+ * value is left out. */
+export const ADDRESS = {
+  tab: "tab",
+  text: "q",
+  rule: "rule",
+  sort: "sort",
+  rulesSort: "rsort",
+} as const;
+
+/** The key under which the column widths of the table of baseline entries are kept (ADR 0176). */
+export const ENTRIES_TABLE_KEY = "conventions-baseline";
+/** Id of the title of the dialog "View entries". */
+export const ENTRIES_TITLE_ID = "conventions-entries-title";
+/** The columns of the table of baseline entries. */
+export const ENTRY_COLUMN = {
+  rule: "rule",
+  symbol: "symbol",
+  path: "path",
+  state: "state",
+  note: "note",
+} as const;
+export type EntryColumn = (typeof ENTRY_COLUMN)[keyof typeof ENTRY_COLUMN];
+/** The columns in their order. */
+export const ENTRY_COLUMNS: readonly EntryColumn[] = [
+  ENTRY_COLUMN.rule,
+  ENTRY_COLUMN.symbol,
+  ENTRY_COLUMN.path,
+  ENTRY_COLUMN.state,
+  ENTRY_COLUMN.note,
+];
+/** Whether the finding of an entry is still there. */
+export const ENTRY_STATE = { all: "", open: "open", done: "done" } as const;
+export type EntryState = (typeof ENTRY_STATE)[keyof typeof ENTRY_STATE];
+/** The tabs of the dialog: the rules come with a later step. */
+export const ENTRIES_TAB = { conventions: "conventions", rules: "rules" } as const;
+export type EntriesTab = (typeof ENTRIES_TAB)[keyof typeof ENTRIES_TAB];
+/** Id prefix of the tab buttons of the dialog. */
+export const ENTRIES_TAB_PREFIX = "conventions-entries-tab-";
+/** Separates rule, path and symbol in the key of an entry. */
+export const ENTRY_KEY_SEPARATOR = "\u0000";
+/** The longest note, as the server accepts it. */
+export const NOTE_LIMIT = 500;
+/** The icon of the button that marks an entry of the baseline for removal. */
+export const REMOVE_ICON = "bin";
+/** The keys of the note field. */
+export const KEY = { enter: "Enter" } as const;
+
+/** The key under which the column widths of the table of held violations are kept. */
+export const HELD_TABLE_KEY = "conventions-held";
+/** The columns of the table of held violations. */
+export const HELD_COLUMN = { rule: "rule", from: "from", to: "to", state: "state" } as const;
+export type HeldColumn = (typeof HELD_COLUMN)[keyof typeof HELD_COLUMN];
+/** The columns in their order. */
+export const HELD_COLUMNS: readonly HeldColumn[] = [
+  HELD_COLUMN.rule,
+  HELD_COLUMN.from,
+  HELD_COLUMN.to,
+  HELD_COLUMN.state,
+];

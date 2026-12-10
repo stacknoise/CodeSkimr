@@ -1,0 +1,29 @@
+# Public C++ reference of CI (blueprint 17.2, ADR 0174). Updating the commit is a deliberate change
+# with new expected values. The product owner has no C++ project at hand, so ADR 0011 allows a
+# well-known permissively licensed one: `google/googletest` (BSD-3-Clause), the sources of
+# GoogleTest and GoogleMock without their tests and samples. The headers of this project end in
+# `.h`, which the pack for C owns when a scan routes by extension; the corpus names the language,
+# so they are read as C++ here (see ADR 0174, follow-up on `.h` in C++ projects).
+
+[project]
+repository = "https://github.com/google/googletest"
+commit = "be8e93c4af1a74234d7d3e3bc2ff0bfa99443bd5"
+skip_folders = ["test", "tests", "samples", "docs", "ci", "scripts", "cmake", ".github", "bazel"]
+language = "cpp"
+extensions = ["cc", "h"]
+
+# Counts measured with the C++ pack on 2026-12-05 and compared with clang (`tools/accuracy/truth_cpp.py`, clang 18, `-std=c++17`) on 2026-12-05; see docs/accuracy.md for the remaining differences.
+[counts]
+files = 57
+module = 57
+namespace = 119
+class = 369
+struct = 146
+union = 1
+enum = 19
+enum_member = 62
+type_alias = 285
+function = 696
+method = 1897
+field = 572
+constant = 269

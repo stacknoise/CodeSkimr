@@ -10,6 +10,11 @@ import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
 
+/** Opens the screen on a view the way an address with `?tab=` does (ADR 0157). */
+function openOnTab(tab: string): void {
+  window.history.replaceState(null, "", `/change?tab=${tab}`);
+}
+
 useServerSession();
 
 function symbol(id: number, name: string, signature: string, visibility = "public"): SymbolOut {
@@ -23,7 +28,13 @@ function symbol(id: number, name: string, signature: string, visibility = "publi
   };
 }
 
-function usage(path: string, line: number, status: string, confidence = "certain"): UsageOut {
+function usage(
+  path: string,
+  line: number,
+  status: string,
+  confidence = "certain",
+  verified = false,
+): UsageOut {
   return {
     from: { id: line, kind: "method", qualified_name: `Shop.Checkout.Flow${line}` },
     path,
@@ -31,6 +42,7 @@ function usage(path: string, line: number, status: string, confidence = "certain
     column: 5,
     kind: "call",
     confidence,
+    verified,
     status,
   };
 }
@@ -133,7 +145,7 @@ const ANSWER: ChangeAnswer = {
           total: 3,
           is_cut: false,
           items: [
-            usage("Checkout/Flow.cs", 118, "not_touched"),
+            usage("Checkout/Flow.cs", 118, "not_touched", "certain", true),
             usage("Checkout/Flow.cs", 164, "not_touched", "probable"),
             usage("Orders/Service.cs", 88, "adapted"),
           ],
@@ -193,6 +205,28 @@ describe("ChangeScreen, view Impact", () => {
     expect(panel.getByText(/Only direct usages are known/)).toBeInTheDocument();
   });
 
+  it("narrows the usages to the verified or the presumed ones and starts again at all for another symbol (ADR 0171)", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const panel = () =>
+      within(screen.getByRole("region", { name: "Usages of the selected symbol" }));
+    expect(
+      await screen.findByText("Preliminary: 2 of 3 places are not verified"),
+    ).toBeInTheDocument();
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    expect(panel().getByText("118")).toBeInTheDocument();
+    expect(panel().queryByText("164")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Presumed only 2" }));
+    expect(panel().queryByText("118")).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "All 3" }));
+    fireEvent.click(panel().getByRole("button", { name: "Verified only 1" }));
+    grid.focus();
+    fireEvent.keyDown(grid, { key: "ArrowUp" });
+    const certainty = within(panel().getByRole("group", { name: "Certainty" }));
+    expect(certainty.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("selects a row with the arrow keys and lists only the open places until 'All' is pressed", async () => {
     serveChange();
     render(() => <ChangeScreen />);
@@ -214,6 +248,17 @@ describe("ChangeScreen, view Impact", () => {
     fireEvent.click(panel.getByRole("button", { name: "All · 3" }));
     expect(panel.getByText("Flow88")).toBeInTheDocument();
     expect(panel.getByText("adapted in the change")).toBeInTheDocument();
+  });
+
+  it("says under the usages that their lines belong to the older snapshot", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const panel = within(
+      await screen.findByRole("region", { name: "Usages of the selected symbol" }),
+    );
+    expect(
+      panel.getByText(/^The lines of the usages belong to the older snapshot of .+\./),
+    ).toBeInTheDocument();
   });
 
   it("moves between the views with the arrow keys of the tab list", async () => {
@@ -547,7 +592,7 @@ describe("ChangeScreen, filter of the symbols", () => {
   });
 
   it("filters the list of the view Comparison too, with the filter for open places greyed out", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const search = await screen.findByRole("searchbox", { name: SEARCH });
@@ -599,7 +644,7 @@ describe("ChangeScreen, order of the lists", () => {
   });
 
   it("sorts the list of the comparison by a column head and filters first", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const list = await screen.findByRole("table", { name: "The symbols of the difference" });
@@ -736,7 +781,7 @@ describe("ChangeScreen, moved and cut", () => {
   });
 
   it("says that the counts of the reasons cover only the listed symbols when the list was cut", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange({
       "scans.impact": () =>
         answer({ ...ANSWER, is_cut: true, changed: { ...ANSWER.changed, total: 9, is_cut: true } }),
@@ -751,7 +796,7 @@ describe("ChangeScreen, moved and cut", () => {
 
 describe("ChangeScreen, view Comparison", () => {
   it("shows the four counts, the list of the symbols and the selectors with the scans of the answer", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     expect(await screen.findByText("Signature 1 · Visibility 0 · Content 0")).toBeInTheDocument();
@@ -764,7 +809,7 @@ describe("ChangeScreen, view Comparison", () => {
   });
 
   it("offers only older scans as the base and compares the pick with the button", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange();
     render(() => <ChangeScreen />);
     const base = await screen.findByLabelText("Base (before)");
@@ -822,7 +867,7 @@ describe("ChangeScreen, scans without a change", () => {
   });
 
   it("names the scans by their snapshot and keeps the pick of the scan the user made", async () => {
-    showChangeTab(TAB.compare);
+    openOnTab(TAB.compare);
     serveChange({ "scans.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
     render(() => <ChangeScreen />);
     const base = await screen.findByLabelText("Base (before)");
@@ -849,6 +894,28 @@ describe("ChangeScreen, without an answer", () => {
     serveChange({ "scans.impact": () => answer({ code: "CMP-301" }, 409) });
     render(() => <ChangeScreen />);
     expect(await screen.findByRole("alert")).toHaveTextContent("CMP-301");
+  });
+
+  it("offers no full scan button when the naming rules differ, only the copy button", async () => {
+    serveChange({
+      "scans.impact": () => answer({ code: "CMP-301" }, 409),
+      "projects.rescan": () => answer({}),
+    });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("CMP-301");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start full scan" })).toBeNull();
+    expect(alert).toHaveTextContent('On the tab "Scan" of the project, start a full scan');
+    expect(bodiesOf("projects.rescan")).toHaveLength(0);
+  });
+
+  it("keeps the copy button for a technical failure", async () => {
+    serveChange({ "scans.impact": () => answer({ code: "CMP-201" }, 409) });
+    render(() => <ChangeScreen />);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("button", { name: "Copy details" })).toBeInTheDocument();
+    expect(within(alert).queryByRole("button", { name: "Start full scan" })).toBeNull();
   });
 
   it("asks for a project first", () => {
@@ -1062,5 +1129,48 @@ describe("ChangeScreen, jump to the explorer", () => {
     const separator = screen.getByRole("separator", { name: /^Change width \(/ });
     fireEvent.keyDown(separator, { key: "ArrowRight" });
     expect(Number(separator.getAttribute("aria-valuenow"))).toBeGreaterThan(700);
+  });
+});
+
+describe("ChangeScreen, state in the address and the history (ADR 0157)", () => {
+  it("takes the search text from the address and writes a change back to it", async () => {
+    window.history.replaceState(null, "", "/change?q=money");
+    serveChange();
+    render(() => <ChangeScreen />);
+    const search = await screen.findByRole("searchbox", { name: SEARCH });
+    expect(search).toHaveValue("money");
+    fireEvent.input(search, { target: { value: "cash" } });
+    await waitFor(() => expect(window.location.search).toContain("q=cash"));
+  });
+
+  it("keeps the selected row in the entry of the history", async () => {
+    serveChange();
+    const first = render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const rows = screen.getAllByRole("row").filter((row) => row.id !== "");
+    const second = rows[1];
+    expect(second).toBeDefined();
+    fireEvent.click(second as HTMLElement);
+    const state = window.history.state as { views: { change: { generation: number } } };
+    expect(state.views.change.generation).toBeGreaterThan(0);
+    first.unmount();
+    resetChange();
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(document.getElementById((second as HTMLElement).id)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("ignores scans in the address that the project does not have", async () => {
+    window.history.replaceState(null, "", "/change?base=9991&target=9992");
+    serveChange();
+    render(() => <ChangeScreen />);
+    await screen.findByRole("grid", { name: "Symbols the change touches" });
+    const base = screen.getByLabelText("Base (before)") as HTMLSelectElement;
+    expect(base.value).not.toBe("9991");
+    await waitFor(() => expect(window.location.search).not.toContain("9991"));
   });
 });

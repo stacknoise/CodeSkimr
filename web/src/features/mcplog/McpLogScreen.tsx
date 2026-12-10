@@ -12,10 +12,11 @@ import { SortHeads } from "../../shared/table/SortHeads";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
 import { clearJump, jumpMissing, showInExplorer } from "../change/jump";
-import { clock, count, size } from "../projects/format";
+import { count, size, stamp } from "../projects/format";
 import { projects } from "../projects/projects";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
+import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { COLUMN, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, MCP_LOG_TABLE_KEY, POLL_MS } from "./consts";
 import { Detail } from "./Detail";
 import { Filters } from "./Filters";
@@ -31,7 +32,6 @@ import {
   mcpLoaded,
   mcpSettings,
   NO_FILTER,
-  setMcpLive,
 } from "./store";
 import type { McpCall, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
@@ -68,9 +68,7 @@ function SymbolCell(props: { call: McpCall }) {
   return (
     <Show when={props.call.symbol}>
       {(symbol) => (
-        <button
-          type="button"
-          class={styles.nameLink}
+        <LinkButton
           disabled={project() === null}
           title={t(
             project() === null
@@ -84,7 +82,7 @@ function SymbolCell(props: { call: McpCall }) {
           }}
         >
           {symbol()}
-        </button>
+        </LinkButton>
       )}
     </Show>
   );
@@ -115,7 +113,7 @@ function Row(props: { call: McpCall }) {
       aria-selected={selected() === props.call.id}
       onClick={() => setSelected(props.call.id)}
     >
-      <td class={styles.mono}>{clock(props.call.at_ms, language())}</td>
+      <td class={styles.mono}>{stamp(props.call.at_ms, language())}</td>
       <td title={props.call.client}>{props.call.client}</td>
       <td class={styles.mono}>{props.call.tool}</td>
       <td>{props.call.project === null ? "" : projectName(props.call.project)}</td>
@@ -142,7 +140,7 @@ function Table(props: { shown: readonly McpCall[] }) {
     <div class={styles.wrap}>
       <table
         class={styles.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.MCP_LOG_TABLE_LABEL)}
       >
         <ColumnWidths columns={columns} />
@@ -164,31 +162,25 @@ function ClearButton() {
     <Show
       when={asking()}
       fallback={
-        <button
-          type="button"
-          class={styles.secondary}
+        <Button
           disabled={mcpCalls().length === 0}
           title={t(I18N_KEYS.MCP_LOG_CLEAR_HINT)}
           onClick={() => setAsking(true)}
         >
           {t(I18N_KEYS.MCP_LOG_CLEAR)}
-        </button>
+        </Button>
       }
     >
       <span role="alert">{t(I18N_KEYS.MCP_LOG_CLEAR_CONFIRM, { count: mcpCalls().length })}</span>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         onClick={() => {
           setAsking(false);
           void clearMcpLog();
         }}
       >
         {t(I18N_KEYS.MCP_LOG_CLEAR_YES)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={() => setAsking(false)}>
-        {t(I18N_KEYS.MCP_LOG_CLEAR_NO)}
-      </button>
+      </PrimaryButton>
+      <Button onClick={() => setAsking(false)}>{t(I18N_KEYS.MCP_LOG_CLEAR_NO)}</Button>
     </Show>
   );
 }
@@ -197,24 +189,14 @@ function ClearButton() {
 function Actions(props: { shown: readonly McpCall[] }) {
   return (
     <div class={styles.toolbar}>
-      <label class={styles.check} title={t(I18N_KEYS.MCP_LOG_LIVE_HINT)}>
-        <input
-          type="checkbox"
-          checked={mcpLive()}
-          onChange={(event) => setMcpLive(event.currentTarget.checked)}
-        />
-        <span>{t(mcpLive() ? I18N_KEYS.MCP_LOG_LIVE : I18N_KEYS.MCP_LOG_PAUSED)}</span>
-      </label>
       <span class={styles.spacer} />
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={props.shown.length === 0}
         title={t(I18N_KEYS.MCP_LOG_EXPORT_HINT)}
         onClick={() => exportMcpCalls(props.shown)}
       >
         {t(I18N_KEYS.MCP_LOG_EXPORT)}
-      </button>
+      </Button>
       <ClearButton />
     </div>
   );
@@ -226,16 +208,15 @@ function OffNotice() {
     <Show when={mcpSettings()?.enabled === false}>
       <div class={styles.alert} role="status">
         {t(I18N_KEYS.MCP_LOG_OFF)}{" "}
-        <button
-          type="button"
-          class={styles.small}
+        <Button
+          small
           onClick={() => {
             showSettingsTab(SETTINGS_TAB.mcp);
             navigate(SETTINGS_ROUTE.path);
           }}
         >
           {t(I18N_KEYS.MCP_LOG_OFF_ACTION)}
-        </button>
+        </Button>
       </div>
     </Show>
   );

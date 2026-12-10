@@ -9,7 +9,27 @@ mod support;
 
 #[cfg(test)]
 mod tests {
+    use super::mapping::assert_plain_mappings;
     use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
+
+    #[test]
+    fn a_python_function_that_only_returns_a_call_of_names_is_a_plain_mapping() {
+        let found = by_name(&facts("python", "mapping.py"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("text_argument", false),
+                ("read", true),
+                ("positional", true),
+                ("as_dict", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("total", false),
+            ],
+        );
+    }
 
     #[test]
     fn the_first_string_of_a_listed_call_is_not_counted() {
@@ -68,14 +88,15 @@ mod tests {
         assert_eq!(literals("clean"), Some(0));
         // 42, 2.5; 0 and 1 are exceptions
         assert_eq!(literals("numbers"), Some(2));
-        // "x", 'y' and the f-string
-        assert_eq!(literals("strings"), Some(3));
+        // "x" and 'y'; the f-string's fixed text "!" has no letter (ADR 0135)
+        assert_eq!(literals("strings"), Some(2));
         // the default 7; the two strings in annotations are exceptions
         assert_eq!(literals("annotated"), Some(1));
         // every part of a concatenation counts; so does a string inside an interpolation
         assert_eq!(literals("joined"), Some(2));
         assert_eq!(literals("interpolated"), Some(2));
         assert_eq!(literals("substituted"), Some(0));
+        assert_eq!(literals("substituted_with_separators"), Some(0));
         assert_eq!(literals("substituted_with_text"), Some(1));
         assert_eq!(literals("flags"), Some(0));
         // 1, 2 and 3: the 1 is an exception, a class field outside a function counts for nobody
@@ -139,9 +160,9 @@ mod tests {
                 .flat_map(|site| site.lines.clone())
                 .collect()
         };
-        // zero-based: the two numbers share line 13, the three strings are on lines 17 and 18
+        // zero-based: the two numbers share line 13, the two strings are on line 17
         assert_eq!(lines("numbers"), [12, 12]);
-        assert_eq!(lines("strings"), [16, 16, 17]);
+        assert_eq!(lines("strings"), [16, 16]);
         assert_eq!(lines("clean"), Vec::<u32>::new());
     }
 
@@ -180,3 +201,7 @@ mod tests {
         highlights_compile("python", &tree_sitter_python::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

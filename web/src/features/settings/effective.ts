@@ -40,6 +40,8 @@ export interface EffectiveSettings {
   user_file: { path: string; found: boolean } | null;
   overrides: string[];
   settings: EffectiveSetting[];
+  /** The installed memory of the computer in MB; `null` if the system cannot say. */
+  installed_memory_mb: number | null;
 }
 
 /** A table of the configuration with its settings. */
@@ -65,15 +67,32 @@ export const effectiveFailed = failed;
 /** The registered code of the failure, if it had one. */
 export const effectiveFailureCode = failureCode;
 
-/** Asks the server for the settings in effect. A failure keeps what the screen shows. */
+/** The number of the newest read that was started; an older answer that arrives later is dropped. */
+let newestRead = 0;
+
+/** Asks the server for the settings in effect. A failure keeps what the screen shows. Reads can
+ * overlap (every panel reads when it opens, a save reads again): only the answer of the newest read
+ * counts, so a slow older answer cannot put back a value that was just saved. */
 export async function loadEffectiveSettings(): Promise<void> {
+  newestRead += 1;
+  const mine = newestRead;
   try {
-    setLoaded(await runCommand<EffectiveSettings>(EFFECTIVE_COMMAND));
-    setFailed(false);
+    const answer = await runCommand<EffectiveSettings>(EFFECTIVE_COMMAND);
+    if (mine === newestRead) {
+      setLoaded((current) => (sameSettings(current, answer) ? current : answer));
+      setFailed(false);
+    }
   } catch (error) {
-    setFailureCode(errorCodeOf(error));
-    setFailed(true);
+    if (mine === newestRead) {
+      setFailureCode(errorCodeOf(error));
+      setFailed(true);
+    }
   }
+}
+
+/** Whether a new answer holds what the screen shows already; the table is then left as it is. */
+function sameSettings(current: EffectiveSettings | null, answer: EffectiveSettings): boolean {
+  return current !== null && JSON.stringify(current) === JSON.stringify(answer);
 }
 
 /** Saves a number, a switch or a list of texts of one setting, or forgets the saved value with `null`, and reads

@@ -1,4 +1,10 @@
-import { SORT_DIRECTION, SORT_SIGN, TEXT_COLLATION, type SortDirection } from "./consts";
+import {
+  SORT_ADDRESS_SEPARATOR,
+  SORT_DIRECTION,
+  SORT_SIGN,
+  TEXT_COLLATION,
+  type SortDirection,
+} from "./consts";
 
 /** How a table is sorted: by the column with this id, in this direction. */
 export interface SortState {
@@ -94,4 +100,22 @@ export function sortedWithTies<Row>(
         language,
       ) || byTie(a, b),
   );
+}
+
+/** The sort as the address writes it, `null` for no sort. */
+export function sortText(sort: SortState | null): string | null {
+  return sort === null ? null : `${sort.column}${SORT_ADDRESS_SEPARATOR}${sort.direction}`;
+}
+
+/** The sort of an address text; anything that is not a sort of a known direction is no sort. */
+export function sortOf(text: string | null): SortState | null {
+  const at = text?.lastIndexOf(SORT_ADDRESS_SEPARATOR);
+  if (text === null || at === undefined || at <= 0) {
+    return null;
+  }
+  const direction = text.slice(at + 1);
+  const known = Object.values(SORT_DIRECTION).find((each) => each === direction);
+  return known === undefined
+    ? null
+    : { column: text.slice(0, at), direction: known as SortDirection };
 }

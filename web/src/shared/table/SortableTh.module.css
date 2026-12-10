@@ -2,6 +2,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-4);
+    /* The label is cut with an ellipsis at the column's edge (the mark stays whole). */
+    max-width: 100%;
+    min-width: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -20,4 +23,11 @@
 .mark {
     font-size: 9px;
     color: var(--accent);
+}
+
+.label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

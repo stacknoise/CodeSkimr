@@ -6,6 +6,7 @@ import { ICON_DOWNLOAD, ICON_SIZE_MEDIUM } from "../../shared/ui/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Icon } from "../../shared/ui/Icon";
 import type { ProjectRow } from "../projects/types";
+import { Button } from "../../shared/ui/Button";
 import styles from "./ExportButton.module.css";
 import {
   cancelExport,
@@ -36,9 +37,8 @@ export function ExportButton(props: { project: ProjectRow }) {
     scanned() ? t(I18N_KEYS.EXPORT_BUTTON_TITLE) : t(I18N_KEYS.EXPORT_BUTTON_NEEDS_SCAN);
   return (
     <>
-      <button
-        type="button"
-        class={styles.button}
+      <Button
+        small
         title={title()}
         aria-label={t(I18N_KEYS.EXPORT_BUTTON_LABEL)}
         disabled={!scanned() || isExporting()}
@@ -48,11 +48,11 @@ export function ExportButton(props: { project: ProjectRow }) {
         {isExporting()
           ? t(I18N_KEYS.EXPORT_BUTTON_BUSY, { seconds: exportElapsedSeconds() })
           : t(I18N_KEYS.EXPORT_BUTTON_LABEL)}
-      </button>
+      </Button>
       <Show when={isExporting()}>
-        <button type="button" class={styles.button} onClick={cancelExport}>
+        <Button small onClick={cancelExport}>
           {t(I18N_KEYS.EXPORT_BUTTON_CANCEL)}
-        </button>
+        </Button>
       </Show>
       <Show when={lastExportFailure()}>
         {(failure) => (

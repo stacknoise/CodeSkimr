@@ -108,6 +108,17 @@ pub(super) struct ProjectCheck {
 }
 
 impl ConventionsPorts {
+    /// The folder of a folder project.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    pub(super) fn folder_of(&self, project: u64) -> Result<FolderPath, CodedError> {
+        match self.projects.project(ProjectId::new(project))?.source {
+            ProjectSource::Folder(root) => Ok(root),
+            ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::ProjectSourceInvalid)),
+        }
+    }
+
     /// Checks the whole folder of a project, with one run per project at a time.
     ///
     /// # Errors
@@ -163,7 +174,9 @@ impl Command for ConventionsCheck {
             .ports
             .check_project(*request.principal, request.input.project)?;
         let project = run.id;
-        let mut answer = conventions_answer(run.checked.report, run.checked.max_limit, true)
+        // The screen filters and sorts the whole list, so it gets every finding: the cap
+        // `mcp.max_limit` is for agents over MCP, not for the screen.
+        let mut answer = conventions_answer(run.checked.report, u32::MAX, true)
             .map_err(CodedError::caused_by)?;
         let snapshot = self
             .ports

@@ -16,6 +16,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::{HttpService, McpServer, Ports, Tools, serve_stdio};
+use codeskimr_parsing::PackPatternLanguages;
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
 
@@ -23,6 +24,7 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
 use crate::fresh_layers::FreshLayers;
+use crate::instruction_service::instruction_service;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
@@ -99,7 +101,7 @@ pub(crate) fn project_tools(
     let wiring = Wiring {
         locations,
         messages: Arc::clone(messages),
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         running: RunningScans::default(),
         limits: None,
     };
@@ -192,7 +194,7 @@ fn http_service_over(
     let wiring = Wiring {
         locations,
         messages: Arc::clone(&messages),
-        runner: runner.unwrap_or_else(|| index_runner(locations)),
+        runner: runner.unwrap_or_else(|| index_runner(locations, &config.level2)),
         running,
         limits,
     };
@@ -231,7 +233,7 @@ pub(crate) fn lookup_tools(
     let wiring = Wiring {
         locations,
         messages: Arc::new(Messages::load().map_err(CodedError::caused_by)?),
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         running: RunningScans::default(),
         limits: None,
     };
@@ -305,7 +307,6 @@ fn build_ports(
         &store,
         running,
     );
-    let snippets = analysis.snippets;
     let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
         projects: store.clone(),
@@ -313,7 +314,7 @@ fn build_ports(
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
-        snippets,
+        snippets: analysis.snippets,
         checker,
         clock: Arc::new(SystemClock),
         scanner,
@@ -323,6 +324,7 @@ fn build_ports(
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
         annotations: store.clone(),
+        instructions: instruction_service(&store),
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
@@ -330,6 +332,7 @@ fn build_ports(
         compare: Arc::new(scan_compare::comparer(&store, config)),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
+        pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
         index: store,
     })
 }

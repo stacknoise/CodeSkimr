@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
+  addTwoScans,
   expect,
   inEachTheme,
   keepLaunchFile,
@@ -44,23 +45,12 @@ const AFTER = [
 ].join("\n");
 
 /** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
-async function addTwiceScanned(
+const addTwiceScanned = (
   page: Page,
   harness: Harness,
   name: string,
   sources: { before: string; after: string } = { before: BEFORE, after: AFTER },
-): Promise<void> {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
-  await submitFolder(page, folder);
-  const row = await listedProject(page, name);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
-  await row.click({ position: { x: 4, y: 4 } });
-  await rescanForCompare(page);
-}
+) => addTwoScans(page, harness, name, sources);
 
 inEachTheme(
   "compares the last two scans and lists what the change hits",
@@ -108,6 +98,24 @@ inEachTheme(
     await shot(page, SHOTS, `compare-${theme}`, info);
   },
 );
+
+test("a usage of the list shows its line in the explorer, marked and in view", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await addTwiceScanned(page, harness, "changeline");
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const detail = page.getByRole("region", { name: "Usages of the selected symbol" });
+  await expect(detail).toContainText("Changed signature", { timeout: SCAN_MS });
+  // The usage sits on line 5 of its file: its holder opens the explorer at that line.
+  const usage = detail
+    .locator("div[class*=usage]", { has: page.getByText("5", { exact: true }) })
+    .first();
+  await usage.getByRole("button", { name: "Total" }).click();
+  await expect(page.getByRole("tree")).toBeVisible();
+  await expect(page.locator("div[class*=mark]")).toBeInViewport();
+});
 
 test("'Compare with current' of the tab Scan opens the view Comparison with that scan as base", async ({
   page,
@@ -183,13 +191,18 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await addTwiceScanned(page, harness, "keepone");
   const rows = snapshotRows(page);
   await expect(rows).toHaveCount(2);
-  const card = page.getByRole("region", { name: "Kept snapshots" });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const card = dialog.getByRole("region", { name: "Kept snapshots" });
   const kept = card.getByRole("group", { name: "Keep this many snapshots" });
   await kept.getByRole("spinbutton").fill("1");
   await kept.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
-  await expect(rows).toHaveCount(2);
   await expect(card.getByText(/Number of this project/)).toBeVisible();
+  // The warning stays on the tab when the window is closed.
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
+  await expect(rows).toHaveCount(2);
   await startScan(page);
   // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
   // newest one (1 file changed), confirmed by that scan.
@@ -218,6 +231,18 @@ function manyClasses(changed: boolean): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Adds a project with MANY classes in two scans and opens the screen Change on its list. */
+async function openManyChange(page: Page, harness: Harness, name: string) {
+  await addTwiceScanned(page, harness, name, {
+    before: manyClasses(false),
+    after: manyClasses(true),
+  });
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(grid).toBeVisible({ timeout: SCAN_MS });
+  return grid;
+}
+
 /** The numbers of the count over the list: "12 of 120" (or "12 of 120 listed (130 in all)"). */
 async function counts(page: Page): Promise<{ shown: number; listed: number }> {
   const text =
@@ -238,13 +263,7 @@ function scroller(page: Page, role: "grid" | "table", name: string) {
 inEachTheme(
   "a long list scrolls in its own box, the page keeps its height, and the filter narrows it",
   async (page, harness, info, theme) => {
-    await addTwiceScanned(page, harness, `changemany${theme}`, {
-      before: manyClasses(false),
-      after: manyClasses(true),
-    });
-    await page.getByRole("link", { name: "Change", exact: true }).click();
-    const grid = page.getByRole("grid", { name: "Symbols the change touches" });
-    await expect(grid).toBeVisible({ timeout: SCAN_MS });
+    const grid = await openManyChange(page, harness, `changemany${theme}`);
 
     // The page does not grow: the window holds, the list has its own scrollbar.
     const heights = await page.evaluate(() => ({
@@ -395,4 +414,55 @@ test("the button column of the stored snapshots is a column of its own and every
 
   // A snapshot names how many files it holds.
   await expect(region.locator("tbody tr").first().locator("td").nth(3)).not.toHaveText("—");
+});
+
+test("Back from another screen finds the filter, the sort, the row and the scroll of Change (ADR 0157)", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const grid = await openManyChange(page, harness, "changeback");
+
+  const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+  await search.fill("Item0");
+  await grid.getByRole("button", { name: "Symbol" }).click();
+  await expect(grid.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  // A press on a cell that is no link selects the row; then the list is scrolled.
+  await grid.locator("tbody tr").nth(3).locator("td").last().click();
+  const selected = await grid.locator("tr[aria-selected='true']").getAttribute("id");
+  expect(selected).not.toBeNull();
+  const list = scroller(page, "grid", "Symbols the change touches");
+  await list.evaluate((el) => el.scrollTo(0, 300));
+  const scrolled = await list.evaluate((el) => el.scrollTop);
+  expect(scrolled).toBeGreaterThan(0);
+  // The filter and the sort are in the address; the scroll is written a moment after the last move.
+  await expect.poll(() => page.url()).toContain("q=Item0");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (history.state as { views?: { change?: { data?: { scrolls?: { symbols?: number } } } } })
+            ?.views?.change?.data?.scrolls?.symbols ?? 0,
+      ),
+    )
+    .toBe(scrolled);
+
+  // Another screen has an address without the query of Change.
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  expect(page.url()).not.toContain("q=Item0");
+  await page.goBack();
+
+  await expect(page.getByRole("searchbox", { name: "Search by qualified name" })).toHaveValue(
+    "Item0",
+  );
+  const back = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(scrolled);
+  await expect(back.locator("tr[aria-selected='true']")).toHaveAttribute("id", selected ?? "");
 });

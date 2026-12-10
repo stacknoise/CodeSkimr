@@ -38,6 +38,15 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0034_symbol_is_test.sql"),
     include_str!("../migrations/0035_scan_program_version.sql"),
     include_str!("../migrations/0036_symbol_is_entry.sql"),
+    include_str!("../migrations/0037_instructions.sql"),
+    include_str!("../migrations/0038_instruction_approved_by.sql"),
+    include_str!("../migrations/0039_snapshot_expired.sql"),
+    include_str!("../migrations/0040_statistics_languages.sql"),
+    include_str!("../migrations/0041_level2_container.sql"),
+    include_str!("../migrations/0042_trend_points.sql"),
+    include_str!("../migrations/0043_file_trend.sql"),
+    include_str!("../migrations/0044_pending_arguments.sql"),
+    include_str!("../migrations/0045_extension_methods.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -177,6 +186,16 @@ pub const JSON_LIST_CLOSE: char = ']';
 pub const JSON_LIST_SEPARATOR: char = ',';
 /// Around a text in a JSON list.
 pub const JSON_TEXT_QUOTE: char = '"';
+/// The letter after the escape that starts a four-digit hexadecimal code in JSON text.
+pub const JSON_UNICODE_MARKER: char = 'u';
+/// The shifts that pick the four hexadecimal digits of a code, highest first.
+pub const HEX_DIGIT_SHIFTS: [u32; 4] = [12, 8, 4, 0];
+/// The base of the hexadecimal digits.
+pub const HEX_RADIX: u32 = 16;
+/// The value of one hexadecimal digit, as a mask.
+pub const HEX_DIGIT_MASK: u32 = 0xF;
+/// The character that starts an escape in JSON text.
+pub const JSON_ESCAPE: char = '\\';
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,
@@ -273,6 +292,7 @@ pub const STATISTICS_TABLES: &[&str] = &[
     "symbol_statistics",
     "statistics_facets",
     "statistics_complexity",
+    "statistics_languages",
     "snapshot_statistics",
 ];
 /// How a table is created in the schema of the file, and how it is created as a temporary one.
@@ -291,6 +311,11 @@ pub const MEASURES: usize = 5;
 /// How many yes/no facts tell the groups of the counts apart: used, idle, has a complexity, has
 /// a size, has a coupling, and used and idle with the usages from test code.
 pub const FACET_FLAGS: usize = 7;
+/// How many sums are kept per language: certain and probable references, then the same from test
+/// code.
+pub const LANGUAGE_SUMS: usize = 4;
+/// The column of the first sum in the query of the references per language (after the language).
+pub const LANGUAGE_FIRST_SUM_COLUMN: usize = 1;
 /// The columns of `snapshot_statistics`, as the state query returns them.
 pub const STATE_CERTAIN_COLUMN: usize = 1;
 /// The probable references in the state query.
@@ -309,6 +334,11 @@ pub const WHOLE_TABLE_SHARE: i64 = 2;
 
 /// Log event of one step of writing a snapshot.
 pub const LOG_PERSIST_STEP: &str = "persist_step";
+/// Log event of a hidden snapshot that was deleted by the sweep (ADR 0179).
+pub const LOG_SNAPSHOT_SWEPT: &str = "snapshot_swept";
+/// How many files of a hidden snapshot one write of the sweep takes the rows of (ADR 0179): small
+/// enough that another writer waits only a moment, large enough that the sweep does not crawl.
+pub const SWEEP_SLICE_FILES: i64 = 500;
 /// From this many references a scan is a large load, for which the write gets a larger page cache.
 pub const LARGE_LOAD_REFERENCES_MIN: usize = 500_000;
 /// Page cache of 1 GiB (a negative value is a size in KiB) while a large scan is written. On a
@@ -334,3 +364,11 @@ pub const CRATE_USES_PLACES_COLUMN: usize = 2;
 
 /// The version of the program that writes the scans; it goes with every row of the scan log.
 pub const PROGRAM_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Most ids that one statement removes when level 2 drops the references it contradicts (ADR 0182).
+pub const DISOWNED_CHUNK: usize = 10_000;
+
+/// The value of `level2_container.engine` for Docker.
+pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
+/// The value of `level2_container.engine` for Podman.
+pub const CONTAINER_ENGINE_PODMAN: &str = "podman";

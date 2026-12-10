@@ -1,6 +1,7 @@
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { ThemeName } from "../../shared/theme/tokens";
+import { AI_PROVIDER } from "../explain/consts";
 
 /** Name and one-line description of every theme, as message keys. A theme that is added to
  * `design/tokens.toml` needs an entry here and texts in `locales/`; the compiler asks for both. */
@@ -56,6 +57,9 @@ export const INDEXER_COLUMNS = [
   { id: INDEXER_COLUMN.version, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_VERSION },
   { id: INDEXER_COLUMN.path, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
 ] as const;
+
+/** How many grey placeholder rows the indexer box shows while the first check runs. */
+export const PENDING_ROWS = [0, 1, 2, 3] as const;
 
 /** Id of the command that lists the settings in effect. */
 export const EFFECTIVE_COMMAND = "settings.effective";
@@ -143,8 +147,6 @@ export const SETTING_DIALOG_TITLE_ID = "setting-dialog-title";
 export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 /** The key that confirms the field and the key that closes the dialog. */
 export const SETTING_SUBMIT_KEY = "Enter";
-export const SETTING_CANCEL_KEY = "Escape";
-
 /** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
  * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {
@@ -165,6 +167,12 @@ export const GROUP_TEXTS: Record<string, MessageKey> = {
   watcher: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_WATCHER,
   annotations: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_ANNOTATIONS,
   graph: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_GRAPH,
+  scans: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_SCANS,
+  unused: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_UNUSED,
+  rules: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_RULES,
+  bridges: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_BRIDGES,
+  explain: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_EXPLAIN,
+  compare: I18N_KEYS.SETTINGS_EFFECTIVE_GROUP_COMPARE,
 };
 
 /** The unit that the end of a key name tells, with the text that puts the value in front of it. */
@@ -192,6 +200,7 @@ export const SETTINGS_TAB = {
   appearance: "appearance",
   analysis: "analysis",
   access: "access",
+  ai: "ai",
   mcp: "mcp",
   effective: "effective",
   info: "info",
@@ -204,6 +213,7 @@ export const SETTINGS_TABS = [
   { id: SETTINGS_TAB.appearance, label: I18N_KEYS.SETTINGS_TAB_APPEARANCE },
   { id: SETTINGS_TAB.analysis, label: I18N_KEYS.SETTINGS_TAB_ANALYSIS },
   { id: SETTINGS_TAB.access, label: I18N_KEYS.SETTINGS_TAB_ACCESS },
+  { id: SETTINGS_TAB.ai, label: I18N_KEYS.SETTINGS_TAB_AI },
   { id: SETTINGS_TAB.mcp, label: I18N_KEYS.SETTINGS_TAB_MCP },
   { id: SETTINGS_TAB.effective, label: I18N_KEYS.SETTINGS_TAB_EFFECTIVE },
   { id: SETTINGS_TAB.info, label: I18N_KEYS.SETTINGS_TAB_INFO },
@@ -269,6 +279,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "scan.max_memory_mb": I18N_KEYS.PARAMETER_SCAN_MAX_MEMORY_MB,
   "scan.max_left_out_listed": I18N_KEYS.PARAMETER_SCAN_MAX_LEFT_OUT_LISTED,
   "scan.max_scope_entries": I18N_KEYS.PARAMETER_SCAN_MAX_SCOPE_ENTRIES,
+  "scan.max_tsconfig_depth": I18N_KEYS.PARAMETER_SCAN_MAX_TSCONFIG_DEPTH,
   "scan.overview_depth": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_DEPTH,
   "scan.overview_max_folders": I18N_KEYS.PARAMETER_SCAN_OVERVIEW_MAX_FOLDERS,
   "conventions.max_function_lines": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_FUNCTION_LINES,
@@ -277,6 +288,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
+  "conventions.max_constructor_parameters":
+    I18N_KEYS.PARAMETER_CONVENTIONS_MAX_CONSTRUCTOR_PARAMETERS,
   "conventions.duplicate_similarity_percent":
     I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_SIMILARITY_PERCENT,
   "conventions.duplicate_min_lines": I18N_KEYS.PARAMETER_CONVENTIONS_DUPLICATE_MIN_LINES,
@@ -323,9 +336,36 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.risk_instability_gap": I18N_KEYS.PARAMETER_GRAPH_RISK_INSTABILITY_GAP,
   "graph.risk_max": I18N_KEYS.PARAMETER_GRAPH_RISK_MAX,
   "graph.max_modules": I18N_KEYS.PARAMETER_GRAPH_MAX_MODULES,
+  "graph.max_files": I18N_KEYS.PARAMETER_GRAPH_MAX_FILES,
   "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
+  "compare.max_lines": I18N_KEYS.PARAMETER_COMPARE_MAX_LINES,
+  "level2.timeout_seconds": I18N_KEYS.PARAMETER_LEVEL2_TIMEOUT_SECONDS,
+  "level2.max_memory_mb": I18N_KEYS.PARAMETER_LEVEL2_MAX_MEMORY_MB,
+  "level2.max_output_bytes": I18N_KEYS.PARAMETER_LEVEL2_MAX_OUTPUT_BYTES,
+  "level2.max_index_bytes": I18N_KEYS.PARAMETER_LEVEL2_MAX_INDEX_BYTES,
+  "level2.min_mapped": I18N_KEYS.PARAMETER_LEVEL2_MIN_MAPPED,
+  "level2.min_project_uses": I18N_KEYS.PARAMETER_LEVEL2_MIN_PROJECT_USES,
+  "level2.max_created_symbols": I18N_KEYS.PARAMETER_LEVEL2_MAX_CREATED_SYMBOLS,
+  "level2.max_parallel_runs": I18N_KEYS.PARAMETER_LEVEL2_MAX_PARALLEL_RUNS,
+  "budgets.cold_start_ms": I18N_KEYS.PARAMETER_BUDGETS_COLD_START_MS,
+  "budgets.search_keystroke_ms": I18N_KEYS.PARAMETER_BUDGETS_SEARCH_KEYSTROKE_MS,
+  "budgets.explorer_switch_ms": I18N_KEYS.PARAMETER_BUDGETS_EXPLORER_SWITCH_MS,
+  "budgets.usages_query_ms": I18N_KEYS.PARAMETER_BUDGETS_USAGES_QUERY_MS,
+  "budgets.graph_layout_ms": I18N_KEYS.PARAMETER_BUDGETS_GRAPH_LAYOUT_MS,
+  "budgets.full_scan_100k_loc_ms": I18N_KEYS.PARAMETER_BUDGETS_FULL_SCAN_100K_LOC_MS,
+  "budgets.incremental_rescan_ms": I18N_KEYS.PARAMETER_BUDGETS_INCREMENTAL_RESCAN_MS,
+  "budgets.pack_load_ms": I18N_KEYS.PARAMETER_BUDGETS_PACK_LOAD_MS,
+  "budgets.statistics_overview_ms": I18N_KEYS.PARAMETER_BUDGETS_STATISTICS_OVERVIEW_MS,
+  "budgets.scan_compare_ms": I18N_KEYS.PARAMETER_BUDGETS_SCAN_COMPARE_MS,
+  "budgets.patterns_find_ms": I18N_KEYS.PARAMETER_BUDGETS_PATTERNS_FIND_MS,
+  "budgets.conventions_check_ms": I18N_KEYS.PARAMETER_BUDGETS_CONVENTIONS_CHECK_MS,
+  "budgets.idle_cpu_percent": I18N_KEYS.PARAMETER_BUDGETS_IDLE_CPU_PERCENT,
+  "budgets.memory_1m_loc_mb": I18N_KEYS.PARAMETER_BUDGETS_MEMORY_1M_LOC_MB,
+  "budgets.binary_size_mb": I18N_KEYS.PARAMETER_BUDGETS_BINARY_SIZE_MB,
+  "budgets.regression_tolerance_percent": I18N_KEYS.PARAMETER_BUDGETS_REGRESSION_TOLERANCE_PERCENT,
+  "explain.flow.max_nodes": I18N_KEYS.PARAMETER_EXPLAIN_FLOW_MAX_NODES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
   "compare.metric_min_cc": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_CC,
   "compare.metric_min_mi": I18N_KEYS.PARAMETER_COMPARE_METRIC_MIN_MI,
@@ -366,3 +406,39 @@ export const LOGIN_HOST_FIELD_ID = "login-host";
 export const MS_PER_SECOND = 1000;
 /** The width of the seconds in the countdown of a code. */
 export const COUNTDOWN_PAD = 2;
+
+/** The parts of the address that hold the sort of the two tables, each its own (ADR 0157). */
+export const SORT_KEY = { parameters: "sort-parameters", indexers: "sort-indexers" } as const;
+
+/** The role of a tab in the tab bar of the settings. */
+export const TAB_ROLE = "tab";
+
+/** A text of digits only: a whole number of megabytes. */
+export const WHOLE_NUMBER = /^\d+$/;
+
+/** The settings that are a number of megabytes of memory; the dialog warns about a value above the
+ * installed memory (#1212). */
+export const MEMORY_LIMIT_KEYS: readonly string[] = ["scan.max_memory_mb", GENERAL_MEMORY_KEY];
+
+/** The name of the radio group of the providers of the AI explanation. */
+export const AI_PROVIDER_GROUP_ID = "settings-ai-provider";
+/** The hosts that count as this computer in the address of a local model (as the server checks). */
+export const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+/** The shortest and the longest wait for the answer of the AI that the server takes (seconds). */
+export const AI_TIMEOUT_MIN = 5;
+export const AI_TIMEOUT_MAX = 3600;
+export const AI_TOKENS_MIN = 256;
+export const AI_TOKENS_MAX = 32000;
+/** The providers that can be chosen, with their texts. */
+export const AI_PROVIDERS = [
+  {
+    provider: AI_PROVIDER.anthropic,
+    title: I18N_KEYS.SETTINGS_AI_ANTHROPIC,
+    note: I18N_KEYS.SETTINGS_AI_ANTHROPIC_NOTE,
+  },
+  {
+    provider: AI_PROVIDER.local,
+    title: I18N_KEYS.SETTINGS_AI_LOCAL,
+    note: I18N_KEYS.SETTINGS_AI_LOCAL_NOTE,
+  },
+] as const;

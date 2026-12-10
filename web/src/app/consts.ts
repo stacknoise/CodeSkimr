@@ -16,7 +16,14 @@ export interface Route {
   icon: IconName;
   /** The screen shows the data of a project, so it stays shut until one is open. */
   needsProject?: boolean;
+  /** What a scan of the open project does to the button (see `railLock.ts`): `any` shuts it
+   * while any scan of the project runs, `first` only while the project has no finished scan yet.
+   * Without it the screen stays usable during a scan. */
+  scanLock?: ScanLock;
 }
+
+/** How a screen of the rail depends on a scan of the open project. */
+export type ScanLock = "any" | "first";
 
 export const PROJECTS_ROUTE: Route = { path: "/", label: I18N_KEYS.NAV_PROJECTS, icon: "projects" };
 export const EXPLORER_ROUTE: Route = {
@@ -24,9 +31,16 @@ export const EXPLORER_ROUTE: Route = {
   label: I18N_KEYS.NAV_EXPLORER,
   icon: "explorer",
   needsProject: true,
+  scanLock: "first",
 };
 /** Screen 6; it is reached from the explorer and the graph, so it has no button in the rail. */
 export const USAGES_ROUTE = { path: "/usages", label: I18N_KEYS.USAGES_TITLE } as const;
+/** The code of two symbols side by side (ADR 0154); it is reached from the explorer and from the
+ * convention check, so it has no button in the rail. */
+export const COMPARE_ROUTE = {
+  path: "/compare",
+  label: I18N_KEYS.SYMBOLCOMPARE_TITLE,
+} as const;
 /** The list of the error codes to look up; it is reached from the settings, so it has no button in
  * the rail. */
 export const CODES_ROUTE = { path: "/codes", label: I18N_KEYS.CODES_TITLE } as const;
@@ -45,6 +59,7 @@ export const GRAPH_ROUTE: Route = {
   label: I18N_KEYS.NAV_GRAPH,
   icon: "graph",
   needsProject: true,
+  scanLock: "first",
 };
 /** The statistics of the project (ADR 0081). */
 export const STATS_ROUTE: Route = {
@@ -52,6 +67,7 @@ export const STATS_ROUTE: Route = {
   label: I18N_KEYS.NAV_STATS,
   icon: "stats",
   needsProject: true,
+  scanLock: "any",
 };
 /** What the difference between two scans of the project hits (ADR 0097). */
 export const CHANGE_ROUTE: Route = {
@@ -59,6 +75,7 @@ export const CHANGE_ROUTE: Route = {
   label: I18N_KEYS.NAV_CHANGE,
   icon: "diff",
   needsProject: true,
+  scanLock: "first",
 };
 /** The architecture rules of the project and their violations (ADR 0104). */
 export const RULES_ROUTE: Route = {
@@ -66,6 +83,7 @@ export const RULES_ROUTE: Route = {
   label: I18N_KEYS.NAV_RULES,
   icon: "rules",
   needsProject: true,
+  scanLock: "first",
 };
 /** The bridge rules of the project and what they link over the borders of languages (ADR 0126). */
 export const BRIDGES_ROUTE: Route = {
@@ -73,6 +91,7 @@ export const BRIDGES_ROUTE: Route = {
   label: I18N_KEYS.NAV_BRIDGES,
   icon: "bridge",
   needsProject: true,
+  scanLock: "first",
 };
 /** The layers of the project: where they are set from its namespaces (ADR 0065, ADR 0112). */
 export const LAYERS_ROUTE: Route = {
@@ -80,6 +99,7 @@ export const LAYERS_ROUTE: Route = {
   label: I18N_KEYS.NAV_LAYERS,
   icon: "layers",
   needsProject: true,
+  scanLock: "first",
 };
 /** The check of the code rules of the project folder, as `codeskimr check` does it (ADR 0116). */
 export const CONVENTIONS_ROUTE: Route = {
@@ -101,6 +121,15 @@ export const SYNTAX_ROUTE: Route = {
   label: I18N_KEYS.NAV_SYNTAX,
   icon: "alert",
   needsProject: true,
+  scanLock: "first",
+};
+/** The instructions for agents of the open project: what agents and people wrote down about it
+ * (ADR 0153). It needs no scan lock: it reads and writes its own tables, not scan data. */
+export const INSTRUCTIONS_ROUTE: Route = {
+  path: "/instructions",
+  label: I18N_KEYS.NAV_INSTRUCTIONS,
+  icon: "instructions",
+  needsProject: true,
 };
 /** The questions "does this exist already?" of the MCP tools, for a person (issue #892). */
 export const LOOKUP_ROUTE: Route = {
@@ -108,6 +137,23 @@ export const LOOKUP_ROUTE: Route = {
   label: I18N_KEYS.NAV_LOOKUP,
   icon: "search",
   needsProject: true,
+  scanLock: "first",
+};
+/** The places in the newest scan of the open project where the code looks like a design pattern
+ * (ADR 0152). It reads scan data, so it waits for the first scan. */
+export const PATTERN_PLACES_ROUTE: Route = {
+  path: "/pattern-places",
+  label: I18N_KEYS.NAV_PATTERN_PLACES,
+  icon: "patternPlaces",
+  needsProject: true,
+  scanLock: "first",
+};
+/** The lessons that explain the common design patterns step by step (ADR 0152). It needs no
+ * project. */
+export const PATTERNS_ROUTE: Route = {
+  path: "/patterns",
+  label: I18N_KEYS.NAV_PATTERNS,
+  icon: "patterns",
 };
 export const SETTINGS_ROUTE: Route = {
   path: "/settings",
@@ -117,7 +163,10 @@ export const SETTINGS_ROUTE: Route = {
 
 /** The button of the rail that stays marked on a screen that has no button of its own: the symbol
  * view is the symbol level of the graph. */
-export const RAIL_OWNER: Record<string, string> = { [USAGES_ROUTE.path]: GRAPH_ROUTE.path };
+export const RAIL_OWNER: Record<string, string> = {
+  [USAGES_ROUTE.path]: GRAPH_ROUTE.path,
+  [COMPARE_ROUTE.path]: EXPLORER_ROUTE.path,
+};
 
 /** Paths of the screens that show the data of a project; the usages screen has no button of its
  * own but needs a project as well. */
@@ -133,7 +182,10 @@ export const PROJECT_PATHS: readonly string[] = [
   CONVENTIONS_ROUTE.path,
   SYNTAX_ROUTE.path,
   LOOKUP_ROUTE.path,
+  INSTRUCTIONS_ROUTE.path,
+  PATTERN_PLACES_ROUTE.path,
   USAGES_ROUTE.path,
+  COMPARE_ROUTE.path,
 ];
 
 /** Screens in the upper part of the rail. */
@@ -143,16 +195,19 @@ export const MAIN_ROUTES: Route[] = [
   GRAPH_ROUTE,
   STATS_ROUTE,
   CHANGE_ROUTE,
+  CONVENTIONS_ROUTE,
+  SYNTAX_ROUTE,
+  INSTRUCTIONS_ROUTE,
+  ANNOTATIONS_ROUTE,
   LAYERS_ROUTE,
   RULES_ROUTE,
   BRIDGES_ROUTE,
-  CONVENTIONS_ROUTE,
-  SYNTAX_ROUTE,
+  PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
-  ANNOTATIONS_ROUTE,
 ];
-/** Screens in the lower part of the rail: the MCP log sits directly above the settings. */
-export const FOOTER_ROUTES: Route[] = [MCP_LOG_ROUTE, SETTINGS_ROUTE];
+/** Screens in the lower part of the rail: the design patterns sit above the MCP log, which sits
+ * directly above the settings. */
+export const FOOTER_ROUTES: Route[] = [PATTERNS_ROUTE, MCP_LOG_ROUTE, SETTINGS_ROUTE];
 
 /** Logo letter of the top bar. */
 export const LOGO_LETTER = "C";
@@ -177,6 +232,7 @@ export const FLUSH_PATHS: readonly string[] = [
   EXPLORER_ROUTE.path,
   GRAPH_ROUTE.path,
   USAGES_ROUTE.path,
+  PATTERN_PLACES_ROUTE.path,
 ];
 
 /** The line in the console and in the copied details that names the code. */
@@ -185,3 +241,6 @@ export const ERROR_CODE_FIELD = "code";
 export const DETAILS_LINE_BREAK = "\n";
 /** The code of an exception nobody expected: it is a bug (blueprint 11.6, E-03). */
 export const UNEXPECTED_CODE: ErrorCode = "UI-901";
+
+/** The name under which the app keeps the scroll position of the main area in the entry of the history (ADR 0157). */
+export const MAIN_SCROLL_NAME = "main";

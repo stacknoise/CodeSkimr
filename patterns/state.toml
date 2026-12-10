@@ -1,0 +1,134 @@
+# Lesson "State" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-state-*.
+id = "state"
+category = "behavior"
+
+[diagram]
+nodes = [
+  { id = "player", x = 67, y = 26, w = 76, title = "Player", sub = "press()", dashed = true },
+  { id = "iface", x = 417, y = 26, w = 76, title = "State", sub = "press()" },
+  { id = "playing", x = 266, y = 166, w = 108, title = "Playing", sub = "press -> Paused" },
+  { id = "paused", x = 428, y = 166, w = 114, title = "Paused", sub = "press -> Playing" },
+]
+edges = [
+  { id = "holds", path = "M143 46H415", label_x = 279, label_y = 38 },
+  { id = "is1", path = "M320 166L423 68" },
+  { id = "is2", path = "M485 166V68" },
+]
+
+[[steps]]
+nodes = ["player"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 5], python = [1, 5] }
+
+[[steps]]
+nodes = ["iface", "player"]
+edges = ["holds"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["playing", "paused", "iface"]
+edges = ["is1", "is2"]
+lines = { rust = [5, 15], typescript = [5, 11], python = [4, 10] }
+
+[[steps]]
+nodes = ["player", "iface"]
+edges = ["holds"]
+lines = { rust = [17, 23], typescript = [13, 16], python = [12, 16] }
+
+[[steps]]
+nodes = ["player", "iface", "playing", "paused"]
+edges = ["holds", "is1", "is2"]
+lines = { rust = [1, 23], typescript = [1, 16], python = [1, 16] }
+
+[code.rust]
+before = '''fn press(playing: &mut bool) {
+    if *playing { *playing = false; } else { *playing = true; }
+}'''
+after = '''pub trait State {
+    fn press(&self) -> Box<dyn State>;
+}
+
+pub struct Playing;
+
+impl State for Playing {
+    fn press(&self) -> Box<dyn State> { Box::new(Paused) }
+}
+
+pub struct Paused;
+
+impl State for Paused {
+    fn press(&self) -> Box<dyn State> { Box::new(Playing) }
+}
+
+pub struct Player {
+    state: Box<dyn State>,
+}
+
+impl Player {
+    pub fn press(&mut self) { self.state = self.state.press(); }
+}'''
+
+[code.typescript]
+before = '''let playing = false;
+
+function press(): void {
+  playing = !playing;
+}'''
+after = '''interface State {
+  press(): State;
+}
+
+class Playing implements State {
+  press(): State { return new Paused(); }
+}
+
+class Paused implements State {
+  press(): State { return new Playing(); }
+}
+
+class Player {
+  constructor(private state: State) {}
+  press(): void { this.state = this.state.press(); }
+}'''
+
+[code.python]
+before = '''def press(player):
+    if player.playing:
+        player.playing = False
+    else:
+        player.playing = True'''
+after = '''class State(Protocol):
+    def press(self) -> "State": ...
+
+class Playing:
+    def press(self) -> State:
+        return Paused()
+
+class Paused:
+    def press(self) -> State:
+        return Playing()
+
+class Player:
+    def __init__(self, state: State) -> None:
+        self._state = state
+    def press(self) -> None:
+        self._state = self._state.press()'''
+
+[tryout]
+event = "press()"
+parts = [
+  { id = "playing", name = "Playing", on = true, log = "playing: press goes to paused" },
+  { id = "paused", name = "Paused", on = true, log = "paused: press goes to playing" },
+  { id = "stopped", name = "Stopped", on = false, log = "stopped: press does nothing" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 2
+type_hints = ["*State"]
+member_hints = ["set*state*", "change*", "transition*", "press*", "handle*"]
+measured = false
+hint_required = true

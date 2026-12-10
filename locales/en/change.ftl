@@ -79,19 +79,25 @@ change-view-usages-count = { $count ->
    *[other] { NUMBER($count) } usages
 }
 change-view-usages-certain = { $count } sure
+change-view-certainty-tip = Level 2 has not checked these places: they are found by name only and may be wrong or incomplete.
 change-view-usages-probable = { $count } probable
 change-view-usages-cut = { $shown } of { $total } usages are listed.
 change-view-usages-all-adapted = No place is still open: every usage was adapted in the change.
 change-view-filter-open = Only open · { $count }
 change-view-filter-all = All · { $count }
 change-view-filter-label = Which usages are listed
-change-view-group-open = { $count } open
+change-view-group-open = { $count ->
+    [one] { NUMBER($count) } place open
+   *[other] { NUMBER($count) } places open
+}
+change-view-times-title = Used { $count } times in this line, in the columns { $columns }
 change-view-group-adapted = adapted
 change-view-status-not-touched = not touched
 change-view-status-adapted = adapted in the change
 change-view-confidence-certain = sure
 change-view-confidence-probable = probable
-change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference.
+change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference. A line that uses the symbol several times is listed once, with "×n"; the places are what is counted.
+change-view-lines-note = The lines of the usages belong to the older snapshot of { $time }. If a file changed since, the place is elsewhere in the current file or no longer exists.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } new layer violation

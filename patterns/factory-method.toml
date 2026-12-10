@@ -1,0 +1,137 @@
+# Lesson "Factory Method" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-factory-method-*.
+id = "factory-method"
+category = "creation"
+
+[diagram]
+nodes = [
+  { id = "caller", x = 45, y = 26, w = 120, title = "Caller", sub = "asks for a report", dashed = true },
+  { id = "factory", x = 395, y = 26, w = 120, title = "make_report", sub = "chooses the class" },
+  { id = "iface", x = 242, y = 166, w = 76, title = "Report", sub = "render()" },
+  { id = "csv", x = 49, y = 166, w = 82, title = "CsvReport", sub = "render" },
+  { id = "pdf", x = 439, y = 166, w = 82, title = "PdfReport", sub = "render" },
+]
+edges = [
+  { id = "asks", path = "M165 46H393", label_x = 279, label_y = 38 },
+  { id = "returns", path = "M455 66V120H280V164", label_x = 368, label_y = 112 },
+  { id = "csv", path = "M131 186H240" },
+  { id = "pdf", path = "M439 186H320" },
+]
+
+[[steps]]
+nodes = ["caller"]
+edges = []
+show = "before"
+lines = { rust = [1, 7], typescript = [1, 4], python = [1, 4] }
+
+[[steps]]
+nodes = ["iface"]
+edges = ["returns"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["csv", "pdf", "iface"]
+edges = ["csv", "pdf"]
+lines = { rust = [5, 14], typescript = [5, 11], python = [5, 12] }
+
+[[steps]]
+nodes = ["caller", "factory", "iface"]
+edges = ["asks", "returns"]
+lines = { rust = [15, 20], typescript = [12, 15], python = [15, 18] }
+
+[[steps]]
+nodes = ["factory"]
+edges = ["asks"]
+lines = { rust = [1, 20], typescript = [1, 15], python = [1, 18] }
+
+[code.rust]
+before = '''fn export(kind: Kind) -> String {
+    if kind == Kind::Pdf {
+        PdfReport.render()
+    } else {
+        CsvReport.render()
+    }
+}'''
+after = '''pub trait Report {
+    fn render(&self) -> String;
+}
+
+pub struct CsvReport;
+pub struct PdfReport;
+
+impl Report for CsvReport {
+    fn render(&self) -> String { "a;b".to_string() }
+}
+impl Report for PdfReport {
+    fn render(&self) -> String { "%PDF".to_string() }
+}
+
+pub fn make_report(kind: Kind) -> Box<dyn Report> {
+    match kind {
+        Kind::Csv => Box::new(CsvReport),
+        Kind::Pdf => Box::new(PdfReport),
+    }
+}'''
+
+[code.typescript]
+before = '''function exportReport(kind: Kind): string {
+  if (kind === "pdf") return new PdfReport().render();
+  return new CsvReport().render();
+}'''
+after = '''interface Report {
+  render(): string;
+}
+
+class CsvReport implements Report {
+  render(): string { return "a;b"; }
+}
+class PdfReport implements Report {
+  render(): string { return "%PDF"; }
+}
+
+function makeReport(kind: Kind): Report {
+  if (kind === "pdf") return new PdfReport();
+  return new CsvReport();
+}'''
+
+[code.python]
+before = '''def export_report(kind):
+    if kind == "pdf":
+        return PdfReport().render()
+    return CsvReport().render()'''
+after = '''class Report(Protocol):
+    def render(self) -> str: ...
+
+
+class CsvReport:
+    def render(self) -> str:
+        return "a;b"
+
+
+class PdfReport:
+    def render(self) -> str:
+        return "%PDF"
+
+
+def make_report(kind: Kind) -> Report:
+    if kind == Kind.PDF:
+        return PdfReport()
+    return CsvReport()'''
+
+[tryout]
+event = "make_report(kind)"
+parts = [
+  { id = "csv", name = "CsvReport", on = true, log = "Kind csv gives CsvReport: a;b" },
+  { id = "pdf", name = "PdfReport", on = true, log = "Kind pdf gives PdfReport: %PDF" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "override_family"
+base_kinds = ["class", "interface"]
+min_variants = 2
+type_hints = ["*Creator", "*Factory"]
+member_hints = ["create*", "make*", "build*"]
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

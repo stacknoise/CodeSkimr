@@ -76,6 +76,9 @@ pub struct ContextArgs {
     /// How much room the answer may take: `short` (a few entries per list, no documentation),
     /// `medium` (the default) or `long`. The number of entries per budget is configured.
     pub budget: Option<String>,
+    /// Also hand out text of the instructions that nobody approved: your own text and your
+    /// proposals, each in a field of its own, marked unreviewed; `false` if left out.
+    pub include_unreviewed: Option<bool>,
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
 }
@@ -258,6 +261,23 @@ pub struct SyntaxErrorsArgs {
     pub limit: Option<u32>,
 }
 
+/// Arguments of `find_patterns`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct PatternsArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Only the places of this pattern (for example `observer`, `strategy`, `builder`;
+    /// the ids are those of the lessons on the patterns page); every pattern if left out.
+    pub pattern: Option<String>,
+    /// Only the places of this certainty (`certain` or `probable`); both if left out.
+    pub certainty: Option<String>,
+    /// Number of places listed; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+}
+
 /// Arguments of `preview_rename`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -379,4 +399,98 @@ pub struct RescanArgs {
     /// Files and folders, relative to the project root, to look at for changes; everything else
     /// stays as the last scan has it. The whole project if left out.
     pub paths: Option<Vec<String>>,
+}
+
+/// Arguments of `get_instructions`: the place the instructions are for. Give any of `symbol`,
+/// `module` and `path`; without one the instructions of the whole project come.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct InstructionsArgs {
+    /// A symbol id (digits, as a string or a number) or a qualified name: the instructions for it.
+    #[serde(default, deserialize_with = "symbol_text_opt")]
+    #[schemars(with = "Option<SymbolRef>")]
+    pub symbol: Option<String>,
+    /// The name of a module (namespace): the instructions for it.
+    pub module: Option<String>,
+    /// A path of the project, relative to its root, with `/`: the instructions for its folder.
+    pub path: Option<String>,
+    #[schemars(extend("enum" = crate::consts::BUDGETS))]
+    /// How much approved text the answer may hold: `short`, `medium` (the default) or `long`.
+    pub budget: Option<String>,
+    /// Number of approved documents; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+    /// Also hand out text that nobody approved: your own text and your proposals, each in a field
+    /// of its own, marked unreviewed; `false` if left out.
+    pub include_unreviewed: Option<bool>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+}
+
+/// Arguments of `list_instructions`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct InstructionListArgs {
+    /// Only this status: `approved` or `proposed`.
+    pub status: Option<String>,
+    /// Only this origin: `person`, `agent` or `imported`.
+    pub origin: Option<String>,
+    /// Only this kind of scope: `project`, `folder`, `module` or `symbol`.
+    pub scope: Option<String>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of results; the configured default if left out, never more than the configured maximum.
+    pub limit: Option<u32>,
+    /// Results to skip, to read the next page; 0 if left out.
+    pub offset: Option<u32>,
+}
+
+/// Arguments of `get_instruction`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct InstructionArgs {
+    /// The id of the instruction, as `list_instructions` shows it.
+    pub id: u64,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+}
+
+/// What an instruction is about.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ScopeArgs {
+    /// `project`, `folder`, `module` or `symbol`.
+    pub kind: String,
+    /// The folder (a path with `/`), the module or the qualified name of the symbol; left out for
+    /// the project.
+    pub name: Option<String>,
+}
+
+/// Arguments of `write_instruction`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct WriteInstructionArgs {
+    /// The instruction to change; a new one if left out.
+    pub id: Option<u64>,
+    /// A short title.
+    pub title: String,
+    /// The text, Markdown. No secret belongs in it.
+    pub body: String,
+    /// What the instruction is about.
+    pub scope: ScopeArgs,
+    /// `own` (only for you, stored at once) or `project` (for all agents: a proposal that a
+    /// person must approve, unless the project allows more).
+    pub visibility: String,
+    /// The `revision` you read; required to change an instruction. A different one is a conflict
+    /// and nothing is saved.
+    pub base_revision: Option<u64>,
+    /// Why you write or change it.
+    pub reason: Option<String>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
 }

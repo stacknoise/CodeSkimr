@@ -3,10 +3,9 @@
 //! `get_dependencies` and the command `codeskimr modules` show them, so a ring can be ended by
 //! going to the places that have to change.
 
-use codeskimr_domain::{SnapshotId, leading_segments};
+use codeskimr_domain::{LINE_OFFSET, SnapshotId, leading_segments};
 use serde::Serialize;
 
-use crate::consts::PLACE_LINE_OFFSET;
 use crate::error::CodedError;
 use crate::ports::ReferencePlaces;
 
@@ -72,7 +71,7 @@ pub fn places_between(
         if found.places.len() < limit {
             found.places.push(PlaceOut {
                 path: place.path.as_str().to_owned(),
-                line: place.span.start().line + PLACE_LINE_OFFSET,
+                line: place.span.start().line + LINE_OFFSET,
                 from: place.from.as_str().to_owned(),
                 to: place.to.as_str().to_owned(),
             });

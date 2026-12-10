@@ -19,6 +19,7 @@ use crate::config_files;
 use crate::consts::BASELINE_NEIGHBOUR_SUFFIX;
 use crate::locations::Locations;
 use crate::principal;
+use crate::project_file::lock_project_files;
 use crate::wiring::{Analysis, build_analysis};
 
 /// Checks the files named in `args` (everything if none) below `current_dir`.
@@ -77,27 +78,34 @@ pub struct Checked {
 /// # Errors
 /// `CFG-108` if the file cannot be written.
 pub(crate) fn write_baseline(root: &FolderPath, report: &CheckReport) -> Result<usize, CodedError> {
+    let _files = lock_project_files();
     let all: Vec<Finding> = report
         .known
         .iter()
         .chain(&report.findings)
         .cloned()
         .collect();
-    let baseline = Baseline::of(&all);
-    let text = baseline.render()?;
-    write_whole(&Path::new(root.as_str()).join(BASELINE_FILE), &text)
-        .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))?;
+    let baseline =
+        Baseline::of(&all).keeping_notes_of(&Baseline::load(&FolderText, root).unwrap_or_default());
+    store_baseline(root, &baseline)?;
     Ok(baseline.len())
 }
 
-/// The result of `check_folder`, with the largest number of results the configuration lets an
-/// answer list (`mcp.max_limit`).
+/// Writes `baseline` as the baseline file of the project at `root`.
+///
+/// # Errors
+/// `CFG-108` if the file cannot be written.
+pub(crate) fn store_baseline(root: &FolderPath, baseline: &Baseline) -> Result<(), CodedError> {
+    let text = baseline.render()?;
+    write_whole(&Path::new(root.as_str()).join(BASELINE_FILE), &text)
+        .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))
+}
+
+/// The result of `check_folder`.
 #[derive(Debug)]
 pub struct FolderCheck {
     /// What the check found.
     pub report: CheckReport,
-    /// How many findings an answer lists at most.
-    pub max_limit: u32,
 }
 
 /// Checks the files of the folder `root` named in `paths` (everything if none), the way the
@@ -146,10 +154,7 @@ pub fn check_folder_with(
         paths,
         stored: None,
     })?;
-    Ok(FolderCheck {
-        report,
-        max_limit: config.mcp.max_limit,
-    })
+    Ok(FolderCheck { report })
 }
 
 /// Writes `text` into `target` so that a failure half way leaves the old file: the text goes into
