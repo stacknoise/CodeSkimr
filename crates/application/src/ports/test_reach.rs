@@ -22,6 +22,26 @@ pub enum ReachFilter {
     NeedsTest,
 }
 
+/// The labels of the filters, as the command line, the tool and the screen name them.
+const FILTER_ALL: &str = "all";
+const FILTER_NOT_REACHED: &str = "not_reached";
+const FILTER_INDIRECT: &str = "indirect";
+const FILTER_NEEDS_TEST: &str = "needs_test";
+
+impl std::str::FromStr for ReachFilter {
+    type Err = ();
+
+    fn from_str(text: &str) -> Result<Self, ()> {
+        match text {
+            FILTER_ALL => Ok(Self::All),
+            FILTER_NOT_REACHED => Ok(Self::NotReached),
+            FILTER_INDIRECT => Ok(Self::IndirectOnly),
+            FILTER_NEEDS_TEST => Ok(Self::NeedsTest),
+            _ => Err(()),
+        }
+    }
+}
+
 /// A list of symbols by their reach that is asked for.
 #[derive(Debug, Clone)]
 pub struct UntestedQuery {

@@ -124,14 +124,6 @@ pub const CERTAINTY_DECLARED: &str = "declared";
 pub const ARG_QUERY: &str = "query";
 /// Argument name reported when its value is invalid: the filter of `find_tests`.
 pub const ARG_FILTER: &str = "filter";
-/// `find_tests` filter: every symbol.
-pub const FILTER_ALL: &str = "all";
-/// `find_tests` filter: symbols no test reaches.
-pub const FILTER_NOT_REACHED: &str = "not_reached";
-/// `find_tests` filter: symbols that tests reach only indirectly.
-pub const FILTER_INDIRECT: &str = "indirect";
-/// `find_tests` filter: symbols no test reaches or only indirectly (the default).
-pub const FILTER_NEEDS_TEST: &str = "needs_test";
 /// How near the tests reach a symbol: in a few steps.
 pub const REACH_DIRECT: &str = "direct";
 /// How near the tests reach a symbol: over many steps.

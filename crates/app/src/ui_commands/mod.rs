@@ -169,6 +169,9 @@ mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
 mod temp_file;
+mod test_reach;
+#[cfg(test)]
+mod test_reach_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 mod tracked;
@@ -191,6 +194,7 @@ use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
 use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
+use codeskimr_application::test_reach::TestReach;
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
 use codeskimr_explain_ai::AiProviders;
@@ -324,6 +328,7 @@ use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
+use test_reach::{TestReachPorts, TestsForSymbol, TestsUntested};
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
 use unused_keep::{UnusedKeep, UnusedLift};
 use usages::{UsagesPorts, UsagesQuery};
@@ -1134,6 +1139,8 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
     api.expose::<StatsHotspotSeries>()?;
+    api.expose::<TestsUntested>()?;
+    api.expose::<TestsForSymbol>()?;
     api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
@@ -1876,7 +1883,28 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
+    register_test_reach(registry, store, config)?;
     register_hotspots(registry, store, config)
+}
+
+/// The commands of the view "Tests and code" (ADR 0218).
+fn register_test_reach(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(TestReachPorts {
+        projects: store.clone(),
+        index: store.clone(),
+        reach: Arc::new(TestReach::new(store.clone(), config)),
+    });
+    add(
+        registry,
+        TestsUntested {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, TestsForSymbol { ports })
 }
 
 /// The commands of the hotspots, the series of a file and the code map.

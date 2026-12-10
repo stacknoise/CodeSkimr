@@ -12,8 +12,8 @@ use super::usages::{Place, place_of};
 use super::{PageWindow, SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
 use crate::args::TestsArgs;
 use crate::consts::{
-    ARG_FILTER, ARG_LANGUAGE, ARG_VISIBILITY, FILTER_ALL, FILTER_INDIRECT, FILTER_NEEDS_TEST,
-    FILTER_NOT_REACHED, REACH_DIRECT, REACH_INDIRECT, REACH_NOT_REACHED, READ_TOOL_PERMISSION,
+    ARG_FILTER, ARG_LANGUAGE, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT, REACH_NOT_REACHED,
+    READ_TOOL_PERMISSION,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -139,13 +139,10 @@ struct UntestedAnswer {
 const NOTE: &str = "Reachability in the call graph, not line coverage: a test reaches code that it calls, directly or through other code. It says nothing about what the test checks. Dynamic calls, reflection and calls through configuration are not seen, so a symbol that no test reaches may still be tested.";
 
 fn filter_of(text: Option<&str>) -> Result<ReachFilter, McpError> {
-    match text {
-        None | Some(FILTER_NEEDS_TEST) => Ok(ReachFilter::NeedsTest),
-        Some(FILTER_ALL) => Ok(ReachFilter::All),
-        Some(FILTER_NOT_REACHED) => Ok(ReachFilter::NotReached),
-        Some(FILTER_INDIRECT) => Ok(ReachFilter::IndirectOnly),
-        Some(_) => Err(McpError::ArgumentsInvalid(ARG_FILTER.to_owned())),
-    }
+    text.map_or(Ok(ReachFilter::NeedsTest), |text| {
+        text.parse()
+            .map_err(|()| McpError::ArgumentsInvalid(ARG_FILTER.to_owned()))
+    })
 }
 
 fn query(args: &TestsArgs, window: PageWindow) -> Result<UntestedQuery, McpError> {

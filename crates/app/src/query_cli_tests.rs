@@ -431,7 +431,7 @@ fn tests_lists_the_code_no_test_reaches_and_finds_no_test_for_a_symbol_without_a
     assert_eq!(answer["totals"]["tests"], 0);
     assert_eq!(answer["totals"]["direct"], 0);
     assert!(answer["totals"]["not_reached"].as_u64().unwrap() > 0);
-    assert!(answer["symbols"][0]["reach"] == "not_reached");
+    assert_eq!(answer["symbols"][0]["reach"], "not_reached");
     let one = world.json(&tests(Some(SYMBOL)));
     assert_eq!(one["total"], 0);
     assert_eq!(one["reach"], "not_reached");
