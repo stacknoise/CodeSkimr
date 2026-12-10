@@ -21,6 +21,7 @@ import {
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
 import { AI_LEVEL, AI_TICK_MS, type AiLevel } from "./consts";
+import { InlineText } from "./InlineText";
 import { SplitColumns } from "./SplitColumns";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -82,7 +83,13 @@ function Waiting(props: { since: number; max: number }) {
       <p class={styles.dim} role="timer">
         {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
       </p>
-      <Show when={aiPartialText()}>{(part) => <p class={ai.text}>{part()}</p>}</Show>
+      <Show when={aiPartialText()}>
+        {(part) => (
+          <p class={ai.text}>
+            <InlineText text={part()} />
+          </p>
+        )}
+      </Show>
     </>
   );
 }
@@ -112,7 +119,7 @@ function ContentOf(props: { answer: AiAnswer | null }) {
           {(text) => (
             <>
               <p class={ai.text} aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}>
-                {text()}
+                <InlineText text={text()} />
               </p>
               <Show when={shown().cut_off}>
                 <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>

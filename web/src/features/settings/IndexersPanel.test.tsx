@@ -63,6 +63,21 @@ describe("the indexers of this computer", () => {
     expect(within(panel).queryByRole("status")).toBeNull();
   });
 
+  it("keeps the rows and shows the spinner while it checks again", async () => {
+    let finish: () => void = () => undefined;
+    serve({ "tools.indexers": () => answer(LISTING) });
+    render(() => <IndexersPanel />);
+    const panel = await screen.findByRole("region", { name: /Indexers for exact usages/ });
+    await screen.findByText("scip-python");
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    fetchMock.mockImplementation(() => gate.then(() => answer(LISTING)));
+    fireEvent.click(await within(panel).findByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(within(panel).getByRole("status")).toHaveTextContent("Checking"));
+    expect(panel).toHaveTextContent("scip-python");
+    finish();
+    await waitFor(() => expect(within(panel).queryByRole("status")).toBeNull());
+  });
+
   it("shows state, version, path and the error line of an indexer that does not start", async () => {
     serve({ "tools.indexers": () => answer(LISTING) });
     render(() => <IndexersPanel />);
