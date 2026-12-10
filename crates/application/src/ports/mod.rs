@@ -47,7 +47,7 @@ mod usages;
 mod version;
 
 pub use ai::{
-    AiAnswer, AiExplainer, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
+    AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
 };
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
