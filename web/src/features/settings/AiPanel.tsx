@@ -5,7 +5,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
-import { TONE } from "../../shared/ui/consts";
+import { TEXT_SPACE, TONE } from "../../shared/ui/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {
@@ -118,17 +118,23 @@ function KeyEditor(props: { onDone: (code: ErrorCode | null) => void; onCancel: 
   );
 }
 
+/** Runs a call of the panel and tells `onFailed` how it went: `null` when it worked, else the code. */
+async function attempt(
+  call: () => Promise<unknown>,
+  onFailed: (code: ErrorCode | null) => void,
+): Promise<void> {
+  try {
+    await call();
+    onFailed(null);
+  } catch (error) {
+    onFailed(errorCodeOf(error));
+  }
+}
+
 /** Whether a key is stored and the buttons that change or remove it. */
 function KeyActions(props: { onChange: () => void; onFailed: (code: ErrorCode | null) => void }) {
   const stored = () => aiStatus()?.key_stored === true;
-  const remove = async () => {
-    try {
-      await removeAiKey();
-      props.onFailed(null);
-    } catch (error) {
-      props.onFailed(errorCodeOf(error));
-    }
-  };
+  const remove = () => attempt(removeAiKey, props.onFailed);
   return (
     <div class={styles.row}>
       <Pill tone={stored() ? TONE.good : TONE.neutral}>
@@ -293,14 +299,7 @@ function NumberRow(props: {
 /** The kept explanations and the button that forgets them. */
 function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
   const kept = () => aiStatus()?.cached_answers ?? 0;
-  const forget = async () => {
-    try {
-      await clearAiCache();
-      props.onFailed(null);
-    } catch (error) {
-      props.onFailed(errorCodeOf(error));
-    }
-  };
+  const forget = () => attempt(clearAiCache, props.onFailed);
   return (
     <>
       <div class={styles.field}>
@@ -328,7 +327,8 @@ function Form(props: { saved: AiChoice }) {
     <>
       <ToggleSwitch checked={state.draft().enabled} onChange={(enabled) => state.part({ enabled })}>
         <span>
-          <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>{" "}
+          <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>
+          {TEXT_SPACE}
           <span class={panel.muted}>{t(I18N_KEYS.SETTINGS_AI_ENABLED_NOTE)}</span>
         </span>
       </ToggleSwitch>

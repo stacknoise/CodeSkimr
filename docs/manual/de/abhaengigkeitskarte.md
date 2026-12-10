@@ -141,6 +141,7 @@ Die Seitenleiste listet außerdem jeden Verstoß gegen die Schichten als Knopf, 
 **Eine große Matrix lesen**
 
 - Die Köpfe bleiben beim Scrollen im Bild: oben die Modulnamen, links Schicht, Name und Pfad. Eine Zeile zeigt den Namen eines Moduls und getrennt davon, grau, seinen Pfad; eine Spalte zeigt nur den Namen, und der Kopf ist so hoch, wie der längste Name braucht.
+- Modulnamen stehen in Kurzform, der volle Pfad erscheint als Tooltip. Nur wenn zwei Module denselben Kurznamen haben, steht der Pfad ausgegraut darunter. Dasselbe gilt im Panel der gebündelten Kanten, dessen Modulliste nach Kurznamen sortiert ist; bei vielen Modulen wächst der Kreis, damit sich die Beschriftungen nicht überlappen.
 - Zeile und Spalte unter dem Mauszeiger werden samt ihren Köpfen markiert, und der Tooltip eines Feldes nennt beide Module vollständig.
 - „Zoom“ macht die Felder kleiner oder größer.
 - „Nur Module mit Beziehungen“ lässt Module weg, die nichts nutzen und von nichts genutzt werden.

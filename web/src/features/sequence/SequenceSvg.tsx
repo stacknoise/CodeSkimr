@@ -16,6 +16,7 @@ import {
   ROLE_BUTTON,
   TAB_STOP,
   TWICE,
+  LOOP,
   VIEW_BOX_SEPARATOR,
 } from "./consts";
 import type { PlacedFrame } from "./frameLayout";
@@ -100,10 +101,10 @@ function Line(props: { one: PlacedCall }) {
         <path
           class={styles.line}
           d={[
-            `M${one().fromX + G.barWidth / TWICE} ${one().y}`,
-            `h${G.loopWidth}`,
-            `v${G.loopHeight}`,
-            `h${-G.loopWidth}`,
+            `${LOOP.start}${one().fromX + G.barWidth / TWICE} ${one().y}`,
+            `${LOOP.across}${G.loopWidth}`,
+            `${LOOP.down}${G.loopHeight}`,
+            `${LOOP.across}${-G.loopWidth}`,
           ].join(VIEW_BOX_SEPARATOR)}
         />
       }

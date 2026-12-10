@@ -15,6 +15,8 @@ import {
   PLACE_COLUMNS,
   PLACE_KIND,
   PLACE_LINE_PAD,
+  PLACE_LINE_FILL,
+  FILE_SEPARATORS,
 } from "./consts";
 import type { ModuleEdge, ModulePlace } from "./types";
 import styles from "./PlacesTable.module.css";
@@ -26,7 +28,7 @@ const columns = createTableColumns(
 
 /** The two parts of a path: the file name and the folder before it (empty for a file in the root). */
 export function splitPath(path: string): { file: string; folder: string } {
-  const cut = path.lastIndexOf("/");
+  const cut = path.lastIndexOf(FILE_SEPARATORS[0]);
   return cut < 0
     ? { file: path, folder: "" }
     : { file: path.slice(cut + 1), folder: path.slice(0, cut) };
@@ -45,7 +47,7 @@ export function shortIn(name: string, module: string): string {
 function valueOf(edge: ModuleEdge) {
   return (place: ModulePlace, column: string): string => {
     const values: Record<string, string> = {
-      file: `${splitPath(place.path).file}${String(place.line).padStart(PLACE_LINE_PAD, "0")}`,
+      file: `${splitPath(place.path).file}${String(place.line).padStart(PLACE_LINE_PAD, PLACE_LINE_FILL)}`,
       from: shortIn(place.from, edge.from),
       to: shortIn(place.to, edge.to),
       folder: splitPath(place.path).folder,

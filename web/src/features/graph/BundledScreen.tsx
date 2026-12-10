@@ -5,7 +5,7 @@ import { activeProject } from "../../shared/project/active";
 import { writeBundledLook, readBundledLook } from "./address";
 import { keepView, recall } from "./viewMemory";
 import { useNavigation } from "./useNavigation";
-import { transformOf } from "./viewport";
+import { rotateOf, transformOf } from "./viewport";
 import type { View } from "./types";
 import { bundledLines } from "./lines";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -36,7 +36,7 @@ import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel 
 import { DisplayMenu } from "./DisplayMenu";
 import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { DISPLAY_ID, VIEW } from "./consts";
+import { DISPLAY_ID, SEPARATOR, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
@@ -115,7 +115,7 @@ function Mark(props: {
         x={leaf().label.x}
         y={leaf().label.y}
         text-anchor={leaf().anchor}
-        transform={`rotate(${leaf().rotation} ${leaf().label.x} ${leaf().label.y})`}
+        transform={rotateOf(leaf().rotation, leaf().label)}
         class={cx(styles.name, props.chosen === leaf().name && styles.chosenName)}
       >
         <title>{moduleLabel(leaf().name)}</title>
@@ -215,7 +215,7 @@ function Names(props: { cells: MatrixCell[]; pick: (cell: MatrixCell) => string 
       <For each={props.cells}>
         {(cell, at) => (
           <>
-            {at() > 0 ? ", " : ""}
+            {at() > 0 ? SEPARATOR : ""}
             <QualifiedName name={props.pick(cell)} withPath={unclear().has(props.pick(cell))} />
           </>
         )}
@@ -397,7 +397,10 @@ function Side(props: {
 function allModules(): MatrixModel {
   const links = graphData()?.links ?? [];
   const bands = graphData()?.bands ?? [];
-  return buildMatrix(modulesInfo()?.modules ?? [], links, bands, true, currentLanguage());
+  return buildMatrix(modulesInfo()?.modules ?? [], links, bands, {
+    grouped: true,
+    language: currentLanguage(),
+  });
 }
 
 /** The note that says how many modules the picture leaves out (the limit `graph.max_modules`). */

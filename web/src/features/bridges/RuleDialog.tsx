@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -12,7 +13,6 @@ import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { bridgesData, inputFor, previewBridges, saveFailed, saveRuleList } from "./bridges";
 import {
-  CLOSE_KEY,
   DEFAULT_KIND,
   DIALOG_TITLE_ID,
   GLOB_ROWS,
@@ -305,7 +305,7 @@ export function RuleDialog(props: { project: number; target: BridgeDialog }) {
   });
   const preview = usePreview(props.project, rules, () => draft.rule().name);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && closeDialog());
+  useKeydown((event) => event.key === ESCAPE_KEY && closeDialog());
   useDialogFocus(() => dialog);
   return (
     <Portal>

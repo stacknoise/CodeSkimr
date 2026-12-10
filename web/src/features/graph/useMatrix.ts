@@ -58,7 +58,9 @@ const bandsOf = () => graphData()?.bands ?? [];
 
 /** The matrix of all modules, for the numbers, the violations and the folders. */
 function useFull() {
-  return createMemo(() => buildMatrix(rowsOf(), linksOf(), bandsOf(), true, currentLanguage()));
+  return createMemo(() =>
+    buildMatrix(rowsOf(), linksOf(), bandsOf(), { grouped: true, language: currentLanguage() }),
+  );
 }
 
 /** The matrix of the modules whose layers are not folded away, in the order that keeps the folders
@@ -69,9 +71,7 @@ function useBase(grouped: () => boolean, collapsed: () => string[], folded: () =
       rowsOf().filter((row) => !collapsed().includes(row.layer ?? "")),
       linksOf(),
       bandsOf(),
-      grouped(),
-      currentLanguage(),
-      folded(),
+      { grouped: grouped(), language: currentLanguage(), folded: folded() },
     ),
   );
 }

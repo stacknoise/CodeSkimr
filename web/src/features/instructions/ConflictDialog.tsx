@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { For } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -6,7 +7,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { cx } from "../../shared/ui/cx";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
-import { CANCEL_KEY } from "../scan/consts";
+
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { CONFLICT_TITLE_ID } from "./consts";
 import { markLines } from "./diff";
@@ -110,7 +111,7 @@ export function ConflictDialog(props: {
   let cancel: HTMLButtonElement | undefined;
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
+    if (event.key === ESCAPE_KEY) {
       props.onCancel();
     }
   });

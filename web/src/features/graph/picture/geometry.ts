@@ -1,4 +1,4 @@
-import { GEOMETRY as G, SIGN, TWICE } from "./consts";
+import { GEOMETRY as G, LINK, SIGN, TWICE } from "./consts";
 import type { Arrow, Band, Cell, Chip, LooseLink, PictureModel } from "./types";
 
 /** A thing with a place and a size, in layout units. */
@@ -183,7 +183,7 @@ function linksOf(model: PictureModel, bands: PlacedBand[], cells: PlacedCell[]):
       { x: cell.x, y: cell.y + cell.height / TWICE },
       { x: band.x + band.width, y: band.y + band.height / TWICE },
     ];
-    const [a, b] = link.direction === "uses" ? [start, end] : [end, start];
+    const [a, b] = link.direction === LINK.uses ? [start, end] : [end, start];
     return [{ link, fromX: a.x, fromY: a.y, toX: b.x, toY: b.y }];
   });
 }

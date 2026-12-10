@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createMemo, onMount, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
@@ -12,14 +13,7 @@ import type { ProjectRow } from "../projects/types";
 import { refreshStatus } from "../status/status";
 import { isTyping, useKeydown } from "../../shared/keys/keydown";
 import { cancelScan } from "./cancel";
-import {
-  BRANCH_COMMIT_JOIN,
-  CANCEL_KEY,
-  IDLE,
-  MS_PER_SECOND,
-  SHORT_COMMIT_LENGTH,
-  STATE,
-} from "./consts";
+import { BRANCH_COMMIT_JOIN, IDLE, MS_PER_SECOND, SHORT_COMMIT_LENGTH, STATE } from "./consts";
 import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
 import { NewScanMenu } from "./NewScanMenu";
@@ -186,7 +180,7 @@ export function useCancelKey(
 ) {
   useKeydown((event) => {
     const id = project();
-    const plain = event.key === CANCEL_KEY && !event.defaultPrevented && !isTyping(event.target);
+    const plain = event.key === ESCAPE_KEY && !event.defaultPrevented && !isTyping(event.target);
     if (plain && running() && free() && id !== null) {
       void cancelScan(id);
     }

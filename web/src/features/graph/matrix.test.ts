@@ -34,13 +34,10 @@ describe("the dependency matrix", () => {
   });
 
   it("orders by layer (the one the others use first), by depth, then by name", () => {
-    const model = buildMatrix(
-      ROWS,
-      [link("Api", "Users", 5), link("Users", "Db", 14)],
-      BANDS,
-      true,
-      "en",
-    );
+    const model = buildMatrix(ROWS, [link("Api", "Users", 5), link("Users", "Db", 14)], BANDS, {
+      grouped: true,
+      language: "en",
+    });
     expect(model.modules).toEqual(["Db", "Users", "Api", "Lone"]);
     expect(model.groups.map((group) => [group.layer, group.start, group.size])).toEqual([
       ["data", 0, 2],
@@ -50,13 +47,10 @@ describe("the dependency matrix", () => {
   });
 
   it("orders by depth alone when it is not grouped", () => {
-    const model = buildMatrix(
-      ROWS,
-      [link("Api", "Users", 5), link("Users", "Db", 14)],
-      BANDS,
-      false,
-      "en",
-    );
+    const model = buildMatrix(ROWS, [link("Api", "Users", 5), link("Users", "Db", 14)], BANDS, {
+      grouped: false,
+      language: "en",
+    });
     expect(model.modules).toEqual(["Db", "Lone", "Users", "Api"]);
   });
 
@@ -65,8 +59,7 @@ describe("the dependency matrix", () => {
       ROWS,
       [...LINKS, link("Users", "Api", 1, { in_cycle: true })],
       BANDS,
-      true,
-      "en",
+      { grouped: true, language: "en" },
     );
     expect(cellAt(model, "Db", "Api")?.violation).toBe(true);
     expect(cellAt(model, "Users", "Api")?.cycle).toBe(true);
@@ -75,18 +68,18 @@ describe("the dependency matrix", () => {
   });
 
   it("leaves out a dependency on a module that is not shown", () => {
-    const model = buildMatrix([row("A", null)], [link("A", "Gone", 3)], [], true, "en");
+    const model = buildMatrix([row("A", null)], [link("A", "Gone", 3)], [], {
+      grouped: true,
+      language: "en",
+    });
     expect(model.cells.size).toBe(0);
   });
 
   it("writes the filled cells as a Markdown table", () => {
-    const model = buildMatrix(
-      [row("A", null), row("B", null)],
-      [link("B", "A", 3)],
-      [],
-      true,
-      "en",
-    );
+    const model = buildMatrix([row("A", null), row("B", null)], [link("B", "A", 3)], [], {
+      grouped: true,
+      language: "en",
+    });
     expect(matrixMarkdown(model, "uses", MARKDOWN).split("\n")).toEqual([
       "| uses | A | B |",
       "| --- | --- | --- |",
@@ -97,7 +90,10 @@ describe("the dependency matrix", () => {
 
   it("moves along a row or a column to the next filled cell", () => {
     const rows = [row("A", null), row("B", null), row("C", null)];
-    const model = buildMatrix(rows, [link("B", "A", 1), link("C", "A", 2)], [], true, "en");
+    const model = buildMatrix(rows, [link("B", "A", 1), link("C", "A", 2)], [], {
+      grouped: true,
+      language: "en",
+    });
     const start = cellAt(model, "B", "A")!;
     expect(neighbour(model, start, { row: 1, column: 0 })?.from).toBe("C");
     expect(neighbour(model, start, { row: -1, column: 0 })).toBeNull();
