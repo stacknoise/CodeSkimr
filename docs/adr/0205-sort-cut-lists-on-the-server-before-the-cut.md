@@ -19,7 +19,8 @@ A press on a table head sorts the rows the screen holds. For a list that the ser
 3. **Text order.** Text columns sort by Unicode collation of the language of the user interface, as the screen does now (`sortedBy`). The screen sends the language with the request; the server uses one collator (no new dependency if `icu_collator` is already in the lock file, else a justified one with the label `new-dependency`).
 4. **Columns that exist only in the screen** (a text built from several fields, a translated reason) sort by a stable key of the server (the id of the reason, the pair of numbers); the order of the texts in the screen is made to match by sorting them alphabetically in the screen language on the server as well.
 5. **The screen** sends the sort with the request, a short pause after the press is not needed (one call per press), and shows the rows in the order of the answer. The sort stays in the address (ADR 0157). While the answer is on its way the old rows stay, greyed out. The browser sort remains only for lists that the answer holds completely (`total` equals the rows held).
-6. **Order of work.** One pull request per screen: Statistics and Change first, then Patterns, then the rest, each with a test that a column sort puts a row from beyond the old cut at the top.
+6. **Rules for the sort.** A column id not in the fixed list of the list is the error `API-101` (the same as an unknown cause in ADR 0117). Every sort ends with a stable second key (the place or the id), so equal values keep the same order from call to call. Console and MCP have no user interface language: they sort text by a fixed locale (`en`), the screen sends its own. `ORDER BY` is built only from a fixed list of statements per column, never from request text.
+7. **Order of work.** One pull request per screen: Statistics and Change first, then Patterns, then the rest, each with a test that a column sort puts a row from beyond the old cut at the top.
 
 ## Consequences
 
