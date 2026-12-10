@@ -89,6 +89,30 @@ fn layers(route: &Value) -> String {
         .join(LAYER_JOIN)
 }
 
+/// The line of one step of a route.
+fn step_line(speak: &Speaker<'_>, step: &Value) -> Result<String, I18nError> {
+    let named = |side: &str| {
+        text(plain(&field_text(
+            &child(step, side),
+            field::QUALIFIED_NAME,
+        )))
+    };
+    speak.say(
+        CLI_PATH_STEP,
+        &[
+            (name::FROM, named(field::CALLER)),
+            (name::TO, named(field::CALLEE)),
+            (name::PATH, text(plain(&field_text(step, field::PATH)))),
+            (name::LINE, count(step, field::LINE)),
+            (name::CONFIDENCE, text(field_text(step, field::CONFIDENCE))),
+            (
+                name::ALTERNATIVES,
+                text(entries(step, field::ALTERNATIVES).len().to_string()),
+            ),
+        ],
+    )
+}
+
 fn route_lines(
     speak: &Speaker<'_>,
     number: usize,
@@ -105,32 +129,7 @@ fn route_lines(
         ],
     )?];
     for step in entries(route, field::STEPS) {
-        lines.push(speak.say(
-            CLI_PATH_STEP,
-            &[
-                (
-                    name::FROM,
-                    text(plain(&field_text(
-                        &child(step, field::CALLER),
-                        field::QUALIFIED_NAME,
-                    ))),
-                ),
-                (
-                    name::TO,
-                    text(plain(&field_text(
-                        &child(step, field::CALLEE),
-                        field::QUALIFIED_NAME,
-                    ))),
-                ),
-                (name::PATH, text(plain(&field_text(step, field::PATH)))),
-                (name::LINE, count(step, field::LINE)),
-                (name::CONFIDENCE, text(field_text(step, field::CONFIDENCE))),
-                (
-                    name::ALTERNATIVES,
-                    text(entries(step, field::ALTERNATIVES).len().to_string()),
-                ),
-            ],
-        )?);
+        lines.push(step_line(speak, step)?);
     }
     Ok(lines)
 }

@@ -22,27 +22,27 @@ pub struct PathLimits {
     pub paths: usize,
 }
 
+/// The value a caller asked for: the default for zero, never more than the maximum.
+fn applied<T: Ord + Default + Copy>(asked: T, (default, maximum): (T, T)) -> T {
+    if asked == T::default() {
+        default
+    } else {
+        asked
+    }
+    .min(maximum)
+}
+
 impl PathLimits {
     /// The depth that is searched: the default for zero, never above the maximum.
     #[must_use]
     pub fn depth(self) -> u32 {
-        if self.depth == 0 {
-            PATH_DEFAULT_DEPTH
-        } else {
-            self.depth
-        }
-        .min(PATH_MAX_DEPTH)
+        applied(self.depth, (PATH_DEFAULT_DEPTH, PATH_MAX_DEPTH))
     }
 
     /// The number of paths listed: the default for zero, never above the maximum.
     #[must_use]
     pub fn paths(self) -> usize {
-        if self.paths == 0 {
-            PATH_DEFAULT_PATHS
-        } else {
-            self.paths
-        }
-        .min(PATH_MAX_PATHS)
+        applied(self.paths, (PATH_DEFAULT_PATHS, PATH_MAX_PATHS))
     }
 }
 
