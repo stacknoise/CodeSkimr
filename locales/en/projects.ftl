@@ -125,7 +125,6 @@ projects-level2-explain-no-language = Level 2 is not possible for this project: 
 projects-level2-explain-unknown = The state of level 2 could not be read.
 projects-level2-check-again = Read the state again
 projects-level2-switch-on = Switch on
-projects-level2-switch-off = Switch off
 projects-level2-container-title = Container
 projects-level2-container-engine = Engine
 projects-level2-container-engine-none = not chosen
@@ -134,9 +133,8 @@ projects-level2-container-engine-podman = Podman
 projects-level2-container-root = Root daemon
 projects-level2-container-root-released = released
 projects-level2-container-root-refused = not released
-projects-level2-container-change = Change
-projects-level2-container-engine-tip = Only the owner chooses this, in a terminal: codeskimr level2 container { $id } docker, podman or none
-projects-level2-container-root-tip = Only the owner releases this, in a terminal, after typing the project name: codeskimr level2 container-root { $id }
+projects-level2-container-copy = Copy command
+projects-level2-container-hint = Changes are made in the console only, because a web page must never decide what runs with your rights. The button copies the command; for the engine, type docker, podman or none after it.
 projects-level2-opening = Opening the console window …
 projects-level2-waiting-title = Finish the confirmation in the console window
 projects-level2-waiting-text = A window was opened at { $time }. Read the warning there and type the project name to confirm. This page asks again and shows the result here. If you did not click, close that window.
@@ -219,6 +217,7 @@ projects-report-chip-failed-workspaces =
        *[other] { $count } workspaces not run through
     }
 projects-report-chip-stale = { $language } · { $files } files · { $stale } outdated
+projects-report-chip-older = result from { $time }, older than the last scan
 projects-report-todo = What to do: { $text }
 projects-report-action-rescan = Check again
 projects-report-action-tools = Go to Tools

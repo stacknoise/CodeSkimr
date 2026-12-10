@@ -1,7 +1,8 @@
-import { For, type JSX } from "solid-js";
+import { For, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import type { TableColumns } from "./columns";
 import type { SortState } from "./sort";
+import { ActionHead } from "./ActionHead";
 import { SortHead } from "./SortHead";
 
 /** The head row of a list of a screen: every head sorts the list when it is pressed and has the
@@ -13,7 +14,7 @@ export function SortHeads(props: {
   onSort: (next: SortState | null) => void;
   /** The class of a head cell whose column holds numbers. */
   numberClass?: string | undefined;
-  /** Head cells after the sortable ones, e.g. the empty head of a column of buttons. */
+  /** Head cells after the "Actions" head, if a screen needs more. */
   trailing?: JSX.Element;
 }) {
   return (
@@ -31,6 +32,9 @@ export function SortHeads(props: {
           />
         )}
       </For>
+      <Show when={props.columns.actionColumn}>
+        <ActionHead />
+      </Show>
       {props.trailing}
     </tr>
   );

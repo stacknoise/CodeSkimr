@@ -50,32 +50,49 @@ function runs(calls: PlacedCall[], family: number[], frame: Frame): Array<[numbe
  * of its calls on the lines of a frame, from the row of the first call to the end of the last. */
 export function placeFrames(calls: PlacedCall[], ends: number[], frames: FrameMap): PlacedFrame[] {
   const parent = parents(calls);
-  const found: Array<{ kind: Frame["kind"]; first: number; last: number }> = [];
+  const found: Found[] = [];
   [...new Set(parent)].forEach((owner) => {
     const family = calls.flatMap((_, at) => (parent[at] === owner ? [at] : []));
     const caller = calls[family[0] ?? 0]?.call.caller.id;
     (frames.get(caller ?? NONE) ?? []).forEach((frame) =>
       runs(calls, family, frame).forEach(([first, last]) =>
-        found.push({ kind: frame.kind, first, last }),
+        found.push({ kind: frame.kind, first, last, lines: [frame.first, frame.last] }),
       ),
     );
   });
   return found.map((one) => boxOf(calls, ends, found, one));
 }
 
-function boxOf(
-  calls: PlacedCall[],
-  ends: number[],
-  all: Array<{ first: number; last: number }>,
-  one: { kind: Frame["kind"]; first: number; last: number },
-): PlacedFrame {
-  const top = (calls[one.first]?.y ?? 0) - G.rowStep / TWICE - G.nest;
-  const bottom = G.firstRow + (ends[one.last] ?? 0) * G.rowStep + G.nest * TWICE;
+/** A frame before it is placed: the run of calls it holds and the lines of its code. */
+interface Found {
+  kind: Frame["kind"];
+  first: number;
+  last: number;
+  lines: [number, number];
+}
+
+/** Whether `inner` lies inside `outer`: its calls are among the calls of `outer`; when both hold
+ * the same calls (a loop around a branch), the one with the smaller lines is the inner one. */
+function lies(inner: Found, outer: Found): boolean {
+  if (inner === outer || inner.first < outer.first || inner.last > outer.last) {
+    return false;
+  }
+  const same = inner.first === outer.first && inner.last === outer.last;
+  const smaller =
+    inner.lines[0] >= outer.lines[0] &&
+    inner.lines[1] <= outer.lines[1] &&
+    (inner.lines[0] !== outer.lines[0] || inner.lines[1] !== outer.lines[1]);
+  return !same || smaller;
+}
+
+function boxOf(calls: PlacedCall[], ends: number[], all: Found[], one: Found): PlacedFrame {
+  // A frame inside another one starts a step lower, so the tabs of the two do not lie on each other.
+  const around = Math.min(all.filter((other) => lies(one, other)).length, G.frameLevels);
+  const top = (calls[one.first]?.y ?? 0) - G.rowStep / TWICE - G.nest + around * G.nest;
+  const bottom = G.firstRow + (ends[one.last] ?? 0) * G.rowStep + G.nest * TWICE - around * G.nest;
   const touched = calls.filter((c) => c.y >= top && c.y <= bottom);
   const xs = touched.flatMap((c) => [c.fromX, c.toX]);
-  const inside = all.filter(
-    (other) => other !== one && other.first >= one.first && other.last <= one.last,
-  ).length;
+  const inside = all.filter((other) => lies(other, one)).length;
   const pad = G.framePad + Math.min(inside, G.frameLevels) * G.nest;
   const left = Math.min(...xs) - pad;
   return {

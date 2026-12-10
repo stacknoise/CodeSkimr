@@ -5,6 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
+import { ActionHead } from "../../shared/table/ActionHead";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
@@ -98,6 +99,11 @@ function Heads() {
       <tr>
         <Head column={COLUMN.rule} label={I18N_KEYS.CONVENTIONS_COL_RULE} />
         <Head column={COLUMN.symbol} label={I18N_KEYS.CONVENTIONS_COL_SYMBOL} />
+        <Head
+          column={COLUMN.owner}
+          label={I18N_KEYS.CONVENTIONS_COL_OWNER}
+          tip={I18N_KEYS.CONVENTIONS_COL_OWNER_HINT}
+        />
         <Head column={COLUMN.path} label={I18N_KEYS.CONVENTIONS_COL_PATH} />
         <Head column={COLUMN.line} label={I18N_KEYS.CONVENTIONS_COL_LINE} />
         <Head
@@ -105,6 +111,7 @@ function Heads() {
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
           tip={I18N_KEYS.CONVENTIONS_COL_MEASURE_HINT}
         />
+        <ActionHead />
       </tr>
     </thead>
   );
@@ -262,6 +269,9 @@ function Row(props: { project: number; finding: Finding }) {
       </td>
       <td class={styles.mono} title={props.finding.symbol}>
         <SymbolLink project={props.project} finding={props.finding} />
+      </td>
+      <td class={styles.owner} title={splitName(props.finding.symbol).owner}>
+        {splitName(props.finding.symbol).owner}
       </td>
       <td class={styles.path} title={props.finding.path}>
         {props.finding.path}

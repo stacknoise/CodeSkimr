@@ -3,6 +3,8 @@ import {
   BIAS,
   FALLBACK_KIND,
   GEOMETRY,
+  BACK_DROP,
+  BACK_EXIT,
   HALF,
   LABEL_SIDE,
   MAX_ROUNDS_FACTOR,
@@ -288,21 +290,39 @@ function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: numbe
 }
 
 /** The path of a `back` edge: out of the right side of its start, round the right side of the
- * picture and into the right side of the loop head. */
-function backPath(from: Box, to: Box, lane: number): Drawn {
+ * picture and into the right side of the loop head. A box with another box on its right in the
+ * same row (the two ways of a branch) is left through the bottom instead, and the line goes to
+ * the lane in the gap below the row, so it never runs through the box beside it. The word of the
+ * `order`-th way back stands a step lower than the one before, so two words never overlap. */
+function backPath(
+  from: Box,
+  to: Box,
+  way: { lane: number; order: number },
+  boxes: readonly Box[],
+): Drawn {
+  const { lane, order } = way;
+  const blocked = hasNeighbour(boxes, from);
   const sx = from.x + from.width;
   const sy = from.y + from.height / HALF;
   const tx = to.x + to.width;
   const ty = to.y + to.height / HALF;
+  const out = blocked
+    ? [
+        { x: from.x + from.width * BACK_EXIT, y: from.y + from.height },
+        {
+          x: from.x + from.width * BACK_EXIT,
+          y: from.y + from.height + GEOMETRY.rowGap * BACK_DROP,
+        },
+        { x: lane, y: from.y + from.height + GEOMETRY.rowGap * BACK_DROP },
+      ]
+    : [
+        { x: sx, y: sy },
+        { x: lane, y: sy },
+      ];
   return {
-    path: polyline([
-      { x: sx, y: sy },
-      { x: lane, y: sy },
-      { x: lane, y: ty },
-      { x: tx, y: ty },
-    ]),
+    path: polyline([...out, { x: lane, y: ty }, { x: tx, y: ty }]),
     x: lane + GEOMETRY.labelDx,
-    y: (sy + ty) / HALF,
+    y: (sy + ty) / HALF + order * GEOMETRY.labelStep,
     anchor: ANCHOR.start,
   };
 }
@@ -361,11 +381,50 @@ function moved(placement: Placement): Placement {
   };
 }
 
+/** Gives an edge that passes several rows one lane for all of them: the outermost of the lanes it
+ * has, on the side it passes, so that it runs straight down and does not step sideways in every
+ * row (the outermost lane of a row is clear of the boxes of every row it passes). */
+function straightened(
+  edges: readonly FlowEdge[],
+  boxes: readonly Box[],
+  vias: ReadonlyMap<number, Point[]>,
+): Map<number, Point[]> {
+  return new Map(
+    [...vias].map(([index, points]) => {
+      const from = boxes[edges[index]?.from ?? 0];
+      const left = from !== undefined && (points[0]?.x ?? 0) < from.x + from.width / HALF;
+      const xs = points.map((point) => point.x);
+      const x = left ? Math.min(...xs) : Math.max(...xs);
+      return [index, points.map((point) => ({ ...point, x }))];
+    }),
+  );
+}
+
+/** The arrow of an edge with what is drawn for it. */
+function arrowOf(edge: FlowEdge, drawn: Drawn): Arrow {
+  return {
+    from: edge.from,
+    to: edge.to,
+    kind: edge.kind,
+    path: drawn.path,
+    labelX: drawn.x,
+    labelY: drawn.y,
+    labelAnchor: drawn.anchor,
+  };
+}
+
+/** Whether another box stands on the right of `box` in its row. */
+function hasNeighbour(boxes: readonly Box[], box: Box): boolean {
+  return boxes.some((other) => other.y === box.y && other.x > box.x);
+}
+
 /** Lays the graph out top-down (ADR 0158): rows by the longest way from the start, the boxes of a
  * row side by side, edges as curves that go round the boxes of the rows they pass, `back` edges
  * round the right side. */
 export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[]): Picture {
-  const { boxes, vias } = moved(place(nodes, layersOf(nodes.length, edges), edges));
+  const placed = moved(place(nodes, layersOf(nodes.length, edges), edges));
+  const boxes = placed.boxes;
+  const vias = straightened(edges, boxes, placed.vias);
   const right = Math.max(
     0,
     ...boxes.map((box) => box.x + box.width),
@@ -383,17 +442,9 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     lanes += edge.kind === WAY.back ? 1 : 0;
     const drawn =
       edge.kind === WAY.back
-        ? backPath(from, to, right + GEOMETRY.loopLane * lanes)
+        ? backPath(from, to, { lane: right + GEOMETRY.loopLane * lanes, order: lanes - 1 }, boxes)
         : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
-    arrows.push({
-      from: edge.from,
-      to: edge.to,
-      kind: edge.kind,
-      path: drawn.path,
-      labelX: drawn.x,
-      labelY: drawn.y,
-      labelAnchor: drawn.anchor,
-    });
+    arrows.push(arrowOf(edge, drawn));
   });
   return {
     boxes,

@@ -125,6 +125,17 @@ const fn is_ignorable(kind: DescriptorKind) -> bool {
     )
 }
 
+/// The shape of every symbol of the index, with what its implementation says about it.
+fn shapes_of(index: &ScipIndex, impls: &[(SymbolRef, ImplSymbol)]) -> Vec<Shape> {
+    let by_ref: HashMap<SymbolRef, &ImplSymbol> =
+        impls.iter().map(|(at, parsed)| (*at, parsed)).collect();
+    (0..)
+        .map(SymbolRef)
+        .zip(&index.symbols)
+        .map(|(at, text)| shape_of(text, by_ref.get(&at).copied()))
+        .collect()
+}
+
 fn shape_of(symbol: &str, parsed: Option<&ImplSymbol>) -> Shape {
     if is_local(symbol) {
         return Shape::Local;
@@ -278,13 +289,7 @@ impl<'a> Importer<'a> {
     fn new(index: &'a ScipIndex, snapshot: SnapshotView<'a>, library_root: &'a str) -> Self {
         let highest = snapshot.references.iter().map(|r| r.id.get()).max();
         let impls = impl_symbols(index);
-        let by_ref: HashMap<SymbolRef, &ImplSymbol> =
-            impls.iter().map(|(at, parsed)| (*at, parsed)).collect();
-        let shapes = (0..)
-            .map(SymbolRef)
-            .zip(&index.symbols)
-            .map(|(at, text)| shape_of(text, by_ref.get(&at).copied()))
-            .collect();
+        let shapes = shapes_of(index, &impls);
         Self {
             index,
             snapshot,
@@ -314,6 +319,16 @@ impl<'a> Importer<'a> {
             disowned: Vec::new(),
             next_id: highest.map_or(0, |id| id.saturating_add(1)),
             import_sites: HashMap::new(),
+        }
+    }
+
+    /// Remembers the spans of the import statements by file and line (they are no uses).
+    fn register_import_sites(&mut self, sites: &[(FileId, Span)]) {
+        for (file, span) in sites {
+            self.import_sites
+                .entry((*file, span.start().line))
+                .or_default()
+                .push(*span);
         }
     }
 
@@ -794,22 +809,31 @@ impl<'a> Importer<'a> {
         let Some(from) = self.table.innermost(file, occurrence.range.start()) else {
             return self.count(Count::Unmapped);
         };
+        let from = from.id;
         self.stats.mapped += 1;
         let aims = self.aims(file, occurrence, &targets, level_one);
-        let mut placed = Vec::with_capacity(aims.len());
-        for (to, kind) in aims {
-            placed.push(Reference {
+        self.certain_references(from, (file, occurrence.range), aims)
+    }
+
+    /// One certain reference from `from` for every aim, all at the place `(file, span)`.
+    fn certain_references(
+        &mut self,
+        from: SymbolId,
+        (file, span): (FileId, Span),
+        aims: Vec<(SymbolId, ReferenceKind)>,
+    ) -> Vec<Reference> {
+        aims.into_iter()
+            .map(|(to, kind)| Reference {
                 id: self.fresh_id(),
-                from: from.id,
+                from,
                 to,
                 file,
-                span: occurrence.range,
+                span,
                 kind,
                 confidence: Confidence::Certain,
                 verified: true,
-            });
-        }
-        placed
+            })
+            .collect()
     }
 
     /// A constructor reference (`new Gson(...)`) is a use of its type too, where level 1 reads the
@@ -1152,13 +1176,7 @@ fn place_references(
     (thresholds, library_root, max_references, import_sites): Placement<'_>,
 ) -> Result<ImportOutcome, ScipError> {
     let mut importer = Importer::new(index, *snapshot, library_root);
-    for (file, span) in import_sites {
-        importer
-            .import_sites
-            .entry((*file, span.start().line))
-            .or_default()
-            .push(*span);
-    }
+    importer.register_import_sites(import_sites);
     let covered_files: HashSet<FileId> = covered.iter().map(|(_, file)| *file).collect();
     importer.stats.files_replaced = u64::try_from(covered_files.len()).unwrap_or(u64::MAX);
     importer.collect_definitions(covered);

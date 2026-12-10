@@ -1,0 +1,5 @@
+/* The text of the head is never cut or wrapped: the column is at least as wide as its head. */
+.action {
+    white-space: nowrap;
+    text-align: left;
+}

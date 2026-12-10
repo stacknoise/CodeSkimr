@@ -27,8 +27,10 @@ module = 103
 class = 101
 interface = 11
 method = 1155
-function = 4
+function = 5
 constant = 1203
+field = 541
+type_alias = 368
 
 [[sample]]
 file = "src/zcl_excel_rows.clas.abap"

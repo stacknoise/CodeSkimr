@@ -146,6 +146,9 @@ mod snapshots;
 mod snapshots_tests;
 mod source;
 mod stats;
+mod stats_sort;
+#[cfg(test)]
+mod stats_sort_tests;
 #[cfg(test)]
 mod stats_tests;
 mod status;
@@ -594,14 +597,7 @@ fn register_views(
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
         (locations, activity),
     )?;
-    register_symbol_compare(registry, catalog, config, locations)?;
-    register_symbol_explain(registry, catalog, config, locations)?;
-    register_symbol_explain_ai(
-        registry,
-        catalog,
-        (config, locations),
-        (&context.secrets, activity),
-    )?;
+    register_symbol_tools(registry, (catalog, context), (config, locations), activity)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -610,6 +606,23 @@ fn register_views(
     add(
         registry,
         export_command(catalog, config, locations).shown_in(activity.clone()),
+    )
+}
+
+/// Registers the commands that compare and explain a symbol (with or without the AI).
+fn register_symbol_tools(
+    registry: &mut Registry,
+    (catalog, context): (&Arc<SqliteStore>, &Context),
+    (config, locations): (&Config, &Locations),
+    activity: &Activity,
+) -> Result<(), CodedError> {
+    register_symbol_compare(registry, catalog, config, locations)?;
+    register_symbol_explain(registry, catalog, config, locations)?;
+    register_symbol_explain_ai(
+        registry,
+        catalog,
+        (config, locations),
+        (&context.secrets, activity),
     )
 }
 
@@ -1093,10 +1106,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<CancelScan>()?;
     expose_credentials(api)?;
     expose_index_views(api)?;
-    api.expose::<GraphLayers>()?;
-    api.expose::<GraphModules>()?;
-    api.expose::<GraphFiles>()?;
-    api.expose::<GraphModulePlaces>()?;
+    expose_graph(api)?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     api.expose::<AuthMe>()?;
@@ -1108,6 +1118,14 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<HtmlExport>()?;
     expose_instructions(api)?;
     expose_annotations(api)
+}
+
+/// Makes the layers and the module map reachable over REST.
+fn expose_graph(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<GraphLayers>()?;
+    api.expose::<GraphModules>()?;
+    api.expose::<GraphFiles>()?;
+    api.expose::<GraphModulePlaces>()
 }
 
 /// Makes the statistics and the comparison of scans reachable over REST.
@@ -1271,12 +1289,11 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
-/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
-pub(crate) fn register_scope(
+/// The command that finds the design patterns and the one that previews a list setting.
+fn register_pattern_tools(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
-    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+    locations: &Locations,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1290,7 +1307,17 @@ pub(crate) fn register_scope(
         SettingsListPreview {
             projects: catalog.clone(),
         },
-    )?;
+    )
+}
+
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
+pub(crate) fn register_scope(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+) -> Result<(), CodedError> {
+    register_pattern_tools(registry, catalog, locations)?;
     add(
         registry,
         ScopeGet {
@@ -1459,7 +1486,8 @@ fn register_project_file_open(
     )
 }
 
-/// The commands that change the rules of the project file (ADR 0112).
+/// The commands that change the rules of the project file (ADR 0112), count what the rules judge
+/// and hold their state.
 fn register_rules_edit(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
@@ -1473,6 +1501,18 @@ fn register_rules_edit(
     add(
         registry,
         RulesPreview {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesCoverage {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesHold {
             ports: Arc::clone(ports),
         },
     )
@@ -1548,7 +1588,6 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
-    register_rules_state(registry, ports)?;
     register_held_state(registry, ports)?;
     add(
         registry,
@@ -1559,25 +1598,6 @@ fn register_project_file(
     register_bridges_edit(registry, ports)?;
     register_project_file_open(registry, ports)?;
     register_unused_marks(registry, ports)
-}
-
-/// The commands that count what the rules judge and hold the state of the rules.
-fn register_rules_state(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        RulesCoverage {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        RulesHold {
-            ports: Arc::clone(ports),
-        },
-    )
 }
 
 /// The commands that keep an unused symbol out of the lists or lift that again.
@@ -1856,6 +1876,15 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
+    register_hotspots(registry, store, config)
+}
+
+/// The commands of the hotspots, the series of a file and the code map.
+fn register_hotspots(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
     let hotspots = Arc::new(HotspotPorts {
         projects: store.clone(),
         history: store.clone(),

@@ -1,4 +1,3 @@
-import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { For, Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
@@ -6,10 +5,8 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { TONE } from "../../shared/ui/consts";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Pill } from "../../shared/ui/Pill";
 import {
   EDIT,
@@ -251,9 +248,8 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
   let dialog: HTMLDivElement | undefined;
   let field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
   const state = dialogState(() => props.setting, props.onClose);
-  useLayer(() => true);
-  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
-  useDialogFocus(
+  useDialog(
+    () => props.onClose(),
     () => dialog,
     () => field,
   );

@@ -1,4 +1,4 @@
-import { createEffect, Match, on, Switch } from "solid-js";
+import { createEffect, type JSX, Match, on, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -108,7 +108,7 @@ function usePicker(): (card: Card) => void {
 }
 
 /** The way back: to the symbol the user came from, or to the focus if that is not known. */
-function useBack(open: (place: Hit["from"]) => void, focus: Hit["from"]): () => void {
+function useBack(otherwise: () => void): () => void {
   return () => {
     const project = activeProject();
     const origin = originSymbol();
@@ -118,7 +118,7 @@ function useBack(open: (place: Hit["from"]) => void, focus: Hit["from"]): () => 
     } else if (project !== null && origin !== null) {
       void openOriginInExplorer(project, origin);
     } else {
-      open(focus);
+      otherwise();
     }
   };
 }
@@ -152,7 +152,7 @@ function Body(props: { answer: UsagesAnswer }) {
   };
   const open = useOpener();
   const pick = usePicker();
-  const back = useBack(open, props.answer.symbol);
+  const back = useBack(() => open(props.answer.symbol));
   useUsagesKeys({
     step: (step) => setSelectedHit(nextHit(selectedHit(), step, hits().length)),
     open: () => open(selectedPlace() ?? props.answer.symbol),
@@ -179,6 +179,26 @@ function Body(props: { answer: UsagesAnswer }) {
   );
 }
 
+/** What the screen shows while the answer is awaited or after a failure: the toolbar, so the way
+ * back stays, above the message. Without an answer the way back leads to the symbol in focus. */
+function Waiting(props: { children: JSX.Element }) {
+  const back = useBack(() => {
+    const project = activeProject();
+    const symbol = focusSymbol();
+    if (project !== null && symbol !== null) {
+      void openOriginInExplorer(project, symbol);
+    }
+  });
+  return (
+    <div class={styles.screen}>
+      <section class={styles.main}>
+        <Toolbar onBack={back} counts={certaintyCounts([])} />
+        {props.children}
+      </section>
+    </div>
+  );
+}
+
 /** Screen 6, the usages of one symbol: graph, hit list and side panel (blueprint B.6, mock
  * `Usages.dc.html`). */
 export function UsagesScreen() {
@@ -198,11 +218,17 @@ export function UsagesScreen() {
         />
       </Match>
       <Match when={usagesFailure()}>
-        {(failure) => <Message text={failureText(failure())} code={failure().code} alert />}
+        {(failure) => (
+          <Waiting>
+            <Message text={failureText(failure())} code={failure().code} alert />
+          </Waiting>
+        )}
       </Match>
       <Match when={usagesAnswer()}>{(answer) => <Body answer={answer()} />}</Match>
       <Match when={usagesLoading()}>
-        <Message text={t(I18N_KEYS.USAGES_LOADING)} />
+        <Waiting>
+          <Message text={t(I18N_KEYS.USAGES_LOADING)} />
+        </Waiting>
       </Match>
     </Switch>
   );

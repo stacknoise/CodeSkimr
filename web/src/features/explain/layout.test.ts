@@ -183,3 +183,66 @@ describe("layoutFlow right angles", () => {
     }
   });
 });
+
+describe("the way out of a loop", () => {
+  it("runs down one lane past the boxes of the rows it passes", () => {
+    const nodes = [
+      node("start"),
+      node("loop"),
+      node("step"),
+      node("decision"),
+      node("step"),
+      node("step"),
+      node("end"),
+    ];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(2, 3),
+      edge(3, 4, "yes"),
+      edge(3, 5, "no"),
+      edge(4, 1, "back"),
+      edge(5, 1, "back"),
+      edge(1, 6, "no"),
+    ];
+    const way = layoutFlow(nodes, edges).arrows.find(
+      (arrow) => arrow.kind === "no" && arrow.from === 1,
+    );
+    const xs = [...(way?.path.matchAll(/[ML]([-\d.]+)[ ,]/g) ?? [])].map((hit) => hit[1]);
+    // start, the lane, the lane again at the bottom, the end: three distinct x at most
+    expect(new Set(xs).size).toBeLessThanOrEqual(3);
+  });
+});
+
+/** A loop whose body is a branch: two steps side by side, each with a way back. */
+const BRANCH_IN_LOOP = {
+  nodes: [node("start"), node("loop"), node("decision"), node("step"), node("step")],
+  edges: [
+    edge(0, 1),
+    edge(1, 2, "yes"),
+    edge(2, 3, "yes"),
+    edge(2, 4, "no"),
+    edge(3, 1, "back"),
+    edge(4, 1, "back"),
+  ],
+};
+
+describe("the way back of a loop", () => {
+  it("does not run through the box beside the one it leaves", () => {
+    const picture = layoutFlow(BRANCH_IN_LOOP.nodes, BRANCH_IN_LOOP.edges);
+    const left = picture.boxes[3];
+    const back = picture.arrows.find((arrow) => arrow.kind === "back" && arrow.from === 3);
+    // The line starts at the bottom of the left box, not at its right side beside the other box.
+    const start = back?.path.match(/^M([-\d.]+) ([-\d.]+)/);
+    expect(Number(start?.[2])).toBe((left?.y ?? 0) + (left?.height ?? 0));
+  });
+});
+
+describe("the words of the ways back", () => {
+  it("stand at different heights when a loop has two ways back", () => {
+    const words = layoutFlow(BRANCH_IN_LOOP.nodes, BRANCH_IN_LOOP.edges)
+      .arrows.filter((arrow) => arrow.kind === "back")
+      .map((arrow) => arrow.labelY);
+    expect(Math.abs((words[0] ?? 0) - (words[1] ?? 0))).toBeGreaterThanOrEqual(GEOMETRY.labelStep);
+  });
+});

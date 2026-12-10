@@ -54,6 +54,7 @@ export const GEOMETRY = {
   loopLane: 22,
   labelDx: 8,
   labelAt: 0.3,
+  labelStep: 14,
   laneWidth: 14,
   arrivalGap: 14,
   arrivalMargin: 14,
@@ -166,3 +167,11 @@ export const PIXEL_UNIT = "px";
 
 /** The mark that wraps inline code in the answer of the AI. */
 export const INLINE_CODE_MARK = "`";
+
+/** Where a way back that leaves a box through its bottom starts, as a share of the width, so that
+ * it does not run along the way that goes on from the middle. */
+export const BACK_EXIT = 0.75;
+
+/** How far below its box, as a share of the gap between two rows, a way back that leaves through
+ * the bottom runs sideways: above the middle of the gap, where the ways that go on turn. */
+export const BACK_DROP = 0.3;

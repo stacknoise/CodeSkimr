@@ -141,6 +141,9 @@ export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 /** Milliseconds in a second. */
 export const MS_PER_SECOND = 1000;
+
+/** Between the parts of a chip of the stage 2 report. */
+export const CHIP_SEPARATOR = " · ";
 /** Decimals of a scan duration. */
 export const SECONDS_DECIMALS = 1;
 /** Microseconds in a second, for the parse time. */
@@ -243,6 +246,10 @@ export const LEVEL2_PHASE = {
 
 /** The command of the terminal that confirms level 2, without the project id. */
 export const CONFIRM_COMMAND_PREFIX = "codeskimr level2 confirm ";
+/** The start of the commands that change the container choice of a project; the engine is typed
+ * after the first (`docker`, `podman` or `none`), the second needs no more (ADR 0138). */
+export const CONTAINER_ENGINE_COMMAND_PREFIX = "codeskimr level2 container ";
+export const CONTAINER_ROOT_COMMAND_PREFIX = "codeskimr level2 container-root ";
 /** The two lines that the user puts into `config.toml` to allow level 2 (blueprint 14). */
 export const LEVEL2_CONFIG_SNIPPET = "[level2]\nenabled = true";
 

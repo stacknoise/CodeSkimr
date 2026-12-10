@@ -77,6 +77,9 @@ pub struct Level2Progressed {
     pub project: ProjectId,
     /// The language the run works on.
     pub language: LanguageId,
+    /// Every language that the same indexer run covers, `language` among them: TypeScript,
+    /// JavaScript and TSX share one run. One run is one job.
+    pub group: Vec<LanguageId>,
     /// What it does for it.
     pub stage: Level2Stage,
 }

@@ -224,6 +224,19 @@ struct Place {
     breadcrumb: Vec<Crumb>,
 }
 
+/// The metrics of the symbol, each with its rating against the thresholds.
+fn metric_rows(detail: &SymbolDetail, thresholds: &MetricThresholds) -> Vec<MetricRow> {
+    detail
+        .metrics
+        .iter()
+        .map(|metric| MetricRow {
+            kind: metric.kind.label(),
+            value: metric.value.get(),
+            rating: rating::metric(metric.kind, metric.value.get(), thresholds),
+        })
+        .collect()
+}
+
 fn answer(
     snapshot: SnapshotId,
     detail: &SymbolDetail,
@@ -250,15 +263,7 @@ fn answer(
         layer: place.layer,
         breadcrumb: place.breadcrumb,
         module: place.module,
-        metrics: detail
-            .metrics
-            .iter()
-            .map(|metric| MetricRow {
-                kind: metric.kind.label(),
-                value: metric.value.get(),
-                rating: rating::metric(metric.kind, metric.value.get(), thresholds),
-            })
-            .collect(),
+        metrics: metric_rows(detail, thresholds),
         members: rows
             .iter()
             .map(|row| member_out(row, rows, thresholds))

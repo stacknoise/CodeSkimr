@@ -92,7 +92,7 @@ Einen Indexer auszuführen heißt, Build-Werkzeuge Ihres Projekts auszuführen, 
 
 - **Einschalten** bittet das Programm, ein Konsolenfenster zu öffnen, das `codeskimr level2 confirm` für dieses Projekt ausführt (Windows und macOS). **Den Namen des Projekts tippen Sie weiterhin selbst in diesem Fenster: Der Browser gibt die Bestätigung nie.** Das Fenster sagt, dass es von der Seite in Ihrem Browser geöffnet wurde; haben Sie nicht geklickt, schließen Sie es. Die Ansicht wartet und zeigt den neuen Zustand, sobald Sie bestätigt haben.
 - Unter Linux, in einer Fernsitzung oder wenn sich das Fenster nicht öffnen lässt, zeigt die Ansicht den Befehl zum Kopieren in ein Terminal.
-- **Ausschalten** nimmt die Bestätigung sofort zurück, ohne Terminal. Was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft.
+- **Ausschalten** geht mit demselben Schalter: Er fragt nach und nimmt die Bestätigung dann sofort zurück, ohne Terminal. Was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft.
 - Fehlt Schritt 1, sagt die Ansicht das und zeigt die zwei Zeilen für die `config.toml` im Datenordner. CodeSkimr ändert diese Datei nie selbst.
 - Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`). In dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit.
 - Eingeschaltet wird nur mit dem Schalter; einen zweiten Knopf „Einschalten“ gibt es nicht. Die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.
@@ -170,6 +170,8 @@ Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen. Die globale Eins
 - `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.
 
 Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine direkte Netzverbindung: Er steht in einem internen Netz ohne Weg nach draußen, und ein kleiner Proxy-Container, nur für den Lauf gestartet, leitet Verbindungen zu den Hosts weiter, die das Paket nennt, und zu keinen anderen. Ein abgelehntes Ziel steht im Log. Ohne Hosts hat der Container gar kein Netz.
+
+**Warum Engine, Root-Daemon und die Bestätigung nur in der Konsole gehen.** Ebene 2 startet Programme auf Ihrem Rechner, mit Ihren Rechten; die Wahl der Engine und erst recht die Freigabe eines Root-Daemons bestimmen, womit und mit welchen Rechten sie laufen. Eine Webseite, auch die von CodeSkimr, kann nicht sicher unterscheiden, ob Sie klicken oder ob ein anderes Programm oder eine fremde Seite im Browser in Ihrem Namen klickt. Deshalb gibt der Browser diese Entscheidungen nie: Sie fallen in einem Terminal, in dem Sie bewusst einen Befehl ausführen und bei der Freigabe den Namen des Projekts selbst eintippen. In der Projekte-Ansicht kopiert der Button **Befehl kopieren** den passenden Befehl für Sie in die Zwischenablage; bei der Engine tippen Sie `docker`, `podman` oder `none` dahinter. Ausschalten ist dagegen ungefährlich (es nimmt nur etwas zurück) und geht deshalb auch im Browser.
 
 Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird.
 

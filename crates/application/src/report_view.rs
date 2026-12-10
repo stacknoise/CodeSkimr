@@ -32,6 +32,9 @@ pub struct LanguageView {
     pub stale: Option<u64>,
     /// Workspaces that failed while others of the indexer ran through, for `checked`.
     pub failed_workspaces: Option<u64>,
+    /// When the run that made this line ended, in seconds since the Unix epoch; `None` for a line
+    /// stored before the time was kept per language.
+    pub at: Option<i64>,
     /// Why the language was not checked, for `skipped`.
     pub reason: Option<&'static str>,
     /// The registered error code, for `failed`.
@@ -66,6 +69,7 @@ impl LanguageView {
             files: None,
             stale: None,
             failed_workspaces: None,
+            at: line.at.map(|at| at.0),
             reason: None,
             code: None,
         };

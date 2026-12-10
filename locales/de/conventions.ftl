@@ -27,8 +27,10 @@ conventions-clean = Keine Funde in { $count ->
 }.
 conventions-col-rule = Regel
 conventions-col-path = Pfad
-conventions-col-line = Zeile
+conventions-col-line = Zeile in Datei
 conventions-col-symbol = Funktion
+conventions-col-owner = Enthalten in
+conventions-col-owner-hint = Das Symbol, zu dem die Funktion gehört, zum Beispiel ihre Klasse
 conventions-col-measure = Gemessen
 conventions-col-measure-hint = Der Messwert und was die Regel erlaubt
 conventions-open = Öffnen

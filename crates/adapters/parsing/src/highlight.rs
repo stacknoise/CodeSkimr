@@ -83,9 +83,12 @@ impl Colours {
         })
     }
 
-    /// The class of every byte of `text`; where captures overlap, the later one (the more
-    /// specific, as it lies inside the earlier) wins.
-    fn paint(&self, text: &str, cap: std::time::Duration) -> Result<Painted, Stop> {
+    /// The syntax tree of `text`, or why there is none: it took longer than the limit or failed.
+    fn parse_within(
+        &self,
+        text: &str,
+        cap: std::time::Duration,
+    ) -> Result<tree_sitter::Tree, Stop> {
         let mut parser = Parser::new();
         parser
             .set_language(&self.language)
@@ -104,13 +107,19 @@ impl Colours {
         let mut input =
             |at: usize, _: tree_sitter::Point| text.as_bytes().get(at..).unwrap_or_default();
         let options = ParseOptions::new().progress_callback(&mut late);
-        let tree = parser
+        parser
             .parse_with_options(&mut input, None, Some(options))
             .ok_or(if timed_out.get() {
                 Stop::TimedOut
             } else {
                 Stop::Failed
-            })?;
+            })
+    }
+
+    /// The class of every byte of `text`; where captures overlap, the later one (the more
+    /// specific, as it lies inside the earlier) wins.
+    fn paint(&self, text: &str, cap: std::time::Duration) -> Result<Painted, Stop> {
+        let tree = self.parse_within(text, cap)?;
         let clean = !tree.root_node().has_error();
         let mut bytes = vec![None; text.len()];
         let mut cursor = QueryCursor::new();

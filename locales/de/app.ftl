@@ -39,3 +39,6 @@ app-error-retry = Erneut versuchen
 app-error-details = Details zum Kopieren
 
 loading-slow = Lädt noch. Ein großes Projekt braucht einen Moment, weil CodeSkimr zuerst eine Übersicht aufbaut.
+
+# Head of every column of buttons in a table.
+table-column-actions = Aktionen
