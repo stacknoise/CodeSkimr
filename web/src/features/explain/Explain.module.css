@@ -42,6 +42,8 @@
     align-self: flex-start;
     width: var(--pane-width, 300px);
     max-width: 100%;
+    /* Taller code scrolls inside the box, so both scrollbars stay in view. */
+    max-height: 100%;
 }
 
 /* The handle between the two columns takes no room: it undoes the gap that follows it. */
@@ -86,6 +88,8 @@
 .code {
     font: 12.5px/1.6 var(--font-mono);
     overflow: auto;
+    flex: 1;
+    min-height: 0;
     padding: var(--space-4) 0;
 }
 
