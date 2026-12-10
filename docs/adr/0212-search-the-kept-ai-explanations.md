@@ -1,6 +1,6 @@
 # 0212 – Search the kept AI explanations (answers move into the project database)
 
-Status: proposed (the product owner chose "ADR, cache in the project database" on a decision card on 2026-12-10). Label `blueprint-change` and `security-sensitive` (it changes where text from the provider is stored and who can find it). It changes point 4 of ADR 0190 (storage) and adds a search source; it changes nothing in ADR 0187 point 8 (the checks before a send).
+Status: accepted (the product owner chose "ADR, cache in the project database" and accepted this ADR on decision cards on 2026-12-10; the security review's points are included). Label `blueprint-change` and `security-sensitive` (it changes where text from the provider is stored and who can find it). It changes point 4 of ADR 0190 (storage) and adds a search source; it changes nothing in ADR 0187 point 8 (the checks before a send).
 
 ## Context
 
