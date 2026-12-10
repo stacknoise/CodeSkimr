@@ -1,7 +1,8 @@
+import { ESCAPE_KEY } from "../keys/consts";
 import { createEffect, createSignal, Index, onCleanup, Show } from "solid-js";
 import { useKeydown } from "../keys/keydown";
 import { useLayer } from "../keys/layers";
-import { ARIA_POPUP, SWITCH_MENU_CLOSE_KEY, SWITCH_MENU_OUTSIDE_EVENT } from "./consts";
+import { ARIA_POPUP, SWITCH_MENU_OUTSIDE_EVENT } from "./consts";
 import { Button } from "./Button";
 import { ToggleSwitch } from "./ToggleSwitch";
 import styles from "./SwitchMenu.module.css";
@@ -25,7 +26,7 @@ export function activeCount(items: readonly SwitchMenuItem[]): number {
 function useClosing(open: () => boolean, close: () => void, root: () => HTMLElement | undefined) {
   useLayer(open);
   useKeydown((event) => {
-    if (open() && event.key === SWITCH_MENU_CLOSE_KEY) {
+    if (open() && event.key === ESCAPE_KEY) {
       close();
     }
   });

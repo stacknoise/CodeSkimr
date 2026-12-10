@@ -141,6 +141,7 @@ The panel also lists every violation of the layers as a button that selects its 
 **Reading a large matrix**
 
 - The heads stay in view while the grid scrolls: the module names at the top, the layer, the name and the path at the left. A row shows the name of a module and, apart from it and in grey, its path; a column shows the name only, and the head is as high as the longest name needs.
+- Module names appear in their short form, the full path is the tooltip. Only when two modules share a short name, the path stands beneath it in grey. The same holds for the panel of the bundled edges, whose list of modules is sorted by short name; with many modules the circle grows so that the labels do not overlap.
 - The row and the column under the pointer are marked with their heads, and the tooltip of a cell names both modules in full.
 - "Zoom" makes the cells smaller or larger.
 - "Only modules with relations" leaves out the modules that use nothing and are used by nothing.

@@ -6,8 +6,10 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   PX,
+  ROTATE,
   SCALE,
   SEPARATOR,
+  SEPARATOR_SPACE,
   TRANSLATE,
   WHEEL_NOTCH,
   ZOOM_STEP,
@@ -53,6 +55,11 @@ export function notches(deltaY: number): number {
 /** Moves the picture by a pointer distance. */
 export function pan(view: View, dx: number, dy: number): View {
   return { ...view, x: view.x + dx, y: view.y + dy };
+}
+
+/** The SVG `transform` that turns something by `angle` degrees around `centre`. */
+export function rotateOf(angle: number, centre: { x: number; y: number }): string {
+  return ROTATE + angle + SEPARATOR_SPACE + centre.x + SEPARATOR_SPACE + centre.y + END;
 }
 
 /** The CSS `transform` that puts `view` on the picture. */

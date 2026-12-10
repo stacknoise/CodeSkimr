@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -12,7 +13,7 @@ import { failed, rescanProject, type Failure } from "../projects/projects";
 import { scopeDraftOf } from "../projects/scopeDraft";
 import { saveScope } from "../projects/scopeState";
 import type { ProjectRow } from "../projects/types";
-import { MENU_ITEM_ROLE, MENU_POPUP, NEW_SCAN_CLOSE_KEY } from "./consts";
+import { MENU_ITEM_ROLE, MENU_POPUP } from "./consts";
 import styles from "./NewScanMenu.module.css";
 
 /** One kind of scan in the menu: its name, the sentence under it and the request it makes. */
@@ -116,7 +117,7 @@ function UnsavedScope(props: { project: number; kind: Kind; onClose: () => void 
     () => first,
   );
   useKeydown((event) => {
-    if (event.key === NEW_SCAN_CLOSE_KEY) {
+    if (event.key === ESCAPE_KEY) {
       props.onClose();
     }
   });
@@ -179,7 +180,7 @@ export function NewScanMenu(props: { row: ProjectRow }) {
   const [open, setOpen] = createSignal(false);
   useLayer(open);
   useKeydown((event) => {
-    if (event.key === NEW_SCAN_CLOSE_KEY && open()) {
+    if (event.key === ESCAPE_KEY && open()) {
       setOpen(false);
     }
   });
