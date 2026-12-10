@@ -39,3 +39,12 @@ export interface ExplainAnswer {
     max_nodes: number;
   };
 }
+
+/** A line of the pseudocode of the AI (`PseudoLine` in crates/app/src/ui_commands): the lines of
+ * the code it describes, counted from 1 in the file; `null` if the AI named lines that are not part
+ * of the symbol. */
+export interface PseudoLine {
+  first_line: number | null;
+  last_line: number | null;
+  text: string;
+}
