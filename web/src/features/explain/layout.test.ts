@@ -214,18 +214,22 @@ describe("the way out of a loop", () => {
   });
 });
 
+/** A loop whose body is a branch: two steps side by side, each with a way back. */
+const BRANCH_IN_LOOP = {
+  nodes: [node("start"), node("loop"), node("decision"), node("step"), node("step")],
+  edges: [
+    edge(0, 1),
+    edge(1, 2, "yes"),
+    edge(2, 3, "yes"),
+    edge(2, 4, "no"),
+    edge(3, 1, "back"),
+    edge(4, 1, "back"),
+  ],
+};
+
 describe("the way back of a loop", () => {
   it("does not run through the box beside the one it leaves", () => {
-    const nodes = [node("start"), node("loop"), node("decision"), node("step"), node("step")];
-    const edges = [
-      edge(0, 1),
-      edge(1, 2, "yes"),
-      edge(2, 3, "yes"),
-      edge(2, 4, "no"),
-      edge(3, 1, "back"),
-      edge(4, 1, "back"),
-    ];
-    const picture = layoutFlow(nodes, edges);
+    const picture = layoutFlow(BRANCH_IN_LOOP.nodes, BRANCH_IN_LOOP.edges);
     const left = picture.boxes[3];
     const back = picture.arrows.find((arrow) => arrow.kind === "back" && arrow.from === 3);
     // The line starts at the bottom of the left box, not at its right side beside the other box.
@@ -236,16 +240,7 @@ describe("the way back of a loop", () => {
 
 describe("the words of the ways back", () => {
   it("stand at different heights when a loop has two ways back", () => {
-    const nodes = [node("start"), node("loop"), node("decision"), node("step"), node("step")];
-    const edges = [
-      edge(0, 1),
-      edge(1, 2, "yes"),
-      edge(2, 3, "yes"),
-      edge(2, 4, "no"),
-      edge(3, 1, "back"),
-      edge(4, 1, "back"),
-    ];
-    const words = layoutFlow(nodes, edges)
+    const words = layoutFlow(BRANCH_IN_LOOP.nodes, BRANCH_IN_LOOP.edges)
       .arrows.filter((arrow) => arrow.kind === "back")
       .map((arrow) => arrow.labelY);
     expect(Math.abs((words[0] ?? 0) - (words[1] ?? 0))).toBeGreaterThanOrEqual(GEOMETRY.labelStep);
