@@ -16,6 +16,7 @@ use super::consts::{
     SOURCE_MAX_SPANS, SOURCE_TITLE,
 };
 use super::explorer::ExplorerPorts;
+use super::freshness::changed_since_scan;
 
 /// The input of `explorer.source`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -78,6 +79,9 @@ pub struct SourceOut {
     /// Whether the highlighter ran out of time, so that the code is plain although its language
     /// has colours (#1386).
     pub colours_gave_up: bool,
+    /// Whether the file changed since the scan, so that the lines and marks may not fit the
+    /// symbol any more; `None` if that cannot be told (ADR 0214).
+    pub stale: Option<bool>,
 }
 
 /// The positions in UTF-16 units of the bytes `from` and `to` of `text`; `None` if they do not
@@ -188,6 +192,7 @@ impl Command for ExplorerSource {
             spans: Vec::new(),
             tokens: Vec::new(),
             colours_gave_up: false,
+            stale: None,
         };
         let ProjectSource::Folder(root) = &project.source else {
             return Ok(out);
@@ -199,6 +204,11 @@ impl Command for ExplorerSource {
             (SOURCE_MAX_LINES, SOURCE_MAX_BYTES),
         )?;
         out.available = true;
+        out.stale = changed_since_scan(
+            root,
+            &detail.path,
+            ports.index.file_hash(snapshot, &detail.path)?,
+        );
         out.spans = ports.spans_of(snapshot, &detail.path, first, &excerpt.lines)?;
         let coloured = ports.highlighter.colour(&detail.path, &excerpt.lines);
         out.tokens = token_outs(&coloured.spans, &excerpt.lines);

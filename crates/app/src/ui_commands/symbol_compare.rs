@@ -21,6 +21,7 @@ use super::consts::{
     SYMBOLS_COMPARE_DESCRIPTION, SYMBOLS_COMPARE_TITLE,
 };
 use super::explorer::ExplorerPorts;
+use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
 use super::symbol::MetricRow;
 
@@ -86,6 +87,9 @@ pub struct SideOut {
     pub tokens: Vec<TokenOut>,
     /// Measured values; none for a place.
     pub metrics: Vec<MetricRow>,
+    /// Whether the file changed since the scan, so that the lines may not fit the symbol any
+    /// more; `None` if that cannot be told (ADR 0214).
+    pub stale: Option<bool>,
 }
 
 /// One row of the side-by-side view.
@@ -180,7 +184,10 @@ impl SymbolCompare {
             return Err(CodedError::new(ErrorCode::SymbolComparedWithItself));
         }
         let similarity = self.similarity_of(snapshot, &left, &right)?;
-        let (left, right) = (self.read(root, left)?, self.read(root, right)?);
+        let (left, right) = (
+            self.read(root, snapshot, left)?,
+            self.read(root, snapshot, right)?,
+        );
         Ok(assemble(
             left,
             right,
@@ -305,7 +312,12 @@ impl SymbolCompare {
     }
 
     /// Reads the text of a side, at most `compare.max_lines` lines of it.
-    fn read(&self, root: &FolderPath, located: Located) -> Result<(SideOut, bool), CodedError> {
+    fn read(
+        &self,
+        root: &FolderPath,
+        snapshot: codeskimr_domain::SnapshotId,
+        located: Located,
+    ) -> Result<(SideOut, bool), CodedError> {
         let explorer = &self.ports.explorer;
         let excerpt = explorer.text.excerpt(
             root,
@@ -333,6 +345,11 @@ impl SymbolCompare {
             lines: excerpt.lines,
             tokens,
             metrics: Vec::new(),
+            stale: changed_since_scan(
+                root,
+                &located.path,
+                explorer.index.file_hash(snapshot, &located.path)?,
+            ),
         };
         if let Some((id, name, kind, language, metrics)) = located.symbol {
             side.symbol = Some(id.get());

@@ -98,6 +98,11 @@ describe("the comparison of two symbols", () => {
     expect(currentPath()).toBe("/compare");
   });
 
+  it("says when the file of a side changed since the scan (ADR 0214)", async () => {
+    shown({ ...ANSWER, right: { ...ANSWER.right, stale: true } });
+    expect(await screen.findByText(/The file changed since the last scan/)).toBeTruthy();
+  });
+
   it("asks again when the sides are swapped or white space is ignored", async () => {
     shown();
     await screen.findByText("91 %");

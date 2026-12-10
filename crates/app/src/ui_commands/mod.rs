@@ -90,6 +90,7 @@ pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
 mod code_map;
+mod freshness;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;

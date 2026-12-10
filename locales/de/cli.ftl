@@ -528,3 +528,4 @@ cli-explain-way-no = falsch
 cli-explain-way-case = Fall
 cli-explain-way-handler = Handler
 cli-explain-way-back = zurück
+cli-compare-symbols-stale = Die Datei von { $side } hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.

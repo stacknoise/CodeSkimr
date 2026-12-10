@@ -1,6 +1,6 @@
 # 0214 – Files changed since the scan, and text in Windows-1252
 
-Status: proposed (card to Anton, 10 December 2026). Label `blueprint-change`. Findings B-2, B-3 and E-1 of the code review of 10 December 2026. Follow-up of ADR 0093 (unchanged snapshot, files left out for good) and ADR 0102 (scope).
+Status: proposed (card to Anton, 10 December 2026; stage-2 columns are converted, chosen on the card). Label `blueprint-change`. Findings B-2, B-3 and E-1 of the code review of 10 December 2026. Follow-up of ADR 0093 (unchanged snapshot, files left out for good) and ADR 0102 (scope).
 
 ## Context
 
@@ -17,7 +17,7 @@ Status: proposed (card to Anton, 10 December 2026). Label `blueprint-change`. Fi
    - One decoder (`codeskimr_domain::text`, no new dependency; the 27 characters of 0x80–0x9F are a table in `consts`) is used by the parser, the line reader of the explorer (`FolderText`) and the code reading of the other screens. So columns mean the same everywhere: **bytes of the decoded UTF-8 text**. The explorer reads the file whole (up to the existing byte limit) and decodes it before it splits lines; this also fixes the lines of UTF-16 files.
    - The scan does not leave such a file out. It records "read as Windows-1252" per file (migration `0049`, column `files.legacy_text`, taken over with the file by incremental scans) and counts the files in one warning, new code `PRS-105 file_read_as_windows_1252` (severity warning). The scan summary, the console and the list of scan warnings show it like `PRS-103`. The explorer shows a chip "Windows-1252" at the file.
    - The content hash stays the hash of the bytes of the file.
-4. **Stage 2 does not use such files.** External indexers (SCIP) report columns in bytes of the raw file, which differ from the decoded text for every character above 0x7F. Their results for a file read as Windows-1252 are not taken over; the file stays at stage 1 and the stage-2 overview says so. Converting the columns (one byte per character, so the column of the raw file maps to the decoded column by counting UTF-8 lengths) is a separate package if Anton wants it (see the question on the card).
+4. **Stage 2 results are converted.** External indexers (SCIP) report columns in bytes of the raw file. For a file read as Windows-1252 every raw byte is one character, so a raw column maps to the decoded column by adding the UTF-8 length of each character before it (one byte below 0x80, two bytes above). The import of stage-2 results converts the columns of such a file with that mapping and keeps the result; a place that lies outside its line is dropped and counted as other unmatched places are.
 5. **No switch.** There is no setting to turn the fallback off; a file that would be misread is rare, and the warning names the files.
 
 ## Alternatives
