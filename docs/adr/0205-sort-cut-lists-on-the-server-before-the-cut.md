@@ -1,6 +1,6 @@
 # 0205 – Sort cut lists on the server before the cut
 
-Status: proposed (Anton chose "the server sorts before the cut" on the card of 10 December 2026). Label `blueprint-change`. Follow-up of ADR 0117 (filter on the server) and ADR 0157 (page state in the address).
+Status: accepted (Anton, 10 December 2026: "the server sorts before the cut", then "accept" on the card of the same day). Label `blueprint-change`. Follow-up of ADR 0117 (filter on the server) and ADR 0157 (page state in the address).
 
 ## Context
 
