@@ -33,6 +33,9 @@ pub struct LanguageLine {
     pub language: LanguageId,
     /// What happened.
     pub outcome: LanguageOutcome,
+    /// When the run that made this result ended. `None` before the store stamps it, and for lines
+    /// stored before the time was kept per language.
+    pub at: Option<Timestamp>,
 }
 
 /// The header of the newest scan of a project.

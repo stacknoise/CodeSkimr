@@ -5,7 +5,7 @@ use std::sync::Arc;
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::consts::LOG_REPORT_NOT_READ;
-use codeskimr_domain::{ScanLevel, ScanOrigin, Snapshot};
+use codeskimr_domain::{ScanLevel, ScanOrigin, Snapshot, Timestamp};
 
 use crate::level2::{LanguageReport, Level2Outcome, Skipped};
 use crate::ports::{
@@ -53,6 +53,8 @@ impl ReportStep {
         lines: Option<Vec<LanguageLine>>,
         partial: bool,
     ) -> Result<(), ErrorCode> {
+        let now = self.clock.now();
+        let lines = lines.map(|fresh| stamped(fresh, now));
         let lines = match lines {
             Some(fresh) if partial => Some(self.merged(snapshot, fresh)),
             other => other,
@@ -70,7 +72,7 @@ impl ReportStep {
                 origin,
             },
             level2: lines.map(|languages| Level2Report {
-                at: self.clock.now(),
+                at: now,
                 origin,
                 languages,
             }),
@@ -103,6 +105,14 @@ impl ReportStep {
     }
 }
 
+/// The lines of the run that ends at `now`: each gets that time unless it has one already.
+fn stamped(mut lines: Vec<LanguageLine>, now: Timestamp) -> Vec<LanguageLine> {
+    for line in &mut lines {
+        line.at.get_or_insert(now);
+    }
+    lines
+}
+
 fn any_checked(lines: &[LanguageLine]) -> bool {
     lines
         .iter()
@@ -115,6 +125,7 @@ fn lines_of(reports: &[LanguageReport]) -> Vec<LanguageLine> {
         .map(|report| LanguageLine {
             language: report.language.clone(),
             outcome: outcome_of(&report.outcome),
+            at: None,
         })
         .collect()
 }
@@ -298,6 +309,7 @@ mod tests {
         let held = |language: &str| LanguageLine {
             language: LanguageId::new(language).unwrap(),
             outcome: LanguageOutcome::Skipped(SkipReason::NotConfirmed),
+            at: Some(Timestamp(100)),
         };
         let seeded = Arc::new(Keep(Mutex::default(), vec![held("c"), held("java")]));
         let step = ReportStep::new(seeded.clone(), Arc::new(Noon));
@@ -323,5 +335,15 @@ mod tests {
         ));
         assert!(matches!(languages[1].outcome, LanguageOutcome::Skipped(_)));
         assert_eq!(write.last.level, ScanLevel::Two);
+        assert_eq!(
+            languages[0].at,
+            Some(Timestamp(1200)),
+            "the run stamps its line"
+        );
+        assert_eq!(
+            languages[1].at,
+            Some(Timestamp(100)),
+            "the other line keeps its time"
+        );
     }
 }
