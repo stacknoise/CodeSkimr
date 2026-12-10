@@ -1,4 +1,5 @@
 // explorer-jump: the explorer itself
+import { canGoBack, goBack } from "../sequence/sequence";
 import { For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -140,6 +141,20 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
   );
 }
 
+/** The way back over the jumps made from the sequence: always there, greyed while there is no
+ * jump to return to (ADR 0157 spirit: unavailable functions stay visible with the reason). */
+function SequenceBack() {
+  return (
+    <Button
+      disabled={!canGoBack()}
+      title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
+      onClick={goBack}
+    >
+      {t(I18N_KEYS.SEQUENCE_BACK)}
+    </Button>
+  );
+}
+
 /** Name, kind and the buttons of the shown symbol: the member if one is selected, else the type. */
 function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   const shown = () => props.member ?? props.info;
@@ -153,6 +168,7 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   const counters = () => countersFor({ kind: shown().kind, name: shown().qualified_name });
   return (
     <div class={styles.title}>
+      <SequenceBack />
       <Show when={props.member !== null && memberFromTable()}>
         <Button onClick={back}>{t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}</Button>
       </Show>
