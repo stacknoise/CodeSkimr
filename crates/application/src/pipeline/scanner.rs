@@ -210,7 +210,7 @@ impl Scanner {
         let loading_before = self.analyzer.pack_load_time();
         // Nothing is published when the caller is denied or the lock is taken: the scan that holds
         // it is not this one.
-        let _lock = match self.admit(principal, project_id) {
+        let _lock = match self.admit(*principal, project_id) {
             Ok(lock) => lock,
             Err(cause) => return JobResult::Failed(job.fail(cause.code())),
         };
@@ -246,10 +246,10 @@ impl Scanner {
     /// Checks the permission to scan, then takes the scan lock of `project`.
     fn admit(
         &self,
-        principal: &Principal,
+        principal: Principal,
         project: ProjectId,
     ) -> Result<Option<ScanLockGuard>, CodedError> {
-        access::require(principal, Permission::Scan)?;
+        access::require(&principal, Permission::Scan)?;
         self.lock(project)
     }
 
