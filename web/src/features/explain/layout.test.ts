@@ -183,3 +183,33 @@ describe("layoutFlow right angles", () => {
     }
   });
 });
+
+describe("the way out of a loop", () => {
+  it("runs down one lane past the boxes of the rows it passes", () => {
+    const nodes = [
+      node("start"),
+      node("loop"),
+      node("step"),
+      node("decision"),
+      node("step"),
+      node("step"),
+      node("end"),
+    ];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(2, 3),
+      edge(3, 4, "yes"),
+      edge(3, 5, "no"),
+      edge(4, 1, "back"),
+      edge(5, 1, "back"),
+      edge(1, 6, "no"),
+    ];
+    const way = layoutFlow(nodes, edges).arrows.find(
+      (arrow) => arrow.kind === "no" && arrow.from === 1,
+    );
+    const xs = [...(way?.path.matchAll(/[ML]([-\d.]+)[ ,]/g) ?? [])].map((hit) => hit[1]);
+    // start, the lane, the lane again at the bottom, the end: three distinct x at most
+    expect(new Set(xs).size).toBeLessThanOrEqual(3);
+  });
+});
