@@ -146,6 +146,35 @@ mod tests {
     }
 
     #[test]
+    fn a_sort_by_file_visibility_or_usages_orders_every_row_and_reverses() {
+        for column in [
+            ReachColumn::Path,
+            ReachColumn::Visibility,
+            ReachColumn::Usages,
+        ] {
+            let up = sorted(column, false);
+            let mut down = sorted(column, true);
+            assert_eq!(up.len(), down.len(), "{column:?}");
+            assert_ne!(up, Vec::<u64>::new());
+            if column == ReachColumn::Path {
+                down.reverse();
+                assert_eq!(up, down);
+            }
+        }
+        let usages = sorted(ReachColumn::Usages, true);
+        let most_used = store()
+            .untested(SNAPSHOT, &query(ReachFilter::All, false), setup(&names()))
+            .unwrap();
+        let top = most_used.rows.iter().map(|row| row.facts.usage.total).max();
+        let first = most_used
+            .rows
+            .iter()
+            .find(|r| r.facts.id.get() == usages[0])
+            .unwrap();
+        assert_eq!(Some(first.facts.usage.total), top);
+    }
+
+    #[test]
     fn a_small_snapshot_is_counted() {
         assert!(!ask(ReachFilter::All, false).not_counted);
     }

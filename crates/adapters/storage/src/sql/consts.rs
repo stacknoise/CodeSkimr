@@ -1432,11 +1432,11 @@ pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
 /// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
 pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 
+/// The number of references a snapshot holds, as the scan wrote it: snapshot.
+pub const SNAPSHOT_REFERENCES: &str = "SELECT refs FROM snapshots WHERE id = ?1";
 /// The callables of production code with the distance of the nearest test (NULL if none reaches
 /// them): snapshot (1), only certain reach (2, 0 or 1), visibility or NULL (5), language or NULL
 /// (6). A reach that is not certain counts as none when only certain reach is asked for.
-/// The number of references a snapshot holds, as the scan wrote it: snapshot.
-pub const SNAPSHOT_REFERENCES: &str = "SELECT refs FROM snapshots WHERE id = ?1";
 macro_rules! reach_cte {
     () => {
         "WITH reach AS (SELECT s.symbol_id AS id, s.total AS total, s.place AS place, \
