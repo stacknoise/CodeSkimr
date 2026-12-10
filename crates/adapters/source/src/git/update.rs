@@ -157,7 +157,10 @@ fn write_tree(
     )
     .map_err(|error| failed(&error))?;
     index
-        .write(gix::index::write::Options::default())
+        .write(
+            gix::index::write::Options::default(),
+            gix_fs::SharedPermissions::default(),
+        )
         .map_err(|error| failed(&error))
 }
 

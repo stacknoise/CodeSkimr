@@ -9,7 +9,6 @@
 # With `strict` every warning fails, yanked crates included (the daily run, deps-daily.yml).
 # The time-limited exceptions are listed here once, for all runs:
 # - ADR 0069: chrono (RUSTSEC-2026-0543), until 2027-02-28.
-# - ADR 0073: nine "unsound" heapless 0.8 advisories (RUSTSEC-2026-0574 to 0582), until 2027-02-28.
 # - ADR 0043: paste in the lint workspace (RUSTSEC-2024-0436).
 set -euo pipefail
 
@@ -19,11 +18,6 @@ else
   deny=(--deny unmaintained --deny unsound)
 fi
 
-heapless=()
-for number in 0574 0575 0576 0577 0578 0579 0580 0581 0582; do
-  heapless+=(--ignore "RUSTSEC-2026-$number")
-done
-
-cargo audit "${deny[@]}" --ignore RUSTSEC-2026-0543 "${heapless[@]}"
+cargo audit "${deny[@]}" --ignore RUSTSEC-2026-0543
 cargo audit --file tools/lints/no_literals/Cargo.lock "${deny[@]}" --ignore RUSTSEC-2024-0436
-cargo audit --file tools/accuracy/import_scip/Cargo.lock "${deny[@]}" "${heapless[@]}"
+cargo audit --file tools/accuracy/import_scip/Cargo.lock "${deny[@]}"
