@@ -113,7 +113,15 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <SplitColumns language={props.answer.language} source={<Code answer={props.answer} />}>
+    <SplitColumns
+      language={props.answer.language}
+      source={
+        <>
+          <Code answer={props.answer} />
+          <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
+        </>
+      }
+    >
       <section class={styles.column}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
@@ -169,7 +177,6 @@ function Shown(props: { answer: ExplainAnswer }) {
             }
           >
             <Columns answer={props.answer} />
-            <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
           </Show>
         }
       >
