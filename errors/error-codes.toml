@@ -842,7 +842,7 @@ id = "MCP-201"
 name = "project_not_registered"
 severity = "error"
 retryable = false
-description = "The requested file is not inside a registered project."
+description = "The requested project is not registered."
 since = "0.1.0"
 
 [[codes]]

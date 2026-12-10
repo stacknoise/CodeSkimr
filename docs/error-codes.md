@@ -186,7 +186,7 @@ Owner: `codeskimr_mcp`
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
 | MCP-101 | `tool_arguments_invalid` | error | no | 0.1.0 | MCP tool arguments failed validation. |
-| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested file is not inside a registered project. |
+| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested project is not registered. |
 | MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot. |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
 | MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
