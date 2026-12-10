@@ -1,9 +1,5 @@
 //! Golden test of `languages/go/metrics.scm`: one case per counting rule of ADR 0015 and ADR 0207,
 //! run through the analyzer, which assigns every capture to the innermost callable.
-//!
-//! Go is a basic-tier language until ADR 0207 package 4: without the feature `basic-grammars` its
-//! grammar is not built in, so this test is not built either.
-#![cfg(feature = "basic-grammars")]
 
 #[cfg(test)]
 mod common;
