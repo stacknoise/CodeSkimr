@@ -70,6 +70,18 @@ export function depthsOf(
   return new Map(names.map((name) => [name, visit(ring.get(name) ?? 0)]));
 }
 
+/** Takes the modules of one ring off the stack, down to the module `name` that opened it, and
+ * numbers them `id`. */
+function popRing(stack: string[], ring: Map<string, number>, name: string, id: number): void {
+  let member: string | undefined;
+  do {
+    member = stack.pop();
+    if (member !== undefined) {
+      ring.set(member, id);
+    }
+  } while (member !== undefined && member !== name);
+}
+
 /** The ring (strongly connected component) of each module, numbered; Tarjan's algorithm. */
 function ringsOf(names: readonly string[], uses: Map<string, string[]>): Map<string, number> {
   const index = new Map<string, number>();
@@ -92,13 +104,7 @@ function ringsOf(names: readonly string[], uses: Map<string, string[]>): Map<str
       }
     }
     if (low.get(name) === index.get(name)) {
-      let member: string | undefined;
-      do {
-        member = stack.pop();
-        if (member !== undefined) {
-          ring.set(member, rings);
-        }
-      } while (member !== undefined && member !== name);
+      popRing(stack, ring, name, rings);
       rings += 1;
     }
   };
@@ -117,6 +123,14 @@ function layerOrder(layer: string | null, bands: readonly LayerBand[]): number {
   return band === undefined ? Number.MAX_SAFE_INTEGER : -band.rank;
 }
 
+/** How the modules are ordered: in groups of their layer (or not), by the sort rules of a
+ * language, and with the modules of a folder kept together when `folded`. */
+export interface MatrixOrder {
+  grouped: boolean;
+  language: string;
+  folded?: boolean;
+}
+
 /** The modules in the order of the matrix: grouped by layer (if asked), inside a group by depth,
  * then by name; with no grouping by depth and name only. With `folded` the modules of a folder stay
  * together: the folders and the single modules are ordered by the least depth they hold. */
@@ -124,9 +138,7 @@ export function orderOf(
   rows: readonly ModuleRow[],
   links: readonly LayerLink[],
   bands: readonly LayerBand[],
-  grouped: boolean,
-  language: string,
-  folded = false,
+  { grouped, language, folded = false }: MatrixOrder,
 ): ModuleRow[] {
   const depth = depthsOf(
     rows.map((row) => row.name),
@@ -188,11 +200,9 @@ export function buildMatrix(
   rows: readonly ModuleRow[],
   links: readonly LayerLink[],
   bands: readonly LayerBand[],
-  grouped: boolean,
-  language: string,
-  folded = false,
+  order: MatrixOrder,
 ): MatrixModel {
-  const ordered = orderOf(rows, links, bands, grouped, language, folded);
+  const ordered = orderOf(rows, links, bands, order);
   const known = new Set(ordered.map((row) => row.name));
   const shown = links.filter((link) => known.has(link.from) && known.has(link.to));
   const most = largest(

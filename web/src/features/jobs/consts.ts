@@ -20,8 +20,6 @@ export const TAB_NAME: Record<TabId, MessageKey> = {
   ended: I18N_KEYS.JOBS_TAB_ENDED,
 };
 
-/** The key that closes the panel, and the tab stops of the tab buttons. */
-export const KEY_CLOSE = "Escape";
 export const TAB_STOP = { reachable: 0, skipped: -1 } as const;
 
 /** The largest number the badge of the button writes out, and what it writes above it. */

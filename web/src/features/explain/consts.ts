@@ -87,8 +87,6 @@ export const LABEL_CHARS = 18;
 /** The outline of the arrow head. */
 export const ARROW_HEAD = "M0 0L10 5L0 10z";
 
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** The arrow keys of the options and how far each moves the focus. */
 export const MOVE_KEYS: Record<string, number | undefined> = {
   ArrowDown: 1,
@@ -161,5 +159,7 @@ export const ROLE_BUTTON = "button";
 export const PICK_KEYS: readonly string[] = ["Enter", " "];
 /** The commands of an SVG path. */
 export const PATH_COMMAND = { move: "M", line: "L" } as const;
+/** What stands between the numbers and the pieces of an SVG path. */
+export const PATH_SEPARATOR = " ";
 /** The unit of a pane width. */
 export const PIXEL_UNIT = "px";

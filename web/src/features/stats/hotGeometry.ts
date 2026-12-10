@@ -1,4 +1,4 @@
-import { HOT_CHART, HOT_LABELS, HOT_SERIES, PATH_SEPARATOR } from "./consts";
+import { HOT_CHART, HOT_LABELS, HOT_SERIES, PATH_SEPARATOR, POINT_SEPARATOR } from "./consts";
 import type { HotFile, SeriesPoint } from "./types";
 
 /** The scales of the picture: the largest value of each axis and the functions from a value to a
@@ -84,7 +84,7 @@ export function seriesPoints(points: readonly SeriesPoint[]): string {
             }`,
           ],
     )
-    .join(" ");
+    .join(POINT_SEPARATOR);
 }
 
 /** The places of the scans in which the file changed, along the line of the series. */

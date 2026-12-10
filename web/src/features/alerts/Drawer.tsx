@@ -1,4 +1,5 @@
 // splitter-fixed: an overlay drawer that opens over the screen, it takes no room from a neighbour
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import {
   createMemo,
   createSignal,
@@ -24,7 +25,6 @@ import {
   BELL_ID,
   CLOSE_MARK,
   DRAWER_ID,
-  KEY,
   LOADING,
   PANEL_ID,
   TAB_ID_PREFIX,
@@ -191,7 +191,7 @@ function Panel(props: { project: number }) {
       role="dialog"
       aria-label={t(I18N_KEYS.ALERTS_TITLE)}
       tabIndex={TAB_STOP.skipped}
-      onKeyDown={(event) => event.key === KEY.close && hideDrawer()}
+      onKeyDown={(event) => event.key === ESCAPE_KEY && hideDrawer()}
     >
       <Head project={props.project} />
       <Show when={actionFailed()}>

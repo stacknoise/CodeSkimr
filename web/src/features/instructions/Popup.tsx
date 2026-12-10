@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createSignal, Show, type JSX } from "solid-js";
 import { CHIP_SEPARATOR } from "../../app/consts";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -8,7 +9,7 @@ import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import type { Failure } from "../explorer/failure";
-import { CANCEL_KEY } from "../scan/consts";
+
 import { Button, DangerFilledButton, PrimaryButton } from "../../shared/ui/Button";
 import { DeleteButton, Reading } from "./Detail";
 import { complete, ConflictHost, createSaving, Fields, startDraft, type Saving } from "./Editor";
@@ -65,7 +66,7 @@ function Frame(props: {
   let cross: HTMLButtonElement | undefined;
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
+    if (event.key === ESCAPE_KEY) {
       props.onEscape();
     }
   });

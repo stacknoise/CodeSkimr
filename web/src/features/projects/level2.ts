@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal } from "solid-js";
 import { api } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
@@ -6,7 +7,6 @@ import { uiConfig } from "../../shared/settings/ui-config";
 import {
   CONFIRM_COMMAND_PREFIX,
   CONFIRM_WINDOW_PATH,
-  ESCAPE_KEY,
   LAUNCH,
   LEVEL2_COMMAND,
   LEVEL2_COOLDOWN_SECONDS,

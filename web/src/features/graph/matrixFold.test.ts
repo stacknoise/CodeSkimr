@@ -61,7 +61,7 @@ describe("names and folders of the matrix", () => {
 });
 
 describe("the folded matrix", () => {
-  const model = buildMatrix(ROWS, LINKS, BANDS, true, "en", true);
+  const model = buildMatrix(ROWS, LINKS, BANDS, { grouped: true, language: "en", folded: true });
 
   it("keeps the modules of a folder together", () => {
     const names = model.modules.map((name) => name.split(".")[1]);
@@ -85,7 +85,7 @@ describe("the folded matrix", () => {
   });
 
   it("restricts to the modules that take part, and to a focus with its neighbours", () => {
-    const flat = buildMatrix(ROWS, LINKS, BANDS, true, "en");
+    const flat = buildMatrix(ROWS, LINKS, BANDS, { grouped: true, language: "en" });
     expect(usedKeys(flat).size).toBe(5);
     const near = focusKeys(flat, "shop.core.users", 10);
     expect([...near].sort()).toEqual(["shop.core.users", "shop.ui.list"]);
@@ -103,9 +103,7 @@ describe("the folded matrix", () => {
         link("a.y.three", "a.y.four", 1, { in_cycle: true }),
       ],
       BANDS,
-      true,
-      "en",
-      true,
+      { grouped: true, language: "en", folded: true },
     );
     const closed = foldMatrix(inside, new Set());
     expect(closed.items.get("folder:app|a.x")?.inner).toBe("violation");

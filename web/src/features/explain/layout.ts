@@ -9,6 +9,7 @@ import {
   NODE,
   PATH_COMMAND,
   WAY,
+  PATH_SEPARATOR,
 } from "./consts";
 import type { FlowEdge, FlowNode } from "./types";
 
@@ -260,11 +261,12 @@ function steps(start: Point, passing: readonly Point[], end: Point): Point[] {
 /** The path through `corners` with straight lines. */
 function polyline(corners: readonly Point[]): string {
   return corners
-    .map(
-      (point, index) =>
-        `${index === 0 ? PATH_COMMAND.move : PATH_COMMAND.line}${point.x} ${point.y}`,
+    .map((point, index) =>
+      [`${index === 0 ? PATH_COMMAND.move : PATH_COMMAND.line}${point.x}`, point.y].join(
+        PATH_SEPARATOR,
+      ),
     )
-    .join(" ");
+    .join(PATH_SEPARATOR);
 }
 
 /** The path of an edge that goes on: from the bottom of its start to the top of its end in right

@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { For, onMount, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -7,15 +8,7 @@ import { cx } from "../../shared/ui/cx";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { BareButton, Button } from "../../shared/ui/Button";
-import {
-  CLOSE_KEY,
-  MOVE_KEYS,
-  RADIO_ROLE,
-  RADIO_SELECTOR,
-  TITLE_ID,
-  type View,
-  VIEW,
-} from "./consts";
+import { MOVE_KEYS, RADIO_ROLE, RADIO_SELECTOR, TITLE_ID, type View, VIEW } from "./consts";
 import { aiStatus, loadAiStatus } from "./aiSetup";
 import { chooseView, explainView, flowOff, setChoosingView } from "./explain";
 import { openAiSettings } from "./setup";
@@ -152,7 +145,7 @@ export function ChooseView() {
   onMount(() => void loadAiStatus());
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CLOSE_KEY) {
+    if (event.key === ESCAPE_KEY) {
       done();
     }
   });
