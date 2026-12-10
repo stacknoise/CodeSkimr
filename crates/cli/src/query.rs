@@ -587,7 +587,7 @@ fn compare_action(name: &str, matches: &ArgMatches) -> QueryAction {
     }
 }
 
-/// The rows a query may return, if the user limited them.
+/// The most rows a query may return, if the user set a cap.
 fn row_limit(matches: &ArgMatches) -> Option<u32> {
     matches.get_one::<u32>(ARG_ROWS).copied()
 }
