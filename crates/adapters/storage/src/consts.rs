@@ -1,5 +1,7 @@
 //! Fixed values of the storage adapter. SQL statements live in `sql`.
 
+use codeskimr_application::ports::ReachFilter;
+
 /// Schema migrations in order; the position plus one is the schema version.
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial.sql"),
@@ -405,10 +407,13 @@ pub const REACH_ORDER_VISIBILITY: i64 = 3;
 pub const REACH_ORDER_USAGES: i64 = 4;
 /// The number of the sort by state in that statement.
 pub const REACH_ORDER_STATE: i64 = 5;
-/// The number of the filter "indirect only" in that statement.
-pub const REACH_FILTER_INDIRECT: i64 = 2;
-/// The number of the filter "needs a test" in that statement.
-pub const REACH_FILTER_NEEDS_TEST: i64 = 3;
+/// The filters of the reach list in the order of their numbers in that statement (`reach_filter`).
+pub const REACH_FILTERS: [ReachFilter; 4] = [
+    ReachFilter::All,
+    ReachFilter::NotReached,
+    ReachFilter::IndirectOnly,
+    ReachFilter::NeedsTest,
+];
 /// The third, fourth and fifth column of a row.
 pub const COLUMN_THIRD: usize = 2;
 /// The fourth column of a row.

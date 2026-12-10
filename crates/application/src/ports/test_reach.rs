@@ -26,17 +26,37 @@ pub enum ReachFilter {
     NeedsTest,
 }
 
+/// The labels of the filters.
+const FILTER_LABELS: &[(&str, ReachFilter)] = &[
+    (REACH_FILTER_ALL, ReachFilter::All),
+    (REACH_FILTER_NOT_REACHED, ReachFilter::NotReached),
+    (REACH_FILTER_INDIRECT, ReachFilter::IndirectOnly),
+    (REACH_FILTER_NEEDS_TEST, ReachFilter::NeedsTest),
+];
+
+/// The labels of the sort columns.
+const COLUMN_LABELS: &[(&str, ReachColumn)] = &[
+    (REACH_SORT_NAME, ReachColumn::Name),
+    (REACH_SORT_PATH, ReachColumn::Path),
+    (REACH_SORT_VISIBILITY, ReachColumn::Visibility),
+    (REACH_SORT_USAGES, ReachColumn::Usages),
+    (REACH_SORT_STATE, ReachColumn::State),
+];
+
+/// The value whose label is `text`.
+fn labelled<T: Copy>(text: &str, labels: &[(&str, T)]) -> Result<T, ()> {
+    labels
+        .iter()
+        .find(|(label, _)| *label == text)
+        .map(|(_, value)| *value)
+        .ok_or(())
+}
+
 impl std::str::FromStr for ReachFilter {
     type Err = ();
 
     fn from_str(text: &str) -> Result<Self, ()> {
-        match text {
-            REACH_FILTER_ALL => Ok(Self::All),
-            REACH_FILTER_NOT_REACHED => Ok(Self::NotReached),
-            REACH_FILTER_INDIRECT => Ok(Self::IndirectOnly),
-            REACH_FILTER_NEEDS_TEST => Ok(Self::NeedsTest),
-            _ => Err(()),
-        }
+        labelled(text, FILTER_LABELS)
     }
 }
 
@@ -59,14 +79,7 @@ impl std::str::FromStr for ReachColumn {
     type Err = ();
 
     fn from_str(text: &str) -> Result<Self, ()> {
-        match text {
-            REACH_SORT_NAME => Ok(Self::Name),
-            REACH_SORT_PATH => Ok(Self::Path),
-            REACH_SORT_VISIBILITY => Ok(Self::Visibility),
-            REACH_SORT_USAGES => Ok(Self::Usages),
-            REACH_SORT_STATE => Ok(Self::State),
-            _ => Err(()),
-        }
+        labelled(text, COLUMN_LABELS)
     }
 }
 

@@ -15,9 +15,8 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{column_int, id_from, id_list};
 use crate::consts::{
-    COLUMN_FIFTH, COLUMN_FOURTH, COLUMN_THIRD, REACH_FILTER_INDIRECT, REACH_FILTER_NEEDS_TEST,
-    REACH_ORDER_PATH, REACH_ORDER_STATE, REACH_ORDER_USAGES, REACH_ORDER_VISIBILITY,
-    TESTS_MAX_DEPTH,
+    COLUMN_FIFTH, COLUMN_FOURTH, COLUMN_THIRD, REACH_FILTERS, REACH_ORDER_PATH, REACH_ORDER_STATE,
+    REACH_ORDER_USAGES, REACH_ORDER_VISIBILITY, TESTS_MAX_DEPTH,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::facts_of;
@@ -38,13 +37,13 @@ const fn column_number(column: Option<ReachColumn>) -> i64 {
     }
 }
 
-const fn filter_number(filter: ReachFilter) -> i64 {
-    match filter {
-        ReachFilter::All => 0,
-        ReachFilter::NotReached => 1,
-        ReachFilter::IndirectOnly => REACH_FILTER_INDIRECT,
-        ReachFilter::NeedsTest => REACH_FILTER_NEEDS_TEST,
-    }
+/// The number of a filter in the statement of the list: its place in `REACH_FILTERS`.
+fn filter_number(filter: ReachFilter) -> i64 {
+    REACH_FILTERS
+        .iter()
+        .position(|candidate| *candidate == filter)
+        .and_then(|place| i64::try_from(place).ok())
+        .unwrap_or_default()
 }
 
 fn count_of(value: i64) -> u32 {
