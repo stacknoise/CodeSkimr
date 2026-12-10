@@ -95,7 +95,7 @@ if (file_exists($index) || is_link($index)) {
 // relative PATH entry cannot name a file of the project.
 $command = command($project);
 if ($command === null) {
-    stop(EXIT_FAILED, 'scip-php is not installed: it is not on the PATH (outside the project) and SCIP_PHP is not set');
+    stop(EXIT_FAILED, 'scip-php is not installed: it is not on the PATH (outside the project) and SCIP_PHP is not set or does not name a file outside the project');
 }
 if (!chdir($project)) {
     stop(EXIT_USAGE, 'cannot enter the project folder');
