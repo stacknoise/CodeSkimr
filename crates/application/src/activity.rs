@@ -346,6 +346,8 @@ impl Activity {
 
     /// One run of an indexer is one row: a run for other languages than those of the open row
     /// ends that row (the indexer before it finished) and opens the next.
+    /// The groups are compared as lists: the pass builds the group of a run in the same order for
+    /// every message of that run, so equal runs compare equal.
     fn level2_progressed(&self, progress: &crate::events::Level2Progressed) {
         let mut id = self.level2_row(progress.project);
         let known = self.languages_of(id);
