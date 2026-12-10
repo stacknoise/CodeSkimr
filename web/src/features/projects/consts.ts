@@ -243,6 +243,10 @@ export const LEVEL2_PHASE = {
 
 /** The command of the terminal that confirms level 2, without the project id. */
 export const CONFIRM_COMMAND_PREFIX = "codeskimr level2 confirm ";
+/** The start of the commands that change the container choice of a project; the engine is typed
+ * after the first (`docker`, `podman` or `none`), the second needs no more (ADR 0138). */
+export const CONTAINER_ENGINE_COMMAND_PREFIX = "codeskimr level2 container ";
+export const CONTAINER_ROOT_COMMAND_PREFIX = "codeskimr level2 container-root ";
 /** The two lines that the user puts into `config.toml` to allow level 2 (blueprint 14). */
 export const LEVEL2_CONFIG_SNIPPET = "[level2]\nenabled = true";
 

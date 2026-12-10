@@ -129,13 +129,8 @@ impl LocalParts {
     }
 }
 
-/// Asks the local endpoint. An address that is not a loopback address is `XPL-402`. `on_text`
-/// gets the text so far whenever a part came.
-pub fn ask(
-    settings: &ExplainAi,
-    request: &AiRequest<'_>,
-    on_text: &mut dyn FnMut(&str),
-) -> Result<AiAnswer, CodedError> {
+/// The request to the local endpoint: its address and the body, with no headers.
+fn post_of(settings: &ExplainAi, request: &AiRequest<'_>) -> Result<Post, CodedError> {
     let base = endpoint::loopback_url(&settings.local_endpoint)
         .ok_or_else(|| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
     let url = base
@@ -158,11 +153,21 @@ pub fn ask(
     };
     let body =
         serde_json::to_string(&body).map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?;
-    let post = Post {
+    Ok(Post {
         url,
         headers: Vec::new(),
         body,
-    };
+    })
+}
+
+/// Asks the local endpoint. An address that is not a loopback address is `XPL-402`. `on_text`
+/// gets the text so far whenever a part came.
+pub fn ask(
+    settings: &ExplainAi,
+    request: &AiRequest<'_>,
+    on_text: &mut dyn FnMut(&str),
+) -> Result<AiAnswer, CodedError> {
+    let post = post_of(settings, request)?;
     let wait = Wait {
         idle_seconds: settings.timeout_seconds,
         use_proxy: false,

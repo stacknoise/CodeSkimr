@@ -141,6 +141,12 @@ describe("the files with syntax errors", () => {
     expect(screen.getAllByRole("separator").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("name the column of buttons Actions", async () => {
+    render(() => <SyntaxErrorsScreen />);
+    await screen.findByText("Files with syntax errors · 3");
+    expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
+  });
+
   it("show the first symbol in the explorer by its id, and are off for a file without one", async () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");

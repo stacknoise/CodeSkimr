@@ -253,6 +253,16 @@ impl Walker<'_> {
     }
 }
 
+/// The depth of the diagram: the default for 0, never more than the largest depth.
+fn depth_of(requested: u32) -> u32 {
+    if requested == 0 {
+        SEQUENCE_DEFAULT_DEPTH
+    } else {
+        requested
+    }
+    .min(SEQUENCE_MAX_DEPTH)
+}
+
 /// The calls of a symbol in the order of the code.
 pub struct SymbolSequence {
     pub(super) ports: Arc<UsagesPorts>,
@@ -274,12 +284,7 @@ impl SymbolSequence {
             qualified_name: detail.symbol.qualified_name.clone(),
             kind: detail.symbol.kind,
         };
-        let depth = if input.depth == 0 {
-            SEQUENCE_DEFAULT_DEPTH
-        } else {
-            input.depth
-        }
-        .min(SEQUENCE_MAX_DEPTH);
+        let depth = depth_of(input.depth);
         let mut walker = Walker {
             ports,
             project: &project,
@@ -381,12 +386,14 @@ mod tests {
 
     #[test]
     fn the_owner_of_a_name_is_everything_before_its_last_separator() {
-        assert_eq!(
-            owner_of("Shop.Orders.OrderService.Place"),
-            "Shop.Orders.OrderService"
-        );
-        assert_eq!(owner_of("crate::orders::place"), "crate::orders");
-        assert_eq!(owner_of("place"), "place");
+        let cases = [
+            ("Shop.Orders.OrderService.Place", "Shop.Orders.OrderService"),
+            ("crate::orders::place", "crate::orders"),
+            ("place", "place"),
+        ];
+        for (name, owner) in cases {
+            assert_eq!(owner_of(name), owner, "{name}");
+        }
     }
 
     #[test]

@@ -129,7 +129,6 @@ stats-keep-failed = Die Ausnahmeliste ließ sich nicht ändern: { $code }
 stats-lift-button = Aufheben
 stats-lift-row = Regel aufheben, die { $name } ausnimmt
 stats-keep-reason-needed = Gib zuerst eine Begründung an.
-stats-sorted-partial = Sortiert nur innerhalb der { $shown } angezeigten Zeilen, nicht unter allen { $total }.
 stats-tab-hotspots = Hotspots
 stats-hot-window-label = Zeitraum
 stats-hot-window-option = Letzte { $count } Scans

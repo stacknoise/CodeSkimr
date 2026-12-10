@@ -312,36 +312,38 @@ mod tests {
         assert_eq!(args[image - 1], "--");
     }
 
+    /// The options that must never stand before the image: each hands something of the host over.
+    const BANNED_OPTIONS: [&str; 18] = [
+        "--privileged",
+        "--net",
+        "--pid",
+        "--ipc",
+        "--uts",
+        "--userns",
+        "--cap-add",
+        "--publish",
+        "-p",
+        "--publish-all",
+        "-P",
+        "-v",
+        "--volumes-from",
+        "--mount",
+        "--device",
+        "--add-host",
+        "--cgroupns",
+        "--security-opt-unconfined",
+    ];
+
     #[test]
     fn nothing_that_hands_over_the_host_is_ever_in_the_list() {
         let args = create_args(&spec()).unwrap();
-        let banned_options = [
-            "--privileged",
-            "--net",
-            "--pid",
-            "--ipc",
-            "--uts",
-            "--userns",
-            "--cap-add",
-            "--publish",
-            "-p",
-            "--publish-all",
-            "-P",
-            "-v",
-            "--volumes-from",
-            "--mount",
-            "--device",
-            "--add-host",
-            "--cgroupns",
-            "--security-opt-unconfined",
-        ];
         let image = args
             .iter()
             .position(|arg| arg.contains("@sha256:"))
             .unwrap();
         for arg in &args[..image] {
             let option = arg.split('=').next().unwrap();
-            assert!(!banned_options.contains(&option), "{arg}");
+            assert!(!BANNED_OPTIONS.contains(&option), "{arg}");
             if option == "--volume" {
                 assert!(arg.starts_with("--volume=codeskimr-"), "{arg}");
             }

@@ -383,6 +383,10 @@ pub struct PackManifest {
     /// read names as they stand.
     #[serde(default)]
     pub name_escape: Option<char>,
+    /// The name of the member that a creation expression calls although the code does not write
+    /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
+    #[serde(default)]
+    pub implied_name: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
@@ -430,6 +434,11 @@ pub struct PackManifest {
     /// comments are documentation.
     #[serde(default)]
     pub doc_block: Option<DocBlock>,
+    /// File name suffix to symbol kind label: a file whose name ends with the suffix holds a symbol of
+    /// that kind named after the file without the suffix, such as an ABAP program or include that
+    /// other files call by the name of the file (ADR 0206).
+    #[serde(default)]
+    pub file_symbols: HashMap<String, String>,
     /// Modifier keyword to symbol kind label; a declaration with the keyword gets that kind.
     #[serde(default)]
     pub modifier_kinds: HashMap<String, String>,

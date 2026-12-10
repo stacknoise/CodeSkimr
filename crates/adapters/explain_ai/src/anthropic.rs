@@ -121,14 +121,13 @@ impl AnthropicParts {
     }
 }
 
-/// Asks the API with `key`; `host` replaces the public host in tests. `on_text` gets the text so
-/// far whenever a part came.
-pub fn ask(
+/// The request to the provider: the address, the headers (the key marked as sensitive) and the body.
+fn post_of(
     settings: &ExplainAi,
     request: &AiRequest<'_>,
     key: &str,
-    (host, on_text): (Option<&str>, OnText<'_>),
-) -> Result<AiAnswer, CodedError> {
+    host: Option<&str>,
+) -> Result<Post, CodedError> {
     let url = Url::parse(&format!(
         "{}{ANTHROPIC_PATH}",
         host.unwrap_or(ANTHROPIC_HOST)
@@ -148,12 +147,23 @@ pub fn ask(
     };
     key.set_sensitive(true);
     let name = HeaderName::from_static(ANTHROPIC_KEY_HEADER);
-    let post = Post {
+    Ok(Post {
         url,
         headers: vec![(name, key), version_header()],
         body: serde_json::to_string(&body)
             .map_err(|_| CodedError::new(ErrorCode::AiProviderNotSetUp))?,
-    };
+    })
+}
+
+/// Asks the API with `key`; `host` replaces the public host in tests. `on_text` gets the text so
+/// far whenever a part came.
+pub fn ask(
+    settings: &ExplainAi,
+    request: &AiRequest<'_>,
+    key: &str,
+    (host, on_text): (Option<&str>, OnText<'_>),
+) -> Result<AiAnswer, CodedError> {
+    let post = post_of(settings, request, key, host)?;
     let wait = Wait {
         idle_seconds: settings.timeout_seconds,
         use_proxy: true,

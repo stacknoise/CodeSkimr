@@ -1,14 +1,11 @@
-import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createMemo, createResource, createSignal, For, type Resource, Show } from "solid-js";
 import { errorText, currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { Code } from "../../shared/code/Code";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Pill } from "../../shared/ui/Pill";
@@ -205,9 +202,10 @@ function Body(props: { found: Resource<Suggestion>; ready: () => Suggestion | un
 export function SuggestDialog(props: { project: number }) {
   let dialog: HTMLDivElement | undefined;
   const [found] = createResource(() => props.project, loadSuggestion);
-  useLayer(() => true);
-  useKeydown((event) => event.key === ESCAPE_KEY && closeSuggest());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => closeSuggest(),
+    () => dialog,
+  );
   const ready = () => (found.error || found.loading ? undefined : found.latest);
   return (
     <Modal

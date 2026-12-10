@@ -27,8 +27,10 @@ conventions-clean = No findings in { $count ->
 }.
 conventions-col-rule = Rule
 conventions-col-path = File
-conventions-col-line = Line
+conventions-col-line = Line in file
 conventions-col-symbol = Function
+conventions-col-owner = Path
+conventions-col-owner-hint = The path of the symbol the function belongs to, for example its class
 conventions-col-measure = Measured
 conventions-col-measure-hint = The measure and what the rule allows
 conventions-open = Open

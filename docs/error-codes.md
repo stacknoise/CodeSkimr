@@ -93,7 +93,7 @@ Owner: `codeskimr_parsing, codeskimr_application, codeskimr_scip, codeskimr_inde
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| RES-101 | `scip_index_invalid` | error | no | 0.1.0 | A SCIP index cannot be read, is corrupt or names a path outside the project; level 1 references stay. |
+| RES-101 | `scip_index_invalid` | error | no | 0.1.0 | A SCIP index cannot be read, is corrupt or names a file outside the project; level 1 references stay. |
 | RES-201 | `indexer_unavailable` | error | no | 0.1.0 | The indexer of a language or its toolchain is not installed or is older than the version the language pack requires; level 1 references stay. |
 | RES-301 | `ambiguous_reference` | warning | no | 0.1.0 | A reference matches several symbols; it was stored as probable. |
 | RES-302 | `scip_mapping_too_low` | error | no | 0.1.0 | Too few occurrences of a SCIP index map onto project symbols; level 1 references stay. |
@@ -186,7 +186,7 @@ Owner: `codeskimr_mcp`
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
 | MCP-101 | `tool_arguments_invalid` | error | no | 0.1.0 | MCP tool arguments failed validation. |
-| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested path is not inside a registered project. |
+| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested file is not inside a registered project. |
 | MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot. |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
 | MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |

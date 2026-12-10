@@ -140,6 +140,13 @@
     overflow-wrap: anywhere;
 }
 
+/* The symbol that holds the function (class, module): grey like the path, as wide as its longest
+ * name; a long one wraps instead of being cut, since it tells equal function names apart. */
+.owner {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
 /* The path of the file: grey and cut at the width of its column, the whole path is its tooltip. */
 .path {
     min-width: 240px;

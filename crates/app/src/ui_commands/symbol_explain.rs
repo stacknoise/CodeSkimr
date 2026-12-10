@@ -333,13 +333,7 @@ impl SymbolExplain {
         file: &[String],
         (graph, stale): (Option<&FlowGraph>, Option<bool>),
     ) -> ExplainOut {
-        let from = usize::try_from(first).unwrap_or(usize::MAX);
-        let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
-        let all = file.get(from..to.min(file.len())).unwrap_or_default();
-        let shown = all
-            .len()
-            .min(usize::try_from(SOURCE_MAX_LINES).unwrap_or(usize::MAX));
-        let lines = all.iter().take(shown).cloned().collect::<Vec<_>>();
+        let (lines, truncated) = shown_lines(file, (first, last));
         let tokens = token_outs(
             &self
                 .ports
@@ -358,7 +352,7 @@ impl SymbolExplain {
             path: detail.path.to_string(),
             first_line: first + LINE_OFFSET,
             last_line: last + LINE_OFFSET,
-            truncated: shown < all.len(),
+            truncated,
             lines,
             tokens,
             flow: graph.map_or_else(
@@ -371,6 +365,17 @@ impl SymbolExplain {
             ),
         }
     }
+}
+
+/// The lines of the symbol from the file, at most `SOURCE_MAX_LINES`, and whether more were cut.
+fn shown_lines(file: &[String], (first, last): (u32, u32)) -> (Vec<String>, bool) {
+    let from = usize::try_from(first).unwrap_or(usize::MAX);
+    let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
+    let all = file.get(from..to.min(file.len())).unwrap_or_default();
+    let shown = all
+        .len()
+        .min(usize::try_from(SOURCE_MAX_LINES).unwrap_or(usize::MAX));
+    (all.iter().take(shown).cloned().collect(), shown < all.len())
 }
 
 fn flow_out(graph: &FlowGraph, max_nodes: u32) -> FlowOut {

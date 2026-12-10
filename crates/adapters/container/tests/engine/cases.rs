@@ -117,6 +117,26 @@ fn the_engine_confirms_the_hardening_that_was_asked_for() {
     assert!(found.is_err(), "{json}");
 }
 
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_lists_the_runs_that_have_objects_with_the_run_label() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "0123456789abcdef0123456789abca11";
+    let _ = engine.remove_run_checked(run);
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    engine
+        .create_network(&format!("codeskimr-{run}-net"), run, "10.251.77.0/28")
+        .unwrap();
+    let listed = engine.leftover_runs().unwrap();
+    let removed = engine.remove_run_checked(run);
+    assert!(listed.contains(&run.to_owned()), "{listed:?}");
+    assert_eq!(removed, Ok(()));
+    assert!(!engine.leftover_runs().unwrap().contains(&run.to_owned()));
+}
+
 fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {
     CopyOut {
         container,

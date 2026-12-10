@@ -487,7 +487,7 @@ id = "RES-101"
 name = "scip_index_invalid"
 severity = "error"
 retryable = false
-description = "A SCIP index cannot be read, is corrupt or names a path outside the project; level 1 references stay."
+description = "A SCIP index cannot be read, is corrupt or names a file outside the project; level 1 references stay."
 since = "0.1.0"
 
 [[codes]]
@@ -842,7 +842,7 @@ id = "MCP-201"
 name = "project_not_registered"
 severity = "error"
 retryable = false
-description = "The requested path is not inside a registered project."
+description = "The requested file is not inside a registered project."
 since = "0.1.0"
 
 [[codes]]

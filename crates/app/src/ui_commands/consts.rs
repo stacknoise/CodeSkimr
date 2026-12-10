@@ -761,6 +761,8 @@ pub const TREND_SAME: &str = "same";
 pub const STATS_LIMIT: u32 = 100;
 /// Most rows of a ranking, whatever the caller asks for.
 pub const STATS_LIMIT_MAX: u32 = 500;
+/// The rows a sorted ranking reads before it cuts to the limit: all of them (ADR 0205).
+pub const STATS_SORT_READ_ALL: usize = usize::MAX;
 /// Rows of each card of the overview.
 pub const STATS_TOP: u32 = 5;
 
