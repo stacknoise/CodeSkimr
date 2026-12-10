@@ -1190,7 +1190,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-105 | `project_recent_scans_invalid` | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
-| PRJ-302 | `snapshot_in_progress` | A scan for this project is already running. |
+| PRJ-302 | `snapshot_in_progress` | A scan for this project is already running, in this or in another program. |
 | PRJ-303 | `scan_cancelled` | The scan was cancelled by the user; no snapshot was written. (info) |
 | PRJ-501 | `too_many_scans` | As many scans run at the same time as the server allows; try again when one has ended. |
 | PRJ-502 | `scan_report_not_stored` | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. (warning) |

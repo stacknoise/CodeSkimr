@@ -192,6 +192,8 @@ pub const LOG_REPORT_NOT_STORED: &str = "scan_report_not_stored";
 pub const LOG_REPORT_NOT_READ: &str = "scan_report_not_read";
 /// Log event: the id sequence could not be moved up to the store before level 2 ran.
 pub const LOG_IDS_NOT_CAUGHT_UP: &str = "ids_not_caught_up";
+/// Log event: the second pass did not run because another program scans the project.
+pub const LOG_SCAN_LOCK_TAKEN: &str = "scan_lock_taken";
 /// Log event: a snapshot stores fewer ambiguous places than its references show (ADR 0086).
 pub const LOG_AMBIGUOUS_COUNT_TOO_LOW: &str = "ambiguous_count_too_low";
 /// Log event: the system gave no memory reading, so the memory limit of a scan does not protect (ADR 0087).
