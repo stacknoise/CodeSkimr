@@ -3,9 +3,10 @@
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
-    CLI_ARG_LANGUAGE_FILTER, CLI_ARG_TESTS_FILTER, CLI_ARG_TESTS_ONLY_CHECKED,
-    CLI_ARG_TESTS_SYMBOL, CLI_ARG_TESTS_VISIBILITY, CLI_CMD_TESTS, CLI_QUERY_NONE,
-    CLI_QUERY_TESTS_HEAD, CLI_QUERY_TESTS_LINE, CLI_QUERY_TESTS_SYMBOL_LINE,
+    CLI_ARG_LANGUAGE_FILTER, CLI_ARG_TESTS_DESCENDING, CLI_ARG_TESTS_FILTER,
+    CLI_ARG_TESTS_ONLY_CHECKED, CLI_ARG_TESTS_SORT, CLI_ARG_TESTS_SYMBOL, CLI_ARG_TESTS_VISIBILITY,
+    CLI_CMD_TESTS, CLI_QUERY_NONE, CLI_QUERY_TESTS_HEAD, CLI_QUERY_TESTS_LINE,
+    CLI_QUERY_TESTS_NOT_COUNTED, CLI_QUERY_TESTS_SYMBOL_LINE,
 };
 use codeskimr_i18n::{FluentValue, I18nError};
 use serde_json::Value;
@@ -32,44 +33,74 @@ const ARG_TESTS_VISIBILITY: &str = "visibility";
 const VALUE_TESTS_VISIBILITY: &str = "VISIBILITY";
 /// Option of `tests`: count only ways of certain references.
 const ARG_TESTS_ONLY_CHECKED: &str = "only-checked";
+/// Option of `tests`: the column to sort by.
+const ARG_TESTS_SORT: &str = "sort";
+/// Placeholder shown for it.
+const VALUE_TESTS_SORT: &str = "COLUMN";
+/// The columns the command line accepts.
+const TESTS_COLUMNS: [&str; 5] = ["name", "path", "visibility", "usages", "state"];
+/// Option of `tests`: the largest value first.
+const ARG_TESTS_DESCENDING: &str = "descending";
 
 /// The definition of `tests`.
 pub(crate) fn tests_command(say: Say<'_>) -> Result<Command, CliError> {
-    let command = Command::new(COMMAND_TESTS)
-        .about(say(CLI_CMD_TESTS)?)
-        .arg(
-            Arg::new(ARG_TESTS_SYMBOL)
-                .long(ARG_TESTS_SYMBOL)
-                .value_name(VALUE_TESTS_SYMBOL)
-                .help(say(CLI_ARG_TESTS_SYMBOL)?),
-        )
-        .arg(
-            Arg::new(ARG_TESTS_FILTER)
-                .long(ARG_TESTS_FILTER)
-                .value_name(VALUE_TESTS_FILTER)
-                .value_parser(TESTS_FILTERS)
-                .help(say(CLI_ARG_TESTS_FILTER)?),
-        )
-        .arg(
-            Arg::new(ARG_TESTS_VISIBILITY)
-                .long(ARG_TESTS_VISIBILITY)
-                .value_name(VALUE_TESTS_VISIBILITY)
-                .help(say(CLI_ARG_TESTS_VISIBILITY)?),
-        )
-        .arg(
-            Arg::new(ARG_LANGUAGE)
-                .long(ARG_LANGUAGE)
-                .value_name(VALUE_LANGUAGE)
-                .help(say(CLI_ARG_LANGUAGE_FILTER)?),
-        )
-        .arg(
-            Arg::new(ARG_TESTS_ONLY_CHECKED)
-                .long(ARG_TESTS_ONLY_CHECKED)
-                .action(ArgAction::SetTrue)
-                .help(say(CLI_ARG_TESTS_ONLY_CHECKED)?),
-        )
-        .arg(limit(say)?);
+    let command = sort_args(
+        Command::new(COMMAND_TESTS)
+            .about(say(CLI_CMD_TESTS)?)
+            .arg(
+                Arg::new(ARG_TESTS_SYMBOL)
+                    .long(ARG_TESTS_SYMBOL)
+                    .value_name(VALUE_TESTS_SYMBOL)
+                    .help(say(CLI_ARG_TESTS_SYMBOL)?),
+            )
+            .arg(
+                Arg::new(ARG_TESTS_FILTER)
+                    .long(ARG_TESTS_FILTER)
+                    .value_name(VALUE_TESTS_FILTER)
+                    .value_parser(TESTS_FILTERS)
+                    .help(say(CLI_ARG_TESTS_FILTER)?),
+            )
+            .arg(
+                Arg::new(ARG_TESTS_VISIBILITY)
+                    .long(ARG_TESTS_VISIBILITY)
+                    .value_name(VALUE_TESTS_VISIBILITY)
+                    .help(say(CLI_ARG_TESTS_VISIBILITY)?),
+            )
+            .arg(
+                Arg::new(ARG_LANGUAGE)
+                    .long(ARG_LANGUAGE)
+                    .value_name(VALUE_LANGUAGE)
+                    .help(say(CLI_ARG_LANGUAGE_FILTER)?),
+            )
+            .arg(
+                Arg::new(ARG_TESTS_ONLY_CHECKED)
+                    .long(ARG_TESTS_ONLY_CHECKED)
+                    .action(ArgAction::SetTrue)
+                    .help(say(CLI_ARG_TESTS_ONLY_CHECKED)?),
+            )
+            .arg(limit(say)?),
+        say,
+    )?;
     project_and_json(command, say)
+}
+
+/// The options of `tests` that sort the list.
+fn sort_args(command: Command, say: Say<'_>) -> Result<Command, CliError> {
+    Ok(command
+        .arg(
+            Arg::new(ARG_TESTS_SORT)
+                .long(ARG_TESTS_SORT)
+                .value_name(VALUE_TESTS_SORT)
+                .value_parser(TESTS_COLUMNS)
+                .help(say(CLI_ARG_TESTS_SORT)?),
+        )
+        .arg(
+            Arg::new(ARG_TESTS_DESCENDING)
+                .long(ARG_TESTS_DESCENDING)
+                .action(ArgAction::SetTrue)
+                .requires(ARG_TESTS_SORT)
+                .help(say(CLI_ARG_TESTS_DESCENDING)?),
+        ))
 }
 
 /// The request of `tests` from its arguments.
@@ -81,6 +112,8 @@ pub(crate) fn tests_action(matches: &ArgMatches) -> TestsQuery {
         visibility: text_of(ARG_TESTS_VISIBILITY),
         language: text_of(ARG_LANGUAGE),
         only_checked: matches.get_flag(ARG_TESTS_ONLY_CHECKED),
+        sort: text_of(ARG_TESTS_SORT),
+        descending: matches.get_flag(ARG_TESTS_DESCENDING),
         limit: matches.get_one::<u32>(ARG_ROWS).copied(),
         target: target(matches),
     }
@@ -107,6 +140,9 @@ pub(crate) fn tests_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<Str
             (arg::KEPT, number(&totals, key::TESTS)),
         ],
     )?];
+    if answer.get(key::NOT_COUNTED).and_then(Value::as_bool) == Some(true) {
+        lines.push(speak.say(CLI_QUERY_TESTS_NOT_COUNTED, &[])?);
+    }
     let listed = entries(answer, key::SYMBOLS);
     if listed.is_empty() {
         lines.push(speak.say(CLI_QUERY_NONE, &[])?);

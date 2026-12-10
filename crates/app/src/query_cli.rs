@@ -431,6 +431,8 @@ fn tests_args(query: &TestsQuery) -> TestsArgs {
         visibility: query.visibility.clone(),
         language: query.language.clone(),
         only_checked: Some(query.only_checked),
+        sort: query.sort.clone(),
+        descending: Some(query.descending),
         project: None,
         limit: query.limit,
         offset: None,

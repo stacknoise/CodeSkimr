@@ -9,7 +9,6 @@ import { openProject } from "../../shared/project/active";
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { ReachScreen } from "./ReachScreen";
-import { sortReachRows } from "./reachOrder";
 import type { ReachRow } from "./types";
 
 const SCAN = { snapshot: 5, created: 1_800_000_000, mode: "full" } as const;
@@ -99,11 +98,25 @@ describe("the screen tests and code", () => {
     expect(screen.getByText(/not line coverage/)).toBeTruthy();
   });
 
-  it("sorts by the state with the worst first", async () => {
+  it("asks the server to sort, so the sort holds for the whole list", async () => {
     render(() => <ReachScreen />);
     await screen.findByText("Hidden");
     fireEvent.click(screen.getByRole("button", { name: /State/ }));
-    expect(names()[0]).toBe("Hidden");
+    await vi.waitFor(() => {
+      const sorts = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("tests.untested"))
+        .map(([, init]) => JSON.parse(init.body).sort);
+      expect(sorts.at(-1)).toEqual({ column: "state", descending: false });
+    });
+  });
+
+  it("says when the reach was not counted", async () => {
+    serve({
+      "tests.untested": () =>
+        answer({ snapshot: 5, not_counted: true, totals: TOTALS, matching: 3, rows: ROWS }),
+    });
+    render(() => <ReachScreen />);
+    expect(await screen.findByText(/was not counted/)).toBeTruthy();
   });
 
   it("asks again with the chosen filter", async () => {
@@ -125,11 +138,5 @@ describe("the screen tests and code", () => {
     await screen.findByText("Buys");
     expect(screen.getByText(/through Add/)).toBeTruthy();
     expect(bodyOf("tests.for_symbol")["symbol"]).toBe(12);
-  });
-});
-
-describe("sortReachRows", () => {
-  it("keeps the order of the answer without a sort", () => {
-    expect(sortReachRows(ROWS, "en", null).map((row) => row.id)).toEqual([11, 12, 13]);
   });
 });

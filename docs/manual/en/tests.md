@@ -25,7 +25,7 @@ On the right a side panel shows the tests that reach the symbol you picked: the 
 - **Show** chooses what the table lists: not reached or only indirectly (the start), not reached, only indirectly, or all callables.
 - **Visibility** narrows the table to public, internal, protected or private callables.
 - **Only checked calls** counts only ways that are made of checked calls; an assumed way counts as none.
-- A click on a column head sorts the table; the handle on the edge of a head changes the width of the column.
+- A click on a column head sorts the whole list, not only what is shown; the handle on the edge of a head changes the width of the column.
 - A click on a row picks the symbol for the side panel. A click on the **name** of a symbol shows it in the explorer; the same holds for the name of a test in the panel.
 
 The same questions can be asked from the command line with `codeskimr tests` and by agents with the MCP tool `find_tests` (see the chapters on MCP and on the command line).
@@ -49,4 +49,5 @@ You are about to change `Shop.Cart.Remove`. You pick it in the table and the pan
 - Only callables of production code are counted; code in test files is the starting point, not a result.
 - A call that the scan did not find (reflection, configuration, injection, calls between languages without a bridge) is not a way. Such code shows as not reached.
 - The ways are followed up to eight steps from a test; code further away counts as not reached.
+- A very large project (over four million references) is not counted; the screen says so, and its numbers say nothing about the tests.
 - The numbers belong to the newest scan. After a new scan they are read again.

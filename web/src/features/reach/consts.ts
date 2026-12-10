@@ -79,3 +79,6 @@ export const TEST_KIND = "function";
 
 /** The key under which the width of the side panel is kept. */
 export const PANEL_PANE_KEY = "reach.panel";
+
+/** The name of the column of the symbol in the command `tests.untested`. */
+export const SERVER_NAME_COLUMN = "name";

@@ -1,4 +1,5 @@
 import { createMemo, createResource, type Resource } from "solid-js";
+import { SORT_DIRECTION } from "../../shared/table/consts";
 import { runCommand } from "../../shared/api/commands";
 import type { ProjectRow } from "../projects/types";
 import {
@@ -8,6 +9,7 @@ import {
   REACH_LIMIT,
   VISIBILITY_ALL,
 } from "./consts";
+import { serverColumn } from "./reachOrder";
 import type { ForSymbolAnswer, ReachFilters, UntestedAnswer } from "./types";
 
 /** The list of the code by how near the tests reach it. It is read again when the project, its
@@ -28,6 +30,13 @@ export function createReachList(
       filter: input.filter,
       visibility: input.visibility === VISIBILITY_ALL ? undefined : input.visibility,
       only_checked: input.onlyChecked,
+      sort:
+        input.sort === null
+          ? undefined
+          : {
+              column: serverColumn(input.sort.column),
+              descending: input.sort.direction === SORT_DIRECTION.descending,
+            },
       limit: REACH_LIMIT,
     }),
   );

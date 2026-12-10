@@ -2,7 +2,8 @@
 
 use codeskimr_application::access;
 use codeskimr_application::ports::{
-    ReachFilter, ReachTotals, TestHit, UntestedPage, UntestedQuery, UntestedRow,
+    ReachColumn, ReachFilter, ReachSort, ReachTotals, TestHit, UntestedPage, UntestedQuery,
+    UntestedRow,
 };
 use codeskimr_domain::{LanguageId, Principal, ReachState, Visibility};
 use serde::Serialize;
@@ -12,8 +13,8 @@ use super::usages::{Place, place_of};
 use super::{PageWindow, SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
 use crate::args::TestsArgs;
 use crate::consts::{
-    ARG_FILTER, ARG_LANGUAGE, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT, REACH_NOT_REACHED,
-    READ_TOOL_PERMISSION,
+    ARG_FILTER, ARG_LANGUAGE, ARG_SORT, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT,
+    REACH_NOT_REACHED, READ_TOOL_PERMISSION,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -127,6 +128,9 @@ const fn totals(sums: ReachTotals) -> Totals {
 struct UntestedAnswer {
     snapshot: SnapshotInfo,
     note: &'static str,
+    /// True when the project is too large for the count of the reach: every symbol shows as not
+    /// reached then, and the answer cannot be trusted.
+    not_counted: bool,
     totals: Totals,
     /// How many symbols the filters match, before `limit` cuts the list.
     total: usize,
@@ -157,6 +161,12 @@ fn query(args: &TestsArgs, window: PageWindow) -> Result<UntestedQuery, McpError
         visibility: optional_label::<Visibility>(args.visibility.as_deref(), ARG_VISIBILITY)?,
         language,
         only_checked: args.only_checked.unwrap_or(false),
+        sort: optional_label::<ReachColumn>(args.sort.as_deref(), ARG_SORT)?.map(|column| {
+            ReachSort {
+                column,
+                descending: args.descending.unwrap_or(false),
+            }
+        }),
         offset: window.offset,
         limit: window.limit,
     })
@@ -217,6 +227,7 @@ fn untested_answer(
     to_json(&UntestedAnswer {
         snapshot,
         note: NOTE,
+        not_counted: page.not_counted,
         totals: totals(page.totals),
         total: page.matching,
         next_offset,

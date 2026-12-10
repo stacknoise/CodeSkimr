@@ -1435,14 +1435,17 @@ pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?
 /// The callables of production code with the distance of the nearest test (NULL if none reaches
 /// them): snapshot (1), only certain reach (2, 0 or 1), visibility or NULL (5), language or NULL
 /// (6). A reach that is not certain counts as none when only certain reach is asked for.
+/// The number of references a snapshot holds, as the scan wrote it: snapshot.
+pub const SNAPSHOT_REFERENCES: &str = "SELECT refs FROM snapshots WHERE id = ?1";
 macro_rules! reach_cte {
     () => {
         "WITH reach AS (SELECT s.symbol_id AS id, s.total AS total, s.place AS place, \
-            s.visibility AS visibility, \
+            s.visibility AS visibility, lower(y.name) AS name, lower(y.qualified_name) AS qname, \
             CASE WHEN r.checked >= ?2 THEN r.distance END AS dist, \
             CASE WHEN r.checked >= ?2 THEN r.checked ELSE 0 END AS checked \
          FROM symbol_statistics s LEFT JOIN symbol_test_reach r \
             ON r.snapshot_id = s.snapshot_id AND r.symbol_id = s.symbol_id \
+         LEFT JOIN symbols y ON y.snapshot_id = s.snapshot_id AND y.id = s.symbol_id \
          WHERE s.snapshot_id = ?1 AND s.test = 0 AND s.is_type = 0 \
             AND s.kind IN ('function', 'method', 'constructor') \
             AND (?5 IS NULL OR s.visibility = ?5) AND (?6 IS NULL OR s.language = ?6)) "
@@ -1456,13 +1459,31 @@ macro_rules! reach_filter {
          OR (?4 = 3 AND (dist IS NULL OR dist > ?3))"
     };
 }
-/// A page of the list: id, distance, checked; the most used first. Parameters 7 and 8: limit and
-/// offset.
+/// The order of a list (ADR 0205): parameter 9 is the column (0 none, 1 name, 2 file, 3 visibility,
+/// 4 usages, 5 state), parameter 10 is 1 for the largest first. Without a column the most used
+/// come first; equal values keep that order.
+macro_rules! reach_order {
+    () => {
+        " ORDER BY CASE WHEN ?9 = 3 THEN visibility IS NULL END, \
+         CASE WHEN ?9 = 1 AND ?10 = 0 THEN name END ASC, \
+         CASE WHEN ?9 = 1 AND ?10 = 0 THEN qname END ASC, \
+         CASE WHEN ?9 = 1 AND ?10 = 1 THEN name END DESC, \
+         CASE WHEN ?9 = 1 AND ?10 = 1 THEN qname END DESC, \
+         CASE WHEN ?9 = 2 THEN place * (1 - 2 * ?10) END ASC, \
+         CASE WHEN ?9 = 3 AND ?10 = 0 THEN visibility END ASC, \
+         CASE WHEN ?9 = 3 AND ?10 = 1 THEN visibility END DESC, \
+         CASE WHEN ?9 = 4 THEN total * (1 - 2 * ?10) END ASC, \
+         CASE WHEN ?9 = 5 THEN (CASE WHEN dist IS NULL THEN 0 WHEN dist > ?3 THEN 1 ELSE 2 END) \
+            * (1 - 2 * ?10) END ASC, \
+         total DESC, place LIMIT ?7 OFFSET ?8"
+    };
+}
+/// A page of the list: id, distance, checked. Parameters 7 and 8: limit and offset.
 pub const TEST_REACH_LIST: &str = concat!(
     reach_cte!(),
     "SELECT id, dist, checked FROM reach ",
     reach_filter!(),
-    " ORDER BY total DESC, place LIMIT ?7 OFFSET ?8"
+    reach_order!()
 );
 /// How many symbols the filter keeps.
 pub const TEST_REACH_MATCHING: &str =

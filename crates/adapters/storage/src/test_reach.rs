@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    ReachFilter, ReachTotals, StatisticsSetup, TestHit, TestReachIndex, UntestedPage,
+    ReachColumn, ReachFilter, ReachTotals, StatisticsSetup, TestHit, TestReachIndex, UntestedPage,
     UntestedQuery, UntestedRow,
 };
 use codeskimr_domain::{
@@ -20,7 +20,19 @@ use crate::ranking_rows::facts_of;
 use crate::references::load_around;
 use crate::sql;
 use crate::store::ProjectDb;
-use crate::symbol_statistics::Reader;
+use crate::symbol_statistics::{Reader, reach_skipped};
+
+/// The number of a column in the statement of the list (`reach_order!`).
+const fn column_number(column: Option<ReachColumn>) -> i64 {
+    match column {
+        None => 0,
+        Some(ReachColumn::Name) => 1,
+        Some(ReachColumn::Path) => 2,
+        Some(ReachColumn::Visibility) => 3,
+        Some(ReachColumn::Usages) => 4,
+        Some(ReachColumn::State) => 5,
+    }
+}
 
 const fn filter_number(filter: ReachFilter) -> i64 {
     match filter {
@@ -41,6 +53,8 @@ struct Ask {
     only_checked: i64,
     direct: i64,
     filter: i64,
+    /// The column and the direction (1: largest first) of the sort.
+    order: (i64, i64),
     visibility: Option<String>,
     language: Option<String>,
 }
@@ -52,6 +66,10 @@ impl Ask {
             only_checked: i64::from(query.only_checked),
             direct: i64::from(TESTS_DIRECT_MAX_DEPTH),
             filter: filter_number(query.filter),
+            order: (
+                column_number(query.sort.map(|sort| sort.column)),
+                query.sort.map_or(0, |sort| i64::from(sort.descending)),
+            ),
             visibility: query
                 .visibility
                 .map(|visibility| visibility.label().to_owned()),
@@ -92,7 +110,9 @@ impl Ask {
                 self.visibility,
                 self.language,
                 limit,
-                offset
+                offset,
+                self.order.0,
+                self.order.1
             ],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
@@ -125,6 +145,7 @@ fn untested(
         });
     }
     Ok(UntestedPage {
+        not_counted: reach_skipped(conn, ask.snapshot)?,
         totals: totals(conn, ask.snapshot, (ask.only_checked, ask.direct))?,
         matching: ask.matching(conn)?,
         rows,

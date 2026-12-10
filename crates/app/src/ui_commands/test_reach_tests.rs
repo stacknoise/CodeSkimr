@@ -92,3 +92,29 @@ fn an_unknown_filter_visibility_or_a_project_without_a_scan_is_answered_with_its
         .unwrap_err();
     assert!(refused.contains("API-101"), "{refused}");
 }
+
+#[test]
+fn the_list_is_sorted_before_it_is_cut_and_an_unknown_column_is_refused() {
+    let fixture = Fixture::installed(None);
+    let id = project(&fixture);
+    let sort = |descending: bool| {
+        let answer = untested(
+            &fixture,
+            id,
+            &json!({ "filter": "all", "limit": 1, "sort": { "column": "name", "descending": descending } }),
+        );
+        names(&answer)[0].to_owned()
+    };
+    let (first, last) = (sort(false), sort(true));
+    assert_ne!(first, last);
+    assert_eq!(first, "Add");
+    let refused = fixture
+        .call(
+            "tests.untested",
+            json!({ "project": id, "sort": { "column": "colour" } }),
+        )
+        .unwrap_err();
+    assert!(refused.contains("API-101"), "{refused}");
+    let answer = untested(&fixture, id, &json!({}));
+    assert_eq!(answer["not_counted"], false);
+}

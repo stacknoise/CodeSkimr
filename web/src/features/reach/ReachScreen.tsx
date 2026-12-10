@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, For, type JSX, type Resource, Show } from "solid-js";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -36,7 +36,6 @@ import {
 } from "./consts";
 import { panelWidth } from "./layout";
 import { createReachingTests, createReachList } from "./reachList";
-import { sortReachRows } from "./reachOrder";
 import type { ReachingTest, ReachRow, ReachTotals, UntestedAnswer } from "./types";
 import styles from "./ReachScreen.module.css";
 
@@ -189,17 +188,17 @@ function TableHead(props: { sort: SortState | null; onSort: (sort: SortState | n
 function Table(props: {
   rows: readonly ReachRow[];
   selected: number | null;
+  sort: SortState | null;
+  onSort: (sort: SortState | null) => void;
   onPick: (id: number) => void;
 }) {
-  const [sort, setSort] = createSignal<SortState | null>(null);
-  const sorted = createMemo(() => sortReachRows(props.rows, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
       <table class={styles.table} {...columns.attrs()}>
         <ColumnWidths columns={columns} />
-        <TableHead sort={sort()} onSort={setSort} />
+        <TableHead sort={props.sort} onSort={props.onSort} />
         <tbody>
-          <For each={sorted()}>
+          <For each={props.rows}>
             {(row) => (
               <Row
                 row={row}
@@ -359,24 +358,55 @@ function ListFailure(props: { error: unknown }) {
 }
 
 /** The table with the panel beside it, and the note when the answer was cut. */
-function Results(props: { project: number; answer: UntestedAnswer; onlyChecked: boolean }) {
+function Results(props: {
+  project: number;
+  answer: UntestedAnswer;
+  onlyChecked: boolean;
+  sort: SortState | null;
+  onSort: (sort: SortState | null) => void;
+}) {
   const [selected, setSelected] = createSignal<number | null>(null);
   const picked = () => props.answer.rows.find((row) => row.id === selected());
   return (
-    <div class={styles.split}>
-      <section class={styles.card}>
-        <Table rows={props.answer.rows} selected={selected()} onPick={setSelected} />
-        <Show when={props.answer.matching > props.answer.rows.length}>
-          <p class={styles.note}>
-            {t(I18N_KEYS.REACH_CUT, {
-              shown: count(props.answer.rows.length, currentLanguage()),
-              total: count(props.answer.matching, currentLanguage()),
-            })}
-          </p>
-        </Show>
-      </section>
-      <Panel project={props.project} row={picked()} onlyChecked={props.onlyChecked} />
-    </div>
+    <Show when={props.answer.rows.length > 0}>
+      <div class={styles.split}>
+        <section class={styles.card}>
+          <Table
+            rows={props.answer.rows}
+            selected={selected()}
+            sort={props.sort}
+            onSort={props.onSort}
+            onPick={setSelected}
+          />
+          <Show when={props.answer.matching > props.answer.rows.length}>
+            <p class={styles.note}>
+              {t(I18N_KEYS.REACH_CUT, {
+                shown: count(props.answer.rows.length, currentLanguage()),
+                total: count(props.answer.matching, currentLanguage()),
+              })}
+            </p>
+          </Show>
+        </section>
+        <Panel project={props.project} row={picked()} onlyChecked={props.onlyChecked} />
+      </div>
+    </Show>
+  );
+}
+
+/** What the answer says apart from its rows: a failure, a project that was not counted, or that
+ * nothing is left to list. */
+function Notices(props: { answer: Resource<UntestedAnswer> }) {
+  const rows = () => (props.answer.error ? 0 : (props.answer.latest?.rows.length ?? 0));
+  return (
+    <>
+      <Show when={props.answer.error}>{(error) => <ListFailure error={error()} />}</Show>
+      <Show when={props.answer.latest?.not_counted}>
+        <NoticeBox alert text={t(I18N_KEYS.REACH_NOT_COUNTED)} />
+      </Show>
+      <Show when={!props.answer.loading && !props.answer.error && rows() === 0}>
+        <p class={styles.note}>{t(I18N_KEYS.REACH_NONE)}</p>
+      </Show>
+    </>
   );
 }
 
@@ -384,14 +414,19 @@ function List(props: { row: ProjectRow }) {
   const [filter, setFilter] = createSignal<string>(REACH_FILTER.needsTest);
   const [visibility, setVisibility] = createSignal(VISIBILITY_ALL);
   const [onlyChecked, setOnlyChecked] = createSignal(false);
+  const [sort, setSort] = createSignal<SortState | null>(null);
   const answer = createReachList(
     () => props.row,
-    () => ({ filter: filter(), visibility: visibility(), onlyChecked: onlyChecked() }),
+    () => ({
+      filter: filter(),
+      visibility: visibility(),
+      onlyChecked: onlyChecked(),
+      sort: sort(),
+    }),
   );
-  const rows = () => (answer.error ? 0 : (answer.latest?.rows.length ?? 0));
   return (
     <>
-      <Show when={answer.latest}>{(shown) => <Cards totals={shown().totals} />}</Show>
+      <Show when={answer.latest}>{(latest) => <Cards totals={latest().totals} />}</Show>
       <Filters
         filter={filter()}
         visibility={visibility()}
@@ -400,14 +435,18 @@ function List(props: { row: ProjectRow }) {
         onVisibility={setVisibility}
         onOnlyChecked={setOnlyChecked}
       />
-      <Show when={answer.error}>{(error) => <ListFailure error={error()} />}</Show>
-      <Show when={!answer.loading && !answer.error && rows() === 0}>
-        <p class={styles.note}>{t(I18N_KEYS.REACH_NONE)}</p>
+      <Notices answer={answer} />
+      <Show when={answer.error ? undefined : answer.latest}>
+        {(latest) => (
+          <Results
+            project={props.row.id}
+            answer={latest()}
+            onlyChecked={onlyChecked()}
+            sort={sort()}
+            onSort={setSort}
+          />
+        )}
       </Show>
-      <Show when={rows() > 0 ? answer.latest : undefined}>
-        {(shown) => <Results project={props.row.id} answer={shown()} onlyChecked={onlyChecked()} />}
-      </Show>
-      <p class={styles.note}>{t(I18N_KEYS.REACH_NOTE)}</p>
     </>
   );
 }
@@ -424,7 +463,12 @@ export function ReachScreen() {
         <p class={styles.sub}>{t(I18N_KEYS.REACH_SUBTITLE)}</p>
       </header>
       <Show when={row()} fallback={<p class={styles.note}>{t(I18N_KEYS.REACH_NO_PROJECT)}</p>}>
-        {(shown) => <List row={shown()} />}
+        {(shown) => (
+          <>
+            <List row={shown()} />
+            <p class={styles.note}>{t(I18N_KEYS.REACH_NOTE)}</p>
+          </>
+        )}
       </Show>
     </>
   );

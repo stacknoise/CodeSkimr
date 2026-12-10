@@ -124,6 +124,8 @@ pub const CERTAINTY_DECLARED: &str = "declared";
 pub const ARG_QUERY: &str = "query";
 /// Argument name reported when its value is invalid: the filter of `find_tests`.
 pub const ARG_FILTER: &str = "filter";
+/// Argument name reported when its value is invalid: the sort of `find_tests`.
+pub const ARG_SORT: &str = "sort";
 /// How near the tests reach a symbol: in a few steps.
 pub const REACH_DIRECT: &str = "direct";
 /// How near the tests reach a symbol: over many steps.

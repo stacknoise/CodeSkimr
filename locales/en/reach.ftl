@@ -44,6 +44,7 @@ reach-chip-assumed-hint = At least one reference on the way is only probable.
 reach-none = Every callable of this project is reached by a test.
 reach-cut = Showing { $shown } of { $total } callables; narrow the list with the filters.
 reach-note = Important: this is reachability in the call graph, not line coverage. "Reached" means a test calls the code, directly or through other code, not that the test checks it. Calls through reflection, configuration or injection are not seen, so code that no test reaches may still be tested.
+reach-not-counted = The reach was not counted: this project has more references than the count walks. Every symbol shows as not reached, so these numbers say nothing about the tests.
 reach-failed = The list could not be read.
 reach-panel-label = Selected symbol
 reach-panel-usages = Usages

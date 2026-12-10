@@ -1,3 +1,4 @@
+import type { SortState } from "../../shared/table/sort";
 import type { REACH_STATE } from "./consts";
 
 /** How near the tests reach a symbol. */
@@ -31,6 +32,8 @@ export interface ReachTotals {
 /** The answer of `tests.untested`; `snapshot` is `null` before the first scan. */
 export interface UntestedAnswer {
   snapshot: number | null;
+  /** The project is too large for the count of the reach: every symbol shows as not reached. */
+  not_counted: boolean;
   totals: ReachTotals;
   matching: number;
   rows: ReachRow[];
@@ -58,4 +61,6 @@ export interface ReachFilters {
   filter: string;
   visibility: string;
   onlyChecked: boolean;
+  /** The sort the server applies before it cuts the list; `null` for the most used first. */
+  sort: SortState | null;
 }

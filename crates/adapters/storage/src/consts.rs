@@ -365,6 +365,10 @@ pub const LOAD_CACHE_SIZE_KIB: i64 = -1_048_576;
 pub const SORT_CACHE_SIZE_KIB: i64 = -2_000;
 /// Log event: the cache size of the write connection could not be set back.
 pub const LOG_CACHE_NOT_RESTORED: &str = "cache_size_not_restored";
+/// Log event: a snapshot is too large for the count of the reach of the tests.
+pub const LOG_REACH_SKIPPED: &str = "reach_skipped";
+/// Log event: the count of the reach of the tests failed; the statistics go on without it.
+pub const LOG_REACH_NOT_COUNTED: &str = "reach_not_counted";
 /// Log event: the time of the commit could not be stored with the scan (the snapshot is stored).
 pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
 
@@ -389,3 +393,6 @@ pub const CONTAINER_ENGINE_PODMAN: &str = "podman";
 
 /// How many steps the walk from the tests goes at most (ADR 0218).
 pub const TESTS_MAX_DEPTH: u32 = 8;
+/// The most references of a snapshot the count of the reach of the tests walks (ADR 0218): the
+/// walk holds them all in memory, so a larger snapshot is not counted and the screen says so.
+pub const TESTS_MAX_REFERENCES: i64 = 4_000_000;

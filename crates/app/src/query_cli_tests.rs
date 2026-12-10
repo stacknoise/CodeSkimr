@@ -418,6 +418,8 @@ fn tests(symbol: Option<&str>) -> QueryAction {
         visibility: None,
         language: None,
         only_checked: false,
+        sort: None,
+        descending: false,
         limit: None,
         target: target(true),
     })

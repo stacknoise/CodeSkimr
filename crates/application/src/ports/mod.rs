@@ -129,7 +129,8 @@ pub use storage::{
     StoredReferences, WarningDetail,
 };
 pub use test_reach::{
-    ReachFilter, ReachTotals, TestHit, TestReachIndex, UntestedPage, UntestedQuery, UntestedRow,
+    ReachColumn, ReachFilter, ReachSort, ReachTotals, TestHit, TestReachIndex, UntestedPage,
+    UntestedQuery, UntestedRow,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

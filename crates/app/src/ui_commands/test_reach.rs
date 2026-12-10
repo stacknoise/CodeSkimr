@@ -6,7 +6,8 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, ProjectRepository, ReachFilter, TestHit, UntestedPage, UntestedQuery, UntestedRow,
+    CodeIndex, ProjectRepository, ReachColumn, ReachFilter, ReachSort, TestHit, UntestedPage,
+    UntestedQuery, UntestedRow,
 };
 use codeskimr_application::registry::{Command, Request};
 use codeskimr_application::test_reach::TestReach;
@@ -63,12 +64,26 @@ pub struct UntestedInput {
     /// Count only ways of certain references.
     #[serde(default)]
     pub only_checked: bool,
+    /// The sort before the cut: `{ "column": "name", "descending": false }` (`name`, `path`,
+    /// `visibility`, `usages` or `state`); the most used first if left out.
+    #[serde(default)]
+    pub sort: Option<SortInput>,
     /// Rows to skip.
     #[serde(default)]
     pub offset: Option<u32>,
     /// Most rows; the default if left out, never more than the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+}
+
+/// How the list is sorted.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SortInput {
+    /// The column, as a word.
+    pub column: String,
+    /// Largest value (or last text) first.
+    #[serde(default)]
+    pub descending: bool,
 }
 
 /// A symbol of the list.
@@ -120,6 +135,9 @@ pub struct TotalsOut {
 pub struct UntestedOut {
     /// Id of the snapshot; `None` before the first scan.
     pub snapshot: Option<u64>,
+    /// True when the project is too large for the count of the reach: every symbol shows as not
+    /// reached then.
+    pub not_counted: bool,
     /// The sums.
     pub totals: TotalsOut,
     /// How many symbols the filters match.
@@ -157,6 +175,7 @@ fn page_out(snapshot: &Snapshot, page: &UntestedPage) -> UntestedOut {
     let sums = page.totals;
     UntestedOut {
         snapshot: Some(snapshot.id.get()),
+        not_counted: page.not_counted,
         totals: TotalsOut {
             symbols: sums.symbols,
             direct: sums.direct,
@@ -190,11 +209,23 @@ fn untested_query(input: &UntestedInput) -> Result<UntestedQuery, CodedError> {
         .map(LanguageId::new)
         .transpose()
         .map_err(|_| invalid())?;
+    let sort = input
+        .sort
+        .as_ref()
+        .map(|sort| {
+            let column = sort.column.parse::<ReachColumn>().map_err(|()| invalid())?;
+            Ok::<_, CodedError>(ReachSort {
+                column,
+                descending: sort.descending,
+            })
+        })
+        .transpose()?;
     Ok(UntestedQuery {
         filter,
         visibility,
         language,
         only_checked: input.only_checked,
+        sort,
         offset: usize::try_from(input.offset.unwrap_or_default()).unwrap_or(usize::MAX),
         limit: limit_of(input.limit),
     })

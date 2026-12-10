@@ -44,6 +44,7 @@ reach-chip-assumed-hint = Mindestens ein Verweis auf dem Weg ist nur wahrscheinl
 reach-none = Jeder Aufrufbare dieses Projekts wird von einem Test erreicht.
 reach-cut = Angezeigt werden { $shown } von { $total } Aufrufbaren; schränke die Liste mit den Filtern ein.
 reach-note = Wichtig: Das ist Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung. „Erreicht“ heißt, ein Test ruft den Code auf, direkt oder über anderen Code, nicht dass der Test ihn prüft. Aufrufe über Reflection, Konfiguration oder Injection sieht die Analyse nicht, darum kann Code, den kein Test erreicht, trotzdem getestet sein.
+reach-not-counted = Die Erreichbarkeit wurde nicht gezählt: Dieses Projekt hat mehr Verweise, als die Zählung durchläuft. Jedes Symbol erscheint als nicht erreicht, die Zahlen sagen also nichts über die Tests.
 reach-failed = Die Liste konnte nicht gelesen werden.
 reach-panel-label = Gewähltes Symbol
 reach-panel-usages = Verwendungen

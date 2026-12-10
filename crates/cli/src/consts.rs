@@ -615,6 +615,8 @@ pub mod key {
     pub const REACH: &str = "reach";
     /// Steps from the nearest test.
     pub const DISTANCE: &str = "distance";
+    /// Whether the project was too large for the count of the reach.
+    pub const NOT_COUNTED: &str = "not_counted";
     /// How many symbols no test reaches.
     pub const NOT_REACHED: &str = "not_reached";
     /// How many symbols tests reach only indirectly.

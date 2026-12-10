@@ -21,9 +21,10 @@ use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
-    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS,
-    LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
-    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN, TESTS_MAX_DEPTH,
+    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS, LOG_REACH_NOT_COUNTED,
+    LOG_REACH_SKIPPED, LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION,
+    STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
+    STATE_TEST_PROBABLE_COLUMN, TESTS_MAX_DEPTH, TESTS_MAX_REFERENCES,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
@@ -148,7 +149,7 @@ pub(crate) fn forget(conn: &Connection, snapshot: i64) -> StorageResult<()> {
 /// the test folders `names`.
 fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Counted> {
     let facts = load_facts(conn, snapshot, names)?;
-    let reach = count_reach(conn, snapshot, &facts)?;
+    let reach = count_reach(conn, snapshot, &facts);
     Ok(Counted { facts, reach })
 }
 
@@ -158,22 +159,39 @@ struct Counted {
     reach: Vec<TestReach>,
 }
 
-/// What the tests of the snapshot reach (ADR 0218): the callables of test code are the start.
-fn count_reach(
-    conn: &Connection,
-    snapshot: i64,
-    facts: &[SymbolFacts],
-) -> StorageResult<Vec<TestReach>> {
+/// Whether the snapshot has more references than the count of the reach walks, so that the reach
+/// was not counted (`TESTS_MAX_REFERENCES`).
+pub(crate) fn reach_skipped(conn: &Connection, snapshot: i64) -> StorageResult<bool> {
+    let references: i64 = conn
+        .prepare_cached(sql::SNAPSHOT_REFERENCES)?
+        .query_row(params![snapshot], |row| row.get(0))?;
+    Ok(references > TESTS_MAX_REFERENCES)
+}
+
+/// What the tests of the snapshot reach (ADR 0218): the callables of test code are the start. A
+/// snapshot over the limit of references is not counted, and a count that fails is only logged:
+/// the statistics and the scan do not depend on it, and the table stays empty.
+fn count_reach(conn: &Connection, snapshot: i64, facts: &[SymbolFacts]) -> Vec<TestReach> {
     let tests: Vec<SymbolId> = facts
         .iter()
         .filter(|fact| fact.test && fact.kind.is_callable())
         .map(|fact| fact.id)
         .collect();
     if tests.is_empty() {
-        return Ok(Vec::new());
+        return Vec::new();
     }
-    let index = ReverseIndex::new(load_references(conn, snapshot)?);
-    Ok(reach_from_tests(&index, &tests, TESTS_MAX_DEPTH))
+    let walk = || -> StorageResult<Vec<TestReach>> {
+        if reach_skipped(conn, snapshot)? {
+            tracing::info!(event = LOG_REACH_SKIPPED, snapshot);
+            return Ok(Vec::new());
+        }
+        let index = ReverseIndex::new(load_references(conn, snapshot)?);
+        Ok(reach_from_tests(&index, &tests, TESTS_MAX_DEPTH))
+    };
+    walk().unwrap_or_else(|cause| {
+        tracing::warn!(event = LOG_REACH_NOT_COUNTED, %cause);
+        Vec::new()
+    })
 }
 
 /// Stores the numbers of a snapshot, instead of the ones it had, as counted for `names`.

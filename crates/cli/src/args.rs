@@ -553,6 +553,10 @@ pub struct TestsQuery {
     pub language: Option<String>,
     /// Count only ways of certain references.
     pub only_checked: bool,
+    /// The column the list is sorted by before it is cut.
+    pub sort: Option<String>,
+    /// The largest value (or last text) first.
+    pub descending: bool,
     /// Number of symbols.
     pub limit: Option<u32>,
     /// Project and output.

@@ -42,6 +42,45 @@ impl std::str::FromStr for ReachFilter {
     }
 }
 
+/// The columns a list can be sorted by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReachColumn {
+    /// The name of the symbol.
+    Name,
+    /// The file that declares it.
+    Path,
+    /// Its visibility; symbols without one come last in either direction.
+    Visibility,
+    /// Its usages.
+    Usages,
+    /// How near the tests reach it: not reached, then indirect, then direct.
+    State,
+}
+
+impl std::str::FromStr for ReachColumn {
+    type Err = ();
+
+    fn from_str(text: &str) -> Result<Self, ()> {
+        match text {
+            "name" => Ok(Self::Name),
+            "path" => Ok(Self::Path),
+            "visibility" => Ok(Self::Visibility),
+            "usages" => Ok(Self::Usages),
+            "state" => Ok(Self::State),
+            _ => Err(()),
+        }
+    }
+}
+
+/// How a list is sorted before it is cut (ADR 0205).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReachSort {
+    /// The column to sort by.
+    pub column: ReachColumn,
+    /// Largest value (or last text) first.
+    pub descending: bool,
+}
+
 /// A list of symbols by their reach that is asked for.
 #[derive(Debug, Clone)]
 pub struct UntestedQuery {
@@ -53,6 +92,8 @@ pub struct UntestedQuery {
     pub language: Option<LanguageId>,
     /// Count only reach over certain references; an assumed reach counts as none.
     pub only_checked: bool,
+    /// The sort; without one the most used symbols come first.
+    pub sort: Option<ReachSort>,
     /// Rows to skip.
     pub offset: usize,
     /// Most rows to return.
@@ -92,6 +133,9 @@ pub struct ReachTotals {
 /// One page of a list.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UntestedPage {
+    /// True when the snapshot has more references than the count walks (`TESTS_MAX_REFERENCES`
+    /// of the storage): the reach was not counted and every symbol shows as not reached.
+    pub not_counted: bool,
     /// Sums over the whole snapshot.
     pub totals: ReachTotals,
     /// How many symbols the filters match.

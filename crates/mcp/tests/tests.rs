@@ -21,6 +21,8 @@ fn args() -> TestsArgs {
         visibility: None,
         language: None,
         only_checked: None,
+        sort: None,
+        descending: None,
         project: None,
         limit: None,
         offset: None,
@@ -63,6 +65,10 @@ fn an_unknown_filter_or_visibility_is_an_invalid_argument() {
     assert_eq!(error.code(), ErrorCode::ToolArgumentsInvalid);
     let mut ask = args();
     ask.visibility = Some("secret".to_owned());
+    let error = tools().find_tests(&owner(), &ask).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::ToolArgumentsInvalid);
+    let mut ask = args();
+    ask.sort = Some("colour".to_owned());
     let error = tools().find_tests(&owner(), &ask).unwrap_err();
     assert_eq!(error.code(), ErrorCode::ToolArgumentsInvalid);
 }

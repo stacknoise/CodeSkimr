@@ -266,6 +266,10 @@ pub struct TestsArgs {
     pub language: Option<String>,
     /// Count only ways of certain references; `false` if left out.
     pub only_checked: Option<bool>,
+    /// Without `symbol`: the column the list is sorted by before it is cut: `name`, `path`, `visibility`, `usages` or `state`. The most used symbols come first if left out.
+    pub sort: Option<String>,
+    /// With `sort`: the largest value (or last text) first; `false` if left out.
+    pub descending: Option<bool>,
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
     /// Number of results; the configured default if left out, never more than the configured maximum.

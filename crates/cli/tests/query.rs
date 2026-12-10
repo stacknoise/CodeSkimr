@@ -193,6 +193,8 @@ fn tests_reads_its_options_and_refuses_a_filter_outside_its_list() {
             visibility: Some("public".to_owned()),
             language: None,
             only_checked: true,
+            sort: None,
+            descending: false,
             limit: Some(5),
             target: QueryTarget::default(),
         })

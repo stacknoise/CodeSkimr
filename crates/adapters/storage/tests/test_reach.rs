@@ -6,7 +6,8 @@ mod common;
 #[cfg(test)]
 mod tests {
     use codeskimr_application::ports::{
-        ReachFilter, SnapshotStore, StatisticsSetup, TestReachIndex, UntestedQuery,
+        ReachColumn, ReachFilter, ReachSort, SnapshotStore, StatisticsSetup, TestReachIndex,
+        UntestedQuery,
     };
     use codeskimr_domain::{
         Confidence, QualifiedName, ReachState, ScanMode, SnapshotId, SymbolId, SymbolKind,
@@ -87,6 +88,7 @@ mod tests {
             visibility: None,
             language: None,
             only_checked,
+            sort: None,
             offset: 0,
             limit: 100,
         }
@@ -107,6 +109,45 @@ mod tests {
         let mut ids: Vec<u64> = page.rows.iter().map(|row| row.facts.id.get()).collect();
         ids.sort_unstable();
         ids
+    }
+
+    fn sorted(column: ReachColumn, descending: bool) -> Vec<u64> {
+        let names = names();
+        let mut asked = query(ReachFilter::All, false);
+        asked.sort = Some(ReachSort { column, descending });
+        let page = store().untested(SNAPSHOT, &asked, setup(&names)).unwrap();
+        page.rows.iter().map(|row| row.facts.id.get()).collect()
+    }
+
+    #[test]
+    fn a_sort_by_state_puts_the_worst_first_and_the_reverse_the_best() {
+        let worst = sorted(ReachColumn::State, false);
+        let best = sorted(ReachColumn::State, true);
+        assert_eq!(worst[0], 23, "the symbol no test reaches comes first");
+        assert_eq!(best.len(), worst.len());
+        assert_eq!(best.last(), Some(&23));
+    }
+
+    #[test]
+    fn a_sort_by_name_runs_before_the_cut_and_reverses() {
+        let names = names();
+        let mut asked = query(ReachFilter::All, false);
+        asked.sort = Some(ReachSort {
+            column: ReachColumn::Name,
+            descending: true,
+        });
+        asked.limit = 2;
+        let page = store().untested(SNAPSHOT, &asked, setup(&names)).unwrap();
+        let mut all = sorted(ReachColumn::Name, false);
+        all.reverse();
+        let first: Vec<u64> = page.rows.iter().map(|row| row.facts.id.get()).collect();
+        assert_eq!(first, all[..2]);
+        assert_eq!(page.matching, all.len());
+    }
+
+    #[test]
+    fn a_small_snapshot_is_counted() {
+        assert!(!ask(ReachFilter::All, false).not_counted);
     }
 
     #[test]
