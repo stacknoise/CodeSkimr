@@ -1,6 +1,6 @@
 # 0207 – Go moves to the full tier, with scip-go as its level 2 indexer
 
-Status: proposed (decision card to the product owner, 2026-12-10). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages, 17.2 names the corpora; ADR 0011 left Go for "after 1.0 when needed").
+Status: accepted (decision card of the product owner on 2026-12-10, option "Annehmen"). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages, 17.2 names the corpora; ADR 0011 left Go for "after 1.0 when needed").
 
 ## Context
 
