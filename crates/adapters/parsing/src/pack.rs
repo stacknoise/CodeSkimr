@@ -67,14 +67,13 @@ pub struct LanguagePack {
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
-    pub(crate) file_bound_kinds: HashSet<SymbolKind>,
+    pub(crate) kind_rules: KindRules,
     pub(crate) comment_nodes: HashSet<String>,
     /// Node kinds whose start and end the content hash marks (blocks without delimiting tokens).
     pub(crate) block_nodes: HashSet<String>,
     pub(crate) doc_prefixes: Vec<String>,
     pub(crate) doc_before_declaration: Option<HashSet<String>>,
     pub(crate) static_keywords: HashSet<String>,
-    pub(crate) modifier_kinds: HashMap<String, SymbolKind>,
     /// Kind a declaration gets inside a parent: (parent kind, kind) to kind.
     kinds_by_parent: HashMap<(SymbolKind, SymbolKind), SymbolKind>,
     pub(crate) doc_summary: Option<DocSummary>,
@@ -91,6 +90,26 @@ pub(crate) struct Queries {
     pub(crate) symbols: Vocabulary,
     pub(crate) references: Option<Vocabulary>,
     pub(crate) metrics: Option<MetricsQuery>,
+}
+
+/// The kinds that keywords and file names give, read from the labels of the manifest.
+pub(crate) struct KindRules {
+    /// Kinds whose bare names in the same file are reads.
+    pub(crate) file_bound: HashSet<SymbolKind>,
+    /// Modifier keyword to the kind a declaration with it gets.
+    pub(crate) modifiers: HashMap<String, SymbolKind>,
+    /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
+    pub(crate) files: Vec<(String, SymbolKind)>,
+}
+
+impl KindRules {
+    fn read(manifest: &PackManifest) -> Result<Self, String> {
+        Ok(Self {
+            file_bound: file_bound_kinds(&manifest.file_bound_kinds)?,
+            modifiers: modifier_kinds(manifest.modifier_kinds.clone())?,
+            files: file_symbols(manifest.file_symbols.clone())?,
+        })
+    }
 }
 
 /// The compiled parts of a pack that its manifest does not give (see [`LanguagePack::assemble`]).
@@ -176,6 +195,7 @@ impl LanguagePack {
     fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
         let invalid = |reason: String| ParsingError::invalid(built.folder, reason);
         Ok(Self {
+            kind_rules: KindRules::read(&manifest).map_err(invalid)?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
@@ -200,13 +220,11 @@ impl LanguagePack {
             entry_points: manifest.entry_points,
             arguments: manifest.arguments,
             group_separator: manifest.group_separator,
-            file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),
             block_nodes: manifest.block_nodes.into_iter().collect(),
             doc_prefixes: manifest.doc_prefixes,
             doc_before_declaration: manifest.doc_before_declaration.map(into_set),
             static_keywords: manifest.static_keywords.into_iter().collect(),
-            modifier_kinds: modifier_kinds(manifest.modifier_kinds).map_err(invalid)?,
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,
             body_nodes: manifest.body_nodes.into_iter().collect(),
@@ -279,6 +297,13 @@ fn modifier_kinds(labels: HashMap<String, String>) -> Result<HashMap<String, Sym
             ))
         })
         .collect()
+}
+
+/// The file symbols, the longest suffix first so that the most specific one wins.
+fn file_symbols(labels: HashMap<String, String>) -> Result<Vec<(String, SymbolKind)>, String> {
+    let mut kinds: Vec<(String, SymbolKind)> = modifier_kinds(labels)?.into_iter().collect();
+    kinds.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
+    Ok(kinds)
 }
 
 fn file_bound_kinds(labels: &[String]) -> Result<HashSet<SymbolKind>, String> {

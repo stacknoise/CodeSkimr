@@ -461,6 +461,7 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
         stack: Vec::new(),
     };
     builder.add_module(root)?;
+    builder.add_file_symbol(root)?;
     for declaration in collect(ctx, root) {
         builder.add_declaration(&declaration)?;
     }
@@ -511,6 +512,48 @@ impl Builder<'_, '_> {
                 is_test: false,
             },
         )
+    }
+
+    /// The symbol that the file itself is, if its name ends with a suffix of the pack (ADR 0206): a
+    /// child of the module that no declaration of the file nests in.
+    fn add_file_symbol(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
+        let ctx = self.ctx;
+        let file = ctx
+            .path
+            .as_str()
+            .rsplit(PATH_SEPARATOR)
+            .next()
+            .unwrap_or_default();
+        let folded = ctx.pack.fold_name(file);
+        let Some((stem, kind)) = ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
+            folded
+                .strip_suffix(suffix.as_str())
+                .filter(|stem| !stem.is_empty())
+                .map(|stem| (stem.to_owned(), *kind))
+        }) else {
+            return Ok(());
+        };
+        let qualified = ctx
+            .package
+            .map_or_else(|| stem.clone(), |package| in_package(package, &stem));
+        self.push(
+            (qualified, String::new()),
+            NewSymbol {
+                kind,
+                name: stem,
+                span: span_of(root)?,
+                range: 0..root.end_byte(),
+                name_start: 0,
+                visibility: None,
+                is_static: false,
+                signature: None,
+                doc: None,
+                has_body: false,
+                is_test: false,
+            },
+        )?;
+        self.stack.pop();
+        Ok(())
     }
 
     fn add_declaration(&mut self, declaration: &Declaration<'_>) -> Result<(), ParsingError> {
@@ -871,7 +914,7 @@ fn kind_of(
 ) -> SymbolKind {
     let kind = words
         .iter()
-        .find_map(|word| pack.modifier_kinds.get(*word))
+        .find_map(|word| pack.kind_rules.modifiers.get(*word))
         .copied()
         .unwrap_or(declaration.kind);
     pack.kind_in(parent, kind)

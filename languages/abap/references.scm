@@ -65,6 +65,13 @@
   (#match? @_handler "^(?i)handler$")
   (#match? @_op "^(=>|->)$")) @reference.call
 
+; Programs and includes (ADR 0206): `SUBMIT zprog` runs the program, `INCLUDE zinc` pulls in the
+; include of that name, both called by the name of the file. `INCLUDE TYPE x` and `INCLUDE
+; STRUCTURE x` are no includes of code. A transaction code (`CALL TRANSACTION 'ZT'`) names no file.
+(statement . (identifier) @_keyword . (identifier) @name
+  (#match? @_keyword "^(?i)(submit|include)$")
+  (#not-match? @name "^(?i)(type|structure|via|and|to|with|using|exporting|sap-spool)$")) @reference.call
+
 ; The base class and the interfaces of a class: `INHERITING FROM name`, `INTERFACES name`. An
 ; interface target is reported as `implement` (ADR 0013, `reported`).
 (class_definition (identifier) @_inheriting . (identifier) @_from . (identifier) @name

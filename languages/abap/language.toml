@@ -28,6 +28,9 @@ name_escape = "!"
 implied_name = "constructor"
 # A bare name that is a constant or an attribute of the same file is a read (ADR 0129, ADR 0204).
 file_bound_kinds = ["constant", "field"]
+# A program or an include is called by the name of its file: `SUBMIT zprog`, `INCLUDE zinc`. The file
+# holds a symbol of that name, which the statement reaches (ADR 0206).
+file_symbols = { ".prog.abap" = "function" }
 comment_nodes = ["star_comment", "line_comment"]
 # A callable has a body if it holds a statement or a declaration.
 body_nodes = ["statement", "data_declaration", "inline_data_statement"]

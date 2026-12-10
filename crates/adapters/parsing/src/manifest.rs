@@ -434,6 +434,11 @@ pub struct PackManifest {
     /// comments are documentation.
     #[serde(default)]
     pub doc_block: Option<DocBlock>,
+    /// File name suffix to symbol kind label: a file whose name ends with the suffix holds a symbol of
+    /// that kind named after the file without the suffix, such as an ABAP program or include that
+    /// other files call by the name of the file (ADR 0206).
+    #[serde(default)]
+    pub file_symbols: HashMap<String, String>,
     /// Modifier keyword to symbol kind label; a declaration with the keyword gets that kind.
     #[serde(default)]
     pub modifier_kinds: HashMap<String, String>,
