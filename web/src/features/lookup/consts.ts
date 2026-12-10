@@ -95,6 +95,7 @@ export const LANGUAGE_EXTENSION: Record<string, string> = {
   kotlin: "kt",
   php: "php",
   python: "py",
+  r: "r",
   ruby: "rb",
   rust: "rs",
   swift: "swift",

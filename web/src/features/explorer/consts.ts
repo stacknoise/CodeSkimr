@@ -80,6 +80,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   kotlin: "Kt",
   php: "PHP",
   python: "Py",
+  r: "R",
   ruby: "Rb",
   rust: "Rs",
   swift: "Sw",
