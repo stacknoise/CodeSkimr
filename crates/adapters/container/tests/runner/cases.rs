@@ -66,6 +66,8 @@ struct FakeEngine {
     egress: EgressFault,
     /// What the proxy container wrote.
     proxy_log: String,
+    /// Runs of other processes that the engine still has objects of.
+    others: Vec<String>,
     /// What `inspect` says instead of what the arguments of `create` asked for.
     inspect_says: Mutex<Option<String>>,
 }
@@ -90,6 +92,7 @@ impl FakeEngine {
             all_created: Mutex::new(Vec::new()),
             egress: EgressFault::None,
             proxy_log: "listening\n".to_owned(),
+            others: Vec::new(),
             inspect_says: Mutex::new(None),
         }
     }
@@ -242,8 +245,13 @@ impl ContainerEngine for FakeEngine {
             .map_err(|e| EngineFailure::Failed(e.to_string()))
     }
 
-    fn remove_run(&self, _run_id: &str) -> bool {
-        self.note("remove_run");
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure> {
+        self.note("leftover_runs");
+        Ok(self.others.clone())
+    }
+
+    fn remove_run(&self, run_id: &str) -> bool {
+        self.note(&format!("remove_run {run_id}"));
         !self.leftover
     }
 }
@@ -418,7 +426,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     let artifact = fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
     assert_eq!(std::fs::read(artifact.path()).unwrap().len(), 8);
     let calls = engine.calls();
-    assert_eq!(calls.last().unwrap(), "remove_run");
+    assert!(calls.last().unwrap().starts_with("remove_run"));
     for call in [
         "create_volume",
         "create",
@@ -471,6 +479,37 @@ fn a_container_that_the_engine_made_differently_is_never_started() {
     let calls = weaker.calls();
     assert!(calls.contains(&"inspect".to_owned()));
     assert!(!calls.iter().any(|call| call.starts_with("start")));
+}
+
+#[test]
+fn leftovers_of_a_dead_run_are_removed_and_a_run_that_is_alive_is_not_touched() {
+    let fixture = Fixture::new();
+    let tag = codeskimr_container::owner_tag(fixture.data.path());
+    let dead = format!("{tag}000000000000000000000001");
+    let alive = format!("{tag}000000000000000000000002");
+    // A run that another program made on the same engine (another data folder) has no lock file
+    // here and looks dead, but it is not ours and stays.
+    let foreign = "ffffffff0000000000000000000000f1".to_owned();
+    // The other process that is alive holds the lock of its run; the dead one left no lock.
+    let folder = fixture.data.path().join("container-runs");
+    std::fs::create_dir_all(&folder).unwrap();
+    let held = std::fs::File::create(folder.join(format!("{alive}.lock"))).unwrap();
+    fs4::FileExt::try_lock(&held).unwrap();
+    let mut engine = FakeEngine::new();
+    engine.others = vec![dead.clone(), alive.clone(), foreign.clone()];
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
+    let calls = engine.calls();
+    assert!(calls.contains(&format!("remove_run {dead}")), "{calls:?}");
+    assert!(!calls.contains(&format!("remove_run {alive}")), "{calls:?}");
+    assert!(
+        !calls.contains(&format!("remove_run {foreign}")),
+        "{calls:?}"
+    );
+    // The lock of the run itself is gone with the run.
+    assert!(folder.join(format!("{alive}.lock")).exists());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 }
 
 #[test]
@@ -617,7 +656,7 @@ fn every_way_a_run_can_end_early_is_an_error_and_cleans_up() {
         let runner = fixture.runner(&engine);
         let result = fixture.run(&runner, &spec(), &CancelToken::new());
         assert_eq!(code_of(result), expected);
-        assert_eq!(engine.calls().last().unwrap(), "remove_run");
+        assert!(engine.calls().last().unwrap().starts_with("remove_run"));
         assert!(!engine.calls().contains(&"copy_out".to_owned()));
     }
 }
@@ -673,7 +712,7 @@ fn consent_withdrawn_while_the_project_is_copied_stops_the_run_before_the_contai
     let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
     assert_eq!(error, ErrorCode::IndexerNotConfirmed);
     assert!(!engine.calls().contains(&"start".to_owned()));
-    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+    assert!(engine.calls().last().unwrap().starts_with("remove_run"));
 }
 
 #[test]
@@ -689,7 +728,7 @@ fn an_existing_volume_is_refused_and_cleaned_up() {
     let (engine, code) = ends_with(engine);
     assert_eq!(code, ErrorCode::IndexerFailed);
     assert!(!engine.calls().contains(&"start".to_owned()));
-    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+    assert!(engine.calls().last().unwrap().starts_with("remove_run"));
 }
 
 #[test]
@@ -738,7 +777,7 @@ fn a_run_with_hosts_gets_an_internal_network_a_proxy_and_no_other_way_out() {
     assert!(position("create_network") < position("attach_outside"));
     assert!(position("attach_outside") < position("start_background"));
     assert!(position("start_background") < position("copy_in"));
-    assert_eq!(calls.last().unwrap(), "remove_run");
+    assert!(calls.last().unwrap().starts_with("remove_run"));
     assert_proxy_and_indexer_arguments(&engine);
 }
 
@@ -828,7 +867,7 @@ fn a_proxy_that_does_not_run_stops_the_run_before_the_project_is_copied() {
     assert_eq!(code, ErrorCode::IndexerFailed);
     let calls = engine.calls();
     assert!(!calls.iter().any(|c| c.starts_with("copy_in")));
-    assert_eq!(calls.last().unwrap(), "remove_run");
+    assert!(calls.last().unwrap().starts_with("remove_run"));
 }
 
 #[test]
@@ -844,7 +883,7 @@ fn a_network_that_cannot_be_made_stops_the_run_without_a_direct_connection() {
         4
     );
     assert!(!calls.contains(&"create".to_owned()));
-    assert_eq!(calls.last().unwrap(), "remove_run");
+    assert!(calls.last().unwrap().starts_with("remove_run"));
 }
 
 #[test]

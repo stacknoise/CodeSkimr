@@ -39,9 +39,9 @@ export const SORT_SIGN = { ascending: 1, descending: -1 } as const;
 /** Compares texts without regard to case and accents, and digits by their value. */
 export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numeric: true };
 
-/** Width of the last column of a table that holds only buttons (an icon button of 26 px and its
- * cell padding): it takes no more room than its button. */
-export const ACTION_COLUMN_PX = 44;
+/** Width of the last column of a table that holds only buttons: wide enough for its head text
+ * "Actions" and for an icon button of 26 px with the padding of its cell. */
+export const ACTION_COLUMN_PX = 88;
 
 /** Separates the column from the direction in the sort of an address (ADR 0157). */
 export const SORT_ADDRESS_SEPARATOR = ".";

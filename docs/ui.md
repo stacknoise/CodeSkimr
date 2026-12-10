@@ -34,6 +34,8 @@ Every table sorts by a press on a column head and has a handle for the width of 
 
 ## Tables are left aligned (UI principle of 2026-11-30)
 
+A column that holds buttons or functions (icon buttons, a switch, a tick) always has the head text "Actions" (de "Aktionen"; UI principle of 2026-12-10). It is `ActionHead` of `shared/table`: a table made with `createTableColumns(…, actionColumn)` gets it from `SortHeads`/`ListTable` by itself, a table that draws its own head row puts `<ActionHead />` last. The column is as wide as its head text and its buttons (`ACTION_COLUMN_PX`), never a blank head.
+
 In every table and list the column heads and the values are aligned to the left, numbers, durations and progress included (no `text-align: right` for a value). Only a column of buttons (actions) may stay on the right. Line numbers beside code and the key hints of the quick search are no table values. A test (`shared/table/alignment.test.ts`) fails for a style file that aligns text to the right and is not in its short list of exceptions.
 
 ## Going back restores the screen (ADR 0157)

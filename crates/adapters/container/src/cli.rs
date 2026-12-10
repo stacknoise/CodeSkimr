@@ -22,14 +22,15 @@ use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
     DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, ERROR_LINE_START,
     EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, INSPECT_ARGS, KILL_ARGS, LABEL_FILTER,
-    LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS,
-    LIST_VOLUMES_ARGS, LOGS_ARGS, MESSAGE_LIMIT_CHARS, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS,
-    NETWORK_EXISTS_TEXT, NETWORK_INSPECT_ARGS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT,
-    OOM_TRUE, OPTION_END, OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS,
-    REMOVE_CONTAINERS_ARGS, REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS,
-    START_ARGS, START_BACKGROUND_ARGS, STATE_ARGS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
-    STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
-    VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
+    LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINER_NAMES_ARGS, LIST_CONTAINERS_ARGS,
+    LIST_NETWORK_NAMES_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUME_NAMES_ARGS, LIST_VOLUMES_ARGS,
+    LOGS_ARGS, MESSAGE_LIMIT_CHARS, NAME_JOIN, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS,
+    NETWORK_EXISTS_TEXT, NETWORK_INSPECT_ARGS, NETWORK_NAME_PREFIX, NO_STATE_TEXT, NOT_FOUND_TEXT,
+    NOT_STARTED_TEXT, OOM_TRUE, OPTION_END, OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK,
+    POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS, REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS,
+    RUN_ID_HEX_CHARS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS, START_BACKGROUND_ARGS, STATE_ARGS,
+    STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT, STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT,
+    VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT, VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
 use crate::engine::Engine;
 use crate::info::{docker_endpoint_is_local, podman_service_is_local};
@@ -204,6 +205,18 @@ impl CliEngine {
         }
         leftover.or_else(|left: String| containers.and(networks).and(volumes).and(Err(left)))
     }
+}
+
+/// The id of the run in the name of one of its objects (`codeskimr-<id>-<what>`). Only a name in
+/// exactly that form gives an id; the objects are then removed by their label, never by the name.
+fn run_id_of(name: &str) -> Option<String> {
+    let rest = name.strip_prefix(NETWORK_NAME_PREFIX)?;
+    let (id, _) = rest.split_once(NAME_JOIN)?;
+    let hex = id.len() == RUN_ID_HEX_CHARS
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+    hex.then(|| id.to_owned())
 }
 
 fn program_name(kind: EngineKind) -> &'static str {
@@ -510,6 +523,22 @@ impl ContainerEngine for CliEngine {
         outcome
     }
 
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure> {
+        let filter = format!("{LABEL_FILTER}{RUN_LABEL_KEY}");
+        let mut ids = Vec::new();
+        for list in [
+            LIST_CONTAINER_NAMES_ARGS,
+            LIST_NETWORK_NAMES_ARGS,
+            LIST_VOLUME_NAMES_ARGS,
+        ] {
+            let text = self.succeed(list, &[&filter])?;
+            ids.extend(text.split_whitespace().filter_map(run_id_of));
+        }
+        ids.sort();
+        ids.dedup();
+        Ok(ids)
+    }
+
     fn remove_run(&self, run_id: &str) -> bool {
         self.remove_run_checked(run_id).is_ok()
     }
@@ -518,6 +547,29 @@ impl ContainerEngine for CliEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_name_of_the_form_of_a_run_gives_an_id() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert_eq!(
+            run_id_of(&format!("codeskimr-{id}-net")),
+            Some(id.to_owned())
+        );
+        assert_eq!(
+            run_id_of(&format!("codeskimr-{id}-work")),
+            Some(id.to_owned())
+        );
+        for other in [
+            "codeskimr-0123456789ABCDEF0123456789abcdef-net",
+            "bridge",
+            "codeskimr-short-net",
+            "codeskimr-xyz",
+            "my-codeskimr-net",
+            &format!("codeskimr-{id}"),
+        ] {
+            assert_eq!(run_id_of(other), None, "{other}");
+        }
+    }
 
     #[test]
     fn the_program_is_found_only_by_an_absolute_folder() {
