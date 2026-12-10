@@ -82,6 +82,7 @@ export const LANGUAGE_SHORT: Record<string, string> = {
   python: "Py",
   ruby: "Rb",
   rust: "Rs",
+  swift: "Sw",
   tsx: "TSX",
   typescript: "TS",
   xaml: "XAML",

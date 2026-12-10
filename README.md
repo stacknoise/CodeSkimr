@@ -37,7 +37,7 @@ Everything runs on your machine. The server listens on `127.0.0.1` only; your co
 ## Languages
 
 - **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C and C++. Types, members, signatures, documentation comments, visibility, metrics and references.
-- **Basic tier:** ABAP (from abapGit folders; abaplint as an optional level 2 indexer), Dart, Go, PHP and Ruby. Types, namespaces and functions with position, size, complexity and calls by name.
+- **Basic tier:** ABAP (from abapGit folders; abaplint as an optional level 2 indexer), Dart, Go, PHP, Ruby and Swift. Types, namespaces and functions with position, size, complexity and calls by name.
 - **XAML** markup of C# projects counts as a source of usages (no symbols of its own).
 
 Usages are measured against reference tools such as Roslyn, javac, rust-analyzer and clang, and nothing is promised that is not measured. For Python, C# and Kotlin the resolution is an approximation. Figures and method: [Accuracy of usages per language](docs/accuracy.md).
