@@ -25,13 +25,49 @@ function stop(int $code, string $message): never
     exit($code);
 }
 
-/** The command that starts scip-php. */
-function command(): string
+/** The folder `$path` lies in, resolved, with a closing separator; used to skip PATH entries of the project. */
+function inside(string $path, string $project): bool
+{
+    $real = realpath($path);
+    $root = realpath($project);
+    return $real !== false && $root !== false
+        && ($real === $root || str_starts_with($real . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR));
+}
+
+/**
+ * The full path of scip-php on the PATH, never from the project folder (cmd.exe would look there
+ * first), or null.
+ */
+function findOnPath(string $project): ?string
+{
+    $names = PHP_OS_FAMILY === 'Windows' ? ['scip-php.bat', 'scip-php.cmd', 'scip-php.exe'] : ['scip-php'];
+    foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $folder) {
+        if ($folder === '' || inside($folder, $project)) {
+            continue;
+        }
+        foreach ($names as $name) {
+            $file = $folder . DIRECTORY_SEPARATOR . $name;
+            if (is_file($file)) {
+                return $file;
+            }
+        }
+    }
+    return null;
+}
+
+/** The command that starts scip-php, or null if it is not installed. */
+function command(string $project): ?string
 {
     $script = getenv('SCIP_PHP');
-    $program = is_string($script) && $script !== ''
-        ? escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script)
-        : 'scip-php';
+    if (is_string($script) && $script !== '') {
+        $program = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script);
+    } else {
+        $found = findOnPath($project);
+        if ($found === null) {
+            return null;
+        }
+        $program = escapeshellarg($found);
+    }
     return $program . ' --memory-limit=' . MEMORY_LIMIT;
 }
 
@@ -47,22 +83,28 @@ foreach (NEEDED as $file) {
     }
 }
 $index = $project . '/' . INDEX_NAME;
-if (file_exists($index)) {
+// A link counts as a file too: scip-php would write through it.
+if (file_exists($index) || is_link($index)) {
     stop(EXIT_USAGE, 'the project already holds a file ' . INDEX_NAME . '; move it away, scip-php would overwrite it');
 }
 if (!chdir($project)) {
     stop(EXIT_USAGE, 'cannot enter the project folder');
 }
-passthru(command(), $status);
-try {
-    if ($status !== 0 || !is_file($index)) {
-        stop(EXIT_FAILED, "scip-php failed (exit $status); is it installed and on the PATH (or named by SCIP_PHP)?");
-    }
-    if (!rename($index, $output) && !(copy($index, $output) && unlink($index))) {
-        stop(EXIT_FAILED, 'cannot move the index to the output path');
-    }
-} finally {
-    if (file_exists($index)) {
+$command = command($project);
+if ($command === null) {
+    stop(EXIT_FAILED, 'scip-php is not installed: it is not on the PATH (outside the project) and SCIP_PHP is not set');
+}
+// `exit` skips `finally`, so the shutdown function removes what scip-php left in the project, on
+// every way out of the script.
+register_shutdown_function(static function () use ($index): void {
+    if (is_link($index) || file_exists($index)) {
         unlink($index);
     }
+});
+passthru($command, $status);
+if ($status !== 0 || !is_file($index) || is_link($index)) {
+    stop(EXIT_FAILED, "scip-php failed (exit $status) or wrote no index file");
+}
+if (!rename($index, $output) && !copy($index, $output)) {
+    stop(EXIT_FAILED, 'cannot move the index to the output path');
 }
