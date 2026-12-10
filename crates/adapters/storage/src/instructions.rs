@@ -13,7 +13,7 @@ use codeskimr_domain::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::codec::{Cols, column_int, id_from, label_from, small_from};
+use crate::codec::{Cols, column_int, find_by_id, id_from, label_from, small_from};
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::store::ProjectDb;
@@ -146,14 +146,9 @@ fn find(conn: &Connection, project: ProjectId, id: InstructionId) -> StorageResu
 }
 
 fn find_proposal(conn: &Connection, id: ProposalId) -> StorageResult<Proposal> {
-    conn.query_row(
-        sql::PROPOSAL_BY_ID,
-        params![column_int(id.get())?],
-        ProposalRow::read,
-    )
-    .optional()?
-    .ok_or(StorageError::InstructionNotFound)?
-    .into_proposal()
+    find_by_id(conn, sql::PROPOSAL_BY_ID, id.get(), ProposalRow::read)?
+        .ok_or(StorageError::InstructionNotFound)?
+        .into_proposal()
 }
 
 fn count(
