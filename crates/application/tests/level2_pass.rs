@@ -924,6 +924,41 @@ mod cases {
     }
 
     #[test]
+    fn a_changed_file_is_stale_for_its_own_language_only_in_a_shared_run() {
+        let outcome = run(Setup {
+            files: vec![
+                file(1, "a.ts", "typescript"),
+                file(2, "b.js", "javascript"),
+                file(3, "c.js", "javascript"),
+            ],
+            changed: vec!["c.js"],
+            indexers: vec![
+                ("typescript", "scip-typescript"),
+                ("javascript", "scip-typescript"),
+            ],
+            ..Setup::default()
+        });
+        let counts: Vec<(String, u64, u64)> = outcome
+            .result
+            .reports
+            .iter()
+            .filter_map(|report| match report.outcome {
+                Level2Outcome::Checked { files, stale, .. } => {
+                    Some((report.language.to_string(), files, stale))
+                }
+                Level2Outcome::Skipped(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            counts,
+            vec![
+                ("typescript".to_owned(), 1, 0),
+                ("javascript".to_owned(), 1, 1),
+            ]
+        );
+    }
+
+    #[test]
     fn when_every_file_changed_nothing_is_imported() {
         let outcome = run(Setup {
             changed: vec!["a.cs"],
