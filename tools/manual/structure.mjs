@@ -4,6 +4,8 @@
 //   intro text, "How to open", ["Layout"], "Controls", "What you can read" (always a table of
 //   question and answer), "Example", ["Limits"].
 // An example anywhere else is a heading "Example", never an italic paragraph. See docs/manual/README.md.
+import { proseLines } from "./markdown.mjs";
+
 
 const NAMES = {
   de: { open: "So öffnen", layout: "Aufbau", controls: "Bedienung", read: "Was Sie ablesen können", example: "Beispiel", limits: "Grenzen", head: ["Frage", "Antwort"] },
@@ -46,13 +48,10 @@ const isText = (line) => line.trim() !== "" && !/^(!\[|\||[-*] |\d+\. |>|```|#)/
 /** Findings on single lines: an italic example paragraph and a bold reading aid. */
 function lineFindings(text, names) {
   const findings = [];
-  let fenced = false;
-  text.split("\n").forEach((line, index) => {
-    if (line.trimStart().startsWith("```")) fenced = !fenced;
-    if (fenced) return;
-    if (/^_(Beispiel|Example):_/.test(line)) findings.push({ line: index + 1, rule: "example", text: `use a heading "${names.example}", not an italic paragraph` });
-    if (/^\*\*(Was Sie|What you)[^*]*\*\*/.test(line)) findings.push({ line: index + 1, rule: "reading aid", text: `the reading aid is the heading "${names.read}", not bold text` });
-  });
+  for (const { line, number } of proseLines(text)) {
+    if (/^_(Beispiel|Example):_/.test(line)) findings.push({ line: number, rule: "example", text: `use a heading "${names.example}", not an italic paragraph` });
+    if (/^\*\*(Was Sie|What you)[^*]*\*\*/.test(line)) findings.push({ line: number, rule: "reading aid", text: `the reading aid is the heading "${names.read}", not bold text` });
+  }
   return findings;
 }
 
