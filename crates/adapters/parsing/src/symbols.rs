@@ -361,8 +361,29 @@ fn end_stretched_scopes(found: &mut [Declaration<'_>]) {
 }
 
 /// The run of comments directly before `node`, in source order; nodes of the `skipped` kinds
-/// (attributes) between the comments and the declaration do not break the run.
+/// (attributes) between the comments and the declaration do not break the run. A declaration that
+/// is the only one inside a wrapper node (`doc_wrappers`) and has no comments of its own takes the
+/// comments before the wrapper.
 fn comments_before<'t>(
+    pack: &LanguagePack,
+    node: Node<'t>,
+    skipped: &HashSet<String>,
+) -> Vec<Node<'t>> {
+    let own = comment_run(pack, node, skipped);
+    if !own.is_empty() {
+        return own;
+    }
+    match node.parent() {
+        Some(wrapper)
+            if pack.doc_wrappers.contains(wrapper.kind()) && wrapper.named_child_count() == 1 =>
+        {
+            comment_run(pack, wrapper, skipped)
+        }
+        _ => own,
+    }
+}
+
+fn comment_run<'t>(
     pack: &LanguagePack,
     node: Node<'t>,
     skipped: &HashSet<String>,
@@ -372,6 +393,9 @@ fn comments_before<'t>(
     while let Some(sibling) = previous {
         let kind = sibling.kind();
         if pack.comment_nodes.contains(kind) {
+            if trails_a_node(pack, sibling) {
+                break;
+            }
             comments.push(sibling);
         } else if !skipped.contains(kind) {
             break;
@@ -380,6 +404,15 @@ fn comments_before<'t>(
     }
     comments.reverse();
     comments
+}
+
+/// Whether a comment stands on the line where the node before it ends (`Name string // the name`):
+/// it belongs to that node, not to the declaration after it.
+fn trails_a_node(pack: &LanguagePack, comment: Node<'_>) -> bool {
+    comment.prev_sibling().is_some_and(|before| {
+        !pack.comment_nodes.contains(before.kind())
+            && before.end_position().row == comment.start_position().row
+    })
 }
 
 impl<'t> Declaration<'t> {
