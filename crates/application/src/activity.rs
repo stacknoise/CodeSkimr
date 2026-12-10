@@ -666,12 +666,7 @@ mod tests {
     fn stage_2_gets_a_row_when_it_reports_and_closes_it_when_it_ends() {
         let (activity, bus) = list();
         let scan = activity.begin(JobKind::Scan, project(), Some(CancelToken::new()));
-        bus.publish(&Event::Level2Progressed(Level2Progressed {
-            project: project(),
-            language: LanguageId::new("rust").unwrap(),
-            group: vec![LanguageId::new("rust").unwrap()],
-            stage: Level2Stage::Running,
-        }));
+        bus.publish(&level2_progressed());
         let rows = activity.list();
         let level2 = rows.iter().find(|row| row.kind == JobKind::Level2).unwrap();
         assert_eq!(level2.status, JobStatus::Running);
@@ -888,12 +883,7 @@ mod tests {
     }
 
     fn level2_progressed() -> Event {
-        Event::Level2Progressed(Level2Progressed {
-            project: project(),
-            language: LanguageId::new("rust").unwrap(),
-            group: vec![LanguageId::new("rust").unwrap()],
-            stage: Level2Stage::Running,
-        })
+        progressed_for("rust", &["rust"])
     }
 
     #[test]
