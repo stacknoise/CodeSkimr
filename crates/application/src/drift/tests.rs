@@ -47,14 +47,17 @@ fn project() -> Project {
 }
 
 fn snapshot() -> Snapshot {
-    Snapshot {
+    let stats = SnapshotStats::default();
+    let mut made = Snapshot {
         id: SnapshotId::new(3),
-        project: ProjectId::new(1),
+        project: project().id,
         commit: None,
-        created: Timestamp(1000),
-        mode: ScanMode::Full,
-        stats: SnapshotStats::default(),
-    }
+        created: Timestamp(0),
+        mode: ScanMode::Incremental,
+        stats,
+    };
+    made.created = Timestamp(made.id.get().cast_signed());
+    made
 }
 
 #[test]
