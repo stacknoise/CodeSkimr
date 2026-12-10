@@ -143,6 +143,9 @@ pub struct AiExplainOut {
     pub cut_off: bool,
 }
 
+/// What is sent: the text, the settings that count and the lines of the symbol.
+type Sending<'a> = (&'a str, &'a ExplainAi, Span);
+
 /// The explanation of a symbol by an AI provider.
 pub struct SymbolExplainAi {
     pub(super) ports: Arc<SymbolExplainAiPorts>,
@@ -309,7 +312,7 @@ impl SymbolExplainAi {
     fn send(
         &self,
         out: &mut AiExplainOut,
-        (text, settings, span): (&str, &ExplainAi, Span),
+        sending: Sending<'_>,
         (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
         let _guard = match self.ports.inflight.begin(key, now_ms()) {
@@ -326,14 +329,14 @@ impl SymbolExplainAi {
             JobKind::AiExplain,
             input.project,
         );
-        job.finish(self.ask(out, (text, settings, span), (input, key)))
+        job.finish(self.ask(out, sending, (input, key)))
     }
 
     /// The request to the provider and the keeping of its answer.
     fn ask(
         &self,
         out: &mut AiExplainOut,
-        (text, settings, span): (&str, &ExplainAi, Span),
+        (text, settings, span): Sending<'_>,
         (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
         let request = AiRequest {
