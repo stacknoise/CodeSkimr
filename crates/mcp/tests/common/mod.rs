@@ -606,7 +606,7 @@ impl UsageIndex for FakeUsages {
         let total = all.len();
         let entries = match query.direction {
             Direction::Incoming => all.into_iter().take(limit as usize).collect(),
-            Direction::Outgoing => Vec::new(),
+            Direction::Outgoing => Self::calls_of(query.symbol),
         };
         Ok(UsagePage { total, entries })
     }
@@ -704,6 +704,30 @@ fn far_side(id: u64, qualified: &str, count: u32) -> DependencyEdge {
 }
 
 impl FakeUsages {
+    /// The calls out of one symbol: `Quote` (7) calls `Invoice` (5) with a guess, `Invoice` calls
+    /// `Order` (1) for sure.
+    fn calls_of(symbol: SymbolId) -> Vec<UsageEntry> {
+        let call = |from: (u64, &str), to: (u64, &str), confidence| {
+            let mut one = entry(1, ReferenceKind::Call, confidence);
+            one.from = label(from.0, SymbolKind::Class, from.1);
+            one.to = label(to.0, SymbolKind::Class, to.1);
+            one
+        };
+        match symbol.get() {
+            7 => vec![call(
+                (7, "App.Domain.Quote"),
+                (5, "App.Domain.Invoice"),
+                Confidence::Probable,
+            )],
+            5 => vec![call(
+                (5, "App.Domain.Invoice"),
+                (1, "App.Domain.Order"),
+                Confidence::Certain,
+            )],
+            _ => Vec::new(),
+        }
+    }
+
     /// What the fake index finds around `App.Domain.Order`, whichever way it is asked.
     fn far_sides() -> Vec<DependencyEdge> {
         vec![

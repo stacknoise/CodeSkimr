@@ -122,6 +122,29 @@ pub struct UsagesArgs {
     pub limit: Option<u32>,
 }
 
+/// Arguments of `find_path`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct PathArgs {
+    /// The symbol the path starts at: an id (digits, as a string or a number) or a qualified name.
+    #[serde(deserialize_with = "symbol_text")]
+    #[schemars(with = "SymbolRef")]
+    pub from: String,
+    /// The symbol the path ends at: an id or a qualified name.
+    #[serde(deserialize_with = "symbol_text")]
+    #[schemars(with = "SymbolRef")]
+    pub to: String,
+    /// Most steps of a path, at least 1; 8 if left out, never more than 12.
+    pub depth: Option<u32>,
+    /// Number of paths to list; 3 if left out, never more than 5.
+    pub paths: Option<usize>,
+    /// Whether calls from test code count; `false` if left out.
+    pub include_tests: Option<bool>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+}
+
 /// Arguments of `impact_of_change`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

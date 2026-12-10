@@ -21,6 +21,8 @@ pub const TOOL_GET_BRIDGES: &str = "get_bridges";
 pub const TOOL_GET_ARCHITECTURE: &str = "get_architecture";
 /// Name of the tool that lists the usages of a symbol.
 pub const TOOL_FIND_USAGES: &str = "find_usages";
+/// Name of the tool that finds the shortest call path between two symbols (ADR 0217).
+pub const TOOL_FIND_PATH: &str = "find_path";
 /// Name of the tool that shows what a change of a symbol can reach.
 pub const TOOL_IMPACT_OF_CHANGE: &str = "impact_of_change";
 /// Name of the tool that shows what the difference between two scans hits.

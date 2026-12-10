@@ -12,6 +12,7 @@ mod dependencies;
 mod diff;
 mod instructions;
 mod modules;
+mod path;
 mod patterns;
 mod project;
 mod rename;

@@ -126,13 +126,14 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 26] = [
+const TOOL_NAMES: [&str; 27] = [
     "search_symbols",
     "get_symbol",
     "get_project",
     "get_bridges",
     "get_architecture",
     "find_usages",
+    "find_path",
     "impact_of_change",
     "impact_of_diff",
     "list_snapshots",

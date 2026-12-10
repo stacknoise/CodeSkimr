@@ -9,13 +9,14 @@ use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
-    MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
-    MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS,
-    MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
-    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
-    MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
-    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS,
+    MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_UNUSED,
+    MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES,
+    MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_INSTRUCTION,
+    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
+    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
+    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
@@ -34,14 +35,14 @@ use serde_json::Value;
 use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
-    PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
-    SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    PathArgs, PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs,
+    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
     READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
-    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS,
-    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES,
-    TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
+    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_PATH,
+    TOOL_FIND_PATTERNS, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED,
+    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
     TOOL_GET_DEPENDENCIES, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT,
     TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
     TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
@@ -117,6 +118,7 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<ProjectArgs>(messages, TOOL_GET_BRIDGES, MCP_TOOL_GET_BRIDGES)?,
         definition::<ArchitectureArgs>(messages, TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_ARCHITECTURE)?,
         definition::<UsagesArgs>(messages, TOOL_FIND_USAGES, MCP_TOOL_FIND_USAGES)?,
+        definition::<PathArgs>(messages, TOOL_FIND_PATH, MCP_TOOL_FIND_PATH)?,
         definition::<ImpactArgs>(messages, TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_CHANGE)?,
         definition::<DiffArgs>(messages, TOOL_IMPACT_OF_DIFF, MCP_TOOL_IMPACT_OF_DIFF)?,
         definition::<ProjectArgs>(messages, TOOL_LIST_SNAPSHOTS, MCP_TOOL_LIST_SNAPSHOTS)?,
@@ -258,6 +260,7 @@ impl McpServer {
                 call(arguments, |args| tools.get_architecture(&principal, &args))
             }
             TOOL_FIND_USAGES => call(arguments, |args| tools.find_usages(&principal, &args)),
+            TOOL_FIND_PATH => call(arguments, |args| tools.find_path(&principal, &args)),
             TOOL_IMPACT_OF_CHANGE => {
                 call(arguments, |args| tools.impact_of_change(&principal, &args))
             }

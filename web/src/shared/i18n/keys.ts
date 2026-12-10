@@ -2144,6 +2144,7 @@ export const I18N_KEYS = {
   MCP_TOOL_SEARCH_SYMBOLS: "mcp-tool-search-symbols",
   MCP_TOOL_GET_SYMBOL: "mcp-tool-get-symbol",
   MCP_TOOL_GET_ARCHITECTURE: "mcp-tool-get-architecture",
+  MCP_TOOL_FIND_PATH: "mcp-tool-find-path",
   MCP_TOOL_FIND_USAGES: "mcp-tool-find-usages",
   MCP_TOOL_IMPACT_OF_CHANGE: "mcp-tool-impact-of-change",
   MCP_TOOL_GET_CONTEXT: "mcp-tool-get-context",
