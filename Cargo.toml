@@ -16,6 +16,7 @@ members = [
     "crates/adapters/explain_ai",
     "crates/adapters/i18n",
     "crates/adapters/scip",
+    "crates/screens",
     "crates/server",
     "crates/cli",
     "crates/mcp",

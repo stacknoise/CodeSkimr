@@ -1,6 +1,6 @@
 # Browser UI (WP-42)
 
-The binding design rules (tables, resizing, side panels, controls, dialogs, spacing) are in [`design.md`](design.md) (ADR 0169); this page holds the detail per screen and component.
+The binding design rules (tables, resizing, side panels, controls, dialogs, spacing) are in [`design.md`](design.md) (ADR 0169); this page holds the detail per screen and component. The commands that a screen calls live in `crates/screens/src/<page>.rs` (ADR 0213), not in `crates/app`: a new page puts its command there, reads ports only and gets its ports built in the composition root; the CI check `check_app_size.py` refuses a new file in `crates/app/src/ui_commands/`. Moved so far: hotspots and code map.
 
 SolidJS, TypeScript and Vite in `web/`. Decisions: ADR 0028 and ADR 0030.
 

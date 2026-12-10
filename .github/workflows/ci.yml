@@ -355,6 +355,9 @@ jobs:
         run: python3 -m unittest discover -s tools/release
       - name: Crate dependency direction and module cycles
         run: python3 tools/ci/check_architecture.py
+      # ADR 0213: the composition root holds no page logic and may not grow back.
+      - name: Size of the composition root
+        run: python3 tools/ci/check_app_size.py
       # Windows and macOS see two paths, or two folders, that differ only in case as one entry (the
       # UI build broke on Preview.tsx and preview.ts), so the repository must not contain such a pair.
       - name: No paths that differ only in case
