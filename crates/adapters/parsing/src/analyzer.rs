@@ -144,10 +144,7 @@ impl TreeSitterAnalyzer {
 
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
-        let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
-        let decoded = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
-        let legacy_text = decoded.encoding == TextEncoding::Windows1252;
-        let original = decoded.text;
+        let (original, legacy_text) = read_text(request)?;
         let source = prepared(pack, &original);
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
@@ -187,6 +184,13 @@ impl TreeSitterAnalyzer {
             hashes,
         })
     }
+}
+
+/// The text of the file and whether it was read as Windows-1252 (ADR 0214).
+fn read_text(request: &AnalyzeRequest<'_>) -> Result<(String, bool), ParsingError> {
+    let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
+    let decoded = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
+    Ok((decoded.text, decoded.encoding == TextEncoding::Windows1252))
 }
 
 /// The row of the analysed file as the snapshot stores it.

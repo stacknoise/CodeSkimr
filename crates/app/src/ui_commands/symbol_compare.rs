@@ -21,7 +21,6 @@ use super::consts::{
     SYMBOLS_COMPARE_DESCRIPTION, SYMBOLS_COMPARE_TITLE,
 };
 use super::explorer::ExplorerPorts;
-use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
 use super::symbol::MetricRow;
 
@@ -345,11 +344,7 @@ impl SymbolCompare {
             lines: excerpt.lines,
             tokens,
             metrics: Vec::new(),
-            stale: changed_since_scan(
-                root,
-                &located.path,
-                explorer.index.file_hash(snapshot, &located.path)?,
-            ),
+            stale: explorer.stale(root, snapshot, &located.path)?,
         };
         if let Some((id, name, kind, language, metrics)) = located.symbol {
             side.symbol = Some(id.get());

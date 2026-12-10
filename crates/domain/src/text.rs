@@ -70,10 +70,10 @@ pub fn decode_source(bytes: &[u8]) -> Option<DecodedText> {
 }
 
 fn windows_1252(byte: u8) -> char {
-    if (WINDOWS_1252_FIRST..=WINDOWS_1252_LAST).contains(&byte) {
-        WINDOWS_1252_HIGH[usize::from(byte - WINDOWS_1252_FIRST)]
-    } else {
-        char::from(byte)
+    let place = usize::from(byte.wrapping_sub(WINDOWS_1252_FIRST));
+    match WINDOWS_1252_HIGH.get(place) {
+        Some(mapped) if byte <= WINDOWS_1252_LAST => *mapped,
+        _ => char::from(byte),
     }
 }
 

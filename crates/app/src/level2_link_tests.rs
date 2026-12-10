@@ -33,6 +33,19 @@ mod cases {
         index
     }
 
+    fn a_file() -> Option<SourceFile> {
+        Some(SourceFile {
+            id: FileId::new(1),
+            snapshot: SnapshotId::new(1),
+            path: RelativePath::new("a.cs").ok()?,
+            language: LanguageId::new("csharp").ok()?,
+            content_hash: ContentHash::new("h").ok()?,
+            loc: Loc(1),
+            syntax_problems: Vec::new(),
+            legacy_text: false,
+        })
+    }
+
     #[test]
     fn a_document_that_is_a_link_out_of_the_project_is_not_read() {
         let outside = tempfile::tempdir().unwrap();
@@ -45,16 +58,7 @@ mod cases {
         .unwrap();
         let index = project.path().join("index.scip");
         std::fs::write(&index, index_of_a()).unwrap();
-        let files = [SourceFile {
-            id: FileId::new(1),
-            snapshot: SnapshotId::new(1),
-            path: RelativePath::new("a.cs").unwrap(),
-            language: LanguageId::new("csharp").unwrap(),
-            content_hash: ContentHash::new("h").unwrap(),
-            loc: Loc(1),
-            syntax_problems: Vec::new(),
-            legacy_text: false,
-        }];
+        let files = [a_file().unwrap()];
         let root = FolderPath::new(project.path().to_str().unwrap()).unwrap();
         let scip = ScipImporter::new(Arc::new(FolderText));
         // The text cannot be read, so the document keeps its encoding; the import then fails below the

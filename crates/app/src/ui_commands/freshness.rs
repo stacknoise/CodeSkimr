@@ -4,8 +4,11 @@
 
 use std::path::Path;
 
-use codeskimr_domain::{ContentHash, FolderPath, RelativePath};
+use codeskimr_application::error::CodedError;
+use codeskimr_domain::{ContentHash, FolderPath, RelativePath, SnapshotId};
 use codeskimr_source::hash_file;
+
+use super::explorer::ExplorerPorts;
 
 /// Whether the file now differs from the one the scan read: `None` if the scan holds no hash of
 /// it or the file cannot be hashed. The path must have been read through the guard of
@@ -18,4 +21,23 @@ pub(super) fn changed_since_scan(
     let file = Path::new(root.as_str()).join(path.as_str());
     let (_, now) = hash_file(&file).ok()?;
     stored.map(|hash| hash != now)
+}
+
+impl ExplorerPorts {
+    /// Whether the file of `path` changed since the scan that made `snapshot`.
+    ///
+    /// # Errors
+    /// A coded failure of the store.
+    pub(super) fn stale(
+        &self,
+        root: &FolderPath,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Option<bool>, CodedError> {
+        Ok(changed_since_scan(
+            root,
+            path,
+            self.index.file_hash(snapshot, path)?,
+        ))
+    }
 }

@@ -731,8 +731,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
          DROP TABLE annotation_baseline; DROP TABLE annotation;
-         DROP TABLE snapshot_warnings;
-         DROP TABLE layer_uses;
+         DROP TABLE snapshot_warnings; DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;
          DROP VIEW symbols; DROP TABLE member_links;
          ALTER TABLE symbol_rows DROP COLUMN content_hash;

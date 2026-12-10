@@ -16,7 +16,6 @@ use super::consts::{
     SOURCE_MAX_SPANS, SOURCE_TITLE,
 };
 use super::explorer::ExplorerPorts;
-use super::freshness::changed_since_scan;
 
 /// The input of `explorer.source`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -204,11 +203,7 @@ impl Command for ExplorerSource {
             (SOURCE_MAX_LINES, SOURCE_MAX_BYTES),
         )?;
         out.available = true;
-        out.stale = changed_since_scan(
-            root,
-            &detail.path,
-            ports.index.file_hash(snapshot, &detail.path)?,
-        );
+        out.stale = ports.stale(root, snapshot, &detail.path)?;
         out.spans = ports.spans_of(snapshot, &detail.path, first, &excerpt.lines)?;
         let coloured = ports.highlighter.colour(&detail.path, &excerpt.lines);
         out.tokens = token_outs(&coloured.spans, &excerpt.lines);
