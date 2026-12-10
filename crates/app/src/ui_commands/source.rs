@@ -83,6 +83,24 @@ pub struct SourceOut {
     pub stale: Option<bool>,
 }
 
+impl SourceOut {
+    /// The answer for a declaration whose text was not read: no lines, nothing known.
+    fn unread(path: &RelativePath, (first_line, last_line): (u32, u32)) -> Self {
+        Self {
+            path: path.to_string(),
+            first_line,
+            last_line,
+            available: false,
+            lines: Vec::new(),
+            truncated: false,
+            spans: Vec::new(),
+            tokens: Vec::new(),
+            colours_gave_up: false,
+            stale: None,
+        }
+    }
+}
+
 /// The positions in UTF-16 units of the bytes `from` and `to` of `text`; `None` if they do not
 /// lie inside the line on character borders.
 fn utf16_range(text: &str, from: u32, to: u32) -> Option<(u32, u32)> {
@@ -181,18 +199,7 @@ impl Command for ExplorerSource {
         let detail = ports.lookup(snapshot, SymbolId::new(request.input.symbol))?;
         let first = detail.symbol.span.start().line + LINE_OFFSET;
         let last = detail.symbol.span.end().line + LINE_OFFSET;
-        let mut out = SourceOut {
-            path: detail.path.to_string(),
-            first_line: first,
-            last_line: last,
-            available: false,
-            lines: Vec::new(),
-            truncated: false,
-            spans: Vec::new(),
-            tokens: Vec::new(),
-            colours_gave_up: false,
-            stale: None,
-        };
+        let mut out = SourceOut::unread(&detail.path, (first, last));
         let ProjectSource::Folder(root) = &project.source else {
             return Ok(out);
         };

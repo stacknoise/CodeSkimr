@@ -91,6 +91,19 @@ pub struct SideOut {
     pub stale: Option<bool>,
 }
 
+impl SideOut {
+    /// Takes over what is known of the symbol of a side; a place has none.
+    fn take_symbol(&mut self, symbol: Option<LocatedSymbol>) {
+        if let Some((id, name, kind, language, metrics)) = symbol {
+            self.symbol = Some(id.get());
+            self.name = Some(name);
+            self.kind = Some(kind);
+            self.language = Some(language);
+            self.metrics = metrics;
+        }
+    }
+}
+
 /// One row of the side-by-side view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct RowOut {
@@ -133,8 +146,11 @@ pub struct SymbolComparePorts {
 }
 
 /// A side before its text is read.
+/// What is known of the symbol of a side: id, qualified name, kind, language and figures.
+type LocatedSymbol = (SymbolId, String, &'static str, String, Vec<MetricRow>);
+
 struct Located {
-    symbol: Option<(SymbolId, String, &'static str, String, Vec<MetricRow>)>,
+    symbol: Option<LocatedSymbol>,
     path: RelativePath,
     range: (u32, u32),
 }
@@ -346,13 +362,7 @@ impl SymbolCompare {
             metrics: Vec::new(),
             stale: explorer.stale(root, snapshot, &located.path)?,
         };
-        if let Some((id, name, kind, language, metrics)) = located.symbol {
-            side.symbol = Some(id.get());
-            side.name = Some(name);
-            side.kind = Some(kind);
-            side.language = Some(language);
-            side.metrics = metrics;
-        }
+        side.take_symbol(located.symbol);
         Ok((side, excerpt.truncated))
     }
 }
