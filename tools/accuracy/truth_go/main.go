@@ -105,6 +105,9 @@ func hasSuffix(l list, s string) bool {
 	return false
 }
 
+// adder records one declaration of a file.
+type adder func(kind string, pos token.Pos, name string)
+
 // declarations lists what one file declares.
 func declarations(fset *token.FileSet, file *ast.File, rel string) []entry {
 	var found []entry
@@ -115,42 +118,60 @@ func declarations(fset *token.FileSet, file *ast.File, rel string) []entry {
 	}
 	add("namespace", file.Name.Pos(), file.Name.Name)
 	ast.Inspect(file, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.FuncDecl:
-			if n.Recv == nil {
-				add("function", n.Name.Pos(), n.Name.Name)
-			} else {
-				add("method", n.Name.Pos(), n.Name.Name)
-			}
-		case *ast.TypeSpec:
-			add(typeKind(n), n.Name.Pos(), n.Name.Name)
-		case *ast.GenDecl:
-			if n.Tok == token.CONST {
-				for _, spec := range n.Specs {
-					for _, name := range spec.(*ast.ValueSpec).Names {
-						add("constant", name.Pos(), name.Name)
-					}
-				}
-			}
-		case *ast.StructType:
-			for _, field := range n.Fields.List {
-				if len(field.Names) == 0 {
-					add("field", field.Type.Pos(), embeddedName(field.Type))
-				}
-				for _, name := range field.Names {
-					add("field", name.Pos(), name.Name)
-				}
-			}
-		case *ast.InterfaceType:
-			for _, method := range n.Methods.List {
-				for _, name := range method.Names {
-					add("method", name.Pos(), name.Name)
-				}
-			}
-		}
+		visit(n, add)
 		return true
 	})
 	return found
+}
+
+// visit records what one syntax node declares.
+func visit(n ast.Node, add adder) {
+	switch n := n.(type) {
+	case *ast.FuncDecl:
+		addFunc(n, add)
+	case *ast.TypeSpec:
+		add(typeKind(n), n.Name.Pos(), n.Name.Name)
+	case *ast.GenDecl:
+		addConstants(n, add)
+	case *ast.StructType:
+		addFields(n, add)
+	case *ast.InterfaceType:
+		for _, method := range n.Methods.List {
+			for _, name := range method.Names {
+				add("method", name.Pos(), name.Name)
+			}
+		}
+	}
+}
+
+func addFunc(n *ast.FuncDecl, add adder) {
+	kind := "method"
+	if n.Recv == nil {
+		kind = "function"
+	}
+	add(kind, n.Name.Pos(), n.Name.Name)
+}
+
+func addConstants(n *ast.GenDecl, add adder) {
+	if n.Tok != token.CONST {
+		return
+	}
+	for _, spec := range n.Specs {
+		for _, name := range spec.(*ast.ValueSpec).Names {
+			add("constant", name.Pos(), name.Name)
+		}
+	}
+}
+
+func addFields(n *ast.StructType, add adder) {
+	for _, field := range n.Fields.List {
+		if len(field.Names) == 0 {
+			add("field", field.Type.Pos(), embeddedName(field.Type))
+		}
+		for _, name := range field.Names {
+			add("field", name.Pos(), name.Name)
+		}
+	}
 }
 
 func typeKind(spec *ast.TypeSpec) string {
