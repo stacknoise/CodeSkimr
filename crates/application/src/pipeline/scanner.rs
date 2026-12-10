@@ -208,11 +208,9 @@ impl Scanner {
         // A clock of the whole analyzer: scans that run at the same time can count each other's
         // loads, so the value can be a little too long (see `FileAnalyzer::pack_load_time`).
         let loading_before = self.analyzer.pack_load_time();
-        if let Err(denied) = access::require(principal, Permission::Scan) {
-            return JobResult::Failed(job.fail(denied.code()));
-        }
-        // Nothing is published when the lock is taken: the scan that holds it is not this one.
-        let _lock = match self.lock(project_id) {
+        // Nothing is published when the caller is denied or the lock is taken: the scan that holds
+        // it is not this one.
+        let _lock = match self.admit(principal, project_id) {
             Ok(lock) => lock,
             Err(cause) => return JobResult::Failed(job.fail(cause.code())),
         };
@@ -243,6 +241,16 @@ impl Scanner {
             }
             Err(Halt::Failed(error)) => self.fail(job.fail(error.code()), project_id),
         }
+    }
+
+    /// Checks the permission to scan, then takes the scan lock of `project`.
+    fn admit(
+        &self,
+        principal: &Principal,
+        project: ProjectId,
+    ) -> Result<Option<ScanLockGuard>, CodedError> {
+        access::require(principal, Permission::Scan)?;
+        self.lock(project)
     }
 
     /// Starts to watch the memory of the scan of `job`, if a limit is set.
