@@ -7,7 +7,7 @@ use codeskimr_domain::{FileId, Position, Span, Symbol, SymbolId, SymbolKind};
 
 use crate::consts::{
     ACCESSOR_PREFIXES, CONSTRUCTOR_NAMES, FILE_START, MAX_BEHIND_CANDIDATES, MAX_LINE_CANDIDATES,
-    NAME_SEGMENT_SEPARATOR, NEXT_LINE,
+    NAME_DOLLAR, NAME_SEGMENT_SEPARATOR, NEXT_LINE,
 };
 use crate::interval::IntervalIndex;
 use crate::symbol::{Descriptor, DescriptorKind};
@@ -47,6 +47,7 @@ fn contains(span: Span, at: Position) -> bool {
 
 /// Whether the project symbol bears the name the SCIP symbol gives. A qualified name written as
 /// one escaped descriptor (explicit interface implementation) matches by its last segment, and
+/// a variable name that starts with `$` (PHP properties) matches the name without it, and
 /// constructors match the constructor names of the indexers, as the project names them like
 /// their type.
 fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
@@ -57,6 +58,7 @@ fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
         .unwrap_or(scip_name);
     name == scip_name
         || scip_name.rsplit(NAME_SEGMENT_SEPARATOR).next() == Some(name)
+        || scip_name.strip_prefix(NAME_DOLLAR) == Some(name)
         || (symbol.kind == SymbolKind::Constructor && CONSTRUCTOR_NAMES.contains(&scip_name))
 }
 
