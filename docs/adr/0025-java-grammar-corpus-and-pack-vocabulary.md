@@ -1,6 +1,6 @@
 # 0025 – Java grammar, public Java corpus and one addition to the pack vocabulary
 
-Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

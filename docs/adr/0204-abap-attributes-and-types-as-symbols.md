@@ -1,6 +1,6 @@
 # 0204 – ABAP: attributes and types of a definition are symbols
 
-Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

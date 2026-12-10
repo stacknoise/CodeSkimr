@@ -1,6 +1,6 @@
 # 0039 – Containers without a symbol: `impl` blocks belong to their type
 
-Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

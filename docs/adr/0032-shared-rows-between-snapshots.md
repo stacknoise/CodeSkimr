@@ -1,6 +1,6 @@
 # 0032 – Symbols, metrics, references and fingerprints are stored once and shared by snapshots
 
-Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

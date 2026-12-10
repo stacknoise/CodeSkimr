@@ -1,6 +1,6 @@
 # 0022 – TypeScript and JavaScript grammars, public TypeScript corpus and JSDoc in the pack vocabulary
 
-Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 
