@@ -176,6 +176,24 @@ fn ruby_is_coloured_by_its_own_pack() {
 }
 
 #[test]
+fn swift_is_coloured_by_its_own_pack() {
+    let code = [
+        "// note",
+        "func add(a: Int) -> Int { return a + 1 }",
+        "let s = \"x\"",
+    ];
+    let spans = run("a.swift", &code);
+    assert_eq!(texts(&code, &spans, TokenClass::Comment), ["// note"]);
+    assert_eq!(
+        texts(&code, &spans, TokenClass::Keyword),
+        ["func", "return", "let"]
+    );
+    assert_eq!(texts(&code, &spans, TokenClass::Function), ["add"]);
+    assert_eq!(texts(&code, &spans, TokenClass::Number), ["1"]);
+    assert_eq!(texts(&code, &spans, TokenClass::String), ["\"x\""]);
+}
+
+#[test]
 fn abap_is_coloured_by_its_own_pack() {
     let code = [
         "* note",

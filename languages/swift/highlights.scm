@@ -1,4 +1,4 @@
-; Swift highlighting, taken from tree-sitter-swift 0.7.4 (MIT, alex-pinkus/tree-sitter-swift), queries/highlights.scm.
+; Swift highlighting, taken from tree-sitter-swift 0.7.4 (MIT, alex-pinkus/tree-sitter-swift), queries/highlights.scm; `@spell` removed, because the later capture replaces the colour of the earlier one.
 [
   "."
   ";"
@@ -224,7 +224,7 @@
 [
   (comment)
   (multiline_comment)
-] @comment @spell
+] @comment
 
 ((comment) @comment.documentation
   (#match? @comment.documentation "^///[^/]"))
