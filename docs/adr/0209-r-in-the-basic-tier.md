@@ -1,6 +1,6 @@
 # 0209 – R in the basic tier
 
-Status: proposed (decision of the product owner of 2026-12-10, card "R als neues Basis-Pack": R is added in the pattern of Dart, ADR 0175; this ADR is presented to him as a card)
+Status: accepted (decision of Anton of 2026-12-10, card "R als neues Basis-Pack", and card "ADR 0209 annehmen")
 
 ## Context
 
