@@ -1,6 +1,8 @@
 // Wording rule of the manual (decision of Anton 2026-12-05): the manual describes the product for its users.
 // It holds no test, hand test, acceptance or release-candidate remarks and no requests to the reader to try or report something, and no references to decision records (ADR).
 // Such notes belong in docs/acceptance/ or in issues. Also forbidden: HTML comments (even invisible ones reach the page source), paths of the repository such as `tools/`, `docs/x.md` or `config/default.toml`, and notes for maintainers such as "do not edit by hand" or "generated from". Say where a user finds something in the product instead. A line that must keep a flagged term ends with `<!-- wording-ok -->`.
+import { proseLines } from "./markdown.mjs";
+
 export const EXEMPT = "<!-- wording-ok -->";
 
 export const FORBIDDEN = [
@@ -20,13 +22,11 @@ export const FORBIDDEN = [
 /** The findings of one chapter text: `{ line, rule, text }` per forbidden term; fenced code and exempt lines are skipped. */
 export function findForbidden(text) {
   const findings = [];
-  let fenced = false;
-  text.split("\n").forEach((line, index) => {
-    if (line.trimStart().startsWith("```")) fenced = !fenced;
-    if (fenced || line.includes(EXEMPT)) return;
+  for (const { line, number } of proseLines(text)) {
+    if (line.includes(EXEMPT)) continue;
     for (const rule of FORBIDDEN) {
-      if (rule.pattern.test(line)) findings.push({ line: index + 1, rule: rule.name, text: line.slice(0, 80) });
+      if (rule.pattern.test(line)) findings.push({ line: number, rule: rule.name, text: line.slice(0, 80) });
     }
-  });
+  }
   return findings;
 }

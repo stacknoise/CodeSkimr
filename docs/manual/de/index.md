@@ -52,8 +52,8 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 
 Es gibt zwei Stufen.
 
-- **Volle Stufe:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C und C++ (Code in nicht aktiven `#if`-Zweigen zählt mit; Makros, die Deklarationen erzeugen, werden nicht gesehen). Typen, Member, Signaturen, Dokumentationskommentare, Sichtbarkeit, Metriken und Verweise.
-- **Basis-Stufe:** ABAP (aus abapGit-Ordnern), Dart, Go, PHP und Ruby. XAML-Dateien haben keine Symbole: Die Handler und Bindungen, die sie nennen, zählen als Verwendungen des C#-Codes (als wahrscheinlich angezeigt) und werden in jedem Projekt gelesen. Typen, Namensräume und Funktionen mit Position und Größe, Codezeilen, Komplexität über Entscheidungspunkte und Aufrufe per Name. Keine Dokumentationskommentare und keine Sichtbarkeit.
+- **Volle Stufe:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C, C++ und PHP (bei C und C++ zählt Code in nicht aktiven `#if`-Zweigen mit und Makros, die Deklarationen erzeugen, werden nicht gesehen; bei PHP werden Aufrufe auf einer Variable wie `$order->total()` über den Namen zugeordnet und als wahrscheinlich angezeigt, dynamische Konstrukte wie `new $class` werden nicht verfolgt). Typen, Member, Signaturen, Dokumentationskommentare, Sichtbarkeit, Metriken und Verweise.
+- **Basis-Stufe:** ABAP (aus abapGit-Ordnern), Dart, Go, R und Ruby. XAML-Dateien haben keine Symbole: Die Handler und Bindungen, die sie nennen, zählen als Verwendungen des C#-Codes (als wahrscheinlich angezeigt) und werden in jedem Projekt gelesen. Typen, Namensräume und Funktionen mit Position und Größe, Codezeilen, Komplexität über Entscheidungspunkte und Aufrufe per Name. Keine Dokumentationskommentare und keine Sichtbarkeit.
 
 Der Reiter „Scan“ eines Projekts zeigt die Stufe jeder Sprache, die in einem Projekt gefunden wurde.
 

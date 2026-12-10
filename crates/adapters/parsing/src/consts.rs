@@ -216,12 +216,14 @@ pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_RUBY: &str = "ruby";
-/// Grammar name of PHP in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of PHP in `language.toml` (always built in, ADR 0210).
 pub const GRAMMAR_PHP: &str = "php";
 /// Grammar name of Dart in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_DART: &str = "dart";
+/// Grammar name of R in `language.toml` (basic tier).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_R: &str = "r";
 
 /// Start of the reason when the `id` of a pack differs from its folder name.
 pub const ID_MISMATCH: &str = "id differs from the folder name: ";

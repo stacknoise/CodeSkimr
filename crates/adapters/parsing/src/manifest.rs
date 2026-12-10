@@ -69,8 +69,13 @@ impl Tier {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NameRule {
-    /// The name starts with this text.
+    /// The name starts with this text; without it any name fits.
+    #[serde(default)]
     pub prefix: String,
+    /// The name starts with a capital letter (Go: an exported name); without it the first letter
+    /// does not matter.
+    #[serde(default)]
+    pub capitalised: bool,
     /// The name also ends with this text; without it the end does not matter.
     #[serde(default)]
     pub suffix: Option<String>,
@@ -426,6 +431,10 @@ pub struct PackManifest {
     /// A query with a quantified comment in front of a declaration is slow, this is not.
     #[serde(default)]
     pub doc_before_declaration: Option<Vec<String>>,
+    /// Node kinds that wrap a single declaration (`type_declaration` of Go): the comments before
+    /// the wrapper document its only declaration, unless the declaration has comments of its own.
+    #[serde(default)]
+    pub doc_wrappers: Vec<String>,
     /// Documentation text between these tags is the doc of the symbol; without them the whole
     /// comment is.
     #[serde(default)]

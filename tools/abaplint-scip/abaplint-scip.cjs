@@ -205,7 +205,8 @@ function writtenName(lines, identifier) {
   return line.slice(identifier.getStart().getCol() - 1, identifier.getEnd().getCol() - 1);
 }
 
-function register(defs, lines, identifier, owner, kind, declared = true) {
+function register(index, identifier, owner, kind, declared = true) {
+  const { defs, lines } = index;
   if (!identifier?.getStart || !lines.has(identifier.getFilename())) return;
   const name = writtenName(lines, identifier);
   if (!name || name.includes("~")) return;
@@ -223,14 +224,15 @@ function register(defs, lines, identifier, owner, kind, declared = true) {
  * so the index does not define them and a use of one is dropped as a use of something unknown.
  */
 function registerClass(defs, lines, definition) {
+  const index = { defs, lines };
   const owner = definition.getIdentifier?.() ?? definition;
-  register(defs, lines, owner, null, "class");
+  register(index, owner, null, "class");
   const ofInterface = definition.constructor.name.includes("Interface");
   for (const method of definition.getMethodDefinitions?.()?.getAll?.() ?? []) {
-    register(defs, lines, method, owner, "method", ofInterface);
+    register(index, method, owner, "method", ofInterface);
   }
   for (const constant of definition.getAttributes?.()?.getConstants?.() ?? []) {
-    register(defs, lines, constant, owner, "attribute");
+    register(index, constant, owner, "attribute");
   }
 }
 
@@ -239,7 +241,7 @@ function collectScope(defs, lines, node) {
   for (const definition of [...Object.values(data.cdefs), ...Object.values(data.idefs)]) {
     registerClass(defs, lines, definition);
   }
-  for (const form of Object.values(data.forms)) register(defs, lines, form, null, "form");
+  for (const form of Object.values(data.forms)) register({ defs, lines }, form, null, "form");
   for (const child of node.getChildren()) collectScope(defs, lines, child);
 }
 

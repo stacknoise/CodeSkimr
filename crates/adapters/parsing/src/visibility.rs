@@ -126,6 +126,7 @@ impl Visibilities {
             .iter()
             .find(|(rule, _)| {
                 name.starts_with(rule.prefix.as_str())
+                    && (!rule.capitalised || name.chars().next().is_some_and(char::is_uppercase))
                     && rule
                         .suffix
                         .as_deref()
@@ -262,6 +263,22 @@ mod tests {
         assert_eq!(of("_run"), Some(Visibility::Internal));
         assert_eq!(of("__run"), Some(Visibility::Private));
         assert_eq!(of("__init__"), Some(Visibility::Public));
+    }
+
+    #[test]
+    fn a_capital_letter_can_make_a_name_public() {
+        let rules = from_toml(
+            r#"
+            default = "internal"
+            [[name_rules]]
+            capitalised = true
+            visibility = "public"
+        "#,
+        );
+        let of = |name| rules.of(SymbolKind::Function, name, &[], None);
+        assert_eq!(of("Run"), Some(Visibility::Public));
+        assert_eq!(of("run"), Some(Visibility::Internal));
+        assert_eq!(of("_Run"), Some(Visibility::Internal));
     }
 
     #[test]

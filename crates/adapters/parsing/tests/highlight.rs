@@ -217,6 +217,26 @@ fn php_is_coloured_by_its_own_pack() {
 }
 
 #[test]
+fn r_is_coloured_by_its_own_pack() {
+    let code = [
+        "# note",
+        "add <- function(a) {",
+        "  if (a) 1 else NULL",
+        "}",
+        "x = \"s\"",
+    ];
+    let spans = run("a.R", &code);
+    assert_eq!(texts(&code, &spans, TokenClass::Comment), ["# note"]);
+    assert_eq!(
+        texts(&code, &spans, TokenClass::Keyword),
+        ["function", "if", "else"]
+    );
+    assert_eq!(texts(&code, &spans, TokenClass::Function), ["add"]);
+    assert_eq!(texts(&code, &spans, TokenClass::Number), ["1", "NULL"]);
+    assert_eq!(texts(&code, &spans, TokenClass::String), ["\"s\""]);
+}
+
+#[test]
 fn types_and_escaped_strings_are_coloured_in_go_php_and_ruby() {
     let go = ["type Box struct{}", "var s = \"a\\n\""];
     let spans = run("a.go", &go);
