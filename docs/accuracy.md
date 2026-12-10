@@ -281,7 +281,7 @@ The PHP pack counts what `nikic/php-parser` 5.7 sees (a different parser from Tr
 | `nikic/php-parser` (323 files, as a second PHP style, not a corpus) | 3,234 | 0 | 100 % |
 | `jetbrains/phpstorm-stubs` (stress test: no namespaces, keywords as names, repeated declarations, not a corpus) | 26,437 | 33 | 99.88 % |
 
-The 33 missing names of the stress test are the magic methods of one file (`__call`, `__get`, ... declared in a stub file that holds the same class several times), a function called `clone` and an interface called `iterable`, which the grammar reads as keywords. The target of blueprint 17.2 (symbols 99 %) is reached, so PHP is full tier.
+The 33 missing names of the stress test are the magic methods of one file (`__call`, `__get`, ... declared in a stub file that holds the same class several times), a function called `clone` and an interface called `iterable`, which the grammar reads as keywords. The target of blueprint 17.2 (symbols 99 %) is reached, so PHP is full tier. The figures are of 2026-12-10; they are measured again when the pinned monolog commit changes.
 
 **Not measured yet:** the share of references that level 1 finds, and level 2 (scip-php, ADR 0210 package 5). Uses through a variable (`$x->f()`) are matched by name at level 1 and stay `probable`; no parser can settle them without types. Function and method calls to PHP's own functions and to `vendor/` code are external and stay out.
 

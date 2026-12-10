@@ -28,10 +28,11 @@ mod tests {
     #[test]
     fn halstead_counts_of_a_small_body() {
         let found = by_name(&facts("php", "Metrics.php"));
-        // `return 1;` is one operator and one operand.
-        let plain = body(&found, "plain").halstead;
-        assert_eq!((plain.distinct_operators, plain.total_operators), (1, 1));
-        assert_eq!((plain.distinct_operands, plain.total_operands), (1, 1));
+        // `return 1;` has the operator `return` and the operand `1`, once each.
+        let counts = body(&found, "plain").halstead;
+        let operators = (counts.distinct_operators, counts.total_operators);
+        let operands = (counts.distinct_operands, counts.total_operands);
+        assert_eq!([operators, operands], [(1, 1), (1, 1)]);
     }
 
     #[test]
