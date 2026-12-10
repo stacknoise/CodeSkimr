@@ -71,7 +71,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 ### 3.1 Structure
 
 - **R-01 No duplication.** Any block of logic that is needed more than once MUST be a function, trait or generic. CI runs a duplicate detector with zero tolerance (threshold: 5 lines / 50 tokens).
-- **R-02 Small functions.** At most 40 lines per function, cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
+- **R-02 Small functions.** At most 40 lines per function (counted from the signature to the closing brace, without blank lines and comments, ADR 0216), cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
 - **R-03 One concept per module.** Modules are named after domain concepts (`symbol`, `reference`, `snapshot`), never after technical buckets (`utils`, `helpers`, `misc`, `common`).
 - **R-04 Dependency direction.** Dependencies follow section 4.2. Cycles between modules are forbidden.
 - **R-05 No global mutable state.** No `static mut`, no lazily initialised mutable singletons. Dependencies are passed in through the composition root (section 5).

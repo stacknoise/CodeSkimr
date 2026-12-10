@@ -164,3 +164,14 @@ export function convert(markdown, options) {
   }
   return blocks.join("\n");
 }
+
+/** The lines of a chapter text outside fenced code: `{ line, number }` with the number counted from 1. */
+export function proseLines(text) {
+  let fenced = false;
+  const found = [];
+  text.split("\n").forEach((line, index) => {
+    if (line.trimStart().startsWith("```")) fenced = !fenced;
+    if (!fenced) found.push({ line, number: index + 1 });
+  });
+  return found;
+}
