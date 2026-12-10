@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 48));
+    assert_eq!((mode.as_str(), version), ("wal", 49));
 }
 
 #[test]
@@ -721,7 +721,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;
          DROP TABLE statistics_facets;
-         DROP TABLE statistics_complexity; DROP TABLE statistics_languages;
+         DROP TABLE statistics_complexity; DROP TABLE statistics_languages; DROP TABLE symbol_test_reach;
          DROP INDEX references_verified;
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;

@@ -1069,6 +1069,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
     "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
+    "DELETE FROM symbol_test_reach WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
 pub const SCHEMA_OF_TABLE: &str = "SELECT sql FROM sqlite_master WHERE tbl_name = ?1 \
@@ -1427,3 +1428,55 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
 pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
+
+/// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
+pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+
+/// The callables of production code with the distance of the nearest test (NULL if none reaches
+/// them): snapshot (1), only certain reach (2, 0 or 1), visibility or NULL (5), language or NULL
+/// (6). A reach that is not certain counts as none when only certain reach is asked for.
+macro_rules! reach_cte {
+    () => {
+        "WITH reach AS (SELECT s.symbol_id AS id, s.total AS total, s.place AS place, \
+            s.visibility AS visibility, \
+            CASE WHEN r.checked >= ?2 THEN r.distance END AS dist, \
+            CASE WHEN r.checked >= ?2 THEN r.checked ELSE 0 END AS checked \
+         FROM symbol_statistics s LEFT JOIN symbol_test_reach r \
+            ON r.snapshot_id = s.snapshot_id AND r.symbol_id = s.symbol_id \
+         WHERE s.snapshot_id = ?1 AND s.test = 0 AND s.is_type = 0 \
+            AND s.kind IN ('function', 'method', 'constructor') \
+            AND (?5 IS NULL OR s.visibility = ?5) AND (?6 IS NULL OR s.language = ?6)) "
+    };
+}
+/// The part of a list a filter keeps: direct reach limit (3), filter 0 all, 1 not reached,
+/// 2 indirect only, 3 both of the last two (4).
+macro_rules! reach_filter {
+    () => {
+        "WHERE ?4 = 0 OR (?4 = 1 AND dist IS NULL) OR (?4 = 2 AND dist > ?3) \
+         OR (?4 = 3 AND (dist IS NULL OR dist > ?3))"
+    };
+}
+/// A page of the list: id, distance, checked; the most used first. Parameters 7 and 8: limit and
+/// offset.
+pub const TEST_REACH_LIST: &str = concat!(
+    reach_cte!(),
+    "SELECT id, dist, checked FROM reach ",
+    reach_filter!(),
+    " ORDER BY total DESC, place LIMIT ?7 OFFSET ?8"
+);
+/// How many symbols the filter keeps.
+pub const TEST_REACH_MATCHING: &str =
+    concat!(reach_cte!(), "SELECT COUNT(*) FROM reach ", reach_filter!());
+/// The sums over the callables: all, direct, indirect, not reached, not reached and public.
+pub const TEST_REACH_TOTALS: &str = concat!(
+    reach_cte!(),
+    "SELECT COUNT(*), COALESCE(SUM(dist <= ?3), 0), COALESCE(SUM(dist > ?3), 0), \
+     COALESCE(SUM(dist IS NULL), 0), COALESCE(SUM(dist IS NULL AND visibility = 'public'), 0) \
+     FROM reach"
+);
+/// The callables of test code: snapshot.
+pub const TEST_REACH_TESTS: &str = "SELECT COUNT(*) FROM symbol_statistics WHERE snapshot_id = ?1 \
+    AND test = 1 AND is_type = 0 AND kind IN ('function', 'method', 'constructor')";
+/// The symbols among `?2` (a JSON list) that are test code: snapshot, ids.
+pub const TEST_SYMBOLS_AMONG: &str = "SELECT symbol_id FROM symbol_statistics \
+    WHERE snapshot_id = ?1 AND test = 1 AND symbol_id IN (SELECT value FROM json_each(?2))";

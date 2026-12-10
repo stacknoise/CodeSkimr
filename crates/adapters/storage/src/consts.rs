@@ -50,6 +50,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0046_member_links.sql"),
     include_str!("../migrations/0047_source_generation.sql"),
     include_str!("../migrations/0048_level2_language_time.sql"),
+    include_str!("../migrations/0049_symbol_test_reach.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -306,6 +307,7 @@ pub const STATISTICS_TABLES: &[&str] = &[
     "statistics_complexity",
     "statistics_languages",
     "snapshot_statistics",
+    "symbol_test_reach",
 ];
 /// How a table is created in the schema of the file, and how it is created as a temporary one.
 pub const CREATE_TABLE_PREFIX: &str = "CREATE TABLE ";
@@ -384,3 +386,6 @@ pub const DISOWNED_CHUNK: usize = 10_000;
 pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
 /// The value of `level2_container.engine` for Podman.
 pub const CONTAINER_ENGINE_PODMAN: &str = "podman";
+
+/// How many steps the walk from the tests goes at most (ADR 0218).
+pub const TESTS_MAX_DEPTH: u32 = 8;

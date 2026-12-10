@@ -131,7 +131,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
-pub use test_reach::{ReachState, TestReach, reach_from_tests};
+pub use test_reach::{ReachState, TESTS_DIRECT_MAX_DEPTH, TestReach, reach_from_tests};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

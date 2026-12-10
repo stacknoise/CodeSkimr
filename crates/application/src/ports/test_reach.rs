@@ -1,0 +1,126 @@
+//! The reach of the tests: which tests reach a symbol, and which code no test reaches (ADR 0218;
+//! adapter: `codeskimr_storage`).
+
+use codeskimr_domain::{
+    LanguageId, QualifiedName, ReachState, RelativePath, SnapshotId, SymbolFacts, SymbolId,
+    Visibility,
+};
+
+use crate::error::CodedError;
+use crate::ports::StatisticsSetup;
+
+/// Which of the symbols a list holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReachFilter {
+    /// Every symbol.
+    All,
+    /// Symbols no test reaches.
+    NotReached,
+    /// Symbols that tests reach only over more than the direct steps.
+    IndirectOnly,
+    /// Both of the above: the code that deserves a test.
+    NeedsTest,
+}
+
+/// A list of symbols by their reach that is asked for.
+#[derive(Debug, Clone)]
+pub struct UntestedQuery {
+    /// Which symbols the list holds.
+    pub filter: ReachFilter,
+    /// Only symbols with this visibility.
+    pub visibility: Option<Visibility>,
+    /// Only symbols of this language.
+    pub language: Option<LanguageId>,
+    /// Count only reach over certain references; an assumed reach counts as none.
+    pub only_checked: bool,
+    /// Rows to skip.
+    pub offset: usize,
+    /// Most rows to return.
+    pub limit: usize,
+}
+
+/// A symbol of a list with how near the tests reach it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UntestedRow {
+    /// The symbol with its usages.
+    pub facts: SymbolFacts,
+    /// Steps from the nearest test; `None` if no test reaches it.
+    pub distance: Option<u32>,
+    /// Whether the way from that test is certain; false if no test reaches it.
+    pub checked: bool,
+    /// The state that follows from the distance.
+    pub state: ReachState,
+}
+
+/// What the cards over a list sum up: every callable of production code of the snapshot.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReachTotals {
+    /// Callables of production code.
+    pub symbols: u32,
+    /// Reached in at most the direct steps.
+    pub direct: u32,
+    /// Reached only over more steps.
+    pub indirect: u32,
+    /// Not reached by any test.
+    pub not_reached: u32,
+    /// Of those, the public ones.
+    pub not_reached_public: u32,
+    /// Callables of test code, the tests.
+    pub tests: u32,
+}
+
+/// One page of a list.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UntestedPage {
+    /// Sums over the whole snapshot.
+    pub totals: ReachTotals,
+    /// How many symbols the filters match.
+    pub matching: usize,
+    /// The rows of the page, the most used first.
+    pub rows: Vec<UntestedRow>,
+}
+
+/// A test that reaches a symbol.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestHit {
+    /// The test.
+    pub id: SymbolId,
+    /// Its qualified name.
+    pub qualified_name: QualifiedName,
+    /// The file that declares it.
+    pub path: RelativePath,
+    /// Steps from the test to the symbol.
+    pub distance: u32,
+    /// Whether every step is certain.
+    pub checked: bool,
+    /// The symbol the test uses first on that way; the symbol itself if the test uses it directly.
+    pub first_step: Option<QualifiedName>,
+}
+
+/// Answers from the counted reach of a snapshot.
+pub trait TestReachIndex: Send + Sync {
+    /// The symbols by reach, the most used first, with the sums over the snapshot.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn untested(
+        &self,
+        snapshot: SnapshotId,
+        query: &UntestedQuery,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<UntestedPage, CodedError>;
+
+    /// The tests that reach `symbol`, the nearest first, at most `limit` of them, and how many
+    /// there are. With `only_checked` only ways of certain references count.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn tests_for(
+        &self,
+        snapshot: SnapshotId,
+        symbol: SymbolId,
+        only_checked: bool,
+        limit: usize,
+        setup: StatisticsSetup<'_>,
+    ) -> Result<(usize, Vec<TestHit>), CodedError>;
+}
