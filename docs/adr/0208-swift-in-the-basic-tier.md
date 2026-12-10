@@ -1,6 +1,6 @@
 # 0208 – Swift in the basic tier
 
-Status: proposed (card for the product owner)
+Status: accepted (decision of Anton of 2026-12-10, card "ADR 0208 annehmen")
 
 ## Context
 
