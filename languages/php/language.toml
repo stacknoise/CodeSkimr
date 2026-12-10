@@ -1,12 +1,15 @@
-# PHP language pack, basic tier (blueprint 8.2, WP-66): types and functions, spans, lines, CC.
+# PHP language pack (ADR 0210): symbols with members, visibility, docs and constants, references,
+# spans, lines, CC. Full tier since the accuracy check against the corpus passed (docs/accuracy.md).
 # Mapping: class -> class, interface -> interface, trait -> trait, enum -> enum,
-# namespace -> namespace, `function` -> function, method -> method. Visibility keywords are not
-# read in the basic tier.
+# namespace -> namespace, `function` -> function, method -> method, `__construct` -> constructor,
+# property (also a promoted constructor parameter) -> property, `const` -> constant,
+# enum `case` -> enum_member.
 id = "php"
 grammar = "php"
-tier = "basic"
+tier = "full"
 extensions = ["php"]
 separator = "\\"
+file_in_names = false
 # Frames that let the highlighter read a lone signature (docs/language-packs.md).
 fragment_frames = [{ before = "<?php\nclass _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
@@ -14,6 +17,7 @@ manifest_files = ["composer.json"]
 test_patterns = ["**/*Test.php", "tests/**/*.php"]
 identifier_nodes = ["name", "variable_name"]
 literal_nodes = ["integer", "float", "string", "encapsed_string", "heredoc", "boolean", "null"]
+static_keywords = ["static"]
 
 [test_code]
 # Test code inside source files (ADR 0141): a PHP 8 attribute `#[Test]` (PHPUnit) and the classes
@@ -27,3 +31,32 @@ type_suffixes = ["Test", "TestCase"]
 # The magic methods (`__toString`, `__get`, `__invoke`) are called by the runtime, never by name
 # (ADR 0151).
 prefixes = ["__"]
+
+# Docblocks: the description above the first block tag (`@param`, `@return` ...) is the documentation.
+[doc_block]
+open = "/**"
+close = "*/"
+line_prefix = "*"
+stop_at = "@"
+
+# The constructor by its name (the query captures `__construct` as a modifier).
+[modifier_kinds]
+__construct = "constructor"
+
+# Without a keyword a member is public (`var` too), as are functions, classes and constants.
+[visibility]
+default = "public"
+# A namespace has no visibility.
+unrated_kinds = ["namespace"]
+
+[visibility.keywords]
+public = "public"
+protected = "protected"
+private = "private"
+
+# The file a `require 'x.php'` names: first as a path from the folder of the requiring file, then
+# from the project folder.
+[module_paths]
+extensions = ["php"]
+relative_first = true
+search_folders = [""]
