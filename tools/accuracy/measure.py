@@ -386,4 +386,5 @@ def main():
         print(summary)
 
 
-main()
+if __name__ == "__main__":
+    main()
