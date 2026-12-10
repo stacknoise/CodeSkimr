@@ -205,7 +205,7 @@ where
 {
     let mut seen: BTreeSet<SymbolId> = BTreeSet::from([start.id]);
     let mut queue: VecDeque<(SymbolLabel, u32)> = VecDeque::from([(start.clone(), 0)]);
-    let mut expansions = 0_usize;
+    let mut expansions = usize::default();
     let mut stop_after: Option<u32> = None;
     while let Some((symbol, level)) = queue.pop_front() {
         if level >= depth || stop_after.is_some_and(|last| level > last) {
@@ -236,7 +236,7 @@ fn distances(target: SymbolId, edges: &Edges) -> BTreeMap<SymbolId, usize> {
     for step in edges.values().flatten() {
         back.entry(step.to.id).or_default().push(step.from.id);
     }
-    let mut dist = BTreeMap::from([(target, 0_usize)]);
+    let mut dist = BTreeMap::from([(target, usize::default())]);
     let mut queue = VecDeque::from([target]);
     while let Some(at) = queue.pop_front() {
         let next = dist.get(&at).copied().unwrap_or_default() + 1;
