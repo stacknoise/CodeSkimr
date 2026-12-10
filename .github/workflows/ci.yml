@@ -354,6 +354,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # R-04: crate dependency direction (4.2) and module cycles inside each crate.
       - name: Unit tests of the check
         run: python3 -m unittest discover -s tools/ci
@@ -368,6 +369,11 @@ jobs:
       # Blueprint 12.4: every use of expose_secret and expose_user in product code is on the approved list.
       - name: Approved uses of expose_secret and expose_user
         run: python3 tools/ci/check_expose_secret.py
+      # R-01, R-02 and the literal rule on the whole repository with CodeSkimr's own check (ADR 0216):
+      # a finding that the baseline does not know fails the job, a warning counts as an error. The
+      # data folder lies in the temporary folder of the runner, nothing is written to the checkout.
+      - name: Code rules of CodeSkimr (check --strict)
+        run: cargo run --locked -p codeskimr -- check --strict --data-dir "$RUNNER_TEMP/codeskimr-check"
 
   duplicates:
     name: duplicates

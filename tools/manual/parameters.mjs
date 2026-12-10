@@ -148,20 +148,34 @@ function kindOf(raw) {
   return "text";
 }
 
+function isUntrusted(entry, r, table) {
+  return r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key.startsWith(`${outer}.${inner}.`));
+}
+
+/** The places a value can come from: the user file, the project file unless it is not trusted, the flag. */
+function sourcesOf(entry, r, s, untrusted) {
+  const table = entry.key.split(".")[0];
+  const out = [s.user];
+  if (!untrusted) out.push(r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan" ? s.lower : s.project);
+  out.push(s.flag);
+  return out;
+}
+
+function isSettable(entry, r) {
+  const kind = kindOf(entry.raw);
+  return kind !== "text" && (kind !== "list" || r.lists.includes(entry.key));
+}
+
 function setIn(entry, r, t) {
   const table = entry.key.split(".")[0];
   const s = t.sources;
-  const out = [s.user];
-  const untrusted = r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key.startsWith(`${outer}.${inner}.`));
-  if (!untrusted) out.push(r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan" ? s.lower : s.project);
-  out.push(s.flag);
+  const untrusted = isUntrusted(entry, r, table);
+  const out = sourcesOf(entry, r, s, untrusted);
   if (r.locked.includes(entry.key)) return `${out.join(", ")}; ${entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData}`;
   const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
   const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
   if (entry.key === "level2.indexer_memory_mb") return `${s.user}, ${s.flag}; ${t.analysis}`;
-  const kind = kindOf(entry.raw);
-  const editable = (scan || start) && (kind !== "text" && (kind !== "list" || r.lists.includes(entry.key)));
-  if (editable) return `${out.join(", ")}; ${scan ? s.app : s.appStart}`;
+  if ((scan || start) && isSettable(entry, r)) return `${out.join(", ")}; ${scan ? s.app : s.appStart}`;
   const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
   return `${out.join(", ")}; ${secure ? s.locked : s.fileOnly}`;
 }

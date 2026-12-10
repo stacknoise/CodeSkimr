@@ -1,0 +1,249 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 32,
+      "operands": null,
+      "operators": null,
+      "symbol": "Metrics.php"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "plain"
+    },
+    {
+      "decisions": 5,
+      "loc": 4,
+      "operands": [
+        5,
+        10
+      ],
+      "operators": [
+        7,
+        9
+      ],
+      "symbol": "branches"
+    },
+    {
+      "decisions": 4,
+      "loc": 6,
+      "operands": [
+        5,
+        10
+      ],
+      "operators": [
+        7,
+        7
+      ],
+      "symbol": "loops"
+    },
+    {
+      "decisions": 2,
+      "loc": 9,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "cases"
+    },
+    {
+      "decisions": 2,
+      "loc": 3,
+      "operands": [
+        7,
+        8
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "arms"
+    },
+    {
+      "decisions": 2,
+      "loc": 3,
+      "operands": [
+        1,
+        2
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "catches"
+    },
+    {
+      "decisions": 2,
+      "loc": 4,
+      "operands": [
+        6,
+        9
+      ],
+      "operators": [
+        6,
+        7
+      ],
+      "symbol": "outer"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shape"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Shape\\area"
+    }
+  ],
+  "loc": 32,
+  "references": [
+    {
+      "at": "30:10",
+      "from": "catches",
+      "kind": "call",
+      "receiver": null,
+      "target": "go"
+    },
+    {
+      "at": "30:25",
+      "from": "catches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "A"
+    },
+    {
+      "at": "30:42",
+      "from": "catches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "B"
+    },
+    {
+      "at": "30:46",
+      "from": "catches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "C"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Metrics.php",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-39:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "plain",
+      "parent": "Metrics.php",
+      "signature": "function plain()",
+      "span": "1:0-1:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "branches",
+      "parent": "Metrics.php",
+      "signature": "function branches($a, $b)",
+      "span": "3:0-6:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "loops",
+      "parent": "Metrics.php",
+      "signature": "function loops($xs)",
+      "span": "8:0-13:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cases",
+      "parent": "Metrics.php",
+      "signature": "function cases($x)",
+      "span": "15:0-23:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "arms",
+      "parent": "Metrics.php",
+      "signature": "function arms($x)",
+      "span": "25:0-27:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "catches",
+      "parent": "Metrics.php",
+      "signature": "function catches()",
+      "span": "29:0-31:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "outer",
+      "parent": "Metrics.php",
+      "signature": "function outer($v)",
+      "span": "33:0-36:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "Shape",
+      "parent": "Metrics.php",
+      "signature": null,
+      "span": "38:0-38:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Shape\\area",
+      "parent": "Shape",
+      "signature": "public function area(): float;",
+      "span": "38:18-38:48",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

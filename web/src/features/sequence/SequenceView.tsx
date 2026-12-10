@@ -8,14 +8,13 @@ import { COPY } from "../../shared/ui/consts";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Select } from "../../shared/ui/Select";
 import { projectBusy } from "../projects/busy";
+import { BackButton } from "./BackButton";
 import { CallCount } from "./CallCount";
 import { CallPanel } from "./CallPanel";
 import { DEPTHS, SHOW_OPTIONS, type Show as ShowChoice } from "./consts";
 import { place, shownCalls } from "./layout";
 import { mermaidOf } from "./mermaid";
 import {
-  canGoBack,
-  goBack,
   loadSequence,
   pickCall,
   pickedCall,
@@ -57,19 +56,6 @@ function Buttons(props: { answer: SequenceAnswer | null }) {
         {t(I18N_KEYS.SEQUENCE_RUNTIME)}
       </Button>
     </>
-  );
-}
-
-/** The button that goes back over the jumps made from the sequence. */
-function BackButton() {
-  return (
-    <Button
-      disabled={!canGoBack()}
-      title={canGoBack() ? t(I18N_KEYS.SEQUENCE_BACK_TIP) : t(I18N_KEYS.SEQUENCE_BACK_OFF)}
-      onClick={goBack}
-    >
-      {t(I18N_KEYS.SEQUENCE_BACK)}
-    </Button>
   );
 }
 
