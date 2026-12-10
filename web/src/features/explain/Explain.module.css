@@ -227,6 +227,7 @@
 
 .note {
     margin: 0;
+    padding: var(--space-8) var(--space-12);
     color: var(--muted);
     font-size: 12px;
 }
