@@ -1,0 +1,576 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 36,
+      "operands": null,
+      "operators": null,
+      "symbol": "Members.php"
+    },
+    {
+      "decisions": null,
+      "loc": 35,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model"
+    },
+    {
+      "decisions": null,
+      "loc": 22,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Order"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "App\\Model\\Order\\__construct"
+    },
+    {
+      "decisions": 2,
+      "loc": 6,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "App\\Model\\Order\\total"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Order\\hidden"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "App\\Model\\Order\\plain"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Kind"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Priced"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Priced\\price"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "App\\Model\\Loggable"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "App\\Model\\Loggable\\log"
+    }
+  ],
+  "loc": 36,
+  "references": [
+    {
+      "at": "3:18",
+      "from": "App\\Model",
+      "kind": "import",
+      "receiver": null,
+      "target": "Priced"
+    },
+    {
+      "at": "4:19",
+      "from": "App\\Model",
+      "kind": "import",
+      "receiver": null,
+      "target": "Named"
+    },
+    {
+      "at": "4:26",
+      "from": "App\\Model",
+      "kind": "import",
+      "receiver": null,
+      "target": "Sized"
+    },
+    {
+      "at": "5:17",
+      "from": "App\\Model",
+      "kind": "import",
+      "receiver": null,
+      "target": "helper"
+    },
+    {
+      "at": "6:14",
+      "from": "App\\Model",
+      "kind": "import",
+      "receiver": null,
+      "target": "LIMIT"
+    },
+    {
+      "at": "15:2",
+      "from": "App\\Model\\Order",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Entity"
+    },
+    {
+      "at": "16:26",
+      "from": "App\\Model\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "16:42",
+      "from": "App\\Model\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Priced"
+    },
+    {
+      "at": "16:50",
+      "from": "App\\Model\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Named"
+    },
+    {
+      "at": "17:8",
+      "from": "App\\Model\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Loggable"
+    },
+    {
+      "at": "29:15",
+      "from": "App\\Model\\Order\\__construct",
+      "kind": "write",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "30:15",
+      "from": "App\\Model\\Order\\__construct",
+      "kind": "read",
+      "receiver": null,
+      "target": "items"
+    },
+    {
+      "at": "30:25",
+      "from": "App\\Model\\Order\\__construct",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "30:32",
+      "from": "App\\Model\\Order\\__construct",
+      "kind": "read",
+      "receiver": null,
+      "target": "MAX"
+    },
+    {
+      "at": "34:33",
+      "from": "App\\Model\\Order\\total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "34:45",
+      "from": "App\\Model\\Order\\total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Priced"
+    },
+    {
+      "at": "35:26",
+      "from": "App\\Model\\Order\\total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Priced"
+    },
+    {
+      "at": "35:40",
+      "from": "App\\Model\\Order\\total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "36:23",
+      "from": "App\\Model\\Order\\total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "38:15",
+      "from": "App\\Model\\Order\\total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "38:21",
+      "from": "App\\Model\\Order\\total",
+      "kind": "call",
+      "receiver": null,
+      "target": "make"
+    },
+    {
+      "at": "38:29",
+      "from": "App\\Model\\Order\\total",
+      "kind": "call",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "42:38",
+      "from": "App\\Model\\Order\\plain",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "48:26",
+      "from": "App\\Model\\Kind\\DEFAULT",
+      "kind": "read",
+      "receiver": null,
+      "target": "A"
+    },
+    {
+      "at": "51:26",
+      "from": "App\\Model\\Priced",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Countable"
+    },
+    {
+      "at": "52:60",
+      "from": "App\\Model\\Loggable\\log",
+      "kind": "import",
+      "receiver": null,
+      "target": "/x.php"
+    },
+    {
+      "at": "52:78",
+      "from": "App\\Model\\Loggable\\log",
+      "kind": "import",
+      "receiver": null,
+      "target": "y.php"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Members.php",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-53:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "App\\Model",
+      "parent": "Members.php",
+      "signature": null,
+      "span": "1:0-53:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\TOP",
+      "parent": "App\\Model",
+      "signature": "const TOP = 1;",
+      "span": "8:6-8:13",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "An order.",
+      "kind": "class",
+      "name": "App\\Model\\Order",
+      "parent": "App\\Model",
+      "signature": null,
+      "span": "15:0-43:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\Order\\MAX",
+      "parent": "App\\Model\\Order",
+      "signature": "public const MAX = 5, MIN = 1;",
+      "span": "19:17-19:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\Order\\MIN",
+      "parent": "App\\Model\\Order",
+      "signature": "public const MAX = 5, MIN = 1;",
+      "span": "19:26-19:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\Order\\HIDDEN",
+      "parent": "App\\Model\\Order",
+      "signature": "private const HIDDEN = 'x';",
+      "span": "20:18-20:30",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": "The id.",
+      "kind": "property",
+      "name": "App\\Model\\Order\\id",
+      "parent": "App\\Model\\Order",
+      "signature": null,
+      "span": "23:16-23:19",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\label",
+      "parent": "App\\Model\\Order",
+      "signature": null,
+      "span": "24:26-24:39",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\other",
+      "parent": "App\\Model\\Order",
+      "signature": null,
+      "span": "24:41-24:53",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\items",
+      "parent": "App\\Model\\Order",
+      "signature": null,
+      "span": "25:29-25:35",
+      "static": false,
+      "visibility": "protected"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\legacy",
+      "parent": "App\\Model\\Order",
+      "signature": null,
+      "span": "26:8-26:15",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "App\\Model\\Order\\__construct",
+      "parent": "App\\Model\\Order",
+      "signature": "public function __construct(private int $a, public readonly string $b = '')",
+      "span": "28:4-31:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\__construct\\a",
+      "parent": "App\\Model\\Order\\__construct",
+      "signature": null,
+      "span": "28:32-28:46",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "App\\Model\\Order\\__construct\\b",
+      "parent": "App\\Model\\Order\\__construct",
+      "signature": null,
+      "span": "28:48-28:78",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Total.",
+      "kind": "method",
+      "name": "App\\Model\\Order\\total",
+      "parent": "App\\Model\\Order",
+      "signature": "public static function total(Order $o): ?Priced",
+      "span": "34:4-39:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "App\\Model\\Order\\hidden",
+      "parent": "App\\Model\\Order",
+      "signature": "abstract protected function hidden();",
+      "span": "41:4-41:41",
+      "static": false,
+      "visibility": "protected"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "App\\Model\\Order\\plain",
+      "parent": "App\\Model\\Order",
+      "signature": "function plain()",
+      "span": "42:4-42:43",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum",
+      "name": "App\\Model\\Kind",
+      "parent": "App\\Model",
+      "signature": null,
+      "span": "45:0-49:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "App\\Model\\Kind\\A",
+      "parent": "App\\Model\\Kind",
+      "signature": null,
+      "span": "46:4-46:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "App\\Model\\Kind\\B",
+      "parent": "App\\Model\\Kind",
+      "signature": null,
+      "span": "47:4-47:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\Kind\\DEFAULT",
+      "parent": "App\\Model\\Kind",
+      "signature": "const DEFAULT = self::A;",
+      "span": "48:10-48:27",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "App\\Model\\Priced",
+      "parent": "App\\Model",
+      "signature": null,
+      "span": "51:0-51:85",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "App\\Model\\Priced\\RATE",
+      "parent": "App\\Model\\Priced",
+      "signature": "const RATE = 2;",
+      "span": "51:44-51:52",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "App\\Model\\Priced\\price",
+      "parent": "App\\Model\\Priced",
+      "signature": "public function price(): int;",
+      "span": "51:54-51:83",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "trait",
+      "name": "App\\Model\\Loggable",
+      "parent": "App\\Model",
+      "signature": null,
+      "span": "52:0-52:89",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "App\\Model\\Loggable\\log",
+      "parent": "App\\Model\\Loggable",
+      "signature": "public function log()",
+      "span": "52:17-52:87",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

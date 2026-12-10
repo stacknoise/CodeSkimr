@@ -5,21 +5,21 @@
       "loc": 27,
       "operands": null,
       "operators": null,
-      "symbol": "sample"
+      "symbol": "sample.php"
     },
     {
       "decisions": null,
       "loc": 22,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop"
+      "symbol": "Shop"
     },
     {
       "decisions": null,
       "loc": 13,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop\\Order"
+      "symbol": "Shop\\Order"
     },
     {
       "decisions": 0,
@@ -32,7 +32,7 @@
         0,
         0
       ],
-      "symbol": "sample\\Shop\\Order\\__construct"
+      "symbol": "Shop\\Order\\__construct"
     },
     {
       "decisions": 2,
@@ -45,28 +45,28 @@
         0,
         0
       ],
-      "symbol": "sample\\Shop\\Order\\total"
+      "symbol": "Shop\\Order\\total"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop\\Priced"
+      "symbol": "Shop\\Priced"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop\\Priced\\price"
+      "symbol": "Shop\\Priced\\price"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop\\Loggable"
+      "symbol": "Shop\\Loggable"
     },
     {
       "decisions": 0,
@@ -79,14 +79,14 @@
         0,
         0
       ],
-      "symbol": "sample\\Shop\\Loggable\\log"
+      "symbol": "Shop\\Loggable\\log"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Shop\\Kind"
+      "symbol": "Shop\\Kind"
     },
     {
       "decisions": 2,
@@ -99,21 +99,21 @@
         0,
         0
       ],
-      "symbol": "sample\\Shop\\helper"
+      "symbol": "Shop\\helper"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Other"
+      "symbol": "Other"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "sample\\Other\\Second"
+      "symbol": "Other\\Second"
     },
     {
       "decisions": 0,
@@ -126,21 +126,63 @@
         0,
         0
       ],
-      "symbol": "sample\\Other\\Second\\run"
+      "symbol": "Other\\Second\\run"
     }
   ],
   "loc": 27,
   "references": [
     {
+      "at": "4:20",
+      "from": "Shop\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "4:36",
+      "from": "Shop\\Order",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Priced"
+    },
+    {
+      "at": "9:15",
+      "from": "Shop\\Order\\__construct",
+      "kind": "write",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "14:19",
+      "from": "Shop\\Order\\total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "14:36",
+      "from": "Shop\\Order\\total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "15:26",
+      "from": "Shop\\Order\\total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
       "at": "27:4",
-      "from": "sample\\Shop\\helper",
+      "from": "Shop\\helper",
       "kind": "call",
       "receiver": null,
       "target": "helper"
     },
     {
       "at": "27:11",
-      "from": "sample\\Shop\\helper",
+      "from": "Shop\\helper",
       "kind": "call",
       "receiver": null,
       "target": "strlen"
@@ -150,7 +192,7 @@
     {
       "doc": null,
       "kind": "module",
-      "name": "sample",
+      "name": "sample.php",
       "parent": null,
       "signature": null,
       "span": "0:0-36:0",
@@ -160,108 +202,148 @@
     {
       "doc": null,
       "kind": "namespace",
-      "name": "sample\\Shop",
-      "parent": "sample",
+      "name": "Shop",
+      "parent": "sample.php",
       "signature": null,
       "span": "1:0-29:1",
       "static": false,
       "visibility": null
     },
     {
-      "doc": null,
+      "doc": "An order.",
       "kind": "class",
-      "name": "sample\\Shop\\Order",
-      "parent": "sample\\Shop",
+      "name": "Shop\\Order",
+      "parent": "Shop",
       "signature": null,
       "span": "4:0-19:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
-      "kind": "method",
-      "name": "sample\\Shop\\Order\\__construct",
-      "parent": "sample\\Shop\\Order",
+      "kind": "constant",
+      "name": "Shop\\Order\\MAX",
+      "parent": "Shop\\Order",
+      "signature": "const MAX = 5;",
+      "span": "5:10-5:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "Shop\\Order\\id",
+      "parent": "Shop\\Order",
+      "signature": null,
+      "span": "6:16-6:19",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "Shop\\Order\\__construct",
+      "parent": "Shop\\Order",
       "signature": "public function __construct(int $id)",
       "span": "8:4-10:5",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
-      "doc": null,
+      "doc": "Total.",
       "kind": "method",
-      "name": "sample\\Shop\\Order\\total",
-      "parent": "sample\\Shop\\Order",
+      "name": "Shop\\Order\\total",
+      "parent": "Shop\\Order",
       "signature": "public function total(): int",
       "span": "13:4-18:5",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "interface",
-      "name": "sample\\Shop\\Priced",
-      "parent": "sample\\Shop",
+      "name": "Shop\\Priced",
+      "parent": "Shop",
       "signature": null,
       "span": "21:0-21:50",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample\\Shop\\Priced\\price",
-      "parent": "sample\\Shop\\Priced",
+      "name": "Shop\\Priced\\price",
+      "parent": "Shop\\Priced",
       "signature": "public function price(): int;",
       "span": "21:19-21:48",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "trait",
-      "name": "sample\\Shop\\Loggable",
-      "parent": "sample\\Shop",
+      "name": "Shop\\Loggable",
+      "parent": "Shop",
       "signature": null,
       "span": "22:0-22:43",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample\\Shop\\Loggable\\log",
-      "parent": "sample\\Shop\\Loggable",
+      "name": "Shop\\Loggable\\log",
+      "parent": "Shop\\Loggable",
       "signature": "public function log()",
       "span": "22:17-22:41",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "enum",
-      "name": "sample\\Shop\\Kind",
-      "parent": "sample\\Shop",
+      "name": "Shop\\Kind",
+      "parent": "Shop",
       "signature": null,
       "span": "23:0-23:29",
       "static": false,
-      "visibility": null
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "Shop\\Kind\\A",
+      "parent": "Shop\\Kind",
+      "signature": null,
+      "span": "23:12-23:19",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "Shop\\Kind\\B",
+      "parent": "Shop\\Kind",
+      "signature": null,
+      "span": "23:20-23:27",
+      "static": false,
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "sample\\Shop\\helper",
-      "parent": "sample\\Shop",
+      "name": "Shop\\helper",
+      "parent": "Shop",
       "signature": "function helper(int $x): int",
       "span": "25:0-29:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "namespace",
-      "name": "sample\\Other",
-      "parent": "sample",
+      "name": "Other",
+      "parent": "sample.php",
       "signature": null,
       "span": "31:0-36:0",
       "static": false,
@@ -270,22 +352,22 @@
     {
       "doc": null,
       "kind": "class",
-      "name": "sample\\Other\\Second",
-      "parent": "sample\\Other",
+      "name": "Other\\Second",
+      "parent": "Other",
       "signature": null,
       "span": "33:0-35:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample\\Other\\Second\\run",
-      "parent": "sample\\Other\\Second",
+      "name": "Other\\Second\\run",
+      "parent": "Other\\Second",
       "signature": "public function run()",
       "span": "34:4-34:28",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     }
   ]
 }

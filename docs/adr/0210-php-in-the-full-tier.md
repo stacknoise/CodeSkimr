@@ -1,6 +1,6 @@
 # 0210 – PHP moves to the full tier, with scip-php as its level 2 indexer
 
-Status: proposed (decision card of the product owner pending). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages, 17.2 names the corpora; ADR 0020 made PHP a basic-tier pack).
+Status: accepted (decision card of the product owner on 2026-12-10, option "Annehmen"). Label `blueprint-change` (blueprint 8.2 lists the full-tier languages, 17.2 names the corpora; ADR 0020 made PHP a basic-tier pack).
 
 ## Context
 

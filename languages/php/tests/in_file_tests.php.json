@@ -5,7 +5,7 @@
       "loc": 39,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests"
+      "symbol": "in_file_tests.php"
     },
     {
       "decisions": 0,
@@ -18,14 +18,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\production"
+      "symbol": "production"
     },
     {
       "decisions": null,
       "loc": 10,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests\\OrderTest"
+      "symbol": "OrderTest"
     },
     {
       "decisions": 0,
@@ -38,7 +38,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\OrderTest\\helper"
+      "symbol": "OrderTest\\helper"
     },
     {
       "decisions": 0,
@@ -51,14 +51,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\OrderTest\\testTotal"
+      "symbol": "OrderTest\\testTotal"
     },
     {
       "decisions": null,
       "loc": 11,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests\\Plain"
+      "symbol": "Plain"
     },
     {
       "decisions": 0,
@@ -71,7 +71,7 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\Plain\\marked"
+      "symbol": "Plain\\marked"
     },
     {
       "decisions": 0,
@@ -84,14 +84,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\Plain\\unmarked"
+      "symbol": "Plain\\unmarked"
     },
     {
       "decisions": null,
       "loc": 6,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests\\Contest"
+      "symbol": "Contest"
     },
     {
       "decisions": 0,
@@ -104,14 +104,14 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\Contest\\run"
+      "symbol": "Contest\\run"
     },
     {
       "decisions": null,
       "loc": 7,
       "operands": null,
       "operators": null,
-      "symbol": "in_file_tests\\Checks"
+      "symbol": "Checks"
     },
     {
       "decisions": 0,
@@ -124,16 +124,38 @@
         0,
         0
       ],
-      "symbol": "in_file_tests\\Checks\\build"
+      "symbol": "Checks\\build"
     }
   ],
   "loc": 39,
-  "references": [],
+  "references": [
+    {
+      "at": "21:6",
+      "from": "Plain\\marked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Test"
+    },
+    {
+      "at": "26:6",
+      "from": "Plain\\unmarked",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Deprecated"
+    },
+    {
+      "at": "39:21",
+      "from": "Checks",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "TestCase"
+    }
+  ],
   "symbols": [
     {
       "doc": null,
       "kind": "module",
-      "name": "in_file_tests",
+      "name": "in_file_tests.php",
       "parent": null,
       "signature": null,
       "span": "0:0-46:0",
@@ -143,118 +165,118 @@
     {
       "doc": null,
       "kind": "function",
-      "name": "in_file_tests\\production",
-      "parent": "in_file_tests",
+      "name": "production",
+      "parent": "in_file_tests.php",
       "signature": "function production(): int",
       "span": "2:0-5:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests\\OrderTest",
-      "parent": "in_file_tests",
+      "name": "OrderTest",
+      "parent": "in_file_tests.php",
       "signature": null,
       "span": "7:0-17:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\OrderTest\\helper",
-      "parent": "in_file_tests\\OrderTest",
+      "name": "OrderTest\\helper",
+      "parent": "OrderTest",
       "signature": "public function helper(): int",
       "span": "9:4-12:5",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\OrderTest\\testTotal",
-      "parent": "in_file_tests\\OrderTest",
+      "name": "OrderTest\\testTotal",
+      "parent": "OrderTest",
       "signature": "public function testTotal(): void",
       "span": "14:4-16:5",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests\\Plain",
-      "parent": "in_file_tests",
+      "name": "Plain",
+      "parent": "in_file_tests.php",
       "signature": null,
       "span": "19:0-30:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\Plain\\marked",
-      "parent": "in_file_tests\\Plain",
+      "name": "Plain\\marked",
+      "parent": "Plain",
       "signature": "#[Test] public function marked(): void",
       "span": "21:4-24:5",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\Plain\\unmarked",
-      "parent": "in_file_tests\\Plain",
+      "name": "Plain\\unmarked",
+      "parent": "Plain",
       "signature": "#[Deprecated] public function unmarked(): void",
       "span": "26:4-29:5",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests\\Contest",
-      "parent": "in_file_tests",
+      "name": "Contest",
+      "parent": "in_file_tests.php",
       "signature": null,
       "span": "32:0-37:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\Contest\\run",
-      "parent": "in_file_tests\\Contest",
+      "name": "Contest\\run",
+      "parent": "Contest",
       "signature": "public function run(): void",
       "span": "34:4-36:5",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "class",
-      "name": "in_file_tests\\Checks",
-      "parent": "in_file_tests",
+      "name": "Checks",
+      "parent": "in_file_tests.php",
       "signature": null,
       "span": "39:0-45:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "in_file_tests\\Checks\\build",
-      "parent": "in_file_tests\\Checks",
+      "name": "Checks\\build",
+      "parent": "Checks",
       "signature": "public function build(): int",
       "span": "41:4-44:5",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     }
   ]
 }
