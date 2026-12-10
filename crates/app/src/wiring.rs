@@ -8,9 +8,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
+use crate::rules_check::DriftRules;
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::config::{Config, Level2, Runtime};
+use codeskimr_application::drift::DriftStep;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
@@ -152,6 +154,7 @@ pub fn scanner_over(
         .with_memory(crate::memory_limit::scan_limit(config))
         .with_level2(pass)
         .with_alerts(alert_step(store, events))
+        .with_drift(drift_step(store))
         .with_reports(ReportStep::new(store.clone(), Arc::new(SystemClock)))
 }
 
@@ -164,6 +167,14 @@ fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProv
             Arc::new(ForRemotes(Arc::clone(secrets))),
         ),
         Refresher::new(Arc::clone(secrets)),
+    )
+}
+
+/// The drift step of ADR 0219 over the store: the rules judge over its references.
+fn drift_step(store: &Arc<SqliteStore>) -> DriftStep {
+    DriftStep::new(
+        Arc::new(DriftRules::new(store.clone(), Arc::new(Blake3Digest))),
+        store.clone(),
     )
 }
 
