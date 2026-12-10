@@ -212,7 +212,8 @@ impl CliEngine {
 fn run_id_of(name: &str) -> Option<String> {
     let rest = name.strip_prefix(NETWORK_NAME_PREFIX)?;
     let (id, _) = rest.split_once(NAME_JOIN)?;
-    let hex = id.len() == RUN_ID_HEX_CHARS && id.bytes().all(|b| b.is_ascii_hexdigit());
+    let hex =
+        id.len() == RUN_ID_HEX_CHARS && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     hex.then(|| id.to_owned())
 }
 
@@ -557,6 +558,7 @@ mod tests {
             Some(id.to_owned())
         );
         for other in [
+            "codeskimr-0123456789ABCDEF0123456789abcdef-net",
             "bridge",
             "codeskimr-short-net",
             "codeskimr-xyz",

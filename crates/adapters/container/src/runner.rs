@@ -21,9 +21,10 @@ use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
     CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
     HOST_INDEX_FILE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
-    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, PROJECT_DIR, PROXY_ENV_NAMES,
-    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, RUN_LOCK_TEXT,
-    SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
+    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START,
+    PROJECT_DIR, PROXY_ENV_NAMES, PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT,
+    RUN_ID_RANDOM_BYTES, RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX,
+    WORK_DIR,
 };
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
@@ -31,7 +32,7 @@ use crate::error::{ContainerRunError, Failure, failure_text};
 use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
-use crate::lock::{RunLock, is_dead};
+use crate::lock::{RunLock, forget, is_dead};
 use crate::provider::{EngineProvider, FixedEngine};
 use crate::verify::confirm;
 
@@ -141,7 +142,7 @@ impl ContainerIndexRunner {
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
-        let run_id = Self::next_run_id()?;
+        let run_id = Self::next_run_id(&self.data_dir)?;
         // Held until the run is removed (it is dropped after `_cleanup`): it tells other
         // processes that this run is alive.
         let _lock = self.start_run(engine, &run_id)?;
@@ -171,12 +172,15 @@ impl ContainerIndexRunner {
         Ok(lock)
     }
 
-    /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
-    /// an earlier crash, can have the same name.
-    fn next_run_id() -> Result<String, ContainerRunError> {
+    /// A new id of 128 bits in hexadecimal: the first 32 bits name the data folder of this program
+    /// (so a program with another data folder on the same engine never takes the run for a
+    /// leftover of its own), the other 96 are random, so no other process, and no run left behind
+    /// by an earlier crash, can have the same name.
+    fn next_run_id(data_dir: &std::path::Path) -> Result<String, ContainerRunError> {
         let mut bytes = [u8::default(); RUN_ID_RANDOM_BYTES];
         getrandom::fill(&mut bytes).map_err(|error| failed(Failure::Io(error.to_string())))?;
-        Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
+        let random = u128::from_be_bytes(bytes) & RUN_ID_RANDOM_MASK;
+        Ok(format!("{}{random:024x}", owner_tag(data_dir)))
     }
 
     /// Makes the volume and the container and copies the project in.
@@ -289,6 +293,19 @@ impl Drop for Cleanup<'_> {
     }
 }
 
+/// The name of a data folder in the first 32 bits of a run id (FNV-1a over its path, in hex). It
+/// separates the programs that share one engine; it is no secret and no protection.
+#[must_use]
+pub fn owner_tag(data_dir: &std::path::Path) -> String {
+    let hash = data_dir
+        .to_string_lossy()
+        .bytes()
+        .fold(OWNER_HASH_START, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(OWNER_HASH_PRIME)
+        });
+    format!("{hash:08x}")
+}
+
 /// The container plan of the pack, or the answer that the language has none.
 fn plan_of<'a>(job: &'a IndexJob<'_>) -> Result<&'a ContainerPlan, ContainerRunError> {
     job.spec.container.as_ref().ok_or_else(|| {
@@ -306,9 +323,18 @@ fn sweep_dead_runs(engine: &dyn ContainerEngine, data_dir: &std::path::Path, own
     let Ok(ids) = engine.leftover_runs() else {
         return;
     };
-    for id in ids.iter().filter(|id| id.as_str() != own) {
+    let tag = owner_tag(data_dir);
+    // Only runs that this data folder made: a run of another program on the same engine has no
+    // lock file here and would look dead.
+    for id in ids
+        .iter()
+        .filter(|id| id.as_str() != own && id.starts_with(&tag))
+    {
         if is_dead(data_dir, id) {
             let removed = engine.remove_run(id);
+            if removed {
+                forget(data_dir, id);
+            }
             tracing::info!({ LOG_RUN } = %id, { LOG_CODE } = SWEPT_CODE, removed);
         }
     }

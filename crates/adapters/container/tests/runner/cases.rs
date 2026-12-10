@@ -483,24 +483,32 @@ fn a_container_that_the_engine_made_differently_is_never_started() {
 
 #[test]
 fn leftovers_of_a_dead_run_are_removed_and_a_run_that_is_alive_is_not_touched() {
-    const DEAD: &str = "00000000000000000000000000000001";
-    const ALIVE: &str = "00000000000000000000000000000002";
     let fixture = Fixture::new();
+    let tag = codeskimr_container::owner_tag(fixture.data.path());
+    let dead = format!("{tag}000000000000000000000001");
+    let alive = format!("{tag}000000000000000000000002");
+    // A run that another program made on the same engine (another data folder) has no lock file
+    // here and looks dead, but it is not ours and stays.
+    let foreign = "ffffffff0000000000000000000000f1".to_owned();
     // The other process that is alive holds the lock of its run; the dead one left no lock.
     let folder = fixture.data.path().join("container-runs");
     std::fs::create_dir_all(&folder).unwrap();
-    let held = std::fs::File::create(folder.join(format!("{ALIVE}.lock"))).unwrap();
+    let held = std::fs::File::create(folder.join(format!("{alive}.lock"))).unwrap();
     fs4::FileExt::try_lock(&held).unwrap();
     let mut engine = FakeEngine::new();
-    engine.others = vec![DEAD.to_owned(), ALIVE.to_owned()];
+    engine.others = vec![dead.clone(), alive.clone(), foreign.clone()];
     let engine = Arc::new(engine);
     let runner = fixture.runner(&engine);
     assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
     let calls = engine.calls();
-    assert!(calls.contains(&format!("remove_run {DEAD}")), "{calls:?}");
-    assert!(!calls.contains(&format!("remove_run {ALIVE}")), "{calls:?}");
+    assert!(calls.contains(&format!("remove_run {dead}")), "{calls:?}");
+    assert!(!calls.contains(&format!("remove_run {alive}")), "{calls:?}");
+    assert!(
+        !calls.contains(&format!("remove_run {foreign}")),
+        "{calls:?}"
+    );
     // The lock of the run itself is gone with the run.
-    assert!(folder.join(format!("{ALIVE}.lock")).exists());
+    assert!(folder.join(format!("{alive}.lock")).exists());
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 }
 

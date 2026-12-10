@@ -257,8 +257,14 @@ pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 pub const COPY_LIMIT_FILES: usize = 500_000;
 /// Separator of the relative paths that the scan uses.
 pub const RELATIVE_SEPARATOR: &str = "/";
-/// Bytes of the random part of a run id (128 bit).
+/// Bytes of the random part of a run id (128 bit; 96 of them are used).
 pub const RUN_ID_RANDOM_BYTES: usize = 16;
+/// Keeps the low 96 bits of the random number: the first 32 bits of an id name the data folder.
+pub const RUN_ID_RANDOM_MASK: u128 = (1 << 96) - 1;
+/// Start value of the 32-bit FNV-1a hash that names a data folder.
+pub const OWNER_HASH_START: u32 = 0x811c_9dc5;
+/// Prime of the 32-bit FNV-1a hash.
+pub const OWNER_HASH_PRIME: u32 = 0x0100_0193;
 
 /// Ends the options of an engine call: what follows is a name, never an option, also when a
 /// name starts with a dash (ADR 0138, review of #1375).
