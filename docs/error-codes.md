@@ -83,6 +83,7 @@ Owner: `codeskimr_parsing`
 | PRS-102 | `file_unreadable` | error | yes | 1.0.0 | A source file could not be read during the scan (gone or locked) and was skipped. |
 | PRS-103 | `file_syntax_errors` | warning | no | 1.1.0 | The parser read a source file with syntax errors; symbols and usages after the error may be missing. |
 | PRS-104 | `tsconfig_unreadable` | warning | no | 1.1.0 | A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names. |
+| PRS-105 | `file_read_as_windows_1252` | warning | no | 1.1.0 | A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text. |
 | PRS-201 | `language_pack_missing` | error | no | 0.1.0 | No language pack is installed for this file type. |
 | PRS-301 | `language_pack_invalid` | error | no | 0.1.0 | A language pack's TOML or query files are invalid. |
 | PRS-501 | `parse_timeout` | error | no | 0.1.0 | Parsing a single file exceeded the configured time limit. |

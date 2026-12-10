@@ -53,6 +53,7 @@ mod cases {
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(1),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         }];
         let root = FolderPath::new(project.path().to_str().unwrap()).unwrap();
         let scip = ScipImporter::new(Arc::new(FolderText));

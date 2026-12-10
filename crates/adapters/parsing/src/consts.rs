@@ -175,14 +175,6 @@ pub const PACKAGE_SCOPE: &str = "::";
 pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
 /// What replaces such a character in a part of a package name.
 pub const PACKAGE_REPLACEMENT: char = '_';
-/// Byte order mark of UTF-8 files.
-pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-/// Byte order mark of little-endian UTF-16 files.
-pub const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
-/// Byte order mark of big-endian UTF-16 files.
-pub const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
-/// Bytes per UTF-16 code unit.
-pub const UTF16_UNIT_BYTES: usize = 2;
 
 /// Grammar name of Rust in `language.toml`.
 pub const GRAMMAR_RUST: &str = "rust";

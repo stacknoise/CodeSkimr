@@ -1,15 +1,15 @@
 //! Reading lines of a file of a folder source.
 
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read};
+use std::io::Read;
 use std::path::Path;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Excerpt, SourceText};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, RelativePath};
+use codeskimr_domain::{FolderPath, RelativePath, decode_source};
 
-use crate::consts::{CARRIAGE_RETURN, FIRST_LINE, LINE_END};
+use crate::consts::{CARRIAGE_RETURN, FIRST_LINE};
 use crate::paths::inside;
 
 /// Reads lines of the files below a folder.
@@ -29,21 +29,23 @@ fn lines_of(file: File, range: (u32, u32), limits: (u32, u64)) -> Result<Excerpt
     if size > max_bytes {
         return Err(CodedError::new(ErrorCode::SourceTooLarge));
     }
-    let reader = BufReader::new(file.take(max_bytes));
+    let mut bytes = Vec::new();
+    file.take(max_bytes)
+        .read_to_end(&mut bytes)
+        .map_err(|_| not_found())?;
+    let text = decode_source(&bytes).map_or_else(
+        || String::from_utf8_lossy(&bytes).into_owned(),
+        |decoded| decoded.text,
+    );
     let wanted = last.saturating_sub(first).saturating_add(FIRST_LINE);
     let take = wanted.min(max_lines);
     let skip = usize::try_from(first.saturating_sub(FIRST_LINE)).unwrap_or(usize::MAX);
-    let lines: Vec<String> = reader
-        .split(LINE_END)
+    let lines: Vec<String> = text
+        .lines()
         .skip(skip)
         .take(usize::try_from(take).unwrap_or(usize::MAX))
-        .map(|line| {
-            let bytes = line.map_err(|_| not_found())?;
-            Ok(String::from_utf8_lossy(&bytes)
-                .trim_end_matches(CARRIAGE_RETURN)
-                .to_owned())
-        })
-        .collect::<Result<_, CodedError>>()?;
+        .map(|line| line.trim_end_matches(CARRIAGE_RETURN).to_owned())
+        .collect();
     Ok(Excerpt {
         lines,
         truncated: wanted > take,
@@ -91,6 +93,26 @@ mod tests {
         let excerpt = read(&root, "src/a.cs", (2, 3)).unwrap();
         assert_eq!(excerpt.lines, ["two", "three"]);
         assert!(!excerpt.truncated);
+    }
+
+    #[test]
+    fn a_file_in_windows_1252_or_utf16_is_read_as_the_parser_reads_it() {
+        let (dir, root) = folder(&[]);
+        fs::write(dir.path().join("old.cs"), b"caf\xe9\n\x93x\x94\n").unwrap();
+        let utf16: Vec<u8> = [0xFEFF_u16]
+            .into_iter()
+            .chain("h\u{e9}\ny".encode_utf16())
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        fs::write(dir.path().join("wide.cs"), utf16).unwrap();
+        assert_eq!(
+            read(&root, "old.cs", (1, 2)).unwrap().lines,
+            ["caf\u{e9}", "\u{201c}x\u{201d}"]
+        );
+        assert_eq!(
+            read(&root, "wide.cs", (1, 2)).unwrap().lines,
+            ["h\u{e9}", "y"]
+        );
     }
 
     #[test]

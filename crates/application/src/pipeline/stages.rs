@@ -1220,6 +1220,7 @@ fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     add_ambiguity_detail(&mut warnings, input);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
     warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
+    warnings.extend(legacy_text_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
 }
 
@@ -1266,6 +1267,21 @@ fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<S
         .count();
     (count > 0).then(|| ScanWarning {
         code: ErrorCode::FileSyntaxErrors,
+        count: u64::try_from(count).unwrap_or(u64::MAX),
+        detail: None,
+    })
+}
+
+/// The warning for the files of the snapshot that were read as Windows-1252 (`PRS-105`, ADR 0214),
+/// changed and kept ones, or none if there are no such files.
+fn legacy_text_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let count = changed
+        .iter()
+        .chain(kept)
+        .filter(|file| file.legacy_text)
+        .count();
+    (count > 0).then(|| ScanWarning {
+        code: ErrorCode::FileReadAsWindows1252,
         count: u64::try_from(count).unwrap_or(u64::MAX),
         detail: None,
     })
