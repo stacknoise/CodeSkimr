@@ -1107,6 +1107,7 @@ impl ScanReportStore for FakeReports {
         let line = |language: &str, outcome| LanguageLine {
             language: LanguageId::new(language).unwrap(),
             outcome,
+            at: None,
         };
         Ok(Some(ScanReport {
             last: LastScan {

@@ -2948,6 +2948,7 @@ export const I18N_KEYS = {
   PROJECTS_REPORT_CHIP: "projects-report-chip",
   PROJECTS_REPORT_CHIP_FAILED_WORKSPACES: "projects-report-chip-failed-workspaces",
   PROJECTS_REPORT_CHIP_STALE: "projects-report-chip-stale",
+  PROJECTS_REPORT_CHIP_OLDER: "projects-report-chip-older",
   PROJECTS_REPORT_TODO: "projects-report-todo",
   PROJECTS_REPORT_ACTION_RESCAN: "projects-report-action-rescan",
   PROJECTS_REPORT_ACTION_TOOLS: "projects-report-action-tools",

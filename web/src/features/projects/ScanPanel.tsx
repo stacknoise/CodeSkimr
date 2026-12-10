@@ -186,7 +186,7 @@ function Group(props: { row: ProjectRow; kind: GroupKind; lines: LanguageReport[
 }
 
 /** The languages that were checked, as chips with their number of files. */
-function CheckedGroup(props: { lines: LanguageReport[] }) {
+function CheckedGroup(props: { lines: LanguageReport[]; scanAt: number | undefined }) {
   return (
     <Show when={props.lines.length > 0}>
       <section class={styles.group} data-group={OUTCOME.checked}>
@@ -195,7 +195,18 @@ function CheckedGroup(props: { lines: LanguageReport[] }) {
           {t(I18N_KEYS.PROJECTS_REPORT_GROUP_CHECKED_COUNT, { count: props.lines.length })}
         </h3>
         <ul class={cx(styles.rows, styles.rowsChecked, styles.chips)}>
-          <For each={props.lines}>{(line) => <li class={styles.chip}>{checkedChip(line)}</li>}</For>
+          <For each={props.lines}>
+            {(line) => (
+              <li class={styles.chip}>
+                {checkedChip(
+                  line,
+                  props.scanAt === undefined
+                    ? undefined
+                    : { scanAt: props.scanAt, language: currentLanguage() },
+                )}
+              </li>
+            )}
+          </For>
         </ul>
       </section>
     </Show>
@@ -289,7 +300,7 @@ function Report(props: { row: ProjectRow }) {
           <SwitchedOff lines={skippedFor(SKIP_REASON.notConfirmed)} />
           <Group row={props.row} kind={OUTCOME.skipped} lines={skippedFor(OUTCOME.skipped)} />
           <Group row={props.row} kind={WAITING_GROUP} lines={skippedFor(WAITING_GROUP)} />
-          <CheckedGroup lines={lines(OUTCOME.checked)} />
+          <CheckedGroup lines={lines(OUTCOME.checked)} scanAt={props.row.report?.last_scan.at} />
           <NoLevel2Group languages={uncovered()} />
         </div>
       )}

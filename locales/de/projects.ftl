@@ -217,6 +217,7 @@ projects-report-chip-failed-workspaces =
        *[other] { $count } Workspaces nicht durchgelaufen
     }
 projects-report-chip-stale = { $language } · { $files } Dateien · { $stale } veraltet
+projects-report-chip-older = Ergebnis von { $time }, älter als der letzte Scan
 projects-report-todo = Was tun: { $text }
 projects-report-action-rescan = Erneut prüfen
 projects-report-action-tools = Zu Werkzeuge

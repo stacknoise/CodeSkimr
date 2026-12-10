@@ -141,6 +141,9 @@ export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 /** Milliseconds in a second. */
 export const MS_PER_SECOND = 1000;
+
+/** Between the parts of a chip of the stage 2 report. */
+export const CHIP_SEPARATOR = " · ";
 /** Decimals of a scan duration. */
 export const SECONDS_DECIMALS = 1;
 /** Microseconds in a second, for the parse time. */

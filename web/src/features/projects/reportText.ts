@@ -10,11 +10,13 @@ import {
   SKIP_REASON,
   SKIP_TODO,
   failedWorkspaces,
+  isOlderThanScan,
   staleFiles,
   type LanguageReport,
   type ScanReport,
 } from "../../shared/project/report";
-import { languageName } from "./format";
+import { CHIP_SEPARATOR, MS_PER_SECOND } from "./consts";
+import { languageName, stamp } from "./format";
 
 /** "Stage 1 (browser)" or "Stage 2 (terminal)": which level the last scan reached and who asked. */
 export function lastScanLine(report: ScanReport): string {
@@ -97,8 +99,12 @@ export function reportRow(line: LanguageReport): ReportRow {
   };
 }
 
-/** The chip of a checked language. */
-export function checkedChip(line: LanguageReport): string {
+/** The chip of a checked language. With `older` (the time of the newest scan in seconds and the
+ * language of the screen) it says when a result comes from a run before that scan. */
+export function checkedChip(
+  line: LanguageReport,
+  older?: { scanAt: number; language: string },
+): string {
   const language = languageName(line.language);
   const files = line.files ?? 0;
   const stale = line.stale ?? 0;
@@ -107,7 +113,13 @@ export function checkedChip(line: LanguageReport): string {
       ? t(I18N_KEYS.PROJECTS_REPORT_CHIP_STALE, { language, files, stale })
       : t(I18N_KEYS.PROJECTS_REPORT_CHIP, { language, files });
   const failed = line.failed_workspaces ?? 0;
-  return failed > 0
-    ? `${chip} · ${t(I18N_KEYS.PROJECTS_REPORT_CHIP_FAILED_WORKSPACES, { count: failed })}`
-    : chip;
+  const parts = [chip];
+  if (failed > 0) {
+    parts.push(t(I18N_KEYS.PROJECTS_REPORT_CHIP_FAILED_WORKSPACES, { count: failed }));
+  }
+  if (older !== undefined && line.at != null && isOlderThanScan(line, older.scanAt)) {
+    const time = stamp(line.at * MS_PER_SECOND, older.language);
+    parts.push(t(I18N_KEYS.PROJECTS_REPORT_CHIP_OLDER, { time }));
+  }
+  return parts.join(CHIP_SEPARATOR);
 }

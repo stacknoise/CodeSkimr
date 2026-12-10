@@ -361,6 +361,7 @@ impl Scanner {
             .map(|language| LanguageLine {
                 language: language.clone(),
                 outcome,
+                at: None,
             })
             .collect();
         let count = u32::try_from(lines.len()).unwrap_or(u32::MAX);

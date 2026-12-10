@@ -70,6 +70,7 @@ fn insert_languages(tx: &Transaction<'_>, id: i64, lines: &[LanguageLine]) -> St
             columns.reason,
             columns.code,
             columns.failed_workspaces,
+            line.at.map(|at| at.0),
         ])?;
     }
     Ok(())
@@ -105,6 +106,7 @@ fn line_of(cols: &Cols<'_>) -> StorageResult<Option<LanguageLine>> {
     let (files, stale): (Option<i64>, Option<i64>) = (cols.take()?, cols.take()?);
     let (reason, code): (Option<String>, Option<String>) = (cols.take()?, cols.take()?);
     let failed_workspaces: i64 = cols.take()?;
+    let at: Option<i64> = cols.take()?;
     let outcome = match label_from::<OutcomeKind>(&outcome)? {
         OutcomeKind::Checked => LanguageOutcome::Checked {
             files: id_from(files.unwrap_or_default())?,
@@ -127,6 +129,7 @@ fn line_of(cols: &Cols<'_>) -> StorageResult<Option<LanguageLine>> {
     Ok(Some(LanguageLine {
         language: LanguageId::new(language)?,
         outcome,
+        at: at.map(Timestamp),
     }))
 }
 

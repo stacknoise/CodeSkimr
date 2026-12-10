@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reportRow } from "./reportText";
+import { checkedChip, reportRow } from "./reportText";
 
 const failed = (language: string) => reportRow({ language, outcome: "failed", code: "RES-601" });
 
@@ -33,5 +33,20 @@ describe("a language with too little material", () => {
     expect(row.text).toMatch(/too few uses of project symbols/);
     expect(row.todo).toMatch(/Nothing to do/);
     expect(row.todo).toMatch(/Scope/);
+  });
+});
+
+describe("the chip of a checked language", () => {
+  const rust = { language: "rust", outcome: "checked", files: 5, stale: 0, at: 100 } as const;
+  const older = { scanAt: 200, language: "en" };
+
+  it("says that a result comes from a run before the newest scan", () => {
+    expect(checkedChip(rust, older)).toMatch(/older than the last scan/);
+  });
+
+  it("says nothing for a result of the newest scan, or one without a time", () => {
+    expect(checkedChip(rust, { ...older, scanAt: 100 })).not.toMatch(/older/);
+    expect(checkedChip({ ...rust, at: null }, older)).not.toMatch(/older/);
+    expect(checkedChip(rust)).not.toMatch(/older/);
   });
 });

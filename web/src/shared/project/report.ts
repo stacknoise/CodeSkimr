@@ -26,6 +26,8 @@ export interface LanguageReport {
   stale?: number | null;
   /** For `checked`: workspaces that failed while others of the indexer ran through. */
   failed_workspaces?: number | null;
+  /** Seconds since the Unix epoch when the run that made this line ended; absent for old lines. */
+  at?: number | null;
   /** For `skipped`: a reason key. */
   reason?: string | null;
   /** For `failed`: the registered error code. */
@@ -43,6 +45,12 @@ export interface Level2Report {
 export interface ScanReport {
   last_scan: LastScan;
   level2: Level2Report | null;
+}
+
+/** Whether a line comes from a run before the newest scan (`scanAt`): the scan did not check the
+ * language again, so the line may no longer fit the code. A line without a time is not judged. */
+export function isOlderThanScan(line: LanguageReport, scanAt: number | undefined): boolean {
+  return line.at != null && scanAt !== undefined && line.at < scanAt;
 }
 
 /** The outcomes of a language in the report. */
