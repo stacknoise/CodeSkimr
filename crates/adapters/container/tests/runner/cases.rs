@@ -66,6 +66,8 @@ struct FakeEngine {
     egress: EgressFault,
     /// What the proxy container wrote.
     proxy_log: String,
+    /// What `inspect` says instead of what the arguments of `create` asked for.
+    inspect_says: Mutex<Option<String>>,
 }
 
 impl FakeEngine {
@@ -88,7 +90,46 @@ impl FakeEngine {
             all_created: Mutex::new(Vec::new()),
             egress: EgressFault::None,
             proxy_log: "listening\n".to_owned(),
+            inspect_says: Mutex::new(None),
         }
+    }
+
+    /// What a real engine would report for the container `name`: made from the arguments of the
+    /// `create` that named it.
+    fn described(&self, name: &str) -> String {
+        let all = self.all_created.lock().unwrap();
+        let args = all
+            .iter()
+            .find(|args| args.iter().any(|arg| arg == &format!("--name={name}")))
+            .cloned()
+            .unwrap_or_default();
+        let value = |key: &str| {
+            args.iter()
+                .find_map(|arg| arg.strip_prefix(key))
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let has = |flag: &str| args.iter().any(|arg| arg == flag);
+        let volume = value("--volume=");
+        let binds = if volume.is_empty() {
+            vec![]
+        } else {
+            vec![volume]
+        };
+        serde_json::json!({
+            "Config": {"User": value("--user=")},
+            "HostConfig": {
+                "ReadonlyRootfs": has("--read-only"),
+                "Privileged": false,
+                "CapDrop": if has("--cap-drop=all") { vec!["ALL"] } else { vec![] },
+                "CapAdd": null,
+                "SecurityOpt": if has("--security-opt=no-new-privileges") { vec!["no-new-privileges"] } else { vec![] },
+                "NetworkMode": value("--network="),
+                "Binds": binds,
+                "Devices": [],
+            }
+        })
+        .to_string()
     }
 
     fn note(&self, call: &str) {
@@ -118,6 +159,12 @@ impl ContainerEngine for FakeEngine {
     fn has_image(&self, _image: &str) -> Result<bool, EngineFailure> {
         self.note("has_image");
         Ok(self.image_present)
+    }
+
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure> {
+        self.note("inspect");
+        let said = self.inspect_says.lock().unwrap().clone();
+        Ok(said.unwrap_or_else(|| self.described(name)))
     }
 
     fn create_volume(&self, _name: &str, _run_id: &str) -> Result<(), EngineFailure> {
@@ -405,6 +452,25 @@ fn a_missing_image_starts_nothing() {
         ErrorCode::IndexerUnavailable
     );
     assert!(!missing.calls().contains(&"create".to_owned()));
+}
+
+#[test]
+fn a_container_that_the_engine_made_differently_is_never_started() {
+    let fixture = Fixture::new();
+    let mut weaker = FakeEngine::new();
+    // The engine reports a root file system that is not read only and a root user.
+    weaker.inspect_says = Mutex::new(Some(
+        r#"{"Config":{"User":"0"},"HostConfig":{"ReadonlyRootfs":false}}"#.to_owned(),
+    ));
+    let weaker = Arc::new(weaker);
+    let runner = fixture.runner(&weaker);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerFailed
+    );
+    let calls = weaker.calls();
+    assert!(calls.contains(&"inspect".to_owned()));
+    assert!(!calls.iter().any(|call| call.starts_with("start")));
 }
 
 #[test]

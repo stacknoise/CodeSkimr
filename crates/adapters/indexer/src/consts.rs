@@ -169,12 +169,13 @@ pub const PATH_SEPARATOR: char = '/';
 
 /// The start of an argument that grants a right of the permission model of Node.js.
 pub const PERMISSION_GRANT_PREFIX: &str = "--allow-";
+/// What separates the name of a grant from its value (`--allow-fs-read=<path>`).
+pub const PERMISSION_GRANT_ASSIGN: char = '=';
 /// Characters that Node.js reads in a granted path as the end of the path (`,`) or as a pattern
 /// (`*`); a path that holds one cannot be granted exactly.
 pub const PERMISSION_LIST_MARKS: &[char] = &[',', '*'];
 /// What an error says when a granted path holds one of them.
-pub const PERMISSION_PATH_REFUSED: &str =
-    "a path of the permission grant holds a comma or an asterisk";
+pub const PERMISSION_PATH_REFUSED: &str = "a permission grant is not in the form --allow-name=value or its path holds a comma or an asterisk";
 
 /// The prefix that `canonicalize` puts before a path on Windows.
 pub const VERBATIM_PREFIX: &str = r"\\?\";

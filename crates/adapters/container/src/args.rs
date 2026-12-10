@@ -10,7 +10,7 @@ use crate::consts::{
     ARGS_ERROR_BAD_PATH, ARGS_ERROR_BAD_VALUE, CPUS_OPTION, CREATE_COMMAND, DNS_OPTION,
     ENGINE_SOCKET_PARTS, ENV_OPTION, ENV_SEPARATOR, FORBIDDEN_VALUE_CHARS, HARDENING_ARGS,
     IP_OPTION, LABEL_OPTION, MEGABYTE_SUFFIX, MEMORY_OPTION, MEMORY_SWAP_OPTION, NAME_MAX_CHARS,
-    NAME_OPTION, NAME_PUNCTUATION, NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION,
+    NAME_OPTION, NAME_PUNCTUATION, NETWORK_NAME_PREFIX, NETWORK_NONE, NETWORK_OPTION, OPTION_END,
     PATH_FORBIDDEN_CHARS, PATH_ROOT, PIDS_OPTION, RESERVED_NETWORKS, RUN_ID_MAX_CHARS,
     RUN_LABEL_KEY, SECRET_NAME_PARTS, TMPFS_OPTION, TMPFS_OPTIONS, UNDERSCORE, USER_OPTION,
     USER_SEPARATOR, VOLUME_OPTION, VOLUME_SEPARATOR, WORKDIR_OPTION, ZERO_DIGIT,
@@ -96,6 +96,7 @@ pub fn create_args(spec: &ContainerSpec) -> Result<Vec<String>, ArgsError> {
     args.extend(limit_args(spec));
     args.extend(environment_args(spec));
     args.extend(volume_args(spec));
+    args.push(OPTION_END.to_owned());
     args.push(spec.image.as_str().to_owned());
     args.extend(spec.command.iter().cloned());
     Ok(args)
@@ -307,6 +308,8 @@ mod tests {
             .position(|arg| arg.contains("@sha256:"))
             .unwrap();
         assert_eq!(&args[image + 1..], ["scip-java", "index"]);
+        // The options end before the image, so a name can never be read as an option.
+        assert_eq!(args[image - 1], "--");
     }
 
     #[test]
