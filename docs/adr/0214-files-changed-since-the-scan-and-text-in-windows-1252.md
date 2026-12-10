@@ -1,4 +1,4 @@
-# 0213 – Files changed since the scan, and text in Windows-1252
+# 0214 – Files changed since the scan, and text in Windows-1252
 
 Status: proposed (card to Anton, 10 December 2026). Label `blueprint-change`. Findings B-2, B-3 and E-1 of the code review of 10 December 2026. Follow-up of ADR 0093 (unchanged snapshot, files left out for good) and ADR 0102 (scope).
 
