@@ -39,6 +39,9 @@ pub struct JobWire {
     pub stage: Option<&'static str>,
     /// The language a stage 2 run works on.
     pub language: Option<String>,
+    /// Every language of the indexer run of a stage 2 job, the shared run of TypeScript,
+    /// JavaScript and TSX for example; empty for other jobs.
+    pub languages: Vec<String>,
     /// Units the stage has finished.
     pub done: u32,
     /// Units the stage has in total; zero if that is not known.
@@ -83,6 +86,7 @@ fn wire(row: &JobRow) -> JobWire {
             .stage
             .map(codeskimr_application::stage::StageKind::label),
         language: None,
+        languages: Vec::new(),
         done: row.progress.done,
         total: row.progress.total,
         stage_elapsed_ms: row.progress.stage_elapsed_ms,
@@ -111,7 +115,14 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         stage: row
             .stage
             .map(codeskimr_application::stage::StageKind::label),
-        language: row.language.as_ref().map(ToString::to_string),
+        // A run that covers several languages names none of them alone, so that a retry or a
+        // failure shows all of them.
+        language: row
+            .language
+            .as_ref()
+            .filter(|_| row.languages.len() <= 1)
+            .map(ToString::to_string),
+        languages: row.languages.iter().map(ToString::to_string).collect(),
         done: row.done,
         total: row.total,
         stage_elapsed_ms: 0,
