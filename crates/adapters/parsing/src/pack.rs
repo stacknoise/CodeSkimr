@@ -48,6 +48,8 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
+    /// The member that an occurrence marked `@implied` calls (ADR 0205).
+    pub(crate) implied_name: Option<String>,
     /// The escape mark of declared names; marks around names are taken off if set (ADR 0178).
     pub(crate) name_escape: Option<char>,
     /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
@@ -190,6 +192,7 @@ impl LanguagePack {
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             name_escape: manifest.name_escape,
+            implied_name: manifest.implied_name.clone(),
             blank: manifest.blank,
             test_code: manifest.test_code,
             value_names: manifest.value_names,
