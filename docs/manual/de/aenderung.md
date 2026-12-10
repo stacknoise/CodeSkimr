@@ -192,8 +192,6 @@ Der Filter der Ansicht gilt auf dem Server, bevor die Listen gekürzt werden; ei
 codeskimr change --match Price --cause removed --public --only-open
 ```
 
-Siehe die Referenzen zur [Kommandozeile](../../cli.md) und zum [Vergleich](../../compare.md).
-
 Die Seite merkt sich Ihre Einstellungen: Ansicht, Filter, Suchtext, Sortierung und die gewählten Snapshots stehen in der Adresse, die ausgewählte Zeile und die Scrollposition bleiben für die Zurück-Taste des Browsers erhalten. Ein Sprung in den Explorer und zurück zeigt die Liste daher so, wie Sie sie verlassen haben. Nach einem neuen Scan werden Zeile und Scrollposition nicht wiederhergestellt (die Zeilen können fehlen), der Filter bleibt.
 
 ## Tasten

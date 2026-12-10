@@ -63,7 +63,7 @@ A Git project has no project folder, so **Add rule**, the pen and the bin are of
 
 ![The screen "Conventions"](../../screenshots/conventions-check/ui-conventions-petrol.png)
 
-The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does: a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other (`docs/conventions.md`). It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
+The screen "Conventions" (its own item in the left bar, next to "Rules") checks the code of the project folder against the code rules, as the console command `codeskimr check` does: a function that is too long, too complex or has too many parameters, literals in the code, and two functions that are copies of each other. It reads the files as they are now, so it also sees edits that no scan has seen. Nothing is stored.
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
@@ -175,4 +175,4 @@ codeskimr check --include-known       # list the known findings after the new on
 
 ## Bridge rules
 
-A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`; the format and the checks are in `docs/bridges.md`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.
+A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.

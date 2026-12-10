@@ -50,7 +50,7 @@ Everywhere a bridge is declared, never checked, and counted **apart** from the s
 - A moment after your last key the dialog shows a preview: how many links the rule would make and the limit, or that it would be too wide.
 - **Save** is off, with the reason, while the name, the contract or a condition is missing or the name is taken.
 
-Saving writes the rule as `[[bridges.rule]]` into `.codeskimr.toml` of the project, so everyone who gets the project from Git has it; comments and other tables of the file stay. Deleting asks first and removes the rule from the file. The format and the checks are in `docs/bridges.md`.
+Saving writes the rule as `[[bridges.rule]]` into `.codeskimr.toml` of the project, so everyone who gets the project from Git has it; comments and other tables of the file stay. Deleting asks first and removes the rule from the file.
 
 Under the rules the screen offers suggestions that you open as a new rule with **Accept**: see [Suggestions](#suggestions).
 
@@ -95,4 +95,4 @@ Under the rules the screen lists **suggestions from the files of the project**, 
 
 ## On the console and for agents
 
-The same answer comes from the MCP tool `get_bridges` and the console; rules can also be written in the file by hand (`docs/bridges.md`).
+The same answer comes from the MCP tool `get_bridges` and the console; rules can also be written in the file by hand.

@@ -6,7 +6,7 @@ Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufru
 
 > **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**.
 
-Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
+Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole) zeigen, wie weit „geprüft“ heute trägt:
 
 | Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
 | ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +121,7 @@ Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagende
 
 ## Grenzen
 
-Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen in der Datei `config/default.toml` im Quellcode-Repository, Abschnitt `[level2]` (Sie können sie in Ihrer Benutzerkonfiguration setzen):
+Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen im Abschnitt `[level2]` der Einstellungen (Sie können sie in Ihrer Benutzerkonfiguration setzen, siehe [Parameter](parameter.md)):
 
 | Einstellung                                                                                                                                   | Vorgabe | Fehler                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------- |
@@ -171,7 +171,7 @@ Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen. Die globale Eins
 
 Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine direkte Netzverbindung: Er steht in einem internen Netz ohne Weg nach draußen, und ein kleiner Proxy-Container, nur für den Lauf gestartet, leitet Verbindungen zu den Hosts weiter, die das Paket nennt, und zu keinen anderen. Ein abgelehntes Ziel steht im Log. Ohne Hosts hat der Container gar kein Netz.
 
-Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
+Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird.
 
 ## Fehler
 

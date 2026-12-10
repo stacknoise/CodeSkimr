@@ -68,7 +68,7 @@ Die Seite „Konventionen“ (eigener Punkt in der linken Leiste, neben „Regel
 - eine zu lange oder zu verschachtelte Funktion,
 - zu viele Parameter,
 - Literale im Code,
-- zwei Funktionen, die Kopien voneinander sind (`docs/conventions.md`).
+- zwei Funktionen, die Kopien voneinander sind.
 
 Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderungen, die noch kein Scan gesehen hat. Es wird nichts gespeichert.
 
@@ -182,4 +182,4 @@ codeskimr check --include-known       # die bekannten Funde nach den neuen aufli
 
 ## Brücken-Regeln
 
-Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`; Format und Prüfungen stehen in `docs/bridges.md`. Die Seite [Brücken](bruecken.md) zeigt, legt an, ändert und löscht sie; die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` zeigen die Verknüpfungen, die sie ergibt, als „über Brücke“. Die Prüfungen dieser Seite (Regeln, Schichten, Konventionen) lesen Brücken nicht.
+Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`. Die Seite [Brücken](bruecken.md) zeigt, legt an, ändert und löscht sie; die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` zeigen die Verknüpfungen, die sie ergibt, als „über Brücke“. Die Prüfungen dieser Seite (Regeln, Schichten, Konventionen) lesen Brücken nicht.

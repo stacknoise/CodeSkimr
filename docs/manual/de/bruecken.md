@@ -50,7 +50,7 @@ Eine gespeicherte Regel wirkt an diesen Stellen:
 - Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre.
 - **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
 
-Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei. Format und Prüfungen stehen in `docs/bridges.md`.
+Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei.
 
 Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** als neue Regel öffnen: siehe [Vorschläge](#vorschläge).
 
@@ -95,4 +95,4 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 
 ## Auf der Konsole und für Agenten
 
-Dieselbe Antwort liefert das MCP-Werkzeug `get_bridges` und die Konsole; Regeln lassen sich auch von Hand in der Datei schreiben (`docs/bridges.md`).
+Dieselbe Antwort liefert das MCP-Werkzeug `get_bridges` und die Konsole; Regeln lassen sich auch von Hand in der Datei schreiben.

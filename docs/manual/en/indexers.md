@@ -4,7 +4,7 @@ Level 2 makes usages **exact**: instead of guessing which `Save()` a call means,
 
 > **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**.
 
-The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today:
+The measurements on public sample projects (150 symbols each) show how far "verified" can be trusted today:
 
 | Language   | Precision | Recall | Note                                                                                                                              |
 | ---------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ Whatever goes wrong, the scan has finished and level 1 stays. A failing indexer,
 
 ## Limits
 
-Every run is limited; an indexer that exceeds a limit is stopped together with all its child processes and level 1 stays. The values are in the file `config/default.toml` of the source repository, section `[level2]` (you can set them in your user configuration):
+Every run is limited; an indexer that exceeds a limit is stopped together with all its child processes and level 1 stays. The values are in section `[level2]` of the settings (you can set them in your user configuration, see [Parameters](parameters.md)):
 
 | Setting                                                                                                                           | Default | Error                        |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------- |
@@ -167,7 +167,7 @@ Level 2 can run in a container instead of on your machine. The global setting `l
 - `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
 - `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.
 
-The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all. See `docs/cli.md` and `docs/level2-container.md`.
+The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all.
 
 ## Errors
 
