@@ -32,6 +32,8 @@ pub struct ActivityRow {
     pub stage: Option<StageKind>,
     /// The language a stage 2 run works on.
     pub language: Option<LanguageId>,
+    /// All languages that the indexer run of a stage 2 row covers (one run, one row).
+    pub languages: Vec<LanguageId>,
     /// Units done.
     pub done: u32,
     /// Units in total; zero while that is not known.
@@ -342,9 +344,27 @@ impl Activity {
         })
     }
 
+    /// One run of an indexer is one row: a run for other languages than those of the open row
+    /// ends that row (the indexer before it finished) and opens the next.
     fn level2_progressed(&self, progress: &crate::events::Level2Progressed) {
-        let id = self.level2_row(progress.project);
-        self.update(id, |row| row.language = Some(progress.language.clone()));
+        let mut id = self.level2_row(progress.project);
+        let known = self.languages_of(id);
+        if !known.is_empty() && known != progress.group {
+            self.close(id, JobStatus::Finished, None, None);
+            id = self.level2_row(progress.project);
+        }
+        self.update(id, |row| {
+            row.language = Some(progress.language.clone());
+            row.languages.clone_from(&progress.group);
+        });
+    }
+
+    fn languages_of(&self, id: u64) -> Vec<LanguageId> {
+        self.lock()
+            .slots
+            .get(&id)
+            .map(|slot| slot.row.languages.clone())
+            .unwrap_or_default()
     }
 
     /// Closes the row of a run that ended. A run that was refused as a whole has no row yet: it
@@ -393,6 +413,7 @@ fn running_row(
         status: JobStatus::Running,
         stage: None,
         language: None,
+        languages: Vec::new(),
         done: 0,
         total: 0,
         started_ms: now,
@@ -604,6 +625,41 @@ mod tests {
         assert_eq!(rows[1].status, JobStatus::Finished);
     }
 
+    fn progressed_for(language: &str, group: &[&str]) -> Event {
+        Event::Level2Progressed(Level2Progressed {
+            project: project(),
+            language: LanguageId::new(language).unwrap(),
+            group: group
+                .iter()
+                .map(|id| LanguageId::new(*id).unwrap())
+                .collect(),
+            stage: Level2Stage::Running,
+        })
+    }
+
+    #[test]
+    fn every_indexer_run_is_its_own_stage_2_row_with_all_its_languages() {
+        let (activity, bus) = list();
+        let shared = ["typescript", "javascript", "tsx"];
+        bus.publish(&progressed_for("rust", &["rust"]));
+        bus.publish(&progressed_for("typescript", &shared));
+        bus.publish(&progressed_for("typescript", &shared));
+        let rows = activity.list();
+        let level2: Vec<&ActivityRow> = rows
+            .iter()
+            .filter(|row| row.kind == JobKind::Level2)
+            .collect();
+        assert_eq!(level2.len(), 2, "one row for each run");
+        let ids = |row: &ActivityRow| -> Vec<String> {
+            row.languages.iter().map(ToString::to_string).collect()
+        };
+        let (first, second) = (level2[1], level2[0]);
+        assert_eq!(first.status, JobStatus::Finished);
+        assert_eq!(ids(first), vec!["rust"]);
+        assert_eq!(second.status, JobStatus::Running);
+        assert_eq!(ids(second), shared);
+    }
+
     #[test]
     fn stage_2_gets_a_row_when_it_reports_and_closes_it_when_it_ends() {
         let (activity, bus) = list();
@@ -611,6 +667,7 @@ mod tests {
         bus.publish(&Event::Level2Progressed(Level2Progressed {
             project: project(),
             language: LanguageId::new("rust").unwrap(),
+            group: vec![LanguageId::new("rust").unwrap()],
             stage: Level2Stage::Running,
         }));
         let rows = activity.list();
@@ -832,6 +889,7 @@ mod tests {
         Event::Level2Progressed(Level2Progressed {
             project: project(),
             language: LanguageId::new("rust").unwrap(),
+            group: vec![LanguageId::new("rust").unwrap()],
             stage: Level2Stage::Running,
         })
     }

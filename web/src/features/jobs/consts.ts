@@ -95,6 +95,9 @@ export const SPAN_DECIMALS = 1;
 /** The separator of the parts of a line under the title of a job. */
 export const META_SEPARATOR = " · ";
 
+/** Between the languages of one stage 2 run in its title. */
+export const LANGUAGE_SEPARATOR = "/";
+
 /** How often the elapsed times move while the panel is open and a job runs, in milliseconds. */
 export const CLOCK_TICK_MS = 1000;
 

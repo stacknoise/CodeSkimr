@@ -1,8 +1,23 @@
 //! Putting the runs of several workspaces of one indexer together (ADR 0100).
 
-use codeskimr_domain::Snapshot;
+use std::collections::HashMap;
+
+use codeskimr_domain::{LanguageId, Snapshot};
 
 use super::report::{Level2Outcome, Skipped};
+
+/// What one run did for each language that shares the indexer: files checked and files that
+/// changed meanwhile.
+pub(super) type Split = HashMap<LanguageId, LanguageCount>;
+
+/// The files of one language in a run of a shared indexer.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) struct LanguageCount {
+    /// Files whose references were replaced.
+    pub(super) files: u64,
+    /// Files that changed after the scan and keep level 1.
+    pub(super) stale: u64,
+}
 
 /// The runs of one indexer over the workspaces of a project, added up.
 #[derive(Debug, Default)]
@@ -13,6 +28,8 @@ pub(super) struct Tally {
     dropped: u64,
     outside_scan: u64,
     failed_workspaces: u64,
+    /// The same files and stale files, told apart by language.
+    split: Split,
     /// The snapshot after the last run that replaced references.
     fresh: Option<Snapshot>,
     /// Why the first workspace that did not run through gave up.
@@ -22,7 +39,7 @@ pub(super) struct Tally {
 
 impl Tally {
     /// A workspace that ran through. Anything but a checked outcome is not added.
-    pub(super) fn checked(&mut self, outcome: &Level2Outcome, fresh: Snapshot) {
+    pub(super) fn checked(&mut self, outcome: &Level2Outcome, fresh: Snapshot, split: Split) {
         if let Level2Outcome::Checked {
             files,
             stale,
@@ -38,6 +55,15 @@ impl Tally {
             self.dropped = self.dropped.saturating_add(*dropped);
             self.outside_scan = self.outside_scan.saturating_add(*outside_scan);
             self.fresh = Some(fresh);
+            self.add_split(split);
+        }
+    }
+
+    fn add_split(&mut self, split: Split) {
+        for (language, count) in split {
+            let sum = self.split.entry(language).or_default();
+            sum.files = sum.files.saturating_add(count.files);
+            sum.stale = sum.stale.saturating_add(count.stale);
         }
     }
 
@@ -59,7 +85,7 @@ impl Tally {
 
     /// The outcome of the indexer: checked if at least one workspace was, else the first reason
     /// why none was.
-    pub(super) fn outcome(self) -> Result<(Level2Outcome, Snapshot), Skipped> {
+    pub(super) fn outcome(self) -> Result<(Level2Outcome, Snapshot, Split), Skipped> {
         let Some(fresh) = self.fresh else {
             return Err(if self.cancelled {
                 Skipped::Cancelled
@@ -75,6 +101,6 @@ impl Tally {
             outside_scan: self.outside_scan,
             failed_workspaces: self.failed_workspaces,
         };
-        Ok((checked, fresh))
+        Ok((checked, fresh, self.split))
     }
 }
