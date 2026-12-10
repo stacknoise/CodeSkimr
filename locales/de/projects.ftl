@@ -125,7 +125,6 @@ projects-level2-explain-no-language = Stufe 2 ist für dieses Projekt nicht mög
 projects-level2-explain-unknown = Der Zustand von Stufe 2 konnte nicht gelesen werden.
 projects-level2-check-again = Zustand neu lesen
 projects-level2-switch-on = Einschalten
-projects-level2-switch-off = Ausschalten
 projects-level2-container-title = Container
 projects-level2-container-engine = Engine
 projects-level2-container-engine-none = nicht gewählt

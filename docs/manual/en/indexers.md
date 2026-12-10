@@ -90,7 +90,7 @@ Running an indexer runs the build tools of your project, which is project code. 
 
 - **Switch on** asks the program to open a console window that runs `codeskimr level2 confirm` for this project (Windows and macOS). **You still type the name of the project in that window: the browser never gives the consent.** The window says that it was opened by the page in your browser; if you did not click, close it. The screen waits and shows the new state when you have confirmed.
 - On Linux, in a remote session, or if the window cannot be opened, the screen shows the command to copy into a terminal.
-- **Switch off** takes the confirmation back at once, without a terminal. Results that level 2 already checked stay until the next scan, which then runs level 1 only.
+- **Switching off** uses the same switch: it asks once, then takes the confirmation back at once, without a terminal. Results that level 2 already checked stay until the next scan, which then runs level 1 only.
 - If step 1 is missing, the screen says so and shows the two lines for `config.toml` in the data folder. CodeSkimr never changes that file itself.
 - After a window was opened there is a pause of `level2.confirm_window_cooldown_seconds` (default 30) before another one opens (`API-504`). During that time the switch is greyed out and its tooltip names the wait.
 - Only the switch switches on; there is no second "Switch on" button. The screen asks for the state every `ui.level2_poll_seconds` (2) for at most `ui.level2_poll_max_seconds` (300).

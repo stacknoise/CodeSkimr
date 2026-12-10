@@ -92,7 +92,7 @@ Einen Indexer auszuführen heißt, Build-Werkzeuge Ihres Projekts auszuführen, 
 
 - **Einschalten** bittet das Programm, ein Konsolenfenster zu öffnen, das `codeskimr level2 confirm` für dieses Projekt ausführt (Windows und macOS). **Den Namen des Projekts tippen Sie weiterhin selbst in diesem Fenster: Der Browser gibt die Bestätigung nie.** Das Fenster sagt, dass es von der Seite in Ihrem Browser geöffnet wurde; haben Sie nicht geklickt, schließen Sie es. Die Ansicht wartet und zeigt den neuen Zustand, sobald Sie bestätigt haben.
 - Unter Linux, in einer Fernsitzung oder wenn sich das Fenster nicht öffnen lässt, zeigt die Ansicht den Befehl zum Kopieren in ein Terminal.
-- **Ausschalten** nimmt die Bestätigung sofort zurück, ohne Terminal. Was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft.
+- **Ausschalten** geht mit demselben Schalter: Er fragt nach und nimmt die Bestätigung dann sofort zurück, ohne Terminal. Was Ebene 2 schon geprüft hat, bleibt bis zum nächsten Scan, der dann nur Ebene 1 läuft.
 - Fehlt Schritt 1, sagt die Ansicht das und zeigt die zwei Zeilen für die `config.toml` im Datenordner. CodeSkimr ändert diese Datei nie selbst.
 - Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`). In dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit.
 - Eingeschaltet wird nur mit dem Schalter; einen zweiten Knopf „Einschalten“ gibt es nicht. Die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.

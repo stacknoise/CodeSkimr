@@ -2881,7 +2881,6 @@ export const I18N_KEYS = {
   PROJECTS_LEVEL2_EXPLAIN_UNKNOWN: "projects-level2-explain-unknown",
   PROJECTS_LEVEL2_CHECK_AGAIN: "projects-level2-check-again",
   PROJECTS_LEVEL2_SWITCH_ON: "projects-level2-switch-on",
-  PROJECTS_LEVEL2_SWITCH_OFF: "projects-level2-switch-off",
   PROJECTS_LEVEL2_CONTAINER_TITLE: "projects-level2-container-title",
   PROJECTS_LEVEL2_CONTAINER_ENGINE: "projects-level2-container-engine",
   PROJECTS_LEVEL2_CONTAINER_ENGINE_NONE: "projects-level2-container-engine-none",

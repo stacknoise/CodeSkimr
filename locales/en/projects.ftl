@@ -125,7 +125,6 @@ projects-level2-explain-no-language = Level 2 is not possible for this project: 
 projects-level2-explain-unknown = The state of level 2 could not be read.
 projects-level2-check-again = Read the state again
 projects-level2-switch-on = Switch on
-projects-level2-switch-off = Switch off
 projects-level2-container-title = Container
 projects-level2-container-engine = Engine
 projects-level2-container-engine-none = not chosen
