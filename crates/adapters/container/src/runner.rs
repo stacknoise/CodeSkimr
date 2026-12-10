@@ -22,8 +22,8 @@ use crate::consts::{
     CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
     HOST_INDEX_FILE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
     NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, PROJECT_DIR, PROXY_ENV_NAMES,
-    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR,
-    VOLUME_SUFFIX, WORK_DIR,
+    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, RUN_LOCK_TEXT,
+    SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
 };
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
@@ -31,6 +31,7 @@ use crate::error::{ContainerRunError, Failure, failure_text};
 use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
+use crate::lock::{RunLock, is_dead};
 use crate::provider::{EngineProvider, FixedEngine};
 use crate::verify::confirm;
 
@@ -117,12 +118,7 @@ impl ContainerIndexRunner {
         job: &IndexJob<'_>,
         cancel: &CancelToken,
     ) -> Result<IndexArtifact, ContainerRunError> {
-        let Some(plan) = job.spec.container.as_ref() else {
-            return Err(ContainerRunError::Unavailable(vec![ToolProblem {
-                program: job.spec.name.clone(),
-                issue: ToolIssue::Missing,
-            }]));
-        };
+        let plan = plan_of(job)?;
         // The engine and the release of a root daemon are the owner's choice for this project.
         let choice = job
             .permit
@@ -146,6 +142,9 @@ impl ContainerIndexRunner {
             return Err(ContainerRunError::Unavailable(problems));
         }
         let run_id = Self::next_run_id()?;
+        // Held until the run is removed (it is dropped after `_cleanup`): it tells other
+        // processes that this run is alive.
+        let _lock = self.start_run(engine, &run_id)?;
         let _cleanup = Cleanup {
             engine,
             run_id: &run_id,
@@ -158,6 +157,18 @@ impl ContainerIndexRunner {
             egress::report_refused(engine, &run_id, egress);
         }
         result
+    }
+
+    /// Takes the lock of the run, then removes what dead runs of earlier processes left.
+    fn start_run(
+        &self,
+        engine: &dyn ContainerEngine,
+        run_id: &str,
+    ) -> Result<RunLock, ContainerRunError> {
+        let lock = RunLock::acquire(&self.data_dir, run_id)
+            .map_err(|_| failed(Failure::Io(RUN_LOCK_TEXT.to_owned())))?;
+        sweep_dead_runs(engine, &self.data_dir, run_id);
+        Ok(lock)
     }
 
     /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
@@ -274,6 +285,31 @@ impl Drop for Cleanup<'_> {
     fn drop(&mut self) {
         if !self.engine.remove_run(self.run_id) {
             tracing::warn!({ LOG_RUN } = %self.run_id, { LOG_CODE } = LEFTOVER_CODE);
+        }
+    }
+}
+
+/// The container plan of the pack, or the answer that the language has none.
+fn plan_of<'a>(job: &'a IndexJob<'_>) -> Result<&'a ContainerPlan, ContainerRunError> {
+    job.spec.container.as_ref().ok_or_else(|| {
+        ContainerRunError::Unavailable(vec![ToolProblem {
+            program: job.spec.name.clone(),
+            issue: ToolIssue::Missing,
+        }])
+    })
+}
+
+/// Removes what runs of earlier processes left in the engine (rule 16 of ADR 0138): objects with
+/// the run label whose run no longer holds its lock. A run of another process that is alive, and
+/// this run, are never touched. A failure is only logged; the run goes on.
+fn sweep_dead_runs(engine: &dyn ContainerEngine, data_dir: &std::path::Path, own: &str) {
+    let Ok(ids) = engine.leftover_runs() else {
+        return;
+    };
+    for id in ids.iter().filter(|id| id.as_str() != own) {
+        if is_dead(data_dir, id) {
+            let removed = engine.remove_run(id);
+            tracing::info!({ LOG_RUN } = %id, { LOG_CODE } = SWEPT_CODE, removed);
         }
     }
 }

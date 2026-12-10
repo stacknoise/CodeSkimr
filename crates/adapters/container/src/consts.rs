@@ -563,3 +563,22 @@ pub const VERIFY_BAD_DEVICE: &str = "the container has a device of the host";
 pub const VERIFY_BAD_NAMESPACE: &str = "the container shares a namespace with the host";
 /// Reads everything about a container as JSON.
 pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+
+/// Containers with the run label, any value, by name.
+pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =
+    &["ps", "--all", "--format", "{{.Names}}", "--filter"];
+/// Networks with the run label, any value, by name.
+pub const LIST_NETWORK_NAMES_ARGS: &[&str] =
+    &["network", "ls", "--format", "{{.Name}}", "--filter"];
+/// Volumes with the run label, any value, by name.
+pub const LIST_VOLUME_NAMES_ARGS: &[&str] = &["volume", "ls", "--format", "{{.Name}}", "--filter"];
+/// Characters of the id of a run: 128 bits in hexadecimal.
+pub const RUN_ID_HEX_CHARS: usize = 32;
+/// The folder (in the data folder) with the lock files of the runs that are alive.
+pub const RUN_LOCK_DIR: &str = "container-runs";
+/// The ending of the lock file of a run.
+pub const RUN_LOCK_SUFFIX: &str = ".lock";
+/// What a run says when its lock file cannot be taken.
+pub const RUN_LOCK_TEXT: &str = "the lock of the run could not be taken";
+/// What the log says about a leftover of an earlier process that was removed.
+pub const SWEPT_CODE: &str = "container-run-swept";

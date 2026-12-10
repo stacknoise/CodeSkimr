@@ -189,6 +189,14 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the file does not exist or the copy fails.
     fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
 
+    /// The ids of all runs that have a container, network or volume with the label `codeskimr.run`
+    /// (whoever made it): leftovers of a crash, and runs of other processes that are still
+    /// alive. The caller must tell the two apart before it removes anything.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure>;
+
     /// Kills and removes every container, network and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.
     fn remove_run(&self, run_id: &str) -> bool;

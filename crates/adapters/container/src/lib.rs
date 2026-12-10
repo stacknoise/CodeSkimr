@@ -16,6 +16,7 @@ mod error;
 mod files;
 mod image;
 mod info;
+mod lock;
 mod provider;
 mod runner;
 mod staging;

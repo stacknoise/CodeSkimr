@@ -552,6 +552,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
  "codeskimr_egress",
+ "fs4",
  "getrandom 0.4.3",
  "serde_json",
  "tempfile",
