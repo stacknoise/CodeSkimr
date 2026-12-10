@@ -144,7 +144,7 @@ test("Enter on the handle of the hit list fits its column to the longest code li
 /** The note of an entry that is far longer than the 28rem a cell may start with. */
 const LONG_NOTE = "Known and accepted until the module is rewritten, ".repeat(6);
 /** The place of the note among the cells of an entry row. */
-const NOTE_CELL = 4;
+const NOTE_CELL = 5;
 /** How far a width may differ between two measurements (rounding of the layout). */
 const WIDTH_TOLERANCE_PX = 1;
 
