@@ -130,7 +130,7 @@ pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
 /// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
 pub const FILE_BOUND_CAPTURE: &str = "file_bound";
 /// Marker of an occurrence whose name is not written in the code: the call of the member that the
-/// key `implied_name` of the pack names (ADR 0205).
+/// key `implied_name` of the pack names (ADR 0206).
 pub const IMPLIED_CAPTURE: &str = "implied";
 /// Marker of a name that is no occurrence although another pattern reports it, as the name of a
 /// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.

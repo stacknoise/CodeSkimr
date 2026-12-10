@@ -48,7 +48,7 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
-    /// The member that an occurrence marked `@implied` calls (ADR 0205).
+    /// The member that an occurrence marked `@implied` calls (ADR 0206).
     pub(crate) implied_name: Option<String>,
     /// The escape mark of declared names; marks around names are taken off if set (ADR 0178).
     pub(crate) name_escape: Option<char>,

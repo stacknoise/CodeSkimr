@@ -268,7 +268,7 @@ mod tests {
         assert_eq!(reads(&facts), ["gv_x"]);
     }
 
-    /// A creation calls the `constructor` of the class named in it (ADR 0205); the receiver is the
+    /// A creation calls the `constructor` of the class named in it (ADR 0206); the receiver is the
     /// class, so the call finds the constructor of that class and no other.
     #[test]
     fn a_creation_is_a_call_of_the_constructor_of_its_class() {

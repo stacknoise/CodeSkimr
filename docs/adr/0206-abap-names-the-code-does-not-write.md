@@ -1,4 +1,4 @@
-# 0205 – ABAP: names that the code does not write (constructors, events, programs, return types)
+# 0206 – ABAP: names that the code does not write (constructors, events, programs, return types)
 
 Status: proposed (decision card of the product owner on 2026-12-10, option "both with a new ADR"; follow-up of ADR 0178 and issues #1316, #1317, #1318). Labelled `blueprint-change`: it adds a capture and a key to the pack vocabulary.
 

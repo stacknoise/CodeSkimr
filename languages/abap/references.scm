@@ -39,7 +39,7 @@
   (#match? @_keyword "^(?i)(type|to|of|new|cast|catch|raising|friends)$")
   (#not-match? @name "^(?i)(ref|standard|sorted|hashed|any|any table|index|table|range|line|data|object|simple|clike|csequence|numeric|string|xstring|i|int8|int4|f|p|c|n|d|t|x|decfloat16|decfloat34|abap_bool|abap_boolean|abap_true|abap_false|sy|lines|length)$")) @reference.type_use
 
-; The constructor that a creation calls (ADR 0205): `NEW zcl_x( )` and `CREATE OBJECT o TYPE zcl_x`
+; The constructor that a creation calls (ADR 0206): `NEW zcl_x( )` and `CREATE OBJECT o TYPE zcl_x`
 ; call the method `constructor` of the class, although the code does not write its name. The
 ; occurrence stands on the keyword, so that the receiver (the class) is not shared with the type use
 ; of the class name.
@@ -50,7 +50,7 @@
   (#match? @_object "^(?i)object$")
   (#match? @_type "^(?i)type$")) @reference.call
 
-; Events and handlers (ADR 0205). `RAISE EVENT name` raises an event of the own class, `METHODS m FOR
+; Events and handlers (ADR 0206). `RAISE EVENT name` raises an event of the own class, `METHODS m FOR
 ; EVENT name OF cls` handles the event of another class, and `SET HANDLER obj->m` and
 ; `SET HANDLER cls=>m` register the method `m`; the method is called by the event, so it is a call.
 (statement . (identifier) @_raise @receiver.own . (identifier) @_event . (identifier) @name

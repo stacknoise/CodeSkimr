@@ -83,7 +83,7 @@ pub enum Capture {
     FileBound,
     /// Marker: the name is no occurrence, whatever other patterns say.
     NotReference,
-    /// Marker: the occurrence calls the member that the pack names `implied_name` (ADR 0205).
+    /// Marker: the occurrence calls the member that the pack names `implied_name` (ADR 0206).
     Implied,
     /// The text of the module an import comes from (ADR 0146).
     Module,

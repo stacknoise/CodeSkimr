@@ -24,7 +24,7 @@ group_separator = "-"
 global_names = true
 # `!io_row`, `VALUE(result)` and `CALL FUNCTION 'NAME'` carry marks that are no part of the name.
 name_escape = "!"
-# `NEW zcl_x( )` and `CREATE OBJECT o TYPE zcl_x` call the method `constructor` of the class, which the code does not write (ADR 0205).
+# `NEW zcl_x( )` and `CREATE OBJECT o TYPE zcl_x` call the method `constructor` of the class, which the code does not write (ADR 0206).
 implied_name = "constructor"
 # A bare name that is a constant or an attribute of the same file is a read (ADR 0129, ADR 0204).
 file_bound_kinds = ["constant", "field"]

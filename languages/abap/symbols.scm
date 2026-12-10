@@ -82,7 +82,7 @@
     (#match? @name "^(?i)end$")
     (#match? @_of "^(?i)of$")) @symbol.type_alias @group.close))
 
-; Events of a class or an interface (`EVENTS clicked`, ADR 0205): a statement of the definition.
+; Events of a class or an interface (`EVENTS clicked`, ADR 0206): a statement of the definition.
 (class_definition (statement . (identifier) @_events . (identifier) @name
   (#match? @_events "^(?i)events$")) @symbol.event)
 (interface_definition (statement . (identifier) @_events . (identifier) @name

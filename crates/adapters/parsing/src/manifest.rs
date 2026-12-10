@@ -384,7 +384,7 @@ pub struct PackManifest {
     #[serde(default)]
     pub name_escape: Option<char>,
     /// The name of the member that a creation expression calls although the code does not write
-    /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0205).
+    /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
     #[serde(default)]
     pub implied_name: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written

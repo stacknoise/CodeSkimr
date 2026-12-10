@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn a_creation_is_a_certain_call_of_the_constructor_of_its_class() {
         let found = resolved();
-        // `NEW zcl_other( )` and `CREATE OBJECT go_third TYPE zcl_other` (ADR 0205)
+        // `NEW zcl_other( )` and `CREATE OBJECT go_third TYPE zcl_other` (ADR 0206)
         for line in [7, 8] {
             let created = at(&found, "zsend.prog.abap", line, ReferenceKind::Call);
             assert_eq!(created, set(&["zcl_other=>constructor:Certain"]), "{line}");
