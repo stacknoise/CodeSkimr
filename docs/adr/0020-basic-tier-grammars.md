@@ -1,6 +1,6 @@
 # 0020 – Basic-tier grammars: compiled in behind a feature, loaded on first use
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
 
 ## Context
 

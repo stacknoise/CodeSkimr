@@ -1,6 +1,6 @@
 # 0204 – ABAP: attributes and types of a definition are symbols
 
-Status: proposed (pull request of issues #1318 and #914; the product owner decides with the merge). Labelled `blueprint-change`: ADR 0113 gave the basic tier of ABAP no new symbol kind beyond the ones of the first step.
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen"; implemented on main)
 
 ## Context
 
