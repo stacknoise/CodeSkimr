@@ -269,7 +269,7 @@ describe("the screen Conventions", () => {
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 
-  it("sorts the column Function by the plain name and the column "Line in file" from the smallest line", async () => {
+  it("sorts the column Function by the plain name and the column Line in file from the smallest line", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
