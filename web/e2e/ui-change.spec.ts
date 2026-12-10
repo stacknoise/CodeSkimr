@@ -455,9 +455,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   expect(page.url()).not.toContain("q=Item0");
   await page.goBack();
 
-  await expect(page.getByRole("searchbox", { name: "Search by path" })).toHaveValue(
-    "Item0",
-  );
+  await expect(page.getByRole("searchbox", { name: "Search by path" })).toHaveValue("Item0");
   const back = page.getByRole("grid", { name: "Symbols the change touches" });
   await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
     "aria-sort",
