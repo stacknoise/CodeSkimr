@@ -14,7 +14,7 @@ Some files always change together without any reference between them: a template
 4. **Measure.** For a pair A, B: `shared` = scans in which both changed; `coupling` = `shared / min(changes(A), changes(B))` in percent (how reliably the less changed file drags the other along). Ranking: coupling, then `shared`. Only files that still exist in the newest snapshot count.
 5. **Hidden or visible.** Each pair is marked *hidden* if the newest snapshot has no certain reference between the two files in either direction (ADR 0193 file level, also across bridges), otherwise *dependency in code*. A filter "only without dependency" shows the hidden pairs.
 6. **Query `stats.change_coupling`** (project, window, minimum, filters, limit) with a side-panel query for one pair (the last shared scans with time and number of changed files, no source text). Reachable over UI, REST, CLI (`codeskimr coupling <project> --json`) and MCP (one tool `find_change_coupling`, read-only). Paths and counts only.
-7. **Screen**: a new entry on the statistics page ("Change coupling", mock 89): KPI row, sortable table with column handles, jump to the explorer, side panel for the selected pair, switches as in the mock. Texts in de and en; new error codes are registered first.
+7. **Screen**: a new tab "Change coupling" on the statistics page next to "Hotspots", no new sidebar entry (decided by the product owner on 2026-12-10; mock 89): KPI row, sortable table with column handles, jump to the explorer, side panel for the selected pair, switches as in the mock. Texts in de and en; new error codes are registered first.
 
 ## Consequences
 
