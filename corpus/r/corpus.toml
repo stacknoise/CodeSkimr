@@ -1,0 +1,40 @@
+# Public R reference of CI (blueprint 17.2, ADR 0209). Updating the commit is a deliberate
+# change with new expected values. The product owner has no R project at hand, so ADR 0011
+# allows a well-known permissively licensed one: `r-lib/cli` (MIT), the sources in `R/`
+# (75 files).
+
+[project]
+repository = "https://github.com/r-lib/cli"
+commit = "5ffc6cbcdff5da15ac67e8486df9417ed9de676a"
+skip_folders = ["tests", "vignettes", "inst", "man", "tools", "src", "exec", "pkgdown", ".github"]
+language = "r"
+extensions = ["r", "R"]
+
+[counts]
+files = 74
+module = 74
+function = 667       # `name <- function`, `name = function` and `name <<- function` (also local ones); 667 of 667 counted with the parser of R (`parse()`)
+
+[[sample]]
+file = "R/ansiex.R"
+kind = "function"
+name = "ansi_strip"
+parent = "ansiex"
+
+[[sample]]
+file = "R/cli.R"
+kind = "function"
+name = "cli_text"
+parent = "cli"
+
+[[references]]
+file = "R/cli.R"
+kind = "call"
+target = "cli__message"
+line = 216
+
+[[references]]
+file = "R/cli.R"
+kind = "call"
+target = "glue_cmd"
+line = 218
