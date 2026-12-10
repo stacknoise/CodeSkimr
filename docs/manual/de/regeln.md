@@ -155,7 +155,7 @@ symbol = "Shop.Order.Total"
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Pfad, Zustand und Notiz.
+**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
 
 - Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
 - Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.

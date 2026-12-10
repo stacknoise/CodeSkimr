@@ -40,7 +40,7 @@ change-view-col-state = State
 change-view-col-owner = Path
 change-view-col-file = File
 change-view-col-code = Code
-change-view-col-path = Path
+change-view-col-path = File
 
 change-view-kind-removed = removed
 change-view-kind-added = new
@@ -128,8 +128,8 @@ change-view-list-label = The symbols of the difference
 change-view-compare-note = Two snapshots of the same project. "Impact" shows the places that are hit.
 
 change-view-filter-bar-label = Filter the symbols
-change-view-filter-query-label = Search by qualified name
-change-view-filter-query-placeholder = Search by name
+change-view-filter-query-label = Search by path
+change-view-filter-query-placeholder = Search symbol or path
 change-view-filter-cause-label = Kind of change
 change-view-filter-cause-all = All changes
 change-view-filter-cause-added = New

@@ -25,7 +25,7 @@ Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Pr
 
 Der Reiter **Regeln** hat eine Karte je Regel: Name, Art (Route, Schlüssel, Name oder Kommando), Zahl der Verknüpfungen, den Vertrag in Worten, die Seite des Anbieters (wer den Vertrag anbietet) und die des Nutzers (wer ihn braucht) sowie die Knöpfe **Ändern** und **Löschen**. Eine Regel, die mehr Stellen verknüpfen würde, als die Grenze `bridges.max_links` (standardmäßig 500) erlaubt, trägt „zu breit, verknüpft nichts“; machen Sie eine Seite genauer.
 
-Der Reiter **Verknüpfungen** ist eine Tabelle dessen, was die Regeln verknüpfen: Regel, Art, Nutzer, Anbieter, deren Pfade, Vertrag und Datei. Sie sortiert nach jeder Spalte, und jede Spalte hat einen Griff für die Breite. Ein Klick auf den **Namen** eines Symbols zeigt es im Explorer; ein Klick sonst in der Zeile tut nichts. Die Tabelle zeigt je Regel eine Stichprobe; unten steht, wie viele der Verknüpfungen gezeigt werden.
+Der Reiter **Verknüpfungen** ist eine Tabelle dessen, was die Regeln verknüpfen: Regel, Art, Nutzer, Anbieter, deren Dateien, Vertrag und Quelle. Sie sortiert nach jeder Spalte, und jede Spalte hat einen Griff für die Breite. Ein Klick auf den **Namen** eines Symbols zeigt es im Explorer; ein Klick sonst in der Zeile tut nichts. Die Tabelle zeigt je Regel eine Stichprobe; unten steht, wie viele der Verknüpfungen gezeigt werden.
 
 **Wo Brücken genutzt werden und wo nicht**
 
@@ -43,7 +43,7 @@ Eine gespeicherte Regel wirkt an diesen Stellen:
 
 ![Der Dialog für eine Brücken-Regel](../../screenshots/bridges/bridges-dialog-petrol.png)
 
-**Regel hinzufügen** öffnet einen Dialog mit Name, Art, Vertrag, Grund (frei) und je Seite Sprache, Pfaden und Symbolen.
+**Regel hinzufügen** öffnet einen Dialog mit Name, Art, Vertrag, Grund (frei) und je Seite Sprache, Dateien und Symbolen.
 
 - Je Zeile steht ein Muster: `*` für eine beliebige Zeichenfolge, `?` für ein Zeichen. Nichts wird als Code ausgeführt oder als regulärer Ausdruck gelesen.
 - Jede Bedingung einer Seite muss für ein Symbol gelten, und jede Seite braucht mindestens eine.
@@ -59,7 +59,7 @@ Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** al
 | Frage                                           | Antwort                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Welche Verträge zwischen Sprachen sind erklärt? | Der Reiter **Regeln**: eine Karte je Regel mit Art, Vertrag und den Seiten des Anbieters und des Nutzers.             |
-| Welche Symbole verknüpft eine Regel?            | Der Reiter **Verknüpfungen**: Regel, Art, Nutzer, Anbieter, deren Pfade, Vertrag und Datei.                           |
+| Welche Symbole verknüpft eine Regel?            | Der Reiter **Verknüpfungen**: Regel, Art, Nutzer, Anbieter, deren Dateien, Vertrag und Quelle.                           |
 | Wo wirkt eine Brücke?                           | Auf der Seite „Verwendungen“, in der Ansicht „Änderung“, in `find_usages` und `impact_of_change` (Feld `via_bridge`). |
 | Wie sicher ist so eine Verbindung?              | Sie ist deklariert, nie geprüft, und wird getrennt von den sicheren und wahrscheinlichen Verwendungen gezählt.        |
 
@@ -68,7 +68,7 @@ Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** al
 Ihr C#-Dienst bietet die Route `/orders` an, und ein TypeScript-Client ruft sie auf. Kein Indexer sieht diese Verbindung, also steht beim Symbol `OrdersController.List` keine Verwendung aus dem Client.
 
 1. Unter den Regeln listet die Seite Vorschläge; einer findet das Attribut `[HttpGet("/orders")]` im Code. **Übernehmen** öffnet es als neue Regel.
-2. Sie wählen die Seite des Nutzers: Sprache TypeScript, Pfad `web/src/api/*`. Nur Sie wissen, wer die Route aufruft.
+2. Sie wählen die Seite des Nutzers: Sprache TypeScript, Dateien `web/src/api/*`. Nur Sie wissen, wer die Route aufruft.
 3. Nach dem Speichern zeigt der Reiter „Verknüpfungen“ die Paare, und auf der Seite „Verwendungen“ von `OrdersController.List` steht ein Abschnitt „Stellen über Brücken-Regeln“ mit den Aufrufern aus dem Client. Sie sind als „deklariert“ gekennzeichnet, weil sie auf Ihrer Regel beruhen und nicht auf einem Fund im Code.
 
 ## Vorschläge

@@ -6,7 +6,7 @@ Everything runs on your machine. The server only listens on `127.0.0.1`; your co
 
 ## Getting started in five minutes
 
-1. **Add a project.** Press `N`, paste the path of your folder (for instance `D:\Projects\shop`) and choose "Add & scan". The scan runs in the background; a bar shows the progress.
+1. **Add a project.** Press `N`, paste your folder (for instance `D:\Projects\shop`) and choose "Add & scan". The scan runs in the background; a bar shows the progress.
 2. **Browse.** Open the Explorer. Type `Submit` into the quick search and press `Enter`: you see the signature, the source and the layer of the symbol.
 3. **Check the impact.** Press `U`. The screen shows who calls `Submit` and what a change reaches.
 4. **Look at the architecture.** The dependency map shows whether the project keeps to its layers.

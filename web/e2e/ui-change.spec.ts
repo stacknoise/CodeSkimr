@@ -287,7 +287,7 @@ inEachTheme(
     await shot(page, SHOTS, `impact-many-${theme}`, info);
 
     // The filter row narrows the list; the keyboard reaches it and the count says how many pass.
-    const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+    const search = page.getByRole("searchbox", { name: "Search by path" });
     await search.focus();
     await page.keyboard.type("Item00");
     const all = (await counts(page)).listed;
@@ -334,8 +334,8 @@ inEachTheme(
     await search.fill("Item00");
     await expect.poll(async () => (await counts(page)).shown).toBe(named);
     const compareTable = page.getByRole("table", { name: "The symbols of the difference" });
-    await compareTable.getByRole("button", { name: "Path" }).click();
-    await expect(compareTable.getByRole("columnheader", { name: /Path/ })).toHaveAttribute(
+    await compareTable.getByRole("button", { name: "File" }).click();
+    await expect(compareTable.getByRole("columnheader", { name: /File/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );
@@ -423,7 +423,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   await page.setViewportSize({ width: 1440, height: 900 });
   const grid = await openManyChange(page, harness, "changeback");
 
-  const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+  const search = page.getByRole("searchbox", { name: "Search by path" });
   await search.fill("Item0");
   await grid.getByRole("button", { name: "Symbol" }).click();
   await expect(grid.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
@@ -455,9 +455,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   expect(page.url()).not.toContain("q=Item0");
   await page.goBack();
 
-  await expect(page.getByRole("searchbox", { name: "Search by qualified name" })).toHaveValue(
-    "Item0",
-  );
+  await expect(page.getByRole("searchbox", { name: "Search by path" })).toHaveValue("Item0");
   const back = page.getByRole("grid", { name: "Symbols the change touches" });
   await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
     "aria-sort",

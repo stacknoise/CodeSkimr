@@ -365,7 +365,7 @@ describe("focus and announcements", () => {
   it("leaves the focus alone where a person is typing elsewhere", async () => {
     const panel = await scanTab();
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     field.focus();
     startScan(panel, /^Incremental/);
     expect(field).toHaveFocus();
@@ -385,7 +385,7 @@ describe("focus and announcements", () => {
     noteLevel2Progress(4, { language: "csharp", stage: "level2_running" });
     await within(panel).findByRole("button", { name: "Cancel stage 2" });
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     field.focus();
     noteLevel2Finished(4, { checked: 1, skipped: 0, failed: 0 });
     await waitFor(() =>

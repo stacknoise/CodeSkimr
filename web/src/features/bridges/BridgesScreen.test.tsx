@@ -151,7 +151,7 @@ describe("BridgesScreen", () => {
       expect.stringContaining("Orders.Controller.Get"),
     );
     expect(screen.getByText("Orders/C.cs")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: /Provider path/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Provider file/ })).toBeInTheDocument();
   });
 
   it("finds the tab again after going away and back (ADR 0157)", async () => {

@@ -58,7 +58,7 @@ inEachTheme(
     await expect(page.getByRole("button", { name: "Change" })).toBeVisible();
     await shot(page, SHOTS, `bridges-${theme}`, info);
     await page.getByRole("tab", { name: /Links/ }).click();
-    await expect(page.getByRole("columnheader", { name: /Consumer path/ })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: /Consumer file/ })).toBeVisible();
     await page.getByRole("tab", { name: /Rules/ }).click();
     await page.getByRole("button", { name: "Change" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();

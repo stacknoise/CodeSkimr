@@ -276,7 +276,7 @@ describe("ChangeScreen, view Impact", () => {
   });
 });
 
-const SEARCH = "Search by qualified name";
+const SEARCH = "Search by path";
 const REGION = { name: "Usages of the selected symbol" };
 
 /** Renders a comparison with one symbol whose content alone changed (with `usages` its number of
@@ -648,7 +648,7 @@ describe("ChangeScreen, order of the lists", () => {
     serveChange();
     render(() => <ChangeScreen />);
     const list = await screen.findByRole("table", { name: "The symbols of the difference" });
-    fireEvent.click(within(list).getByRole("button", { name: "Path" }));
+    fireEvent.click(within(list).getByRole("button", { name: "File" }));
     const files = within(list)
       .getAllByRole("row")
       .slice(1)

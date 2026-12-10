@@ -109,7 +109,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `conventions.max_function_lines` | Longest function in code lines. A longer one is reported by the convention check. | whole number | `40` | user file, project file, command line; app (next scan) |
 | `conventions.max_parameters` | Most parameters of a function. A function with more is reported by the convention check. | whole number | `5` | user file, project file, command line; app (next scan) |
 | `conventions.test_folders` | Names of folders whose files are tests. The convention check skips them. Every folder with such a name counts, at any depth. | list of texts | `["tests", "benches"]` | user file, project file, command line; app (next scan) |
-| `conventions.test_patterns` | Globs on the path relative to the project; files that match are tests and the convention check skips them. A star stays inside one folder, two stars cross folders, a pattern without a leading two stars and slash starts at the project root. | list of texts | empty | user file, project file, command line; app (next scan) |
+| `conventions.test_patterns` | Globs on the file relative to the project; files that match are tests and the convention check skips them. A star stays inside one folder, two stars cross folders, a pattern without a leading two stars and slash starts at the project root. | list of texts | empty | user file, project file, command line; app (next scan) |
 | `conventions.warning_rules` | Convention rules whose findings are warnings instead of errors, by code. They are reported and do not make the check fail unless it runs with the option for strict mode. A code is in one list only. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
 
 ## Dependency map
@@ -171,7 +171,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | --- | --- | --- | --- | --- |
 | `ui.approximate_languages` | Languages whose usages the screens mark as an approximation, because their level 2 agrees with the compiler in less than 99 % of the measured places. Use the ids of the language packs. | list of texts | `["python", "csharp", "kotlin"]` | user file, command line; locked in the app: security relevant |
 | `ui.default_theme` | The theme that the interface uses until you choose one: hell, petrol or dunkel. | one of: `hell`, `petrol`, `dunkel` | `petrol` | user file, command line; locked in the app: security relevant |
-| `ui.dir` | The folder with the built interface. A relative path is looked up next to the program, then in the current folder. | text | `ui` | user file, command line; locked in the app: security relevant |
+| `ui.dir` | The folder with the built interface. A relative folder is looked up next to the program, then in the current folder. | text | `ui` | user file, command line; locked in the app: security relevant |
 | `ui.launch_code_seconds` | How long a one-time launch code stays valid, in seconds. | whole number | `60` | user file, command line; locked in the app: security relevant |
 | `ui.level2_poll_max_seconds` | How long the projects screen keeps asking, in seconds. After that it stops and offers the switch again. | whole number | `300` | user file, command line; locked in the app: security relevant |
 | `ui.level2_poll_seconds` | How often the projects screen asks for the state of level 2 while the confirmation window is open, in seconds. | whole number | `2` | user file, command line; locked in the app: security relevant |
@@ -290,4 +290,4 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `unused.ignore` | Symbols without a usage that stay on purpose. Each entry names file paths and symbols (globs, at least one) and a mandatory reason. They are written in the project file. | list of texts | empty | user file, project file, command line; not in the app: configuration file |
+| `unused.ignore` | Symbols without a usage that stay on purpose. Each entry names files and symbols (globs, at least one) and a mandatory reason. They are written in the project file. | list of texts | empty | user file, project file, command line; not in the app: configuration file |

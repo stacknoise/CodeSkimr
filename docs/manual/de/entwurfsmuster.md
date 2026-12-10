@@ -51,7 +51,7 @@ Wählen Sie in der linken Leiste im oberen Teil den Eintrag **Muster im Projekt*
 
 ### Aufbau
 
-Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seinen Pfad, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit. Rechts steht eine Spalte mit den Rollen der gewählten Stelle.
+Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seine Datei, seine Rolle (zum Beispiel Basis, Variante, Halter, Hülle) und die Sicherheit. Rechts steht eine Spalte mit den Rollen der gewählten Stelle.
 
 ### Bedienung
 
@@ -64,7 +64,7 @@ Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seinen Pfad, seine Rolle
 
 | Frage                               | Antwort                                                                                                                                                                                                                 |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Pfad nennen die Stelle.                                                                                                                                                                          |
+| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Datei nennen die Stelle.                                                                                                                                                                          |
 | Welche Rolle spielt ein Symbol?     | Die Spalte Rolle, etwa Basis, Variante, Halter oder Hülle.                                                                                                                                                              |
 | Wie verlässlich ist der Fund?       | **certain** (sicher): Struktur und ein Namenshinweis wie `Observer` oder `Factory` passen zusammen. **probable** (wahrscheinlich): nur die Struktur passt.                                                              |
 | Warum ist ein Fund „experimentell“? | Die Regel des Musters ist noch nicht an öffentlichen Projekten gemessen (zunächst alle außer Decorator und Factory Method). Solche Stellen sind nie sicher, sondern **wahrscheinlich** mit der Marke **experimentell**. |

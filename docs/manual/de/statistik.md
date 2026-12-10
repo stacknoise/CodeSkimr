@@ -163,7 +163,7 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 ### Bedienung
 
 - Wählen Sie eine Fläche mit einem Klick oder mit Tab und `Enter`.
-- Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
+- Die Spalte rechts zeigt Datei, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
 - Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version.
 
 ### Was Sie ablesen können

@@ -6,7 +6,7 @@ A **project** is a source that CodeSkimr knows: a folder on your machine or a Gi
 
 You have a folder `D:\Projects\shop` with C# code and want to understand it.
 
-1. Press `N`, paste the path and choose "Add & scan". The display name is already filled in (`shop`).
+1. Press `N`, paste your folder and choose "Add & scan". The display name is already filled in (`shop`).
 2. In the tab "Scan" you see the steps and the languages. After the scan the overview says how many types, lines and files there are and how exactly the languages were read.
 3. Are files missing? The tab "Scan" names what the scan skipped and why, for instance a folder `bin` or a file that is too large.
 4. After changes in the code `R` opens the tab "Scan", and there you scan again with "Scan again". The second scan reads only what changed and is therefore much faster.
@@ -34,11 +34,11 @@ The first screen has two parts:
 ### Add a project
 
 1. Open the form with the button "New" or the key `N`.
-2. Type or paste an absolute folder path or a Git address into the source field. A folder or a text dropped on the window goes into the field. Some browsers do not reveal the path of a dropped folder; then the screen asks you to paste it.
-3. On Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system, and the chosen path appears in the field. Without a dialog (for example on Linux) type or paste the path.
+2. Type or paste an absolute folder or a Git address into the source field. A folder or a text dropped on the window goes into the field. Some browsers do not reveal where a dropped folder lives; then the screen asks you to paste it.
+3. On Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system, and the chosen folder appears in the field. Without a dialog (for example on Linux) type or paste the folder.
 4. Confirm with "Add and scan".
 
-The same source is registered only once. A relative folder path is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
+The same source is registered only once. A relative folder is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
 ### Name a project
 
@@ -381,7 +381,7 @@ The page **Syntax errors** (item in the left bar) lists the files that the parse
 
 Each row shows:
 
-- path, language, lines and the first symbol,
+- file, language, lines and the first symbol,
 - the **problem**: the line, the text "Expected `x`" or "Unexpected `x`" (the tooltip adds the column) and the line of code with the syntax colours.
 
 More about the page:

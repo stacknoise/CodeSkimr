@@ -25,7 +25,7 @@ The item **Bridges** in the left bar opens the screen for the active project. It
 
 The tab **Rules** has a card per rule: its name, the kind (route, key, name or command), the number of links, the contract in words, the provider side (who offers the contract) and the consumer side (who uses it), and the buttons **Change** and **Delete**. A rule that would link more places than the limit `bridges.max_links` (500 by default) is marked "too wide, links nothing"; make one side more precise.
 
-The tab **Links** is a table of what the rules link: rule, kind, consumer, provider, their paths, contract and file. It sorts by every column and every column has a handle for its width. A click on the **name** of a symbol shows it in the explorer; a click elsewhere in the row does nothing. The table shows a sample per rule; the foot says how many of all links are shown.
+The tab **Links** is a table of what the rules link: rule, kind, consumer, provider, their files, contract and source. It sorts by every column and every column has a handle for its width. A click on the **name** of a symbol shows it in the explorer; a click elsewhere in the row does nothing. The table shows a sample per rule; the foot says how many of all links are shown.
 
 **Where bridges are used, and where not**
 
@@ -43,7 +43,7 @@ Everywhere a bridge is declared, never checked, and counted **apart** from the s
 
 ![The dialog for a bridge rule](../../screenshots/bridges/bridges-dialog-petrol.png)
 
-**Add rule** opens a dialog with the name, the kind, the contract, a reason (free text) and, for each side, a language, paths and symbols.
+**Add rule** opens a dialog with the name, the kind, the contract, a reason (free text) and, for each side, a language, files and symbols.
 
 - One pattern per line: `*` for any run of characters, `?` for one character. Nothing is run as code or read as a regular expression.
 - Every condition a side has must hold for a symbol to belong to it, and each side needs at least one.
@@ -59,7 +59,7 @@ Under the rules the screen offers suggestions that you open as a new rule with *
 | Question                                        | Answer                                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Which contracts between languages are declared? | The tab **Rules**: one card per rule with kind, contract and the sides of the provider and the consumer.    |
-| Which symbols does a rule link?                 | The tab **Links**: rule, kind, consumer, provider, their paths, contract and file.                          |
+| Which symbols does a rule link?                 | The tab **Links**: rule, kind, consumer, provider, their files, contract and source.                          |
 | Where does a bridge take effect?                | On the screen "Usages", in the view "Change", in `find_usages` and `impact_of_change` (field `via_bridge`). |
 | How certain is such a link?                     | It is declared, never checked, and counted apart from the certain and probable usages.                      |
 
@@ -68,7 +68,7 @@ Under the rules the screen offers suggestions that you open as a new rule with *
 Your C# service offers the route `/orders`, and a TypeScript client calls it. No indexer sees this connection, so the symbol `OrdersController.List` shows no usage from the client.
 
 1. Under the rules the screen lists suggestions; one finds the attribute `[HttpGet("/orders")]` in the code. **Accept** opens it as a new rule.
-2. You choose the consumer side: language TypeScript, path `web/src/api/*`. Only you know who calls the route.
+2. You choose the consumer side: language TypeScript, files `web/src/api/*`. Only you know who calls the route.
 3. After saving, the tab "Links" shows the pairs, and the screen "Usages" of `OrdersController.List` has a section "Places over bridge rules" with the callers from the client. They are marked "declared" because they rest on your rule and not on a find in the code.
 
 ## Suggestions
