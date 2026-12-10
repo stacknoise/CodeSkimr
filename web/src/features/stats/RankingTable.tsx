@@ -209,11 +209,13 @@ function Head(props: { ranking: RankingName }) {
           )}
         </For>
         <Show when={props.ranking === TAB.unused}>
-          <PlainHead
+          <ResizableTh
             columns={columns()}
             id={STATS_COLUMN.keep}
-            name={I18N_KEYS.STATS_COLUMN_KEEP}
-          />
+            name={t(I18N_KEYS.STATS_COLUMN_KEEP)}
+          >
+            {t(I18N_KEYS.TABLE_COLUMN_ACTIONS)}
+          </ResizableTh>
         </Show>
       </tr>
     </thead>

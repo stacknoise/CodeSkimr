@@ -37,9 +37,10 @@ import { SEVERITIES, SEVERITY_LABEL } from "./severity";
 import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
 import { sortOfRules, sortRulesBy } from "./view";
 import styles from "./ConventionsScreen.module.css";
+import { ActionHead } from "../../shared/table/ActionHead";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
-const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
+const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS, true);
 
 /** The value of a rule in a column, for sorting. */
 function valueOf(rule: RuleSetting, column: string): string | number | null {
@@ -89,7 +90,7 @@ function Heads() {
             />
           )}
         </For>
-        <th aria-hidden="true" />
+        <ActionHead />
       </tr>
     </thead>
   );

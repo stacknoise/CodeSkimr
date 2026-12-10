@@ -158,6 +158,7 @@ export const I18N_KEYS = {
   APP_ERROR_RETRY: "app-error-retry",
   APP_ERROR_DETAILS: "app-error-details",
   LOADING_SLOW: "loading-slow",
+  TABLE_COLUMN_ACTIONS: "table-column-actions",
   NAV_BRIDGES: "nav-bridges",
   BRIDGES_TITLE: "bridges-title",
   BRIDGES_SUBTITLE: "bridges-subtitle",
