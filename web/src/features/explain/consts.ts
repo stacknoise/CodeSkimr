@@ -54,6 +54,7 @@ export const GEOMETRY = {
   loopLane: 22,
   labelDx: 8,
   labelAt: 0.3,
+  labelStep: 14,
   laneWidth: 14,
   arrivalGap: 14,
   arrivalMargin: 14,

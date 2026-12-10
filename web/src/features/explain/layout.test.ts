@@ -233,3 +233,21 @@ describe("the way back of a loop", () => {
     expect(Number(start?.[2])).toBe((left?.y ?? 0) + (left?.height ?? 0));
   });
 });
+
+describe("the words of the ways back", () => {
+  it("stand at different heights when a loop has two ways back", () => {
+    const nodes = [node("start"), node("loop"), node("decision"), node("step"), node("step")];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "yes"),
+      edge(2, 3, "yes"),
+      edge(2, 4, "no"),
+      edge(3, 1, "back"),
+      edge(4, 1, "back"),
+    ];
+    const words = layoutFlow(nodes, edges)
+      .arrows.filter((arrow) => arrow.kind === "back")
+      .map((arrow) => arrow.labelY);
+    expect(Math.abs((words[0] ?? 0) - (words[1] ?? 0))).toBeGreaterThanOrEqual(GEOMETRY.labelStep);
+  });
+});

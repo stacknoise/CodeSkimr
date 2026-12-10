@@ -292,8 +292,16 @@ function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: numbe
 /** The path of a `back` edge: out of the right side of its start, round the right side of the
  * picture and into the right side of the loop head. A box with another box on its right in the
  * same row (the two ways of a branch) is left through the bottom instead, and the line goes to
- * the lane in the gap below the row, so it never runs through the box beside it. */
-function backPath(from: Box, to: Box, lane: number, blocked: boolean): Drawn {
+ * the lane in the gap below the row, so it never runs through the box beside it. The word of the
+ * `order`-th way back stands a step lower than the one before, so two words never overlap. */
+function backPath(
+  from: Box,
+  to: Box,
+  way: { lane: number; order: number },
+  boxes: readonly Box[],
+): Drawn {
+  const { lane, order } = way;
+  const blocked = hasNeighbour(boxes, from);
   const sx = from.x + from.width;
   const sy = from.y + from.height / HALF;
   const tx = to.x + to.width;
@@ -314,7 +322,7 @@ function backPath(from: Box, to: Box, lane: number, blocked: boolean): Drawn {
   return {
     path: polyline([...out, { x: lane, y: ty }, { x: tx, y: ty }]),
     x: lane + GEOMETRY.labelDx,
-    y: (sy + ty) / HALF,
+    y: (sy + ty) / HALF + order * GEOMETRY.labelStep,
     anchor: ANCHOR.start,
   };
 }
@@ -392,6 +400,19 @@ function straightened(
   );
 }
 
+/** The arrow of an edge with what is drawn for it. */
+function arrowOf(edge: FlowEdge, drawn: Drawn): Arrow {
+  return {
+    from: edge.from,
+    to: edge.to,
+    kind: edge.kind,
+    path: drawn.path,
+    labelX: drawn.x,
+    labelY: drawn.y,
+    labelAnchor: drawn.anchor,
+  };
+}
+
 /** Whether another box stands on the right of `box` in its row. */
 function hasNeighbour(boxes: readonly Box[], box: Box): boolean {
   return boxes.some((other) => other.y === box.y && other.x > box.x);
@@ -421,17 +442,9 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     lanes += edge.kind === WAY.back ? 1 : 0;
     const drawn =
       edge.kind === WAY.back
-        ? backPath(from, to, right + GEOMETRY.loopLane * lanes, hasNeighbour(boxes, from))
+        ? backPath(from, to, { lane: right + GEOMETRY.loopLane * lanes, order: lanes - 1 }, boxes)
         : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
-    arrows.push({
-      from: edge.from,
-      to: edge.to,
-      kind: edge.kind,
-      path: drawn.path,
-      labelX: drawn.x,
-      labelY: drawn.y,
-      labelAnchor: drawn.anchor,
-    });
+    arrows.push(arrowOf(edge, drawn));
   });
   return {
     boxes,
