@@ -177,9 +177,12 @@ codeskimr/
 │  │  ├─ secrets/              codeskimr_secrets       credential store, vault (later)
 │  │  ├─ explain_ai/           codeskimr_explain_ai    asks an AI provider to explain one symbol; the only crate that sends source text out (ADR 0187)
 │  │  ├─ indexer/              codeskimr_indexer       starts the indexers of level 2 under limits (ADR 0033)
+│  │  ├─ container/            codeskimr_container     runs an indexer of level 2 in a container: engine check, argument lists, egress rules (ADR 0138)
+│  │  ├─ grammar_abap/         codeskimr_grammar_abap  vendored C grammar of ABAP, compiled with `unsafe` for the FFI (ADR 0113)
 │  │  ├─ scip/                 codeskimr_scip          decodes SCIP indexes, maps them to references (ADR 0033)
 │  │  ├─ auth/                 codeskimr_auth          users, login, tokens (after 1.0, ADR 0019)
 │  │  └─ i18n/                 codeskimr_i18n          Fluent bundles
+│  ├─ egress/                  codeskimr_egress        the egress proxy of the container network: rules and the program `codeskimr-egress-proxy` (ADR 0138)
 │  ├─ server/                  codeskimr_server        axum: REST, WebSocket, embedded UI
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
@@ -204,10 +207,14 @@ codeskimr/
 |---|---|
 | `domain` | `codes`, std, `thiserror` |
 | `application` | `domain`, `codes` |
-| `parsing`, `storage`, `i18n` | `application`, `domain`, `codes` |
+| `parsing` | `application`, `domain`, `codes`, `grammar_abap` |
+| `storage`, `i18n` | `application`, `domain`, `codes` |
 | `source` | `application`, `domain`, `codes`, `fsguard` |
 | `fsguard` | no workspace crate; opens files without following links or waiting on pipes (ADR 0033) |
 | `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes` – and **no** other adapter |
+| `container` | `application`, `domain`, `codes`, `egress` – and **no** other adapter (ADR 0138) |
+| `egress` | no workspace crate; the rules and the proxy program that runs inside the container network (ADR 0138) |
+| `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
 | `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
 | `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
 | `server`, `cli` | `application`, `domain`, `codes`, `i18n` |
@@ -218,7 +225,7 @@ codeskimr/
 
 - **One process.** `codeskimr` starts the local server, opens the browser and keeps the index in memory. `codeskimr mcp` and `codeskimr scan` reuse a running instance if there is one; otherwise they run standalone.
 - **Async for I/O** (Tokio): HTTP, WebSocket, Git, file watching, database.
-- **Parallel for CPU** (Rayon): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated pool.
+- **Parallel for CPU** (`std::thread::scope` workers, ADR 0213): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated set of worker threads whose number the setting `max_workers` limits.
 - **Bind address:** `127.0.0.1` only in 1.0. Remote access exists only in the team server's server mode, with TLS or a trusted reverse proxy (ADR 0019, S-04). Server mode is chosen at start and cannot be switched at runtime.
 - **Caller identity:** the composition root resolves the `Principal` once (single-user: the local owner; team server: from the request's credentials through the `Authenticator`). Adapters receive it and never create one.
 
@@ -228,24 +235,24 @@ codeskimr/
 |---|---|---|
 | Language (core) | Rust, stable, edition 2024 | speed, safety, single binary |
 | Parsing | `tree-sitter` + grammar crates | 150+ languages, error-tolerant |
-| Parallelism | `rayon` | data parallelism without boilerplate |
+| Parallelism | `std::thread::scope` (no `rayon`, ADR 0213) | scoped workers over the due files, limited by `max_workers`; no extra dependency |
 | Async / HTTP | `tokio`, `axum` | standard, fast |
 | Storage | SQLite via `rusqlite` (WAL mode) | embedded, zero setup; PostgreSQL later for the team server |
-| Fuzzy search | `nucleo` | fast, used in production editors |
+| Fuzzy search | SQL `LIKE` over the search index today; `nucleo` only if ADR 0213 decides to build it | see ADR 0213 |
 | File walking | `ignore` | `.gitignore`-aware, parallel |
 | Git | `gix` | pure Rust |
 | File watching | `notify` | OS events, no polling |
 | Hashing | `blake3` | fast content hashes for incremental scans |
 | CLI | `clap` | standard |
 | MCP | `rmcp` (official Rust SDK) | protocol compliance |
-| OpenAPI | `utoipa` | generates the TypeScript API client |
+| OpenAPI | `utoipa` – **not built yet**; ADR 0213 decides to build or to drop it | see ADR 0213 |
 | i18n | `fluent-bundle`, `icu4x` | shared `.ftl` files with the frontend |
 | Secrets | `keyring-core` with the native stores, `secrecy`, `zeroize`, `memsec` | section 12, ADR 0018 |
 | Errors | `thiserror` | typed errors per crate |
 | Logging | `tracing` | structured, with secret redaction |
 | Frontend | TypeScript, **SolidJS**, Vite | fine-grained reactivity, small bundle (ADR 0028) |
-| Frontend virtualisation | `@tanstack/solid-virtual` | trees and tables with 100k rows |
-| Graph drawing | Canvas 2D (WebGL above 2,000 nodes); layout computed in Rust | fast, lean frontend |
+| Frontend virtualisation | own windowing (`useWindow.ts` of the explorer, the shared table) instead of `@tanstack/solid-virtual` | trees and tables with 100k rows without a dependency (ADR 0213) |
+| Graph drawing | SVG up to 200 nodes (canvas beyond that is planned, issue #625); layout computed in Rust | real elements for keyboard and screen readers (ADR 0080) |
 | E2E tests | Playwright | UI behaviour and visual comparison |
 
 ---
