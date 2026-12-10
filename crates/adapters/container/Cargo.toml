@@ -16,6 +16,7 @@ codeskimr_application = { path = "../../application" }
 codeskimr_codes = { path = "../../codes" }
 codeskimr_domain = { path = "../../domain" }
 codeskimr_egress = { path = "../../egress" }
+fs4.workspace = true
 getrandom = { workspace = true }
 tempfile = { workspace = true }
 tracing = { workspace = true }

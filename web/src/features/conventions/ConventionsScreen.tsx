@@ -5,6 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
+import { ActionHead } from "../../shared/table/ActionHead";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import type { SortState } from "../../shared/table/sort";
@@ -105,6 +106,7 @@ function Heads() {
           label={I18N_KEYS.CONVENTIONS_COL_MEASURE}
           tip={I18N_KEYS.CONVENTIONS_COL_MEASURE_HINT}
         />
+        <ActionHead />
       </tr>
     </thead>
   );

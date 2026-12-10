@@ -1,7 +1,11 @@
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { Button } from "../../shared/ui/Button";
-import { CONTAINER_ENGINE_TEXT } from "./consts";
+import { CopyCommand } from "./CopyCommand";
+import {
+  CONTAINER_ENGINE_COMMAND_PREFIX,
+  CONTAINER_ENGINE_TEXT,
+  CONTAINER_ROOT_COMMAND_PREFIX,
+} from "./consts";
 import type { Level2Status } from "./types";
 import styles from "./Level2Container.module.css";
 
@@ -14,9 +18,9 @@ function engineText(status: Level2Status) {
 }
 
 /** The container choice of a project: which engine runs level 2, and whether a root daemon is
- * released. Both are shown only. The owner gives them in a terminal (ADR 0138), so the controls are
- * greyed out and their tooltip names the command (the rule of Anton, 27.11.: what the console can,
- * the page shows, and what concerns security stays greyed out). */
+ * released. Both are shown only. The owner gives them in a terminal (ADR 0138), so instead of a
+ * button that never works, each row copies its command, and a line says that the change is made
+ * in the console only. */
 export function Level2Container(props: { project: number; status: Level2Status }) {
   const id = () => String(props.project);
   return (
@@ -25,13 +29,11 @@ export function Level2Container(props: { project: number; status: Level2Status }
       <div class={styles.row}>
         <span class={styles.label}>{t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE)}</span>
         <span class={styles.value}>{t(engineText(props.status))}</span>
-        <Button
+        <CopyCommand
+          command={`${CONTAINER_ENGINE_COMMAND_PREFIX}${id()} `}
+          label={I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_COPY}
           small
-          disabled
-          title={t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_TIP, { id: id() })}
-        >
-          {t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_CHANGE)}
-        </Button>
+        />
       </div>
       <div class={styles.row}>
         <span class={styles.label}>{t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ROOT)}</span>
@@ -42,14 +44,13 @@ export function Level2Container(props: { project: number; status: Level2Status }
               : I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ROOT_REFUSED,
           )}
         </span>
-        <Button
+        <CopyCommand
+          command={`${CONTAINER_ROOT_COMMAND_PREFIX}${id()}`}
+          label={I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_COPY}
           small
-          disabled
-          title={t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ROOT_TIP, { id: id() })}
-        >
-          {t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_CHANGE)}
-        </Button>
+        />
       </div>
+      <p class={styles.hint}>{t(I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_HINT)}</p>
     </div>
   );
 }

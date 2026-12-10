@@ -32,6 +32,7 @@ import { problemText } from "./problemText";
 import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
+import { ActionHead } from "../../shared/table/ActionHead";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(
@@ -222,6 +223,7 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
                 />
               )}
             </For>
+            <ActionHead />
           </tr>
         </thead>
         <tbody>

@@ -257,8 +257,14 @@ pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 pub const COPY_LIMIT_FILES: usize = 500_000;
 /// Separator of the relative paths that the scan uses.
 pub const RELATIVE_SEPARATOR: &str = "/";
-/// Bytes of the random part of a run id (128 bit).
+/// Bytes of the random part of a run id (128 bit; 96 of them are used).
 pub const RUN_ID_RANDOM_BYTES: usize = 16;
+/// Keeps the low 96 bits of the random number: the first 32 bits of an id name the data folder.
+pub const RUN_ID_RANDOM_MASK: u128 = (1 << 96) - 1;
+/// Start value of the 32-bit FNV-1a hash that names a data folder.
+pub const OWNER_HASH_START: u32 = 0x811c_9dc5;
+/// Prime of the 32-bit FNV-1a hash.
+pub const OWNER_HASH_PRIME: u32 = 0x0100_0193;
 
 /// Ends the options of an engine call: what follows is a name, never an option, also when a
 /// name starts with a dash (ADR 0138, review of #1375).
@@ -281,6 +287,10 @@ pub const STATE_ARGS: &[&str] = &[
     "--format",
     "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
 ];
+/// How often the state of an ended container is read before it counts as missing.
+pub const STATE_ATTEMPTS: u32 = 20;
+/// Pause between two reads of the state, in milliseconds.
+pub const STATE_RETRY_MILLIS: u64 = 250;
 /// Containers of a run, by label, ids only.
 pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
 /// Volumes of a run, by label, names only.
@@ -563,3 +573,22 @@ pub const VERIFY_BAD_DEVICE: &str = "the container has a device of the host";
 pub const VERIFY_BAD_NAMESPACE: &str = "the container shares a namespace with the host";
 /// Reads everything about a container as JSON.
 pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+
+/// Containers with the run label, any value, by name.
+pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =
+    &["ps", "--all", "--format", "{{.Names}}", "--filter"];
+/// Networks with the run label, any value, by name.
+pub const LIST_NETWORK_NAMES_ARGS: &[&str] =
+    &["network", "ls", "--format", "{{.Name}}", "--filter"];
+/// Volumes with the run label, any value, by name.
+pub const LIST_VOLUME_NAMES_ARGS: &[&str] = &["volume", "ls", "--format", "{{.Name}}", "--filter"];
+/// Characters of the id of a run: 128 bits in hexadecimal.
+pub const RUN_ID_HEX_CHARS: usize = 32;
+/// The folder (in the data folder) with the lock files of the runs that are alive.
+pub const RUN_LOCK_DIR: &str = "container-runs";
+/// The ending of the lock file of a run.
+pub const RUN_LOCK_SUFFIX: &str = ".lock";
+/// What a run says when its lock file cannot be taken.
+pub const RUN_LOCK_TEXT: &str = "the lock of the run could not be taken";
+/// What the log says about a leftover of an earlier process that was removed.
+pub const SWEPT_CODE: &str = "container-run-swept";
