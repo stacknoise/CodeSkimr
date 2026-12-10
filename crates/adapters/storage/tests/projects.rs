@@ -195,6 +195,39 @@ fn a_confirmation_does_not_survive_a_change_of_the_projects_source() {
     assert!(!store.consent(PROJECT).unwrap().confirmed);
 }
 
+#[test]
+fn a_source_that_is_changed_and_changed_back_does_not_get_its_consent_back() {
+    use codeskimr_application::level2::{
+        ConsentStore, choose_container, confirm, release_root_daemon,
+    };
+    use codeskimr_application::ports::EngineKind;
+
+    let (store, owner) = owned_project();
+    confirm(&owner, &store, PROJECT).unwrap();
+    choose_container(&owner, &store, PROJECT, EngineKind::Docker).unwrap();
+    release_root_daemon(&owner, &store, PROJECT).unwrap();
+    // Saving the same source again changes nothing (ADR 0203).
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    assert!(store.consent(PROJECT).unwrap().confirmed);
+    assert!(store.container_choice(PROJECT).unwrap().root_release);
+    // Another source and back: nothing of it counts, although the values are the same again.
+    store.save_project(&project(1, "/work/other", &[])).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    assert!(!store.consent(PROJECT).unwrap().confirmed);
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        codeskimr_application::level2::ContainerChoice::default()
+    );
+    // A new confirmation and choice count for the source as it is now.
+    confirm(&owner, &store, PROJECT).unwrap();
+    choose_container(&owner, &store, PROJECT, EngineKind::Podman).unwrap();
+    assert!(store.consent(PROJECT).unwrap().confirmed);
+    assert_eq!(
+        store.container_choice(PROJECT).unwrap(),
+        podman_without_release()
+    );
+}
+
 /// A store with the project the container tests use, and the owner who may choose for it.
 #[cfg(test)]
 fn owned_project() -> (codeskimr_storage::ProjectDb, Principal) {

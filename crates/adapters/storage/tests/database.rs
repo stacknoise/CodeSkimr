@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 46));
+    assert_eq!((mode.as_str(), version), ("wal", 47));
 }
 
 #[test]
@@ -716,7 +716,9 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
     let conn = Connection::open(&db.0).unwrap();
     conn.execute_batch(NEWEST_CHANGES_DROPPED).unwrap();
     conn.execute_batch(
-        "ALTER TABLE projects DROP COLUMN removing;
+        "ALTER TABLE projects DROP COLUMN source_generation;
+         ALTER TABLE level2_consent DROP COLUMN source_generation;
+         ALTER TABLE projects DROP COLUMN removing;
          DROP TABLE snapshot_skipped_files;
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;

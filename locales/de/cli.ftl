@@ -134,7 +134,7 @@ cli-arg-level2-project = Id des Projekts oder Ordner oder Git-Adresse, aus der e
 cli-arg-level2-from-ui = Wird von der Seite im Browser gesetzt: das Fenster wurde für sie geöffnet
 cli-level2-from-ui-notice = Dieses Fenster wurde von der CodeSkimr-Seite in deinem Browser geöffnet. Falls du nicht darauf geklickt hast, schließe es.
 cli-level2-from-ui-wait = Drücke Enter, um dieses Fenster zu schließen.
-cli-level2-warning = Stufe 2 startet die Build-Werkzeuge dieses Projekts (Compiler, Paketverwaltung und den Indexer der Sprache) auf diesem Rechner. Sie führen den Code und die Skripte des Projekts mit deinen Rechten aus: Sie können Dateien deines Benutzerkontos lesen und ändern und das Netzwerk nutzen. Die Indexer laufen nicht in einer Sandbox. Die Bestätigung gilt für Quelle, Ort und Branch des Projekts, nicht für einen Commit: Was der Branch später enthält, wird unter ihr ausgeführt. Bestätige nur für Code, dem du vertraust.
+cli-level2-warning = Stufe 2 startet die Build-Werkzeuge dieses Projekts (Compiler, Paketverwaltung und den Indexer der Sprache) auf diesem Rechner. Sie führen den Code und die Skripte des Projekts mit deinen Rechten aus: Sie können Dateien deines Benutzerkontos lesen und ändern und das Netzwerk nutzen. Die Indexer laufen nicht in einer Sandbox. Die Bestätigung gilt für Quelle, Ort und Branch des Projekts, nicht für einen Commit: Was der Branch später enthält, wird unter ihr ausgeführt. Ändert sich die Quelle, endet die Bestätigung, auch wenn sie später zurückgesetzt wird. Bestätige nur für Code, dem du vertraust.
 cli-level2-target = Projekt: { $project }
     Ort: { $place }
 cli-level2-target-branch = Branch: { $branch }
