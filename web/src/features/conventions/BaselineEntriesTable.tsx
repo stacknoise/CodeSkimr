@@ -93,7 +93,7 @@ function Row(props: {
       <td class={styles.mono}>
         <Name project={props.project} answer={props.answer} entry={props.entry} />
       </td>
-      <td class={styles.owner} title={splitName(props.entry.symbol).owner}>
+      <td class={styles.path} title={splitName(props.entry.symbol).owner}>
         {splitName(props.entry.symbol).owner}
       </td>
       <td class={styles.path} title={props.entry.path}>
