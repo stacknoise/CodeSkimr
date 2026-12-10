@@ -47,8 +47,8 @@ function findOnPath(string $project): ?string
         }
         foreach ($names as $name) {
             $file = $folder . DIRECTORY_SEPARATOR . $name;
-            if (is_file($file)) {
-                return $file;
+            if (is_file($file) && realpath($file) !== false && !inside($file, $project)) {
+                return realpath($file);
             }
         }
     }
@@ -60,7 +60,11 @@ function command(string $project): ?string
 {
     $script = getenv('SCIP_PHP');
     if (is_string($script) && $script !== '') {
-        $program = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script);
+        $absolute = realpath($script);
+        if ($absolute === false || inside($absolute, $project)) {
+            return null;
+        }
+        $program = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($absolute);
     } else {
         $found = findOnPath($project);
         if ($found === null) {
@@ -87,12 +91,14 @@ $index = $project . '/' . INDEX_NAME;
 if (file_exists($index) || is_link($index)) {
     stop(EXIT_USAGE, 'the project already holds a file ' . INDEX_NAME . '; move it away, scip-php would overwrite it');
 }
-if (!chdir($project)) {
-    stop(EXIT_USAGE, 'cannot enter the project folder');
-}
+// The program is resolved to an absolute path before the script enters the project folder, so a
+// relative PATH entry cannot name a file of the project.
 $command = command($project);
 if ($command === null) {
     stop(EXIT_FAILED, 'scip-php is not installed: it is not on the PATH (outside the project) and SCIP_PHP is not set');
+}
+if (!chdir($project)) {
+    stop(EXIT_USAGE, 'cannot enter the project folder');
 }
 // `exit` skips `finally`, so the shutdown function removes what scip-php left in the project, on
 // every way out of the script.
