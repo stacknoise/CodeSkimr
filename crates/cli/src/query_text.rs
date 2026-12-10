@@ -50,6 +50,8 @@ pub enum QueryKind {
     Context,
     /// `unused`.
     Unused,
+    /// `tests`.
+    Tests,
     /// `rules`.
     Rules,
     /// `rules --explain`.
@@ -570,6 +572,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
+        QueryKind::Tests => crate::tests_query::tests_lines(speak, answer),
         QueryKind::Rules => rules_lines(speak, answer, false),
         QueryKind::RulesExplain => rules_lines(speak, answer, true),
         QueryKind::RulesHeld => held_lines(speak, answer),

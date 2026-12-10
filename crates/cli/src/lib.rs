@@ -36,6 +36,7 @@ mod snapshots_text;
 mod speech;
 mod symbol_compare;
 mod symbol_explain;
+mod tests_query;
 mod warning;
 
 pub use args::{
@@ -47,7 +48,7 @@ pub use args::{
     ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
     Parsed, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
     RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
-    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery,
+    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, TestsQuery, UnusedQuery,
     UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;

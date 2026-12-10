@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use codeskimr_cli::{
     ContextQuery, GlobalOptions, ImpactQuery, LayersSuggestQuery, ModulesQuery, QueryAction,
-    QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
+    QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, TestsQuery, UnusedQuery,
+    UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_i18n::Messages;
@@ -408,6 +409,33 @@ fn every_assessment_and_kind_the_command_line_offers_is_accepted_by_the_tool() {
             assert!(world.run(&action, "en").is_ok(), "{assessment} {kind}");
         }
     }
+}
+
+fn tests(symbol: Option<&str>) -> QueryAction {
+    QueryAction::Tests(TestsQuery {
+        symbol: symbol.map(str::to_owned),
+        filter: Some("all".to_owned()),
+        visibility: None,
+        language: None,
+        only_checked: false,
+        limit: None,
+        target: target(true),
+    })
+}
+
+#[test]
+fn tests_lists_the_code_no_test_reaches_and_finds_no_test_for_a_symbol_without_any() {
+    let world = World::new();
+    let answer = world.json(&tests(None));
+    assert_eq!(answer["schema"], 1);
+    assert_eq!(answer["totals"]["tests"], 0);
+    assert_eq!(answer["totals"]["direct"], 0);
+    assert!(answer["totals"]["not_reached"].as_u64().unwrap() > 0);
+    assert!(answer["symbols"][0]["reach"] == "not_reached");
+    let one = world.json(&tests(Some(SYMBOL)));
+    assert_eq!(one["total"], 0);
+    assert_eq!(one["reach"], "not_reached");
+    assert!(world.run(&tests(None), "en").is_ok());
 }
 
 fn rename(new_name: &str, json: bool) -> QueryAction {

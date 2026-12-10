@@ -533,6 +533,8 @@ pub const COMMAND_IMPACT: &str = "impact";
 pub const COMMAND_CONTEXT: &str = "context";
 /// Sub-command that lists the symbols without a usage.
 pub const COMMAND_UNUSED: &str = "unused";
+/// Sub-command that says which tests reach a symbol and which code no test reaches.
+pub const COMMAND_TESTS: &str = "tests";
 /// Sub-command that judges the architecture rules of the project.
 pub const COMMAND_RULES: &str = "rules";
 /// Sub-command that shows the modules of the project with cycles, coupling and stability.
@@ -605,6 +607,18 @@ pub const QUERY_SCHEMA_VERSION: u32 = 1;
 
 /// The names of the fields of the answers of the query commands, which are those of the MCP tools.
 pub mod key {
+    /// The tests of `tests --symbol`.
+    pub const TESTS: &str = "tests";
+    /// The sums of `tests`.
+    pub const TOTALS: &str = "totals";
+    /// How near the tests reach a symbol.
+    pub const REACH: &str = "reach";
+    /// Steps from the nearest test.
+    pub const DISTANCE: &str = "distance";
+    /// How many symbols no test reaches.
+    pub const NOT_REACHED: &str = "not_reached";
+    /// How many symbols tests reach only indirectly.
+    pub const INDIRECT: &str = "indirect";
     /// Whether the project has a scan.
     pub const SCANNED: &str = "scanned";
     /// How many links a bridge rule made.
