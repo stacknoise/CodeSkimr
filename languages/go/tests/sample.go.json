@@ -39,12 +39,12 @@
       "decisions": 3,
       "loc": 8,
       "operands": [
-        0,
-        0
+        7,
+        12
       ],
       "operators": [
-        0,
-        0
+        9,
+        11
       ],
       "symbol": "shop.NewOrder"
     },
@@ -52,12 +52,12 @@
       "decisions": 1,
       "loc": 8,
       "operands": [
-        0,
-        0
+        7,
+        9
       ],
       "operators": [
-        0,
-        0
+        6,
+        8
       ],
       "symbol": "shop.Order.Add"
     },
@@ -91,12 +91,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "shop.Code.String"
     },
@@ -104,12 +104,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "shop.Box.Get"
     },
