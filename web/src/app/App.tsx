@@ -16,6 +16,7 @@ import { refreshJobs } from "../features/scan/jobs";
 import { ChangeScreen } from "../features/change/ChangeScreen";
 import { McpLogScreen } from "../features/mcplog/McpLogScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
+import { ReachScreen } from "../features/reach/ReachScreen";
 import { SyntaxErrorsScreen } from "../features/syntaxerrors/SyntaxErrorsScreen";
 import { InstructionsScreen } from "../features/instructions/InstructionsScreen";
 import { LookupScreen } from "../features/lookup/LookupScreen";
@@ -60,6 +61,7 @@ import {
   PATTERN_PLACES_ROUTE,
   PATTERNS_ROUTE,
   SYNTAX_ROUTE,
+  REACH_ROUTE,
   LOOKUP_ROUTE,
   BRIDGES_ROUTE,
   RULES_ROUTE,
@@ -88,6 +90,7 @@ const SCREENS: ScreenTable = [
   [CONVENTIONS_ROUTE.path, ConventionsScreen],
   [MCP_LOG_ROUTE.path, McpLogScreen],
   [SYNTAX_ROUTE.path, SyntaxErrorsScreen],
+  [REACH_ROUTE.path, ReachScreen],
   [LOOKUP_ROUTE.path, LookupScreen],
   [EXPLORER_ROUTE.path, ExplorerScreen],
   [ANNOTATIONS_ROUTE.path, BoardScreen],

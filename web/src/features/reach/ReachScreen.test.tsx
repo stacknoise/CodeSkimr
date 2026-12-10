@@ -1,0 +1,140 @@
+import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const fakes = vi.hoisted(() => ({ rows: vi.fn() }));
+
+vi.mock("../projects/projects", () => ({ projects: fakes.rows }));
+
+import { openProject } from "../../shared/project/active";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import type { ProjectRow } from "../projects/types";
+import { ReachScreen } from "./ReachScreen";
+import { sortReachRows } from "./reachOrder";
+import type { ReachRow } from "./types";
+
+const PROJECT: ProjectRow = {
+  id: 1,
+  name: "shop",
+  kind: "folder",
+  location: "/work/shop",
+  branch: null,
+  commit: null,
+  scan: {
+    snapshot: 5,
+    created: 1_800_000_000,
+    mode: "full",
+    files: 3,
+    symbols: 9,
+    references: 4,
+  },
+  types: 4,
+  loc: 120,
+  languages: [],
+  running: false,
+};
+
+function rowOf(id: number, name: string, reach: ReachRow["reach"], usages: number): ReachRow {
+  return {
+    id,
+    name,
+    qualified_name: `Shop.${name}`,
+    kind: "function",
+    path: `src/${name}.cs`,
+    language: "csharp",
+    visibility: "public",
+    usages,
+    reach,
+    distance: reach === "not_reached" ? null : 3,
+    checked: true,
+  };
+}
+
+const ROWS = [
+  rowOf(11, "Hidden", "not_reached", 2),
+  rowOf(12, "Far", "indirect", 5),
+  rowOf(13, "Spare", "not_reached", 9),
+];
+const TOTALS = {
+  symbols: 10,
+  direct: 5,
+  indirect: 1,
+  not_reached: 4,
+  not_reached_public: 2,
+  tests: 3,
+};
+
+useServerSession();
+
+function names(): string[] {
+  return screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => row.querySelectorAll("td")[0]?.textContent ?? "");
+}
+
+beforeEach(() => {
+  fakes.rows.mockReturnValue([PROJECT]);
+  openProject(PROJECT.id);
+  serve({
+    "tests.untested": () => answer({ snapshot: 5, totals: TOTALS, matching: 3, rows: ROWS }),
+    "tests.for_symbol": () =>
+      answer({
+        total: 1,
+        reach: "indirect",
+        tests: [
+          {
+            id: 40,
+            qualified_name: "ShopTests.Buys",
+            path: "tests/ShopTests.cs",
+            distance: 3,
+            checked: false,
+            first_step: "Shop.Cart.Add",
+          },
+        ],
+      }),
+  });
+});
+
+describe("the screen tests and code", () => {
+  it("shows the shares, the rows and the note that this is no line coverage", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Hidden");
+    expect(screen.getByText("60 %")).toBeTruthy();
+    expect(names()).toEqual(["Hidden", "Far", "Spare"]);
+    expect(screen.getByText(/not line coverage/)).toBeTruthy();
+  });
+
+  it("sorts by the state with the worst first", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Hidden");
+    fireEvent.click(screen.getByRole("button", { name: /State/ }));
+    expect(names()[0]).toBe("Hidden");
+  });
+
+  it("asks again with the chosen filter", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Hidden");
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "not_reached" } });
+    await vi.waitFor(() => {
+      const bodies = fetchMock.mock.calls
+        .filter(([path]) => String(path).endsWith("tests.untested"))
+        .map(([, init]) => JSON.parse(init.body).filter);
+      expect(bodies).toEqual(["needs_test", "not_reached"]);
+    });
+  });
+
+  it("lists the tests of a picked symbol with their first step", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Far");
+    fireEvent.click(screen.getByText("src/Far.cs"));
+    await screen.findByText("Buys");
+    expect(screen.getByText(/through Add/)).toBeTruthy();
+    expect(bodyOf("tests.for_symbol")["symbol"]).toBe(12);
+  });
+});
+
+describe("sortReachRows", () => {
+  it("keeps the order of the answer without a sort", () => {
+    expect(sortReachRows(ROWS, "en", null).map((row) => row.id)).toEqual([11, 12, 13]);
+  });
+});
