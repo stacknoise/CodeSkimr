@@ -19,6 +19,7 @@ fn language_of(file: &str) -> &'static str {
         Some("js" | "jsx") => "javascript",
         Some("c" | "h") => "c",
         Some("cpp") => "cpp",
+        Some("php") => "php",
         _ => "unknown",
     }
 }

@@ -271,6 +271,20 @@ How the packs read what the grammar cannot: `blank.c_family` in `language.toml` 
 
 The target of blueprint 17.2 (symbols 99 %) is reached for C, which is full tier since the switch of 2026-12-05 (ADR 0174, amendment four), and for C++ with 99.3 % (amendment five); the remaining gaps are listed above. Run: `python3 tools/accuracy/truth_cpp.py CHECKOUT cpp --std c++17 --include googletest/include --include googlemock/include --include googletest --include googlemock --skip test --skip tests --skip samples --skip docs --skip ci --skip scripts --skip cmake --skip .github --skip bazel --ext cc --ext h --names names.jsonl` takes about ten minutes.
 
+## PHP: symbols against php-parser (ADR 0210, 2026-12-10)
+
+The PHP pack counts what `nikic/php-parser` 5.7 sees (a different parser from Tree-sitter), per file, kind and name: namespaces, classes, interfaces, traits, enums, enum cases, functions, methods, constructors, properties (a promoted constructor parameter is one) and constants (one per name of `const A = 1, B = 2;`). Anonymous classes, closures, parameters, local variables and `define()` calls are no symbols of the pack. Run: `python3 tools/accuracy/truth_php.py` (about a minute, needs PHP 8.2 and Composer; it scans the pinned corpus with the built `codeskimr`).
+
+| Corpus | Declarations of php-parser | Missing in the pack | Share found |
+|---|---|---|---|
+| `Seldaek/monolog` (`src`, 127 files) | 1,372 | 0 | 100 % |
+| `nikic/php-parser` (323 files, as a second PHP style, not a corpus) | 3,234 | 0 | 100 % |
+| `jetbrains/phpstorm-stubs` (stress test: no namespaces, keywords as names, repeated declarations, not a corpus) | 26,437 | 33 | 99.88 % |
+
+The 33 missing names of the stress test are the magic methods of one file (`__call`, `__get`, ... declared in a stub file that holds the same class several times), a function called `clone` and an interface called `iterable`, which the grammar reads as keywords. The target of blueprint 17.2 (symbols 99 %) is reached, so PHP is full tier. The figures are of 2026-12-10; they are measured again when the pinned monolog commit changes.
+
+**Not measured yet:** the share of references that level 1 finds, and level 2 (scip-php, ADR 0210 package 5). Uses through a variable (`$x->f()`) are matched by name at level 1 and stay `probable`; no parser can settle them without types. Function and method calls to PHP's own functions and to `vendor/` code are external and stay out.
+
 ## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
 
 What the rule of ADR 0182 does on the public corpora, measured through the real way (`measure.py LANGUAGE --level2-run`, scan with the indexer started by the runner) with all references counted, not only the verified ones (the script was run with its `--verified-only` switch lifted, because the rule acts on references that are not verified). The same binary and the same draw (seed 1, 400 symbols) twice: once as on `main`, once with the removal switched off (the list `disowned` empty). rust-analyzer 1.97.0, scip-typescript 0.6.2, abaplint 2.120.132.
