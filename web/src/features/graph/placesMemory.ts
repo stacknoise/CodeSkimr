@@ -1,4 +1,5 @@
 import { createEffect, createSignal, on } from "solid-js";
+import { withMember } from "../../shared/collections/toggled";
 import { activeProject } from "../../shared/project/active";
 import { PLACES_KEY_JOIN, PLACES_VIEW_NAME } from "./consts";
 import { graphData } from "./graph";
@@ -19,12 +20,7 @@ export function placesOpen(key: string): boolean {
 
 /** Opens or closes the list of places with this key. */
 export function setPlacesOpen(key: string, open: boolean): void {
-  setOpened((now) => {
-    const next = new Set(now);
-    if (open) next.add(key);
-    else next.delete(key);
-    return next;
-  });
+  setOpened((now) => withMember(now, key, open));
 }
 
 /** Keeps the lists of places that are open in the entry of the history and opens them again when

@@ -304,13 +304,16 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_run_for_one_language_replaces_only_its_line() {
-        let held = |language: &str| LanguageLine {
+    fn held(language: &str) -> LanguageLine {
+        LanguageLine {
             language: LanguageId::new(language).unwrap(),
             outcome: LanguageOutcome::Skipped(SkipReason::NotConfirmed),
             at: Some(Timestamp(100)),
-        };
+        }
+    }
+
+    #[test]
+    fn a_run_for_one_language_replaces_only_its_line() {
         let seeded = Arc::new(Keep(Mutex::default(), vec![held("c"), held("java")]));
         let step = ReportStep::new(seeded.clone(), Arc::new(Noon));
         let checked = report(

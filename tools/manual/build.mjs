@@ -55,51 +55,66 @@ function shotFiles(source) {
   return { flat, files: files.filter(([, path]) => existsSync(path)) };
 }
 
-function makeOptions(lang, chapter, slugs, shots) {
-  return {
-    heading(level, text) {
-      let id = slugify(text);
-      if (level === 2) {
-        chapter.section = id;
-      }
-      // A heading that repeats in a chapter (Controls, Example, ...) gets the id of its section in front.
-      if (chapter.ids.has(id) && level > 2) {
-        id = `${chapter.section}-${id}`;
-      }
-      chapter.ids.add(id);
-      if (level === 1) {
-        chapter.title = text;
-      } else if (level === 2) {
-        chapter.headings.push({ id, text });
-      }
-      return `<h${level} id="${lang}/${chapter.slug}/${id}">${escapeHtml(text)}</h${level}>`;
-    },
-    link(html, target) {
-      if (target.startsWith("#")) {
-        return `<a href="#${lang}/${chapter.slug}/${escapeHtml(target.slice(1))}">${html}</a>`;
-      }
-      const chapterLink = /^([a-z-]+)\.md(?:#(.+))?$/.exec(target);
-      if (chapterLink) {
-        if (!slugs[lang].has(chapterLink[1])) {
-          throw new Error(`${lang}/${chapter.slug}: link to unknown chapter ${target}`);
-        }
-        const anchor = chapterLink[2] ? `/${escapeHtml(chapterLink[2])}` : "";
-        return `<a href="#${lang}/${chapterLink[1]}${anchor}">${html}</a>`;
-      }
-      const external = /^https:\/\//.test(target) ? target : /^(?:\.\.\/)+([a-z-]+\.md)$/.exec(target)?.[1];
-      if (!external) {
-        throw new Error(`${lang}/${chapter.slug}: link ${target} is not known`);
-      }
-      const href = external.startsWith("https://") ? external : REPO_BLOB + external;
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
-    },
-    image(alt, source) {
-      const shot = shotFiles(source);
-      shots.set(shot.flat, shot.files);
-      const caption = escapeHtml(alt);
-      return `<span class="figure"><img data-shot="img/${shot.flat}" src="img/${shot.flat}-${SHOT_THEME}.png" alt="${caption}" loading="lazy"><span class="caption">${caption}</span></span>`;
-    },
+function makeHeading(lang, chapter) {
+  return (level, text) => {
+    let id = slugify(text);
+    if (level === 2) {
+      chapter.section = id;
+    }
+    // A heading that repeats in a chapter (Controls, Example, ...) gets the id of its section in front.
+    if (chapter.ids.has(id) && level > 2) {
+      id = `${chapter.section}-${id}`;
+    }
+    chapter.ids.add(id);
+    if (level === 1) {
+      chapter.title = text;
+    } else if (level === 2) {
+      chapter.headings.push({ id, text });
+    }
+    return `<h${level} id="${lang}/${chapter.slug}/${id}">${escapeHtml(text)}</h${level}>`;
   };
+}
+
+function chapterHref(lang, chapter, slugs, target) {
+  const chapterLink = /^([a-z-]+)\.md(?:#(.+))?$/.exec(target);
+  if (!chapterLink) return null;
+  if (!slugs[lang].has(chapterLink[1])) {
+    throw new Error(`${lang}/${chapter.slug}: link to unknown chapter ${target}`);
+  }
+  const anchor = chapterLink[2] ? `/${escapeHtml(chapterLink[2])}` : "";
+  return `<a href="#${lang}/${chapterLink[1]}${anchor}">`;
+}
+
+function externalHref(lang, chapter, target) {
+  const external = /^https:\/\//.test(target) ? target : /^(?:\.\.\/)+([a-z-]+\.md)$/.exec(target)?.[1];
+  if (!external) {
+    throw new Error(`${lang}/${chapter.slug}: link ${target} is not known`);
+  }
+  const href = external.startsWith("https://") ? external : REPO_BLOB + external;
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`;
+}
+
+function makeLink(lang, chapter, slugs) {
+  return (html, target) => {
+    if (target.startsWith("#")) {
+      return `<a href="#${lang}/${chapter.slug}/${escapeHtml(target.slice(1))}">${html}</a>`;
+    }
+    const open = chapterHref(lang, chapter, slugs, target) ?? externalHref(lang, chapter, target);
+    return `${open}${html}</a>`;
+  };
+}
+
+function makeImage(shots) {
+  return (alt, source) => {
+    const shot = shotFiles(source);
+    shots.set(shot.flat, shot.files);
+    const caption = escapeHtml(alt);
+    return `<span class="figure"><img data-shot="img/${shot.flat}" src="img/${shot.flat}-${SHOT_THEME}.png" alt="${caption}" loading="lazy"><span class="caption">${caption}</span></span>`;
+  };
+}
+
+function makeOptions(lang, chapter, slugs, shots) {
+  return { heading: makeHeading(lang, chapter), link: makeLink(lang, chapter, slugs), image: makeImage(shots) };
 }
 
 function readChapters(rows, lang, shots) {
