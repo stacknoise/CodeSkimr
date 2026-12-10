@@ -37,7 +37,7 @@ async function expectMeasureNarrow(page: Page): Promise<void> {
   const widthOf = (name: string) =>
     page
       .getByRole("table", FINDINGS)
-      .getByRole("columnheader", { name })
+      .getByRole("columnheader", { name: new RegExp(`^${name}\\b`) })
       .evaluate((el) => el.getBoundingClientRect().width);
   expect(await widthOf("Measured")).toBeLessThan(await widthOf("File"));
 }
