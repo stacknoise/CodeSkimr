@@ -187,15 +187,19 @@ A `.codeskimr.toml` inside a scanned project can lower `scan.max_source_mb`, `sc
 
 ### Files that cannot be read
 
-| Case                                          | Code      | What the result shows                                                                                                                             |
-| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| not valid text (for example a wrong encoding) | `PRS-101` | The file is missing in the result. If it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. |
-| file disappears or is locked                  | `PRS-102` | The scan keeps the data of the previous snapshot.                                                                                                 |
-| timeout while parsing                         | `PRS-501` | The scan keeps the data of the previous snapshot.                                                                                                 |
+| Case                                                           | Code      | What the result shows                                                                                                                             |
+| -------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| not text in any supported encoding (for example a binary file) | `PRS-101` | The file is missing in the result. If it was valid text in the previous scan, its symbols count as removed, and critical marks in it report that. |
+| file disappears or is locked                                   | `PRS-102` | The scan keeps the data of the previous snapshot.                                                                                                 |
+| timeout while parsing                                          | `PRS-501` | The scan keeps the data of the previous snapshot.                                                                                                 |
 
 After a parse timeout or an unreadable file every scan, a full scan too, keeps the data of the previous snapshot, so that symbols, notes and critical marks do not vanish because of a short disturbance. The next scan tries the file again. A full scan that keeps such a file is stored and counted as an incremental scan (`mode` is `incremental` then).
 
-If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project saved entirely in Windows-1252, say), the scan fails with the code of the first file left out instead of storing an empty result.
+If there is no previous scan, or the naming rules of the language packs changed since, the file is missing in the result. If not a single file remains (a project of binary files only, say), the scan fails with the code of the first file left out instead of storing an empty result.
+
+### Files in Windows-1252
+
+CodeSkimr reads UTF-8 and UTF-16 (with a byte order mark). A file that is neither, but holds no binary data, is read as Windows-1252, the encoding of many older ABAP, Java and C# trees. Such a file is **not** left out: its symbols and usages are found like those of any other file. The scan counts these files as one warning `PRS-105` (summary of `codeskimr scan`, `--json` under `warnings`, project list). Check that Windows-1252 is really the encoding of those files; letters outside it would be shown wrongly. The files themselves are never changed.
 
 ### Where you see the files left out
 
