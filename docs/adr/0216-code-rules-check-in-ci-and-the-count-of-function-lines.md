@@ -1,6 +1,6 @@
 # 0216 – The code rules check runs in CI, and one count of function lines
 
-Status: proposed (decision card to the product owner). Label `blueprint-change` and `security-sensitive` (it changes a CI workflow). Follow-up of review finding Q-1 of 10 December 2026. It clarifies R-02 (blueprint 3.1) and extends ADR 0161 (severity per rule) and ADR 0176 (baseline).
+Status: accepted (the product owner chose "CodeSkimr counts, Clippy stays" on the decision card of 2026-12-10). Label `blueprint-change` and `security-sensitive` (it changes a CI workflow). Follow-up of review finding Q-1 of 10 December 2026. It clarifies R-02 (blueprint 3.1) and extends ADR 0161 (severity per rule) and ADR 0176 (baseline).
 
 ## Context
 
