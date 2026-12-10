@@ -117,13 +117,6 @@ impl Capture {
             DOC_CAPTURE => Some(Self::Doc),
             SIGNATURE_CAPTURE => Some(Self::Signature),
             SCOPE_END_CAPTURE => Some(Self::ScopeEnd),
-            RECEIVER_CAPTURE => Some(Self::Receiver(ReceiverRole::Name)),
-            RECEIVER_TYPE_CAPTURE => Some(Self::Receiver(ReceiverRole::Type)),
-            RECEIVER_MEMBER_CAPTURE => Some(Self::Receiver(ReceiverRole::Member)),
-            RECEIVER_OWN_CAPTURE => Some(Self::Receiver(ReceiverRole::Own)),
-            RECEIVER_BASE_CAPTURE => Some(Self::Receiver(ReceiverRole::Base)),
-            RECEIVER_ROOT_CAPTURE => Some(Self::Receiver(ReceiverRole::Root)),
-            RECEIVER_OTHER_CAPTURE => Some(Self::Receiver(ReceiverRole::Other)),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),
             DECLARED_TYPE_CAPTURE => Some(Self::DeclaredType),
@@ -139,8 +132,22 @@ impl Capture {
             MODULE_CAPTURE => Some(Self::Module),
             ARGUMENTS_CAPTURE => Some(Self::Arguments),
             SPREAD_CAPTURE => Some(Self::Spread),
-            _ => None,
+            _ => receiver_role(name).map(Self::Receiver),
         }
+    }
+}
+
+/// The role of a receiver capture.
+fn receiver_role(name: &str) -> Option<ReceiverRole> {
+    match name {
+        RECEIVER_CAPTURE => Some(ReceiverRole::Name),
+        RECEIVER_TYPE_CAPTURE => Some(ReceiverRole::Type),
+        RECEIVER_MEMBER_CAPTURE => Some(ReceiverRole::Member),
+        RECEIVER_OWN_CAPTURE => Some(ReceiverRole::Own),
+        RECEIVER_BASE_CAPTURE => Some(ReceiverRole::Base),
+        RECEIVER_ROOT_CAPTURE => Some(ReceiverRole::Root),
+        RECEIVER_OTHER_CAPTURE => Some(ReceiverRole::Other),
+        _ => None,
     }
 }
 
