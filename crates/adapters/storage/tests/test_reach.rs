@@ -254,6 +254,6 @@ mod tests {
         let (_, checked) = store
             .tests_for(SNAPSHOT, SymbolId::new(21), (true, 10), setup(&names()))
             .unwrap();
-        assert!(checked.is_empty());
+        assert_eq!(checked, Vec::new());
     }
 }
