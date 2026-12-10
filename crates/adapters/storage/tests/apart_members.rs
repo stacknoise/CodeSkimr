@@ -46,8 +46,8 @@ fn a_name_that_two_types_bear_leaves_the_method_where_it_is() {
     let second = symbol(42, 11, SymbolKind::Class, "Shop.Cart", Some(40));
     let apart = symbol(43, 11, SymbolKind::Method, "Shop.Cart.Add", Some(40));
     let store = scanned(&[], vec![module, first, second, apart], vec![], vec![]);
-    assert!(members_of(&store, 41).is_empty());
-    assert!(members_of(&store, 42).is_empty());
+    assert_eq!(members_of(&store, 41), Vec::<String>::new());
+    assert_eq!(members_of(&store, 42), Vec::<String>::new());
     assert!(members_of(&store, 40).contains(&"Add".to_owned()));
 }
 
