@@ -569,3 +569,18 @@ pub const RUN_OUTPUT_FOLDER: &str = "output";
 /// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
 /// the files, because a path may hold characters that a name does not.
 pub const RING_NODE: &str = "f";
+
+/// Deepest path of `symbols.path` that is searched when the caller names no depth (ADR 0217).
+pub const PATH_DEFAULT_DEPTH: u32 = 8;
+/// Largest depth a path search may be asked for (ADR 0217).
+pub const PATH_MAX_DEPTH: u32 = 12;
+/// How many paths a search lists when the caller names no number (ADR 0217).
+pub const PATH_DEFAULT_PATHS: usize = 3;
+/// Largest number of paths a search may list (ADR 0217).
+pub const PATH_MAX_PATHS: usize = 5;
+/// How many symbols a search expands before it stops and says it did not search to the end.
+pub const PATH_MAX_EXPANSIONS: usize = 2_000;
+/// How many steps longer than the shortest path an alternative may be.
+pub const PATH_EXTRA_STEPS: u32 = 2;
+/// How many paths the enumeration looks at before it stops, so a dense graph stays bounded.
+pub const PATH_MAX_CANDIDATES: usize = 5_000;
