@@ -29,6 +29,7 @@ use crate::consts::{
     VALUE_STATUS, VALUE_SYMBOL, VALUE_SYMBOL_KIND, VALUE_TEXT, VALUE_TITLE,
 };
 use crate::error::CliError;
+use crate::query_common::texts_of;
 
 type Say<'a> = &'a dyn Fn(&str) -> Result<String, CliError>;
 
@@ -212,20 +213,11 @@ fn project(matches: &ArgMatches) -> String {
     text(matches, ARG_NOTE_PROJECT).unwrap_or_default()
 }
 
-fn many(matches: &ArgMatches, name: &str) -> Vec<String> {
-    matches
-        .get_many::<String>(name)
-        .into_iter()
-        .flatten()
-        .cloned()
-        .collect()
-}
-
 fn symbol(matches: &ArgMatches) -> Option<SymbolArg> {
     Some(SymbolArg {
         kind: text(matches, ARG_SYMBOL_KIND)?,
         name: text(matches, ARG_SYMBOL)?,
-        parameters: many(matches, ARG_PARAM),
+        parameters: texts_of(matches, ARG_PARAM),
     })
 }
 
@@ -314,14 +306,14 @@ pub fn alerts_action(matches: &ArgMatches) -> Result<AlertsAction, CliError> {
         Some((COMMAND_LIST, list)) => Ok(AlertsAction::List(ListAlerts {
             project: project(list),
             state: text(list, ARG_STATE),
-            kinds: many(list, ARG_KIND),
+            kinds: texts_of(list, ARG_KIND),
             page: page(list),
             json: list.get_flag(ARG_JSON),
         })),
         Some((COMMAND_DISMISS, dismiss)) => Ok(AlertsAction::Dismiss(by_id(dismiss, ARG_ALERT))),
         Some((COMMAND_DISMISS_ALL, all)) => Ok(AlertsAction::DismissAll(DismissAlerts {
             project: project(all),
-            kinds: many(all, ARG_KIND),
+            kinds: texts_of(all, ARG_KIND),
             confirm: all.get_flag(ARG_YES),
             json: all.get_flag(ARG_JSON),
         })),
