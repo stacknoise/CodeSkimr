@@ -217,6 +217,7 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM search_index WHERE snapshot_id = ?1",
     "DELETE FROM usage_counts WHERE snapshot_id = ?1",
     "DELETE FROM layer_graph WHERE snapshot_id = ?1",
+    "DELETE FROM member_links WHERE snapshot_id = ?1",
     "DELETE FROM parse_times WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_warnings WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_left_out WHERE snapshot_id = ?1",
@@ -571,6 +572,32 @@ pub const SYMBOL_ALL: &str = "1 = 1 ORDER BY s.id";
 pub const REFERENCES_OF_SNAPSHOT: &str = "SELECT id, from_symbol, to_symbol, file_id, start_line, \
     start_column, end_line, end_column, kind, confidence, verified FROM symbol_references \
     WHERE first_snapshot <= ?1";
+/// The types of a snapshot with their qualified names: snapshot, the kinds as a JSON list. The `+`
+/// keeps the index on the kind out of it, like `OUTLINE_OF_KINDS`.
+pub const TYPE_NAMES: &str = "SELECT s.id, s.qualified_name FROM symbols s \
+    WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
+/// The members of a snapshot that a type may own and whose parent is no type: id, simple name,
+/// qualified name:
+/// snapshot, the kinds as a JSON list, the kinds of types as a JSON list.
+pub const MEMBER_CANDIDATES: &str = "SELECT s.id, s.name, s.qualified_name \
+    FROM symbols s LEFT JOIN symbol_rows p ON p.id = s.parent_id \
+    WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2)) \
+    AND (p.kind IS NULL OR p.kind NOT IN (SELECT value FROM json_each(?3)))";
+/// Counts again the members and the highest complexity of the types that members were linked to,
+/// in `type_summary` (which reads the shared rows and so misses them): snapshot, complexity metric.
+pub const TYPE_SUMMARY_LINKED: &str = "UPDATE type_summary SET \
+    member_count = (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = type_summary.snapshot_id \
+        AND m.parent_id = type_summary.symbol_id), \
+    max_complexity = (SELECT MAX(c.value) FROM symbols m \
+        JOIN metric_rows c ON c.symbol_id = m.id AND c.kind = ?2 \
+        WHERE m.snapshot_id = type_summary.snapshot_id AND m.parent_id = type_summary.symbol_id) \
+    WHERE snapshot_id = ?1 AND symbol_id IN \
+        (SELECT parent_id FROM member_links WHERE snapshot_id = ?1)";
+/// Forgets the links of a snapshot: snapshot.
+pub const MEMBER_LINKS_DELETE: &str = "DELETE FROM member_links WHERE snapshot_id = ?1";
+/// Links a member to the type it is written apart from: snapshot, symbol, type.
+pub const MEMBER_LINK_INSERT: &str =
+    "INSERT OR REPLACE INTO member_links (snapshot_id, symbol_id, parent_id) VALUES (?1, ?2, ?3)";
 /// Direct members of a symbol: snapshot, symbol.
 pub const MEMBERS_OF: &str =
     "SELECT id, name, kind FROM symbols WHERE snapshot_id = ?1 AND parent_id = ?2 ORDER BY id";

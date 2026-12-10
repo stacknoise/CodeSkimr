@@ -3142,6 +3142,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_METRIC_ROWS: "projects-db-about-metric-rows",
   PROJECTS_DB_ABOUT_SYMBOL_STATISTICS: "projects-db-about-symbol-statistics",
   PROJECTS_DB_ABOUT_USAGE_COUNTS: "projects-db-about-usage-counts",
+  PROJECTS_DB_ABOUT_MEMBER_LINKS: "projects-db-about-member-links",
   PROJECTS_DB_ABOUT_COUPLING_ROWS: "projects-db-about-coupling-rows",
   PROJECTS_DB_ABOUT_FILES: "projects-db-about-files",
   PROJECTS_DB_ABOUT_TYPE_SUMMARY: "projects-db-about-type-summary",
