@@ -8,7 +8,7 @@
 # with a capital letter is `public`, every other name is visible in its package only (`internal`).
 id = "go"
 grammar = "go"
-tier = "basic"
+tier = "full"
 extensions = ["go"]
 separator = "."
 file_in_names = false

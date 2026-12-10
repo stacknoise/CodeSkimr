@@ -32,7 +32,7 @@ CodeSkimr scans code repositories, either a local folder or a Git repository, an
 - Local single-user application: one executable, local web server, UI in the browser. Every action already carries the caller's identity (a `Principal`, always the local owner in 1.0), so the team edition needs no signature changes (section 10.1, ADR 0019).
 - Sources: local folders and Git repositories (clone, branch, update).
 - Languages:
-  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (ADR 0174) and PHP (ADR 0210). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
+  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (ADR 0174), PHP (ADR 0210) and Go (ADR 0207; in 1.0 Go had the basic tier, ADR 0011).
   - Basic tier for every language with a Tree-sitter grammar.
 - Explorer, dependency map, usages per symbol, quick search, projects with their scan and performance tab (ADR 0096).
 - MCP server (stdio and HTTP).
@@ -1024,7 +1024,7 @@ Coverage target: ≥ 80 % lines for `domain` and `application`; adapters are cov
 
 - `corpus/` holds pinned versions of real repositories per full-tier language, with expected results (counts and a sample of exact symbols and references).
 - There are two C# references. The **private reference** is the product owner's own C# application, available only on the product owner's machine and never copied into this repository. Its expected counts are the baseline measured with the counting rule of ADR 0017 (types, methods, properties, fields, events and enum members of `src`), kept by the product owner and compared locally; a later scan MUST reproduce them or document every difference as an improvement. The **public reference** is a pinned public C# project chosen by ADR with its expected counts recorded in `corpus/`; CI uses only this one.
-- Corpus projects follow the product owner's own repositories (ADR 0011): TypeScript/JavaScript, Python, Kotlin and Java use public repositories of the product owner; Rust uses CodeSkimr itself at a pinned commit, with part of the expected values checked by hand. Only public projects are used in CI.
+- Corpus projects follow the product owner's own repositories (ADR 0011): TypeScript/JavaScript, Python, Kotlin and Java use public repositories of the product owner; Rust uses CodeSkimr itself at a pinned commit, with part of the expected values checked by hand; Go uses `spf13/cobra` (Apache-2.0, ADR 0207), whose declarations are counted independently with the Go standard library. Only public projects are used in CI.
 - Accuracy targets per full-tier language:
   - symbols ≥ 99 %
   - **level 1** (ADR 0033, decisions 6, 7 and 14): level 1 keeps every match and marks it unchecked, so the old target "references marked `certain` ≥ 98 % correct" no longer applies to it. What counts is that recall is not lower than before PR #133 (measured for every language with a reference tool) and that the share of unchecked results is reported per language
