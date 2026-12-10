@@ -75,24 +75,8 @@ impl ContainerIndexRunner {
             program: program.to_owned(),
             issue: ToolIssue::NotRunnable { output },
         };
-        if ImageRef::parse(&plan.image).is_err() {
-            return vec![unrunnable(BAD_IMAGE_TEXT.to_owned())];
-        }
-        match engine.is_local() {
-            Ok(true) => {}
-            Ok(false) => return vec![unrunnable(REMOTE_DAEMON_TEXT.to_owned())],
-            Err(failure) => return vec![unrunnable(failure_text(&failure))],
-        }
-        let info = match engine.info() {
-            Ok(info) => info,
-            Err(failure) => return vec![unrunnable(failure_text(&failure))],
-        };
-        match classify_info(Self::kind_of(engine), &info) {
-            Err(error) => return vec![unrunnable(error.to_string())],
-            Ok(daemon) if !daemon.may_run(root_released) => {
-                return vec![unrunnable(ROOT_DAEMON_TEXT.to_owned())];
-            }
-            Ok(_) => {}
+        if let Some(output) = Self::refusal(engine, plan, root_released) {
+            return vec![unrunnable(output)];
         }
         let mut images = vec![plan.image.as_str()];
         if !plan.allowed_hosts.is_empty() {
@@ -110,6 +94,55 @@ impl ContainerIndexRunner {
             }
         }
         problems
+    }
+
+    /// Why the engine cannot run the plan at all (a bad image name, a remote or root daemon, an
+    /// engine that does not answer), if it cannot.
+    fn refusal(
+        engine: &dyn ContainerEngine,
+        plan: &ContainerPlan,
+        root_released: bool,
+    ) -> Option<String> {
+        if ImageRef::parse(&plan.image).is_err() {
+            return Some(BAD_IMAGE_TEXT.to_owned());
+        }
+        match engine.is_local() {
+            Ok(true) => {}
+            Ok(false) => return Some(REMOTE_DAEMON_TEXT.to_owned()),
+            Err(failure) => return Some(failure_text(&failure)),
+        }
+        let info = match engine.info() {
+            Ok(info) => info,
+            Err(failure) => return Some(failure_text(&failure)),
+        };
+        match classify_info(Self::kind_of(engine), &info) {
+            Err(error) => Some(error.to_string()),
+            Ok(daemon) if !daemon.may_run(root_released) => Some(ROOT_DAEMON_TEXT.to_owned()),
+            Ok(_) => None,
+        }
+    }
+
+    /// Runs the job in the engine that was checked: a run folder of its own, the egress proxy if hosts
+    /// are allowed, the container, and the clean-up of everything the run made.
+    fn run_planned(
+        &self,
+        engine: &dyn ContainerEngine,
+        (job, plan): (&IndexJob<'_>, &ContainerPlan),
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
+        let run_id = Self::next_run_id()?;
+        let _cleanup = Cleanup {
+            engine,
+            run_id: &run_id,
+        };
+        let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
+        let egress = start_egress(engine, plan, &run_id, &prefix, cancel)?;
+        let spec = container_spec(job, plan, &run_id, egress.as_ref())?;
+        let result = self.run_container(engine, job, &spec, cancel);
+        if let Some(egress) = &egress {
+            egress::report_refused(engine, &run_id, egress);
+        }
+        result
     }
 
     fn execute(
@@ -145,19 +178,7 @@ impl ContainerIndexRunner {
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
-        let run_id = Self::next_run_id()?;
-        let _cleanup = Cleanup {
-            engine,
-            run_id: &run_id,
-        };
-        let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
-        let egress = start_egress(engine, plan, &run_id, &prefix, cancel)?;
-        let spec = container_spec(job, plan, &run_id, egress.as_ref())?;
-        let result = self.run_container(engine, job, &spec, cancel);
-        if let Some(egress) = &egress {
-            egress::report_refused(engine, &run_id, egress);
-        }
-        result
+        self.run_planned(engine, (job, plan), cancel)
     }
 
     /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by

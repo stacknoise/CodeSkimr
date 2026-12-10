@@ -125,14 +125,19 @@ mod tests {
     #[test]
     fn the_receiver_of_an_extension_method_may_also_be_passed_as_an_argument() {
         // `c.Neg(1)` passes one argument, `Ext.Neg(c, 1)` two.
-        assert_eq!(
-            rules().range("Neg", "public static int Neg(this IClause c, int x)"),
-            (Some(1), Some(2))
-        );
-        assert_eq!(
-            rules().range("Neg", "static int Neg([NotNull] this string s, int x = 1)"),
-            (Some(0), Some(2))
-        );
+        let cases = [
+            (
+                "public static int Neg(this IClause c, int x)",
+                (Some(1), Some(2)),
+            ),
+            (
+                "static int Neg([NotNull] this string s, int x = 1)",
+                (Some(0), Some(2)),
+            ),
+        ];
+        for (header, expected) in cases {
+            assert_eq!(rules().range("Neg", header), expected, "{header}");
+        }
     }
 
     #[test]

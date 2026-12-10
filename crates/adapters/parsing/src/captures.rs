@@ -94,6 +94,20 @@ pub enum Capture {
     Helper,
 }
 
+/// The role of a receiver capture, `None` for any other name.
+fn receiver_role(name: &str) -> Option<ReceiverRole> {
+    match name {
+        RECEIVER_CAPTURE => Some(ReceiverRole::Name),
+        RECEIVER_TYPE_CAPTURE => Some(ReceiverRole::Type),
+        RECEIVER_MEMBER_CAPTURE => Some(ReceiverRole::Member),
+        RECEIVER_OWN_CAPTURE => Some(ReceiverRole::Own),
+        RECEIVER_BASE_CAPTURE => Some(ReceiverRole::Base),
+        RECEIVER_ROOT_CAPTURE => Some(ReceiverRole::Root),
+        RECEIVER_OTHER_CAPTURE => Some(ReceiverRole::Other),
+        _ => None,
+    }
+}
+
 impl Capture {
     /// Interprets a capture name; `None` if it is not part of the vocabulary.
     #[must_use]
@@ -107,6 +121,9 @@ impl Capture {
         if let Some(label) = name.strip_prefix(REFERENCE_CAPTURE_PREFIX) {
             return ReferenceKind::from_str(label).ok().map(Self::Reference);
         }
+        if let Some(role) = receiver_role(name) {
+            return Some(Self::Receiver(role));
+        }
         match name {
             NAME_CAPTURE => Some(Self::Name),
             VISIBILITY_CAPTURE => Some(Self::Visibility),
@@ -115,13 +132,6 @@ impl Capture {
             DOC_CAPTURE => Some(Self::Doc),
             SIGNATURE_CAPTURE => Some(Self::Signature),
             SCOPE_END_CAPTURE => Some(Self::ScopeEnd),
-            RECEIVER_CAPTURE => Some(Self::Receiver(ReceiverRole::Name)),
-            RECEIVER_TYPE_CAPTURE => Some(Self::Receiver(ReceiverRole::Type)),
-            RECEIVER_MEMBER_CAPTURE => Some(Self::Receiver(ReceiverRole::Member)),
-            RECEIVER_OWN_CAPTURE => Some(Self::Receiver(ReceiverRole::Own)),
-            RECEIVER_BASE_CAPTURE => Some(Self::Receiver(ReceiverRole::Base)),
-            RECEIVER_ROOT_CAPTURE => Some(Self::Receiver(ReceiverRole::Root)),
-            RECEIVER_OTHER_CAPTURE => Some(Self::Receiver(ReceiverRole::Other)),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),
             DECLARED_TYPE_CAPTURE => Some(Self::DeclaredType),

@@ -145,12 +145,23 @@ impl ProcessIndexRunner {
         if !problems.is_empty() {
             return Err(IndexerError::Unavailable(problems));
         }
+        let launch = Self::prepare(job, (&environment, &probe), &output)?;
+        self.run_launched(job, &launch, cancel, output)
+    }
+
+    /// Writes the inputs and builds the command: the script is compared with the embedded text and
+    /// the consent read again right before the start.
+    fn prepare(
+        job: &IndexJob<'_>,
+        (environment, probe): (&Environment, &Probe<'_>),
+        output: &OutputDir,
+    ) -> Result<Launch, IndexerError> {
         let inputs = inputs::write(output.dir.path(), job)?;
-        let installed = installed_package(job.spec, &probe);
+        let installed = installed_package(job.spec, probe);
         let launch = launch_of(
             job,
-            &environment,
-            &output,
+            environment,
+            output,
             &Prepared {
                 inputs: &inputs,
                 installed: installed.as_ref(),
@@ -161,7 +172,7 @@ impl ProcessIndexRunner {
         // Consent is read again right before the process starts: it may have been withdrawn, or
         // the project pointed elsewhere, since the permit was issued.
         job.permit.recheck().map_err(IndexerError::NotConfirmed)?;
-        self.run_launched(job, &launch, cancel, output)
+        Ok(launch)
     }
 
     /// Runs the process and turns its end into the result; a leader that outlived the kill keeps

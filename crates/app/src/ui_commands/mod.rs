@@ -594,14 +594,7 @@ fn register_views(
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
         (locations, activity),
     )?;
-    register_symbol_compare(registry, catalog, config, locations)?;
-    register_symbol_explain(registry, catalog, config, locations)?;
-    register_symbol_explain_ai(
-        registry,
-        catalog,
-        (config, locations),
-        (&context.secrets, activity),
-    )?;
+    register_symbol_tools(registry, (catalog, context), (config, locations), activity)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -610,6 +603,23 @@ fn register_views(
     add(
         registry,
         export_command(catalog, config, locations).shown_in(activity.clone()),
+    )
+}
+
+/// Registers the commands that compare and explain a symbol (with or without the AI).
+fn register_symbol_tools(
+    registry: &mut Registry,
+    (catalog, context): (&Arc<SqliteStore>, &Context),
+    (config, locations): (&Config, &Locations),
+    activity: &Activity,
+) -> Result<(), CodedError> {
+    register_symbol_compare(registry, catalog, config, locations)?;
+    register_symbol_explain(registry, catalog, config, locations)?;
+    register_symbol_explain_ai(
+        registry,
+        catalog,
+        (config, locations),
+        (&context.secrets, activity),
     )
 }
 
@@ -1093,10 +1103,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<CancelScan>()?;
     expose_credentials(api)?;
     expose_index_views(api)?;
-    api.expose::<GraphLayers>()?;
-    api.expose::<GraphModules>()?;
-    api.expose::<GraphFiles>()?;
-    api.expose::<GraphModulePlaces>()?;
+    expose_graph(api)?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     api.expose::<AuthMe>()?;
@@ -1108,6 +1115,14 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<HtmlExport>()?;
     expose_instructions(api)?;
     expose_annotations(api)
+}
+
+/// Makes the layers and the module map reachable over REST.
+fn expose_graph(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<GraphLayers>()?;
+    api.expose::<GraphModules>()?;
+    api.expose::<GraphFiles>()?;
+    api.expose::<GraphModulePlaces>()
 }
 
 /// Makes the statistics and the comparison of scans reachable over REST.
@@ -1271,12 +1286,11 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
-/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
-pub(crate) fn register_scope(
+/// The command that finds the design patterns and the one that previews a list setting.
+fn register_pattern_tools(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
-    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+    locations: &Locations,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1290,7 +1304,17 @@ pub(crate) fn register_scope(
         SettingsListPreview {
             projects: catalog.clone(),
         },
-    )?;
+    )
+}
+
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
+pub(crate) fn register_scope(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+) -> Result<(), CodedError> {
+    register_pattern_tools(registry, catalog, locations)?;
     add(
         registry,
         ScopeGet {
@@ -1849,6 +1873,15 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
+    register_hotspots(registry, store, config)
+}
+
+/// The commands of the hotspots, the series of a file and the code map.
+fn register_hotspots(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
     let hotspots = Arc::new(HotspotPorts {
         projects: store.clone(),
         history: store.clone(),
