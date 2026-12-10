@@ -21,7 +21,8 @@ const char *strings(void) {
 
 char *blank(void) {
     char *none = "";
-    return "";
+    char *utf = u8"";
+    return L"";
 }
 
 int constant(void) {

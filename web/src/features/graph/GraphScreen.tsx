@@ -143,21 +143,26 @@ function Notes(props: { current: GraphData }) {
   );
 }
 
-/** The switches of the critical symbols; the layer and module levels have none, a layer is not annotated, and a
- * server without annotations has none either. */
-function criticalSwitches(): CriticalSwitches | null {
-  if (
-    annotationsAvailable() === false ||
-    graphLevel() === LEVEL.layers ||
-    graphLevel() === LEVEL.modules
-  ) {
-    return null;
+/** Why the switches of the critical symbols cannot be used: a layer is not annotated, the module level has no
+ * critical symbols to mark, and a server without annotations has none either. `undefined` where they work. */
+function criticalOff(): string | undefined {
+  if (annotationsAvailable() === false) {
+    return t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_NO_ANNOTATIONS);
   }
+  const level = graphLevel();
+  return level === LEVEL.layers || level === LEVEL.modules
+    ? t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_LEVEL)
+    : undefined;
+}
+
+/** The switches of the critical symbols, with the reason where they are greyed out. */
+function criticalSwitches(): CriticalSwitches {
   return {
     highlight: highlightCritical(),
     onHighlight: setHighlightCritical,
     only: onlyCriticalAndNeighbours(),
     onOnly: setOnlyCriticalAndNeighbours,
+    off: criticalOff(),
   };
 }
 
@@ -200,7 +205,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
 /** What the critical switches do to the drawn map: the map as it is shown (narrowed to the
  * critical boxes and their neighbours, or whole) and whether a box is drawn as critical. */
 function useCriticalView(current: () => GraphData) {
-  const active = () => criticalSwitches() !== null;
+  const active = () => criticalOff() === undefined;
   return {
     shown: () =>
       active() && onlyCriticalAndNeighbours()

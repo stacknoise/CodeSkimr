@@ -15,7 +15,9 @@ An address with a user name and password, a token, a query or a fragment (for ex
 
 In short: folders and public repositories need nothing. For a private repository you store credentials in the key store of your system, never in the address.
 
-_Example:_ You enter `https://git.example.com/team/shop.git` and the scan fails with a login error. Instead of writing `https://name:token@…` into the address, you create a credential, for instance `work-git`, with user name and token. It lives in the key store of your system, and the project names only the credential.
+### Example
+
+You enter `https://git.example.com/team/shop.git` and the scan fails with a login error. Instead of writing `https://name:token@…` into the address, you create a credential, for instance `work-git`, with user name and token. It lives in the key store of your system, and the project names only the credential.
 
 ## Credentials
 

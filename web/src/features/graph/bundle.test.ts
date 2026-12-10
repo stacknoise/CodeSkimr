@@ -8,8 +8,7 @@ const MODEL = buildMatrix(
   [row("Api", "app"), row("Cart", "app"), row("Db", "data")],
   [link("Api", "Db"), link("Cart", "Api")],
   BANDS,
-  true,
-  "en",
+  { grouped: true, language: "en" },
 );
 
 describe("the bundled edges", () => {
@@ -60,8 +59,7 @@ describe("the names at the circle", () => {
       Array.from({ length: 12 }, (_, at) => row(`M${at}`, at % 2 === 0 ? "app" : "data")),
       [],
       BANDS,
-      true,
-      "en",
+      { grouped: true, language: "en" },
     );
     for (const leaf of layoutCircle(many).leaves) {
       expect(Math.abs(leaf.rotation)).toBeLessThanOrEqual(90);
@@ -75,5 +73,21 @@ describe("the names at the circle", () => {
     expect(cutName("short", 22)).toBe("short");
     expect(cutName("a".repeat(30), 22)).toHaveLength(22);
     expect(cutName("a".repeat(30), 22).endsWith("…")).toBe(true);
+  });
+});
+
+describe("many modules", () => {
+  it("widens the circle so that two names keep their room", () => {
+    const names = Array.from({ length: 300 }, (_, at) => `m${at}`);
+    const model = {
+      modules: names,
+      groups: [{ layer: null, start: 0, size: 300 }],
+    } as unknown as Parameters<typeof layoutCircle>[0];
+    const circle = layoutCircle(model);
+    const [one, two] = circle.leaves;
+    expect(circle.radius).toBeGreaterThan(BUNDLE_RADIUS);
+    expect(
+      Math.hypot((one?.dot.x ?? 0) - (two?.dot.x ?? 0), (one?.dot.y ?? 0) - (two?.dot.y ?? 0)),
+    ).toBeGreaterThanOrEqual(15);
   });
 });

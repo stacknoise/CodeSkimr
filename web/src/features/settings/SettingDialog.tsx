@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { For, Show, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
@@ -17,7 +18,6 @@ import {
   LIST_FIELD_ROWS,
   PREVIEW_KEYS,
   ORIGIN,
-  SETTING_CANCEL_KEY,
   SETTING_DIALOG_FIELD_ID,
   SETTING_DIALOG_TITLE_ID,
   SETTING_SUBMIT_KEY,
@@ -252,7 +252,7 @@ export function SettingDialog(props: { setting: EffectiveSetting; onClose: () =>
   let field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
   const state = dialogState(() => props.setting, props.onClose);
   useLayer(() => true);
-  useKeydown((event) => event.key === SETTING_CANCEL_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(
     () => dialog,
     () => field,

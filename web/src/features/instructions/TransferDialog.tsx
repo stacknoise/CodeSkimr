@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import type { JSX } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -5,7 +6,7 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
-import { CANCEL_KEY } from "../scan/consts";
+
 import { Button } from "../../shared/ui/Button";
 import { TRANSFER_TITLE_ID } from "./consts";
 import shell from "./Conflict.module.css";
@@ -24,7 +25,7 @@ export function TransferDialog(props: {
   let dialog: HTMLDivElement | undefined;
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
+    if (event.key === ESCAPE_KEY) {
       props.onClose();
     }
   });

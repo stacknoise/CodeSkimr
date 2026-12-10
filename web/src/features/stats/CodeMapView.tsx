@@ -16,6 +16,7 @@ import {
   MAP_COLOR,
   ROLE,
 } from "./consts";
+import { TEXT_SPACE } from "../../shared/ui/consts";
 import { baseName } from "./hotGeometry";
 import { codeMapSelected, currentMapFile, openMapFile, selectMapFile } from "./codeMap";
 import { panelWidth } from "./layout";
@@ -199,7 +200,8 @@ function Details(props: { file: MapFile; limit: number }) {
         <Stat value={props.file.group} label={t(I18N_KEYS.STATS_MAP_DETAIL_GROUP)} />
       </div>
       <p class={styles.note}>
-        {t(I18N_KEYS.STATS_MAP_DETAIL_LIMIT, { limit: props.limit })}{" "}
+        {t(I18N_KEYS.STATS_MAP_DETAIL_LIMIT, { limit: props.limit })}
+        {TEXT_SPACE}
         <Show when={over()}>{t(I18N_KEYS.STATS_MAP_DETAIL_OVER)}</Show>
       </p>
       <Show

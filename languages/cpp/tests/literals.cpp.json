@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 30,
+      "loc": 31,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -61,10 +61,10 @@
     },
     {
       "decisions": 0,
-      "loc": 4,
+      "loc": 5,
       "operands": [
-        2,
-        3
+        5,
+        5
       ],
       "operators": [
         1,
@@ -99,7 +99,7 @@
       "symbol": "literals::words"
     }
   ],
-  "loc": 30,
+  "loc": 31,
   "references": [
     {
       "at": "3:11",
@@ -116,21 +116,21 @@
       "target": "a"
     },
     {
-      "at": "29:11",
+      "at": "30:11",
       "from": "literals::constant",
       "kind": "read",
       "receiver": null,
       "target": "LIMIT"
     },
     {
-      "at": "29:19",
+      "at": "30:19",
       "from": "literals::constant",
       "kind": "read",
       "receiver": null,
       "target": "other"
     },
     {
-      "at": "34:4",
+      "at": "35:4",
       "from": "literals::words",
       "kind": "write",
       "receiver": null,
@@ -144,7 +144,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-38:0",
+      "span": "0:0-39:0",
       "static": false,
       "visibility": null
     },
@@ -194,7 +194,7 @@
       "name": "literals::blank",
       "parent": "literals",
       "signature": "char *blank(void)",
-      "span": "21:0-24:1",
+      "span": "21:0-25:1",
       "static": false,
       "visibility": "public"
     },
@@ -204,7 +204,7 @@
       "name": "literals::constant",
       "parent": "literals",
       "signature": "int constant(void)",
-      "span": "26:0-30:1",
+      "span": "27:0-31:1",
       "static": false,
       "visibility": "public"
     },
@@ -214,7 +214,7 @@
       "name": "literals::words",
       "parent": "literals",
       "signature": "int words()",
-      "span": "32:0-37:1",
+      "span": "33:0-38:1",
       "static": false,
       "visibility": "public"
     }

@@ -158,8 +158,6 @@ export const BUDGET_ROWS = [
 
 /** The command that cancels a running scan, and the key that triggers it. */
 export const CANCEL_COMMAND = "projects.cancel";
-export const CANCEL_KEY = "Escape";
-
 /** The route of the event stream. */
 export const EVENTS_PATH = "/api/v1/events";
 /** Schemes of the stream for a page loaded over `http:` and over `https:`. */
@@ -293,9 +291,6 @@ export const SNAPSHOT_COUNTER_SPAN = 2 ** 33;
 export const FACT_SEPARATOR = " · ";
 /** How many snapshots the comparison of two takes. */
 export const COMPARE_PICKS = 2;
-
-/** The id of the menu of the button "New scan" and its closing key. */
-export const NEW_SCAN_CLOSE_KEY = "Escape";
 
 /** How the day and the time of a scan are written in the list of the last scans. */
 export const HISTORY_MOMENT: Intl.DateTimeFormatOptions = {

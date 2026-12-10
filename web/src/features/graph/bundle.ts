@@ -4,6 +4,10 @@ import {
   DEGREES_PER_HALF_TURN,
   BUNDLE_GROUP_GAP,
   BUNDLE_LABEL_OFFSET,
+  BUNDLE_CHAR_WIDTH,
+  BUNDLE_LABEL_MAX,
+  BUNDLE_LABEL_SPACING,
+  BUNDLE_MARGIN,
   BUNDLE_RADIUS,
   BUNDLE_STATION,
   BUNDLE_ARC_OFFSET,
@@ -43,6 +47,8 @@ export interface Arc {
 
 /** The circle of the modules: grouped by layer, in the order of the matrix. */
 export interface Circle {
+  /** The radius of the circle: larger than the basic one when many names need room. */
+  radius: number;
   leaves: Leaf[];
   arcs: Arc[];
   /** The modules by name, so that a strand finds its ends at once. */
@@ -81,6 +87,14 @@ function arcPath(from: number, to: number, radius: number): string {
   ].join(PATH.space);
 }
 
+/** The view box of the picture of the bundled edges for a circle of `radius`: a square around the
+ * point 0, 0 in which the circle and the longest name at it still fit on each side. */
+export function bundleViewBox(radius: number): string {
+  const size =
+    HALVES * (radius + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
+  return [-size / HALVES, -size / HALVES, size, size].join(PATH.space);
+}
+
 /** Places the modules of the matrix on a circle, a gap between two layers. */
 export function layoutCircle(model: MatrixModel): Circle {
   const count = Math.max(1, model.modules.length);
@@ -88,6 +102,7 @@ export function layoutCircle(model: MatrixModel): Circle {
   const step = free / count;
   const leaves: Leaf[] = [];
   const arcs: Arc[] = [];
+  const radius = Math.max(BUNDLE_RADIUS, (count * BUNDLE_LABEL_SPACING) / free);
   let angle = -QUARTER_TURN;
   for (const group of model.groups) {
     const first = angle;
@@ -98,8 +113,8 @@ export function layoutCircle(model: MatrixModel): Circle {
         name,
         layer: group.layer,
         angle: at,
-        dot: polar(at, BUNDLE_RADIUS),
-        label: polar(at, BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET),
+        dot: polar(at, radius),
+        label: polar(at, radius + BUNDLE_LABEL_OFFSET),
         anchor: right ? BUNDLE_ANCHOR.start : BUNDLE_ANCHOR.end,
         rotation: ((at - (right ? 0 : HALF_TURN)) * DEGREES_PER_HALF_TURN) / HALF_TURN,
       });
@@ -108,12 +123,13 @@ export function layoutCircle(model: MatrixModel): Circle {
     const middle = (first + angle) / HALVES;
     arcs.push({
       layer: group.layer,
-      path: arcPath(first, angle, BUNDLE_RADIUS + BUNDLE_ARC_OFFSET),
-      station: polar(middle, BUNDLE_RADIUS * BUNDLE_STATION),
+      path: arcPath(first, angle, radius + BUNDLE_ARC_OFFSET),
+      station: polar(middle, radius * BUNDLE_STATION),
     });
     angle += BUNDLE_GROUP_GAP;
   }
   return {
+    radius,
     leaves,
     arcs,
     byName: new Map(leaves.map((leaf) => [leaf.name, leaf])),

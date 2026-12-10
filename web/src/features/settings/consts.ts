@@ -58,6 +58,9 @@ export const INDEXER_COLUMNS = [
   { id: INDEXER_COLUMN.path, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
 ] as const;
 
+/** How many grey placeholder rows the indexer box shows while the first check runs. */
+export const PENDING_ROWS = [0, 1, 2, 3] as const;
+
 /** Id of the command that lists the settings in effect. */
 export const EFFECTIVE_COMMAND = "settings.effective";
 
@@ -144,8 +147,6 @@ export const SETTING_DIALOG_TITLE_ID = "setting-dialog-title";
 export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 /** The key that confirms the field and the key that closes the dialog. */
 export const SETTING_SUBMIT_KEY = "Enter";
-export const SETTING_CANCEL_KEY = "Escape";
-
 /** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
  * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {

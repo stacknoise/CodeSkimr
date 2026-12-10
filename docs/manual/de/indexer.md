@@ -19,7 +19,9 @@ Sprachen unter 99 % sind Näherungen. „Geprüft“ heißt: Diese Verwendung is
 
 Kurz gesagt: Ohne Sprach-Indexer rät CodeSkimr bei Namen, die mehrfach vorkommen, und zeigt solche Treffer als „vermutet“. Mit einem Indexer fragt es das Werkzeug der Sprache, und der Treffer ist „geprüft“.
 
-_Beispiel:_ In Ihrem Projekt gibt es zwei Methoden `Save`. Ohne Indexer zeigt `find_usages` Aufrufe von `x.Save()` als vermutet. Mit dem eingeschalteten Indexer der Sprache steht jeder Aufruf bei der richtigen `Save`, mit dem Chip „Geprüft“.
+## Beispiel
+
+In Ihrem Projekt gibt es zwei Methoden `Save`. Ohne Indexer zeigt `find_usages` Aufrufe von `x.Save()` als vermutet. Mit dem eingeschalteten Indexer der Sprache steht jeder Aufruf bei der richtigen `Save`, mit dem Chip „Geprüft“.
 
 ## Wozu
 
@@ -162,7 +164,7 @@ Ein Index gilt für eine Datei nur, solange ihr Inhalt der zum Zeitpunkt der Ind
 
 ## Container (optional, je Projekt)
 
-Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen (ADR 0138). Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
+Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen. Die globale Einstellung `level2.runtime` schaltet es nur ein (Standard ist `native`); noch benennt kein Sprachpaket ein Container-Image, es läuft also derzeit nichts im Container. Die Engine und die Freigabe eines Root-Daemons wählen Sie **je Projekt**:
 
 - `codeskimr level2 container <Projekt> docker|podman|none` wählt die Engine für das Projekt, mit `none` wird die Wahl vergessen. Ohne Wahl startet kein Container-Lauf.
 - `codeskimr level2 container-root <Projekt>` gibt einen Daemon frei, der als Root läuft (das übliche Docker Engine). Der Befehl braucht ein Terminal, zeigt eine Warnung und startet nur, wenn Sie den Namen des Projekts eintippen. `--withdraw` nimmt die Freigabe sofort zurück. Rootless Docker, rootless Podman und Docker Desktop brauchen keine Freigabe.

@@ -108,6 +108,6 @@
 [(number_literal) (string_literal) (char_literal) (concatenated_string)] @literal
 ([(number_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?[uUlLfF]*$"))
 (concatenated_string (string_literal) @literal_exempt)
-; The empty string holds no value (ADR 0135).
-((string_literal) @literal_exempt (#eq? @literal_exempt "\"\""))
+; The empty string holds no value (ADR 0135), also with an encoding prefix (u8, u, U, L).
+((string_literal) @literal_exempt (#match? @literal_exempt "^(u8|[uUL])?\"\"$"))
 (declaration (type_qualifier) @_const (init_declarator declarator: (identifier) value: (_) @literal_exempt) (#eq? @_const "const"))

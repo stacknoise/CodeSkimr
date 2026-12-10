@@ -10,6 +10,14 @@ Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen übe
 
 ## Die Ranglisten
 
+Die Ranglisten ordnen die Symbole des Projekts nach einem Maß: wie oft sie verwendet werden, ob sie ungenutzt scheinen, wie komplex, wie groß und wie stark gekoppelt sie sind.
+
+### So öffnen
+
+Öffnen Sie in der linken Leiste **Statistiken** (verfügbar, sobald ein Projekt geöffnet ist). Auf der Übersicht öffnet „Alle ansehen“ an einer Karte die ganze Rangliste; „Alle ansehen“ auf einer Karte mit Typen öffnet die Rangliste auf Typen eingeschränkt.
+
+### Aufbau
+
 | Reiter          | Zeigt                                                      | Sortiert nach                                      |
 | --------------- | ---------------------------------------------------------- | -------------------------------------------------- |
 | Meist verwendet | Typen und Funktionen, die andere verwenden                 | sicheren Verwendungen (oder allen, der Obergrenze) |
@@ -18,25 +26,40 @@ Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen übe
 | Größe           | Typen und Funktionen                                       | Codezeilen                                         |
 | Kopplung        | Typen und Funktionen, die den Wert haben (praktisch Typen) | Zahl der anderen, von denen sie abhängen (Ce)      |
 
-Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funktionen enthält) und Sprache. „Alle ansehen“ auf einer Karte mit Typen öffnet die Rangliste auf Typen eingeschränkt. Wählen Sie eine Zeile, zeigt die Spalte rechts ihre Zahlen. `Enter` oder ein Doppelklick öffnet das Symbol im Explorer, `U` zeigt seine Verwendungen, die Pfeiltasten bewegen die Auswahl.
+### Bedienung
 
-„Tests einbeziehen“ oben rechts zählt auch Testcode: Er erscheint in den Listen, und Aufrufe aus Testcode zählen als Verwendungen. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
+- Filter: Art (alle, Typen, Funktionen; nicht im Reiter Komplexität, der nur Funktionen enthält) und Sprache.
+- Wählen Sie eine Zeile, zeigt die Spalte rechts ihre Zahlen.
+- `Enter` oder ein Doppelklick öffnet das Symbol im Explorer, `U` zeigt seine Verwendungen, die Pfeiltasten bewegen die Auswahl.
+- „Tests einbeziehen“ oben rechts zählt auch Testcode: Er erscheint in den Listen, und Aufrufe aus Testcode zählen als Verwendungen. Es ist standardmäßig aus, weil Testfunktionen vom Testprogramm aufgerufen werden und von niemandem sonst: Sie würden die Liste der Symbole ohne Verwendung füllen.
 
-**Welche Rangliste beantwortet welche Frage?**
+### Was Sie ablesen können
 
-- _Was darf ich auf keinen Fall kaputt machen?_ „Meist verwendet“: Hier stehen die Symbole, auf denen am meisten aufbaut.
-- _Was kann weg?_ „Ohne Verwendung“, dann prüfen Sie jeden Eintrag (siehe unten, warum „keine Verwendung“ nicht immer „toter Code“ heißt).
-- _Was ist schwer zu verstehen oder zu testen?_ „Komplexität“: Funktionen mit vielen Verzweigungen.
-- _Wo wächst der Code?_ „Größe“.
-- _Was hängt an zu vielem?_ „Kopplung“: Typen, die von vielen anderen abhängen und deshalb oft brechen.
+| Frage                                       | Antwort                                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Was darf ich auf keinen Fall kaputt machen? | „Meist verwendet“: Hier stehen die Symbole, auf denen am meisten aufbaut.                                                |
+| Was kann weg?                               | „Ohne Verwendung“, dann prüfen Sie jeden Eintrag (siehe unten, warum „keine Verwendung“ nicht immer „toter Code“ heißt). |
+| Was ist schwer zu verstehen oder zu testen? | „Komplexität“: Funktionen mit vielen Verzweigungen.                                                                      |
+| Wo wächst der Code?                         | „Größe“.                                                                                                                 |
+| Was hängt an zu vielem?                     | „Kopplung“: Typen, die von vielen anderen abhängen und deshalb oft brechen.                                              |
 
-_Beispiel:_ `PriceCalculator.Total` steht in „Meist verwendet“ auf Platz 2 und in „Komplexität“ auf Platz 3. Das ist die gefährlichste Kombination: viele hängen daran, und es ist schwer zu ändern. Schreiben Sie erst Tests, dann teilen Sie die Funktion.
+### Beispiel
+
+`PriceCalculator.Total` steht in „Meist verwendet“ auf Platz 2 und in „Komplexität“ auf Platz 3. Das ist die gefährlichste Kombination: viele hängen daran, und es ist schwer zu ändern. Schreiben Sie erst Tests, dann teilen Sie die Funktion.
 
 ## Sicher und „bis“
 
 Verwendungen sind immer zwei Zahlen, zum Beispiel „28 sicher, bis 73“. Stufe 1 liest den Quelltext. Eine Verwendung ist sicher, wenn der Name zweifelsfrei aufgelöst werden konnte. Die anderen sind wahrscheinlich: Sie können zu einem gleichnamigen Symbol gehören. Die zweite Zahl ist deshalb eine Obergrenze. Mit Stufe 2 (siehe [Sprach-Indexer](indexer.md)) bestätigt der Compiler die Verwendungen, und die beiden Zahlen rücken zusammen.
 
-Gezählt werden nur direkte Verwendungen, und eines Symbols durch sich selbst zählt nicht. Ob eine Verwendung zählt, hängt vom Symbol ab, aus dem sie kommt: Aufrufe aus Testcode (Testdateien, Ordner und Module mit den Namen der Testordner, zum Beispiel `mod tests` in einer Rust-Produktionsdatei, und Funktionen und Klassen, die das Sprachpaket an ihren Attributen oder Namen als Test erkennt, zum Beispiel `#[test]` und `#[cfg(test)]` in Rust, `@Test` in Java und Kotlin, `[Fact]` in C# und Klassen von `unittest.TestCase` in Python) zählen nur mit „Tests einbeziehen“. Eine Funktion, die nur ihre eigenen Tests aufrufen, steht ohne dieses Häkchen unter „Ohne Verwendung“ und taucht nicht unter „Meist verwendet“ auf. Mit dem Häkchen zählen auch die Aufrufe aus Tests, und Hilfsfunktionen der Tests, die viele Tests aufrufen, gelten als verwendet.
+Gezählt werden nur direkte Verwendungen, und eines Symbols durch sich selbst zählt nicht. Ob eine Verwendung zählt, hängt vom Symbol ab, aus dem sie kommt.
+
+Aufrufe aus Testcode zählen nur mit „Tests einbeziehen“. Als Testcode gelten:
+
+- Testdateien,
+- Ordner und Module mit den Namen der Testordner, zum Beispiel `mod tests` in einer Rust-Produktionsdatei,
+- Funktionen und Klassen, die das Sprachpaket an ihren Attributen oder Namen als Test erkennt, zum Beispiel `#[test]` und `#[cfg(test)]` in Rust, `@Test` in Java und Kotlin, `[Fact]` in C# und Klassen von `unittest.TestCase` in Python.
+
+Eine Funktion, die nur ihre eigenen Tests aufrufen, steht ohne dieses Häkchen unter „Ohne Verwendung“ und taucht nicht unter „Meist verwendet“ auf. Mit dem Häkchen zählen auch die Aufrufe aus Tests, und Hilfsfunktionen der Tests, die viele Tests aufrufen, gelten als verwendet.
 
 ## „Ohne Verwendung“ heißt nicht toter Code
 
@@ -54,7 +77,15 @@ Prüfen Sie, bevor Sie löschen.
 
 ### Symbole bewusst behalten (Ausnahmeliste)
 
-Der Knopf mit der Pinnadel („Bewusst behalten“) in einer Zeile fragt nach einem Grund und schreibt das Symbol in die Ausnahmeliste. Die Symbole der Liste bleiben aus der Rangliste heraus und sind standardmäßig ausgeblendet; die Auswahl „Ausgenommene ausblenden“ über der Tabelle holt sie als erste Zeilen der Tabelle zurück, mit der Marke „ausgenommen“ und der Regel als Text. Zwei Symbolknöpfe in so einer Zeile zeigen die Regel (Auge) und heben den Eintrag wieder auf (Pfeil). Der Knopf schreibt einen Eintrag mit dem qualifizierten Namen und dem Grund, gefolgt vom Datum, damit die Liste wie ein Protokoll liest. Ein Symbol, dessen Name `*` oder `?` enthält, lässt sich nicht per Knopf behalten (der Eintrag würde mehr abdecken); einen solchen Eintrag schreiben Sie von Hand. Was bleiben soll, können Sie auch direkt in der `.codeskimr.toml` des Projekts eintragen, damit alle im Team dasselbe sehen:
+Der Knopf mit der Pinnadel („Bewusst behalten“) in einer Zeile fragt nach einem Grund und schreibt das Symbol in die Ausnahmeliste.
+
+- Die Symbole der Liste bleiben aus der Rangliste heraus und sind standardmäßig ausgeblendet.
+- Die Auswahl „Ausgenommene ausblenden“ über der Tabelle holt sie als erste Zeilen der Tabelle zurück, mit der Marke „ausgenommen“ und der Regel als Text.
+- Zwei Symbolknöpfe in so einer Zeile zeigen die Regel (Auge) und heben den Eintrag wieder auf (Pfeil).
+- Der Knopf schreibt einen Eintrag mit dem qualifizierten Namen und dem Grund, gefolgt vom Datum, damit die Liste wie ein Protokoll liest.
+- Ein Symbol, dessen Name `*` oder `?` enthält, lässt sich nicht per Knopf behalten (der Eintrag würde mehr abdecken). Einen solchen Eintrag schreiben Sie von Hand.
+
+Was bleiben soll, können Sie auch direkt in der `.codeskimr.toml` des Projekts eintragen, damit alle im Team dasselbe sehen:
 
 ```toml
 [[unused.ignore]]
@@ -74,24 +105,79 @@ Die Diagramme haben eine feste Höchstbreite, und der Text „Über dem Grenzwer
 
 ## Hotspots
 
+Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich komplex sind. Hier sammeln sich Fehler und Aufwand.
+
 ![Der Reiter Hotspots mit der Dateikarte und dem Seitenfenster](../../screenshots/hotspots/hotspots-petrol.png)
 
-Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich komplex sind. Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie. Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`). Hier sammeln sich Fehler und Aufwand.
+### So öffnen
 
-„Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+Öffnen Sie **Statistiken** und wählen Sie den Reiter „Hotspots“.
 
-Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden. Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben; bis dahin sagt der Reiter, wie viele es sind. Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl. „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“). Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat. Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+### Aufbau
 
-**Was Sie aus dem Hotspot-Bild lesen können.** _Wo lohnt sich Aufräumen zuerst?_ Bei den Blasen im roten Feld: Sie ändern sich ständig und sind schwer zu verstehen, dort entstehen die meisten Fehler. _Wo ist es ruhig?_ Links unten liegen Dateien, die sich selten ändern und einfach sind; sie brauchen keine Aufmerksamkeit. Eine komplexe Datei links oben ändert sich selten: Sie ist ein Risiko, wenn man sie anfassen muss, aber kein Brandherd. Eine einfache Datei rechts ändert sich oft, etwa eine Konfiguration; das ist meist harmlos. Der Trend in der Tabelle sagt, ob die Lage besser oder schlechter wird.
+- Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie.
+- Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`).
+- „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+- Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden.
+- Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben. Bis dahin sagt der Reiter, wie viele es sind.
 
-_Beispiel:_ `order_service.rs` steht rechts oben, geändert in 14 von 30 Scans, Komplexität 31 gegenüber einem Grenzwert von 10, und der Trend sagt „wird schwerer“. Das ist der beste Kandidat, um die schwerste Funktion in kleinere zu teilen, bevor das nächste Vorhaben sie wieder anfasst.
+### Bedienung
+
+- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl.
+- „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“).
+- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat.
+- Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+
+### Was Sie ablesen können
+
+| Frage                                   | Antwort                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Wo lohnt sich Aufräumen zuerst?         | Bei den Blasen im roten Feld: Sie ändern sich ständig und sind schwer zu verstehen, dort entstehen die meisten Fehler.  |
+| Wo ist es ruhig?                        | Links unten liegen Dateien, die sich selten ändern und einfach sind; sie brauchen keine Aufmerksamkeit.                 |
+| Was ist komplex, aber selten angefasst? | Eine komplexe Datei links oben ändert sich selten: Sie ist ein Risiko, wenn man sie anfassen muss, aber kein Brandherd. |
+| Was ist oft geändert, aber einfach?     | Eine einfache Datei rechts ändert sich oft, etwa eine Konfiguration; das ist meist harmlos.                             |
+| Wird die Lage besser oder schlechter?   | Der Trend in der Tabelle.                                                                                               |
+
+### Beispiel
+
+`order_service.rs` steht rechts oben, geändert in 14 von 30 Scans, Komplexität 31 gegenüber einem Grenzwert von 10, und der Trend sagt „wird schwerer“. Das ist der beste Kandidat, um die schwerste Funktion in kleinere zu teilen, bevor das nächste Vorhaben sie wieder anfasst.
 
 ## Code-Karte
 
+Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche.
+
 ![Die Code-Karte der Dateien nach Zeilen und Komplexität](../../screenshots/code-map/code-map-petrol.png)
 
-Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche, die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“). Die Größe einer Fläche sind die Zeilen der Datei, die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen. Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität. Testdateien zählen mit.
+### So öffnen
 
-Wähle eine Fläche mit einem Klick oder mit Tab und `Enter`. Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer. Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version. Gezeichnet werden nur die 2000 größten Dateien; ein Hinweis nennt die Zeilen der übrigen.
+Öffnen Sie **Statistiken** und wählen Sie den Reiter „Code-Karte“.
 
-**Was Sie aus der Code-Karte lesen können.** _Wo liegt das Gewicht des Projekts?_ Große Flächen sind große Dateien; die Gruppen zeigen, welche Ordner den Hauptteil des Codes tragen. _Wo sitzt die Komplexität?_ Dunkle Flächen sind Dateien mit einer schweren Funktion. Eine große, dunkle Fläche ist ein Kandidat zum Aufteilen, eine kleine dunkle Fläche meist eine einzelne knifflige Funktion. _Ist die Komplexität verteilt oder konzentriert?_ Ein Ordner mit vielen hellen Flächen und einer dunklen sagt: Ein Ausreißer, kein Muster. _Beispiel:_ Im Ordner `src/billing` fällt eine dunkle Fläche auf, die doppelt so groß ist wie ihre Nachbarn. Ein Klick nennt `invoice.rs` mit 1 800 Zeilen und der Komplexität 27; der Knopf öffnet die Datei im Explorer, und Sie sehen, welche Funktion die Farbe verursacht.
+### Aufbau
+
+- Die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“).
+- Die Größe einer Fläche sind die Zeilen der Datei.
+- Die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen.
+- Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität.
+- Testdateien zählen mit.
+
+### Bedienung
+
+- Wählen Sie eine Fläche mit einem Klick oder mit Tab und `Enter`.
+- Die Spalte rechts zeigt Pfad, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
+- Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version.
+
+### Was Sie ablesen können
+
+| Frage                                           | Antwort                                                                                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Wo liegt das Gewicht des Projekts?              | Große Flächen sind große Dateien; die Gruppen zeigen, welche Ordner den Hauptteil des Codes tragen.                                                                                  |
+| Wo sitzt die Komplexität?                       | Dunkle Flächen sind Dateien mit einer schweren Funktion. Eine große, dunkle Fläche ist ein Kandidat zum Aufteilen, eine kleine dunkle Fläche meist eine einzelne knifflige Funktion. |
+| Ist die Komplexität verteilt oder konzentriert? | Ein Ordner mit vielen hellen Flächen und einer dunklen sagt: Ein Ausreißer, kein Muster.                                                                                             |
+
+### Beispiel
+
+Im Ordner `src/billing` fällt eine dunkle Fläche auf, die doppelt so groß ist wie ihre Nachbarn. Ein Klick nennt `invoice.rs` mit 1 800 Zeilen und der Komplexität 27; der Knopf öffnet die Datei im Explorer, und Sie sehen, welche Funktion die Farbe verursacht.
+
+### Grenzen
+
+Gezeichnet werden nur die 2000 größten Dateien; ein Hinweis nennt die Zeilen der übrigen.

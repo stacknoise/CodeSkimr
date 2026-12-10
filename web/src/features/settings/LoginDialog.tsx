@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Match, Show, Switch, createSignal, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
@@ -21,7 +22,6 @@ import {
   LOGIN_PROVIDER,
   LOGIN_STATE,
   LOGIN_TICK_MS,
-  SETTING_CANCEL_KEY,
 } from "./consts";
 import {
   cancelLogin,
@@ -341,7 +341,7 @@ export function LoginDialog(props: { trackId: string | null; onClose: () => void
     props.onClose();
   };
   useLayer(() => true);
-  useKeydown((event) => event.key === SETTING_CANCEL_KEY && close());
+  useKeydown((event) => event.key === ESCAPE_KEY && close());
   useDialogFocus(
     () => dialog,
     () => document.getElementById(LOGIN_NAME_FIELD_ID) ?? undefined,

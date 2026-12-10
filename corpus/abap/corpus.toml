@@ -29,6 +29,8 @@ interface = 11
 method = 1155
 function = 4
 constant = 1203
+field = 541
+type_alias = 368
 
 [[sample]]
 file = "src/zcl_excel_rows.clas.abap"

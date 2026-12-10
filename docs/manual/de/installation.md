@@ -33,11 +33,17 @@ cd web && npm ci && npm run build && cd ..
 cargo build --release --locked
 ```
 
-Das Programm liegt in `target/release/codeskimr` (`codeskimr.exe` unter Windows). Die gebaute Oberfläche liegt in `web/dist` und wird beim Bauen ins Programm eingebettet, darum kommt `web/` zuerst. Node.js 22 (`.node-version`). Die Sprachpakete aus `languages/` sind ebenfalls im Programm eingebettet; beim ersten Start schreibt es sie in den Datenordner (`languages/<Kennung>/`). Ein Ordner `languages/` neben dem Programm hat Vorrang, wenn er mindestens ein `<Sprache>/language.toml` enthält (ein Ordner `languages/` im aktuellen Ordner wird nicht benutzt), ebenso die Option `--languages` oder `CODESKIMR_LANGUAGES_DIR`; so lassen sich Sprachpakete ändern, ohne neu zu bauen.
+Das Programm liegt in `target/release/codeskimr` (`codeskimr.exe` unter Windows).
+
+- Die gebaute Oberfläche liegt in `web/dist` und wird beim Bauen ins Programm eingebettet, darum kommt `web/` zuerst. Dazu brauchen Sie Node.js 22 (`.node-version`).
+- Die Sprachpakete aus `languages/` sind ebenfalls im Programm eingebettet. Beim ersten Start schreibt es sie in den Datenordner (`languages/<Kennung>/`).
+- Ein Ordner `languages/` neben dem Programm hat Vorrang, wenn er mindestens ein `<Sprache>/language.toml` enthält (ein Ordner `languages/` im aktuellen Ordner wird nicht benutzt), ebenso die Option `--languages` oder `CODESKIMR_LANGUAGES_DIR`. So lassen sich Sprachpakete ändern, ohne neu zu bauen.
 
 Kurz gesagt: Programm bereitstellen, `codeskimr` starten, im Browser ein Projekt eintragen. Alles weitere ist optional.
 
-_Beispiel:_ Sie legen `codeskimr.exe` nach `C:\Tools`, starten es und lassen den Browser den Ordner `D:\Projekte\shop` scannen. Ihre Daten liegen im Datenordner (siehe unten); zum Deinstallieren genügt es, das Programm und diesen Ordner zu löschen.
+### Beispiel
+
+Sie legen `codeskimr.exe` nach `C:\Tools`, starten es und lassen den Browser den Ordner `D:\Projekte\shop` scannen. Ihre Daten liegen im Datenordner (siehe unten); zum Deinstallieren genügt es, das Programm und diesen Ordner zu löschen.
 
 ## Erster Start
 
@@ -45,7 +51,17 @@ _Beispiel:_ Sie legen `codeskimr.exe` nach `C:\Tools`, starten es und lassen den
 codeskimr
 ```
 
-startet den Server und öffnet den Browser; die Oberfläche ist Teil des Programms (vor `cargo build` `web/` bauen). Unter Windows und macOS zieht CodeSkimr in den Infobereich (Tray) um: Das Konsolenfenster schließt sich sofort, und das Symbol hat das Menü „CodeSkimr öffnen“, „Log anzeigen“ und „CodeSkimr beenden“ (das Log ist `codeskimr.log` im Datenordner). Mit `codeskimr --console` und unter Linux gilt: **Lassen Sie das Konsolenfenster offen, solange Sie CodeSkimr benutzen:** Das Programm läuft in diesem Fenster, und mit dem Fenster endet der Server. Die Oberfläche im Browser zeigt dann in der Statusleiste „Nicht verbunden“ und „Läuft CodeSkimr noch? Das Konsolenfenster nicht schließen.“; sie verbindet sich wieder, sobald Sie CodeSkimr neu gestartet haben und der Server antwortet. Öffnen Sie CodeSkimr danach mit einem neuen Start. Die zwei Schritte gehen auch einzeln:
+startet den Server und öffnet den Browser; die Oberfläche ist Teil des Programms (vor `cargo build` `web/` bauen).
+
+**Windows und macOS.** CodeSkimr zieht in den Infobereich (Tray) um: Das Konsolenfenster schließt sich sofort, und das Symbol hat das Menü „CodeSkimr öffnen“, „Log anzeigen“ und „CodeSkimr beenden“ (das Log ist `codeskimr.log` im Datenordner).
+
+**`codeskimr --console` und Linux.** **Lassen Sie das Konsolenfenster offen, solange Sie CodeSkimr benutzen:** Das Programm läuft in diesem Fenster, und mit dem Fenster endet der Server.
+
+- Die Oberfläche im Browser zeigt dann in der Statusleiste „Nicht verbunden“ und „Läuft CodeSkimr noch? Das Konsolenfenster nicht schließen.“
+- Sie verbindet sich wieder, sobald Sie CodeSkimr neu gestartet haben und der Server antwortet.
+- Öffnen Sie CodeSkimr danach mit einem neuen Start.
+
+Die zwei Schritte gehen auch einzeln:
 
 ```
 codeskimr serve

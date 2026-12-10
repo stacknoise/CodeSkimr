@@ -70,7 +70,6 @@ export const FILE_LETTER = "D";
 /** Keys of the overlay. */
 export const KEY = {
   open: "k",
-  close: "Escape",
   down: "ArrowDown",
   up: "ArrowUp",
   enter: "Enter",

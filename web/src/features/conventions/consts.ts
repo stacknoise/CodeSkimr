@@ -116,8 +116,6 @@ export const LIMIT_MIN = 1;
 export const LIMIT_STEP = 1;
 /** The id of the title of the dialog, which names it for screen readers. */
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** Id of the title of the dialog "Update baseline", which names it for screen readers. */
 export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */
@@ -173,7 +171,7 @@ export const NOTE_LIMIT = 500;
 /** The icon of the button that marks an entry of the baseline for removal. */
 export const REMOVE_ICON = "bin";
 /** The keys of the note field. */
-export const KEY = { enter: "Enter", escape: "Escape" } as const;
+export const KEY = { enter: "Enter" } as const;
 
 /** The key under which the column widths of the table of held violations are kept. */
 export const HELD_TABLE_KEY = "conventions-held";

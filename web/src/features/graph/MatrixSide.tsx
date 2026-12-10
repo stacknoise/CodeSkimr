@@ -6,9 +6,11 @@ import { BareButton, Button } from "../../shared/ui/Button";
 import { TONE } from "../../shared/ui/consts";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ITEM, MATRIX_PARTS_MAX, RELATION } from "./consts";
 import { modulesPanelWidth } from "./layout";
 import { cellAt, violationsOf, type MatrixCell, type MatrixModel } from "./matrix";
+import { PathLine, shortLabel } from "./QualifiedName";
 import { EdgePlaces } from "./ModulePlaces";
 import styles from "./Matrix.module.css";
 
@@ -30,6 +32,38 @@ const KIND_TONE = { cycle: TONE.warn, violation: TONE.bad, plain: TONE.neutral }
 /** The full name of a row or column: a module's qualified name, or a folder's path. */
 function titleOf(model: MatrixModel, key: string): string {
   return model.items.get(key)?.title ?? key;
+}
+
+/** The short name of a row or column: a module's own name, or the last part of a folder's path. */
+function shortOf(model: MatrixModel, key: string): string {
+  return model.items.get(key)?.label ?? shortLabel(key);
+}
+
+/** The relation as short names; the whole names are the tooltip. */
+function pairText(model: MatrixModel, from: string, to: string): string {
+  return t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
+    from: shortOf(model, from),
+    to: shortOf(model, to),
+  });
+}
+
+/** The relation as short names, and, when both ends have the same short name, their paths in grey. */
+function PairHead(props: { model: MatrixModel; from: string; to: string }) {
+  const same = () => shortOf(props.model, props.from) === shortOf(props.model, props.to);
+  return (
+    <span
+      title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
+        from: titleOf(props.model, props.from),
+        to: titleOf(props.model, props.to),
+      })}
+    >
+      {pairText(props.model, props.from, props.to)}
+      <Show when={same()}>
+        <PathLine path={titleOf(props.model, props.from)} />
+        <PathLine path={titleOf(props.model, props.to)} />
+      </Show>
+    </span>
+  );
 }
 
 /** Whether a row or column is one module (and not a folder). */
@@ -62,14 +96,21 @@ function relationFacts(model: MatrixModel, cell: MatrixCell) {
   ];
 }
 
-/** The cells of the modules behind a cell of a closed folder, the most uses first. */
+/** The pairs of a list as the user reads them (source, then target), alphabetically. */
+function alphabetical(model: MatrixModel, cells: readonly MatrixCell[]): MatrixCell[] {
+  return sortedOptions(cells, (cell) => pairText(model, cell.from, cell.to));
+}
+
+/** The cells of the modules behind a cell of a closed folder: the ones with the most uses (at most
+ * `MATRIX_PARTS_MAX`), listed alphabetically. */
 function partsOf(full: MatrixModel, model: MatrixModel, cell: MatrixCell): MatrixCell[] {
   const owner = (name: string) => model.owner.get(name) ?? name;
-  return [...full.cells.values()]
+  const biggest = [...full.cells.values()]
     .flatMap((line) => [...line.values()])
     .filter((part) => owner(part.from) === cell.from && owner(part.to) === cell.to)
     .sort((left, right) => right.count - left.count)
     .slice(0, MATRIX_PARTS_MAX);
+  return alphabetical(full, biggest);
 }
 
 /** The pairs of modules behind a folder cell; a press opens the folders and selects the pair. */
@@ -85,8 +126,16 @@ function FolderParts(props: {
       <h3>{t(I18N_KEYS.GRAPH_MATRIX_PARTS_TITLE, { count: parts().length })}</h3>
       <For each={parts()}>
         {(part) => (
-          <BareButton class={styles.violationRow} onClick={() => props.onPick(part)}>
-            {t(I18N_KEYS.GRAPH_MATRIX_PART, { from: part.from, to: part.to, count: part.count })}
+          <BareButton
+            class={styles.violationRow}
+            title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: part.from, to: part.to })}
+            onClick={() => props.onPick(part)}
+          >
+            {t(I18N_KEYS.GRAPH_MATRIX_PART, {
+              from: shortOf(props.full, part.from),
+              to: shortOf(props.full, part.to),
+              count: part.count,
+            })}
           </BareButton>
         )}
       </For>
@@ -97,15 +146,19 @@ function FolderParts(props: {
 
 /** The cells that break the layers, each a button that selects the cell. */
 function ViolationList(props: { model: MatrixModel; onSelect: (cell: MatrixCell) => void }) {
-  const found = () => violationsOf(props.model);
+  const found = () => alphabetical(props.model, violationsOf(props.model));
   return (
     <Show when={found().length > 0}>
       <section class={styles.violations}>
         <h3>{t(I18N_KEYS.GRAPH_MATRIX_VIOLATIONS_TITLE)}</h3>
         <For each={found()}>
           {(cell) => (
-            <BareButton class={styles.violationRow} onClick={() => props.onSelect(cell)}>
-              {t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell.from, to: cell.to })}
+            <BareButton
+              class={styles.violationRow}
+              title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, { from: cell.from, to: cell.to })}
+              onClick={() => props.onSelect(cell)}
+            >
+              {pairText(props.model, cell.from, cell.to)}
             </BareButton>
           )}
         </For>
@@ -154,10 +207,7 @@ function Relation(props: MatrixSideProps & { cell: MatrixCell }) {
     <>
       <SidePanelHead
         kind={t(I18N_KEYS.GRAPH_MATRIX_SIDE_KIND)}
-        title={t(I18N_KEYS.GRAPH_MODULES_PLACE_USES, {
-          from: titleOf(props.model, props.cell.from),
-          to: titleOf(props.model, props.cell.to),
-        })}
+        title={<PairHead model={props.model} from={props.cell.from} to={props.cell.to} />}
         code
       />
       <Facts items={relationFacts(props.model, props.cell)} />

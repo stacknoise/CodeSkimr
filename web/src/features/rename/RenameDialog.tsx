@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, For, type JSX, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -10,7 +11,7 @@ import { createCopier } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import { KindBadge } from "../explorer/KindBadge";
-import { CANCEL_KEY } from "../scan/consts";
+
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
@@ -368,7 +369,7 @@ export function RenameDialog(props: { target: RenameTarget }) {
   const [name, setName] = createSignal("");
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CANCEL_KEY) {
+    if (event.key === ESCAPE_KEY) {
       closeRename();
     }
   });

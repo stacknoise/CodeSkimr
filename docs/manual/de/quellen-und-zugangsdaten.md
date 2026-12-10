@@ -15,7 +15,9 @@ Eine Adresse mit Benutzername und Passwort, einem Token, einer Query oder einem 
 
 Kurz gesagt: Ordner und öffentliche Repositories brauchen nichts. Für ein privates Repository hinterlegen Sie Zugangsdaten im Schlüsselspeicher Ihres Systems, nie in der Adresse.
 
-_Beispiel:_ Sie tragen `https://git.example.com/team/shop.git` ein und der Scan scheitert mit einem Anmeldefehler. Statt `https://name:token@…` in die Adresse zu schreiben, legen Sie eine Zugangsangabe an, zum Beispiel `work-git`, mit Benutzername und Token. Sie liegt im Schlüsselspeicher Ihres Systems, und das Projekt nennt nur ihren Namen.
+### Beispiel
+
+Sie tragen `https://git.example.com/team/shop.git` ein und der Scan scheitert mit einem Anmeldefehler. Statt `https://name:token@…` in die Adresse zu schreiben, legen Sie eine Zugangsangabe an, zum Beispiel `work-git`, mit Benutzername und Token. Sie liegt im Schlüsselspeicher Ihres Systems, und das Projekt nennt nur ihren Namen.
 
 ## Zugangsdaten
 

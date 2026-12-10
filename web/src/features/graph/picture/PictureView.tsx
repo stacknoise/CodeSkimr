@@ -10,9 +10,14 @@ import { PX } from "../consts";
 import type { Size, View } from "../types";
 import { useNavigation } from "../useNavigation";
 import { fit, transformOf } from "../viewport";
+import { NavigationHint } from "../NavigationHint";
+import { ConnectedLevelSwitch } from "../LevelSwitch";
 import { ViewSwitch } from "../ViewSwitch";
 import { graphData, setGraphView } from "../graph";
-import { VIEW } from "../consts";
+import { activeProject } from "../../../shared/project/active";
+import { writePictureShow, readPictureShow } from "../address";
+import { PICTURE_GROUP_NAME, PICTURE_VIEW_NAME, VIEW } from "../consts";
+import { keepView, recall } from "../viewMemory";
 import { useSizeReport } from "../useSizeReport";
 import canvas from "../GraphCanvas.module.css";
 import { ARROW, SHOW, SHOW_OPTIONS, type Show as ShowChoice } from "./consts";
@@ -73,6 +78,54 @@ function ShowChoose(props: { value: ShowChoice; onChange: (value: ShowChoice) =>
   );
 }
 
+/** Keeps the zoom and the place of the drawing in the entry of the history and puts them back once
+ * the drawing is fitted for the first time (ADR 0157). */
+function useResume(
+  placed: () => unknown,
+  size: () => Size,
+  view: () => View,
+  setView: (view: View) => void,
+): void {
+  const remembered = recall<View>(PICTURE_VIEW_NAME);
+  const [waiting, setWaiting] = createSignal(true);
+  createEffect(
+    on([placed, size], () => {
+      const project = activeProject();
+      if (waiting() && size().width > 0 && project !== null) {
+        setWaiting(false);
+        const back = remembered(project);
+        if (back !== null) {
+          setView(back);
+        }
+      }
+    }),
+  );
+  keepView<View>(PICTURE_VIEW_NAME, activeProject, () => (waiting() ? null : view()));
+}
+
+/** Keeps the selected group of violations in the entry of the history and selects it again once the
+ * picture is read, if it still exists (ADR 0157). */
+function useGroupMemory(): void {
+  const remembered = recall<{ id: string | null }>(PICTURE_GROUP_NAME);
+  const [waiting, setWaiting] = createSignal(true);
+  createEffect(
+    on(pictureModel, (model) => {
+      const project = activeProject();
+      if (model === null || !waiting() || project === null) {
+        return;
+      }
+      setWaiting(false);
+      const id = remembered(project)?.id ?? null;
+      if (id !== null && model.groups.some((group) => group.id === id)) {
+        selectGroup(id);
+      }
+    }),
+  );
+  keepView<{ id: string | null }>(PICTURE_GROUP_NAME, activeProject, () =>
+    waiting() ? null : { id: pictureSelected() },
+  );
+}
+
 /** The drawing with the zoom and the pan of the other diagrams: the wheel zooms around the pointer,
  * a drag on the background pans, and the picture is fitted when it is read and on "Fit". */
 function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: number }) {
@@ -85,6 +138,7 @@ function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: numbe
   const navigation = useNavigation(() => area, view, setView);
   const refit = () => setView(fit(placed(), size()));
   createEffect(on([placed, size, () => props.fitting], refit));
+  useResume(placed, size, view, setView);
   useSizeReport(() => area, setSize);
   return (
     <div
@@ -116,11 +170,12 @@ function Bar(props: { show: ShowChoice; onShow: (value: ShowChoice) => void; onF
   return (
     <div class={styles.toolbar}>
       <ViewSwitch view={VIEW.picture} matrixPossible={false} pictureOk onView={setGraphView} />
+      <ConnectedLevelSwitch />
       <ShowChoose value={props.show} onChange={props.onShow} />
       <Button small onClick={props.onFit}>
         {t(I18N_KEYS.GRAPH_ACTION_FIT)}
       </Button>
-      <span class={styles.hint}>{t(I18N_KEYS.GRAPH_HINT_NAVIGATION)}</span>
+      <NavigationHint />
     </div>
   );
 }
@@ -169,8 +224,10 @@ function Content(props: { show: ShowChoice; fitting: number }) {
 /** The picture of the layers on the dependencies page (ADR 0196): bar, zoomable drawing, legend at
  * the bottom like the other diagrams, and the side panel of the selected violation. */
 export function PictureView(props: { project: number }) {
-  const [show, setShow] = createSignal<ShowChoice>(SHOW.all);
+  const [show, setShow] = createSignal<ShowChoice>(readPictureShow());
   const [fitting, setFitting] = createSignal(0);
+  createEffect(() => writePictureShow(show()));
+  useGroupMemory();
   useLoading(() => props.project);
   return (
     <>

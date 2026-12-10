@@ -419,6 +419,7 @@ describe("UsagesScreen", () => {
     showUsages(10);
     render(() => <UsagesScreen />);
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Back to the symbol/ })).toBeTruthy();
   });
 
   it("speaks German", async () => {

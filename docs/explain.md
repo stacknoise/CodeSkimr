@@ -6,7 +6,7 @@ The flow diagram of one function, method or constructor, as data. The command li
 
 Registry command, read-only, permission `read_source` (it hands out source text), offered by REST like every command (ADR 0092). **No MCP tool** (decision of 2026-12-02, ADR 0158): AI agents read the code themselves.
 
-Input: `project`, the symbol as `symbol` (id) or `name` (qualified name; the one with the lowest id if several have it) and `mode`. Only `flow` exists so far and it is the default; `pseudo` and `ai` follow with their own packages and are refused until then.
+Input: `project`, the symbol as `symbol` (id) or `name` (qualified name; the one with the lowest id if several have it) and `mode`. `flow` is the default. `code` answers with the code alone and an empty `flow`, for a language without a `flow.scm` (the flow mode answers `XPL-202` there); the AI explanation needs only the code, so the UI asks for `code` after `XPL-202` and the view stays usable. `pseudo` follows with its own package and is refused until then.
 
 Answer: `mode`, `symbol`, `name`, `kind`, `language`, `stale`, `path`, `first_line` and `last_line` (counted from 1), `lines` (the code of the symbol, at most 100,000 lines, `truncated` says if it is longer), `tokens` (the colour runs of `lines`, as in `explorer.source`) and `flow`:
 

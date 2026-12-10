@@ -1,4 +1,5 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { MessageKey } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 
 /** Id of the command that places the layers (crates/app/src/ui_commands/consts.rs). */
@@ -168,6 +169,14 @@ export const TRANSLATE = "translate(";
 export const SCALE = ") scale(";
 export const SEPARATOR = ", ";
 export const END = ")";
+/** The start of the SVG transform that turns something. */
+export const ROTATE = "rotate(";
+/** What stands between the numbers of an SVG transform that has no commas. */
+export const SEPARATOR_SPACE = " ";
+/** The character a line number is padded with. */
+export const PLACE_LINE_FILL = "0";
+/** The text of a list in the address that has no entries. */
+export const EMPTY_LIST = "[]";
 /** Moves of an edge path. */
 export const PATH_MOVE = "M";
 export const PATH_CURVE = " C";
@@ -231,6 +240,13 @@ export const VIEW = {
   bundled: "bundled",
   picture: "picture",
 } as const;
+/** The level each view draws, `null` if it draws on every level (the map). */
+export const VIEW_LEVEL: Record<string, (typeof LEVEL)[keyof typeof LEVEL] | null> = {
+  [VIEW.map]: null,
+  [VIEW.matrix]: LEVEL.modules,
+  [VIEW.bundled]: LEVEL.modules,
+  [VIEW.picture]: LEVEL.layers,
+};
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;
 /** The key of a cell in the matrix, written as the data attribute that the keys move along. */
@@ -263,7 +279,7 @@ export const MATRIX_STRONG_FROM = 3;
 export const RELATION = { cycle: "cycle", violation: "violation", plain: "plain" } as const;
 /** From this many modules on the layers of the matrix can be collapsed (mock 78). */
 export const MATRIX_COLLAPSE_FROM = 60;
-/** Radius of the circle of the modules. */
+/** Radius of the circle of the modules; it grows when many modules would else crowd (see `BUNDLE_LABEL_SPACING`). */
 export const BUNDLE_RADIUS = 280;
 /** How far outside the circle of the modules the arc of a layer runs. */
 export const BUNDLE_ARC_OFFSET = 16;
@@ -324,15 +340,8 @@ export const ARC_FLAG = { small: 0, large: 1, clockwise: 1 } as const;
 export const BUNDLE_CHAR_WIDTH = 7;
 /** The free margin around the longest name at the circle. */
 export const BUNDLE_MARGIN = 20;
-/** The picture of the bundled edges is drawn in a square of this side; the circle sits in the middle
- * and the longest name at the circle still fits on each side. */
-export const BUNDLE_SIZE =
-  HALVES *
-  (BUNDLE_RADIUS + BUNDLE_LABEL_OFFSET + BUNDLE_LABEL_MAX * BUNDLE_CHAR_WIDTH + BUNDLE_MARGIN);
-/** The view box of the picture of the bundled edges: the circle is around the point 0, 0. */
-export const BUNDLE_VIEWBOX = [-BUNDLE_SIZE / 2, -BUNDLE_SIZE / 2, BUNDLE_SIZE, BUNDLE_SIZE].join(
-  " ",
-);
+/** The space along the circle that one name needs at least, so that two names never run together. */
+export const BUNDLE_LABEL_SPACING = 16;
 /** The signs that cut a qualified name into its folder (the path) and its own name, the last one wins. */
 export const NAME_SEPARATORS = ["::", ".", "/"] as const;
 /** The signs that cut the path of a file: the dot in front of the extension is part of the name. */
@@ -390,7 +399,89 @@ export const HEAD_EXTRA_CHARS = 6;
 export const INNER = { violation: "violation", cycle: "cycle" } as const;
 /** The room that the note "violation inside" needs in the name column, in characters. */
 export const INNER_CHARS = 20;
+
+/** The ids of the options in the menu "Display" of the map toolbar. */
+export const DISPLAY_ID = {
+  weak: "weak",
+  violations: "violations",
+  critical: "critical",
+  criticalOnly: "critical-only",
+  group: "group",
+  fold: "fold",
+  onlyUsed: "only-used",
+} as const;
+
+/** The table of the places of a dependency: its name in the storage, the part of the address that
+ * holds its sort, and its columns (file first, the folder in grey last). */
+export const PLACES_TABLE_KEY = "graph-places";
+export const PLACES_SORT_KEY = "places-sort";
+export const PLACE_COLUMNS: readonly { id: string; label: MessageKey }[] = [
+  { id: "file", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FILE },
+  { id: "from", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FROM },
+  { id: "to", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_TO },
+  { id: "folder", label: I18N_KEYS.GRAPH_MODULES_PLACES_COL_FOLDER },
+];
+/** The kind a jump from a place hands over: a place is always a symbol, never a namespace. */
+export const PLACE_KIND = "symbol";
+/** Width a line number is padded to so that lines sort as numbers. */
+export const PLACE_LINE_PAD = 8;
+
 /** The icons of the buttons in the corner that open and close all folders. */
 export const FOLD_ICON = { open: "expand", close: "collapse" } as const;
 /** Joins the two parts of the line under the heading of the matrix. */
 export const SUMMARY_JOIN = " · ";
+
+/** The parts of the query of the address of the dependencies page: the question the user asked
+ * (view, level, unit, depth and the middle of the map); a part with its default is left out
+ * (ADR 0157). */
+export const GRAPH_ADDRESS = {
+  view: "view",
+  level: "level",
+  unit: "unit",
+  depth: "depth",
+  focus: "focus",
+  namespace: "ns",
+} as const;
+
+/** The parts of the query that hold the look of the matrix (ADR 0157). */
+export const MATRIX_ADDRESS = {
+  flat: "flat",
+  fold: "fold",
+  onlyUsed: "used",
+  zoom: "zoom",
+  query: "q",
+  hidden: "hide",
+  module: "module",
+} as const;
+/** The text of a switch that is on, and of one that is off, in the address. */
+export const ADDRESS_ON = "1";
+export const ADDRESS_OFF = "0";
+
+/** The name under which the matrix keeps its view (open folders, selected cell, scroll) in the
+ * entry of the history (ADR 0157). */
+export const MATRIX_VIEW_NAME = "graph.matrix";
+/** How many frames the matrix waits for its grid before it gives up putting the scroll back. */
+export const MATRIX_RESTORE_FRAMES = 30;
+
+/** The parts of the query of the address that hold the look of the map, the bundled view and the
+ * picture of the layers (ADR 0157). */
+export const VIEW_ADDRESS = {
+  weak: "weak",
+  mapViolations: "violations",
+  strength: "strength",
+  bundledViolations: "bundle_violations",
+  show: "show",
+} as const;
+/** The names under which these views keep their state in the entry of the history. */
+export const MAP_VIEW_NAME = "graph.map";
+export const BUNDLED_VIEW_NAME = "graph.bundled";
+export const PICTURE_VIEW_NAME = "graph.picture";
+export const PICTURE_GROUP_NAME = "graph.picture.group";
+/** The pause after the last change of a zoom or a selection before it is written to the entry of the
+ * history, in milliseconds. */
+export const VIEW_SAVE_MS = 250;
+
+/** The name under which the open lists of places keep themselves in the entry of the history, and
+ * the text that joins the two modules of a dependency into the key of its list (ADR 0157). */
+export const PLACES_VIEW_NAME = "graph.places";
+export const PLACES_KEY_JOIN = " → ";

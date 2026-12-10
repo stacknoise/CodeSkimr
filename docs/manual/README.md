@@ -18,7 +18,9 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |
 | Bridges / Brücken                                                        | [en/bridges.md](en/bridges.md)                                 | [de/bruecken.md](de/bruecken.md)                                 |
 | Notes, tasks, critical marks / Notizen, Aufgaben, kritische Markierungen | [en/annotations.md](en/annotations.md)                         | [de/anmerkungen.md](de/anmerkungen.md)                           |
+| Instructions / Anweisungen                                               | [en/instructions.md](en/instructions.md)                       | [de/anweisungen.md](de/anweisungen.md)                           |
 | Design patterns / Entwurfsmuster                                         | [en/patterns.md](en/patterns.md)                               | [de/entwurfsmuster.md](de/entwurfsmuster.md)                     |
+| Parameters / Parameter                                                   | [en/parameters.md](en/parameters.md)                           | [de/parameter.md](de/parameter.md)                               |
 | Language indexers / Sprach-Indexer                                       | [en/indexers.md](en/indexers.md)                               | [de/indexer.md](de/indexer.md)                                   |
 | MCP setup / MCP einrichten                                               | [en/mcp.md](en/mcp.md)                                         | [de/mcp.md](de/mcp.md)                                           |
 | PR comment / PR-Kommentar                                                | [en/pr-comment.md](en/pr-comment.md)                           | [de/pr-comment.md](de/pr-comment.md)                             |
@@ -30,13 +32,33 @@ The manual describes what the program does today. Where a feature is planned but
 
 Das Handbuch beschreibt, was das Programm heute kann. Was geplant, aber noch nicht gebaut ist, steht ausdrücklich dabei. Technischer Hintergrund für Entwickler steht in den übrigen Dateien unter `docs/`.
 
-In the program the manual is also an interactive page (button `?` in the top bar, offline, with search and screens); it is built from these files (`npm run manual` in `web/`, ADR 0127).
+## Structure of a chapter / Aufbau eines Kapitels
 
-Screens in the manual: every chapter that describes a screen shows it. A screen is a file of `docs/screenshots/` that an e2e test in `web/e2e/` writes with demo data (`UPDATE_SCREENSHOTS=1`), in all three themes. `npm run manual:screens` (in the CI job `duplicates`) fails when a screen named in a chapter is missing in a theme or when no e2e test writes it. A pull request does not have to renew screens (ADR 0166): `npm run manual:screens:age` also fails when a screen is older than that test (by the time of the last commit). It runs every night and in the Release workflow; the refresh pull request before an RC or release runs the tests again with `UPDATE_SCREENSHOTS=1` and commits the screens, and brings the texts up to date (`docs/release.md`).
+Every view or function of the program is described in the same shape, in every chapter and in both languages (decision of Anton, 2026-12-09). A `##` section for a view has an introduction and then these `###` parts in this order; `npm run manual` fails when a view section deviates.
 
-Im Programm gibt es das Handbuch auch als interaktive Seite (Knopf `?` in der Kopfzeile, offline, mit Suche und Bildschirmfotos); sie wird aus diesen Dateien gebaut (`npm run manual` in `web/`, ADR 0127).
+| Part (en)                 | Teil (de)                     | Form                                                                               |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| introduction (no heading) | Einleitung (ohne Überschrift) | one or two sentences: what the view is for; a screenshot may follow                |
+| `### How to open`         | `### So öffnen`               | list or short text: where the view is and how to reach it                          |
+| `### Layout` (optional)   | `### Aufbau` (optional)       | list, table or text: what the view shows                                           |
+| `### Controls`            | `### Bedienung`               | flat list; bold labels may group it; commands and keys in code, never mid-sentence |
+| `### What you can read`   | `### Was Sie ablesen können`  | always one table with the columns Question and Answer (Frage und Antwort)          |
+| `### Example`             | `### Beispiel`                | one short paragraph with a concrete case                                           |
+| `### Limits` (optional)   | `### Grenzen` (optional)      | flat list                                                                          |
 
-Bildschirmfotos im Handbuch: Jedes Kapitel, das einen Bildschirm beschreibt, zeigt ihn. Ein Bild ist eine Datei in `docs/screenshots/`, die ein e2e-Test in `web/e2e/` mit Demodaten schreibt (`UPDATE_SCREENSHOTS=1`), in allen drei Themes. `npm run manual:screens` (im CI-Job `duplicates`) schlägt fehl, wenn ein im Kapitel genanntes Bild in einem Theme fehlt oder kein e2e-Test es schreibt. Ein Pull Request muss keine Bilder erneuern (ADR 0166): `npm run manual:screens:age` schlägt zusätzlich fehl, wenn ein Bild älter ist als dieser Test (nach der Zeit des letzten Commits). Das läuft jede Nacht und im Release-Workflow; der Aktualisierungs-PR vor einem RC oder Release lässt die Tests mit `UPDATE_SCREENSHOTS=1` neu laufen, checkt die Bilder ein und bringt die Texte auf den neuesten Stand (`docs/release.md`).
+Further rules for all chapters: an example is always a heading "Example" / "Beispiel" (never an italic paragraph); the reader is addressed as "you" / "Sie"; no references to decision records (ADR).
+
+Aufbau auf Deutsch: Jede Ansicht und Funktion des Programms ist in jedem Kapitel und in beiden Sprachen gleich beschrieben (Beschluss von Anton, 9.12.2026). Eine `##`-Überschrift einer Ansicht hat eine Einleitung und dann diese `###`-Teile in dieser Reihenfolge; `npm run manual` bricht ab, wenn ein Abschnitt abweicht. „Was Sie ablesen können“ ist immer eine Tabelle mit den Spalten Frage und Antwort. Ein Beispiel ist immer eine Überschrift „Beispiel“, nie ein kursiver Absatz. Angesprochen wird mit „Sie“.
+
+In the program the manual is also an interactive page (button `?` in the top bar, offline, with search and screens); it is built from these files (`npm run manual` in `web/`).
+
+Screens in the manual: every chapter that describes a screen shows it. A screen is a file of `docs/screenshots/` that an e2e test in `web/e2e/` writes with demo data (`UPDATE_SCREENSHOTS=1`), in all three themes. `npm run manual:screens` (in the CI job `duplicates`) fails when a screen named in a chapter is missing in a theme or when no e2e test writes it. A pull request does not have to renew screens: `npm run manual:screens:age` also fails when a screen is older than that test (by the time of the last commit). It runs every night and in the Release workflow; the refresh pull request before an RC or release runs the tests again with `UPDATE_SCREENSHOTS=1` and commits the screens, and brings the texts up to date (`docs/release.md`).
+
+Im Programm gibt es das Handbuch auch als interaktive Seite (Knopf `?` in der Kopfzeile, offline, mit Suche und Bildschirmfotos); sie wird aus diesen Dateien gebaut (`npm run manual` in `web/`).
+
+Bildschirmfotos im Handbuch: Jedes Kapitel, das einen Bildschirm beschreibt, zeigt ihn. Ein Bild ist eine Datei in `docs/screenshots/`, die ein e2e-Test in `web/e2e/` mit Demodaten schreibt (`UPDATE_SCREENSHOTS=1`), in allen drei Themes. `npm run manual:screens` (im CI-Job `duplicates`) schlägt fehl, wenn ein im Kapitel genanntes Bild in einem Theme fehlt oder kein e2e-Test es schreibt. Ein Pull Request muss keine Bilder erneuern: `npm run manual:screens:age` schlägt zusätzlich fehl, wenn ein Bild älter ist als dieser Test (nach der Zeit des letzten Commits). Das läuft jede Nacht und im Release-Workflow; der Aktualisierungs-PR vor einem RC oder Release lässt die Tests mit `UPDATE_SCREENSHOTS=1` neu laufen, checkt die Bilder ein und bringt die Texte auf den neuesten Stand (`docs/release.md`).
+
+The chapter Parameters is generated (`node tools/manual/parameters.mjs --write`) from `config/default.toml`, the texts `locales/<lang>/parameters.ftl` and the group headings of `settings.ftl`; `npm run manual` fails when it is stale, and a new key needs its text in both languages. Das Kapitel Parameter wird erzeugt und nicht von Hand geändert.
 
 Wording: the manual describes the product for its users. It holds no remarks on tests, hand tests, acceptance or release candidates and no requests to try or report something; those belong in `docs/acceptance/` or in issues (`tools/manual/check-wording.mjs` checks it).
 

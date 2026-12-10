@@ -97,6 +97,8 @@ pub const PROVIDER_LOCAL: &str = "local";
 pub const PROVIDER_NONE: &str = "none";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
+/// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
+pub const MODE_CODE: &str = "code";
 /// What joins the lines of a file into its text.
 pub const LINE_JOIN: &str = "\n";
 /// Label of the entry node of a flow graph.

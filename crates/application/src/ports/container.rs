@@ -147,6 +147,13 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
 
+    /// What the engine reports about the created container `name`, as JSON (`inspect`). The
+    /// caller checks that the hardening it asked for is really there before the container starts.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure>;
+
     /// Puts the run folder into the container `name`: the `files` (relative to `root`) below
     /// `<work>/project` with the same relative paths, and an empty folder `<work>/output` for the
     /// index. Only regular files: no link, no device, nothing that is not in the list. The caller

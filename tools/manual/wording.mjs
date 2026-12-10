@@ -1,5 +1,5 @@
 // Wording rule of the manual (decision of Anton 2026-12-05): the manual describes the product for its users.
-// It holds no test, hand test, acceptance or release-candidate remarks and no requests to the reader to try or report something.
+// It holds no test, hand test, acceptance or release-candidate remarks and no requests to the reader to try or report something, and no references to decision records (ADR).
 // Such notes belong in docs/acceptance/ or in issues. A line that must keep a flagged term ends with `<!-- wording-ok -->`.
 export const EXEMPT = "<!-- wording-ok -->";
 
@@ -8,6 +8,7 @@ export const FORBIDDEN = [
   { name: "hand test", pattern: /\bhand[\s-]?tests?\b|\bhandtests?\b|\bAbnahme (durch|von Antons)\b|\babgenommen\b|\bformally accepted\b|\bacceptance (test|report|list)\b/i },
   { name: "test request", pattern: /bitte (testen|prüfen) sie|please (test|try out)\b|noch nicht (geprüft|getestet) (in|mit)|not yet (checked|tested) (in|with)/i },
   { name: "call for feedback", pattern: /sagen sie uns bescheid|tell us if|let us know if/i },
+  { name: "decision record", pattern: /\bADR[\s-]?\d+\b/ },
   { name: "open item", pattern: /\b(TODO|FIXME|TBD)\b/ },
 ];
 

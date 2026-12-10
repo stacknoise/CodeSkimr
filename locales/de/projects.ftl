@@ -419,6 +419,7 @@ projects-db-about-search-index = Die Namen der Symbole, aufbereitet für die Suc
 projects-db-about-metric-rows = Messwerte je Symbol, etwa Zeilen und Komplexität.
 projects-db-about-symbol-statistics = Eine Zeile je Typ und Aufrufbarem für die Statistik: Nutzungszahlen, Messwerte, Testkennzeichen und Sortierplatz.
 projects-db-about-usage-counts = Wie oft jedes Symbol direkt verwendet wird, nach einem Scan gezählt.
+projects-db-about-member-links = Die Klasse zu Methoden, die in einer anderen Datei stehen als ihre Klasse, je Scan; sie hängt von den Dateien des Scans ab.
 projects-db-about-coupling-rows = Kopplungswerte je Symbol (eingehend, ausgehend, Instabilität); sie hängen von Verweisen über Dateien ab und gehören deshalb zu einem Scan.
 projects-db-about-files = Die Dateien jedes Scans mit Pfad, Sprache und Inhalts-Hash.
 projects-db-about-type-summary = Eine aufbereitete Zusammenfassung jedes Typs für das Diagramm und die Detailansicht.

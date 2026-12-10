@@ -18,6 +18,7 @@ import {
   wantedLayer,
   wantLayer,
 } from "./graph";
+import { openDisplay } from "../../tests/display";
 import { GraphScreen } from "./GraphScreen";
 
 const ROW: ProjectRow = {
@@ -229,6 +230,7 @@ describe("GraphScreen", () => {
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
+    await openDisplay();
     const filter = screen.getByRole("switch", { name: "violations only" });
     fireEvent.click(filter);
     expect(filter).toBeChecked();
@@ -299,15 +301,16 @@ describe("GraphScreen", () => {
     });
   });
 
-  it("offers the depth only on the namespace level and asks for it", async () => {
+  it("greys the depth out with the reason except on the namespace level and asks for it", async () => {
     setGraphLevel(LEVEL.layers);
     setGraphDepth(DEPTH_ALL);
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    expect(screen.queryByLabelText("Depth")).toBeNull();
+    expect(screen.getByLabelText("Depth")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
     const depth = await screen.findByLabelText("Depth");
+    expect(depth).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Domain" }));
     expect(screen.getByRole("heading", { name: "Domain" })).toBeInTheDocument();
     fireEvent.change(depth, { target: { value: "2" } });
@@ -435,11 +438,14 @@ describe("GraphScreen", () => {
       focus: { symbol: null, name: "Shop.Cart", users_more: 2, used_more: 0 },
     });
     render(() => <GraphScreen />);
-    const pay = await screen.findByRole("button", { name: /^Pay/ });
-    expect(within(pay).getByText("Shop")).toBeInTheDocument();
+    const [pay, listed] = await screen.findAllByRole("button", { name: /^Pay/ });
+    expect(within(pay as HTMLElement).getByText("Shop")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Shop.Cart" })).toBeInTheDocument();
+    // The panel names a neighbour by its short name; the whole name is the tooltip.
+    expect(listed?.textContent).toBe("Pay");
+    expect(listed?.querySelector("span")?.getAttribute("title")).toBe("Shop.Pay");
     expect(screen.getByText("2 more namespaces are not shown.")).toBeInTheDocument();
-    fireEvent.dblClick(pay);
+    fireEvent.dblClick(pay as HTMLElement);
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
       expect(bodies.some((body) => body.includes('"namespace":"Shop.Pay"'))).toBe(true);
@@ -450,6 +456,7 @@ describe("GraphScreen", () => {
     setLanguage("de");
     served(GRAPH);
     render(() => <GraphScreen />);
+    await openDisplay(/^Anzeige/);
     expect(await screen.findByText("alle Verbindungen schwach")).toBeInTheDocument();
     expect(screen.getByText("3 Knoten · 2 Kanten")).toBeInTheDocument();
   });

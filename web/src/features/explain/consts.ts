@@ -28,6 +28,12 @@ export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
 export const CALLABLE_KINDS: readonly string[] = ["function", "method", "constructor"];
 
+/** The error code of a language without a flow diagram (XPL-202). */
+export const FLOW_OFF_CODE = "XPL-202";
+
+/** The mode of `symbols.explain` that answers with the code alone. */
+export const MODE_CODE = "code";
+
 /** The views of the tab; only the flow diagram exists so far (ADR 0158). */
 export const VIEW = { flow: "flow", pseudo: "pseudo", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
@@ -81,8 +87,6 @@ export const LABEL_CHARS = 18;
 /** The outline of the arrow head. */
 export const ARROW_HEAD = "M0 0L10 5L0 10z";
 
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** The arrow keys of the options and how far each moves the focus. */
 export const MOVE_KEYS: Record<string, number | undefined> = {
   ArrowDown: 1,
@@ -155,5 +159,10 @@ export const ROLE_BUTTON = "button";
 export const PICK_KEYS: readonly string[] = ["Enter", " "];
 /** The commands of an SVG path. */
 export const PATH_COMMAND = { move: "M", line: "L" } as const;
+/** What stands between the numbers and the pieces of an SVG path. */
+export const PATH_SEPARATOR = " ";
 /** The unit of a pane width. */
 export const PIXEL_UNIT = "px";
+
+/** The mark that wraps inline code in the answer of the AI. */
+export const INLINE_CODE_MARK = "`";

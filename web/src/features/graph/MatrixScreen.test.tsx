@@ -28,6 +28,16 @@ describe("the matrix view", () => {
     expect(within(panel).getByText("9")).toBeInTheDocument();
   });
 
+  it("keeps the level switch in the bar and leads back to the map of the level", async () => {
+    start();
+    await screen.findByRole("table", { name: "Dependency matrix of the modules" });
+    const type = screen.getByRole("button", { name: "Type focus" });
+    expect(type).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    await screen.findByLabelText("View");
+    expect(screen.queryByRole("table", { name: "Dependency matrix of the modules" })).toBeNull();
+  });
+
   it("has the buttons for all folders in the corner of the grid, with a tooltip", async () => {
     start();
     const grid = await screen.findByRole("table", { name: "Dependency matrix of the modules" });
@@ -128,6 +138,15 @@ describe("the matrix view", () => {
       expect(
         within(grid).getByRole("button", { name: "app.ui.u0 uses app.core: 3" }),
       ).toBeInTheDocument();
+    });
+
+    it("lists the pairs behind a folder cell alphabetically, not by their uses", async () => {
+      startBig();
+      const grid = await screen.findByRole("table");
+      fireEvent.click(within(grid).getByRole("button", { name: /^app.ui uses app.core: 7/ }));
+      const panel = screen.getByRole("complementary", { name: "Relation" });
+      const pairs = within(panel).getAllByText(/→ m\d+: \d+/);
+      expect(pairs.map((pair) => pair.textContent)).toEqual(["u0 → m0: 3", "u1 → m1: 4"]);
     });
 
     it("has heads that a key can reach, and says whether a folder is open", async () => {

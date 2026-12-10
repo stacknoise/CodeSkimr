@@ -42,7 +42,10 @@ graph-single-layer = A dependency map needs at least two layers. The "Namespaces
 graph-failed = The map could not be loaded.
 graph-fit-key = F
 graph-open-key = Enter
+graph-display-label = Display
+graph-display-count = Display ({ $count })
 graph-depth-label = Depth
+graph-depth-off = The depth applies to namespaces and modules. Choose the level "Namespaces" or "Modules" first.
 graph-depth-all = all
 graph-depth-1 = 1 level
 graph-depth-2 = 2 levels
@@ -59,6 +62,8 @@ graph-namespaces-more = { $count } more namespaces are not shown.
 graph-namespace-alone = This namespace has no dependencies on others, and no other uses it.
 graph-selected-namespace = Namespace
 graph-toggle-critical = Highlight critical
+graph-toggle-critical-level = There are no critical symbols to mark on the levels "Layers" and "Modules". Choose the level "Namespaces" or "Type focus".
+graph-toggle-critical-no-annotations = This server provides no annotations, so there are no critical symbols.
 graph-toggle-critical-only = only critical and their neighbours
 graph-legend-critical = System critical
 graph-critical-none = No critical symbol on this map.
@@ -109,6 +114,10 @@ graph-modules-places-more = { $count ->
     [one] 1 more place is not shown.
    *[other] { $count } more places are not shown.
 }
+graph-modules-places-col-file = File
+graph-modules-places-col-from = From
+graph-modules-places-col-to = To
+graph-modules-places-col-folder = Folder
 graph-modules-places-failed = The places could not be loaded.
 graph-modules-legend-cycle = in a cycle
 graph-toggle-violations-only-hint = Only available in the "Layers" view: that is where layering violations are drawn as connections. For modules the side panel lists them under "Against the layering".

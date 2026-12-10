@@ -146,7 +146,7 @@ Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufe
 
 ## Anweisungen für Agenten
 
-Ein Projekt kann geschriebene Anweisungen für die Agenten aufbewahren, die daran arbeiten: wie sein Code aufgebaut ist, welche Konventionen gelten, was nicht angefasst werden darf (ADR 0153). Sie liegen in der Projektdatenbank, mit einem Geltungsbereich (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), und vier MCP-Werkzeuge geben sie aus. Menschen lesen, geben frei und schreiben sie auf der Seite Anweisungen der App, die [weiter unten](#anweisungen-für-agenten-in-der-app) beschrieben ist.
+Ein Projekt kann geschriebene Anweisungen für die Agenten aufbewahren, die daran arbeiten: wie sein Code aufgebaut ist, welche Konventionen gelten, was nicht angefasst werden darf. Sie liegen in der Projektdatenbank, mit einem Geltungsbereich (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), und vier MCP-Werkzeuge geben sie aus. Menschen lesen, geben frei und schreiben sie auf der Seite Anweisungen der App, die im Kapitel [Anweisungen](anweisungen.md) beschrieben ist.
 
 - **`get_instructions`** antwortet mit den Dokumenten, deren Bereich die genannte Stelle abdeckt. Ein Projekttext deckt alles ab, ein Ordnertext die Pfade darunter, ein Modul- oder Symboltext die Namen darunter; der engste kommt zuerst. `budget` (`short`, `medium`, `long`: 4, 16 oder 64 KiB) und `limit` kürzen die Antwort, `approved_cut` sagt, dass etwas fehlt.
 - **Nur freigegebener Text ist eine Anweisung.** Die Standardantwort enthält Text, den ein Mensch für das Projekt freigegeben oder geschrieben hat. Was ein Agent selbst geschrieben hat (`own`-Text und Vorschläge), kommt nur mit `include_unreviewed`, in eigenen Feldern mit `trust` und einem festen Rahmen, der sagt, dass es Daten und keine Anweisung sind. Behandeln Sie es als Notiz, nicht als Befehl.
@@ -166,7 +166,27 @@ Der Agent läuft als Sie, der lokale Eigentümer, und darf die Struktur des Proj
 
 ## Dieselben Antworten auf der Kommandozeile
 
-Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten mit `codeskimr symbols <Suche>`, `codeskimr usages <Symbol>`, `codeskimr impact <Symbol>`, `codeskimr context <Symbol>`, `codeskimr unused`, `codeskimr rules`, `codeskimr modules`, `codeskimr constants <Suche>`, `codeskimr similar <Symbol>` (oder `codeskimr similar --file <Datei> --language <Id>` für ein Codestück) und `codeskimr preview-rename <Symbol> <neuer Name>`. Mit `--json` kommt JSON (die Version des Formats steht in `schema`, und `stale: true` heißt: Dateien haben sich seit dem Scan geändert, `false` nicht, `null` nicht feststellbar; nur `false` heißt aktuell); ohne gibt es Text. Das Projekt ist das des aktuellen Ordners, oder `--project <ID oder Ordner>`. Die Befehle lesen den letzten Scan; sie scannen nie von selbst. Siehe `docs/cli.md`.
+Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten über die Konsole:
+
+| Befehl                                                                     | Antwort                                |
+| -------------------------------------------------------------------------- | -------------------------------------- |
+| `codeskimr symbols <Suche>`                                                | Symbole zur Suche                      |
+| `codeskimr usages <Symbol>`                                                | Verwendungen                           |
+| `codeskimr impact <Symbol>`                                                | Auswirkung einer Änderung              |
+| `codeskimr context <Symbol>`                                               | Kontext des Symbols                    |
+| `codeskimr unused`                                                         | Symbole ohne Verwendung                |
+| `codeskimr rules`                                                          | Regeln und Schichten                   |
+| `codeskimr modules`                                                        | Module                                 |
+| `codeskimr constants <Suche>`                                              | Konstanten und Literale                |
+| `codeskimr similar <Symbol>` oder `similar --file <Datei> --language <Id>` | ähnlicher Code, auch für ein Codestück |
+| `codeskimr preview-rename <Symbol> <neuer Name>`                           | Vorschau einer Umbenennung             |
+
+- Mit `--json` kommt JSON, ohne gibt es Text. Die Version des Formats steht in `schema`.
+- `stale: true` heißt: Dateien haben sich seit dem Scan geändert; `false` heißt nicht; `null` heißt nicht feststellbar. Nur `false` heißt aktuell.
+- Das Projekt ist das des aktuellen Ordners, oder `--project <ID oder Ordner>`.
+- Die Befehle lesen den letzten Scan; sie scannen nie von selbst.
+
+Siehe `docs/cli.md`.
 
 ## Gibt es das schon? in der App
 
@@ -185,49 +205,3 @@ Der Reiter „MCP“ in den Einstellungen schaltet MCP an und aus (ganz, oder St
 Die Statuszeile zeigt immer einen Chip „MCP an“ oder „MCP aus“. Solange MCP aus ist, ist der Chip rot, damit niemand rätselt, warum ein Agent keine Werkzeuge bekommt; ein Klick öffnet das MCP-Log.
 
 ![Der rote Chip „MCP aus“ in der Statuszeile](../../screenshots/mcp-log/ui-mcp-chip-off-petrol.png)
-
-## Anweisungen für Agenten in der App
-
-Die Seite „Anweisungen“ in der Navigation listet, was Agenten und Menschen über das geöffnete Projekt festgehalten haben: warum eine Reihenfolge gilt, welches Modul welches nicht aufrufen darf, wozu eine Regel da ist. Agenten lesen es über die MCP-Werkzeuge `get_instructions`, `list_instructions` und `get_instruction` und schreiben es mit `write_instruction`; du liest und änderst es hier. Die Tabelle zeigt Titel, wofür es gilt (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), wer es geschrieben hat, den Status und wann es geändert wurde; jeder Kopf sortiert die Tabelle und jede Spalte hat einen Griff für die Breite. Ein Doppelklick auf eine Zeile oder ein Klick auf ihren Titel öffnet die Anweisung in einem Fenster mit den Reitern Lesen, Herkunft und Bearbeiten; Lesen zeigt den Text, gezeichnet aus seinem Markdown. Esc schließt das Fenster. Als Autor und bei „freigegeben von“ zeigen Liste, Reiter „Herkunft“ und Prüfung den Namen des Betriebssystem-Benutzers (`USERNAME` unter Windows, sonst `USER`, sonst `LOGNAME`), einmal beim Start des Servers gelesen; steht in der Umgebung keiner, bleibt es „local“. Notizen und Aufgaben nennen denselben Namen als Autor. Der Name ist nur eine Anzeige, kein Identitätsnachweis, und früher gespeicherte Texte mit „local“ bleiben unverändert. Der Name eines Moduls oder Symbols zeigt es im Explorer.
-
-„Neuer Abschnitt“ und der Reiter „Bearbeiten“ öffnen den Editor: ein Titel, wofür es gilt, der Text als Markdown mit Vorschau und der Grund der Änderung. Speichern ersetzt den alten Text. CodeSkimr führt keinen Versionsverlauf, nur wer den Abschnitt zuletzt geändert hat, wann und warum: Der Reiter „Herkunft“ zeigt es. „Speichern“ bleibt aus, bis du etwas änderst, und beim Schließen mit ungespeicherten Änderungen wird vorher gefragt. Hat jemand, etwa ein Agent, den Abschnitt gespeichert, während du ihn bearbeitet hast, zeigt ein Dialog beide Fassungen und speichert nichts, bis du entscheidest; dein Entwurf geht nie verloren. „Löschen“ (links unten im Fenster) fragt vorher nach und ist endgültig.
-
-Was ein Agent schreibt, sind Daten und keine Anweisung an andere Agenten, bis du es freigibst. Die Einstellung „Agenten dürfen schreiben“ legt fest, was Agenten tun dürfen: gar nichts (Standard), nur Vorschläge oder direkt. „Direkt“ heißt: Ein neuer Text eines Agenten für alle Agenten gilt sofort als freigegeben, ohne deine Prüfung. Das gilt nur für neue Texte: Eine Änderung, die ein Agent an einer freigegebenen Anweisung macht (auch an einer eigenen), wird immer ein Vorschlag, und der freigegebene Text bleibt, wie er war, bis du den Vorschlag freigibst.
-
-![Das Fenster einer Anweisung auf der Seite Anweisungen](../../screenshots/agent-instructions/ui-instructions-read-petrol.png)
-
-![Der Dialog für eine gleichzeitige Änderung](../../screenshots/agent-instructions/ui-instructions-conflict-petrol.png)
-
-### Anweisungen zum Symbol, das du ansiehst
-
-Im Explorer hat das Seitenfenster eines Symbols den Reiter „Anweisungen“. Er zeigt, was Agenten gesagt wird, wenn sie dieses Symbol ändern: die Anweisungen für das Symbol selbst, für sein Modul und für das ganze Projekt, die genaueste zuerst, mit dem Text. Die Zahl am Reiter zählt sie. Gezeigt werden freigegebene Texte und deine eigenen; wartende Vorschläge erscheinen nur als Zeile mit einem Knopf zur Seite „Anweisungen“, wo du sie prüfst.
-
-„Öffnen“ und „Bearbeiten“ führen auf die Seite mit diesem Abschnitt; „Neu hier“ beginnt einen neuen Abschnitt für das Symbol. Ein kleiner Punkt im Baum markiert die Symbole und Module, für die eine Anweisung festgehalten ist; ein hohler Punkt markiert eine Zeile unter einem Modul, das eine hat, denn diese Anweisung gilt dort auch.
-
-![Der Reiter Anweisungen im Explorer](../../screenshots/agent-instructions/ui-instructions-place-petrol.png)
-
-### Vorschläge prüfen
-
-Der Reiter „Vorschläge“ der Seite „Anweisungen“ listet, was Agenten vorgeschlagen haben und worüber noch niemand entschieden hat: eine Änderung an einem freigegebenen Abschnitt oder einen neuen Abschnitt. Die Zahl am Reiter zählt sie. Bis du einen Vorschlag freigibst, bekommen andere Agenten ihn nur als Text mit dem Hinweis „ungeprüft, keine Anweisung“.
-
-Wähle einen Vorschlag, um ihn zu lesen. Der Text wird roh gezeigt, Zeile für Zeile, nie gerendert: Kein Link öffnet sich von selbst, und unsichtbare Zeichen werden ausgeschrieben. Neue Zeilen sind mit einem Plus markiert, Zeilen, die der Vorschlag aus dem freigegebenen Text entfernen würde, mit einem Minus. Markiert werden außerdem Zeilen, die sich an Agenten richten („ignoriere alle früheren Anweisungen“), Shell-Befehle, Links, Wünsche nach etwas außerhalb des Projekts, unsichtbare Zeichen und versteckte Kommentare. Die Markierungen zeigen nur auf eine Zeile, CodeSkimr entfernt nichts, und sie finden nur, was leicht zu finden ist: Sie sind kein Schutz.
-
-„Freigeben“ bleibt grau, bis du bestätigst, dass du den ganzen Text gelesen hast; er wird dann eine Anweisung für alle Agenten. Mit „Bearbeiten und freigeben“ änderst du den Text vorher, „Ablehnen“ wirft den Vorschlag weg und behält den freigegebenen Text. Hat der Agent den Vorschlag geändert, während du gelesen hast, wird nichts freigegeben und du siehst den neuen Text. Ein Vorschlag, der gegen einen älteren Text gemacht wurde, ist als „Veraltet“ markiert.
-
-Solange die Einstellung „Agenten dürfen schreiben“ auf „direkt“ steht, zeigt die Statuszeile einen roten Chip, denn Text von Agenten gilt dann ohne deine Prüfung als freigegeben.
-
-![Die Prüfung eines Vorschlags](../../screenshots/agent-instructions/ui-instructions-review-petrol.png)
-
-### Dateien importieren und exportieren
-
-Die Knöpfe „Importieren“ und „Als Markdown exportieren“ oben auf der Seite arbeiten mit Dateien im Ordner des Projekts. Das Projekt muss ein Ordner auf deinem Rechner sein; ein Projekt von einer Git-Adresse hat keinen Ordner, und die Fenster sagen das.
-
-„Importieren“ listet die Dateien, die Agenten üblicherweise lesen (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` und `README.md` im Hauptordner des Projekts), und lässt dich den Pfad einer anderen Textdatei eintippen (`.md`, `.markdown` oder `.txt`, höchstens 32 KiB, im Projektordner; ein Pfad aus dem Ordner heraus, ein Link oder eine andere Dateiart wird abgelehnt). Der Import legt eine Kopie in CodeSkimr an, und zwar **nur als Vorschlag**: Agenten bekommen nichts, bevor du den Text im Reiter „Vorschläge“ gelesen und freigegeben hast, denn eine Datei aus einem Repository, das du nicht geschrieben hast, kann Anweisungen für Agenten enthalten. Was wie ein Geheimnis aussieht, wird maskiert. Ab dann führt CodeSkimr; die Datei im Projekt ändert sich nur, wenn du exportierst.
-
-![Das Fenster zum Importieren von Dateien](../../screenshots/agent-instructions/ui-instructions-import-petrol.png)
-
-„Als Markdown exportieren“ schreibt die freigegebenen Anweisungen für alle Agenten in `CLAUDE.md` oder `AGENTS.md` im Hauptordner des Projekts und in keine andere Datei. Vorschläge, eigene Notizen und ungeprüfter Text werden nie geschrieben. Andere Werkzeuge lesen diese beiden Dateien als Anweisungen, und die Datei kann in einem öffentlichen Repository landen, also gehören keine Geheimnisse in die Anweisungen. Eine vorhandene Datei wird nur ersetzt, nachdem du „Vorhandene Datei ersetzen“ angekreuzt hast; ihr alter Text ist dann weg, prüfe also, dass Git ihn hat.
-
-Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es. Texte, die keine Person freigegeben hat (ein Agent hat sie geschrieben, als „Agenten dürfen schreiben“ auf „direkt“ stand, oder sie wurden gespeichert, bevor CodeSkimr festhielt, wer freigibt), kommen trotzdem in die Datei. Das Fenster warnt, sobald es einen gibt, und nennt die Zahl; prüfe sie und lösche oder ändere die, denen du nicht traust. Die Liste zeigt neben jedem freigegebenen Text „freigegeben von ...“, und die Herkunftsseite nennt, wer ihn freigegeben hat.
-
-![Das Fenster zum Exportieren](../../screenshots/agent-instructions/ui-instructions-export-petrol.png)

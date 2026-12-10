@@ -99,6 +99,10 @@ export const CLASS_SEPARATOR = " ";
 
 /** A space between two inline elements (the JSX text `{" "}`) or two joined words. */
 export const TEXT_SPACE = " ";
+/** What stands between the name of a greyed-out choice and its reason. */
+export const REASON_JOIN = ": ";
+/** What stands between the reasons of several greyed-out choices. */
+export const REASON_LINES = "\n";
 
 /** The start and end of a reference to an SVG element by id (`url(#id)`). */
 export const URL_REF = { open: "url(#", close: ")" } as const;
@@ -167,3 +171,5 @@ export const ARIA_ROLE = {
 /** The role of a row of related buttons. */
 export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
+
+export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";

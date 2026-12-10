@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createMemo, createSignal, For, onMount, Show, type JSX } from "solid-js";
 import { TEXT_SPACE } from "../../shared/ui/consts";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -17,7 +18,6 @@ import { HeldTable } from "./HeldEntriesTable";
 import { createHeldEdit, heldKey, heldState, type HeldEdit } from "./heldEntries";
 import type { Failure } from "../explorer/failure";
 import {
-  CLOSE_KEY,
   ENTRIES_TAB,
   ENTRIES_TAB_PREFIX,
   ENTRIES_TITLE_ID,
@@ -397,7 +397,7 @@ export function BaselineEntriesDialog(props: {
   };
   const [tab, setTab] = createSignal<EntriesTab>(ENTRIES_TAB.conventions);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(() => dialog);
   onMount(() => {
     void edits.conventions.load();

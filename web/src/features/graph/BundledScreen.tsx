@@ -1,8 +1,11 @@
-import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { LegendKey } from "../../shared/legend/LegendKey";
 import type { HiddenLines } from "../../shared/legend/hiddenLines";
+import { activeProject } from "../../shared/project/active";
+import { writeBundledLook, readBundledLook } from "./address";
+import { keepView, recall } from "./viewMemory";
 import { useNavigation } from "./useNavigation";
-import { transformOf } from "./viewport";
+import { rotateOf, transformOf } from "./viewport";
 import type { View } from "./types";
 import { bundledLines } from "./lines";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
@@ -10,20 +13,19 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton } from "../../shared/ui/Button";
-import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
-import { cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
+import { bundleViewBox, cutName, layoutCircle, strandPath, type Circle, type Leaf } from "./bundle";
 import {
   BUNDLE_COLOR,
+  BUNDLED_VIEW_NAME,
   BUNDLE_KIND,
   BUNDLE_LABEL_MAX,
   type BundleKind,
   BUNDLE_DOT,
   BUNDLE_FADED_OPACITY,
-  BUNDLE_VIEWBOX,
   BUNDLE_STRENGTH,
   BUNDLE_STRONGEST,
   BUNDLE_WIDTH,
@@ -31,9 +33,12 @@ import {
 import { filesWanted, graphData, modulesInfo, setGraphView } from "./graph";
 import { modulesPanelWidth } from "./layout";
 import { buildMatrix, filledCells, summaryOf, type MatrixCell, type MatrixModel } from "./matrix";
+import { DisplayMenu } from "./DisplayMenu";
+import { ConnectedLevelSwitch } from "./LevelSwitch";
 import { UnitSwitch, ViewSwitch } from "./ViewSwitch";
-import { VIEW } from "./consts";
+import { DISPLAY_ID, SEPARATOR, VIEW } from "./consts";
 import { splitName } from "./matrixNames";
+import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
@@ -79,9 +84,10 @@ function Strand(props: {
   );
 }
 
-/** What the circle shows of a name: a file only by its own name, a long one cut; the full name is the tooltip. */
+/** What the circle shows of a name: only its own, short name (the arcs show the folder), a long one cut;
+ * the full name is the tooltip. */
 function circleName(name: string, file: boolean): string {
-  const text = file ? splitName(name, true).short : moduleLabel(name);
+  const text = moduleLabel(splitName(name, file).short);
   return cutName(text, BUNDLE_LABEL_MAX);
 }
 
@@ -109,7 +115,7 @@ function Mark(props: {
         x={leaf().label.x}
         y={leaf().label.y}
         text-anchor={leaf().anchor}
-        transform={`rotate(${leaf().rotation} ${leaf().label.x} ${leaf().label.y})`}
+        transform={rotateOf(leaf().rotation, leaf().label)}
         class={cx(styles.name, props.chosen === leaf().name && styles.chosenName)}
       >
         <title>{moduleLabel(leaf().name)}</title>
@@ -132,7 +138,7 @@ function Picture(props: {
   return (
     <svg
       class={styles.picture}
-      viewBox={BUNDLE_VIEWBOX}
+      viewBox={bundleViewBox(props.circle.radius)}
       aria-label={t(I18N_KEYS.GRAPH_BUNDLED_ARIA)}
     >
       <For each={props.circle.arcs}>{(arc) => <path d={arc.path} class={styles.arc} />}</For>
@@ -160,12 +166,18 @@ function Picture(props: {
   );
 }
 
+/** The module at the other end of a relation of the chosen one. */
+function otherEnd(cell: MatrixCell, chosen: string): string {
+  return cell.from === chosen ? cell.to : cell.from;
+}
+
 /** The relations of a module, strongest first, as buttons that choose the module on the other side. */
 function Relations(props: {
   cells: MatrixCell[];
   chosen: string;
   onChoose: (name: string) => void;
 }) {
+  const unclear = () => ambiguousShorts(mine().map((cell) => otherEnd(cell, props.chosen)));
   const mine = () =>
     props.cells
       .filter((cell) => cell.from === props.chosen || cell.to === props.chosen)
@@ -183,7 +195,7 @@ function Relations(props: {
               <span>
                 {t(
                   out ? I18N_KEYS.GRAPH_BUNDLED_RELATION_OUT : I18N_KEYS.GRAPH_BUNDLED_RELATION_IN,
-                  { module: other },
+                  { module: shortLabel(other) },
                 )}
               </span>
               <span>{cell.count}</span>
@@ -195,23 +207,45 @@ function Relations(props: {
   );
 }
 
+/** The names at one end of some relations, comma separated; "none" without any. */
+function Names(props: { cells: MatrixCell[]; pick: (cell: MatrixCell) => string }) {
+  const unclear = () => ambiguousShorts(props.cells.map(props.pick));
+  return (
+    <Show when={props.cells.length > 0} fallback={t(I18N_KEYS.GRAPH_BUNDLED_NONE)}>
+      <For each={props.cells}>
+        {(cell, at) => (
+          <>
+            {at() > 0 ? SEPARATOR : ""}
+            <QualifiedName name={props.pick(cell)} withPath={unclear().has(props.pick(cell))} />
+          </>
+        )}
+      </For>
+    </Show>
+  );
+}
+
 /** The facts of the chosen module: whom it uses, who uses it, violations and a cycle. */
 function Details(props: { cells: MatrixCell[]; chosen: string; onChoose: (name: string) => void }) {
   const uses = () => props.cells.filter((cell) => cell.from === props.chosen);
   const usedBy = () => props.cells.filter((cell) => cell.to === props.chosen);
-  const names = (cells: MatrixCell[], pick: (cell: MatrixCell) => string) =>
-    cells.length === 0 ? t(I18N_KEYS.GRAPH_BUNDLED_NONE) : cells.map(pick).join(", ");
   const violations = () => [...uses(), ...usedBy()].filter((cell) => cell.violation).length;
   const cyclic = () => modulesInfo()?.modules.find((row) => row.name === props.chosen)?.in_cycle;
   return (
     <>
-      <SidePanelHead kind={t(I18N_KEYS.GRAPH_BUNDLED_SIDE_KIND)} title={props.chosen} code />
+      <SidePanelHead
+        kind={t(I18N_KEYS.GRAPH_BUNDLED_SIDE_KIND)}
+        title={<QualifiedName name={props.chosen} withPath />}
+        code
+      />
       <Facts
         items={[
-          { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES), value: names(uses(), (cell) => cell.to) },
+          {
+            label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USES),
+            value: <Names cells={uses()} pick={(cell) => cell.to} />,
+          },
           {
             label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_USED_BY),
-            value: names(usedBy(), (cell) => cell.from),
+            value: <Names cells={usedBy()} pick={(cell) => cell.from} />,
           },
           { label: t(I18N_KEYS.GRAPH_BUNDLED_FACT_VIOLATIONS), value: violations() },
           {
@@ -235,17 +269,25 @@ function ModuleList(props: {
   chosen: string | null;
   onChoose: (name: string | null) => void;
 }) {
+  const language = () => currentLanguage();
+  const unclear = () => ambiguousShorts(props.model.modules);
+  const sorted = () =>
+    [...props.model.modules].sort(
+      (left, right) =>
+        shortLabel(left).localeCompare(shortLabel(right), language()) ||
+        left.localeCompare(right, language()),
+    );
   return (
     <section class={styles.relations}>
       <h3>{t(I18N_KEYS.GRAPH_BUNDLED_LIST_TITLE)}</h3>
-      <For each={props.model.modules}>
+      <For each={sorted()}>
         {(name) => (
           <BareButton
             class={styles.row}
             aria-pressed={props.chosen === name}
             onClick={() => props.onChoose(props.chosen === name ? null : name)}
           >
-            {name}
+            <QualifiedName name={name} withPath={unclear().has(name)} />
           </BareButton>
         )}
       </For>
@@ -263,10 +305,18 @@ function Bar(props: {
   return (
     <div class={styles.bar}>
       <ViewSwitch view={VIEW.bundled} matrixPossible pictureOk={false} onView={setGraphView} />
+      <ConnectedLevelSwitch />
       <UnitSwitch />
-      <ToggleSwitch class={styles.check} checked={props.only} onChange={props.onOnly}>
-        {t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS)}
-      </ToggleSwitch>
+      <DisplayMenu
+        items={[
+          {
+            id: DISPLAY_ID.violations,
+            label: t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS),
+            checked: props.only,
+            onChange: props.onOnly,
+          },
+        ]}
+      />
       <label class={styles.check}>
         {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
         <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>
@@ -347,7 +397,10 @@ function Side(props: {
 function allModules(): MatrixModel {
   const links = graphData()?.links ?? [];
   const bands = graphData()?.bands ?? [];
-  return buildMatrix(modulesInfo()?.modules ?? [], links, bands, true, currentLanguage());
+  return buildMatrix(modulesInfo()?.modules ?? [], links, bands, {
+    grouped: true,
+    language: currentLanguage(),
+  });
 }
 
 /** The note that says how many modules the picture leaves out (the limit `graph.max_modules`). */
@@ -383,10 +436,10 @@ function visibleCells(cells: MatrixCell[], only: boolean, chosen: string | null)
 }
 
 /** The zoomable and pannable drawing of the circle: the wheel zooms, a drag on the background pans. */
-function Canvas(props: { children: JSX.Element }) {
+function Canvas(props: { view: View; onView: (view: View) => void; children: JSX.Element }) {
   let area: HTMLDivElement | undefined;
-  const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
-  const navigation = useNavigation(() => area, view, setView);
+  const view = () => props.view;
+  const navigation = useNavigation(() => area, view, props.onView);
   return (
     <div
       ref={area}
@@ -403,13 +456,46 @@ function Canvas(props: { children: JSX.Element }) {
   );
 }
 
+/** What the bundled view keeps in the entry of the history: the chosen module and the zoom and
+ * place of the drawing (ADR 0157). */
+interface BundledView {
+  chosen: string | null;
+  view: View;
+}
+
+/** The state of the bundled view: its look comes from the address, the choice and the view from the
+ * entry of the history, and both are kept there again. */
+function useBundledState(model: () => MatrixModel) {
+  const look = readBundledLook();
+  const back = recall<BundledView>(BUNDLED_VIEW_NAME)(activeProject() ?? 0);
+  const known = back?.chosen != null && model().items.has(back.chosen);
+  const [chosen, setChosen] = createSignal<string | null>(known ? (back?.chosen ?? null) : null);
+  const [view, setView] = createSignal<View>(back?.view ?? { scale: 1, x: 0, y: 0 });
+  const [strength, setStrength] = createSignal<number>(look.strength);
+  const [onlyViolations, setOnlyViolations] = createSignal(look.onlyViolations);
+  createEffect(() => writeBundledLook({ strength: strength(), onlyViolations: onlyViolations() }));
+  keepView<BundledView>(BUNDLED_VIEW_NAME, activeProject, () => ({
+    chosen: chosen(),
+    view: view(),
+  }));
+  return {
+    chosen,
+    setChosen,
+    view,
+    setView,
+    strength,
+    setStrength,
+    onlyViolations,
+    setOnlyViolations,
+  };
+}
+
 /** The bundled-edges view of the dependencies page (ADR 0193, mock 82). */
 export function BundledScreen() {
-  const [chosen, setChosen] = createSignal<string | null>(null);
   const [hover, setHover] = createSignal<string | null>(null);
-  const [strength, setStrength] = createSignal<number>(BUNDLE_STRENGTH.initial);
-  const [onlyViolations, setOnlyViolations] = createSignal(false);
   const model = createMemo(() => allModules());
+  const state = useBundledState(model);
+  const { chosen, setChosen, strength, onlyViolations } = state;
   const circle = createMemo(() => layoutCircle(model()));
   const cells = createMemo(() => filledCells(model()));
   const shown = () => visibleCells(cells(), onlyViolations(), hover() ?? chosen());
@@ -418,12 +504,12 @@ export function BundledScreen() {
       <div class={styles.pane}>
         <Bar
           only={onlyViolations()}
-          onOnly={setOnlyViolations}
+          onOnly={state.setOnlyViolations}
           strength={strength()}
-          onStrength={setStrength}
+          onStrength={state.setStrength}
         />
         <Summary model={model()} />
-        <Canvas>
+        <Canvas view={state.view()} onView={state.setView}>
           <Picture
             circle={circle()}
             cells={shown()}
