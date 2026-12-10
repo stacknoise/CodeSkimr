@@ -31,4 +31,4 @@ Status: proposed (card to Anton, 10 December 2026; stage-2 columns are converted
 - Legacy files appear with symbols and usages and a visible warning.
 - Files that earlier scans left out with `PRS-101` are read again by the first scan after the update: a snapshot written by another program version is not confirmed as unchanged (ADR 0093, addendum of 2 December 2026).
 - New error code `PRS-105` in `errors/error-codes.toml`, text in `locales/*/errors.ftl`; `docs/error-codes.md` regenerated.
-- Manual: the page about scans names the warning and the chip (no internals); `docs/source-adapter.md` and `docs/explain.md` describe the one reader.
+- Manual: the page about scans names the warning and the note in the explorer and the comparison (no internals); `docs/server.md` and `docs/storage.md` describe the one reader and the new column.
