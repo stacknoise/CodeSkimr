@@ -47,7 +47,7 @@ afterEach(cancelRename);
 /** Opens the screen without projects and types the path of a folder into the source field. */
 async function typeShopSource() {
   render(() => <ProjectsScreen />);
-  const field = await screen.findByPlaceholderText(/Paste a folder path/);
+  const field = await screen.findByPlaceholderText(/Paste a folder/);
   fireEvent.input(field, { target: { value: "/work/shop/src" } });
   return { field, name: await screen.findByLabelText(/^Display name/) };
 }
@@ -55,7 +55,7 @@ async function typeShopSource() {
 /** Opens the window "New project" and types a folder path into it; returns the source field. */
 async function typeIntoNewWindow(path: string) {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
-  const field = await screen.findByPlaceholderText(/Paste a folder path/);
+  const field = await screen.findByPlaceholderText(/Paste a folder/);
   fireEvent.input(field, { target: { value: path } });
   return field;
 }
@@ -188,7 +188,7 @@ describe("ProjectsScreen", () => {
       },
     });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: " /work/shop " } });
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
     expect(await screen.findByRole("button", { name: "Open shop" })).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     await screen.findByRole("button", { name: "Open shop" });
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    fireEvent.input(screen.getByPlaceholderText(/Paste a folder path/), {
+    fireEvent.input(screen.getByPlaceholderText(/Paste a folder/), {
       target: { value: "/work/other" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
@@ -295,7 +295,7 @@ describe("ProjectsScreen", () => {
       "projects.suggest_name": () => answer({ name: "x" }),
     });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "\\\\server\\share\\src" } });
     await new Promise((resolve) => setTimeout(resolve, 450));
     expect(
@@ -394,7 +394,7 @@ describe("ProjectsScreen", () => {
       "projects.add": () => answer({ code: "PRJ-101" }, 400),
     });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "nowhere" } });
     fireEvent.click(screen.getByRole("button", { name: "Add and scan" }));
     const alert = await screen.findByRole("alert");
@@ -408,7 +408,7 @@ describe("ProjectsScreen", () => {
   it("puts a dropped path into the field, and explains a folder without one", async () => {
     serve({ "projects.list": () => answer([]) });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     const drop = (types: Record<string, string>, files: number) => {
       const event = new Event("drop", { cancelable: true });
       Object.assign(event, {
@@ -423,7 +423,7 @@ describe("ProjectsScreen", () => {
     drop({ "text/uri-list": "file:///work/shop" }, 0);
     expect((field as HTMLInputElement).value).toBe("/work/shop");
     drop({}, 1);
-    expect(await screen.findByText(/does not reveal the path/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not reveal where/)).toBeInTheDocument();
   });
 
   it("shows the tab Scan of the selected project on R and moves with the arrow keys", async () => {
@@ -492,7 +492,7 @@ describe("ProjectsScreen", () => {
     serve({ "projects.list": () => answer([ROW]) });
     render(() => <ProjectsScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "New" }));
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.keyDown(field, { key: "r" });
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
       false,
@@ -734,7 +734,7 @@ describe("ProjectsScreen", () => {
         }),
     });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "/work/abap" } });
     expect(await screen.findByText("This is an abapGit repository")).toBeInTheDocument();
     expect(
@@ -749,7 +749,7 @@ describe("ProjectsScreen", () => {
       "scope.inspect": () => answer({ abapgit: null }),
     });
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "/work/shop" } });
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("scope.inspect"))).toBe(

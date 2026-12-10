@@ -10,7 +10,7 @@ Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull r
 | Every column has a drag handle; the handle changes only the column on its left, the other columns keep their width, the table scrolls sideways (overflow principle). Each column has a `min-width`. | 2026-11-27, 2026-12-01 | `ResizableHead`, `columns.attrs()` | `tables.test.ts` |
 | A column gets its first width from its longest content (a column of one icon button is as wide as the button); the table is no wider than that until a handle fixes the widths. A cell is at most `28rem` wide by itself (`table:not([data-fixed]) td` in `app/global.css`): longer text such as a reason or a path wraps or ends in an ellipsis, so the table stays about as wide as its box. | 2026-12-05 | `columns.attrs()` (`width: max-content`) | `table/table.test.tsx` |
 | Heads and values are left aligned, numbers too. Only a column of action buttons may sit on the right. | 2026-11-30 | CSS | `table/alignment.test.ts` |
-| Symbol name and place (path, owner) are separate columns; the place is grey. | 2026-11-28 | `ExplorerLink` | review |
+| Symbol name and place (path, file) are separate columns; the place is grey. | 2026-11-28 | `ExplorerLink` | review |
 | A table lies in a box that scrolls sideways; a page never scrolls sideways. | 2026-12-01, blueprint 15.2 | `shared/table` | review |
 | Sort and column widths are remembered (`localStorage`, address of ADR 0157). | ADR 0157 | `createSorting(..., addressKey)` | `screenState.test.ts` |
 
@@ -66,3 +66,15 @@ Only the steps of `design/tokens.toml` are used (4, 6, 8, 10, 12, 16, 24, 32 px)
 ## 11. Diagram legends
 
 The legend of a diagram that names line types switches them (ADR 0172): a press on the colour or on the text hides the lines of that type and greys the entry out, a second press shows them again. The choice is kept for the browser window in `sessionStorage` (`shared/legend/createHiddenLines`); the entry is `shared/legend/LegendKey`. check: review; tests of the two diagrams that have a legend (`GraphScreen.test.tsx`, `GraphView.test.tsx`) and `hiddenLines.test.ts`.
+
+## 12. Words: path and file
+
+One word means one thing in every list, head, filter placeholder, tooltip and text of the manual (principle of the product owner, 2026-12-10).
+
+| Word (de / en) | Always means | Example | Never used for |
+|---|---|---|---|
+| **Pfad** / path | the qualified path of a symbol | `Namespace.Module.Class.Function` | the place of a file or a folder |
+| **Datei** / file | the place the code comes from, with its folder | `web/src/features/explorer/explorer.ts` | a symbol or its owner |
+| **Ordner** / folder | a folder on the disk (project folder, scan folder) | `D:\Projekte\shop` | "Pfad" or "path" of a folder |
+
+A column that shows a file is headed "Datei" / "File" (or "Datei des Nutzers" and so on when two files are in one row); a column that shows what holds a symbol (the qualified path before its own name) is headed "Pfad" / "Path". A search field that matches the qualified name says "Symbol oder Pfad suchen"; one that matches the file says "Datei". The fields `path` of the API and of the console stay as they are, they are no UI words. Texts that are not about code (the executable of a tool, the place of the database file) use their own word ("Programmdatei", "Speicherort"). The list of the changes of the words of one release is in the release notes.

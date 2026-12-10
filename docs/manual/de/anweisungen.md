@@ -166,7 +166,7 @@ Die Knöpfe stehen oben auf der Seite „Anweisungen“. Sie brauchen ein Projek
 
 ### Aufbau
 
-**Importieren** listet die Dateien, die Agenten üblicherweise lesen (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` und `README.md` im Hauptordner des Projekts), und lässt Sie den Pfad einer anderen Textdatei eintippen.
+**Importieren** listet die Dateien, die Agenten üblicherweise lesen (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` und `README.md` im Hauptordner des Projekts), und lässt Sie eine andere Textdatei eintippen.
 
 - Erlaubt sind `.md`, `.markdown` oder `.txt`, höchstens 32 KiB, im Projektordner. Ein Pfad aus dem Ordner heraus, ein Link oder eine andere Dateiart wird abgelehnt.
 - Der Import legt eine Kopie in CodeSkimr an, und zwar **nur als Vorschlag**: Agenten bekommen nichts, bevor Sie den Text im Reiter „Vorschläge“ gelesen und freigegeben haben, denn eine Datei aus einem Repository, das Sie nicht geschrieben haben, kann Anweisungen für Agenten enthalten.
@@ -183,7 +183,7 @@ Die Knöpfe stehen oben auf der Seite „Anweisungen“. Sie brauchen ein Projek
 
 ### Bedienung
 
-- Importieren: Datei aus der Liste wählen oder einen Pfad eintippen, dann den entstandenen Vorschlag im Reiter „Vorschläge“ prüfen.
+- Importieren: Datei aus der Liste wählen oder eine Datei eintippen, dann den entstandenen Vorschlag im Reiter „Vorschläge“ prüfen.
 - Exportieren: Bei einer vorhandenen Datei müssen Sie „Vorhandene Datei ersetzen“ ankreuzen.
 - Ist noch keine Anweisung freigegeben, bleibt „Exportieren“ grau und sagt es.
 

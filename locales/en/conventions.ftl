@@ -26,7 +26,7 @@ conventions-clean = No findings in { $count ->
    *[other] { NUMBER($count) } files
 }.
 conventions-col-rule = Rule
-conventions-col-path = Path
+conventions-col-path = File
 conventions-col-line = Line
 conventions-col-symbol = Function
 conventions-col-measure = Measured
@@ -62,7 +62,7 @@ conventions-markdown-none = No findings.
 conventions-table-label = Findings of the check
 conventions-more = { $hidden } more findings are not listed: the list holds { $shown } at most (mcp.max_limit).
 conventions-filter-label = Filter the findings
-conventions-filter-search = Search function or path …
+conventions-filter-search = Search function or file …
 conventions-filter-rule-label = Rule
 conventions-filter-rule-all = All rules
 conventions-filter-reset = Reset filter
@@ -172,7 +172,7 @@ conventions-entries-state-all = all
 conventions-entries-state-open = Finding still there
 conventions-entries-state-done = done
 conventions-entries-state-removed = will be removed
-conventions-entries-search = Search symbol, path or note
+conventions-entries-search = Search symbol, file or note
 conventions-entries-remove = Remove entry
 conventions-entries-undo = Undo
 conventions-entries-mark-done = Mark done ones ({ $count })

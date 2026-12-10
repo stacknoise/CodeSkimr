@@ -6,7 +6,7 @@ Ein **Projekt** ist eine Quelle, die CodeSkimr kennt: ein Ordner auf Ihrem Rechn
 
 Sie haben einen Ordner `D:\Projekte\shop` mit C#-Code und möchten ihn verstehen.
 
-1. Drücken Sie `N`, fügen Sie den Pfad ein und wählen „Hinzufügen & scannen“. Der Anzeigename ist schon ausgefüllt (`shop`).
+1. Drücken Sie `N`, fügen Sie Ihren Ordner ein und wählen „Hinzufügen & scannen“. Der Anzeigename ist schon ausgefüllt (`shop`).
 2. Im Reiter „Scan“ sehen Sie die Schritte und die Sprachen. Nach dem Scan steht in der Übersicht, wie viele Typen, Zeilen und Dateien es gibt und mit welcher Genauigkeit die Sprachen gelesen wurden.
 3. Fehlen Dateien? Der Reiter „Scan“ nennt, was der Scan übersprungen hat und warum, zum Beispiel ein Ordner `bin` oder eine zu große Datei.
 4. Nach Änderungen im Code öffnet `R` den Reiter „Scan“, und dort scannen Sie mit „Neu scannen“ neu. Der zweite Scan liest nur, was sich geändert hat, und ist deshalb viel schneller.
@@ -34,11 +34,11 @@ Der erste Bildschirm hat zwei Teile:
 ### Projekt hinzufügen
 
 1. Öffnen Sie das Formular mit dem Knopf „Neu“ oder der Taste `N`.
-2. Tippen oder fügen Sie einen absoluten Ordnerpfad oder eine Git-Adresse in das Quellfeld ein. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld. Manche Browser verraten den Pfad eines gezogenen Ordners nicht; dann bittet der Bildschirm, ihn einzufügen.
-3. Unter Windows und macOS öffnet „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Pfad erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Pfad ein.
+2. Tippen oder fügen Sie einen absoluten Ordner oder eine Git-Adresse in das Quellfeld ein. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld. Manche Browser verraten nicht, wo ein gezogener Ordner liegt; dann bittet der Bildschirm, ihn einzufügen.
+3. Unter Windows und macOS öffnet „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Ordner erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Ordner ein.
 4. Bestätigen Sie mit „Hinzufügen & scannen“.
 
-Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordnerpfad wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
+Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordner wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
 ### Projekt benennen
 
@@ -205,7 +205,7 @@ Gibt es keinen vorigen Scan oder haben sich seither die Namensregeln der Sprachp
 
 Eine Datei, die der Parser mit Syntaxfehlern liest, bleibt mit dem im Ergebnis, was der Parser gefunden hat; Symbole und Verwendungen nach dem Fehler können fehlen. Der Scan zählt solche Dateien als eine Warnung `PRS-103` (Zusammenfassung von `codeskimr scan`, `--json` unter `warnings`, Projektliste), auch für Dateien, die ein inkrementeller Scan nicht angesehen hat.
 
-Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Pfad, Sprache, Zeilen und erstes Symbol der Datei) in einer Tabelle, die sich nach jeder Spalte sortieren lässt und deren Spaltenbreiten man ziehen kann. Ein Klick auf das Symbol öffnet es im Explorer; hat der Parser in der Datei kein Symbol gefunden, ist die Schaltfläche ausgegraut und sagt im Tooltip warum. Dieselbe Liste gibt `codeskimr syntax-errors` aus (`--json` für Skripte). Ein Snapshot, der vor dieser Warnung geschrieben wurde, zeigt sie erst, nachdem seine Dateien neu gelesen wurden (ein Vollscan genügt).
+Der Reiter „Scan“ listet diese Dateien des neuesten Scans (Datei, Sprache, Zeilen und erstes Symbol) in einer Tabelle, die sich nach jeder Spalte sortieren lässt und deren Spaltenbreiten man ziehen kann. Ein Klick auf das Symbol öffnet es im Explorer; hat der Parser in der Datei kein Symbol gefunden, ist die Schaltfläche ausgegraut und sagt im Tooltip warum. Dieselbe Liste gibt `codeskimr syntax-errors` aus (`--json` für Skripte). Ein Snapshot, der vor dieser Warnung geschrieben wurde, zeigt sie erst, nachdem seine Dateien neu gelesen wurden (ein Vollscan genügt).
 
 ### Mehrdeutige Treffer in der Zusammenfassung
 
@@ -381,7 +381,7 @@ Die Seite **Syntaxfehler** (Punkt in der linken Leiste) listet die Dateien, die 
 
 Jede Zeile zeigt:
 
-- Pfad, Sprache, Zeilen und das erste Symbol,
+- Datei, Sprache, Zeilen und das erste Symbol,
 - das **Problem**: die Zeile, den Text „Erwartet `x`“ oder „Unerwartet `x`“ (der Tooltip nennt die Spalte) und die Codezeile mit Syntax-Farben.
 
 Weitere Hinweise zur Seite:

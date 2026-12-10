@@ -39,7 +39,7 @@ async function expectMeasureNarrow(page: Page): Promise<void> {
       .getByRole("table", FINDINGS)
       .getByRole("columnheader", { name })
       .evaluate((el) => el.getBoundingClientRect().width);
-  expect(await widthOf("Measured")).toBeLessThan(await widthOf("Path"));
+  expect(await widthOf("Measured")).toBeLessThan(await widthOf("File"));
 }
 
 for (const theme of THEMES) {

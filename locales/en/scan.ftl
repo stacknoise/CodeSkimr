@@ -105,7 +105,7 @@ scan-left-out-unnamed = { $count ->
 }
 scan-syntax-title = Files with syntax errors
 scan-syntax-hint = The parser read these files with syntax errors. Symbols and usages after the error may be missing. The rest of the project is scanned completely.
-scan-syntax-column-path = Path
+scan-syntax-column-path = File
 scan-syntax-column-language = Language
 scan-syntax-column-lines = Lines
 scan-syntax-column-symbol = First symbol

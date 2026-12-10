@@ -28,7 +28,7 @@ describe("the Browse button of the new-project form", () => {
     render(() => <ProjectsScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Browse …" }));
     await waitFor(() =>
-      expect(screen.getByPlaceholderText(/Paste a folder path/)).toHaveValue("/work/shop"),
+      expect(screen.getByPlaceholderText(/Paste a folder/)).toHaveValue("/work/shop"),
     );
     expect(screen.getByText(/Folder taken over/)).toBeInTheDocument();
   });
@@ -36,7 +36,7 @@ describe("the Browse button of the new-project form", () => {
   it("leaves the field as it is when the dialog is cancelled", async () => {
     dialog(true, () => answer({ path: null }));
     render(() => <ProjectsScreen />);
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "/typed" } });
     fireEvent.click(await screen.findByRole("button", { name: "Browse …" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());

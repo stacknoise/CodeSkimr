@@ -51,7 +51,7 @@ Choose **Patterns in the project** in the upper part of the left bar. It needs a
 
 ### Layout
 
-The table shows for each place the pattern, the symbol, its path, its role (for example base, variant, holder, wrapper) and the certainty. A column at the right shows the roles of the selected place.
+The table shows for each place the pattern, the symbol, its file, its role (for example base, variant, holder, wrapper) and the certainty. A column at the right shows the roles of the selected place.
 
 ### Controls
 
@@ -64,7 +64,7 @@ The table shows for each place the pattern, the symbol, its path, its role (for 
 
 | Question                              | Answer                                                                                                                                                                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where in the code does a pattern sit? | The columns symbol and path name the place.                                                                                                                                                                   |
+| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                   |
 | Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                |
 | How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                   |
 | Why is a finding "experimental"?      | The rule of the pattern has not been measured on public projects yet (all patterns but decorator and factory method for now). Such places are never certain, but **probable** with the mark **experimental**. |

@@ -138,7 +138,7 @@ describe("the page Patterns in the project", () => {
   it("sorts by a column when its head is pressed", async () => {
     render(() => <PatternPlacesScreen />);
     await screen.findByText("3 places");
-    fireEvent.click(screen.getByRole("button", { name: /^Path/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^File/ }));
     const paths = screen
       .getAllByRole("row")
       .slice(1)

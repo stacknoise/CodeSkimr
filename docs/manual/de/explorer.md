@@ -251,7 +251,7 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 **Was gesendet wird**
 
 - Beim Öffnen wird nichts gesendet: Die Ansicht sagt zuerst, wie viele Zeilen und Zeichen an wen gehen würden.
-- Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache. Pfade, Projektname und andere Dateien gehen nie mit.
+- Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache. Dateinamen, Pfade, Projektname und andere Dateien gehen nie mit.
 - Code, der wie ein Schlüssel oder Passwort aussieht, und Text über der Grenze `explain.ai.max_chars` werden nicht gesendet.
 
 **Während die KI arbeitet**

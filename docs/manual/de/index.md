@@ -6,7 +6,7 @@ Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code w
 
 ## In fünf Minuten loslegen
 
-1. **Projekt eintragen.** Drücken Sie `N`, fügen Sie den Pfad Ihres Ordners ein (zum Beispiel `D:\Projekte\shop`) und wählen „Hinzufügen & scannen“. Der Scan läuft im Hintergrund; ein Balken zeigt den Fortschritt.
+1. **Projekt eintragen.** Drücken Sie `N`, fügen Sie Ihren Ordner ein (zum Beispiel `D:\Projekte\shop`) und wählen „Hinzufügen & scannen“. Der Scan läuft im Hintergrund; ein Balken zeigt den Fortschritt.
 2. **Durchsehen.** Öffnen Sie den Explorer. Tippen Sie in die Schnellsuche `Submit` und drücken `Enter`: Sie sehen die Signatur, den Quelltext und die Schicht des Symbols.
 3. **Wirkung prüfen.** Drücken Sie `U`. Der Bildschirm zeigt, wer `Submit` aufruft und was eine Änderung erreicht.
 4. **Architektur ansehen.** Die Abhängigkeitskarte zeigt, ob sich das Projekt an seine Schichten hält.

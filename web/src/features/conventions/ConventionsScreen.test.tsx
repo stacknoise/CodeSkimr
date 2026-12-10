@@ -260,12 +260,12 @@ describe("the screen Conventions", () => {
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
-    fireEvent.click(screen.getByRole("button", { name: "Path" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
     expect(places()).toEqual(["src/a.rs", "src/rules/judge.rs", "src/web/format.ts"]);
-    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    fireEvent.click(screen.getByRole("button", { name: /File/ }));
     expect(places()).toEqual(["src/web/format.ts", "src/rules/judge.rs", "src/a.rs"]);
     // The third press takes the sort away again: the order of the server comes back.
-    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    fireEvent.click(screen.getByRole("button", { name: /File/ }));
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 

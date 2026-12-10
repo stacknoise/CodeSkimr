@@ -251,7 +251,7 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 **What is sent**
 
 - Opening it sends nothing: the view first says how many lines and characters would go to whom.
-- Only the button **Send** sends the text of that one method and the name of the language. Paths, the project name and other files never go along.
+- Only the button **Send** sends the text of that one method and the name of the language. File names, paths, the project name and other files never go along.
 - Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent.
 
 **While the AI works**

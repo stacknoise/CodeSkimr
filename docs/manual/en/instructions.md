@@ -166,7 +166,7 @@ The buttons are at the top of the page "Instructions". They need a project that 
 
 ### Layout
 
-**Import** lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type the path of another text file.
+**Import** lists the files that agents usually read (`CLAUDE.md`, `AGENTS.md`, `BLUEPRINT.md` and `README.md` in the main folder of the project) and lets you type another text file.
 
 - Allowed are `.md`, `.markdown` or `.txt`, at most 32 KiB, inside the project folder. A path that leaves the folder, a link or another kind of file is refused.
 - The import makes a copy in CodeSkimr and **only a proposal**: nothing reaches agents until you have read the text on the tab "Proposals" and approved it, because a file from a repository that you did not write can hold instructions for agents.
@@ -183,7 +183,7 @@ The buttons are at the top of the page "Instructions". They need a project that 
 
 ### Controls
 
-- Import: choose a file from the list or type a path, then review the resulting proposal on the tab "Proposals".
+- Import: choose a file from the list or type a file, then review the resulting proposal on the tab "Proposals".
 - Export: for an existing file you have to tick "Replace the existing file".
 - If no instruction is approved yet, "Export" stays grey and says so.
 

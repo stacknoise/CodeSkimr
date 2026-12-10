@@ -163,7 +163,7 @@ Open **Statistics** and choose the tab "Code map".
 ### Controls
 
 - Select an area with a click, or with Tab and `Enter`.
-- The panel at the right shows the path, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer.
+- The panel at the right shows the file, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer.
 - The colour "Violations" is greyed out; it follows in a later version.
 
 ### What you can read
