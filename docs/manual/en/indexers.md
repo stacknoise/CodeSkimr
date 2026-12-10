@@ -38,7 +38,7 @@ CodeSkimr **never downloads or installs** an indexer and never runs a package fr
 | Java, Kotlin           | `scip-java` (see its installation guide)                                                                                   | a JDK, the Maven or Gradle build of the project                      |
 | ABAP                   | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr runs it with its own small script) | Node.js 22.13 or newer; nothing of the project is built or restored  |
 
-Go, PHP, R, Ruby and Swift (basic tier) and C and C++ (full tier, level 2 follows later) have no level 2; their usages stay unchecked. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
+Go, R, Ruby and Swift (basic tier) and C, C++ and PHP (full tier, level 2 follows later) have no level 2; their usages stay unchecked. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
 
 The indexer is found on the `PATH` of your user. Folders inside the project are dropped from the `PATH`, so a repository cannot plant its own `dotnet` or `node`. A virtual environment inside the project (`.venv`) is therefore **not** found for `scip-python`: activate it outside the project or install the tools globally.
 

@@ -1,0 +1,96 @@
+# Public PHP reference of CI (blueprint 17.2, ADR 0210). Updating the commit is a deliberate change
+# with new expected values. Tests, documentation and the Composer dependencies are skipped: the
+# library itself is scanned (`src/Monolog`).
+# Counts were measured with the PHP pack and checked against an independent list of declarations
+# made with nikic/php-parser (`tools/accuracy/truth_php.py`, a different parser).
+
+[project]
+repository = "https://github.com/Seldaek/monolog"
+commit = "daf2f4f652e85687434322173714cb8968c35ef0"
+skip_folders = ["tests", "vendor", "doc", ".github", "target"]
+language = "php"
+extensions = ["php"]
+
+# Symbols per kind over all *.php files of `src`; `module` is one per file and `namespace` one per
+# namespace declaration (a file without one, such as a stub, has none).
+[counts]
+files = 127
+module = 127
+namespace = 125
+class = 113
+interface = 8
+trait = 3
+enum = 1
+enum_member = 8
+constructor = 89
+method = 638
+property = 316        # includes promoted constructor parameters
+constant = 71         # class constants
+
+[[sample]]
+file = "src/Monolog/Handler/StreamHandler.php"
+kind = "class"
+name = "StreamHandler"
+visibility = "public"
+parent = "Monolog\\Handler"
+
+[[sample]]
+file = "src/Monolog/Handler/StreamHandler.php"
+kind = "constant"
+name = "MAX_CHUNK_SIZE"
+visibility = "protected"
+parent = "StreamHandler"
+
+[[sample]]
+file = "src/Monolog/Handler/AbstractProcessingHandler.php"
+kind = "method"
+name = "handle"
+visibility = "public"
+parent = "AbstractProcessingHandler"
+
+[[sample]]
+file = "src/Monolog/Handler/HandlerInterface.php"
+kind = "interface"
+name = "HandlerInterface"
+visibility = "public"
+parent = "Monolog\\Handler"
+
+[[sample]]
+file = "src/Monolog/Handler/ProcessableHandlerTrait.php"
+kind = "trait"
+name = "ProcessableHandlerTrait"
+visibility = "public"
+parent = "Monolog\\Handler"
+
+[[sample]]
+file = "src/Monolog/Level.php"
+kind = "enum"
+name = "Level"
+visibility = "public"
+parent = "Monolog"
+
+[[sample]]
+file = "src/Monolog/Level.php"
+kind = "enum_member"
+name = "Debug"
+visibility = "public"
+parent = "Level"
+
+# Hand-checked references: file, kind, target and 1-based line.
+[[references]]
+file = "src/Monolog/Handler/StreamHandler.php"
+kind = "inherit"
+target = "AbstractProcessingHandler"
+line = 25
+
+[[references]]
+file = "src/Monolog/Handler/AbstractHandler.php"
+kind = "inherit"
+target = "Handler"
+line = 25
+
+[[references]]
+file = "src/Monolog/Logger.php"
+kind = "inherit"
+target = "LoggerInterface"
+line = 36

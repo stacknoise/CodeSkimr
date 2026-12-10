@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { withMember } from "../../shared/collections/toggled";
 import { runCommand } from "../../shared/api/commands";
 import { activeProject } from "../../shared/project/active";
 import { failed, type Failure } from "../explorer/failure";
@@ -42,12 +43,7 @@ function remember(project: number, outcome: Outcome): void {
 }
 
 function setRunning(project: number, running: boolean): void {
-  setRunningProjects((all) => {
-    const next = new Set(all);
-    if (running) next.add(project);
-    else next.delete(project);
-    return next;
-  });
+  setRunningProjects((all) => withMember(all, project, running));
 }
 
 /** Checks the files of a project folder against the code rules. */
