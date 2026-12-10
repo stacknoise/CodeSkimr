@@ -322,28 +322,25 @@ impl SymbolCompare {
                 .highlight(&located.path, &excerpt.lines),
             &excerpt.lines,
         );
-        let (symbol, name, kind, language, metrics) = match located.symbol {
-            Some((id, name, kind, language, metrics)) => (
-                Some(id.get()),
-                Some(name),
-                Some(kind),
-                Some(language),
-                metrics,
-            ),
-            None => (None, None, None, None, Vec::new()),
-        };
-        let side = SideOut {
-            symbol,
-            name,
-            kind,
+        let mut side = SideOut {
+            symbol: None,
+            name: None,
+            kind: None,
             path: located.path.to_string(),
-            language,
+            language: None,
             first_line: located.range.0,
             last_line: located.range.1,
             lines: excerpt.lines,
             tokens,
-            metrics,
+            metrics: Vec::new(),
         };
+        if let Some((id, name, kind, language, metrics)) = located.symbol {
+            side.symbol = Some(id.get());
+            side.name = Some(name);
+            side.kind = Some(kind);
+            side.language = Some(language);
+            side.metrics = metrics;
+        }
         Ok((side, excerpt.truncated))
     }
 }

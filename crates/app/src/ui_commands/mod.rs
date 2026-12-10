@@ -1459,7 +1459,8 @@ fn register_project_file_open(
     )
 }
 
-/// The commands that change the rules of the project file (ADR 0112).
+/// The commands that change the rules of the project file (ADR 0112), count what the rules judge
+/// and hold their state.
 fn register_rules_edit(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
@@ -1473,6 +1474,18 @@ fn register_rules_edit(
     add(
         registry,
         RulesPreview {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesCoverage {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        RulesHold {
             ports: Arc::clone(ports),
         },
     )
@@ -1548,7 +1561,6 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
-    register_rules_state(registry, ports)?;
     register_held_state(registry, ports)?;
     add(
         registry,
@@ -1559,25 +1571,6 @@ fn register_project_file(
     register_bridges_edit(registry, ports)?;
     register_project_file_open(registry, ports)?;
     register_unused_marks(registry, ports)
-}
-
-/// The commands that count what the rules judge and hold the state of the rules.
-fn register_rules_state(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        RulesCoverage {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        RulesHold {
-            ports: Arc::clone(ports),
-        },
-    )
 }
 
 /// The commands that keep an unused symbol out of the lists or lift that again.

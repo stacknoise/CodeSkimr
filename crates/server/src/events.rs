@@ -168,23 +168,7 @@ impl WireEvent {
     #[must_use]
     pub fn of(event: &Event) -> Self {
         match event {
-            Event::ScanProgressed(ScanProgressed {
-                project,
-                stage,
-                done,
-                total,
-                elapsed_ms,
-                step,
-            }) => Self::ScanProgressed {
-                project: project.get(),
-                stage: stage.label(),
-                done: *done,
-                total: *total,
-                elapsed_ms: *elapsed_ms,
-                step: step.map(PersistStep::label),
-                step_number: step.map_or(0, PersistStep::number),
-                steps: step.map_or(0, |_| PersistStep::count()),
-            },
+            Event::ScanProgressed(progressed) => Self::scan_progressed(progressed),
             Event::SnapshotCreated(created) => Self::snapshot_created(created),
             Event::FilesChanged(FilesChanged {
                 project,
@@ -205,6 +189,27 @@ impl WireEvent {
             Event::Level2Finished(done) => Self::level2_finished(done),
             Event::JobChanged(changed) => Self::job_changed(changed),
             Event::JobProgressed(progressed) => Self::job_progressed(progressed),
+        }
+    }
+
+    fn scan_progressed(progressed: &ScanProgressed) -> Self {
+        let ScanProgressed {
+            project,
+            stage,
+            done,
+            total,
+            elapsed_ms,
+            step,
+        } = progressed;
+        Self::ScanProgressed {
+            project: project.get(),
+            stage: stage.label(),
+            done: *done,
+            total: *total,
+            elapsed_ms: *elapsed_ms,
+            step: step.map(PersistStep::label),
+            step_number: step.map_or(0, PersistStep::number),
+            steps: step.map_or(0, |_| PersistStep::count()),
         }
     }
 
