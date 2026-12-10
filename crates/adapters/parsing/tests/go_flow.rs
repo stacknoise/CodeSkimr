@@ -55,15 +55,17 @@ func run(x int) {
 
     #[test]
     fn a_switch_in_a_loop_reads_with_its_cases_and_exits() {
-        let case = |items| FlowCase { items };
+        let cases = [
+            vec![step(5), FlowItem::Continue],
+            vec![FlowItem::Break],
+            vec![FlowItem::Return(at(10, 10))],
+        ]
+        .map(|items| FlowCase { items })
+        .to_vec();
         let switch = FlowItem::Switch {
             head: at(3, 3),
             span: at(3, 11),
-            cases: vec![
-                case(vec![step(5), FlowItem::Continue]),
-                case(vec![FlowItem::Break]),
-                case(vec![FlowItem::Return(at(10, 10))]),
-            ],
+            cases,
             has_default: true,
         };
         let wanted = vec![
@@ -114,6 +116,9 @@ func f() {
 	}
 	g()
 }";
-        assert_eq!(read_as(FILE, text, 1, 7), Some(vec![FlowItem::Step(at(2, 5)), step(6)]));
+        assert_eq!(
+            read_as(FILE, text, 1, 7),
+            Some(vec![FlowItem::Step(at(2, 5)), step(6)])
+        );
     }
 }
