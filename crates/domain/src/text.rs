@@ -2,29 +2,10 @@
 //! and Windows-1252 as the last resort. One decoder for the parser and for every screen that
 //! shows code, so that a column means the same everywhere: bytes of the decoded UTF-8 text.
 
-/// Byte order mark of UTF-8.
-const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-/// Byte order mark of UTF-16, little endian.
-const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
-/// Byte order mark of UTF-16, big endian.
-const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
-/// Bytes of a UTF-16 unit.
-const UTF16_UNIT_BYTES: usize = 2;
-/// The first byte of Windows-1252 that differs from Latin-1.
-const WINDOWS_1252_FIRST: u8 = 0x80;
-/// The last byte of Windows-1252 that differs from Latin-1.
-const WINDOWS_1252_LAST: u8 = 0x9F;
-/// A byte that no text file holds.
-const NUL: u8 = 0;
-
-/// The characters of the bytes 0x80 to 0x9F in Windows-1252. Bytes it leaves undefined map to the
-/// control character of the same value, as browsers do.
-const WINDOWS_1252_HIGH: [char; 32] = [
-    '\u{20AC}', '\u{0081}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}',
-    '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{008D}', '\u{017D}', '\u{008F}',
-    '\u{0090}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
-    '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
-];
+use crate::consts::{
+    NUL, UTF8_BOM, UTF16_BE_BOM, UTF16_LE_BOM, UTF16_UNIT_BYTES, WINDOWS_1252_FIRST,
+    WINDOWS_1252_HIGH, WINDOWS_1252_LAST,
+};
 
 /// How the bytes of a file were read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
