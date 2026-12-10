@@ -171,6 +171,8 @@ Ebene 2 kann in einem Container statt auf Ihrem Rechner laufen. Die globale Eins
 
 Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine direkte Netzverbindung: Er steht in einem internen Netz ohne Weg nach draußen, und ein kleiner Proxy-Container, nur für den Lauf gestartet, leitet Verbindungen zu den Hosts weiter, die das Paket nennt, und zu keinen anderen. Ein abgelehntes Ziel steht im Log. Ohne Hosts hat der Container gar kein Netz.
 
+**Warum Engine, Root-Daemon und die Bestätigung nur in der Konsole gehen.** Ebene 2 startet Programme auf Ihrem Rechner, mit Ihren Rechten; die Wahl der Engine und erst recht die Freigabe eines Root-Daemons bestimmen, womit und mit welchen Rechten sie laufen. Eine Webseite, auch die von CodeSkimr, kann nicht sicher unterscheiden, ob Sie klicken oder ob ein anderes Programm oder eine fremde Seite im Browser in Ihrem Namen klickt. Deshalb gibt der Browser diese Entscheidungen nie: Sie fallen in einem Terminal, in dem Sie bewusst einen Befehl ausführen und bei der Freigabe den Namen des Projekts selbst eintippen. In der Projekte-Ansicht kopiert der Button **Befehl kopieren** den passenden Befehl für Sie in die Zwischenablage; bei der Engine tippen Sie `docker`, `podman` oder `none` dahinter. Ausschalten ist dagegen ungefährlich (es nimmt nur etwas zurück) und geht deshalb auch im Browser.
+
 Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
 
 ## Fehler

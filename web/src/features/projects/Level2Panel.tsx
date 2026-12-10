@@ -1,10 +1,9 @@
 import { ESCAPE_KEY } from "../../shared/keys/consts";
-import { createSignal, onMount, Show } from "solid-js";
+import { onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import {
-  COPIED_MS,
   LEVEL2_COOLDOWN_SECONDS,
   LEVEL2_CONFIG_SNIPPET,
   LEVEL2_ERROR,
@@ -30,6 +29,7 @@ import {
   type Level2View,
 } from "./level2";
 import { rescanProject } from "./projects";
+import { CopyCommand } from "./CopyCommand";
 import { Level2Container } from "./Level2Container";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import type { ProjectRow } from "./types";
@@ -38,16 +38,6 @@ import styles from "./Level2Panel.module.css";
 /** The command of the terminal, with a button that copies it (the fallback of ADR 0071,
  * decision 6). */
 function CommandBox(props: { row: ProjectRow; command: string }) {
-  const [copied, setCopied] = createSignal(false);
-  const copy = () => {
-    void navigator.clipboard
-      .writeText(props.command)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), COPIED_MS);
-      })
-      .catch(() => undefined);
-  };
   return (
     <div class={styles.command}>
       <code
@@ -57,9 +47,7 @@ function CommandBox(props: { row: ProjectRow; command: string }) {
       >
         {props.command}
       </code>
-      <Button onClick={copy}>
-        {copied() ? t(I18N_KEYS.PROJECTS_LEVEL2_COPIED) : t(I18N_KEYS.PROJECTS_LEVEL2_COPY)}
-      </Button>
+      <CopyCommand command={props.command} label={I18N_KEYS.PROJECTS_LEVEL2_COPY} />
     </div>
   );
 }
