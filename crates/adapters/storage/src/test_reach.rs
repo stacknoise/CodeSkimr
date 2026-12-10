@@ -14,7 +14,11 @@ use codeskimr_domain::{
 use rusqlite::{Connection, params};
 
 use crate::codec::{column_int, id_from, id_list};
-use crate::consts::TESTS_MAX_DEPTH;
+use crate::consts::{
+    COLUMN_FIFTH, COLUMN_FOURTH, COLUMN_THIRD, REACH_FILTER_INDIRECT, REACH_FILTER_NEEDS_TEST,
+    REACH_ORDER_PATH, REACH_ORDER_STATE, REACH_ORDER_USAGES, REACH_ORDER_VISIBILITY,
+    TESTS_MAX_DEPTH,
+};
 use crate::error::StorageResult;
 use crate::ranking_rows::facts_of;
 use crate::references::load_around;
@@ -27,10 +31,10 @@ const fn column_number(column: Option<ReachColumn>) -> i64 {
     match column {
         None => 0,
         Some(ReachColumn::Name) => 1,
-        Some(ReachColumn::Path) => 2,
-        Some(ReachColumn::Visibility) => 3,
-        Some(ReachColumn::Usages) => 4,
-        Some(ReachColumn::State) => 5,
+        Some(ReachColumn::Path) => REACH_ORDER_PATH,
+        Some(ReachColumn::Visibility) => REACH_ORDER_VISIBILITY,
+        Some(ReachColumn::Usages) => REACH_ORDER_USAGES,
+        Some(ReachColumn::State) => REACH_ORDER_STATE,
     }
 }
 
@@ -38,8 +42,8 @@ const fn filter_number(filter: ReachFilter) -> i64 {
     match filter {
         ReachFilter::All => 0,
         ReachFilter::NotReached => 1,
-        ReachFilter::IndirectOnly => 2,
-        ReachFilter::NeedsTest => 3,
+        ReachFilter::IndirectOnly => REACH_FILTER_INDIRECT,
+        ReachFilter::NeedsTest => REACH_FILTER_NEEDS_TEST,
     }
 }
 
@@ -114,7 +118,7 @@ impl Ask {
                 self.order.0,
                 self.order.1
             ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(COLUMN_THIRD)?)),
         )?;
         rows.map(|row| Ok(row?)).collect()
     }
@@ -164,9 +168,9 @@ fn totals(
             Ok([
                 row.get(0)?,
                 row.get(1)?,
-                row.get(2)?,
-                row.get(3)?,
-                row.get(4)?,
+                row.get(COLUMN_THIRD)?,
+                row.get(COLUMN_FOURTH)?,
+                row.get(COLUMN_FIFTH)?,
             ])
         })?
         .map(count_of)

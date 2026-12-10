@@ -6,6 +6,10 @@ use codeskimr_domain::{
     Visibility,
 };
 
+use crate::consts::{
+    REACH_FILTER_ALL, REACH_FILTER_INDIRECT, REACH_FILTER_NEEDS_TEST, REACH_FILTER_NOT_REACHED,
+    REACH_SORT_NAME, REACH_SORT_PATH, REACH_SORT_STATE, REACH_SORT_USAGES, REACH_SORT_VISIBILITY,
+};
 use crate::error::CodedError;
 use crate::ports::StatisticsSetup;
 
@@ -22,21 +26,15 @@ pub enum ReachFilter {
     NeedsTest,
 }
 
-/// The labels of the filters, as the command line, the tool and the screen name them.
-const FILTER_ALL: &str = "all";
-const FILTER_NOT_REACHED: &str = "not_reached";
-const FILTER_INDIRECT: &str = "indirect";
-const FILTER_NEEDS_TEST: &str = "needs_test";
-
 impl std::str::FromStr for ReachFilter {
     type Err = ();
 
     fn from_str(text: &str) -> Result<Self, ()> {
         match text {
-            FILTER_ALL => Ok(Self::All),
-            FILTER_NOT_REACHED => Ok(Self::NotReached),
-            FILTER_INDIRECT => Ok(Self::IndirectOnly),
-            FILTER_NEEDS_TEST => Ok(Self::NeedsTest),
+            REACH_FILTER_ALL => Ok(Self::All),
+            REACH_FILTER_NOT_REACHED => Ok(Self::NotReached),
+            REACH_FILTER_INDIRECT => Ok(Self::IndirectOnly),
+            REACH_FILTER_NEEDS_TEST => Ok(Self::NeedsTest),
             _ => Err(()),
         }
     }
@@ -62,11 +60,11 @@ impl std::str::FromStr for ReachColumn {
 
     fn from_str(text: &str) -> Result<Self, ()> {
         match text {
-            "name" => Ok(Self::Name),
-            "path" => Ok(Self::Path),
-            "visibility" => Ok(Self::Visibility),
-            "usages" => Ok(Self::Usages),
-            "state" => Ok(Self::State),
+            REACH_SORT_NAME => Ok(Self::Name),
+            REACH_SORT_PATH => Ok(Self::Path),
+            REACH_SORT_VISIBILITY => Ok(Self::Visibility),
+            REACH_SORT_USAGES => Ok(Self::Usages),
+            REACH_SORT_STATE => Ok(Self::State),
             _ => Err(()),
         }
     }

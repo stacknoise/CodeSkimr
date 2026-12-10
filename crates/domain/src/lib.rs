@@ -64,7 +64,9 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
-pub use consts::{COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
+pub use consts::{
+    COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, TESTS_DIRECT_MAX_DEPTH,
+};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
 pub use file::{
@@ -131,7 +133,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
-pub use test_reach::{ReachState, TESTS_DIRECT_MAX_DEPTH, TestReach, reach_from_tests};
+pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

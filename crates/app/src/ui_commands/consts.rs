@@ -1289,3 +1289,10 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
+
+/// How near the tests reach a symbol: in a few steps (`tests.untested`).
+pub const REACH_DIRECT: &str = "direct";
+/// How near the tests reach a symbol: over many steps.
+pub const REACH_INDIRECT: &str = "indirect";
+/// How near the tests reach a symbol: not at all.
+pub const REACH_NOT_REACHED: &str = "not_reached";

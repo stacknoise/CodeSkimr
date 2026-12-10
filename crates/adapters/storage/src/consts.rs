@@ -396,3 +396,22 @@ pub const TESTS_MAX_DEPTH: u32 = 8;
 /// The most references of a snapshot the count of the reach of the tests walks (ADR 0218): the
 /// walk holds them all in memory, so a larger snapshot is not counted and the screen says so.
 pub const TESTS_MAX_REFERENCES: i64 = 4_000_000;
+
+/// The number of the sort by file in the statement of the reach list (`reach_order!`).
+pub const REACH_ORDER_PATH: i64 = 2;
+/// The number of the sort by visibility in that statement.
+pub const REACH_ORDER_VISIBILITY: i64 = 3;
+/// The number of the sort by usages in that statement.
+pub const REACH_ORDER_USAGES: i64 = 4;
+/// The number of the sort by state in that statement.
+pub const REACH_ORDER_STATE: i64 = 5;
+/// The number of the filter "indirect only" in that statement.
+pub const REACH_FILTER_INDIRECT: i64 = 2;
+/// The number of the filter "needs a test" in that statement.
+pub const REACH_FILTER_NEEDS_TEST: i64 = 3;
+/// The third, fourth and fifth column of a row.
+pub const COLUMN_THIRD: usize = 2;
+/// The fourth column of a row.
+pub const COLUMN_FOURTH: usize = 3;
+/// The fifth column of a row.
+pub const COLUMN_FIFTH: usize = 4;

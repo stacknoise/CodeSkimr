@@ -1460,3 +1460,28 @@ pub const LEVEL2_CODE_FAILED: &str = "failed";
 pub const JSON_LEVEL2: &str = "level2";
 /// The key of the reason of a line of level 2 in the JSON of a scan.
 pub const JSON_REASON: &str = "reason";
+
+/// Option of `tests`: the symbol whose tests are listed.
+pub const ARG_TESTS_SYMBOL: &str = "symbol";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SYMBOL: &str = "SYMBOL";
+/// Option of `tests`: which symbols the list holds.
+pub const ARG_TESTS_FILTER: &str = "filter";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_FILTER: &str = "FILTER";
+/// The filters the command line accepts.
+pub const TESTS_FILTERS: &[&str] = &["needs_test", "not_reached", "indirect", "all"];
+/// Option of `tests`: only symbols with this visibility.
+pub const ARG_TESTS_VISIBILITY: &str = "visibility";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_VISIBILITY: &str = "VISIBILITY";
+/// Option of `tests`: count only ways of certain references.
+pub const ARG_TESTS_ONLY_CHECKED: &str = "only-checked";
+/// Option of `tests`: the column to sort by.
+pub const ARG_TESTS_SORT: &str = "sort";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SORT: &str = "COLUMN";
+/// The columns the command line accepts.
+pub const TESTS_COLUMNS: &[&str] = &["name", "path", "visibility", "usages", "state"];
+/// Option of `tests`: the largest value first.
+pub const ARG_TESTS_DESCENDING: &str = "descending";

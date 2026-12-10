@@ -602,3 +602,6 @@ pub const PATTERN_PLACE_LIMIT: usize = 10_000;
 pub const LINE_OFFSET: u32 = 1;
 /// Offset between a zero-based column of the index and the one-based column people read.
 pub const COLUMN_OFFSET: u32 = 1;
+
+/// Up to this many steps a reach of the tests counts as direct (ADR 0218).
+pub const TESTS_DIRECT_MAX_DEPTH: u32 = 2;

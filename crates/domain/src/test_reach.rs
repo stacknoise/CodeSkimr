@@ -11,9 +11,6 @@ use std::collections::{HashMap, HashSet};
 use crate::reverse_index::ReverseIndex;
 use crate::symbol::SymbolId;
 
-/// Up to this many steps a reach counts as direct (ADR 0218).
-pub const TESTS_DIRECT_MAX_DEPTH: u32 = 2;
-
 /// How far a symbol is from the nearest test, and which test and first step lead to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TestReach {

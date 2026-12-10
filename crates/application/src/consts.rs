@@ -569,3 +569,22 @@ pub const RUN_OUTPUT_FOLDER: &str = "output";
 /// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
 /// the files, because a path may hold characters that a name does not.
 pub const RING_NODE: &str = "f";
+
+/// The label of the reach filter that holds every symbol (ADR 0218).
+pub(crate) const REACH_FILTER_ALL: &str = "all";
+/// The label of the reach filter for symbols no test reaches.
+pub(crate) const REACH_FILTER_NOT_REACHED: &str = "not_reached";
+/// The label of the reach filter for symbols that tests reach only indirectly.
+pub(crate) const REACH_FILTER_INDIRECT: &str = "indirect";
+/// The label of the reach filter for the code that deserves a test.
+pub(crate) const REACH_FILTER_NEEDS_TEST: &str = "needs_test";
+/// The label of the reach sort by name.
+pub(crate) const REACH_SORT_NAME: &str = "name";
+/// The label of the reach sort by file.
+pub(crate) const REACH_SORT_PATH: &str = "path";
+/// The label of the reach sort by visibility.
+pub(crate) const REACH_SORT_VISIBILITY: &str = "visibility";
+/// The label of the reach sort by usages.
+pub(crate) const REACH_SORT_USAGES: &str = "usages";
+/// The label of the reach sort by state.
+pub(crate) const REACH_SORT_STATE: &str = "state";

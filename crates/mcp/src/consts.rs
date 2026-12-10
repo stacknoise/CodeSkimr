@@ -252,3 +252,6 @@ pub const ARG_PATTERN: &str = "pattern";
 
 /// Zero-based lines and columns of the domain are one-based in the answers (one value for every crate, issue #784).
 pub use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET};
+
+/// What the answers of `find_tests` mean; the same words as the screen and the manual.
+pub const TESTS_NOTE: &str = "Reachability in the call graph, not line coverage: a test reaches code that it calls, directly or through other code. It says nothing about what the test checks. Dynamic calls, reflection and calls through configuration are not seen, so a symbol that no test reaches may still be tested.";

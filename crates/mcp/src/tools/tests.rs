@@ -14,7 +14,7 @@ use super::{PageWindow, SnapshotInfo, Tools, optional_label, to_json, truncation
 use crate::args::TestsArgs;
 use crate::consts::{
     ARG_FILTER, ARG_LANGUAGE, ARG_SORT, ARG_VISIBILITY, REACH_DIRECT, REACH_INDIRECT,
-    REACH_NOT_REACHED, READ_TOOL_PERMISSION,
+    REACH_NOT_REACHED, READ_TOOL_PERMISSION, TESTS_NOTE,
 };
 use crate::error::{CodeReport, McpError};
 
@@ -139,9 +139,6 @@ struct UntestedAnswer {
     notice: Option<CodeReport>,
 }
 
-/// What the answers mean; the same words as the screen and the manual.
-const NOTE: &str = "Reachability in the call graph, not line coverage: a test reaches code that it calls, directly or through other code. It says nothing about what the test checks. Dynamic calls, reflection and calls through configuration are not seen, so a symbol that no test reaches may still be tested.";
-
 fn filter_of(text: Option<&str>) -> Result<ReachFilter, McpError> {
     text.map_or(Ok(ReachFilter::NeedsTest), |text| {
         text.parse()
@@ -205,7 +202,7 @@ impl Tools {
         });
         to_json(&TestsAnswer {
             snapshot: scope.info,
-            note: NOTE,
+            note: TESTS_NOTE,
             symbol: place_of(&found.symbol),
             total,
             reach,
@@ -226,7 +223,7 @@ fn untested_answer(
     let cut = next_offset.is_some() || window.offset > 0 || window.clamped;
     to_json(&UntestedAnswer {
         snapshot,
-        note: NOTE,
+        note: TESTS_NOTE,
         not_counted: page.not_counted,
         totals: totals(page.totals),
         total: page.matching,

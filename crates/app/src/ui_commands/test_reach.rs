@@ -17,8 +17,9 @@ use codeskimr_domain::{
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    TESTS_FOR_SYMBOL, TESTS_FOR_SYMBOL_DESCRIPTION, TESTS_FOR_SYMBOL_TITLE, TESTS_LIMIT,
-    TESTS_LIMIT_MAX, TESTS_UNTESTED, TESTS_UNTESTED_DESCRIPTION, TESTS_UNTESTED_TITLE,
+    REACH_DIRECT, REACH_INDIRECT, REACH_NOT_REACHED, TESTS_FOR_SYMBOL,
+    TESTS_FOR_SYMBOL_DESCRIPTION, TESTS_FOR_SYMBOL_TITLE, TESTS_LIMIT, TESTS_LIMIT_MAX,
+    TESTS_UNTESTED, TESTS_UNTESTED_DESCRIPTION, TESTS_UNTESTED_TITLE,
 };
 use super::scans::diff_descriptor;
 
@@ -148,9 +149,9 @@ pub struct UntestedOut {
 
 const fn reach_label(state: ReachState) -> &'static str {
     match state {
-        ReachState::Direct => "direct",
-        ReachState::Indirect => "indirect",
-        ReachState::NotReached => "not_reached",
+        ReachState::Direct => REACH_DIRECT,
+        ReachState::Indirect => REACH_INDIRECT,
+        ReachState::NotReached => REACH_NOT_REACHED,
     }
 }
 

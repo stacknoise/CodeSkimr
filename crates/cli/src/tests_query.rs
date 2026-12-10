@@ -1,6 +1,7 @@
 //! The command `tests`: which tests reach a symbol, and which code no test reaches (ADR 0218),
 //! its arguments and its text. The answer is the one of the tool `find_tests`.
 
+use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
     CLI_ARG_LANGUAGE_FILTER, CLI_ARG_TESTS_DESCENDING, CLI_ARG_TESTS_FILTER,
@@ -12,35 +13,15 @@ use codeskimr_i18n::{FluentValue, I18nError};
 use serde_json::Value;
 
 use crate::args::TestsQuery;
-use crate::consts::{ARG_LANGUAGE, ARG_ROWS, COMMAND_TESTS, VALUE_LANGUAGE, arg, key};
+use crate::consts::{
+    ARG_LANGUAGE, ARG_ROWS, ARG_TESTS_DESCENDING, ARG_TESTS_FILTER, ARG_TESTS_ONLY_CHECKED,
+    ARG_TESTS_SORT, ARG_TESTS_SYMBOL, ARG_TESTS_VISIBILITY, COMMAND_TESTS, TESTS_COLUMNS,
+    TESTS_FILTERS, VALUE_LANGUAGE, VALUE_TESTS_FILTER, VALUE_TESTS_SORT, VALUE_TESTS_SYMBOL,
+    VALUE_TESTS_VISIBILITY, arg, key,
+};
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, target};
 use crate::speech::{Speaker, child, entries, field, text};
-
-/// Option of `tests`: the symbol whose tests are listed.
-const ARG_TESTS_SYMBOL: &str = "symbol";
-/// Placeholder shown for it.
-const VALUE_TESTS_SYMBOL: &str = "SYMBOL";
-/// Option of `tests`: which symbols the list holds.
-const ARG_TESTS_FILTER: &str = "filter";
-/// Placeholder shown for it.
-const VALUE_TESTS_FILTER: &str = "FILTER";
-/// The filters the command line accepts.
-const TESTS_FILTERS: [&str; 4] = ["needs_test", "not_reached", "indirect", "all"];
-/// Option of `tests`: only symbols with this visibility.
-const ARG_TESTS_VISIBILITY: &str = "visibility";
-/// Placeholder shown for it.
-const VALUE_TESTS_VISIBILITY: &str = "VISIBILITY";
-/// Option of `tests`: count only ways of certain references.
-const ARG_TESTS_ONLY_CHECKED: &str = "only-checked";
-/// Option of `tests`: the column to sort by.
-const ARG_TESTS_SORT: &str = "sort";
-/// Placeholder shown for it.
-const VALUE_TESTS_SORT: &str = "COLUMN";
-/// The columns the command line accepts.
-const TESTS_COLUMNS: [&str; 5] = ["name", "path", "visibility", "usages", "state"];
-/// Option of `tests`: the largest value first.
-const ARG_TESTS_DESCENDING: &str = "descending";
 
 /// The definition of `tests`.
 pub(crate) fn tests_command(say: Say<'_>) -> Result<Command, CliError> {
@@ -56,7 +37,7 @@ pub(crate) fn tests_command(say: Say<'_>) -> Result<Command, CliError> {
             Arg::new(ARG_TESTS_FILTER)
                 .long(ARG_TESTS_FILTER)
                 .value_name(VALUE_TESTS_FILTER)
-                .value_parser(TESTS_FILTERS)
+                .value_parser(PossibleValuesParser::new(TESTS_FILTERS.iter().copied()))
                 .help(say(CLI_ARG_TESTS_FILTER)?),
         )
         .arg(
@@ -88,7 +69,7 @@ fn sort_arg(say: Say<'_>) -> Result<Arg, CliError> {
     Ok(Arg::new(ARG_TESTS_SORT)
         .long(ARG_TESTS_SORT)
         .value_name(VALUE_TESTS_SORT)
-        .value_parser(TESTS_COLUMNS)
+        .value_parser(PossibleValuesParser::new(TESTS_COLUMNS.iter().copied()))
         .help(say(CLI_ARG_TESTS_SORT)?))
 }
 
