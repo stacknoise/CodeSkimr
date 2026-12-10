@@ -1,10 +1,8 @@
 # Parameters
 
-<!-- Generated from `config/default.toml` and the texts of the program (`node tools/manual/parameters.mjs --write`); do not edit by hand. -->
-
 ## The list
 
-The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list is generated from the program, so it always matches the version you run.
+The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list always matches the version you run.
 
 ### How to open
 

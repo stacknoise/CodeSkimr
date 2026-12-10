@@ -4,7 +4,7 @@ Level 2 makes usages **exact**: instead of guessing which `Save()` a call means,
 
 > **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**.
 
-The measurements on public sample projects (150 symbols each, `docs/accuracy.md` in the source repository) show how far "verified" can be trusted today:
+The measurements on public sample projects (150 symbols each) show how far "verified" can be trusted today:
 
 | Language   | Precision | Recall | Note                                                                                                                              |
 | ---------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ Whatever goes wrong, the scan has finished and level 1 stays. A failing indexer,
 
 ## Limits
 
-Every run is limited; an indexer that exceeds a limit is stopped together with all its child processes and level 1 stays. The values are in the file `config/default.toml` of the source repository, section `[level2]` (you can set them in your user configuration):
+Every run is limited; an indexer that exceeds a limit is stopped together with all its child processes and level 1 stays. The values are in section `[level2]` of the settings (you can set them in your user configuration, see [Parameters](parameters.md)):
 
 | Setting                                                                                                                           | Default | Error                        |
 | --------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------- |
@@ -169,7 +169,7 @@ Level 2 can run in a container instead of on your machine. The global setting `l
 
 **Why the engine, the root daemon and the confirmation can only be changed in the console.** Level 2 starts programs on your computer, with your rights; the choice of the engine and above all the release of a root daemon decide what runs and with which rights. A web page, including the one of CodeSkimr, cannot tell safely whether you click or whether another program or a foreign page in the browser clicks in your name. That is why the browser never gives these decisions: they are made in a terminal, where you run a command on purpose and, for the release, type the name of the project yourself. In the projects view, the **Copy command** button puts the matching command on your clipboard; for the engine, type `docker`, `podman` or `none` after it. Switching off is harmless (it only takes something back) and therefore also works in the browser.
 
-The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all. See `docs/cli.md` and `docs/level2-container.md`.
+The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all.
 
 ## Errors
 

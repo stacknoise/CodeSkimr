@@ -29,7 +29,7 @@ Der Baum ist virtualisiert: Er bleibt auch bei Hunderttausenden Einträgen schne
 
 Für den gewählten Typ: Brotkrumenpfad, Name mit Art und Sichtbarkeit, Dokumentation, zehn Metrik-Kacheln und eine Tabelle der Member (Chips Alle, Eigenschaften, Methoden, „nur öffentlich“).
 
-Die Metriken sind unter anderem Codezeilen, zyklomatische Komplexität, Wartbarkeitsindex und Instabilität. Jede ist gegen Grenzwerte aus der Konfiguration (`metrics.*` in `config/default.toml`) als gut, mittel oder schlecht gefärbt. **Neben der Farbe steht immer die Zahl**; der Tooltip einer Spalte nennt die Grenzen.
+Die Metriken sind unter anderem Codezeilen, zyklomatische Komplexität, Wartbarkeitsindex und Instabilität. Jede ist gegen Grenzwerte aus der Konfiguration (Gruppe `metrics.*`, siehe [Parameter](parameter.md)) als gut, mittel oder schlecht gefärbt. **Neben der Farbe steht immer die Zahl**; der Tooltip einer Spalte nennt die Grenzen.
 
 Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex und keine Dokumentation und keine Sichtbarkeit, außer Dart: Dort ist ein Name mit `_` privat.
 

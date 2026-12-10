@@ -1,10 +1,8 @@
 # Parameter
 
-<!-- Erzeugt aus `config/default.toml` und den Texten des Programms (`node tools/manual/parameters.mjs --write`); nicht von Hand ändern. -->
-
 ## Die Liste
 
-Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste wird aus dem Programm erzeugt und passt deshalb immer zur Version, die Sie benutzen.
+Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste passt immer zur Version, die Sie benutzen.
 
 ### So öffnen
 

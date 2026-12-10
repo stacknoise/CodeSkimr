@@ -6,7 +6,7 @@ Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufru
 
 > **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**.
 
-Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
+Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole) zeigen, wie weit „geprüft“ heute trägt:
 
 | Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
 | ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +121,7 @@ Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagende
 
 ## Grenzen
 
-Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen in der Datei `config/default.toml` im Quellcode-Repository, Abschnitt `[level2]` (Sie können sie in Ihrer Benutzerkonfiguration setzen):
+Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen im Abschnitt `[level2]` der Einstellungen (Sie können sie in Ihrer Benutzerkonfiguration setzen, siehe [Parameter](parameter.md)):
 
 | Einstellung                                                                                                                                   | Vorgabe | Fehler                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------- |
@@ -173,7 +173,7 @@ Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine d
 
 **Warum Engine, Root-Daemon und die Bestätigung nur in der Konsole gehen.** Ebene 2 startet Programme auf Ihrem Rechner, mit Ihren Rechten; die Wahl der Engine und erst recht die Freigabe eines Root-Daemons bestimmen, womit und mit welchen Rechten sie laufen. Eine Webseite, auch die von CodeSkimr, kann nicht sicher unterscheiden, ob Sie klicken oder ob ein anderes Programm oder eine fremde Seite im Browser in Ihrem Namen klickt. Deshalb gibt der Browser diese Entscheidungen nie: Sie fallen in einem Terminal, in dem Sie bewusst einen Befehl ausführen und bei der Freigabe den Namen des Projekts selbst eintippen. In der Projekte-Ansicht kopiert der Button **Befehl kopieren** den passenden Befehl für Sie in die Zwischenablage; bei der Engine tippen Sie `docker`, `podman` oder `none` dahinter. Ausschalten ist dagegen ungefährlich (es nimmt nur etwas zurück) und geht deshalb auch im Browser.
 
-Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
+Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird.
 
 ## Fehler
 

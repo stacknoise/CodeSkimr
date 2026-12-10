@@ -27,7 +27,7 @@ const SECURITY_KEYS = ["level2.enabled", "level2.runtime", "level2.confirm_windo
 const T = {
   en: {
     title: "Parameters",
-    intro: "The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list is generated from the program, so it always matches the version you run.",
+    intro: "The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list always matches the version you run.",
     section: "The list", open: "How to open", controls: "Controls", read: "What you can read", example: "Example", limits: "Limits",
     openText: "Open **Settings** in the left bar and choose the tab **Parameters**. It shows the same list for the running program, with the value in effect and where it comes from.",
     controlsList: [
@@ -53,11 +53,10 @@ const T = {
     sources: { user: "user file", project: "project file", lower: "project file (lower only)", flag: "command line", app: "app (next scan)", appStart: "app (next start)", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
     types: { int: "whole number", float: "number", bool: "on or off", list: "list of texts", text: "text", table: "table of entries" },
     analysis: "app (tab Analysis, next scan)", on: "on", off: "off", empty: "empty", atMost: "at most", atLeast: "at least", between: (a, b) => `between ${a} and ${b}`, choice: "one of",
-    note: "Generated from `config/default.toml` and the texts of the program (`node tools/manual/parameters.mjs --write`); do not edit by hand.",
   },
   de: {
     title: "Parameter",
-    intro: "Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste wird aus dem Programm erzeugt und passt deshalb immer zur Version, die Sie benutzen.",
+    intro: "Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste passt immer zur Version, die Sie benutzen.",
     section: "Die Liste", open: "So öffnen", controls: "Bedienung", read: "Was Sie ablesen können", example: "Beispiel", limits: "Grenzen",
     openText: "Öffnen Sie in der linken Leiste **Einstellungen** und wählen Sie den Reiter **Parameter**. Er zeigt dieselbe Liste für das laufende Programm, mit dem geltenden Wert und seiner Herkunft.",
     controlsList: [
@@ -83,7 +82,6 @@ const T = {
     sources: { user: "Benutzerdatei", project: "Projektdatei", lower: "Projektdatei (nur senken)", flag: "Kommandozeile", app: "App (ab nächstem Scan)", appStart: "App (ab nächstem Start)", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
     types: { int: "ganze Zahl", float: "Zahl", bool: "an oder aus", list: "Liste von Texten", text: "Text", table: "Tabelle von Einträgen" },
     analysis: "App (Reiter Analyse, ab nächstem Scan)", on: "an", off: "aus", empty: "leer", atMost: "höchstens", atLeast: "mindestens", between: (a, b) => `zwischen ${a} und ${b}`, choice: "eines von",
-    note: "Erzeugt aus `config/default.toml` und den Texten des Programms (`node tools/manual/parameters.mjs --write`); nicht von Hand ändern.",
   },
 };
 
@@ -223,7 +221,7 @@ export function render(lang, defaults = read("config/default.toml")) {
     if (!byGroup.has(heading)) byGroup.set(heading, []);
     byGroup.get(heading).push([`\`${entry.shown}\``, meaning, valueOf(entry, t), defaultOf(entry, t), setIn(entry, r, t)]);
   }
-  const out = [`# ${t.title}`, "", `<!-- ${t.note} -->`, "", `## ${t.section}`, "", t.intro, "", `### ${t.open}`, "", t.openText, "", `### ${t.controls}`, "", ...t.controlsList.map((l) => `- ${l}`), "",
+  const out = [`# ${t.title}`, "", `## ${t.section}`, "", t.intro, "", `### ${t.open}`, "", t.openText, "", `### ${t.controls}`, "", ...t.controlsList.map((l) => `- ${l}`), "",
     `### ${t.read}`, "", ...table(t.readHead, readRows), "", `### ${t.example}`, "", t.exampleText, "", `### ${t.limits}`, "", ...t.limitsList.map((l) => `- ${l}`), ""];
   const sorted = [...byGroup.keys()].sort((a, b) => a.localeCompare(b, lang));
   for (const heading of sorted) {
