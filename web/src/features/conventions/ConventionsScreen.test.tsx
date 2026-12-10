@@ -269,7 +269,7 @@ describe("the screen Conventions", () => {
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 
-  it("sorts the column Function by the plain name and the column Line from the smallest line", async () => {
+  it("sorts the column Function by the plain name and the column "Line in file" from the smallest line", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
@@ -284,7 +284,7 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Function" }));
     expect(functions()).toEqual(["formatBytes", "judge_layer", "run"]);
     // A line is not a measure: the first press starts with the smallest one.
-    fireEvent.click(screen.getByRole("button", { name: "Line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Line in file" }));
     expect(lines()).toEqual(["10", "40", "203"]);
     fireEvent.click(screen.getByRole("button", { name: /Line/ }));
     expect(lines()).toEqual(["203", "40", "10"]);
