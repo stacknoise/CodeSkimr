@@ -4002,7 +4002,6 @@ export const I18N_KEYS = {
   STATS_LIFT_BUTTON: "stats-lift-button",
   STATS_LIFT_ROW: "stats-lift-row",
   STATS_KEEP_REASON_NEEDED: "stats-keep-reason-needed",
-  STATS_SORTED_PARTIAL: "stats-sorted-partial",
   STATS_TAB_HOTSPOTS: "stats-tab-hotspots",
   STATS_HOT_WINDOW_LABEL: "stats-hot-window-label",
   STATS_HOT_WINDOW_OPTION: "stats-hot-window-option",

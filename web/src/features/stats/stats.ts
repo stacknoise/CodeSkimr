@@ -3,6 +3,7 @@ import type { StatsAddress } from "./address";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
+import { SORT_DIRECTION } from "../../shared/table/consts";
 import type { SortState } from "../../shared/table/sort";
 import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
@@ -15,7 +16,6 @@ import {
   hotWindow,
 } from "./hotspots";
 import { fetchCodeMap, resetCodeMap } from "./codeMap";
-import { sortedRows } from "./order";
 import {
   COMMAND,
   FILTER_FIELD,
@@ -100,7 +100,7 @@ export const statsSort = tableSort;
 export const sortStats = setTableSort;
 /** The rows of the ranking in the order the table shows them. */
 export function shownRows(): Row[] {
-  return sortedRows(ranking()?.rows ?? [], tableSort());
+  return ranking()?.rows ?? [];
 }
 
 /** Shows a view, with a choice of kinds if the caller wants one (a card of types leads to a
@@ -132,6 +132,13 @@ function filterFor(field: keyof typeof FILTER_FIELD, name: RankingName): UnusedF
   return name === TAB.unused && entry?.field === field ? entry.id : null;
 }
 
+/** The sort of the table as the request names it: the column and whether the largest comes first. */
+function sortInput(sort: SortState | null) {
+  return sort === null
+    ? null
+    : { column: sort.column, descending: sort.direction === SORT_DIRECTION.descending };
+}
+
 function rankingInput(project: number, name: RankingName) {
   return {
     project,
@@ -144,6 +151,8 @@ function rankingInput(project: number, name: RankingName) {
     assessment: filterFor(FILTER_FIELD.assessment, name),
     reason: filterFor(FILTER_FIELD.reason, name),
     limit: ROW_LIMIT,
+    // The server sorts all rows and cuts afterwards (ADR 0205).
+    sort: sortInput(tableSort()),
   };
 }
 

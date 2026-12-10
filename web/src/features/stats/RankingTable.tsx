@@ -21,7 +21,6 @@ import {
   STATS_TABLE_KEY_PREFIX,
   TAB,
 } from "./consts";
-import { sortedRows } from "./order";
 import { sortStats, statsSort } from "./stats";
 import { mostUsages } from "./geometry";
 import type { RankingName, Row } from "./types";
@@ -233,7 +232,7 @@ export function RankingTable(props: {
   onOpen: (row: Row) => void;
 }) {
   const most = () => mostUsages(props.rows);
-  const shown = () => sortedRows(props.rows, statsSort());
+  const shown = () => props.rows;
   const columns = () => columnsOf[props.ranking]!;
   return (
     <table class={styles.table} {...columns().attrs()} aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}>
