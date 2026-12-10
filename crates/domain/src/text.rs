@@ -88,19 +88,6 @@ fn decode_utf16(bytes: &[u8], unit: fn([u8; UTF16_UNIT_BYTES]) -> u16) -> Option
     })
 }
 
-/// The column in bytes of the decoded text for a column of the raw file, for a line read as
-/// Windows-1252 (one raw byte per character). `None` if the column lies beyond the line.
-#[must_use]
-pub fn windows_1252_column(decoded_line: &str, raw_column: u32) -> Option<u32> {
-    let wanted = usize::try_from(raw_column).ok()?;
-    let mut chars = decoded_line.chars();
-    let mut bytes = 0_usize;
-    for _ in 0..wanted {
-        bytes += chars.next()?.len_utf8();
-    }
-    u32::try_from(bytes).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,13 +123,5 @@ mod tests {
     #[test]
     fn bytes_with_a_nul_that_are_no_utf8_are_not_text() {
         assert!(decode_source(&[0xE9, 0x00, 0x41]).is_none());
-    }
-
-    #[test]
-    fn a_raw_column_becomes_the_column_of_the_decoded_text() {
-        assert_eq!(windows_1252_column("é x", 0), Some(0));
-        assert_eq!(windows_1252_column("é x", 2), Some(3));
-        assert_eq!(windows_1252_column("é x", 3), Some(4));
-        assert_eq!(windows_1252_column("é x", 4), None);
     }
 }

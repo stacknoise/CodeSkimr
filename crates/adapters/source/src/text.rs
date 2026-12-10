@@ -30,9 +30,13 @@ fn lines_of(file: File, range: (u32, u32), limits: (u32, u64)) -> Result<Excerpt
         return Err(CodedError::new(ErrorCode::SourceTooLarge));
     }
     let mut bytes = Vec::new();
-    file.take(max_bytes)
+    file.take(max_bytes.saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(|_| not_found())?;
+    // A file that grew after the size check is refused, never cut inside a character.
+    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > max_bytes {
+        return Err(CodedError::new(ErrorCode::SourceTooLarge));
+    }
     let text = decode_source(&bytes).map_or_else(
         || String::from_utf8_lossy(&bytes).into_owned(),
         |decoded| decoded.text,
@@ -113,6 +117,16 @@ mod tests {
             read(&root, "wide.cs", (1, 2)).unwrap().lines,
             ["h\u{e9}", "y"]
         );
+    }
+
+    #[test]
+    fn a_file_longer_than_the_limit_is_refused_and_never_cut_inside_a_character() {
+        let (_dir, root) = folder(&[("a.cs", "\u{e9}\u{e9}\u{e9}")]);
+        let path = RelativePath::new("a.cs").unwrap();
+        let error = FolderText
+            .excerpt(&root, &path, (1, 1), (3, 5))
+            .unwrap_err();
+        assert_eq!(error.code().entry().id, "SRC-501");
     }
 
     #[test]
