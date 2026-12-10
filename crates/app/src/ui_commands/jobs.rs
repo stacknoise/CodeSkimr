@@ -120,7 +120,7 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         language: row
             .language
             .as_ref()
-            .filter(|_| row.languages.len() < 2)
+            .filter(|_| row.languages.len() <= 1)
             .map(ToString::to_string),
         languages: row.languages.iter().map(ToString::to_string).collect(),
         done: row.done,
