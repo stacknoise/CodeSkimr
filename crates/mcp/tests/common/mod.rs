@@ -608,6 +608,10 @@ impl UsageIndex for FakeUsages {
             Direction::Incoming => all.into_iter().take(limit as usize).collect(),
             Direction::Outgoing => Self::calls_of(query.symbol),
         };
+        let total = match query.direction {
+            Direction::Incoming => total,
+            Direction::Outgoing => entries.len(),
+        };
         Ok(UsagePage { total, entries })
     }
 
