@@ -3,6 +3,8 @@ import {
   BIAS,
   FALLBACK_KIND,
   GEOMETRY,
+  BACK_DROP,
+  BACK_EXIT,
   HALF,
   LABEL_SIDE,
   MAX_ROUNDS_FACTOR,
@@ -288,19 +290,29 @@ function forwardPath(from: Box, to: Box, passing: readonly Point[], shift: numbe
 }
 
 /** The path of a `back` edge: out of the right side of its start, round the right side of the
- * picture and into the right side of the loop head. */
-function backPath(from: Box, to: Box, lane: number): Drawn {
+ * picture and into the right side of the loop head. A box with another box on its right in the
+ * same row (the two ways of a branch) is left through the bottom instead, and the line goes to
+ * the lane in the gap below the row, so it never runs through the box beside it. */
+function backPath(from: Box, to: Box, lane: number, blocked: boolean): Drawn {
   const sx = from.x + from.width;
   const sy = from.y + from.height / HALF;
   const tx = to.x + to.width;
   const ty = to.y + to.height / HALF;
+  const out = blocked
+    ? [
+        { x: from.x + from.width * BACK_EXIT, y: from.y + from.height },
+        {
+          x: from.x + from.width * BACK_EXIT,
+          y: from.y + from.height + GEOMETRY.rowGap * BACK_DROP,
+        },
+        { x: lane, y: from.y + from.height + GEOMETRY.rowGap * BACK_DROP },
+      ]
+    : [
+        { x: sx, y: sy },
+        { x: lane, y: sy },
+      ];
   return {
-    path: polyline([
-      { x: sx, y: sy },
-      { x: lane, y: sy },
-      { x: lane, y: ty },
-      { x: tx, y: ty },
-    ]),
+    path: polyline([...out, { x: lane, y: ty }, { x: tx, y: ty }]),
     x: lane + GEOMETRY.labelDx,
     y: (sy + ty) / HALF,
     anchor: ANCHOR.start,
@@ -380,6 +392,11 @@ function straightened(
   );
 }
 
+/** Whether another box stands on the right of `box` in its row. */
+function hasNeighbour(boxes: readonly Box[], box: Box): boolean {
+  return boxes.some((other) => other.y === box.y && other.x > box.x);
+}
+
 /** Lays the graph out top-down (ADR 0158): rows by the longest way from the start, the boxes of a
  * row side by side, edges as curves that go round the boxes of the rows they pass, `back` edges
  * round the right side. */
@@ -404,7 +421,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     lanes += edge.kind === WAY.back ? 1 : 0;
     const drawn =
       edge.kind === WAY.back
-        ? backPath(from, to, right + GEOMETRY.loopLane * lanes)
+        ? backPath(from, to, right + GEOMETRY.loopLane * lanes, hasNeighbour(boxes, from))
         : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
     arrows.push({
       from: edge.from,
