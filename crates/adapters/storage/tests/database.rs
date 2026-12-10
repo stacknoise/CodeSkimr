@@ -737,6 +737,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP VIEW symbols; DROP TABLE member_links;
          ALTER TABLE symbol_rows DROP COLUMN content_hash;
          ALTER TABLE symbol_rows DROP COLUMN origin;
+         ALTER TABLE files DROP COLUMN legacy_text;
          PRAGMA user_version = 11;
          INSERT INTO projects (id, name, source_kind, location, branch)
            VALUES (1, 'old', 'folder', '/work/app', '');
