@@ -123,12 +123,19 @@ jobs:
           cache-dependency-path: web/package-lock.json
       # ADR 0180: the real abaplint of the version the ABAP pack names, run through the real script and
       # the permission model of Node.js. CODESKIMR_REAL_ABAPLINT turns the tests on, so a missing Node.js
-      # fails here instead of being skipped. Installed with --ignore-scripts, as the install hint says.
+      # fails here instead of being skipped. Installed with --ignore-scripts, as the install hint says, but
+      # from the lock file tools/abaplint-scip/package-lock.json, so the integrity values are checked (issue
+      # #1359). The nested layout keeps the packages below @abaplint/core, as a global install does. The
+      # version in package.json must stay equal to `min_version` of the ABAP pack.
       - name: abaplint script and permission model against real Node.js
         run: |
-          npm install --global --ignore-scripts --prefix "$RUNNER_TEMP/abaplint" @abaplint/core@2.120.132
+          pinned=$(grep -A3 'program = "abaplint"' languages/abap/language.toml | sed -n 's/^min_version = "\(.*\)"/\1/p')
+          grep -q "\"@abaplint/core\": \"$pinned\"" tools/abaplint-scip/package.json
+          mkdir "$RUNNER_TEMP/abaplint"
+          cp tools/abaplint-scip/package.json tools/abaplint-scip/package-lock.json "$RUNNER_TEMP/abaplint/"
+          npm ci --ignore-scripts --install-strategy=nested --prefix "$RUNNER_TEMP/abaplint"
           node --test tools/abaplint-scip/abaplint-scip.test.cjs
-          CODESKIMR_REAL_ABAPLINT="$RUNNER_TEMP/abaplint/lib/node_modules" cargo test -p codeskimr_indexer --test permission --locked
+          CODESKIMR_REAL_ABAPLINT="$RUNNER_TEMP/abaplint/node_modules" cargo test -p codeskimr_indexer --test permission --locked
       # The unit tests and the type check of the UI (ADR 0028).
       - name: UI type check and unit tests
         run: |
