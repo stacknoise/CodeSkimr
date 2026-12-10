@@ -26,8 +26,12 @@ pre { background: var(--line-soft); border: 1px solid var(--line); border-radius
 pre code { background: none; padding: 0; }
 .table { overflow: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 th { background: var(--bg); }
+td code, th code { overflow-wrap: anywhere; }
+td, th { overflow-wrap: break-word; hyphens: auto; }
+/* Below 1240px the page outline is hidden so that wide tables (such as the parameters) keep their width. */
+@media (max-width: 1240px) and (min-width: 1001px) { .layout { grid-template-columns: 250px minmax(0, 1fr); } .toc { display: none; } }
 .note { margin: 16px 0; padding: 2px 14px; background: var(--warn-bg); border-radius: var(--radius-card); }
 .figure { display: block; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
 .figure img { display: block; width: 100%; height: auto; cursor: zoom-in; }
