@@ -12,7 +12,7 @@ use crate::columns::convert_columns;
 use crate::consts::{FIRST_LINE, MAX_REFERENCES_PER_IMPORT};
 use crate::create::Creation;
 use crate::decode::read_index;
-use crate::mapping::{SnapshotView, import_with_sites};
+use crate::mapping::{ImportOutcome, SnapshotView, import_with_sites};
 use crate::model::ScipIndex;
 
 /// Imports SCIP indexes. `text` gives the lines of the project files, which the conversion of
@@ -68,6 +68,24 @@ fn place_in_workspace(index: &mut ScipIndex, workspace: &RelativePath) {
     });
 }
 
+/// The result of the import: the references only of the files that the index covers.
+fn imported_of(outcome: ImportOutcome) -> Imported {
+    let references: Vec<Reference> = outcome
+        .references
+        .into_iter()
+        .filter(|reference| outcome.covered.binary_search(&reference.file).is_ok())
+        .collect();
+    Imported {
+        files: outcome.covered,
+        symbols: outcome.symbols,
+        references,
+        disowned: outcome.disowned,
+        mapped: outcome.stats.mapped,
+        dropped: outcome.stats.dropped(),
+        outside_scan: outcome.stats.outside_scan,
+    }
+}
+
 impl ReferenceImporter for ScipImporter {
     fn import(&self, request: &ImportRequest<'_>) -> Result<Imported, CodedError> {
         let mut index =
@@ -97,19 +115,6 @@ impl ReferenceImporter for ScipImporter {
             request.import_sites,
         )
         .map_err(CodedError::caused_by)?;
-        let references: Vec<Reference> = outcome
-            .references
-            .into_iter()
-            .filter(|reference| outcome.covered.binary_search(&reference.file).is_ok())
-            .collect();
-        Ok(Imported {
-            files: outcome.covered,
-            symbols: outcome.symbols,
-            references,
-            disowned: outcome.disowned,
-            mapped: outcome.stats.mapped,
-            dropped: outcome.stats.dropped(),
-            outside_scan: outcome.stats.outside_scan,
-        })
+        Ok(imported_of(outcome))
     }
 }

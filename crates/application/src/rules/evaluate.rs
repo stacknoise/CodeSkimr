@@ -291,6 +291,27 @@ struct Walked {
     concerned: Vec<u64>,
 }
 
+/// Counts a reference for every rule that concerns it, and keeps it where it breaks the rule.
+fn record(
+    rules: &[Rule<'_>],
+    (found, concerned): (&mut [Found], &mut [u64]),
+    reference: &ReferencePlace,
+) {
+    for ((rule, hits), seen) in rules.iter().zip(found).zip(concerned) {
+        *seen += u64::from(rule.concerns(reference.from.as_str()));
+        if reference.from != reference.to
+            && rule.breaks(reference.from.as_str(), reference.to.as_str())
+        {
+            hits.entry((reference.from.clone(), reference.to.clone()))
+                .or_default()
+                .push(Place {
+                    path: reference.path.clone(),
+                    span: reference.span,
+                });
+        }
+    }
+}
+
 /// Looks at every certain reference once: the rings note the places of their weakest edges and
 /// each rule collects the pairs of symbols that break it.
 fn walk(
@@ -316,19 +337,7 @@ fn walk(
         if let Some(rings) = rings.as_deref_mut() {
             rings.visit(&reference);
         }
-        for ((rule, hits), seen) in rules.iter().zip(&mut found).zip(&mut concerned) {
-            *seen += u64::from(rule.concerns(reference.from.as_str()));
-            if reference.from != reference.to
-                && rule.breaks(reference.from.as_str(), reference.to.as_str())
-            {
-                hits.entry((reference.from.clone(), reference.to.clone()))
-                    .or_default()
-                    .push(Place {
-                        path: reference.path.clone(),
-                        span: reference.span,
-                    });
-            }
-        }
+        record(rules, (&mut found, &mut concerned), &reference);
     };
     references.for_each_reference(snapshot, &mut visit)?;
     Ok(Walked {

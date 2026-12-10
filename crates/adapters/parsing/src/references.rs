@@ -257,20 +257,8 @@ fn visible_from(name: Node<'_>) -> usize {
         .map_or(name.start_byte(), |value| value.end_byte())
 }
 
-/// Finds every occurrence the pack's `references.scm` marks. Occurrences outside any declaration
-/// belong to the module symbol of the file. Packs without the query yield no occurrences.
-///
-/// # Errors
-/// A model error if an occurrence has an invalid span, which Tree-sitter never produces.
-pub fn extract(
-    ctx: &SymbolContext<'_>,
-    root: Node<'_>,
-    table: &SymbolTable,
-) -> Result<Vec<PendingReference>, ParsingError> {
-    let Some(vocabulary) = &ctx.pack.queries.references else {
-        return Ok(Vec::new());
-    };
-    let mut facts = Facts::collect(ctx, vocabulary, root);
+/// Removes the occurrences that a veto covers, and the argument counts of a list with a spread.
+fn drop_vetoed(facts: &mut Facts<'_>) {
     let vetoed = std::mem::take(&mut facts.vetoed);
     let spreads = std::mem::take(&mut facts.spreads);
     facts
@@ -285,6 +273,23 @@ pub fn extract(
             occurrence.arguments = None;
         }
     }
+}
+
+/// Finds every occurrence the pack's `references.scm` marks. Occurrences outside any declaration
+/// belong to the module symbol of the file. Packs without the query yield no occurrences.
+///
+/// # Errors
+/// A model error if an occurrence has an invalid span, which Tree-sitter never produces.
+pub fn extract(
+    ctx: &SymbolContext<'_>,
+    root: Node<'_>,
+    table: &SymbolTable,
+) -> Result<Vec<PendingReference>, ParsingError> {
+    let Some(vocabulary) = &ctx.pack.queries.references else {
+        return Ok(Vec::new());
+    };
+    let mut facts = Facts::collect(ctx, vocabulary, root);
+    drop_vetoed(&mut facts);
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
@@ -435,6 +440,20 @@ fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
     Some((list.byte_range(), u16::try_from(count).ok()?))
 }
 
+/// The name an occurrence stands for: the text given with it, else the name as the code writes it.
+fn written_name<'a>(ctx: &'a SymbolContext<'_>, occurrence: &'a Occurrence<'_>) -> Cow<'a, str> {
+    occurrence.text.as_deref().map_or_else(
+        || {
+            ctx.pack.fold_name(unquoted(
+                ctx,
+                occurrence.name,
+                text_of(occurrence.name, ctx.source).trim(),
+            ))
+        },
+        Cow::Borrowed,
+    )
+}
+
 fn pending_reference(
     ctx: &SymbolContext<'_>,
     table: &SymbolTable,
@@ -443,13 +462,7 @@ fn pending_reference(
     occurrence: &Occurrence<'_>,
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
-    let name = occurrence.text.as_deref().map_or_else(
-        || {
-            ctx.pack
-                .fold_name(unquoted(ctx, node, text_of(node, ctx.source).trim()))
-        },
-        Cow::Borrowed,
-    );
+    let name = written_name(ctx, occurrence);
     let imported = imported_module(ctx, occurrence);
     let name = imported.as_deref().unwrap_or(name.as_ref());
     let seen = facts.receivers.get(&node.byte_range());

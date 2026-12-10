@@ -364,15 +364,7 @@ impl Level2Pass {
         let stored = self
             .replace(scan.snapshot, &imported, stale)
             .map(|(outcome, fresh)| (outcome, fresh, split));
-        tracing::info!(
-            event = LOG_LEVEL2_WORKSPACE_DONE,
-            indexer = %group.spec.name,
-            workspace = workspace.map(RelativePath::as_str).unwrap_or_default(),
-            files = files.len(),
-            run_ms,
-            import_ms,
-            store_ms = elapsed_ms(started)
-        );
+        log_workspace_done(group, workspace, (files.len(), run_ms, import_ms), started);
         stored
     }
 
@@ -585,4 +577,23 @@ impl From<CodedError> for Skipped {
             other => Self::Failed(other),
         }
     }
+}
+
+/// Logs that one workspace was run, imported and stored, with the time of each step; `started` is
+/// the start of the storing.
+fn log_workspace_done(
+    group: &Group<'_>,
+    workspace: Option<&RelativePath>,
+    (files, run_ms, import_ms): (usize, u64, u64),
+    started: Instant,
+) {
+    tracing::info!(
+        event = LOG_LEVEL2_WORKSPACE_DONE,
+        indexer = %group.spec.name,
+        workspace = workspace.map(RelativePath::as_str).unwrap_or_default(),
+        files,
+        run_ms,
+        import_ms,
+        store_ms = elapsed_ms(started)
+    );
 }
