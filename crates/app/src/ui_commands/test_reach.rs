@@ -139,14 +139,14 @@ const fn reach_label(state: ReachState) -> &'static str {
 fn row_out(row: &UntestedRow) -> UntestedRowOut {
     let fact = &row.facts;
     UntestedRowOut {
-        id: fact.id.get(),
-        name: fact.name.to_string(),
-        qualified_name: fact.qualified_name.as_str().to_owned(),
-        kind: fact.kind.label(),
-        path: fact.path.as_str().to_owned(),
-        language: fact.language.to_string(),
-        visibility: fact.visibility.map(Visibility::label),
         usages: fact.usage.total,
+        visibility: fact.visibility.map(Visibility::label),
+        language: fact.language.to_string(),
+        path: fact.path.as_str().to_owned(),
+        kind: fact.kind.label(),
+        qualified_name: fact.qualified_name.as_str().to_owned(),
+        name: fact.name.to_string(),
+        id: fact.id.get(),
         reach: reach_label(row.state),
         distance: row.distance,
         checked: row.checked,
@@ -273,12 +273,12 @@ pub struct ForSymbolOut {
 
 fn test_out(hit: &TestHit) -> TestOut {
     TestOut {
-        id: hit.id.get(),
-        qualified_name: hit.qualified_name.as_str().to_owned(),
-        path: hit.path.as_str().to_owned(),
-        distance: hit.distance,
-        checked: hit.checked,
         first_step: hit.first_step.as_ref().map(|name| name.as_str().to_owned()),
+        checked: hit.checked,
+        distance: hit.distance,
+        path: hit.path.as_str().to_owned(),
+        qualified_name: hit.qualified_name.as_str().to_owned(),
+        id: hit.id.get(),
     }
 }
 

@@ -4,6 +4,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use super::stats_tests::{call_with, names};
 use super::tests::Fixture;
 
 /// `Total` calls `Add`; `Hidden` and `Spare` are called by nobody.
@@ -22,20 +23,7 @@ fn project(fixture: &Fixture) -> u64 {
 }
 
 fn untested(fixture: &Fixture, project: u64, extra: &Value) -> Value {
-    let mut input = json!({ "project": project });
-    for (key, value) in extra.as_object().unwrap() {
-        input[key] = value.clone();
-    }
-    fixture.call("tests.untested", input).unwrap()
-}
-
-fn names(answer: &Value) -> Vec<&str> {
-    answer["rows"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|row| row["name"].as_str().unwrap())
-        .collect()
+    call_with(fixture, "tests.untested", project, extra)
 }
 
 #[test]

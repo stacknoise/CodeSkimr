@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
-import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { activeProject } from "../../shared/project/active";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";

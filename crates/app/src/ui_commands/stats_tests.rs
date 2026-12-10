@@ -20,12 +20,17 @@ pub(super) fn project(fixture: &Fixture) -> u64 {
     fixture.scanned()
 }
 
-pub(super) fn ranking(fixture: &Fixture, project: u64, extra: &Value) -> Value {
+/// Calls `command` for a project with the fields of `extra` added to its input.
+pub(super) fn call_with(fixture: &Fixture, command: &str, project: u64, extra: &Value) -> Value {
     let mut input = json!({ "project": project });
     for (key, value) in extra.as_object().unwrap() {
         input[key] = value.clone();
     }
-    fixture.call("stats.ranking", input).unwrap()
+    fixture.call(command, input).unwrap()
+}
+
+pub(super) fn ranking(fixture: &Fixture, project: u64, extra: &Value) -> Value {
+    call_with(fixture, "stats.ranking", project, extra)
 }
 
 pub(super) fn names(answer: &Value) -> Vec<&str> {

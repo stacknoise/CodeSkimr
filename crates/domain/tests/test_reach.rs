@@ -8,18 +8,18 @@ mod tests {
     };
 
     fn edge(id: u64, from: u64, to: u64, confidence: Confidence) -> Reference {
-        let position = Position {
-            line: u32::try_from(id).unwrap(),
+        let at = Position {
             column: 0,
+            line: u32::try_from(id).unwrap(),
         };
         Reference {
-            id: ReferenceId::new(id),
-            from: SymbolId::new(from),
-            to: SymbolId::new(to),
-            file: FileId::new(1),
-            span: Span::new(position, position).unwrap(),
-            kind: ReferenceKind::Call,
             confidence,
+            kind: ReferenceKind::Call,
+            span: Span::new(at, at).unwrap(),
+            file: FileId::new(1),
+            to: SymbolId::new(to),
+            from: SymbolId::new(from),
+            id: ReferenceId::new(id),
             verified: false,
         }
     }

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 
 const fakes = vi.hoisted(() => ({ rows: vi.fn() }));
 
@@ -12,6 +12,8 @@ import { ReachScreen } from "./ReachScreen";
 import { sortReachRows } from "./reachOrder";
 import type { ReachRow } from "./types";
 
+const SCAN = { snapshot: 5, created: 1_800_000_000, mode: "full" } as const;
+
 const PROJECT: ProjectRow = {
   id: 1,
   name: "shop",
@@ -19,14 +21,7 @@ const PROJECT: ProjectRow = {
   location: "/work/shop",
   branch: null,
   commit: null,
-  scan: {
-    snapshot: 5,
-    created: 1_800_000_000,
-    mode: "full",
-    files: 3,
-    symbols: 9,
-    references: 4,
-  },
+  scan: { ...SCAN, files: 3, symbols: 9, references: 4 },
   types: 4,
   loc: 120,
   languages: [],
