@@ -1,4 +1,4 @@
-# 0214 – Fixed limits and times stay in `consts.rs`, tunable ones move to the configuration
+# 0221 – Fixed limits and times stay in `consts.rs`, tunable ones move to the configuration
 
 Status: proposed. Label `blueprint-change` (touches blueprint 3.2, "Where values live instead"). Source: code review of 10 December 2026, finding L-1.
 
@@ -16,13 +16,13 @@ Looking at the 107 values, they fall into three groups.
 
 1. **Groups 1 and 2 are fixed on purpose.** They stay in `consts.rs` of the owning crate. A constant of these groups carries the words `Fixed limit` (group 1) or `Fixed time` (group 2) and one sentence of the reason in its doc comment. A value that is not marked is read as tunable (rule 3).
 2. **A fixed limit is never a setting.** No key in `config/default.toml`, no UI setting and no environment variable may raise a limit of group 1 (blueprint 14, "security-relevant values stay grey"). The upper bounds that validate a setting stay fixed as well, so the file cannot widen its own bounds.
-3. **Group 3 moves to `config/default.toml`**, one section per area (`[server]`, `[explain.ai]`, `[compare]` and so on exist already), with a typed field, a test of the default, and the line in `docs/configuration.md`. This happens in the pull request that touches the area next, not in one big change: a value that is moved without a reason to change it only adds a key. Until it has moved, the doc comment says `Default, tunable (ADR 0214)`.
-4. **Blueprint 3.2** gets one sentence under the table: "Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time` (ADR 0214)." The sentence is added when this ADR is accepted.
+3. **Group 3 moves to `config/default.toml`**, one section per area (`[server]`, `[explain.ai]`, `[compare]` and so on exist already), with a typed field, a test of the default, and the line in `docs/configuration.md`. This happens in the pull request that touches the area next, not in one big change: a value that is moved without a reason to change it only adds a key. Until it has moved, the doc comment says `Default, tunable (ADR 0221)`.
+4. **Blueprint 3.2** gets one sentence under the table: "Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time` (ADR 0221)." The sentence is added when this ADR is accepted.
 5. **Check.** `codeskimr check` gets no new rule here. The review of the doc comments is part of the reviewer's list for pull requests that add a limit to a `consts.rs`.
 
 ## Consequences
 
 - The 107 values are classified once; a new limit has a clear place and a clear reason.
 - No setting file can weaken a safety bound; the blueprint no longer asks for the opposite.
-- Group 3 is a list of follow-up moves, each small and tied to a feature. The first pull request of this package marks the constants of the three crates with the doc words (see the list in the pull request); the moves follow.
+- Group 3 is a list of follow-up moves, each small and tied to a feature. Marking the existing constants with the doc words is a follow-up once the ADR is accepted.
 - Without a machine check the doc-comment rule depends on the review. If it drifts, a check for "a limit constant without the words" can be added by a later ADR.
