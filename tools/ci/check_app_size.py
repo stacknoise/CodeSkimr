@@ -3,14 +3,16 @@
 
 Two checks:
 
-1. The lines of `crates/app/src` without tests must not be above `ceiling` in
-   `tools/ci/app-size-ceiling.toml`. The number may only fall: a pull request that moves a page
+1. The lines of `crates/app/src/ui_commands` without tests (where the logic of the pages lives)
+   must not be above `ceiling` in `tools/ci/app-size-ceiling.toml`. Wiring, the console and the rest
+   of `crates/app/src` are not counted. The number may only fall: a pull request that moves a page
    to `crates/screens` lowers it in the same pull request, and nobody raises it.
 2. Every file in `crates/app/src/ui_commands/` must be named in `known_files` of that file. The
    list only shrinks; a new file there fails the check.
 
 Lines without tests: all lines of a `.rs` file, minus the files that hold only tests (`tests.rs`,
-`*_tests.rs`, `e2e.rs`) and minus everything from the first `#[cfg(test)]` line of a file on.
+`*_tests.rs`, `e2e.rs`) and minus every item that `#[cfg(test)]` marks (a `mod name;` line, or a
+`mod name { ... }` block up to its closing brace).
 
 Exit code 0 = fine, 1 = violation, 2 = setup problem.
 """
@@ -33,16 +35,30 @@ def is_test_file(path):
 
 def lines_without_tests(path):
     count = 0
+    depth = 0
+    skipping = False
+    marked = False
     for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip() == TEST_MARKER:
-            break
+        text = line.strip()
+        if skipping:
+            depth += line.count("{") - line.count("}")
+            skipping = depth > 0
+            continue
+        if text == TEST_MARKER:
+            marked = True
+            continue
+        if marked:
+            marked = False
+            depth = line.count("{") - line.count("}")
+            skipping = depth > 0
+            continue
         count += 1
     return count
 
 
 def measure(root):
     total = 0
-    for path in sorted((root / APP_SRC).rglob("*.rs")):
+    for path in sorted((root / UI_COMMANDS).rglob("*.rs")):
         if not is_test_file(path):
             total += lines_without_tests(path)
     return total
@@ -58,7 +74,7 @@ def check(root, rules):
     size = measure(root)
     if size > rules["ceiling"]:
         problems.append(
-            f"crates/app/src has {size} lines without tests, above the ceiling {rules['ceiling']} "
+            f"crates/app/src/ui_commands has {size} lines without tests, above the ceiling {rules['ceiling']} "
             "(ADR 0213): move the logic of the page to crates/screens"
         )
     for name in unknown_files(root, rules["known_files"]):

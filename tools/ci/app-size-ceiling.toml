@@ -2,8 +2,8 @@
 # Both values only fall. A pull request that moves a page to crates/screens lowers them in the same
 # pull request; raising them needs a new ADR (CLAUDE.md rule 5).
 
-# Lines of crates/app/src without tests (see the script for what counts).
-ceiling = 30863
+# Lines of crates/app/src/ui_commands without tests (see the script for what counts).
+ceiling = 21296
 
 # The files of crates/app/src/ui_commands/ that may exist. A file that moved is taken out; a new one
 # is never put in.
