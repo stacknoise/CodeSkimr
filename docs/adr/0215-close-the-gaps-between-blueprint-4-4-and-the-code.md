@@ -1,6 +1,6 @@
 # 0215 – Close the gaps between the blueprint and the code: build or drop
 
-Status: proposed (the product owner decides each point on a decision card; points not yet decided stay as the blueprint says, marked "not built yet"). Labelled `blueprint-change`.
+Status: accepted (Anton, 2026-12-10, decision card and answer "Ich folge deinen Vorschlägen" in the project thread "Blueprint und ADR-Status angleichen"). Labelled `blueprint-change`.
 
 ## Context
 
@@ -23,20 +23,21 @@ The points below are open. For each one the state in the code is stated, then th
 
 ## Decision
 
-Open. The product owner chooses "build" or "drop" per point. Recommendation, with the reason for each:
+The product owner followed the recommendation on every point:
 
-1. **Drop** `nucleo`: the search meets its budget with `LIKE`; a second ranking engine adds a dependency for little gain.
-2. **Drop** `utoipa` and state the hand-written client with a comparing test: the surface follows the command registry, which is already the single source.
-3. **Build** the three MCP resources: small, read-only, and the blueprint promises them to agents.
-4. **Build** `proptest` for the parsers: it is the only test level of 17.1 that is missing, and parsers read untrusted files.
-5. **Build** the coverage job as a warning first: the figure was never measured, so a failing limit would be a guess.
-6. **Drop** `cargo-bloat`: the size budget of the release binary already fails the release when exceeded.
+1. **Drop `nucleo`.** The search meets its budget with `LIKE`; a second ranking engine adds a dependency for little gain.
+2. **Drop `utoipa` and the generated client.** The surface follows the command registry, which is already the single source; the client stays hand-written and a test that compares it with the registry is added (issue).
+3. **Build the three MCP resources** (`architecture`, `conventions`, `errors`): small, read-only, with the rights of the tools.
+4. **Build `proptest`** for the parsers: the only missing test level of 17.1, and parsers read untrusted files.
+5. **Build the coverage job** (`cargo-llvm-cov`, nightly) as a warning first; it becomes a failing check once the figure is known.
+6. **Drop `cargo-bloat`.** The size budget of the release binary already fails the release when exceeded.
 
-The accepted choices are written into blueprint 4.4, 10.3, 10.4, 16.2 and 17.1 and the building ones become issues, one per point. Until then 4.4 marks the points as open.
+Blueprint 4.4, 10.3, 16.2 and 17.1 are corrected for the dropped points. Points 2 (the comparing test), 3, 4 and 5 are issues; 4 needs the label `new-dependency`.
 
 ## Consequences
 
 - Blueprint and code agree again once the points are decided; a reader no longer finds a tool in 4.4 that the code does not use.
 - Every "build" costs one work package and, for 1, 2 and 4, a new dependency with the label `new-dependency`.
 - Every "drop" removes a promise to agents or users; point 3 is the only one visible to them.
+- Until the issues of points 2 to 5 are done, 10.4 and 17.1 name things the code does not have yet; the issues are linked from the pull request.
 - No code, no new error code and no new key change with this ADR.
