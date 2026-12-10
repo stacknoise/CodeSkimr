@@ -32,7 +32,7 @@ CodeSkimr scans code repositories, either a local folder or a Git repository, an
 - Local single-user application: one executable, local web server, UI in the browser. Every action already carries the caller's identity (a `Principal`, always the local owner in 1.0), so the team edition needs no signature changes (section 10.1, ADR 0019).
 - Sources: local folders and Git repositories (clone, branch, update).
 - Languages:
-  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C and C++ (ADR 0174). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
+  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (ADR 0174) and PHP (ADR 0210). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
   - Basic tier for every language with a Tree-sitter grammar.
 - Explorer, dependency map, usages per symbol, quick search, projects with their scan and performance tab (ADR 0096).
 - MCP server (stdio and HTTP).

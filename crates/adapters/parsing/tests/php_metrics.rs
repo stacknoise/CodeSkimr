@@ -9,7 +9,7 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts};
+    use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -51,5 +51,10 @@ mod tests {
         assert_eq!(cognitive("chain"), Some(3));
         // if (+1), else if: its else (+1), the last else (+1)
         assert_eq!(cognitive("elseIfTwoWords"), Some(3));
+    }
+
+    #[test]
+    fn highlights_compile_against_the_grammar() {
+        highlights_compile("php", &tree_sitter_php::LANGUAGE_PHP.into());
     }
 }

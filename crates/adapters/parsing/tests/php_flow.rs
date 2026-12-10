@@ -11,6 +11,7 @@ mod support;
 #[cfg(test)]
 mod tests {
     use super::samples::check_samples;
+    use super::support::{else_if_items, read_as};
 
     const FILE: &str = "Order.php";
 
@@ -50,5 +51,20 @@ mod tests {
     #[test]
     fn methods_read_as_the_pack_describes_them() {
         check_samples(FILE, TOTAL, RUN);
+    }
+
+    #[test]
+    fn an_else_if_chain_nests_in_the_otherwise_way() {
+        let text = "<?php class C {
+    function a($x) {
+        if ($x == 1)
+            one();
+        else if ($x == 2)
+            two();
+        else
+            other();
+    }
+}";
+        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2, 7, 7)));
     }
 }

@@ -1,12 +1,12 @@
 # PHP language pack (ADR 0210): symbols with members, visibility, docs and constants, references,
-# spans, lines, CC. The tier stays basic until the accuracy check against the corpus has passed.
+# spans, lines, CC. Full tier since the accuracy check against the corpus passed (docs/accuracy.md).
 # Mapping: class -> class, interface -> interface, trait -> trait, enum -> enum,
 # namespace -> namespace, `function` -> function, method -> method, `__construct` -> constructor,
 # property (also a promoted constructor parameter) -> property, `const` -> constant,
 # enum `case` -> enum_member.
 id = "php"
 grammar = "php"
-tier = "basic"
+tier = "full"
 extensions = ["php"]
 separator = "\\"
 file_in_names = false
