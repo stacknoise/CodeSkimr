@@ -39,6 +39,25 @@ fn a_function_that_starts_behind_its_name_is_found_by_its_line() {
     assert_eq!(target(&outcome), [(2, 1, ReferenceKind::Call)]);
 }
 
+/// `export const isObj =\n  (v) => (w) => ...`: the formatter moved the function to the line after the name.
+#[test]
+fn a_function_on_the_next_line_after_the_equals_sign_is_found() {
+    let name = scip("src/a.ts/isObj.");
+    let symbols = vec![
+        symbol(1, 1, SymbolKind::Function, "isObj", ((3, 2), (4, 20))),
+        symbol(2, 1, SymbolKind::Function, "use", ((6, 0), (9, 1))),
+    ];
+    let bytes = index(
+        "",
+        &[document(
+            "src/a.ts",
+            &[definition(&[2, 13, 18], &name), usage(&[7, 4, 9], &name)],
+        )],
+    );
+    let outcome = run(&bytes, &one_file(), &symbols, &[]);
+    assert_eq!(target(&outcome), [(2, 1, ReferenceKind::Call)]);
+}
+
 /// Imports an index whose only definition of `isObj` is at `range`; it must be refused, because
 /// nothing maps and so the definition has not been guessed.
 fn refused(symbols: &[Symbol], range: [u32; 3]) -> bool {
@@ -67,8 +86,8 @@ fn two_symbols_of_that_name_behind_the_definition_are_not_told_apart() {
 }
 
 #[test]
-fn a_function_on_another_line_is_not_taken_for_the_definition() {
-    assert!(refused(&arrow_world(), [1, 7, 12]));
+fn a_function_two_lines_away_is_not_taken_for_the_definition() {
+    assert!(refused(&arrow_world(), [0, 7, 12]));
 }
 
 #[test]
@@ -455,4 +474,83 @@ fn a_constructor_without_a_type_gives_no_type_use() {
     let old = [level_one(9, (3, 1), 1, (5, 11), ReferenceKind::TypeUse)];
     let outcome = run(&constructor_index([5, 11, 14]), &one_file(), &symbols, &old);
     assert_eq!(target(&outcome), [(3, 2, ReferenceKind::TypeUse)]);
+}
+
+/// A method of an anonymous class (issue #366): `Double parseAsDouble() {` on line 3, inside the
+/// symbol 1, which is the span of the method itself. The indexer writes it as `local 4`.
+fn member_world() -> Vec<Symbol> {
+    vec![
+        symbol(1, 1, SymbolKind::Method, "parseAsDouble", ((3, 4), (5, 5))),
+        symbol(2, 1, SymbolKind::Function, "use", ((6, 0), (9, 1))),
+    ]
+}
+
+/// The number of references to the method when the document defines `defs` and uses `local 4`
+/// on line 7; `rows` are the lines of the file.
+fn member_uses(defs: &[Vec<u8>], rows: &[&str]) -> usize {
+    uses_of_members(&member_world(), defs, rows, 1)
+}
+
+/// The references to the symbol `target` when the world is `symbols`.
+fn uses_of_members(symbols: &[Symbol], defs: &[Vec<u8>], rows: &[&str], target: u64) -> usize {
+    let mut all = defs.to_vec();
+    all.push(usage(&[7, 10, 23], "local 4"));
+    let mut doc = document("src/a.ts", &all);
+    doc.extend(varint_field(6, BYTES));
+    let bytes = index("", &[doc]);
+    let outcome = run_text(&bytes, (&one_file(), symbols, &[]), rows);
+    outcome.map_or(0, |o| {
+        o.references.iter().filter(|r| r.to.get() == target).count()
+    })
+}
+
+fn member_rows(declaration: &str) -> Vec<&str> {
+    let mut rows = vec![""; 9];
+    rows[3] = declaration;
+    rows[7] = "          parseAsDouble()";
+    rows
+}
+
+#[test]
+fn a_member_of_an_anonymous_class_is_found_by_its_name_inside_its_span() {
+    let defs = [definition(&[3, 11, 24], "local 4")];
+    let rows = member_rows("    Double parseAsDouble() {");
+    assert_eq!(member_uses(&defs, &rows), 1);
+}
+
+#[test]
+fn a_local_of_another_name_is_not_the_member() {
+    let defs = [definition(&[3, 11, 24], "local 4")];
+    let rows = member_rows("    Double parseAsDoubly() {");
+    assert_eq!(member_uses(&defs, &rows), 0);
+}
+
+#[test]
+fn a_member_that_a_global_symbol_already_names_is_not_taken_by_a_local() {
+    // The index defines the method itself (`m().`) at its name; a local of the same name in its
+    // body (a parameter, a lambda variable) must not become a second target.
+    let defs = [
+        definition(&[3, 11, 24], &scip("src/a.ts/parseAsDouble().")),
+        definition(&[4, 8, 21], "local 4"),
+    ];
+    let mut rows = member_rows("    Double parseAsDouble() {");
+    rows[4] = "        parseAsDouble = 1;";
+    assert_eq!(member_uses(&defs, &rows), 0);
+}
+
+#[test]
+fn a_definition_that_two_members_claim_maps_to_none() {
+    // Two methods of the same name whose spans both contain the definition (nested spans).
+    let defs = [definition(&[3, 11, 24], "local 4")];
+    let rows = member_rows("    Double parseAsDouble() {");
+    let mut symbols = member_world();
+    symbols.push(symbol(
+        3,
+        1,
+        SymbolKind::Method,
+        "parseAsDouble",
+        ((2, 0), (5, 9)),
+    ));
+    assert_eq!(uses_of_members(&symbols, &defs, &rows, 1), 0);
+    assert_eq!(uses_of_members(&symbols, &defs, &rows, 3), 0);
 }

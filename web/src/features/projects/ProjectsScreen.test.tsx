@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { setLanguage } from "../../shared/i18n/i18n";
 import { activeProject, openProject } from "../../shared/project/active";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { currentPath } from "../../app/router";
 import { projectTab, selectProject } from "./page";
 import { ProjectsScreen } from "./ProjectsScreen";
@@ -93,6 +93,31 @@ describe("ProjectsScreen", () => {
     expect(screen.getByText("current")).toBeInTheDocument();
     expect(screen.getByText(/^1 project · 433 types/)).toBeInTheDocument();
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
+  });
+
+  it("shows the tier of each language in the table of the overview, and sorts by it", async () => {
+    const languages = [
+      { language: "csharp", files: 3, loc: 38_000, symbols: 10, parse_micros: null, tier: "full" },
+      { language: "go", files: 2, loc: 900, symbols: 4, parse_micros: null, tier: "basic" },
+      { language: "xaml", files: 1, loc: 3_208, symbols: 10, parse_micros: null, tier: null },
+    ] as const;
+    serve({ "projects.list": () => answer([{ ...ROW, languages: [...languages] }]) });
+    render(() => <ProjectsScreen />);
+    const section = await screen.findByRole("region", { name: "Languages" });
+    const table = within(section).getByRole("table");
+    expect(within(table).getByRole("button", { name: "Tier" })).toBeInTheDocument();
+    const tiers = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    await waitFor(() => expect(tiers()).toHaveLength(3));
+    expect([...tiers()].sort()).toEqual(["basic", "full", "—"]);
+    fireEvent.click(within(table).getByRole("button", { name: "Tier" }));
+    // Ascending by the shown text; a language without a tier comes last.
+    expect(tiers()).toEqual(["basic", "full", "—"]);
+    fireEvent.click(within(table).getByRole("button", { name: "Tier" }));
+    expect(tiers()).toEqual(["full", "basic", "—"]);
   });
 
   it("shows the state of a project by words, not only by the colour of its dot", async () => {
@@ -413,6 +438,24 @@ describe("ProjectsScreen", () => {
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
       false,
     );
+  });
+
+  it("scans the highlighted project, not the one that is open", async () => {
+    serve({
+      "projects.list": () => answer([ROW, { ...ROW, id: 2, name: "zeta" }]),
+      "projects.rescan": () => answer(rescanned(2)),
+    });
+    // The tab Scan of the open project is shown; the page stays when the other one is chosen.
+    openProject(1);
+    selectProject(1, "scan");
+    render(() => <ProjectsScreen />);
+    await screen.findByText("zeta");
+    await screen.findByRole("button", { name: "New scan" });
+    fireEvent.click(await screen.findByRole("button", { name: /Open zeta/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "New scan" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Incremental/ }));
+    await rescanAsked();
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 2 });
   });
 
   it("has no scan button in the head of the page", async () => {

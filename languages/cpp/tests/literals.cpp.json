@@ -1,0 +1,222 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 31,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "literals::clean"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "literals::numbers"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "literals::floats"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals::strings"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals::blank"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals::constant"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        4,
+        7
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "literals::words"
+    }
+  ],
+  "loc": 31,
+  "references": [
+    {
+      "at": "3:11",
+      "from": "literals::clean",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "7:11",
+      "from": "literals::numbers",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "30:11",
+      "from": "literals::constant",
+      "kind": "read",
+      "receiver": null,
+      "target": "LIMIT"
+    },
+    {
+      "at": "30:19",
+      "from": "literals::constant",
+      "kind": "read",
+      "receiver": null,
+      "target": "other"
+    },
+    {
+      "at": "35:4",
+      "from": "literals::words",
+      "kind": "write",
+      "receiver": null,
+      "target": "p"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "literals",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-39:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::clean",
+      "parent": "literals",
+      "signature": "int clean(int a)",
+      "span": "2:0-4:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::numbers",
+      "parent": "literals",
+      "signature": "int numbers(int a)",
+      "span": "6:0-8:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::floats",
+      "parent": "literals",
+      "signature": "double floats(void)",
+      "span": "10:0-12:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::strings",
+      "parent": "literals",
+      "signature": "const char *strings(void)",
+      "span": "14:0-19:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::blank",
+      "parent": "literals",
+      "signature": "char *blank(void)",
+      "span": "21:0-25:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::constant",
+      "parent": "literals",
+      "signature": "int constant(void)",
+      "span": "27:0-31:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals::words",
+      "parent": "literals",
+      "signature": "int words()",
+      "span": "33:0-38:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ separator = "."
 file_in_names = false
 # The grammar cannot parse `a?.B = x` (C# 14): the question mark is blanked out before parsing (ADR 0094).
 blank = { null_conditional_assignment = true }
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
 manifest_files = [
     "*.csproj",
@@ -97,6 +99,8 @@ home_dirs = { NUGET_PACKAGES = ".nuget/packages" }
 env = { DOTNET_NOLOGO = "1", DOTNET_CLI_TELEMETRY_OPTOUT = "1" }
 # scip-dotnet finds the projects from a solution or project file in its working folder (it does not search subfolders); without one at the root it runs in each outermost folder of C# files that holds one (ADR 0100).
 project_files = ["*.sln", "*.slnx", "*.csproj"]
+# scip-dotnet restores and builds the projects: the build writes into obj and bin next to each project file (ADR 0164).
+writes_folders = ["obj", "bin"]
 
 [indexer.tool]
 program = "scip-dotnet"
@@ -108,7 +112,7 @@ program = "dotnet"
 version_args = ["--version"]
 min_version = "8.0.0"
 # The version the project asks for (checked besides min_version; the newer one counts).
-requirement = { file = "global.json", format = "json", path = ["sdk", "version"], roll_forward = { path = ["sdk", "rollForward"], default = "same_band", values = { disable = "exact", patch = "same_band", latestPatch = "same_band", feature = "same_minor", latestFeature = "same_minor", minor = "same_major", latestMinor = "same_major", major = "any", latestMajor = "any" } } }
+requirement = { file = "global.json", format = "json", path = ["sdk", "version"], roll_forward = { path = ["sdk", "rollForward"], default = "same_band", values = { disable = "exact", patch = "same_band", latestPatch = "same_band", feature = "same_minor", latestFeature = "same_minor", minor = "same_major", latestMinor = "same_major", major = "any", latestMajor = "any" }, allow_prerelease = { path = ["sdk", "allowPrerelease"], default = true } } }
 # `rollForward` of global.json can only limit from above: the newest version that the project lets
 # through is counted from the version it names (a tool beyond it is `too_new`). No `rollForward`
 # means `latestPatch`. A value that is not listed limits nothing.
@@ -119,3 +123,14 @@ decoration_kinds = ["attribute_list"]
 words = ["Fact", "Theory", "Test", "TestCase", "TestCaseSource", "TestMethod", "DataTestMethod", "TestFixture", "TestClass"]
 # Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
 ignore_arguments = true
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true
+
+# Number of arguments of a call against the parameters of a callable (ADR 0191).
+[arguments]
+variadic = ["params "]
+defaults = [" = "]
+receiver = ["this "]

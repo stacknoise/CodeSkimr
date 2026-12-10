@@ -126,6 +126,9 @@ pub struct SymbolFacts {
     /// trait. Such a member is called through the member it stands in for, so a missing direct
     /// usage says nothing about it.
     pub overrides: bool,
+    /// Whether the pack marked it as an entry point that the runtime or a framework calls by
+    /// name (ADR 0151); like an override, it is reached without a direct usage.
+    pub entry: bool,
     /// How often production code uses it.
     pub usage: UsageTally,
     /// How often test code uses it; it counts only with tests included.
@@ -146,11 +149,12 @@ impl SymbolFacts {
     }
 
     /// Whether the symbol is used without a direct reference to it: a constructor runs when its
-    /// type is built, an overriding member when the overridden one is called. Only direct usages
-    /// are counted, so "no usage found" would be wrong for both.
+    /// type is built, an overriding member when the overridden one is called, an entry point when
+    /// the runtime or a framework wants it. Only direct usages are counted, so "no usage found"
+    /// would be wrong for all of them.
     #[must_use]
     pub const fn is_indirect(&self) -> bool {
-        self.overrides || matches!(self.kind, SymbolKind::Constructor)
+        self.overrides || self.entry || matches!(self.kind, SymbolKind::Constructor)
     }
 }
 

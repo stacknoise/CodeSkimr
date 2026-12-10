@@ -1,0 +1,112 @@
+# Lesson "Prototype" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-prototype-*.
+id = "prototype"
+category = "creation"
+
+[diagram]
+nodes = [
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "duplicate", dashed = true },
+  { id = "iface", x = 252, y = 26, w = 76, title = "Shape", sub = "clone()" },
+  { id = "circle", x = 457, y = 26, w = 76, title = "Circle", sub = "clone" },
+  { id = "copy", x = 440, y = 166, w = 110, title = "Circle (copy)", sub = "a new object" },
+]
+edges = [
+  { id = "asks", path = "M128 46H250" },
+  { id = "is", path = "M457 46H330" },
+  { id = "makes", path = "M495 66V164", label_x = 500, label_y = 118 },
+]
+
+[[steps]]
+nodes = ["client"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["iface", "client"]
+edges = ["asks"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["circle", "iface"]
+edges = ["is"]
+lines = { rust = [5, 12], typescript = [5, 8], python = [4, 8] }
+
+[[steps]]
+nodes = ["client", "iface", "circle", "copy"]
+edges = ["asks", "makes"]
+lines = { rust = [14, 16], typescript = [10, 12], python = [10, 11] }
+
+[[steps]]
+nodes = ["client", "iface", "circle", "copy"]
+edges = ["asks", "is", "makes"]
+lines = { rust = [1, 16], typescript = [1, 12], python = [1, 11] }
+
+[code.rust]
+before = '''fn duplicate(c: &Circle) -> Circle {
+    Circle { radius: c.radius, color: c.color.clone() }
+}'''
+after = '''pub trait Shape {
+    fn clone_box(&self) -> Box<dyn Shape>;
+}
+
+#[derive(Clone)]
+pub struct Circle {
+    pub radius: f64,
+}
+
+impl Shape for Circle {
+    fn clone_box(&self) -> Box<dyn Shape> { Box::new(self.clone()) }
+}
+
+pub fn duplicate(shape: &dyn Shape) -> Box<dyn Shape> {
+    shape.clone_box()
+}'''
+
+[code.typescript]
+before = '''function duplicate(c: Circle): Circle {
+  return new Circle(c.radius, c.color);
+}'''
+after = '''interface Shape {
+  clone(): Shape;
+}
+
+class Circle implements Shape {
+  constructor(public radius: number) {}
+  clone(): Shape { return new Circle(this.radius); }
+}
+
+function duplicate(shape: Shape): Shape {
+  return shape.clone();
+}'''
+
+[code.python]
+before = '''def duplicate(c):
+    return Circle(c.radius, c.color)'''
+after = '''class Shape(Protocol):
+    def clone(self) -> "Shape": ...
+
+class Circle:
+    def __init__(self, radius: float) -> None:
+        self.radius = radius
+    def clone(self) -> "Circle":
+        return copy.copy(self)
+
+def duplicate(shape: Shape) -> Shape:
+    return shape.clone()'''
+
+[tryout]
+event = "duplicate(circle)"
+parts = [
+  { id = "circle", name = "Circle", on = true, log = "copy of the circle, radius 4" },
+  { id = "deep", name = "Deep copy", on = false, log = "copies the nested list, too" },
+  { id = "registry", name = "Registry of originals", on = false, log = "hands out a copy by name" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "override_family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 2
+type_hints = ["*Prototype", "*Cloneable"]
+member_hints = ["clone*", "copy*"]
+measured = false

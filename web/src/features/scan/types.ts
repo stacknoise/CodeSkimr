@@ -105,9 +105,14 @@ export interface ScanEntry {
   duration_ms: number | null;
   /** Files the scan changed against the one before; `null` for the first scan and for old ones. */
   files_changed: number | null;
+  /** The version of the program that made the scan; `null` for a scan stored before it was kept. */
+  program_version: string | null;
   /** How long each step of writing the snapshot took, in the order of the write; empty for a scan
    * that wrote nothing and for one stored before the times were kept. */
   steps: StepTime[];
+  /** Whether the scan wrote its snapshot (`true`) or confirmed it; the server knows it also when
+   * the scan that wrote the snapshot is not in the list. */
+  wrote: boolean;
 }
 
 /** The time one step of writing a snapshot took. */
@@ -122,6 +127,8 @@ export interface ScanHistoryAnswer {
   scans: ScanEntry[];
   /** How many scans the project keeps. */
   keep: number;
+  /** How many of the newest scans the log keeps (ADR 0155). */
+  recent: number;
   /** Average duration in milliseconds of the scans that have one. */
   average_ms: number | null;
 }
@@ -177,4 +184,52 @@ export interface RetentionAnswer {
   max: number;
   /** The scans the project holds now. */
   kept: number;
+  /** The number of last scans the log keeps (ADR 0155). */
+  recent: number;
+  /** Whether the project chose the number of last scans, not the default. */
+  recent_own: boolean;
+  /** `scans.recent_count`. */
+  recent_default: number;
+  /** The most a project may be set to list as last scans. */
+  recent_max: number;
+}
+
+/** The share of one language in a snapshot (`snapshots.list`). */
+export interface SnapshotLanguage {
+  language: string;
+  files: number;
+  loc: number;
+  symbols: number;
+}
+
+/** One kept snapshot with the scan that wrote it and the scans that confirmed it (ADR 0155). */
+export interface SnapshotEntry {
+  snapshot: number;
+  /** The scan that wrote the snapshot; the comparison names a snapshot by it. */
+  scan: number;
+  /** Seconds since the Unix epoch, when that scan ended. */
+  created: number;
+  commit: string | null;
+  mode: "full" | "incremental";
+  files: number;
+  symbols: number;
+  /** `null` for the first snapshot and for one written before this was stored. */
+  files_changed: number | null;
+  /** Milliseconds; `null` for a snapshot written before the time was stored. */
+  duration_ms: number | null;
+  program_version: string | null;
+  /** How many scans of the scan log found nothing changed and confirmed the snapshot. */
+  confirmed: number;
+  /** Seconds since the epoch of the newest of those scans; `null` if no scan confirmed it. */
+  last_confirmed: number | null;
+  /** The ids of the scans that wrote or confirmed it, newest first. */
+  scans: number[];
+  steps: StepTime[];
+  languages: SnapshotLanguage[];
+}
+
+/** The output of `snapshots.list`: the kept snapshots, newest first. */
+export interface SnapshotListAnswer {
+  schema: number;
+  snapshots: SnapshotEntry[];
 }

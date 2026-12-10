@@ -6,7 +6,10 @@ mod common;
 use codeskimr_application::ports::{
     SimilarQuery, SimilarityIndex, SnapshotStore, SymbolFingerprints,
 };
-use codeskimr_domain::{Fingerprint, Fingerprints, ScanMode, SnapshotId, SymbolId, SymbolKind};
+use codeskimr_domain::{
+    Fingerprint, Fingerprints, RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
+    similarity_percent,
+};
 use common::{PROJECT, data, file, header, project, store, symbol};
 
 #[cfg(test)]
@@ -81,6 +84,7 @@ fn ask_with(
         fingerprints: &fingerprints,
         minimum_percent,
         exclude,
+        exclude_paths: &[],
         limit,
     };
     store.similar(snapshot, &query).unwrap()
@@ -134,6 +138,66 @@ fn the_excluded_symbol_and_the_limit_are_honoured() {
         ask_with(&store, FIRST, &[1, 2, 3, 4], (1, None, 1)).len(),
         1
     );
+}
+
+#[test]
+fn the_files_of_excluded_paths_are_left_out_of_the_hits() {
+    let store = registered();
+    let fingerprints = prints(&[1, 2, 3, 4]);
+    let excluded = [RelativePath::new("a.cs").unwrap()];
+    let query = SimilarQuery {
+        fingerprints: &fingerprints,
+        minimum_percent: 1,
+        exclude: None,
+        exclude_paths: &excluded,
+        limit: 10,
+    };
+    assert_eq!(store.similar(FIRST, &query).unwrap(), Vec::new());
+    // A path with a quote and a backslash in it is excluded as it is written, and fails nothing.
+    let odd = [RelativePath::new("we\\ird\"na\u{1}me.cs").unwrap()];
+    let query = SimilarQuery {
+        exclude_paths: &odd,
+        ..query
+    };
+    assert_eq!(store.similar(FIRST, &query).unwrap().len(), 2);
+}
+
+#[test]
+fn a_batch_answers_each_query_as_it_would_alone() {
+    let store = registered();
+    let first = prints(&[1, 2, 3, 4]);
+    let second = prints(&[7, 8, 9]);
+    let query = |fingerprints| SimilarQuery {
+        fingerprints,
+        minimum_percent: 1,
+        exclude: None,
+        exclude_paths: &[],
+        limit: 10,
+    };
+    let queries = [query(&first), query(&second), query(&first)];
+    let together = store.similar_each(FIRST, &queries).unwrap();
+    let alone: Vec<_> = queries
+        .iter()
+        .map(|each| store.similar(FIRST, each).unwrap())
+        .collect();
+    assert_eq!(together, alone);
+    assert_eq!(together[0], together[2]);
+}
+
+#[test]
+fn the_files_with_fingerprints_are_listed_with_their_language() {
+    let store = registered();
+    let mut files: Vec<String> = store
+        .fingerprinted_files(FIRST)
+        .unwrap()
+        .unwrap()
+        .into_iter()
+        .map(|(path, language)| format!("{path} {language}"))
+        .collect();
+    files.sort();
+    assert_eq!(files.len(), 2);
+    assert!(files[0].starts_with("a.cs "));
+    assert!(files[1].starts_with("b.cs "));
 }
 
 #[test]
@@ -250,17 +314,80 @@ fn the_rare_hash_shortcut_finds_what_counting_everything_finds_for_every_minimum
     ];
     for query in queries {
         for minimum in [1, 10, 25, 34, 40, 50, 60, 75, 85, 99, 100] {
-            let mut expected: Vec<(u64, u32)> = stored
-                .iter()
-                .map(|(id, hashes)| (*id, plain_percent(query, hashes)))
-                .filter(|(_, percent)| *percent >= minimum)
-                .collect();
-            expected.sort_by_key(|(id, percent)| (std::cmp::Reverse(*percent), *id));
-            let found: Vec<(u64, u32)> = ask(&store, FIRST, query, minimum)
-                .iter()
-                .map(|hit| (hit.symbol.get(), hit.percent))
-                .collect();
-            assert_eq!(found, expected, "query {query:?}, minimum {minimum}");
+            assert_same_as_measure(&store, query, minimum, &stored, plain_percent);
         }
     }
+}
+
+/// What the store finds for `query` among the `stored` functions equals the percent that
+/// `measure` gives for each of them, most similar first.
+#[cfg(test)]
+fn assert_same_as_measure(
+    store: &codeskimr_storage::ProjectDb,
+    query: &[u64],
+    minimum: u32,
+    stored: &[(u64, &[u64])],
+    measure: fn(&[u64], &[u64]) -> u32,
+) {
+    let mut expected: Vec<(u64, u32)> = stored
+        .iter()
+        .map(|(id, hashes)| (*id, measure(query, hashes)))
+        .filter(|(_, percent)| *percent >= minimum)
+        .collect();
+    expected.sort_by_key(|(id, percent)| (std::cmp::Reverse(*percent), *id));
+    let found: Vec<(u64, u32)> = ask(store, FIRST, query, minimum)
+        .iter()
+        .filter(|hit| stored.iter().any(|(id, _)| *id == hit.symbol.get()))
+        .map(|hit| (hit.symbol.get(), hit.percent))
+        .collect();
+    assert_eq!(found, expected, "query {query:?}, minimum {minimum}");
+}
+
+/// The functions that repeat a pattern, next to those of `first_scan`.
+#[cfg(test)]
+const REPEATING: [(u64, &[u64]); 3] = [
+    (31, &[5, 6, 5, 6, 5, 6, 5, 6, 5, 6, 5, 6]),
+    (32, &[5, 6, 5, 6]),
+    (33, &[5, 6, 5, 6, 5, 6, 7]),
+];
+
+#[cfg(test)]
+fn registered_repeating() -> codeskimr_storage::ProjectDb {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = first_scan();
+    for (id, hashes) in REPEATING {
+        let name = format!("App.Rep.F{id}");
+        scan.symbols
+            .push(symbol(id, 11, SymbolKind::Method, &name, None));
+        scan.fingerprints.push(of(id, hashes));
+    }
+    store.persist(scan).unwrap();
+    store
+}
+
+/// The percent of the domain measure, repeats counted (ADR 0168).
+#[cfg(test)]
+fn domain_percent(query: &[u64], stored: &[u64]) -> u32 {
+    similarity_percent(&prints(query), &prints(stored))
+}
+
+/// Functions that repeat a pattern: the percent counts the repeats (ADR 0168) and equals what the
+/// domain measure gives, for every minimum, so the shortcut by rare hashes loses nothing.
+#[test]
+fn repeated_hashes_count_as_often_as_they_repeat() {
+    let store = registered_repeating();
+    let queries: [&[u64]; 3] = [
+        &[5, 6, 5, 6],
+        &[5, 6, 5, 6, 5, 6, 5, 6, 5, 6, 5, 6],
+        &[6, 7, 5],
+    ];
+    for query in queries {
+        for minimum in [1, 20, 33, 34, 50, 60, 67, 85, 99, 100] {
+            assert_same_as_measure(&store, query, minimum, &REPEATING, domain_percent);
+        }
+    }
+    let short = ask(&store, FIRST, &[5, 6, 5, 6], 1);
+    let twelve = short.iter().find(|hit| hit.symbol.get() == 31).unwrap();
+    assert_eq!(twelve.percent, 33);
 }

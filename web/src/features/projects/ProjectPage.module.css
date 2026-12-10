@@ -45,36 +45,6 @@
     flex-wrap: wrap;
 }
 
-.button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-6) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.button:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.button svg {
-    width: 14px;
-    height: 14px;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-    font-weight: 600;
-}
-
 .kbd {
     font: 500 11px var(--font-mono);
     color: var(--muted);

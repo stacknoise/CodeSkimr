@@ -1,65 +1,157 @@
 # MCP setup
 
-MCP (Model Context Protocol) lets a code agent such as Claude Code or Cursor ask CodeSkimr about your code: search symbols, read signatures, find usages, check whether something similar already exists. Two ways to connect exist.
+MCP (Model Context Protocol) lets a code agent such as Claude Desktop, Claude Code or Cursor ask CodeSkimr about your code: search symbols, read signatures, find usages, check whether something similar already exists.
 
-## 1. stdio (recommended)
+In short: scan the project once, tell the agent how to start `codeskimr mcp`, then ask your questions in plain words.
 
-The agent starts `codeskimr mcp` itself and talks to it over standard input and output. It serves **one project**, so the calls need no project argument.
+## Quick start with Claude Desktop
 
-1. Scan the project once ([Projects and scan](projects-and-scan.md)). Without a scan the command stops with `PRJ-201` (not registered) or `MCP-203` (registered, no snapshot).
-2. Tell the agent how to start it. Generic configuration (Claude Desktop, Cursor and others use this shape):
+1. **Scan the project once** ([Projects and scan](projects-and-scan.md)). Without a scan the server stops with `PRJ-201` (project not registered) or `MCP-203` (registered, but no snapshot).
+2. **Open the configuration file** of the app: Settings, Developer, Edit Config. It is the file `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`, macOS: `~/Library/Application Support/Claude/`).
+3. **Add the entry** under `mcpServers`:
 
 ```json
 {
   "mcpServers": {
     "codeskimr": {
-      "command": "codeskimr",
-      "args": ["mcp", "--project", "/path/to/your/project"]
+      "command": "C:\\Tools\\codeskimr.exe",
+      "args": ["mcp", "--project", "D:\\Projects\\shop"]
     }
   }
 }
 ```
 
-For Claude Code: `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. Use the full path of `codeskimr` if it is not on the `PATH`. Without `--project` the current folder of the agent is used. Nothing but the protocol is written to standard output; errors go to standard error.
+On macOS and Linux the entry looks the same with plain paths: `"command": "/usr/local/bin/codeskimr"`, `"args": ["mcp", "--project", "/home/me/shop"]`. 4. **Quit the app completely and start it again.** It reads the file only at start. 5. **Ask a question**, for example: "Which symbols in the shop project use `OrderService`?" The agent now has the CodeSkimr tools.
 
-**If the tools do not show up in the agent:** an agent reads its MCP entries when a session starts, so a session that was already running does not see a new entry; start a new one. `claude mcp list` shows whether the entry is there and starts. For a program that is not on the `PATH`, give the full path (on Windows with `.exe`; in JSON the backslashes are doubled: `"C:\\Tools\\codeskimr.exe"`). With `claude mcp add --scope project ...` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default scope is only for you in this folder.
+Notes on the entry:
 
-## 2. HTTP at `/mcp`
+- `command` is the program. If `codeskimr` is not on the `PATH`, give the full path (on Windows with `.exe`; in JSON every backslash is doubled).
+- `--project` is the folder of a scanned project. Without it the current folder of the agent is used.
+- One entry serves **one project**. For a second project add a second entry with another name, for example `codeskimr-shop` and `codeskimr-admin`.
 
-The running app (`codeskimr serve`) offers the same tools at `http://127.0.0.1:7421/mcp` (streamable HTTP, answers are JSON, no session is kept). One app serves all projects, so **every call names its project** (`project` argument; a call without it is `MCP-101`). The project ids are the ones of the project list.
+## Other agents
 
-Every request, also a pure read, needs the installation token as `Authorization: Bearer <token>`, because the answers contain the structure of your code and must not be readable by any program on the machine. `Host` and `Origin` are checked first. A client is configured with the URL and that header.
+- **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. With `--scope project` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default is only for you in this folder. `claude mcp list` shows whether the entry is there and starts.
+- **Code sessions of the Claude desktop app:** use the user file instead of `claude mcp add` or a project file `.mcp.json`: put the entry from above under `mcpServers` in the file `.claude.json` in the user folder (Windows: `%USERPROFILE%\.claude.json`).
+- **Cursor and other agents:** use the same `mcpServers` entry in the configuration file of the agent.
 
-> **State:** the token is never printed by a command. How it reaches an agent configuration is part of the installation work and is not available yet. Use stdio until then.
+## If the tools do not show up
+
+- An agent reads its MCP entries when a session starts. Start a new session; for Claude Desktop quit the app completely.
+- Check the path of the program and, on Windows, the doubled backslashes.
+- Check that the project was scanned (`PRJ-201`, `MCP-203`).
+- Check the chip in the status bar: while MCP is switched off it says "MCP off" and agents see no tools ([The MCP log in the app](#the-mcp-log-in-the-app)).
+
+## Two ways to connect
+
+|          | stdio (recommended)                          | HTTP at `/mcp`                                                                           |
+| -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | the agent starts `codeskimr mcp` itself      | the running app (`codeskimr serve`) answers at `http://127.0.0.1:7421/mcp`               |
+| Projects | one project per entry, no `project` argument | all projects; **every call names its project** (`project` argument, otherwise `MCP-101`) |
+| Access   | the agent runs as you                        | every request needs the installation token as `Authorization: Bearer <token>`            |
+
+With stdio nothing but the protocol is written to standard output; errors go to standard error. HTTP answers are JSON and no session is kept; `Host` and `Origin` are checked first. The project ids are the ones of the project list.
+
+The token is meant for HTTP clients that send it themselves. Agents that are started from a configuration file use stdio.
+
+## Questions to ask the agent
+
+You do not name tools. Ask in plain words; the agent picks the tool.
+
+| You ask                                                   | The agent uses                        | You get                                                                          |
+| --------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
+| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                           |
+| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is               |
+| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                     |
+| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code              |
+| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                        |
+| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                     |
+| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist               |
+| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed |
+| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol          |
+
+## An example session
+
+You ask: "I want to make `Submit` async. What do I have to look at?"
+
+1. The agent calls `search_symbols` with `query: "Submit"` and takes the id of `OrderService.Submit`.
+2. It calls `get_context` for that id: signature, callers, dependencies and notes in one answer.
+3. It calls `find_usages` with `include_tests: true` to see the callers, tests included.
+4. It calls `get_instructions` for the path of the file and reads what the project says about it.
+5. After the change it calls `check_conventions` and `check_rules`, and the answer tells you what is left to fix.
+
+An answer says which snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`). After you changed files, ask the agent to call `rescan` first.
 
 ## The tools
 
-All tools only read, except `rescan` (and `get_project` runs the tool check, a few short processes). Every answer is structured JSON and says which snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`).
+All tools only read, except `rescan` (and `get_project` runs the tool check, a few short processes). Every answer is structured JSON.
 
-| Tool | Use it to |
-|---|---|
-| `search_symbols` | find types and members by name (`query`, optional `kind`, `limit`) |
-| `get_symbol` | read signature, documentation, visibility, lines, layer, metrics and members of one symbol (id or qualified name) |
-| `find_usages` | who uses the symbol (`direction` `incoming`, default) or what it uses (`outgoing`); `depth`, `include_tests`. Links that bridge rules of the project declare across languages are listed apart, as `via_bridge`. |
-| `impact_of_change` | which symbols, layers and public interfaces a change can reach |
-| `get_context` | everything about one symbol in one call: signature, callers, dependencies, files a change can reach and notes; `budget` `short`, `medium` (default) or `long` says how much |
-| `find_unused` | which symbols have no usage, with the assessment and the reason; symbols that the exception list of the project (`[[unused.ignore]]` in `.codeskimr.toml`) takes out are listed apart with their reason |
+### Find and read
+
+| Tool                 | Use it to                                                                                                                                                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_symbols`     | find types and members by name (`query`, optional `kind`, `limit`)                                                                                                                                                            |
+| `get_symbol`         | read signature, documentation, visibility, lines, layer, metrics and members of one symbol (id or qualified name)                                                                                                             |
+| `find_usages`        | who uses the symbol (`direction` `incoming`, default) or what it uses (`outgoing`); `depth`, `include_tests`. Links that bridge rules of the project declare across languages are listed apart, as `via_bridge`.              |
+| `get_context`        | everything about one symbol in one call: signature, callers, dependencies, files a change can reach and notes; `budget` `short`, `medium` (default) or `long` says how much                                                   |
+| `find_unused`        | which symbols have no usage, with the assessment and the reason; symbols that the exception list of the project (`[[unused.ignore]]` in `.codeskimr.toml`) takes out are listed apart with their reason                       |
 | `find_syntax_errors` | which files the parser read with syntax errors (warning `PRS-103`), with path, language, lines and the first symbol; symbols and usages after the error may be missing there, so check them before you trust "no usage found" |
-| `impact_of_diff` | what the difference between two scans hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older scan and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`). |
-| `check_rules` | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI |
-| `preview_rename` | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name |
-| `get_dependencies` | what a symbol, namespace or layer depends on, and whether that breaks the layering |
-| `get_architecture` | the layers and the dependencies between them |
-| `find_similar_code` | does this already exist? Give a `symbol` or a `snippet` with its `language` |
-| `find_constants` | find existing constants by name before adding a literal |
-| `check_conventions` | run the convention checks over files of the project |
-| `get_project` | languages of the project and the **tool check** of level 2: which indexers are ready, missing or too old, with purpose and install hint |
-| `get_bridges` | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
-| `list_annotations` | the notes, tasks and critical marks that people put on symbols (`symbol`, `kind`, `status`; paged with `limit` and `offset`) |
-| `get_alerts` | the alerts of critical symbols that changed, were removed or lost their place (`state`, `kind`; the open ones by default; paged). Agents can read them but not dismiss them |
+
+### Impact and change
+
+| Tool               | Use it to                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_of_change` | which symbols, layers and public interfaces a change can reach                                                                                                                                                                                                                                                                                                                                                                     |
+| `impact_of_diff`   | what the difference between two snapshots hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older snapshot and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`). |
+| `preview_rename`   | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name                                                                                                                                                                                                        |
+
+### Architecture, rules and checks
+
+| Tool                | Use it to                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_rules`       | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI                                          |
+| `get_dependencies`  | what a symbol, namespace or layer depends on, and whether that breaks the layering                                                                                                                                         |
+| `get_architecture`  | the layers and the dependencies between them                                                                                                                                                                               |
+| `check_conventions` | run the convention checks over files of the project                                                                                                                                                                        |
+| `find_similar_code` | does this already exist? Give a `symbol` or a `snippet` with its `language`                                                                                                                                                |
+| `find_constants`    | find existing constants by name before adding a literal                                                                                                                                                                    |
+| `find_patterns`     | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
+| `get_bridges`       | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
+
+### Project and snapshots
+
+| Tool             | Use it to                                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_project`    | languages of the project and the **tool check** of level 2: which indexers are ready, missing or too old, with purpose and install hint                                                                                                 |
+| `list_snapshots` | the snapshots of the project that are kept, newest first, with the number to give `impact_of_diff` as base or target, the commit, files, symbols, the scans that confirmed each snapshot, the time per step of saving and its languages |
+
+### Notes, alerts and instructions
+
+| Tool                | Use it to                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_annotations`  | the notes, tasks and critical marks that people put on symbols (`symbol`, `kind`, `status`; paged with `limit` and `offset`)                                                           |
+| `get_alerts`        | the alerts of critical symbols that changed, were removed or lost their place (`state`, `kind`; the open ones by default; paged). Agents can read them but not dismiss them            |
+| `get_instructions`  | the written instructions of the project that cover a place (`symbol`, `module` or `path`): approved text first, the most specific scope first; read these before you change code there |
+| `list_instructions` | the instruction documents you may see, without their text (`status`, `origin`, `scope`; paged)                                                                                         |
+| `get_instruction`   | one instruction document by `id`, with your own proposals for it                                                                                                                       |
+| `write_instruction` | write or propose an instruction; needs the permission `annotate` and the setting `instructions.agent_write` of the project (off by default)                                            |
+
+### Refresh
+
+| Tool     | Use it to                                                                                |
+| -------- | ---------------------------------------------------------------------------------------- |
 | `rescan` | read changed files again (incremental); needs the right to scan. It never starts level 2 |
 
 Good habits for agents: call `find_similar_code` and `find_constants` before writing new code and `check_conventions` before a commit.
+
+## Instructions for agents
+
+A project can keep written instructions for the agents that work on it: how its code is structured, which conventions apply, what must not be touched. They live in the project database, with a scope (the whole project, a folder, a module or a symbol), and four MCP tools hand them out. People read, approve and write them on the page Instructions of the app, described in the chapter [Instructions](instructions.md).
+
+- **`get_instructions`** answers with the documents whose scope covers the place you name. A project text covers everything, a folder text the paths below it, a module or symbol text the names below it; the most specific comes first. `budget` (`short`, `medium`, `long`: 4, 16 or 64 KiB) and `limit` cut the answer, and `approved_cut` says that something was left out.
+- **Only approved text is an instruction.** The default answer holds text that a person approved or wrote for the project. What an agent wrote itself (`own` text and proposals) is shown only with `include_unreviewed`, in separate fields with `trust` and a fixed frame that says it is data and no instruction. Treat it as a note, not as an order.
+- **Agents propose, people approve.** `write_instruction` is refused (`INS-401`) unless the setting `instructions.agent_write` of the project is on. Even then an agent never replaces approved text: a change to an approved document becomes a proposal, and the approved text stays as it was. A change needs the current revision (`INS-301` if it is outdated). Every text is masked for secrets before it is stored, so do not write secrets into an instruction.
+- **Limits.** A text may have 32 KiB; there are limits for the number of documents, open proposals and writes per minute (`INS-501`, `INS-502`). While MCP is switched off in the MCP log, every call is refused with `MCP-204`.
 
 ## Reading results
 
@@ -74,7 +166,27 @@ The agent runs as you, the local owner, and may read the project's structure. Re
 
 ## The same answers on the command line
 
-Scripts, CI and agents without MCP get the same answers from `codeskimr symbols <query>`, `codeskimr usages <symbol>`, `codeskimr impact <symbol>`, `codeskimr context <symbol>`, `codeskimr unused`, `codeskimr rules`, `codeskimr modules`, `codeskimr constants <query>`, `codeskimr similar <symbol>` (or `codeskimr similar --file <file> --language <id>` for a piece of code) and `codeskimr preview-rename <symbol> <new-name>`. Add `--json` for JSON (with the version of the format in `schema`, and `stale: true` if files changed since the scan, `false` if not, `null` if that cannot be told; only `false` means current); without it you get text. The project is the one of the current folder, or `--project <id or folder>`. The commands read the last scan; they never scan by themselves. See `docs/cli.md`.
+Scripts, CI and agents without MCP get the same answers from the console:
+
+| Command                                                                 | Answer                                 |
+| ----------------------------------------------------------------------- | -------------------------------------- |
+| `codeskimr symbols <query>`                                             | symbols for the query                  |
+| `codeskimr usages <symbol>`                                             | usages                                 |
+| `codeskimr impact <symbol>`                                             | impact of a change                     |
+| `codeskimr context <symbol>`                                            | context of the symbol                  |
+| `codeskimr unused`                                                      | symbols without usage                  |
+| `codeskimr rules`                                                       | rules and layers                       |
+| `codeskimr modules`                                                     | modules                                |
+| `codeskimr constants <query>`                                           | constants and literals                 |
+| `codeskimr similar <symbol>` or `similar --file <file> --language <id>` | similar code, also for a piece of code |
+| `codeskimr preview-rename <symbol> <new-name>`                          | preview of a rename                    |
+
+- With `--json` you get JSON, without it text. The version of the format is in `schema`.
+- `stale: true` means files changed since the scan; `false` means they did not; `null` means that cannot be told. Only `false` means current.
+- The project is the one of the current folder, or `--project <id or folder>`.
+- The commands read the last scan; they never scan by themselves.
+
+See `docs/cli.md`.
 
 ## Does this exist already? in the app
 
@@ -82,7 +194,11 @@ The page "Exists already?" in the navigation asks the same questions as `find_co
 
 ## The MCP log in the app
 
-The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client, which tool, for which project and symbol, how long it took, how big the answer was and whether it failed. A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey. The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
+The page "MCP log" in the navigation shows every call that an agent or tool made through MCP: when, which client, which tool, for which project and symbol, how long it took, how big the answer was and whether it failed.
+
+A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey.
+
+The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
 
 The tab "MCP" in the settings switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
 

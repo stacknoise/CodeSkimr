@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import type { TableColumns } from "./columns";
 import type { SortState } from "./sort";
@@ -13,6 +13,8 @@ export function SortHeads(props: {
   onSort: (next: SortState | null) => void;
   /** The class of a head cell whose column holds numbers. */
   numberClass?: string | undefined;
+  /** Head cells after the sortable ones, e.g. the empty head of a column of buttons. */
+  trailing?: JSX.Element;
 }) {
   return (
     <tr>
@@ -29,6 +31,7 @@ export function SortHeads(props: {
           />
         )}
       </For>
+      {props.trailing}
     </tr>
   );
 }

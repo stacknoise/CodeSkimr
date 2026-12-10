@@ -8,7 +8,7 @@ export-nav-label = Export
 
 # Der Knopf in der Kopfleiste und sein Eintrag in der Schnellsuche.
 export-button-label = HTML exportieren
-export-button-title = Lädt den neuesten Scan als eine eigenständige HTML-Seite herunter. Der Quelltext ist nicht enthalten.
+export-button-title = Lädt den neuesten Snapshot als eine eigenständige HTML-Seite herunter. Der Quelltext ist nicht enthalten.
 export-button-needs-scan = Das Projekt zuerst scannen, dann lässt es sich exportieren.
 export-button-busy = Exportiere … { $seconds } s
 export-button-cancel = Abbrechen

@@ -21,6 +21,8 @@ tier = "full"
 extensions = ["java"]
 separator = "."
 file_in_names = false
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["line_comment", "block_comment"]
 manifest_files = [
     "pom.xml",
@@ -110,3 +112,12 @@ decoration_kinds = ["marker_annotation", "annotation"]
 words = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
 # Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
 ignore_arguments = true
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true
+
+# Number of arguments of a call against the parameters of a callable (ADR 0191).
+[arguments]
+variadic = ["..."]

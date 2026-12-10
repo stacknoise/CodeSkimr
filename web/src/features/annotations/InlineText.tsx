@@ -7,6 +7,7 @@ import { RichText } from "./RichText";
 import { setShowAnnotationText, showAnnotationText } from "./flags";
 import type { Annotation } from "./types";
 import styles from "./InlineText.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The line of one note or task under a row of the member table (mock 14, second board): the word
  * "Note" or "Task", the text, and who and when or the due date. */
@@ -54,13 +55,12 @@ export function InlineText(props: { items: readonly Annotation[] }) {
 /** The switch "Show annotations": the text of notes and tasks under their rows. */
 export function ShowTextSwitch() {
   return (
-    <label class={styles.switch}>
-      <input
-        type="checkbox"
-        checked={showAnnotationText()}
-        onChange={(event) => setShowAnnotationText(event.currentTarget.checked)}
-      />
+    <ToggleSwitch
+      class={styles.switch}
+      checked={showAnnotationText()}
+      onChange={setShowAnnotationText}
+    >
       {t(I18N_KEYS.ANNOTATIONS_SHOW_TEXT)}
-    </label>
+    </ToggleSwitch>
   );
 }

@@ -1,12 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
+import { closeProject, openProject } from "../../shared/project/active";
+import { setLanguage } from "../../shared/i18n/i18n";
 import { setEffectiveSearch } from "./effective";
 import type { EffectiveSettings } from "./effective";
 
 const LISTING: EffectiveSettings = {
   user_file: { path: "/home/me/config.toml", found: true },
+  installed_memory_mb: null,
   overrides: ["level2.timeout_seconds=1800"],
   settings: [
     {
@@ -100,6 +103,32 @@ describe("EffectivePanel", () => {
     expect(screen.getByText("6 of 6 settings shown")).toBeInTheDocument();
   });
 
+  it("sorts the groups alphabetically in the language of the screen and the keys inside a group", async () => {
+    await shown();
+    const headings = () =>
+      screen
+        .getAllByRole("columnheader", { name: /./ })
+        .filter((head) => head.getAttribute("scope") === "colgroup");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Interface",
+      "Level 2",
+      "Local server",
+      "Scan",
+    ]);
+    const keys = screen
+      .getAllByText(/^scan\./)
+      .map((cell) => /^scan\.[a-z_]+/u.exec(cell.textContent ?? "")?.[0]);
+    expect(keys).toEqual(["scan.excluded_folders", "scan.max_workers"]);
+    setLanguage("de");
+    expect(headings().map((head) => head.textContent)).toEqual([
+      "Lokaler Server",
+      "Oberfläche",
+      "Scan",
+      "Stufe 2",
+    ]);
+    setLanguage("en");
+  });
+
   it("names the file that was read and the flags of the start", async () => {
     serve({ "settings.effective": () => answer(LISTING) });
     render(() => <ConfigSourcesPanel />);
@@ -111,12 +140,29 @@ describe("EffectivePanel", () => {
   it("narrows the list by search and to the values that differ from the default", async () => {
     await shown();
     setEffectiveSearch("port");
-    expect(await screen.findByText("server.port")).toBeInTheDocument();
+    expect(await screen.findByText("server.")).toBeInTheDocument();
     expect(screen.queryByText("scan.max_workers")).toBeNull();
     setEffectiveSearch("");
-    fireEvent.click(screen.getByLabelText("Only values that differ from the default"));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Only values that differ from the default" }),
+    );
     expect(screen.queryByText("server.port")).toBeNull();
     expect(screen.getByText("3 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("finds a parameter by a word of its explanation and marks the hits", async () => {
+    await shown();
+    setEffectiveSearch("threads analyse");
+    const hits = await screen.findAllByText(/threads|analyse/u, { selector: "mark" });
+    expect(hits.length).toBe(2);
+    expect(screen.queryByText("server.")).toBeNull();
+    expect(screen.getByText("1 of 6 settings shown")).toBeInTheDocument();
+  });
+
+  it("hides a group without a hit", async () => {
+    await shown();
+    setEffectiveSearch("zzz");
+    expect(await screen.findByText("No setting matches.")).toBeInTheDocument();
   });
 
   it("greys out the change button of a value that is locked or set by a flag, with the reason", async () => {
@@ -160,12 +206,144 @@ describe("EffectivePanel", () => {
     });
   });
 
+  const LIST_ROW = {
+    key: "conventions.test_patterns",
+    value: '["**/*.testing.ts", "**/fixtures/**"]',
+    origin: "default" as const,
+    hidden: false,
+    default: "[]",
+    edit: "scan" as const,
+    pending: null,
+  };
+
+  function serveList(refuse: string | null) {
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "ui_settings.set_value": () =>
+        refuse === null ? answer({ indexer_memory_mb: {} }) : answer({ code: refuse }, 400),
+    });
+  }
+
+  it("edits a list with one entry per line and saves it without empty lines and repeats", async () => {
+    serveList(null);
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const field = screen.getByLabelText("New value");
+    expect(field).toHaveValue("**/*.testing.ts\n**/fixtures/**");
+    expect(screen.getByText(/One entry per line/)).toBeInTheDocument();
+    fireEvent.input(field, {
+      target: { value: "**/*.testing.ts\n\n  src/*_helpers.py \n**/*.testing.ts" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("set_value"))!;
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({
+      key: "conventions.test_patterns",
+      value: ["**/*.testing.ts", "src/*_helpers.py"],
+    });
+  });
+
+  /** Opens the dialog of the list with `preview` as the answer of the server; with `null` no
+   * project is open. */
+  async function openListDialog(preview: unknown): Promise<void> {
+    if (preview !== null) {
+      openProject(1);
+    }
+    serve({
+      "settings.effective": () => answer({ ...LISTING, settings: [LIST_ROW] }),
+      "settings.list_preview": () => answer(preview),
+    });
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  }
+
+  it("greys the preview of a list out and says why while no project is open", async () => {
+    await openListDialog(null);
+    const reason = screen.getByText(/preview needs an open project/);
+    expect(reason).toHaveAttribute("title", reason.textContent ?? "");
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("list_preview"))).toBe(
+      false,
+    );
+  });
+
+  it("shows the files each entry of the draft matches in the newest scan", async () => {
+    await openListDialog({
+      files: 40,
+      entries: [
+        { entry: "**/*.testing.ts", valid: true, count: 3, samples: ["a/x.testing.ts"] },
+        { entry: "[bad", valid: false, count: 0, samples: [] },
+        { entry: "none/*", valid: true, count: 0, samples: [] },
+      ],
+    });
+    expect(await screen.findByText("a/x.testing.ts")).toBeInTheDocument();
+    expect(screen.getByText("… 2 more")).toBeInTheDocument();
+    expect(screen.getByText("no valid glob")).toBeInTheDocument();
+    expect(screen.getByText("no file matches")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("list_preview"))!;
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toMatchObject({
+      project: 1,
+      key: "conventions.test_patterns",
+      entries: ["**/*.testing.ts", "**/fixtures/**"],
+    });
+    closeProject(1);
+  });
+
+  it("says that a project without a scan has nothing to preview", async () => {
+    await openListDialog({ files: 0, entries: [] });
+    expect(await screen.findByText(/no scan yet/)).toBeInTheDocument();
+    closeProject(1);
+  });
+
+  /** Opens the dialog of the list, saves it unchanged and returns the alert the refusal shows. */
+  async function refusedWith(code: string): Promise<HTMLElement> {
+    serveList(code);
+    render(() => <EffectivePanel />);
+    await screen.findByText("conventions.test_patterns");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    return screen.findByRole("alert");
+  }
+
+  it("names the registered text when the configuration refuses a list, and keeps the dialog open", async () => {
+    expect(await refusedWith("CFG-101")).toHaveTextContent("CFG-101");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says that an entry of a list was refused when the request itself is invalid", async () => {
+    expect(await refusedWith("API-101")).toHaveTextContent(/at least one entry is not valid/);
+  });
+
   it("explains in the dialog what the parameter does", async () => {
     await shown();
-    fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]!);
+    const row = screen.getByText("scan.max_workers").closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
     expect(
-      screen.getByText(/Most threads that analyse files at the same time/),
+      within(screen.getByRole("dialog")).getByText(
+        /Most threads that analyse files at the same time/,
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("warns in the dialog of a memory limit above the installed memory, and only there", async () => {
+    const memory = { ...LISTING.settings[0]!, key: "scan.max_memory_mb", value: "2048" };
+    serve({
+      "settings.effective": () =>
+        answer({
+          ...LISTING,
+          installed_memory_mb: 16384,
+          settings: [memory, LISTING.settings[0]!],
+        }),
+    });
+    render(() => <EffectivePanel />);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Change" })).toHaveLength(2));
+    const row = screen.getByText("scan.max_memory_mb").closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
+    const note = /More than the 16,384 MB of memory/;
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.input(screen.getByLabelText("New value"), { target: { value: "204800" } });
+    expect(screen.getByText(note)).toBeInTheDocument();
   });
 
   it("refuses an entry that is no whole number without asking the server", async () => {

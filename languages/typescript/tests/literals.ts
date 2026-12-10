@@ -109,6 +109,75 @@ export function joined(a: string, b: string): string {
   return `${a}${b}`;
 }
 
+export function joinedWithSeparators(a: string, b: number): string {
+  return `${a} ${b}%` + `${a}-${b}`;
+}
+
 export function joinedWithText(a: string): string {
   return `${a}-x`;
+}
+
+export class Seeded {
+  constructor(store: Store) {
+    this.store = store;
+    this.label = '';
+    this.options = [];
+    this.cache = {};
+    this.limit = 3;
+  }
+}
+
+export class SeededFilled {
+  constructor(store: Store) {
+    this.store = store;
+    this.options = [store];
+  }
+}
+
+export function describingKeys(value: number) {
+  return { "first": value, "second": value + 2 };
+}
+
+export function typeTests(value: unknown): boolean {
+  return typeof value === "string" || "number" !== typeof value;
+}
+
+export function translated(i18n: Translator) {
+  return i18n.t("save-button") + other("raw-text") + ensureName("field", "kept");
+}
+
+export function markupOnly(items: string[]) {
+  return html`<ul class="list" role="list">${items}<li data-kind="a">•</li><br/></ul>`;
+}
+
+export function markupWithSentence(name: string) {
+  return html`<p class="note">Saved ${name} now</p>`;
+}
+
+export function markupWithTitle() {
+  return html`<button title="Save the file">+</button>`;
+}
+
+export function markupWithSize() {
+  return svg`<path class="glyph" d="M0 0h24v24"/>`;
+}
+
+export function markupWithSmallNumbers() {
+  return svg`<path d="M0 1"/>`;
+}
+
+export function otherTag(name: string) {
+  return css`<b>${name}</b>`;
+}
+
+export function markupWithForeignText() {
+  return html`<p class="note">Größe</p>`;
+}
+
+export function markupWithJapaneseText() {
+  return html`<p>保存</p>`;
+}
+
+export function markupWithLiteralInSubstitution(items: string[]) {
+  return html`<ul class="list">${items.join(", ")}</ul>`;
 }

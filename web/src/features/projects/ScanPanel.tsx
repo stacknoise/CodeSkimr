@@ -5,12 +5,16 @@ import {
   ORIGIN_TEXT,
   OUTCOME,
   SKIP_REASON,
+  WAITING_GROUP,
+  WAITING_REASONS,
   type LanguageReport,
 } from "../../shared/project/report";
+import type { MessageKey } from "../../shared/i18n/i18n";
 import { cx } from "../../shared/ui/cx";
 import { cancelScan } from "../scan/cancel";
 import { runsElsewhere } from "../scan/jobs";
 import { elsewhereText } from "../scan/jobsView";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import {
   LEVEL2_START,
   PROJECT_TAB,
@@ -77,9 +81,9 @@ function Running(props: { row: ProjectRow }) {
       <Show when={run()}>
         <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
         <div class={styles.buttons}>
-          <button type="button" class={styles.button} onClick={() => void cancelScan(props.row.id)}>
+          <Button onClick={() => void cancelScan(props.row.id)}>
             {t(I18N_KEYS.PROJECTS_LEVEL2_CANCEL)}
-          </button>
+          </Button>
           <span class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_CANCEL_NOTE)}</span>
         </div>
       </Show>
@@ -111,18 +115,16 @@ export function ScanMessages(props: { row: ProjectRow }) {
 function RowAction(props: { row: ProjectRow; action: ReportRow["action"]; language: string }) {
   const busy = () => props.row.running || projectsScanning().has(props.row.id);
   return props.action === REPORT_ACTION.tools ? (
-    <button type="button" class={styles.link} onClick={() => showTab(PROJECT_TAB.tools)}>
+    <LinkButton onClick={() => showTab(PROJECT_TAB.tools)}>
       {t(I18N_KEYS.PROJECTS_REPORT_ACTION_TOOLS)}
-    </button>
+    </LinkButton>
   ) : (
-    <button
-      type="button"
-      class={styles.link}
+    <LinkButton
       disabled={busy()}
       onClick={() => void rescanProject(props.row.id, true, false, props.language)}
     >
       {t(I18N_KEYS.PROJECTS_REPORT_ACTION_RESCAN)}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -144,19 +146,30 @@ function ReportLine(props: { row: ProjectRow; line: LanguageReport }) {
   );
 }
 
+/** The groups with rows: a language that waits for the pause or another run lacks nothing, so it
+ * is not grouped with the languages whose prerequisite is missing. */
+type GroupKind = typeof OUTCOME.failed | typeof OUTCOME.skipped | typeof WAITING_GROUP;
+
+const GROUP_TEXT: Record<GroupKind, { title: MessageKey; count: MessageKey }> = {
+  [OUTCOME.failed]: {
+    title: I18N_KEYS.PROJECTS_REPORT_GROUP_FAILED,
+    count: I18N_KEYS.PROJECTS_REPORT_GROUP_FAILED_COUNT,
+  },
+  [OUTCOME.skipped]: {
+    title: I18N_KEYS.PROJECTS_REPORT_GROUP_SKIPPED,
+    count: I18N_KEYS.PROJECTS_REPORT_GROUP_SKIPPED_COUNT,
+  },
+  [WAITING_GROUP]: {
+    title: I18N_KEYS.PROJECTS_REPORT_GROUP_WAITING,
+    count: I18N_KEYS.PROJECTS_REPORT_GROUP_WAITING_COUNT,
+  },
+};
+
 /** One group of the report: failed or skipped languages, one row each with what to do. */
-function Group(props: {
-  row: ProjectRow;
-  kind: typeof OUTCOME.failed | typeof OUTCOME.skipped;
-  lines: LanguageReport[];
-}) {
+function Group(props: { row: ProjectRow; kind: GroupKind; lines: LanguageReport[] }) {
   const failed = () => props.kind === OUTCOME.failed;
-  const title = failed()
-    ? I18N_KEYS.PROJECTS_REPORT_GROUP_FAILED
-    : I18N_KEYS.PROJECTS_REPORT_GROUP_SKIPPED;
-  const count = failed()
-    ? I18N_KEYS.PROJECTS_REPORT_GROUP_FAILED_COUNT
-    : I18N_KEYS.PROJECTS_REPORT_GROUP_SKIPPED_COUNT;
+  const title = GROUP_TEXT[props.kind].title;
+  const count = GROUP_TEXT[props.kind].count;
   return (
     <Show when={props.lines.length > 0}>
       <section class={styles.group} data-group={props.kind}>
@@ -229,17 +242,23 @@ export function titleKey(languages: LanguageReport[]) {
   return ran ? I18N_KEYS.PROJECTS_REPORT_TITLE : I18N_KEYS.PROJECTS_REPORT_TITLE_NOT_RUN;
 }
 
+/** The group of a skipped language: one hint for all that are off because stage 2 is not switched
+ * on or confirmed (not a row with a button each), the languages that only wait, and the rest. */
+function whySkipped(line: LanguageReport) {
+  if (line.reason === SKIP_REASON.notConfirmed) {
+    return SKIP_REASON.notConfirmed;
+  }
+  return WAITING_REASONS.has(line.reason ?? "") ? WAITING_GROUP : OUTCOME.skipped;
+}
+
 /** What stage 2 did in the last run that stored a report, grouped by outcome: failed first, then
  * skipped, then checked (mock 25, variant B). */
 function Report(props: { row: ProjectRow }) {
   const second = () => props.row.report?.level2 ?? null;
   const lines = (outcome: LanguageReport["outcome"]) =>
     second()?.languages.filter((line) => line.outcome === outcome) ?? [];
-  // A language that is off because stage 2 is not switched on or confirmed has one hint for all,
-  // not a row with a button each.
-  const off = (line: LanguageReport) => line.reason === SKIP_REASON.notConfirmed;
-  const skipped = () => lines(OUTCOME.skipped).filter((line) => !off(line));
-  const switchedOff = () => lines(OUTCOME.skipped).filter(off);
+  const skippedFor = (why: string) =>
+    lines(OUTCOME.skipped).filter((line) => whySkipped(line) === why);
   const covered = () => new Set(second()?.languages.map((line) => line.language));
   // A language that the check of the tools lists has an indexer: it is missing from the report
   // only because it came after the last stage 2 run, so it is not said to have no stage 2.
@@ -267,71 +286,14 @@ function Report(props: { row: ProjectRow }) {
             })}
           </p>
           <Group row={props.row} kind={OUTCOME.failed} lines={lines(OUTCOME.failed)} />
-          <SwitchedOff lines={switchedOff()} />
-          <Group row={props.row} kind={OUTCOME.skipped} lines={skipped()} />
+          <SwitchedOff lines={skippedFor(SKIP_REASON.notConfirmed)} />
+          <Group row={props.row} kind={OUTCOME.skipped} lines={skippedFor(OUTCOME.skipped)} />
+          <Group row={props.row} kind={WAITING_GROUP} lines={skippedFor(WAITING_GROUP)} />
           <CheckedGroup lines={lines(OUTCOME.checked)} />
           <NoLevel2Group languages={uncovered()} />
         </div>
       )}
     </Show>
-  );
-}
-
-/** One scan button; while a scan runs it stays and is disabled, so the focus is not lost. */
-function ScanButton(props: {
-  label: string;
-  hint?: string | undefined;
-  disabled: boolean;
-  scan: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      class={styles.button}
-      title={props.hint}
-      disabled={props.disabled}
-      onClick={props.scan}
-    >
-      {props.label}
-    </button>
-  );
-}
-
-/** The scan buttons: a scan of the changes that runs stage 2 where it is allowed, a quick one
- * without, and a full one that reads every file again. */
-export function ScanButtons(props: { row: ProjectRow }) {
-  const busy = () => props.row.running || projectsScanning().has(props.row.id);
-  const id = () => props.row.id;
-  // A scan of another program names itself as the reason (a function that is not available is
-  // shown, greyed out, with the reason).
-  const why = (usual?: string) => {
-    const origin = props.row.running_in;
-    return runsElsewhere(origin) ? elsewhereText(I18N_KEYS.SCAN_EXTERNAL_REASON, origin) : usual;
-  };
-  return (
-    <>
-      <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_BUILD_NOTE)}</p>
-      <div class={styles.buttons}>
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
-          hint={why()}
-          disabled={busy()}
-          scan={() => void rescanProject(id())}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_STAGE1_ONLY_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), false)}
-        />
-        <ScanButton
-          label={t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN)}
-          hint={why(t(I18N_KEYS.PROJECTS_LEVEL2_FULL_RESCAN_HINT))}
-          disabled={busy()}
-          scan={() => void rescanProject(id(), true, true)}
-        />
-      </div>
-    </>
   );
 }
 

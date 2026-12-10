@@ -48,3 +48,5 @@ The scan of the command line (`codeskimr scan`, first scan of watch mode) runs t
 ## After the run (issue #231)
 
 The second pass checks, after an indexer ran, which files of its group still have the content of the snapshot (`FileDiscovery::unchanged_files`). Only the files of that group are read and hashed again, not the whole project, so several indexers no longer hash everything several times. A file that is gone, unreadable or replaced by a link counts as changed and stays at level 1.
+
+A pack can name the folders of the project that the indexer or its build tool writes into (`[indexer] writes_folders`, for C# `obj` and `bin`). The scan summary names them for each checked language (ADR 0164); the runner does not change or clean them.

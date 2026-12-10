@@ -2,6 +2,8 @@
 
 Status: proposed
 
+Narrowed by ADR 0145: decision 5 ("no detection") stays for guessing from folders and names; a suggestion from the measured dependencies on request, never stored without confirmation, is allowed.
+
 ## Context
 
 The project model has layers (blueprint 6.1: `Project.layers`, `LayerEdge`), the `layer_graph` read model aggregates references per pair of layers, and `get_architecture`, `impact_of_change` and `get_symbol` report them. But nothing could set them: a project was registered with an empty list, so every answer said `layers: []` (acceptance report M1/M2, issue #111).

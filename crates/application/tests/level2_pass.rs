@@ -6,7 +6,7 @@ mod common;
 #[cfg(test)]
 mod cases {
     use super::common::InMemoryConsent;
-    use std::sync::{Arc, Mutex, PoisonError};
+    use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
     use codeskimr_application::cancel::CancelToken;
     use codeskimr_application::config::{Config, ConfigLayer, LayerSource};
@@ -70,6 +70,7 @@ mod cases {
                 program: name.to_owned(),
                 version_args: Vec::new(),
                 min_version: ToolVersion::parse("1.0").unwrap(),
+                npm_package: String::new(),
             },
             ..IndexerSpec::default()
         }
@@ -261,6 +262,10 @@ mod cases {
     fn created(id: u64, file: FileId, parent: Option<u64>) -> codeskimr_domain::Symbol {
         codeskimr_domain::Symbol {
             is_test: false,
+            is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,
@@ -331,6 +336,7 @@ mod cases {
                         ..level_two(file)
                     }]
                 }),
+                disowned: Vec::new(),
                 mapped: 4,
                 dropped: 3,
                 outside_scan: 2,
@@ -490,7 +496,13 @@ mod cases {
         (pass, fakes)
     }
 
+    /// Every run holds it shared; the test that reads the log holds it alone. A log event that a
+    /// parallel test fires without a subscriber would otherwise be cached as "nobody listens"
+    /// while the subscriber of the log test is being installed, and the line would be lost.
+    static LOG_GATE: RwLock<()> = RwLock::new(());
+
     fn run_with(setup: Setup, principal: Principal, cancel: &CancelToken) -> Outcome {
+        let _shared = LOG_GATE.read().unwrap_or_else(PoisonError::into_inner);
         let (pass, fakes) = pass_for(setup, cancel);
         let root = FolderPath::new("/work").unwrap();
         let result = pass.run(&principal, &snapshot(), &root, cancel);
@@ -727,6 +739,10 @@ mod cases {
                 max_output_bytes: 1,
             }
         }
+
+        fn import_limits(&self) -> codeskimr_application::ports::ImportLimits {
+            switched_on().import_limits()
+        }
     }
 
     #[test]
@@ -921,6 +937,75 @@ mod cases {
         );
     }
 
+    #[derive(Clone, Default)]
+    struct Captured(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Captured {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0
+                .lock()
+                .map_err(|_| std::io::Error::other("poisoned"))?
+                .extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+        type Writer = Self;
+
+        fn make_writer(&'a self) -> Self {
+            self.clone()
+        }
+    }
+
+    #[test]
+    fn a_failed_import_writes_one_warning_line_with_its_code() {
+        let _alone = LOG_GATE.write().unwrap_or_else(PoisonError::into_inner);
+        let captured = Captured::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(captured.clone())
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::callsite::rebuild_interest_cache();
+            let (pass, _fakes) = pass_for(
+                Setup {
+                    import_fails: Some(ErrorCode::ScipMappingTooLow),
+                    ..Setup::default()
+                },
+                &CancelToken::new(),
+            );
+            let root = FolderPath::new("/work").unwrap();
+            pass.run(
+                &Principal::local_owner(),
+                &snapshot(),
+                &root,
+                &CancelToken::new(),
+            )
+        });
+        let bytes = captured.0.lock().expect("log lock").clone();
+        let text = String::from_utf8(bytes).expect("log is text");
+        assert!(text.contains("level2_import_failed"), "{text}");
+        assert!(text.contains("RES-302"), "{text}");
+    }
+
+    #[test]
+    fn too_little_material_is_a_hint_and_no_failure() {
+        let outcome = run(Setup {
+            import_fails: Some(ErrorCode::ScipTooLittleMaterial),
+            ..Setup::default()
+        });
+        assert_level_one_stays(&outcome, &Skipped::TooLittleMaterial);
+        assert_eq!(
+            Skipped::TooLittleMaterial.reason(),
+            Some(codeskimr_domain::SkipReason::TooLittleMaterial)
+        );
+    }
+
     fn import_name(file: u64) -> PendingReference {
         let span = Span::new(
             Position { line: 0, column: 7 },
@@ -931,6 +1016,7 @@ mod cases {
         )
         .unwrap();
         PendingReference {
+            arguments: None,
             from: SymbolId::new(1),
             file: FileId::new(file),
             span,

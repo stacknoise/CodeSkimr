@@ -106,3 +106,31 @@ min_version = "18.0.0"
 # with such a name is a test file by `test_patterns`.
 decoration_kinds = ["argument_list"]
 words = ["TestCase", "IsolatedAsyncioTestCase", "AsyncTestCase"]
+
+[entry_points]
+# Callables that the runtime or a framework calls by their name, so that no usage in the code is
+# no sign of an unused symbol (ADR 0151): a name between double underscores (`__post_init__`,
+# `__str__`; `__x` alone is name mangling and does not count), and the entry points that Home
+# Assistant calls by name in an integration (`async_setup_entry`, the steps of a config flow).
+fence = "__"
+names = [
+    "async_setup",
+    "async_setup_entry",
+    "async_unload_entry",
+    "async_remove_entry",
+    "async_migrate_entry",
+]
+prefixes = ["async_step_"]
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true
+
+# The file a `from .x import y` or `from pkg.x import y` names (ADR 0202): a dotted name, a package
+# folder stands for its `__init__` file, an absolute name is also looked for below `src`.
+[module_paths]
+extensions = ["py", "pyi"]
+index = "__init__"
+dotted = true
+search_folders = ["", "src"]

@@ -10,17 +10,19 @@ import { cx } from "../shared/ui/cx";
 import { Icon } from "../shared/ui/Icon";
 import { BREADCRUMB_SLASH, CURRENT_PAGE, LOGO_LETTER, RAIL_OWNER, type Route } from "./consts";
 import styles from "./App.module.css";
+import { scanLockReason } from "./railLock";
 import { currentPath, hrefOf, navigate } from "./router";
 
-/** A button of the rail that cannot be used because no project is open. */
-function ShutLink(props: { route: Route }) {
+/** A button of the rail that cannot be used, with the reason as its tooltip: no project is open,
+ * or a scan of the open project runs (`reason`). */
+function ShutLink(props: { route: Route; reason: string; on: boolean }) {
   return (
     <span
-      class={cx(styles.railButton, styles.shut)}
+      class={cx(styles.railButton, styles.shut, props.on && styles.on)}
       role="link"
       aria-disabled={true}
       aria-label={t(props.route.label)}
-      title={t(I18N_KEYS.NAV_NEEDS_PROJECT, { name: t(props.route.label) })}
+      title={props.reason}
     >
       <Icon name={props.route.icon} />
     </span>
@@ -30,9 +32,15 @@ function ShutLink(props: { route: Route }) {
 /** One button of the rail: it shows its screen without loading the page again. */
 export function RailLink(props: { route: Route }) {
   const active = () => (RAIL_OWNER[currentPath()] ?? currentPath()) === props.route.path;
-  const shut = () => props.route.needsProject === true && activeProject() === null;
+  const reason = () =>
+    props.route.needsProject === true && activeProject() === null
+      ? t(I18N_KEYS.NAV_NEEDS_PROJECT, { name: t(props.route.label) })
+      : scanLockReason(props.route);
   return (
-    <Show when={!shut()} fallback={<ShutLink route={props.route} />}>
+    <Show
+      when={reason() === undefined}
+      fallback={<ShutLink route={props.route} reason={reason() ?? ""} on={active()} />}
+    >
       <a
         href={hrefOf(props.route.path)}
         class={cx(styles.railButton, active() && styles.on)}

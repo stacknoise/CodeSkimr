@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 90,
+      "loc": 144,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -300,6 +300,19 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.joinedWithSeparators"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
         2,
         2
       ],
@@ -308,9 +321,205 @@
         1
       ],
       "symbol": "literals.joinedWithText"
+    },
+    {
+      "decisions": null,
+      "loc": 9,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.Seeded"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        7,
+        8
+      ],
+      "operators": [
+        2,
+        10
+      ],
+      "symbol": "literals.Seeded.constructor"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "literals.SeededFilled"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "literals.SeededFilled.constructor"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "literals.describingKeys"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        5,
+        6
+      ],
+      "symbol": "literals.typeTests"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        4,
+        7
+      ],
+      "symbol": "literals.translated"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupOnly"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSentence"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithTitle"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSize"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithSmallNumbers"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.otherTag"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithForeignText"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "literals.markupWithJapaneseText"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        3,
+        3
+      ],
+      "symbol": "literals.markupWithLiteralInSubstitution"
     }
   ],
-  "loc": 90,
+  "loc": 144,
   "references": [
     {
       "at": "8:28",
@@ -507,6 +716,167 @@
       "kind": "type_use",
       "receiver": null,
       "target": "Error"
+    },
+    {
+      "at": "120:21",
+      "from": "literals.Seeded.constructor",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "121:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "122:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "label"
+    },
+    {
+      "at": "123:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "options"
+    },
+    {
+      "at": "124:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "cache"
+    },
+    {
+      "at": "125:9",
+      "from": "literals.Seeded.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "limit"
+    },
+    {
+      "at": "130:21",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Store"
+    },
+    {
+      "at": "131:9",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "store"
+    },
+    {
+      "at": "132:9",
+      "from": "literals.SeededFilled.constructor",
+      "kind": "write",
+      "receiver": "own",
+      "target": "options"
+    },
+    {
+      "at": "144:33",
+      "from": "literals.translated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Translator"
+    },
+    {
+      "at": "145:14",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": "typed Translator",
+      "target": "t"
+    },
+    {
+      "at": "145:33",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": null,
+      "target": "other"
+    },
+    {
+      "at": "145:53",
+      "from": "literals.translated",
+      "kind": "call",
+      "receiver": null,
+      "target": "ensureName"
+    },
+    {
+      "at": "149:9",
+      "from": "literals.markupOnly",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "153:9",
+      "from": "literals.markupWithSentence",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "157:9",
+      "from": "literals.markupWithTitle",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "161:9",
+      "from": "literals.markupWithSize",
+      "kind": "call",
+      "receiver": null,
+      "target": "svg"
+    },
+    {
+      "at": "165:9",
+      "from": "literals.markupWithSmallNumbers",
+      "kind": "call",
+      "receiver": null,
+      "target": "svg"
+    },
+    {
+      "at": "169:9",
+      "from": "literals.otherTag",
+      "kind": "call",
+      "receiver": null,
+      "target": "css"
+    },
+    {
+      "at": "173:9",
+      "from": "literals.markupWithForeignText",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "177:9",
+      "from": "literals.markupWithJapaneseText",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "181:9",
+      "from": "literals.markupWithLiteralInSubstitution",
+      "kind": "call",
+      "receiver": null,
+      "target": "html"
+    },
+    {
+      "at": "181:39",
+      "from": "literals.markupWithLiteralInSubstitution",
+      "kind": "call",
+      "receiver": "typed string[]",
+      "target": "join"
     }
   ],
   "symbols": [
@@ -516,7 +886,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-114:0",
+      "span": "0:0-183:0",
       "static": false,
       "visibility": null
     },
@@ -813,10 +1183,180 @@
     {
       "doc": null,
       "kind": "function",
+      "name": "literals.joinedWithSeparators",
+      "parent": "literals",
+      "signature": "function joinedWithSeparators(a: string, b: number): string",
+      "span": "111:7-113:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
       "name": "literals.joinedWithText",
       "parent": "literals",
       "signature": "function joinedWithText(a: string): string",
-      "span": "111:7-113:1",
+      "span": "115:7-117:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.Seeded",
+      "parent": "literals",
+      "signature": null,
+      "span": "119:7-127:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.Seeded.constructor",
+      "parent": "literals.Seeded",
+      "signature": "constructor(store: Store)",
+      "span": "120:2-126:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "literals.SeededFilled",
+      "parent": "literals",
+      "signature": null,
+      "span": "129:7-134:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "literals.SeededFilled.constructor",
+      "parent": "literals.SeededFilled",
+      "signature": "constructor(store: Store)",
+      "span": "130:2-133:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.describingKeys",
+      "parent": "literals",
+      "signature": "function describingKeys(value: number)",
+      "span": "136:7-138:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.typeTests",
+      "parent": "literals",
+      "signature": "function typeTests(value: unknown): boolean",
+      "span": "140:7-142:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.translated",
+      "parent": "literals",
+      "signature": "function translated(i18n: Translator)",
+      "span": "144:7-146:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupOnly",
+      "parent": "literals",
+      "signature": "function markupOnly(items: string[])",
+      "span": "148:7-150:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSentence",
+      "parent": "literals",
+      "signature": "function markupWithSentence(name: string)",
+      "span": "152:7-154:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithTitle",
+      "parent": "literals",
+      "signature": "function markupWithTitle()",
+      "span": "156:7-158:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSize",
+      "parent": "literals",
+      "signature": "function markupWithSize()",
+      "span": "160:7-162:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithSmallNumbers",
+      "parent": "literals",
+      "signature": "function markupWithSmallNumbers()",
+      "span": "164:7-166:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.otherTag",
+      "parent": "literals",
+      "signature": "function otherTag(name: string)",
+      "span": "168:7-170:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithForeignText",
+      "parent": "literals",
+      "signature": "function markupWithForeignText()",
+      "span": "172:7-174:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithJapaneseText",
+      "parent": "literals",
+      "signature": "function markupWithJapaneseText()",
+      "span": "176:7-178:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.markupWithLiteralInSubstitution",
+      "parent": "literals",
+      "signature": "function markupWithLiteralInSubstitution(items: string[])",
+      "span": "180:7-182:1",
       "static": false,
       "visibility": "public"
     }

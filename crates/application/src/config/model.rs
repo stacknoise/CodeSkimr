@@ -11,7 +11,7 @@ use std::time::Duration;
 use super::Bridges;
 use super::consts::{MEMORY_FOLLOWS_GLOBAL, NO_INDEXER};
 use crate::consts::BYTES_PER_MIB;
-use crate::ports::IndexLimits;
+use crate::ports::{ImportLimits, IndexLimits};
 
 /// The complete, validated configuration. Built by [`crate::config::Config::resolve`].
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -33,6 +33,8 @@ pub struct Config {
     pub mcp: McpLimits,
     /// Snapshot retention.
     pub snapshots: SnapshotRetention,
+    /// The log of the scans of a project (ADR 0155).
+    pub scans: ScanLog,
     /// File watcher behaviour.
     pub watcher: Watcher,
     /// Syntax fingerprints for similar-code search and duplicate detection.
@@ -55,6 +57,8 @@ pub struct Config {
     pub export: Export,
     /// Limits of the comparison of two scans (ADR 0097).
     pub compare: Compare,
+    /// The explanation of code in the Explorer (ADR 0158).
+    pub explain: Explain,
     /// Limits of annotations and alerts (ADR 0068).
     pub annotations: Annotations,
     /// Where `find_constants` looks for configuration and translation keys.
@@ -285,6 +289,13 @@ pub struct Budgets {
     /// The questions of one statistics overview on a project of 100,000 references, in
     /// milliseconds.
     pub statistics_overview_ms: u32,
+    /// Comparing two scans with the usages of the changed symbols on a project of 20,000 symbols
+    /// and 100,000 references, in milliseconds.
+    pub scan_compare_ms: u32,
+    /// Finding the design patterns of a project of 100,000 lines, in milliseconds (ADR 0152).
+    pub patterns_find_ms: u32,
+    /// Checking the conventions of a whole project of 100,000 lines, in milliseconds (ADR 0183).
+    pub conventions_check_ms: u32,
     /// Idle CPU load in percent.
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
@@ -330,6 +341,16 @@ pub struct SnapshotRetention {
     pub retention_max: u32,
 }
 
+/// The log of the scans of a project (ADR 0155).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScanLog {
+    /// Number of last scans kept in the log per project.
+    pub recent_count: u32,
+    /// The most scans one project may be set to keep in the log.
+    pub recent_max: u32,
+}
+
 /// File watcher behaviour.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -351,6 +372,9 @@ pub struct Conventions {
     pub max_cognitive_complexity: u32,
     /// Most parameters a function may have (ADR 0048).
     pub max_parameters: u32,
+    /// Most parameters a constructor may have (ADR 0159); `0` means the same limit as
+    /// `max_parameters`.
+    pub max_constructor_parameters: u32,
     /// Fingerprint similarity in percent from which two functions count as duplicates.
     pub duplicate_similarity_percent: u32,
     /// Fewest code lines a function needs to be compared for duplicates; shorter ones are too
@@ -362,14 +386,43 @@ pub struct Conventions {
     pub duplicate_max_owners: u32,
     /// Folder names whose files are tests; no convention check looks at them.
     pub test_folders: Vec<String>,
+    /// Globs on the path relative to the project whose files are tests; no convention check looks
+    /// at them (ADR 0150). `*` stays inside one folder, `**` crosses folders, so
+    /// `**/*.testing.ts` is a test file at any depth.
+    pub test_patterns: Vec<String>,
+    /// Names of calls whose first string argument only describes and is no literal of `CHK-101`
+    /// (ADR 0149): the last name of the call (`t` for `t(...)` and `i18n.t(...)`), or a prefix
+    /// that ends in `*` (`ensure*`). Keyword and further arguments still count.
+    pub exempt_calls: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
+    /// Codes of the convention rules whose findings are warnings (ADR 0161); they do not fail a
+    /// check. A rule in no list is an error.
+    pub warning_rules: Vec<String>,
+    /// Codes of the convention rules whose findings are notes (ADR 0161).
+    pub info_rules: Vec<String>,
+}
+
+impl Conventions {
+    /// The most parameters a constructor may have: `max_constructor_parameters`, or
+    /// `max_parameters` when that is `0` (ADR 0159).
+    #[must_use]
+    pub fn constructor_parameter_limit(&self) -> u32 {
+        if self.max_constructor_parameters == 0 {
+            self.max_parameters
+        } else {
+            self.max_constructor_parameters
+        }
+    }
 }
 
 /// Scan behaviour.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scan {
+    /// The language a `.h` header is read as: `auto` decides by the files of the project, a
+    /// language id fixes it (ADR 0174).
+    pub header_language: String,
     /// Folder names that are never scanned, at any depth.
     pub excluded_folders: Vec<String>,
     /// Time limit for parsing one file, in milliseconds.
@@ -381,6 +434,9 @@ pub struct Scan {
     /// Most characters of a signature (for a constant: its declaration with the value); a longer
     /// one is cut and ends with `…`.
     pub max_signature_chars: u32,
+    /// Most configuration files a chain of `extends` passes when the aliases of imports are read
+    /// (`tsconfig.json`); a longer chain gives no aliases (ADR 0146).
+    pub max_tsconfig_depth: u32,
     /// Most symbols a place may reach through the bare name; more and level 1 gives the place up
     /// (`RES-304`, ADR 0084).
     pub max_candidates: u32,
@@ -420,6 +476,9 @@ pub struct Level2 {
     /// Most symbols one index may make level 2 create (ADR 0055); an index that wants more fails
     /// as a whole.
     pub max_created_symbols: u32,
+    /// Fewest uses of project symbols an index must hold for a verdict; fewer gives the hint
+    /// `RES-305` instead of an error (ADR 0170). 0 turns this off.
+    pub min_project_uses: u32,
     /// Pause in seconds after the console window of the confirmation was opened, during which no
     /// other window is opened for any project (ADR 0071, decision 4a).
     pub confirm_window_cooldown_seconds: u32,
@@ -431,6 +490,19 @@ pub struct Level2 {
     /// Most memory in megabytes per indexer, by the name of the indexer; `0` means the indexer
     /// follows `max_memory_mb` (ADR 0100).
     pub indexer_memory_mb: BTreeMap<String, u32>,
+    /// Where the indexers run: as programs of the user or in containers (ADR 0138).
+    pub runtime: Runtime,
+}
+
+/// Where level 2 runs its indexers (ADR 0138).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runtime {
+    /// The indexers run as programs of the user, as before.
+    #[default]
+    Native,
+    /// Every indexer runs in a container of Docker or Podman.
+    Container,
 }
 
 /// The local server (blueprint 10.3).
@@ -541,6 +613,27 @@ pub struct Export {
     pub max_references: u32,
 }
 
+/// The explanation of code in the Explorer (ADR 0158).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Explain {
+    /// The flow diagram.
+    pub flow: ExplainFlow,
+    /// The explanation by an AI provider (ADR 0187).
+    pub ai: ExplainAi,
+}
+
+/// The flow diagram of a symbol (ADR 0158).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExplainFlow {
+    /// Most nodes a diagram shows unfolded; a symbol with more is shown with the inner branches
+    /// folded.
+    pub max_nodes: u32,
+}
+
+pub use crate::ports::{AiProvider, ExplainAi};
+
 /// The comparison of two scans and the change view (ADR 0097).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -549,6 +642,8 @@ pub struct Compare {
     pub max_symbols: u32,
     /// Most usages listed per symbol whose usages a change can break.
     pub max_usages: u32,
+    /// Most lines per side that the comparison of two symbols compares line by line (ADR 0154).
+    pub max_lines: u32,
     /// Smallest move of the cyclomatic complexity that counts as worse or better (ADR 0114).
     pub metric_min_cc: u32,
     /// Smallest move of the maintainability index, in points, that counts.
@@ -588,8 +683,12 @@ pub struct Graph {
     pub risk_max: u32,
     /// Most modules the module map draws and lists.
     pub max_modules: u32,
+    /// Most files the file level of the matrix and the bundled view draws (ADR 0193).
+    pub max_files: u32,
     /// Most places of one dependency between modules that are listed.
     pub max_places: u32,
+    /// Most layers that a suggestion from the dependencies proposes (ADR 0145).
+    pub suggest_max_layers: u32,
 }
 
 impl Graph {
@@ -625,6 +724,17 @@ impl Graph {
 }
 
 impl Level2 {
+    /// The limits of the import of an index.
+    #[must_use]
+    pub const fn import_limits(&self) -> ImportLimits {
+        ImportLimits {
+            max_index_bytes: self.max_index_bytes,
+            min_mapped: self.min_mapped,
+            min_project_uses: self.min_project_uses,
+            max_created_symbols: self.max_created_symbols,
+        }
+    }
+
     /// The limits of one run of any indexer: the global memory limit.
     #[must_use]
     pub fn limits(&self) -> IndexLimits {

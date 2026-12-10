@@ -1,10 +1,15 @@
-import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
-import { DEPTHS, LEVEL } from "./consts";
+import { Button } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { DEPTHS, DISPLAY_ID, LEVEL } from "./consts";
 import type { Level } from "./types";
+import { NavigationHint } from "./NavigationHint";
+import { LevelSwitch } from "./LevelSwitch";
+import { ViewSwitch } from "./ViewSwitch";
 import styles from "./Toolbar.module.css";
+import type { SwitchMenuItem } from "../../shared/ui/SwitchMenu";
+import { DisplayMenu } from "./DisplayMenu";
 
 type ToolbarProps = {
   level: Level;
@@ -18,9 +23,11 @@ type ToolbarProps = {
   onWeak: (on: boolean) => void;
   violationsOnly: boolean;
   onViolationsOnly: (on: boolean) => void;
-  /** The two switches of the system-critical symbols (ADR 0068); `null` where the map has none. */
-  critical: CriticalSwitches | null;
+  /** The two switches of the system-critical symbols (ADR 0068). */
+  critical: CriticalSwitches;
   onFit: () => void;
+  view: string;
+  onView: (view: string) => void;
 };
 
 /** The switches "Highlight critical" and "only critical and their neighbours". */
@@ -29,96 +36,62 @@ export interface CriticalSwitches {
   onHighlight: (on: boolean) => void;
   only: boolean;
   onOnly: (on: boolean) => void;
-}
-
-/** One button of a group of exclusive choices. */
-function Choice(props: {
-  on: boolean;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  title?: string | undefined;
-}) {
-  return (
-    <button
-      type="button"
-      class={cx(styles.level, props.on && styles.on)}
-      aria-pressed={props.on}
-      disabled={props.disabled}
-      title={props.title}
-      onClick={props.onClick}
-    >
-      {props.label}
-    </button>
-  );
-}
-
-/** The three levels of the map. */
-function Levels(props: ToolbarProps) {
-  return (
-    <div class={styles.levels} role="group" aria-label={t(I18N_KEYS.GRAPH_LEVEL_LABEL)}>
-      <Choice
-        on={props.level === LEVEL.layers}
-        label={t(I18N_KEYS.GRAPH_MODE_LAYERS)}
-        onClick={() => props.onLevel(LEVEL.layers)}
-      />
-      <Choice
-        on={props.level === LEVEL.namespaces}
-        label={t(I18N_KEYS.GRAPH_MODE_NAMESPACES)}
-        onClick={() => props.onLevel(LEVEL.namespaces)}
-      />
-      <Choice
-        on={props.level === LEVEL.modules}
-        label={t(I18N_KEYS.GRAPH_MODE_MODULES)}
-        onClick={() => props.onLevel(LEVEL.modules)}
-      />
-      <Choice
-        on={props.level === LEVEL.types}
-        label={t(I18N_KEYS.GRAPH_MODE_TYPE_FOCUS)}
-        disabled={!props.focusable}
-        title={props.focusable ? undefined : t(I18N_KEYS.GRAPH_TYPES_PICK)}
-        onClick={props.onTypeFocus}
-      />
-    </div>
-  );
+  /** Why the two switches cannot be used now; `undefined` where they can. */
+  off?: string | undefined;
 }
 
 /** The depth of the namespace level. */
 function Depths(props: ToolbarProps) {
+  const off = () =>
+    props.level === LEVEL.namespaces || props.level === LEVEL.modules
+      ? undefined
+      : t(I18N_KEYS.GRAPH_DEPTH_OFF);
   return (
-    <div class={styles.levels} role="group" aria-label={t(I18N_KEYS.GRAPH_DEPTH_LABEL)}>
-      <For each={DEPTHS}>
-        {(item) => (
-          <Choice
-            on={props.depth === item.value}
-            label={t(item.label)}
-            onClick={() => props.onDepth(item.value)}
-          />
-        )}
-      </For>
-    </div>
+    <ChoiceSelect
+      ordered
+      off={off()}
+      label={t(I18N_KEYS.GRAPH_DEPTH_LABEL)}
+      options={DEPTHS.map((item) => ({ id: String(item.value), text: t(item.label) }))}
+      value={String(props.depth)}
+      onChange={(id) => props.onDepth(Number(id))}
+    />
   );
 }
 
-/** A checkbox with its label. */
-function Toggle(props: {
-  checked: boolean;
-  label: string;
-  onChange: (on: boolean) => void;
-  disabled?: boolean;
-  title?: string | undefined;
-}) {
-  return (
-    <label class={styles.toggle} title={props.title}>
-      <input
-        type="checkbox"
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-      />
-      {props.label}
-    </label>
-  );
+/** The on/off options of the map behind one button "Display": greyed out, with the reason, where
+ * the level has no use for them. */
+function MapDisplay(props: ToolbarProps) {
+  const layers = () => props.level === LEVEL.layers;
+  const items = (): SwitchMenuItem[] => [
+    {
+      id: DISPLAY_ID.weak,
+      label: t(I18N_KEYS.GRAPH_TOGGLE_WEAK),
+      checked: props.weak,
+      onChange: props.onWeak,
+    },
+    {
+      id: DISPLAY_ID.violations,
+      label: t(I18N_KEYS.GRAPH_TOGGLE_VIOLATIONS_ONLY),
+      checked: props.violationsOnly,
+      onChange: props.onViolationsOnly,
+      off: layers() ? undefined : t(I18N_KEYS.GRAPH_TOGGLE_VIOLATIONS_ONLY_HINT),
+    },
+    {
+      id: DISPLAY_ID.critical,
+      label: t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL),
+      checked: props.critical.highlight,
+      onChange: props.critical.onHighlight,
+      off: props.critical.off,
+    },
+    {
+      id: DISPLAY_ID.criticalOnly,
+      label: t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_ONLY),
+      checked: props.critical.only,
+      onChange: props.critical.onOnly,
+      off: props.critical.off,
+    },
+  ];
+  return <DisplayMenu items={items()} />;
 }
 
 /** The switches above the map (mock 3): the level, "all connections weak", "violations only" and
@@ -126,40 +99,24 @@ function Toggle(props: {
 export function Toolbar(props: ToolbarProps) {
   return (
     <div class={styles.bar}>
-      <Levels {...props} />
-      <Show when={props.level === LEVEL.namespaces || props.level === LEVEL.modules}>
-        <Depths {...props} />
-      </Show>
-      <Toggle checked={props.weak} label={t(I18N_KEYS.GRAPH_TOGGLE_WEAK)} onChange={props.onWeak} />
-      <Toggle
-        checked={props.violationsOnly}
-        disabled={props.level !== LEVEL.layers}
-        title={
-          props.level === LEVEL.layers ? undefined : t(I18N_KEYS.GRAPH_TOGGLE_VIOLATIONS_ONLY_HINT)
-        }
-        label={t(I18N_KEYS.GRAPH_TOGGLE_VIOLATIONS_ONLY)}
-        onChange={props.onViolationsOnly}
+      <ViewSwitch
+        view={props.view}
+        matrixPossible={props.level === LEVEL.modules}
+        pictureOk={props.level === LEVEL.layers}
+        onView={props.onView}
       />
-      <Show when={props.critical}>
-        {(critical) => (
-          <>
-            <Toggle
-              checked={critical().highlight}
-              label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL)}
-              onChange={critical().onHighlight}
-            />
-            <Toggle
-              checked={critical().only}
-              label={t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_ONLY)}
-              onChange={critical().onOnly}
-            />
-          </>
-        )}
-      </Show>
-      <button type="button" class={styles.fit} onClick={props.onFit}>
+      <LevelSwitch
+        level={props.level}
+        focusable={props.focusable}
+        onLevel={props.onLevel}
+        onTypeFocus={props.onTypeFocus}
+      />
+      <Depths {...props} />
+      <MapDisplay {...props} />
+      <Button small onClick={props.onFit}>
         {t(I18N_KEYS.GRAPH_ACTION_FIT)} <kbd class={styles.kbd}>{t(I18N_KEYS.GRAPH_FIT_KEY)}</kbd>
-      </button>
-      <span class={styles.hint}>{t(I18N_KEYS.GRAPH_HINT_NAVIGATION)}</span>
+      </Button>
+      <NavigationHint />
     </div>
   );
 }

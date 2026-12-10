@@ -7,10 +7,13 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { compareValues, type SortState } from "../../shared/table/sort";
 import { SortHead } from "../../shared/table/SortHead";
 import { Icon } from "../../shared/ui/Icon";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { SOURCE_KIND } from "../projects/consts";
 import { projects } from "../projects/projects";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import {
   LIMIT_UNIT,
   OPEN_ICON,
@@ -21,7 +24,7 @@ import {
   type RuleColumn,
 } from "./consts";
 import { RuleLimitDialog } from "./RuleLimitDialog";
-import { limitText, meaningOf } from "./ruleTexts";
+import { limitText, meaningOf, nameOf } from "./ruleTexts";
 import {
   clearRuleSaveFailure,
   loadRuleSettings,
@@ -30,11 +33,13 @@ import {
   ruleSettingsOf,
   saveRuleChanges,
 } from "./ruleSettings";
-import type { RuleSetting, RuleSettingsOut } from "./types";
+import { SEVERITIES, SEVERITY_LABEL } from "./severity";
+import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
+import { sortOfRules, sortRulesBy } from "./view";
 import styles from "./ConventionsScreen.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
-const [sort, setSort] = createSignal<SortState | null>(null);
 
 /** The value of a rule in a column, for sorting. */
 function valueOf(rule: RuleSetting, column: string): string | number | null {
@@ -45,13 +50,15 @@ function valueOf(rule: RuleSetting, column: string): string | number | null {
       return meaningOf(rule.id);
     case RULE_COLUMN.limit:
       return rule.value;
+    case RULE_COLUMN.severity:
+      return SEVERITIES.indexOf(rule.severity);
     default:
       return rule.id;
   }
 }
 
 function sorted(rules: readonly RuleSetting[]): RuleSetting[] {
-  const by = sort();
+  const by = sortOfRules();
   if (by === null) return [...rules];
   return [...rules].sort((a, b) =>
     compareValues(valueOf(a, by.column), valueOf(b, by.column), by.direction, currentLanguage()),
@@ -63,6 +70,7 @@ const LABELS: Readonly<Record<RuleColumn, MessageKey>> = {
   [RULE_COLUMN.rule]: I18N_KEYS.CONVENTIONS_RULES_COL_RULE,
   [RULE_COLUMN.meaning]: I18N_KEYS.CONVENTIONS_RULES_COL_MEANING,
   [RULE_COLUMN.limit]: I18N_KEYS.CONVENTIONS_RULES_COL_LIMIT,
+  [RULE_COLUMN.severity]: I18N_KEYS.CONVENTIONS_RULES_COL_SEVERITY,
 };
 
 function Heads() {
@@ -75,9 +83,9 @@ function Heads() {
               columns={columns}
               id={column}
               label={t(LABELS[column])}
-              sort={sort()}
+              sort={sortOfRules()}
               numeric={RULE_NUMBER_COLUMNS.includes(column)}
-              onSort={setSort}
+              onSort={sortRulesBy}
             />
           )}
         </For>
@@ -117,18 +125,46 @@ function Limit(props: { rule: RuleSetting }) {
 /** The switch of a rule: it writes at once, and is off for a rule that follows the layers. */
 function SwitchCell(props: { project: number; rule: RuleSetting; locked: MessageKey | null }) {
   return (
-    <input
-      type="checkbox"
-      role="switch"
-      class={styles.switch}
+    <ToggleSwitch
       checked={props.rule.enabled}
       disabled={props.locked !== null}
       title={props.locked === null ? undefined : t(props.locked)}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: props.rule.id })}
+      label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: nameOf(props.rule) })}
       onChange={() =>
         void saveRuleChanges(props.project, [{ id: props.rule.id, enabled: !props.rule.enabled }])
       }
     />
+  );
+}
+
+/** The severity of a rule as a choice (mock 71, variant A); it writes at once, and the rows of one
+ * code share it. The rule that follows the layers has one too (ADR 0161); only a project from Git
+ * has none to change. */
+function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean }) {
+  const choices = () => sortedOptions([...SEVERITIES], (severity) => t(SEVERITY_LABEL[severity]));
+  return (
+    <Select
+      disabled={props.git}
+      title={props.git ? t(I18N_KEYS.CONVENTIONS_RULES_GIT) : undefined}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SEVERITY, { code: nameOf(props.rule) })}
+      onChange={(event) =>
+        void saveRuleChanges(props.project, [
+          {
+            id: props.rule.id,
+            enabled: props.rule.enabled,
+            severity: event.currentTarget.value as Severity,
+          },
+        ])
+      }
+    >
+      <For each={choices()}>
+        {(severity) => (
+          <option value={severity} selected={severity === props.rule.severity}>
+            {t(SEVERITY_LABEL[severity])}
+          </option>
+        )}
+      </For>
+    </Select>
   );
 }
 
@@ -138,16 +174,15 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
     props.locked ??
     (props.rule.unit === LIMIT_UNIT.none ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT : null);
   return (
-    <button
-      type="button"
+    <BareButton
       class={styles.iconButton}
       disabled={reason() !== null}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.id })}
-      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: props.rule.id })}
+      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
+      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </BareButton>
   );
 }
 
@@ -164,14 +199,17 @@ function Row(props: {
         <SwitchCell project={props.project} rule={props.rule} locked={locked()} />
       </td>
       <td>
-        <Pill tone={TONE.neutral} compact title={errorText(props.rule.id as ErrorCode)}>
-          {props.rule.id}
+        <Pill tone={TONE.neutral} compact title={errorText(props.rule.code as ErrorCode)}>
+          {props.rule.code}
         </Pill>
-        <div class={styles.detail}>{errorText(props.rule.id as ErrorCode)}</div>
+        <div class={styles.detail}>{errorText(props.rule.code as ErrorCode)}</div>
       </td>
       <td>{meaningOf(props.rule.id)}</td>
       <td>
         <Limit rule={props.rule} />
+      </td>
+      <td>
+        <SeverityCell project={props.project} rule={props.rule} git={props.git} />
       </td>
       <td>
         <EditButton rule={props.rule} locked={locked()} onEdit={() => props.onEdit(props.rule)} />
@@ -211,7 +249,7 @@ function Table(props: {
     <div class={styles.wrap}>
       <table
         class={styles.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.CONVENTIONS_RULES_TABLE_LABEL)}
       >
         <ColumnWidths columns={columns} />

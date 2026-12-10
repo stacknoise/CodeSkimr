@@ -24,6 +24,9 @@ export interface ViolationOut {
   /** The symbol `from` names in the newest scan, `null` if the scan has none of that name. */
   from_symbol: SymbolRef | null;
   to_symbol: SymbolRef | null;
+  /** The layer that holds `from` and `to`; only for a violation of the layer rule. */
+  from_layer: string | null;
+  to_layer: string | null;
 }
 
 /** A symbol of the newest scan, as the explorer opens it. */
@@ -63,6 +66,19 @@ export interface RulesOut {
   resolved: number;
   old: number;
   new: number;
+}
+
+/** The references one rule is about (`rules.coverage`, ADR 0184): the certain ones it judges and
+ * the presumed ones it leaves out. */
+export interface RuleShareOut {
+  id: string;
+  checked: number;
+  uncertain: number;
+}
+
+/** The answer of `rules.coverage`. */
+export interface CoverageOut {
+  rules: RuleShareOut[];
 }
 
 /** The answer of `rules.hold`: the day written into the file and how many violations it holds. */

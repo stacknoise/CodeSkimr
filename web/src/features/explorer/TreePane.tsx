@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { isCritical, RowMarks } from "../annotations/RowMarks";
 import { Icon } from "../../shared/ui/Icon";
+import { InstructionDot } from "../instructions/Dot";
 import {
   CARET,
   ICON_COLLAPSE,
@@ -27,6 +28,7 @@ import {
 } from "./explorer";
 import { treeWidth } from "./layout";
 import { languageName } from "../projects/format";
+import { Button } from "../../shared/ui/Button";
 import { LANGUAGE_SHORT } from "./consts";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
@@ -109,6 +111,7 @@ function RowContent(props: { row: TreeRow }) {
       </Show>
       <span class={styles.tail}>
         <LanguageTag id={row().language} />
+        <InstructionDot row={row().target} />
         <RowMarks
           target={row().target}
           scope={row().scope}
@@ -170,24 +173,22 @@ function Tools(props: { onReveal: () => void }) {
         spellcheck={false}
         autocomplete="off"
       />
-      <button
-        type="button"
-        class={styles.tool}
+      <Button
+        icon
         title={t(I18N_KEYS.EXPLORER_COLLAPSE_ALL)}
         aria-label={t(I18N_KEYS.EXPLORER_COLLAPSE_ALL)}
         onClick={collapseAll}
       >
         <Icon name={ICON_COLLAPSE} />
-      </button>
-      <button
-        type="button"
-        class={styles.tool}
+      </Button>
+      <Button
+        icon
         title={t(I18N_KEYS.EXPLORER_REVEAL_SELECTION)}
         aria-label={t(I18N_KEYS.EXPLORER_REVEAL_SELECTION)}
         onClick={props.onReveal}
       >
         <Icon name={ICON_LOCATE} />
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { batch, Show } from "solid-js";
+import { batch, Match, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { annotationIndex, annotationsAvailable } from "../annotations/store";
@@ -9,11 +9,10 @@ import {
   setOnlyCriticalAndNeighbours,
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
-import { currentType } from "../explorer/explorer";
-import { ORIENTATION, SIDE } from "../../shared/layout/consts";
-import { Splitter } from "../../shared/layout/Splitter";
-import { LEVEL } from "./consts";
-import { modulesPanelWidth, panelWidth } from "./layout";
+import { typeChosenIn } from "../explorer/explorer";
+import { LEVEL, VIEW } from "./consts";
+import { BundledScreen } from "./BundledScreen";
+import { MatrixScreen } from "./MatrixScreen";
 import {
   graphData,
   graphFailed,
@@ -21,6 +20,8 @@ import {
   graphDepth,
   graphFocus,
   graphLevel,
+  graphView,
+  setGraphView,
   modulesInfo,
   setGraphDepth,
   setGraphNamespace,
@@ -29,9 +30,11 @@ import {
 import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
+import { layerLines } from "./lines";
+import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
-import { SidePanel } from "./SidePanel";
+import { EmptyPanel, SidePanel } from "./SidePanel";
 import { Toolbar, type CriticalSwitches } from "./Toolbar";
 import type { GraphData, LayerBox } from "./types";
 import {
@@ -92,15 +95,25 @@ function noEdgesText(current: GraphData) {
 /** The note about imports that name a package of the workspace and no symbol of it: the layer map
  * counts them as dependencies on the package (ADR 0136), so the reader knows what they stand for. */
 function UnresolvedNote(props: { current: GraphData }) {
-  const places = () => props.current.unresolved.reduce((sum, used) => sum + used.places, 0);
+  // The list is missing on the map of the modules and in answers of an older server; read it safely.
+  const places = () => (props.current.unresolved ?? []).reduce((sum, used) => sum + used.places, 0);
   return (
     <Show when={graphLevel() === LEVEL.layers && places() > 0}>
       <p class={styles.note}>
         {t(I18N_KEYS.GRAPH_UNRESOLVED_USES, {
           count: places(),
-          packages: props.current.unresolved.map((used) => used.package).join(", "),
+          packages: (props.current.unresolved ?? []).map((used) => used.package).join(", "),
         })}
       </p>
+    </Show>
+  );
+}
+
+/** The note under a map with dashed lines: they are no dependencies of the rules (mock 68 A). */
+function ProbableNote(props: { current: GraphData }) {
+  return (
+    <Show when={graphLevel() === LEVEL.layers && (props.current.probable?.length ?? 0) > 0}>
+      <p class={styles.note}>{t(I18N_KEYS.GRAPH_PROBABLE_NOTE)}</p>
     </Show>
   );
 }
@@ -109,6 +122,7 @@ function UnresolvedNote(props: { current: GraphData }) {
 function Notes(props: { current: GraphData }) {
   return (
     <>
+      <ProbableNote current={props.current} />
       <UnresolvedNote current={props.current} />
       <Show when={moreTypes(props.current)}>
         {(count) => (
@@ -129,21 +143,26 @@ function Notes(props: { current: GraphData }) {
   );
 }
 
-/** The switches of the critical symbols; the layer and module levels have none, a layer is not annotated, and a
- * server without annotations has none either. */
-function criticalSwitches(): CriticalSwitches | null {
-  if (
-    annotationsAvailable() === false ||
-    graphLevel() === LEVEL.layers ||
-    graphLevel() === LEVEL.modules
-  ) {
-    return null;
+/** Why the switches of the critical symbols cannot be used: a layer is not annotated, the module level has no
+ * critical symbols to mark, and a server without annotations has none either. `undefined` where they work. */
+function criticalOff(): string | undefined {
+  if (annotationsAvailable() === false) {
+    return t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_NO_ANNOTATIONS);
   }
+  const level = graphLevel();
+  return level === LEVEL.layers || level === LEVEL.modules
+    ? t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_LEVEL)
+    : undefined;
+}
+
+/** The switches of the critical symbols, with the reason where they are greyed out. */
+function criticalSwitches(): CriticalSwitches {
   return {
     highlight: highlightCritical(),
     onHighlight: setHighlightCritical,
     only: onlyCriticalAndNeighbours(),
     onOnly: setOnlyCriticalAndNeighbours,
+    off: criticalOff(),
   };
 }
 
@@ -167,7 +186,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
     <Toolbar
       level={graphLevel()}
       onLevel={setGraphLevel}
-      focusable={currentType() !== null || graphFocus() !== null}
+      focusable={typeChosenIn(state.project()) !== null || graphFocus() !== null}
       onTypeFocus={props.actions.focusType}
       depth={graphDepth()}
       onDepth={(depth) => chooseDepth(state, depth)}
@@ -177,6 +196,8 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
       onViolationsOnly={state.setViolationsOnly}
       critical={criticalSwitches()}
       onFit={state.fitView}
+      view={VIEW.map}
+      onView={setGraphView}
     />
   );
 }
@@ -184,7 +205,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
 /** What the critical switches do to the drawn map: the map as it is shown (narrowed to the
  * critical boxes and their neighbours, or whole) and whether a box is drawn as critical. */
 function useCriticalView(current: () => GraphData) {
-  const active = () => criticalSwitches() !== null;
+  const active = () => criticalOff() === undefined;
   return {
     shown: () =>
       active() && onlyCriticalAndNeighbours()
@@ -218,6 +239,7 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         onSize={state.setSize}
         violationsOnly={state.filtering()}
         weak={state.weak()}
+        isHidden={layerLines.isHidden}
       />
       <Notes current={props.current} />
       <Show when={view.nothing()}>
@@ -229,6 +251,8 @@ function MapPane(props: { state: MapState; actions: Actions; current: GraphData 
         layers={props.current.boxes.length}
         links={props.current.links.length}
         violations={violations(props.current.links).length}
+        probable={props.current.probable?.length}
+        lines={layerLines}
       />
     </div>
   );
@@ -269,26 +293,19 @@ function PanelPane(props: {
   );
 }
 
-/** The table of the level "Modules" with its splitter, once the numbers and the project are known. */
+/** The table of the level "Modules" in its panel, once the numbers and the project are known. */
 function ModulesSide(props: { state: MapState }) {
   return (
     <Show when={modulesInfo()}>
       {(info) => (
         <Show when={props.state.project()}>
           {(project) => (
-            <>
-              <Splitter
-                pane={modulesPanelWidth}
-                orientation={ORIENTATION.vertical}
-                side={SIDE.after}
-              />
-              <ModulesPanel
-                project={project()}
-                info={info()}
-                selected={props.state.selected()}
-                onSelect={props.state.setSelected}
-              />
-            </>
+            <ModulesPanel
+              project={project()}
+              info={info()}
+              selected={props.state.selected()}
+              onSelect={props.state.setSelected}
+            />
           )}
         </Show>
       )}
@@ -300,25 +317,57 @@ function ModulesSide(props: { state: MapState }) {
  * box. */
 function Panels(props: { state: MapState; actions: Actions; current: GraphData }) {
   const { state } = props;
-  const resizer = (pane = panelWidth) => (
-    <Splitter pane={pane} orientation={ORIENTATION.vertical} side={SIDE.after} />
-  );
   return (
     <Show when={graphLevel() !== LEVEL.modules} fallback={<ModulesSide state={state} />}>
-      <Show when={state.selected()}>
+      <Show when={state.selected()} fallback={<EmptyPanel />}>
         {(layer) => (
-          <>
-            {resizer()}
-            <PanelPane
-              state={state}
-              actions={props.actions}
-              current={props.current}
-              layer={layer()}
-            />
-          </>
+          <PanelPane
+            state={state}
+            actions={props.actions}
+            current={props.current}
+            layer={layer()}
+          />
         )}
       </Show>
     </Show>
+  );
+}
+
+/** Whether the matrix is drawn: it is chosen and the level is the one of the modules (ADR 0192). */
+function matrixShown(): boolean {
+  return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
+}
+
+/** Whether the bundled edges are drawn: chosen, and the level is the one of the modules (ADR 0193). */
+function bundledShown(): boolean {
+  return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
+}
+
+/** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
+ * (ADR 0196). */
+function pictureShown(): boolean {
+  return graphView() === VIEW.picture && graphLevel() === LEVEL.layers;
+}
+
+/** The picture chosen on the page: the matrix, the bundled edges, the picture of the layers or the
+ * map with its panel. */
+function Views(props: { state: MapState; actions: Actions; current: GraphData }) {
+  const project = () => props.state.project();
+  return (
+    <Switch
+      fallback={
+        <>
+          <MapPane state={props.state} actions={props.actions} current={props.current} />
+          <Panels state={props.state} actions={props.actions} current={props.current} />
+        </>
+      }
+    >
+      <Match when={matrixShown() && project()}>{(id) => <MatrixScreen project={id()} />}</Match>
+      <Match when={bundledShown()}>
+        <BundledScreen />
+      </Match>
+      <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
+    </Switch>
   );
 }
 
@@ -336,12 +385,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
         )
       }
     >
-      {(current) => (
-        <>
-          <MapPane state={state} actions={props.actions} current={current()} />
-          <Panels state={state} actions={props.actions} current={current()} />
-        </>
-      )}
+      {(current) => <Views state={state} actions={props.actions} current={current()} />}
     </Show>
   );
 }

@@ -219,3 +219,73 @@ fn layers_shown_come_from_the_file_as_it_is_now_not_from_the_scan() {
         .unwrap();
     assert_eq!(shown["layers"][0]["name"], "by_hand");
 }
+
+const BASE_CODE: &str =
+    "namespace Shop.Base;\n\npublic class Money\n{\n    public int Cents() { return 100; }\n}\n";
+const SALES_CODE: &str = "using Shop.Base;\n\nnamespace Shop.Sales;\n\npublic class Till\n{\n    public int Take() { Money money = new Money(); return money.Cents(); }\n}\n";
+
+/// A project with two namespaces, the second of which uses the first, and its id.
+fn two_namespaces() -> (Fixture, u64) {
+    let fixture = Fixture::new();
+    let app = fixture.root.path().join("app");
+    fs::write(app.join("Money.cs"), BASE_CODE).unwrap();
+    fs::write(app.join("Till.cs"), SALES_CODE).unwrap();
+    let project = super::tests::added(&fixture);
+    (fixture, project)
+}
+
+#[test]
+fn a_suggestion_puts_the_namespace_that_is_used_in_the_lower_layer() {
+    let (fixture, project) = two_namespaces();
+    let found = fixture
+        .call("layers.suggest", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(found["editable"], true);
+    assert_eq!(found["layers"][0]["name"], "layer-1");
+    assert_eq!(found["layers"][0]["namespaces"], json!(["Shop.Base"]));
+    assert_eq!(found["layers"][0]["may_use"], json!([]));
+    assert_eq!(found["layers"][1]["namespaces"], json!(["Shop.Sales"]));
+    assert_eq!(found["layers"][1]["may_use"], json!(["layer-1"]));
+    assert_eq!(found["back_references"], json!([]));
+    let text = found["toml"].as_str().unwrap();
+    assert!(text.contains("name = \"layer-2\"") && text.contains("may_use = [\"layer-1\"]"));
+}
+
+#[test]
+fn a_suggestion_stores_nothing() {
+    let (fixture, project) = two_namespaces();
+    fixture
+        .call("layers.suggest", json!({ "project": project }))
+        .unwrap();
+    let shown = fixture
+        .call("layers.get", json!({ "project": project }))
+        .unwrap();
+    assert_eq!(shown["layers"], json!([]));
+    assert!(!fixture.root.path().join("app").join(PROJECT_FILE).exists());
+}
+
+#[test]
+fn a_project_without_a_scan_has_nothing_to_suggest() {
+    let fixture = Fixture::installed(None);
+    fixture.registered(7);
+    let found = fixture
+        .call("layers.suggest", json!({ "project": 7 }))
+        .unwrap();
+    assert_eq!(found["layers"], json!([]));
+    assert_eq!(found["snapshot"], Value::Null);
+}
+
+#[test]
+fn layers_written_with_may_use_keep_exactly_that_list() {
+    let (fixture, project) = two_namespaces();
+    let found = fixture
+        .call("layers.suggest", json!({ "project": project }))
+        .unwrap();
+    let input = json!({ "project": project, "layers": found["layers"] });
+    assert_eq!(
+        fixture.call("layers.set", input),
+        Ok(json!({ "layers": 2 }))
+    );
+    let file = fs::read_to_string(fixture.root.path().join("app").join(PROJECT_FILE)).unwrap();
+    assert!(file.contains("may_use = []") && file.contains("may_use = [\"layer-1\"]"));
+}

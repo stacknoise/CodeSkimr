@@ -1,0 +1,338 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 19,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        7,
+        8
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "mapping.read"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "mapping.positional"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "mapping.as_dict"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        3,
+        6
+      ],
+      "symbol": "mapping.computes"
+    },
+    {
+      "decisions": 1,
+      "loc": 2,
+      "operands": [
+        6,
+        6
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "mapping.branches"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        7
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "mapping.lets"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        4,
+        5
+      ],
+      "symbol": "mapping.arithmetic"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "mapping.total"
+    },
+    {
+      "decisions": 0,
+      "loc": 2,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "mapping.text_argument"
+    }
+  ],
+  "loc": 19,
+  "references": [
+    {
+      "at": "6:11",
+      "from": "mapping.read",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "6:53",
+      "from": "mapping.read",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "get"
+    },
+    {
+      "at": "6:57",
+      "from": "mapping.read",
+      "kind": "read",
+      "receiver": "free",
+      "target": "key"
+    },
+    {
+      "at": "10:11",
+      "from": "mapping.positional",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "10:19",
+      "from": "mapping.positional",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "10:29",
+      "from": "mapping.positional",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "name"
+    },
+    {
+      "at": "18:11",
+      "from": "mapping.computes",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "18:22",
+      "from": "mapping.computes",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "get"
+    },
+    {
+      "at": "18:26",
+      "from": "mapping.computes",
+      "kind": "call",
+      "receiver": "free",
+      "target": "compute"
+    },
+    {
+      "at": "22:11",
+      "from": "mapping.branches",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "26:16",
+      "from": "mapping.lets",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "id"
+    },
+    {
+      "at": "27:11",
+      "from": "mapping.lets",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "31:11",
+      "from": "mapping.arithmetic",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "39:11",
+      "from": "mapping.text_argument",
+      "kind": "call",
+      "receiver": "free",
+      "target": "Row"
+    },
+    {
+      "at": "39:22",
+      "from": "mapping.text_argument",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "get"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "mapping",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-40:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.read",
+      "parent": "mapping",
+      "signature": "def read(row, owner):",
+      "span": "4:0-6:62",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.positional",
+      "parent": "mapping",
+      "signature": "def positional(row, owner):",
+      "span": "9:0-10:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.as_dict",
+      "parent": "mapping",
+      "signature": "def as_dict(row, owner):",
+      "span": "13:0-14:45",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.computes",
+      "parent": "mapping",
+      "signature": "def computes(row):",
+      "span": "17:0-18:53",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.branches",
+      "parent": "mapping",
+      "signature": "def branches(row, flag):",
+      "span": "21:0-22:50",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.lets",
+      "parent": "mapping",
+      "signature": "def lets(row):",
+      "span": "25:0-27:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.arithmetic",
+      "parent": "mapping",
+      "signature": "def arithmetic(row):",
+      "span": "30:0-31:44",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.total",
+      "parent": "mapping",
+      "signature": "def total(a, b):",
+      "span": "34:0-35:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.text_argument",
+      "parent": "mapping",
+      "signature": "def text_argument(row):",
+      "span": "38:0-39:47",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

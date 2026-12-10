@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use codeskimr_domain::{Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
+use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
 use super::consts::NAME_JOINER;
 use super::context::Context;
@@ -77,6 +77,7 @@ impl<'a> Context<'a> {
             found
                 .symbols
                 .retain(|symbol| !Self::is_declared_at(occurrence, symbol));
+            Self::keep_fitting_overloads(occurrence, &mut found.symbols);
             if before > 0 && found.symbols.is_empty() {
                 // The occurrence is the declaration itself: no use, and no other symbol of the name.
                 return Lookup::default();
@@ -102,6 +103,19 @@ impl<'a> Context<'a> {
         Lookup::default()
     }
 
+    /// Drops the candidates that a call cannot reach because of its number of arguments (ADR 0191).
+    /// Only a call whose pack counted its arguments, and only a candidate that has a known range,
+    /// is judged; if that would drop every candidate, none is dropped.
+    fn keep_fitting_overloads(occurrence: &PendingReference, symbols: &mut Vec<&'a Symbol>) {
+        let (ReferenceKind::Call, Some(given)) = (occurrence.kind, occurrence.arguments) else {
+            return;
+        };
+        if symbols.iter().all(|symbol| !accepts(symbol, given)) {
+            return;
+        }
+        symbols.retain(|symbol| accepts(symbol, given));
+    }
+
     /// The candidates of one group of kinds: members of the receiver types, the last resort for a
     /// receiver of unknown type, or what the scopes and imports reach.
     fn search(
@@ -116,7 +130,14 @@ impl<'a> Context<'a> {
             named.retain(|symbol| !self.is_member(symbol));
         }
         match receiver {
-            Some(types) => self.in_types(types, &named),
+            Some(types) => {
+                let found = self.in_types(types, &named);
+                if found.symbols.is_empty() {
+                    Self::extensions(&named)
+                } else {
+                    found
+                }
+            }
             None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
             None => self.in_scope(occurrence.from, occurrence.file, &named),
         }
@@ -299,6 +320,20 @@ impl<'a> Context<'a> {
         Found::near(found)
     }
 
+    /// What a call on a receiver reaches when no member of its type has the name: the extension
+    /// methods of that name (`text.Shout()`). Which of them fits the receiver is not read from the
+    /// parameter type, so the hits are never more than `probable` (ADR 0191, amendment).
+    fn extensions(named: &[&'a Symbol]) -> Found<'a> {
+        Found {
+            symbols: named
+                .iter()
+                .copied()
+                .filter(|symbol| symbol.form == CallForm::Extension)
+                .collect(),
+            global: true,
+        }
+    }
+
     /// A member of a receiver of unknown type: the scopes of the enclosing symbols say nothing,
     /// so only the name is left. It is the last resort and never more than `probable`. Every
     /// candidate is kept, also if the owners have nothing to do with each other: level 1 never
@@ -363,14 +398,29 @@ impl<'a> Context<'a> {
             .copied()
             .filter(|symbol| self.is_imported(file, symbol))
             .collect();
-        if imported.is_empty() {
-            Found {
-                symbols: named.to_vec(),
-                global: true,
-            }
-        } else {
-            Found::near(imported)
+        if !imported.is_empty() {
+            return Found::near(imported);
         }
+        if let [only] = named
+            && self.has_global_names(file)
+            && self.is_top_level(only)
+        {
+            // A flat namespace (ABAP): the one top-level declaration of the name is the target.
+            return Found::near(vec![*only]);
+        }
+        Found {
+            symbols: named.to_vec(),
+            global: true,
+        }
+    }
+
+    /// Whether the symbol stands directly in the module of its file or has no parent.
+    fn is_top_level(&self, symbol: &Symbol) -> bool {
+        symbol.parent.is_none_or(|parent| {
+            self.table.get(parent).is_some_and(|parent| {
+                matches!(parent.kind, SymbolKind::Module | SymbolKind::Namespace)
+            })
+        })
     }
 
     fn visible_in(&self, container: &Symbol, named: &[&'a Symbol]) -> Vec<&'a Symbol> {
@@ -492,6 +542,14 @@ impl<'a> Context<'a> {
 }
 
 /// Whether the group of kinds of this reference kind contains `kind`.
+/// Whether a call with `given` arguments can reach the symbol: a symbol without a known range, or
+/// that is no callable, is never ruled out (ADR 0191).
+fn accepts(symbol: &Symbol, given: u16) -> bool {
+    !symbol.kind.is_callable()
+        || (symbol.min_arguments.is_none_or(|fewest| fewest <= given)
+            && symbol.max_arguments.is_none_or(|most| given <= most))
+}
+
 fn fits(reference: ReferenceKind, kind: SymbolKind) -> bool {
     candidates(reference)
         .iter()

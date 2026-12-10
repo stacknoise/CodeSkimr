@@ -1,0 +1,74 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Mock 53 – Code erklären</title>
+<style>
+:root{--bg:#F4F6F8;--s:#fff;--line:#DDE3EA;--ink:#1B2430;--ink2:#3A4656;--muted:#5D6B7C;--ac:#0C727B;--acbg:#DFF1F2;--acfg:#fff;--warn:#FBECCB;--warnfg:#6B4A00;--code:#F0F3F6;--k:#7A3E9D;--st:#18794E;--cm:#6B7787;--hl:#FFF3C4}
+[data-t=hell]{--bg:#F6F7F9;--line:#E3E6EB;--ink:#14171C;--ink2:#3A414C;--muted:#5B6370;--ac:#2457D6;--acbg:#EAF0FD;--code:#F3F4F7}
+[data-t=dunkel]{--bg:#12171D;--s:#1A212A;--line:#2C3643;--ink:#E6EBF1;--ink2:#C5CED9;--muted:#97A4B4;--ac:#3BB6C1;--acbg:#16363B;--acfg:#06222A;--warn:#3A2D10;--warnfg:#F3D48A;--code:#151B22;--k:#C792EA;--st:#7FD6A5;--cm:#8896A7;--hl:#3A3410}
+*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+.top{height:48px;background:var(--s);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:10px}.logo{width:24px;height:24px;border-radius:6px;background:#1B2430;color:#fff;display:grid;place-items:center;font-weight:700}
+.rail{position:absolute;left:0;top:48px;bottom:0;width:56px;background:var(--s);border-right:1px solid var(--line)}
+.tree{position:absolute;left:56px;top:48px;bottom:0;width:290px;background:var(--s);border-right:1px solid var(--line);padding:10px}
+.tree div{padding:4px 8px;border-radius:4px;color:var(--ink2)}.tree .sel{background:var(--acbg);color:var(--ink)}
+.main{position:absolute;left:346px;right:0;top:48px;bottom:0;padding:18px 24px;overflow:hidden}
+.mono,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
+h1{margin:0 0 4px;font-size:24px}.chip{background:var(--acbg);color:var(--ac);border-radius:12px;padding:1px 10px;font-size:12px;font-weight:600}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:14px 0}.tabs span{padding:8px 2px;color:var(--muted)}.tabs .on{color:var(--ink);border-bottom:2px solid var(--ac);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--s)}.seg span{padding:5px 12px;color:var(--ink2)}.seg .on{background:var(--ac);color:var(--acfg)}.seg .dis{color:var(--muted);opacity:.55}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:12px}.sp{flex:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--s)}
+.cols>div{padding:0}.cols h4{margin:0;padding:8px 14px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);background:var(--bg)}
+.ln{display:grid;grid-template-columns:34px 1fr;font-size:13px;line-height:26px}.ln i{color:var(--muted);text-align:right;padding-right:10px;font-style:normal}.ln.h{background:var(--hl)}
+.ln b{font-weight:400;padding-left:8px;white-space:pre}
+.k{color:var(--k)}.s{color:var(--st)}.c{color:var(--cm)}
+.pc{padding-left:8px;font-family:inherit}.pc em{font-style:normal;color:var(--ac);font-weight:600}
+.note{border-radius:8px;padding:9px 14px;background:var(--warn);color:var(--warnfg);margin-top:12px;display:flex;gap:10px}
+.btn{border:1px solid var(--line);background:var(--s);color:var(--ink2);padding:6px 14px;border-radius:6px}.btn.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+.card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.card h3{margin:0 0 6px;font-size:15px}.card ol{margin:6px 0;padding-left:22px}.card li{margin:5px 0}
+.badge{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 8px;color:var(--muted)}
+svg text{font:12px Inter,system-ui,sans-serif;fill:var(--ink)}svg .nd{fill:var(--s);stroke:var(--ac);stroke-width:1.5}svg .dc{fill:var(--acbg);stroke:var(--ac);stroke-width:1.5}svg .en{fill:var(--ac)}svg .en+text,svg text.w{fill:var(--acfg)}svg .ar{stroke:var(--muted);stroke-width:1.5;fill:none}svg .lb{fill:var(--muted);font-size:11px}
+.ov{position:absolute;inset:0;background:#0007;display:grid;place-items:center}
+.dlg{width:640px;background:var(--s);border:1px solid var(--line);border-radius:12px;padding:20px 24px;box-shadow:0 16px 48px #0005}
+.opt{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;display:grid;grid-template-columns:22px 1fr;gap:8px}.opt.on{border-color:var(--ac);background:var(--acbg)}.opt.dis{opacity:.55}
+.opt small{color:var(--muted);display:block}
+.tip{position:absolute;background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:6px;font-size:12px}
+.lbl{color:var(--muted);font-size:12px}
+</style></head><body>
+<div class="top"><div class="logo">C</div><b>CodeSkimr</b><span class="sp" style="flex:1"></span><span class="lbl">Workspace <b style="color:var(--ink)">Local</b></span></div>
+<div class="rail"></div>
+<div class="tree"><div>▼ (no layer)</div><div style="padding-left:22px">▼ Order.Shop.Domain</div><div style="padding-left:40px">▶ IOrder</div><div style="padding-left:40px" class="sel">▼ Order</div><div style="padding-left:62px" class="sel"><b>M</b> Total</div><div style="padding-left:62px">M Add</div></div>
+<div class="main" id="m"></div>
+<script>
+const q=new URLSearchParams(location.search),v=q.get('v')||'a';document.body.dataset.t=q.get('t')||'petrol';
+const code=[['public decimal <b>Total</b>(Discount? d)','k'],['{',''],['  var sum = 0m;',''],['  foreach (var l in _lines)',''],['    sum += l.Price * l.Qty;',''],['  if (d is not null && sum > d.Min)',''],['    sum -= d.Amount;',''],['  return Math.Max(sum, 0m);',''],['}','']];
+const hl=v=='a'?[3,4]:[];
+function codeCol(h){return code.map((c,i)=>`<div class="ln mono ${h.includes(i)?'h':''}"><i>${i+10}</i><b>${c[0].replace('public decimal','<span class=k>public decimal</span>').replace('foreach','<span class=k>foreach</span>').replace(/\b(var|return|if|is not null|null)\b/g,'<span class=k>$1</span>')}</b></div>`).join('')}
+const pseudo=[['Funktion <em>Gesamtbetrag</em>(optionaler Rabatt)',0],['',0],['  Summe ← 0',0],['  für jede Zeile in den Bestellzeilen:',1],['      Summe ← Summe + Preis × Menge',1],['  wenn es einen Rabatt gibt und Summe > Mindestwert:',0],['      Summe ← Summe − Rabattbetrag',0],['  gib das Größere von Summe und 0 zurück',0],['',0]];
+const head=(modes)=>`<div style="color:var(--muted);font-size:12px" class="mono">Order › Shop.Domain › Order › Total</div><div class="row" style="margin:6px 0 0"><h1 class="mono">Total</h1><span class="chip">method · public</span><span class="sp"></span><span class="btn">Usages</span><span class="btn">Graph</span><span class="btn">Open in editor</span></div>
+<div class="tabs"><span>Members</span><span>Source</span><span class="on">Erklärung</span><span>Change</span></div>
+<div class="row"><span class="lbl">Darstellung</span><span class="seg">${modes}</span><span class="sp"></span><span class="btn">⚙ Einstellungen</span></div>`;
+const seg=(a)=>['Pseudocode (lokal)','KI-Erklärung','Ablaufdiagramm'].map((t,i)=>`<span class="${i==a?'on':''} ${(i==1&&v=='d')?'dis':''}">${t}</span>`).join('');
+let h='';
+if(v=='a'){h=head(seg(0))+`<div class="cols"><div><h4>Quelltext · C#</h4>${codeCol(hl)}</div><div><h4>Pseudocode <span class="badge">lokal · regelbasiert · offline</span></h4>${pseudo.map((p,i)=>`<div class="ln mono ${hl.includes(i)?'h':''}"><i></i><span class="pc">${p[0]}</span></div>`).join('')}</div></div>
+<div class="note"><b>ⓘ</b><span>Grobe Übersetzung aus dem Syntaxbaum. Nichts verlässt dieses Gerät. Zeilen sind verknüpft: Klick auf eine Zeile markiert das Gegenstück. Namen und Bedingungen bleiben wie im Code, Fachbegriffe erklärt hier nur die KI-Erklärung.</span></div>`}
+if(v=='b'){h=head(seg(1))+`<div class="row"><span class="badge">Anbieter: Anthropic API · Modell: claude-haiku-5-5</span><span class="badge">Quelltext dieser Methode (9 Zeilen) wird gesendet</span><span class="sp"></span><span class="btn">Neu erklären</span><span class="btn">Detailgrad: Einfach ▾</span></div>
+<div class="cols"><div><h4>Quelltext · C#</h4>${codeCol([])}</div><div><h4>Erklärung in einfachen Worten <span class="badge">KI · kann Fehler enthalten</span></h4><div style="padding:12px 16px" class="card" style="border:0"><p style="margin-top:0"><b>Was macht diese Methode?</b> Sie berechnet den Endpreis einer Bestellung.</p><ol><li>Sie addiert für jede Bestellzeile Preis mal Menge.</li><li>Gibt es einen Rabatt und ist die Summe größer als dessen Mindestbetrag, wird der Rabatt abgezogen.</li><li>Das Ergebnis ist nie negativ, bei zu hohem Rabatt kommt 0 heraus.</li></ol><p class="lbl" style="margin-bottom:0">Gespeichert im Cache (Projektordner), wird bei Codeänderung ungültig.</p></div></div></div>
+<div class="note"><b>⚠</b><span>Der Quelltext wird an den eingestellten Anbieter übertragen. Nur wenn Sie das in den Einstellungen erlaubt haben; Dateien mit Geheimnissen werden nie gesendet.</span></div>`}
+if(v=='c'){h=head(seg(2))+`<div class="cols"><div><h4>Quelltext · C#</h4>${codeCol([5,6])}</div><div><h4>Kontrollfluss <span class="badge">lokal · aus dem Syntaxbaum · CC 5</span></h4><svg viewBox="0 0 540 420" width="100%" height="380"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+<rect class="en" x="200" y="8" width="140" height="30" rx="15"/><text class="w" x="270" y="28" text-anchor="middle">Start: Total</text>
+<path class="ar" d="M270 38V58" marker-end="url(#a)"/><rect class="nd" x="170" y="60" width="200" height="30" rx="6"/><text x="270" y="80" text-anchor="middle">Summe = 0</text>
+<path class="ar" d="M270 90V110" marker-end="url(#a)"/><polygon class="dc" points="270,112 370,142 270,172 170,142"/><text x="270" y="146" text-anchor="middle">weitere Zeile?</text>
+<path class="ar" d="M370 142H440V75H372" marker-end="url(#a)"/><text class="lb" x="395" y="136">ja</text><rect class="nd" x="380" y="60" width="150" height="30" rx="6" style="transform:translate(0,0)"/><text x="455" y="80" text-anchor="middle">+ Preis × Menge</text>
+<path class="ar" d="M270 172V198" marker-end="url(#a)"/><text class="lb" x="278" y="190">nein</text>
+<polygon class="dc" points="270,200 380,232 270,264 160,232"/><text x="270" y="228" text-anchor="middle">Rabatt vorhanden</text><text x="270" y="243" text-anchor="middle">und Summe &gt; Min?</text>
+<path class="ar" d="M160 232H90V275" marker-end="url(#a)"/><text class="lb" x="120" y="226">ja</text><rect class="nd" x="20" y="277" width="140" height="30" rx="6"/><text x="90" y="297" text-anchor="middle">Summe − Rabatt</text>
+<path class="ar" d="M380 232H450V330H372" marker-end="url(#a)"/><text class="lb" x="400" y="226">nein</text><path class="ar" d="M90 307V345H170" marker-end="url(#a)"/>
+<rect class="nd" x="170" y="330" width="200" height="30" rx="6"/><text x="270" y="350" text-anchor="middle">max(Summe, 0)</text>
+<path class="ar" d="M270 360V380" marker-end="url(#a)"/><rect class="en" x="200" y="382" width="140" height="30" rx="15"/><text class="w" x="270" y="402" text-anchor="middle">Rückgabe</text></svg></div></div>
+<div class="note"><b>ⓘ</b><span>Knoten und Quelltextzeilen sind verknüpft. Gezeigt wird die Struktur, keine Erklärung der Fachlichkeit. Ab 60 Knoten werden innere Zweige eingeklappt.</span></div>`}
+if(v=='d'){h=head(seg(0))+`<div class="cols" style="opacity:.35"><div><h4>Quelltext</h4>${codeCol([])}</div><div><h4>Pseudocode</h4></div></div><div class="ov"><div class="dlg"><h3 style="margin:0 0 4px;font-size:18px">Code erklären: Darstellung wählen</h3><p class="lbl" style="margin:0 0 8px">Sie können jederzeit wechseln. Die Wahl gilt für alle Projekte (Parameter › Erklärung).</p>
+<div class="opt on"><span>◉</span><div><b>Pseudocode (lokal)</b> <span class="badge">Standard</span><small>Regelbasiert aus dem Syntaxbaum. Offline, sofort, kostenlos. Grob; nur für Sprachen mit Regeln.</small></div></div>
+<div class="opt"><span>○</span><div><b>Ablaufdiagramm</b><small>Kontrollfluss als Grafik. Offline, sofort. Zeigt Verzweigungen und Schleifen, keine Fachlichkeit.</small></div></div>
+<div class="opt dis"><span>○</span><div><b>KI-Erklärung</b> <span class="badge">nicht eingerichtet</span><small>Erklärt in einfachen Worten, auch Fachlichkeit. Der Quelltext der gewählten Methode wird an einen Anbieter gesendet. Braucht API-Schlüssel oder lokales Modell.</small></div></div>
+<div class="row" style="margin:12px 0 0"><span class="btn" style="border:0;color:var(--ac)">KI einrichten …</span><span class="sp"></span><span class="btn">Abbrechen</span><span class="btn p">Übernehmen</span></div></div></div><div class="tip" style="left:760px;top:505px">Noch kein Anbieter eingerichtet. „KI einrichten …“ öffnet die Einstellungen.</div>`}
+m.innerHTML=h;
+</script></body></html>

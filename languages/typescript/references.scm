@@ -5,13 +5,13 @@
 
 ; Calls. `new Foo()` is reported as a type use of Foo.
 (call_expression function: (identifier) @name) @reference.call
-(call_expression function: (member_expression property: (property_identifier) @name)) @reference.call
+(call_expression function: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.call
 (new_expression constructor: (identifier) @name) @reference.type_use
-(new_expression constructor: (member_expression property: (property_identifier) @name)) @reference.type_use
+(new_expression constructor: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.type_use
 
 ; Inheritance
 (class_heritage (extends_clause value: (identifier) @name)) @reference.inherit
-(class_heritage (extends_clause value: (member_expression property: (property_identifier) @name))) @reference.inherit
+(class_heritage (extends_clause value: (member_expression property: [(property_identifier) (private_property_identifier)] @name))) @reference.inherit
 (implements_clause (type_identifier) @name) @reference.implement
 (implements_clause (generic_type name: (type_identifier) @name)) @reference.implement
 (implements_clause (nested_type_identifier name: (type_identifier) @name)) @reference.implement
@@ -19,13 +19,21 @@
 (extends_type_clause type: (generic_type name: (type_identifier) @name)) @reference.inherit
 
 ; Overrides: the member name is the target
-(method_definition (override_modifier) name: (property_identifier) @name) @reference.override
-(public_field_definition (override_modifier) name: (property_identifier) @name) @reference.override
+(method_definition (override_modifier) name: [(property_identifier) (private_property_identifier)] @name) @reference.override
+(public_field_definition (override_modifier) name: [(property_identifier) (private_property_identifier)] @name) @reference.override
 
-; Imports: the imported names (`import X`, `import { X as Y }`, `import * as X`)
-(import_clause (identifier) @name) @reference.import
-(import_specifier name: (identifier) @name) @reference.import
-(namespace_import (identifier) @name) @reference.import
+; Imports: the imported names (`import X`, `import { X as Y }`, `import * as X`). An import of any of
+; the three forms also says the module it comes from, which the adapter resolves to a file
+; (ADR 0146).
+(import_statement
+  (import_clause (identifier) @name) @reference.import
+  source: (string (string_fragment) @module))
+(import_statement
+  (import_clause (named_imports (import_specifier name: (identifier) @name) @reference.import))
+  source: (string (string_fragment) @module))
+(import_statement
+  (import_clause (namespace_import (identifier) @name) @reference.import)
+  source: (string (string_fragment) @module))
 
 ; Type uses
 [(type_annotation [(type_identifier) @name (generic_type name: (type_identifier) @name) (nested_type_identifier name: (type_identifier) @name)])
@@ -51,41 +59,41 @@
 
 ; Writes
 (assignment_expression left: (identifier) @name) @reference.write
-(assignment_expression left: (member_expression property: (property_identifier) @name)) @reference.write
+(assignment_expression left: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.write
 (augmented_assignment_expression left: (identifier) @name) @reference.write
-(augmented_assignment_expression left: (member_expression property: (property_identifier) @name)) @reference.write
+(augmented_assignment_expression left: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.write
 (update_expression argument: (identifier) @name) @reference.write
-(update_expression argument: (member_expression property: (property_identifier) @name)) @reference.write
+(update_expression argument: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.write
 
 ; Reads: names in value positions (not the function of a call, not an assignment target)
-[(arguments [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (return_statement [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (arrow_function [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (template_substitution [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (parenthesized_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (await_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (throw_statement [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (array [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (spread_element [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (pair [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (yield_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (non_null_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (as_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (satisfies_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (unary_expression [(identifier) @name (member_expression property: (property_identifier) @name)])
-   (subscript_expression [(identifier) @name (member_expression property: (property_identifier) @name)])] @reference.read
+[(arguments [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (return_statement [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (arrow_function [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (template_substitution [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (parenthesized_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (await_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (throw_statement [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (array [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (spread_element [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (pair [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (yield_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (non_null_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (as_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (satisfies_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (unary_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])
+   (subscript_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)])] @reference.read
 (variable_declarator
   name: (_)
   value: [(identifier) @name
-          (member_expression property: (property_identifier) @name)]) @reference.read
+          (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 (binary_expression
   [left: (identifier) @name
    right: (identifier) @name
-   left: (member_expression property: (property_identifier) @name)
-   right: (member_expression property: (property_identifier) @name)]) @reference.read
+   left: (member_expression property: [(property_identifier) (private_property_identifier)] @name)
+   right: (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 (assignment_expression
   [right: (identifier) @name
-   right: (member_expression property: (property_identifier) @name)]) @reference.read
+   right: (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 (ternary_expression
   [condition: (identifier) @name
    consequence: (identifier) @name
@@ -94,12 +102,12 @@
 ; branches of a conditional (issue #81).
 (for_in_statement
   right: [(identifier) @name
-          (member_expression property: (property_identifier) @name)]) @reference.read
+          (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 (object (shorthand_property_identifier) @name) @reference.read
 (ternary_expression
-  [condition: (member_expression property: (property_identifier) @name)
-   consequence: (member_expression property: (property_identifier) @name)
-   alternative: (member_expression property: (property_identifier) @name)]) @reference.read
+  [condition: (member_expression property: [(property_identifier) (private_property_identifier)] @name)
+   consequence: (member_expression property: [(property_identifier) (private_property_identifier)] @name)
+   alternative: (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read
 ; The receiver of a member access: a variable or a type
 (member_expression object: (identifier) @name) @reference.read
 
@@ -112,7 +120,7 @@
            (identifier) @receiver
            (new_expression constructor: (identifier) @receiver.type)
            (_) @receiver.other]
-  property: (property_identifier) @name)
+  property: [(property_identifier) (private_property_identifier)] @name)
 
 ; ---------------------------------------------------------------------------------------------
 ; Scopes: nodes in which a declared name is visible.
@@ -165,13 +173,13 @@
 ; Fields and parameter properties tell the type of a receiver, but an occurrence of them is a
 ; reference.
 (public_field_definition
-  name: (property_identifier) @field
+  name: [(property_identifier) (private_property_identifier)] @field
   type: (type_annotation [(type_identifier) @declared_type
                           (generic_type name: (type_identifier) @declared_type)
                           (predefined_type) @declared_type
                           (array_type) @declared_type]))
 (public_field_definition
-  name: (property_identifier) @field
+  name: [(property_identifier) (private_property_identifier)] @field
   value: (new_expression constructor: (identifier) @declared_type))
 (required_parameter
   (accessibility_modifier)

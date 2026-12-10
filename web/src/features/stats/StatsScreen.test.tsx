@@ -99,13 +99,22 @@ function inputs(command: string): Record<string, unknown>[] {
     .map(([, init]) => JSON.parse(((init as RequestInit).body as string | undefined) ?? "{}"));
 }
 
-async function showRanking(name: string) {
+async function openTab(name: string) {
   render(() => <StatsScreen />);
   fireEvent.click(await screen.findByRole("tab", { name: new RegExp(name) }));
+}
+
+async function showRanking(name: string) {
+  await openTab(name);
   return screen.findByRole("table", { name: "Ranking" });
 }
 
 const LEFT_OUT_RULE = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
+
+/** Clears the switch that hides the symbols the exception list leaves out (it is on at first). */
+async function showLeftOut(): Promise<void> {
+  fireEvent.click(await screen.findByRole("switch", { name: "Hide left-out symbols" }));
+}
 
 /** A ranking with one unused symbol and `Migrate` left out by the exception list. */
 function withLeftOut(): RankingAnswer {
@@ -117,6 +126,22 @@ function withLeftOut(): RankingAnswer {
     left_out: [{ row: unusedRow(9, "Migrate"), rule: LEFT_OUT_RULE }],
   };
 }
+
+describe("StatsScreen: address (ADR 0157)", () => {
+  it("finds the tab again after going away and back", async () => {
+    served();
+    const first = render(() => <StatsScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Most used/ }));
+    expect(new URLSearchParams(window.location.search).get("tab")).not.toBeNull();
+    first.unmount();
+    // A page that opens again knows only the address, not the state of before.
+    resetStats();
+    render(() => <StatsScreen />);
+    expect(
+      await screen.findByRole("tab", { name: /Most used/, selected: true }),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("StatsScreen: overview", () => {
   it("shows the numbers of the project with both counts of usages", async () => {
@@ -400,7 +425,9 @@ describe("StatsScreen: rankings", () => {
   it("lists the symbols the exception list leaves out, with the rule on request", async () => {
     served(withLeftOut());
     await showRanking("No usage found");
-    expect(await screen.findByText("Left out")).toBeInTheDocument();
+    expect(screen.queryByText("left out")).not.toBeInTheDocument();
+    await showLeftOut();
+    expect(await screen.findByText("left out")).toBeInTheDocument();
     expect(screen.getByText("Rule: “called by the migration tool”")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show rule" }));
     expect(screen.getByText("*.Migrate")).toBeInTheDocument();
@@ -466,10 +493,9 @@ describe("StatsScreen: rankings", () => {
   it("shows a left-out symbol in the explorer", async () => {
     served(withLeftOut(), OVERVIEW, { "explorer.symbol": () => answer({ breadcrumb: [] }) });
     await showRanking("No usage found");
-    fireEvent.click(await screen.findByTitle("Show shop::Migrate in the explorer"));
-    await waitFor(() =>
-      expect(pendingFocus()).toEqual({ type: 9, member: null, kind: "function" }),
-    );
+    await showLeftOut();
+    fireEvent.click(await screen.findByTitle("Open shop::Migrate in the Explorer"));
+    await waitFor(() => expect(pendingFocus()).toEqual({ type: 9, member: null, kind: null }));
   });
 
   it("keeps a symbol on purpose with a reason and loads the statistics again", async () => {
@@ -513,6 +539,28 @@ describe("StatsScreen: rankings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not be changed/);
   });
 
+  it("keeps the left-out rows on top of the table and the switch is on at first", async () => {
+    served(withLeftOut());
+    await showRanking("No usage found");
+    const box = await screen.findByRole("switch", { name: "Hide left-out symbols" });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    const rows = await screen.findAllByRole("row");
+    expect(within(rows[1]!).getByText("Migrate")).toBeInTheDocument();
+  });
+
+  it("tells about the left-out symbols when they are all there is and the switch hides them", async () => {
+    served({
+      ...withLeftOut(),
+      rows: [],
+      total: 0,
+    });
+    await openTab("No usage found");
+    expect(
+      await screen.findByText(/^1 symbol does not appear in the number above/),
+    ).toBeInTheDocument();
+  });
+
   it("lifts an exception with the entry as the list shows it", async () => {
     const kept = unusedRow(9, "Migrate");
     const rule = { symbols: ["*.Migrate"], reason: "called by the migration tool" };
@@ -525,6 +573,7 @@ describe("StatsScreen: rankings", () => {
     };
     served(ranked, OVERVIEW, { "unused.lift": () => answer({ entries: 0 }) });
     await showRanking("No usage found");
+    await showLeftOut();
     fireEvent.click(
       await screen.findByRole("button", { name: "Lift the rule that leaves out Migrate" }),
     );
@@ -545,7 +594,8 @@ describe("StatsScreen: rankings", () => {
     expect(
       await screen.findByText(/^5 symbols do not appear in the number above/),
     ).toBeInTheDocument();
-    expect(screen.getByText("1 of 5")).toBeInTheDocument();
+    await showLeftOut();
+    expect(await screen.findByText("1 of 5")).toBeInTheDocument();
   });
 
   it("draws the histogram and the hotspots in the complexity tab", async () => {

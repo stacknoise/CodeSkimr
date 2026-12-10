@@ -1,10 +1,20 @@
 import { createSignal } from "solid-js";
+import type { StatsAddress } from "./address";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
 import type { SortState } from "../../shared/table/sort";
 import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
+import {
+  fetchHotspots,
+  resetHotspots,
+  setHotView,
+  setHotWindow,
+  hotView,
+  hotWindow,
+} from "./hotspots";
+import { fetchCodeMap, resetCodeMap } from "./codeMap";
 import { sortedRows } from "./order";
 import {
   COMMAND,
@@ -31,6 +41,7 @@ const [tests, setTests] = createSignal(false);
 const [kinds, setKinds] = createSignal<Kinds>(KINDS_ALL);
 const [language, setLanguage] = createSignal<string | null>(null);
 const [order, setOrder] = createSignal<Order>(ORDER_CERTAIN);
+const [hideLeftOut, setHideLeftOut] = createSignal(true);
 const [assessment, setAssessment] = createSignal<UnusedFilter | null>(null);
 const [overview, setOverview] = createSignal<Overview | null>(null);
 const [ranking, setRanking] = createSignal<RankingAnswer | null>(null);
@@ -68,6 +79,9 @@ export const setStatsOrder = setOrder;
 /** The assessment or reason the unused symbols are cut to, `null` for all. */
 export const statsAssessment = assessment;
 export const setStatsAssessment = setAssessment;
+/** Whether the symbols that the exception list leaves out stay out of the view; on by default. */
+export const statsHideLeftOut = hideLeftOut;
+export const setStatsHideLeftOut = setHideLeftOut;
 /** The overview that was loaded last, `null` until the first answer. */
 export const statsOverview = overview;
 /** The ranking that was loaded last, `null` until the first answer of a tab. */
@@ -106,7 +120,9 @@ export function showTab(next: Tab, wanted?: Kinds): void {
 
 /** The row that is selected, if the ranking still holds it. */
 export function currentRow(): Row | null {
-  return ranking()?.rows.find((row) => row.id === selected()) ?? null;
+  const answer = ranking();
+  const left = answer?.left_out.map((item) => item.row) ?? [];
+  return [...(answer?.rows ?? []), ...left].find((row) => row.id === selected()) ?? null;
 }
 
 /** The value of the filter of the unused symbols for one field of the request. */
@@ -159,12 +175,25 @@ async function fetchRanking(
   }
 }
 
+/** The load of the view itself: the overview has none, the hotspots and the code map their own
+ * commands, the other tabs a ranking. */
+function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
+  const [mine, signal] = load;
+  if (view === TAB.hotspots) {
+    return fetchHotspots(project, signal, () => mine === latest);
+  }
+  if (view === TAB.codeMap) {
+    return fetchCodeMap(project, signal, () => mine === latest);
+  }
+  return view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
+}
+
 /** The overview feeds the cards, the counter of the tab and the histogram, so every view loads it
  * next to its own ranking. */
 async function fetchView(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
-  const ranked = view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
-  await Promise.all([fetchOverview(project, mine, signal), ranked]);
+  const own = fetchOwn(project, view, load);
+  await Promise.all([fetchOverview(project, mine, signal), own]);
 }
 
 /** Loads the view that is shown for a project. A failure is kept for the screen. Only the answers
@@ -218,6 +247,36 @@ export function moveSelection(step: number): void {
   }
 }
 
+/** Puts the question of an address into the signals, when the screen opens (ADR 0157). */
+export function applyStatsAddress(from: StatsAddress): void {
+  setTab(from.tab);
+  setTests(from.tests);
+  setKinds(from.kinds);
+  setLanguage(from.language);
+  setOrder(from.order);
+  setAssessment(from.assessment);
+  setHideLeftOut(from.hideLeftOut);
+  setTableSort(from.sort);
+  setHotWindow(from.hotWindow);
+  setHotView(from.hotView);
+}
+
+/** The question the signals hold now, for the address. */
+export function statsAddress(): StatsAddress {
+  return {
+    tab: tab(),
+    tests: tests(),
+    kinds: kinds(),
+    language: language(),
+    order: order(),
+    assessment: assessment(),
+    hideLeftOut: hideLeftOut(),
+    sort: tableSort(),
+    hotWindow: hotWindow(),
+    hotView: hotView(),
+  };
+}
+
 /** The project whose statistics the signals hold. */
 let shown: number | null = null;
 
@@ -242,7 +301,10 @@ export function resetStats(): void {
   setLanguage(null);
   setOrder(ORDER_CERTAIN);
   setAssessment(null);
+  setHideLeftOut(true);
   setTableSort(null);
+  resetHotspots();
+  resetCodeMap();
   setOverview(null);
   setRanking(null);
   setSelected(null);

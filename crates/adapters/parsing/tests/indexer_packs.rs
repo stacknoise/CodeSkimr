@@ -28,6 +28,7 @@ mod tests {
         assert_eq!(
             with,
             [
+                "abap",
                 "csharp",
                 "java",
                 "javascript",
@@ -144,6 +145,20 @@ mod tests {
     }
 
     #[test]
+    fn the_csharp_pack_names_the_folders_its_build_tool_writes_into() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let writes = |id: &str| {
+            let pack = packs
+                .iter()
+                .find(|p| p.id().to_string() == id)
+                .expect("pack");
+            pack.indexer().expect("indexer").writes_folders.clone()
+        };
+        assert_eq!(writes("csharp"), ["obj", "bin"]);
+        assert_eq!(writes("rust"), Vec::<String>::new());
+    }
+
+    #[test]
     fn an_unknown_kind_to_create_makes_the_pack_invalid() {
         let text = format!(
             "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\n[indexer.symbol_kinds]\nStruct = \"nonsense\"\n{TOOL}"
@@ -152,5 +167,31 @@ mod tests {
         let error = LanguagePacks::load(&root).err().expect("invalid");
         assert_eq!(error.code(), ErrorCode::LanguagePackInvalid);
         fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_abap_indexer_runs_an_embedded_script_with_a_package_and_a_restricted_node() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let pack = packs
+            .iter()
+            .find(|pack| pack.id().to_string() == "abap")
+            .expect("abap");
+        let spec = pack.indexer().expect("an indexer");
+        assert_eq!(spec.indexer.program, "node");
+        assert_eq!(spec.script, "abaplint-scip");
+        let package = spec
+            .toolchain
+            .iter()
+            .find(|tool| tool.npm_package == "@abaplint/core")
+            .expect("the package is a tool of the toolchain");
+        assert_eq!(package.program, "abaplint");
+        // The permission model is on, and the only place Node may write is the index file.
+        assert_eq!(spec.args.first().map(String::as_str), Some("--permission"));
+        let writes: Vec<&String> = spec
+            .args
+            .iter()
+            .filter(|arg| arg.starts_with("--allow-fs-write="))
+            .collect();
+        assert_eq!(writes, ["--allow-fs-write={output}"]);
     }
 }

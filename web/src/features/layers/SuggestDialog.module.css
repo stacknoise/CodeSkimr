@@ -1,0 +1,117 @@
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 8vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(820px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.title {
+    margin: 0;
+    padding: var(--space-12) var(--space-16);
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.body {
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+}
+
+.sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+}
+
+.table th,
+.table td {
+    padding: var(--space-6) var(--space-10);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.name {
+    font-weight: 600;
+}
+
+.mono {
+    font-family: var(--font-mono);
+}
+
+.toml {
+    margin: 0;
+    padding: var(--space-10) var(--space-12);
+    overflow-x: auto;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    font: 12px/1.5 var(--font-mono);
+}
+
+.warning {
+    padding: var(--space-10) var(--space-12);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-card);
+    background: var(--warn-bg);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16);
+    border-top: 1px solid var(--line);
+}

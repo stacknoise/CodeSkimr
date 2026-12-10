@@ -104,6 +104,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   c: "C",
   cpp: "C++",
   csharp: "C#",
+  dart: "Dart",
   go: "Go",
   java: "Java",
   javascript: "JavaScript",
@@ -114,6 +115,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   rust: "Rust",
   tsx: "TSX",
   typescript: "TypeScript",
+  xaml: "XAML",
 };
 
 /** The colour class of a language bar segment; TypeScript and TSX share one colour (same family), every
@@ -259,9 +261,6 @@ export const LEVEL2_SWITCH_ID_PREFIX = "level2-switch-";
 export const LEVEL2_PANEL_ID_PREFIX = "level2-panel-";
 /** Id of the scan section of a project. */
 export const SCAN_PANEL_ID_PREFIX = "scan-panel-";
-/** Key that closes the question before switching off. */
-export const ESCAPE_KEY = "Escape";
-
 /** The error codes that the switch handles itself (ADR 0071, decision 11). */
 export const LEVEL2_ERROR = {
   windowFailed: "APP-604",
@@ -270,6 +269,15 @@ export const LEVEL2_ERROR = {
 } as const;
 /** Hours and minutes of a time of day. */
 export const CLOCK_OPTIONS: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
+/** Date and time of a moment: day, month, year and the hours, minutes and seconds. */
+export const STAMP_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+};
 
 /** The tabs of the project page, in the order they are shown (ADR 0096). */
 export const PROJECT_TAB = {
@@ -289,6 +297,8 @@ export const PROJECT_TABS = [
   { id: PROJECT_TAB.level2, label: I18N_KEYS.PROJECTS_TAB_LEVEL2 },
   { id: PROJECT_TAB.tools, label: I18N_KEYS.PROJECTS_TAB_TOOLS },
 ] as const;
+/** Follows the name of the tab "Scope" while a choice on it is not saved. */
+export const UNSAVED_MARK = " •";
 /** Separates the parts of the source line of a project and of the list line. */
 export const PART_SEPARATOR = " · ";
 /** Length of a short commit id. */
@@ -382,6 +392,7 @@ export const OVERVIEW_LANGUAGE_COLUMN = {
   language: "language",
   share: "share",
   accuracy: "accuracy",
+  tier: "tier",
   files: "files",
   lines: "lines",
   symbols: "symbols",
@@ -395,6 +406,7 @@ export const OVERVIEW_LANGUAGE_COLUMNS = [
     label: I18N_KEYS.PROJECTS_COLUMN_ACCURACY,
     number: false,
   },
+  { id: OVERVIEW_LANGUAGE_COLUMN.tier, label: I18N_KEYS.SCAN_COLUMN_TIER, number: false },
   { id: OVERVIEW_LANGUAGE_COLUMN.files, label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
   { id: OVERVIEW_LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
   { id: OVERVIEW_LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
@@ -471,3 +483,15 @@ export const DB_ABOUT_INDEXES: Readonly<Record<string, I18nKey>> = {
 
 /** The start of the name of an index that SQLite made to keep values unique. */
 export const DB_AUTOINDEX_PREFIX = "sqlite_autoindex_";
+
+/** The role of a choice in a group of radio buttons (the kind of source). */
+export const RADIO_ROLE = "radio";
+
+/** The name that gives the snippet for `config.toml` the colours of TOML. */
+export const LEVEL2_SNIPPET_PATH = "config.toml";
+
+/** The words of the container engine of a project (`level2.status`, ADR 0138). */
+export const CONTAINER_ENGINE_TEXT = {
+  docker: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_DOCKER,
+  podman: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_PODMAN,
+} as const;

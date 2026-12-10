@@ -46,10 +46,12 @@ fn overview(id: u64, name: &str) -> ProjectOverview {
                 ScanWarning {
                     code: ErrorCode::AmbiguousReference,
                     count: 4,
+                    detail: None,
                 },
                 ScanWarning {
                     code: ErrorCode::FileEncodingUnsupported,
                     count: 3,
+                    detail: None,
                 },
             ]
         } else {

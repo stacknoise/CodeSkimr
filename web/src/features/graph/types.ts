@@ -57,6 +57,14 @@ export interface UnresolvedUses {
   places: number;
 }
 
+/** A dependency between two layers that only probable references show (`ProbableOut`, mock 68 A). */
+export interface ProbableLink {
+  from: string;
+  to: string;
+  /** How many places refer into the layer. */
+  places: number;
+}
+
 /** The answer of `graph.layers`. */
 export interface GraphData {
   snapshot: number | null;
@@ -69,6 +77,8 @@ export interface GraphData {
   focus: FocusInfo | null;
   /** The packages whose imports name no symbol, on the layer level; empty elsewhere. */
   unresolved: UnresolvedUses[];
+  /** The dependencies that only probable references show, on the layer level; missing in answers of an older server. */
+  probable?: ProbableLink[];
 }
 
 /** Zoom and shift of the picture: a point of the layout appears at `x + scale * point`. */
@@ -93,8 +103,12 @@ export interface ModuleRow {
   /** Stability in thousandths, `null` for a module without any dependency. */
   stability: number | null;
   types: number;
+  /** Number of files that hold those types. */
+  files: number;
   in_cycle: boolean;
   violations: number;
+  /** The row is a file, its name a path: only `/` cuts it, the dot of the extension does not. */
+  is_file?: boolean;
 }
 
 /** A dependency between two modules. */
@@ -151,6 +165,29 @@ export interface ModulesInfo {
   cycles: ModuleCycle[];
   violations: ModuleViolation[];
   risks: ModuleRisk[];
+}
+
+/** What the rows of the matrix and the bundled view stand for: modules or files. */
+export type Unit = "modules" | "files";
+
+/** One file of the answer of `graph.files` (`FileRow` in crates/application/src/file_report.rs). */
+export interface FileRow {
+  path: string;
+  module: string | null;
+  layer: string | null;
+  incoming: number;
+  outgoing: number;
+  in_cycle: boolean;
+  violations: number;
+}
+
+/** The answer of `graph.files`: the most referenced files and the dependencies between them. */
+export interface FilesData {
+  snapshot: number | null;
+  files: FileRow[];
+  links: LayerLink[];
+  files_more: number;
+  cycles: number;
 }
 
 /** The answer of `graph.modules`: the picture as of `graph.layers`, and the numbers. */

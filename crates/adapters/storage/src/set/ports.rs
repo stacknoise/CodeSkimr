@@ -7,14 +7,16 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, BridgeSymbols, CodeIndex, CodeOutline, CodeSpan,
-    CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, CrateRoot, DatabaseSizes, DependencyPage, DependencyQuery,
-    FileHit, FreeSpace, ImpactPage, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
-    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
-    ProjectRepository, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite,
-    ReferenceSites, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
-    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows,
+    CodeOutline, CodeSpan, CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed,
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot,
+    DatabaseSizes, Decision, DependencyPage, DependencyQuery, FileEdge, FileHistory, FileHit,
+    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
+    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
+    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
+    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
     UnusedCounts, UsageIndex, UsagePage,
@@ -22,10 +24,10 @@ use codeskimr_application::ports::{
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
     AcceptedLoss, Alert, AlertId, Annotation, AnnotationId, ContentHash, CrateUses, FileId,
-    Fingerprints, LayerEdge, MetricFact, NamespaceGraph, Project, ProjectId, QualifiedName,
-    RankingQuery, Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol,
-    SymbolBaseline, SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport,
-    UsageQuery,
+    Fingerprints, Instruction, InstructionId, LanguageId, Layer, LayerEdge, MetricFact,
+    NamespaceGraph, ProbableEdge, Project, ProjectId, Proposal, QualifiedName, RankingQuery,
+    Reference, RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolBaseline,
+    SymbolFact, SymbolFacts, SymbolId, SymbolName, SymbolPair, ToolReport, UsageQuery,
 };
 
 use super::SqliteStore;
@@ -94,8 +96,11 @@ impl ProjectRepository for SqliteStore {
 
 impl SnapshotStore for SqliteStore {
     fn persist(&self, data: SnapshotData) -> Result<Snapshot, CodedError> {
-        let db = self.of_project(data.snapshot.project)?;
-        SnapshotStore::persist(&*db, data)
+        let project = data.snapshot.project;
+        let db = self.of_project(project)?;
+        let stored = SnapshotStore::persist(&*db, data)?;
+        self.sweeps.start(db, project);
+        Ok(stored)
     }
 
     fn persist_with_steps(
@@ -103,8 +108,11 @@ impl SnapshotStore for SqliteStore {
         data: SnapshotData,
         step: &dyn Fn(PersistStep),
     ) -> Result<Snapshot, CodedError> {
-        let db = self.of_project(data.snapshot.project)?;
-        SnapshotStore::persist_with_steps(&*db, data, step)
+        let project = data.snapshot.project;
+        let db = self.of_project(project)?;
+        let stored = SnapshotStore::persist_with_steps(&*db, data, step)?;
+        self.sweeps.start(db, project);
+        Ok(stored)
     }
 
     fn replace_level2(&self, replacement: Level2Replacement) -> Result<Snapshot, CodedError> {
@@ -113,7 +121,10 @@ impl SnapshotStore for SqliteStore {
     }
 
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
-        SnapshotStore::confirm(&*self.of_project(scan.project)?, scan)
+        let db = self.of_project(scan.project)?;
+        let confirmed = SnapshotStore::confirm(&*db, scan)?;
+        self.sweeps.start(db, scan.project);
+        Ok(confirmed)
     }
 
     fn next_free_ids(&self, project: ProjectId) -> Result<(u64, u64), CodedError> {
@@ -142,8 +153,12 @@ impl CodeIndex for SqliteStore {
         fn symbol_card(&self, snapshot: SnapshotId, id: SymbolId) -> Result<Option<SymbolDetail>, CodedError>;
         fn search_files(&self, snapshot: SnapshotId, query: &str, limit: u32) -> Result<Vec<FileHit>, CodedError>;
         fn code_spans(&self, snapshot: SnapshotId, path: &RelativePath, lines: (u32, u32)) -> Result<Vec<CodeSpan>, CodedError>;
+        fn file_in_snapshot(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<bool, CodedError>;
+        fn file_hash(&self, snapshot: SnapshotId, path: &RelativePath) -> Result<Option<ContentHash>, CodedError>;
         fn layer_edges(&self, snapshot: SnapshotId) -> Result<Vec<LayerEdge>, CodedError>;
         fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError>;
+        fn probable_layer_edges(&self, snapshot: SnapshotId, layers: &[Layer]) -> Result<Vec<ProbableEdge>, CodedError>;
+        fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError>;
         fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn type_focus(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<TypeFocus>, CodedError>;
     }
@@ -174,6 +189,8 @@ impl SimilarityIndex for SqliteStore {
     forward! { SimilarityIndex via of_snapshot:
         fn fingerprints_of(&self, snapshot: SnapshotId, symbol: SymbolId) -> Result<Option<Fingerprints>, CodedError>;
         fn similar(&self, snapshot: SnapshotId, query: &SimilarQuery<'_>) -> Result<Vec<SimilarHit>, CodedError>;
+        fn similar_each(&self, snapshot: SnapshotId, queries: &[SimilarQuery<'_>]) -> Result<Vec<Vec<SimilarHit>>, CodedError>;
+        fn fingerprinted_files(&self, snapshot: SnapshotId) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError>;
     }
 }
 
@@ -188,6 +205,8 @@ impl ReferencePlaces for SqliteStore {
         fn for_each_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn for_each_uncertain_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+        fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
+        fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError>;
     }
 }
 
@@ -230,6 +249,14 @@ impl ConsentStore for SqliteStore {
     fn store_consent(&self, grant: &ConsentGrant) -> Result<(), CodedError> {
         ConsentStore::store_consent(&*self.of_project(grant.project())?, grant)
     }
+
+    fn container_choice(&self, project: ProjectId) -> Result<ContainerChoice, CodedError> {
+        ConsentStore::container_choice(&*self.of_project(project)?, project)
+    }
+
+    fn store_container(&self, grant: &ContainerGrant) -> Result<(), CodedError> {
+        ConsentStore::store_container(&*self.of_project(grant.project())?, grant)
+    }
 }
 
 impl ScopeStore for SqliteStore {
@@ -238,10 +265,25 @@ impl ScopeStore for SqliteStore {
     }
 }
 
+impl CodeMapRead for SqliteStore {
+    forward! { CodeMapRead via of_project:
+        fn code_map(&self, project: ProjectId, limit: u32) -> Result<CodeMapRows, CodedError>;
+    }
+}
+
+impl FileHistory for SqliteStore {
+    forward! { FileHistory via of_project:
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
+    }
+}
+
 impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
         fn store_retention(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
+        fn project_recent_scans(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
+        fn store_recent_scans(&self, project: ProjectId, count: Option<u32>) -> Result<(), CodedError>;
     }
 }
 
@@ -363,5 +405,42 @@ impl AnnotationStore for SqliteStore {
             }
         }
         Ok(deleted)
+    }
+}
+
+impl InstructionStore for SqliteStore {
+    fn create_instruction(
+        &self,
+        creation: &InstructionCreation,
+    ) -> Result<Instruction, CodedError> {
+        InstructionStore::create_instruction(&*self.of_project(creation.new.project)?, creation)
+    }
+
+    fn replace_instruction(&self, replacement: &Replacement) -> Result<Changed, CodedError> {
+        InstructionStore::replace_instruction(&*self.of_project(replacement.project)?, replacement)
+    }
+
+    fn put_proposal(&self, put: &ProposalPut) -> Result<Proposal, CodedError> {
+        InstructionStore::put_proposal(&*self.of_project(put.project)?, put)
+    }
+
+    fn approve(&self, decision: &Decision) -> Result<Changed, CodedError> {
+        InstructionStore::approve(&*self.of_project(decision.project)?, decision)
+    }
+
+    fn reject(&self, decision: &Decision) -> Result<(), CodedError> {
+        InstructionStore::reject(&*self.of_project(decision.project)?, decision)
+    }
+
+    fn delete_instruction(&self, project: ProjectId, id: InstructionId) -> Result<(), CodedError> {
+        InstructionStore::delete_instruction(&*self.of_project(project)?, project, id)
+    }
+
+    fn list_instructions(&self, project: ProjectId) -> Result<Vec<Instruction>, CodedError> {
+        InstructionStore::list_instructions(&*self.of_project(project)?, project)
+    }
+
+    fn list_proposals(&self, project: ProjectId) -> Result<Vec<Proposal>, CodedError> {
+        InstructionStore::list_proposals(&*self.of_project(project)?, project)
     }
 }

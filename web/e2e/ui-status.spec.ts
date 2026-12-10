@@ -1,11 +1,12 @@
-// Runs after ui-search.spec.ts and before ui.spec.ts: the worker shares one server.
-import { expect, keepLaunchFile, test, watchPolicy } from "./fixtures";
+// Runs after ui-search.spec.ts and before ui.spec.ts: the worker shares one server. It does not
+// need the projects of the specs before it: on an empty data folder the app keeps the dialog "New
+// project" open over the status bar, so the test adds a project of its own (#1407).
+import { addScannedProject, expect, test, watchPolicy } from "./fixtures";
 
 test.describe("the status bar", () => {
   test("shows the measured memory and switches the language", async ({ page, harness }) => {
     const violations = await watchPolicy(page);
-    const { copy } = keepLaunchFile(await harness.launchFile());
-    await page.goto(`file://${copy}`);
+    await addScannedProject(page, harness, "StatusBar", "public class Bar { }\n");
 
     const bar = page.getByRole("contentinfo");
     await expect(bar.getByText(/^RAM \d+ MB$/)).toBeVisible();

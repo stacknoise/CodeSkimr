@@ -7,7 +7,7 @@ cli-scan-tool-missing = Tool missing for { $languages }: { $tool } – { $purpos
 cli-scan-tool-not-runnable = Tool found but it does not start, needed for { $languages }: { $tool } – { $found } { $purpose } { $install }
 cli-scan-tool-not-runnable-silent = Tool found but it does not start, needed for { $languages }: { $tool } (it printed no error) – { $purpose } { $install }
 cli-scan-tool-too-old = Tool too old for { $languages }: { $tool } { $found } is installed, { $required } is required – { $purpose } { $install }
-cli-scan-tool-too-new = Tool too new for { $languages }: { $tool } { $found } is installed, which is more than the project allows (it names { $required }) – { $purpose } { $install }
+cli-scan-tool-too-new = Tool too new for { $languages }: { $tool } { $found } is installed, which is more than the project allows (it names { $required }). If no installed SDK fits that, the tool stops in the project folder with "A compatible SDK was not found" and stage 2 fails (RES-601) – { $purpose } { $install }
 cli-scan-tool-unknown = Tool version not readable for { $languages }: { $tool } (required: { $required }) – { $purpose } { $install }
 cli-unknown-command = Unknown command: { $command }
 cli-help-hint = Run with --help to see all commands.
@@ -42,8 +42,15 @@ cli-watch-updated = { $changed } changed files scanned again in { $millis } ms.
 cli-cmd-check = Check files against the code rules (length, duplicates, cognitive complexity, parameters, literals) and exit with 1 if there are findings
 cli-arg-paths = Files or folders to check, relative to the current folder (default: everything)
 cli-arg-update-baseline = Write every finding as the new baseline of known findings (.codeskimr-conventions-baseline.toml) instead of reporting them; checks the whole project
+cli-arg-check-format = Print the report as text, json, markdown or sarif
+cli-arg-check-markdown = Print the report as Markdown for a comment; the same as --format markdown
+cli-arg-strict = Count warnings as errors for the exit code (rules with a severity of warning, ADR 0161)
 cli-arg-include-known = Also list the findings that the baseline of the project knows
-cli-check-finding = { $path }:{ $line }: { $code } { $message }
+cli-check-finding = { $path }:{ $line }: { $severity ->
+    [warning] warning { $code }
+    [info] note { $code }
+   *[error] { $code }
+} { $message }
 cli-check-too-complex = { $name } has the cognitive complexity { $value }, at most { $limit } is allowed.
 cli-check-too-many-parameters = { $name } has { $value } parameters, at most { $limit } are allowed.
 cli-check-literals = { $name } contains { $count ->
@@ -75,6 +82,7 @@ cli-check-baseline-written = Baseline written: { $count ->
    *[other] { $count } findings
 } in .codeskimr-conventions-baseline.toml.
 cli-check-not-checked = Not checked yet: { $codes }.
+cli-check-layers-hint = The layer rule { $code } is not judged by check; run `codeskimr rules` for it.
 cli-check-unmatched = No file matches { $path }. Check the path.
 cli-cmd-open = Open CodeSkimr in the browser (the local server must be running)
 cli-arg-no-browser = Do not start a browser; only create the launch file and print its path
@@ -109,12 +117,14 @@ cli-scan-level2-failed-workspaces =
         [one] 1 workspace did not run through and stays
        *[other] { $count } workspaces did not run through and stay
     } at level 1
+cli-scan-level2-build-folders = Level 2: the build tool of { $language } writes into these folders of the project: { $names }
 cli-scan-level2-outside-scan = Level 2: { $language } uses of code in folders the scan skips, not counted: { $count }
 cli-level2-reason-not-permitted = this caller may not start indexers
 cli-level2-reason-not-confirmed = not enabled and confirmed for this project
 cli-level2-reason-unavailable = indexer or toolchain missing or too old
 cli-level2-reason-no-project-file = the project folder lacks the project file the indexer needs (such as Cargo.toml or a .sln)
 cli-level2-reason-stale = every file changed since the scan
+cli-level2-reason-too-little-material = too few uses of project symbols for a verdict (RES-305)
 cli-level2-reason-cancelled = scan cancelled
 cli-level2-reason-failed = failed, { $code }: { $message }
 cli-cmd-level2 = Allow or forbid level 2 (indexers) for a project
@@ -132,6 +142,19 @@ cli-level2-prompt = Type the name of the project ("{ $project }") to allow level
 cli-level2-confirmed = Level 2 is allowed for project { $project }. It runs with the next scan on the command line.
 cli-level2-declined = Nothing changed: level 2 stays off for project { $project }.
 cli-level2-revoked = Level 2 is forbidden again for project { $project }.
+cli-cmd-level2-container = Choose the container engine for a project: docker, podman, or none to forget the choice
+cli-cmd-level2-container-root = Release, or with --withdraw take back, a daemon that runs as root for the containers of a project (asks you first)
+cli-arg-level2-engine = The engine that runs the containers of the project: docker, podman or none
+cli-arg-level2-withdraw = Take the release back instead of giving it
+cli-level2-container-chosen = Project { $project } runs level 2 in containers of { $engine }. The daemon must run on this computer; a daemon that runs as root also needs the release of "codeskimr level2 container-root".
+cli-level2-container-forgotten = The container choice of project { $project } is gone. Level 2 does not run in a container for it.
+cli-level2-root-warning = A daemon that runs as root (the usual Docker Engine) gives whoever breaks out of the container the rights of root on this computer. CodeSkimr runs the build tools of the project in the container with fewer rights, no network and no mount of your files, but a flaw in the container software or in an indexer would then end as root. The release is bound to this project, to the engine you chose for it and to its source; taking level 2 back or choosing another engine ends it. Release only for a project you trust.
+cli-level2-root-prompt = Type the name of the project ("{ $project }") to release a root daemon for its containers, anything else cancels:
+cli-level2-root-released = A daemon that runs as root may now run the containers of project { $project }.
+cli-level2-root-declined = Nothing changed: a root daemon stays refused for project { $project }.
+cli-level2-root-withdrawn = A daemon that runs as root is refused again for project { $project }.
+cli-scan-warning-ambiguous-share = These places are { $whole }.{ $tenth } % of all places that refer to a symbol.
+cli-scan-warning-ambiguous-detail = These places are { $whole }.{ $tenth } % of all places that refer to a symbol. Most often: { $names }.
 cli-scan-warning-ambiguous-reference = Warning RES-301: { $count } places match several symbols and are stored as probable.
 cli-scan-warning-other = Warning { $code }: { $count } times.
 cli-scan-warning-files-left-out = { $count ->
@@ -143,7 +166,7 @@ cli-scan-warning-syntax-errors = { $count ->
    *[other] Warning PRS-103: the parser read { $count } files with syntax errors. Symbols and usages after the error may be missing.
 }
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): missing in the result
-cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous scan saw it
+cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous snapshot saw it
 cli-scan-left-out-more = { $count ->
     [one] {"  "}and one more file
    *[other] {"  "}and { $count } more files
@@ -232,21 +255,22 @@ cli-scope-abapgit = abapGit project: starting folder "{ $folder }", folder logic
 cli-scope-saved = The scope is saved. It applies from the next scan; the code stays one project.
 cli-scope-unchanged = The scope stays as it was.
 # The query commands symbols, usages, impact and context.
-cli-cmd-symbols = Search symbols by name in the newest scan of a project (the answer of the MCP tool search_symbols)
+cli-cmd-symbols = Search symbols by name in the newest snapshot of a project (the answer of the MCP tool search_symbols)
 cli-cmd-usages = List where a symbol is used, or what it uses (the answer of find_usages)
 cli-cmd-impact = List what a change of a symbol can reach (the answer of impact_of_change)
 cli-cmd-context = Give signature, callers, dependencies, affected files and notes of a symbol in one answer (the answer of get_context)
 cli-cmd-unused = List the symbols for which no usage was found, with the reason for each (the answer of find_unused)
-cli-cmd-rules = Judge the architecture rules of the project file against the newest scan; fails only for violations that the held state does not have (the answer of check_rules)
+cli-cmd-rules = Judge the architecture rules of the project file against the newest snapshot; fails only for violations that the held state does not have (the answer of check_rules)
 cli-query-rules-head = Rules: { $new } new, { $held } held as old burdens, { $resolved } resolved.
 cli-query-rules-held = { $entries ->
     [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
    *[other] State held on { $date }: { $entries } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
 }
-cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }.
+cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }. { $narrowed } places name several candidates of which one is allowed; they are not counted.
 cli-query-rules-possible-head = Possible violations (not counted and not held; they only hint where to look, level 2 makes them sure):
 cli-query-rules-possible-rule = { $rule }:
 cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
+cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = The project file declares no architecture rules.
 cli-query-rules-rule = { $rule }: { $new } new of { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
@@ -256,6 +280,7 @@ cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({
         [one] 1 place
        *[other] { $places } places
     })
+cli-arg-explain = List every place of every violation, not only the first
 cli-arg-hold = Hold the state instead of judging: every violation of now counts as an old burden; writes .codeskimr-baseline.toml next to the project file (folder projects only)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } modules, weakest edge { $weakest ->
         [one] 1 reference
@@ -327,11 +352,12 @@ cli-context-notes = Notes ({ $shown } of { $total }):
 cli-context-note-line = { $kind }: { $text }
 # The commands scans, compare and change (ADR 0097).
 cli-cmd-scans = List the scans of a project that are kept, with time, kind, duration and changed files (the answer of the command scans.list)
-cli-cmd-compare = Compare two scans of a project: the symbols that were added, removed, changed or moved, the new layer violations and cycles, and the critical symbols the difference touches
+cli-cmd-snapshots = List the snapshots of a project that are kept, with time, commit, files, symbols, the scans that confirmed each one, the time per step of saving and its languages (the answer of the command snapshots.list)
+cli-cmd-compare = Compare two snapshots of a project: the symbols that were added, removed, changed or moved, the new layer violations and cycles, and the critical symbols the difference touches
 cli-cmd-change = Show what the difference between two scans hits: for every removed symbol and every symbol whose signature or visibility changed, its direct usages, and those that were not touched (the answer of the MCP tool impact_of_diff)
 cli-arg-compare-project = Id of the project, or the folder or Git URL it was scanned from (default: the current folder)
-cli-arg-compare-base = Id of the older scan (default: the scan before the target); `codeskimr scans` lists the ids
-cli-arg-compare-target = Id of the newer scan (default: the newest scan)
+cli-arg-compare-base = Id of the older snapshot (default: the snapshot before the target); `codeskimr scans` lists the ids
+cli-arg-compare-target = Id of the newer snapshot (default: the newest snapshot)
 cli-arg-markdown = Print the answer as Markdown for a comment on a pull request; cannot be combined with --json
 cli-arg-change-match = Only symbols whose qualified name contains this text, ignoring case; applied before the lists are cut, so it finds every hit
 cli-arg-change-cause = Only symbols to which this happened: added, changed, removed or moved
@@ -343,8 +369,8 @@ cli-arg-metrics-worse = Only the objects that got worse (with --metrics)
 cli-arg-metrics-better = Only the objects that got better (with --metrics)
 cli-arg-metrics-metric = Only objects in which one of these metrics moved, separated by commas: loc, cc, mi, ce, instability (with --metrics)
 cli-arg-metrics-level = The level to list: module, type or member (default: member; with --metrics)
-cli-cmd-similar = Find functions that resemble a function or a piece of code in the newest scan (the answer of the MCP tool find_similar_code): "does this exist already?"
-cli-cmd-constants = Find constants, configuration keys and translation keys by name in the newest scan (the answer of the MCP tool find_constants)
+cli-cmd-similar = Find functions that resemble a function or a piece of code in the newest snapshot (the answer of the MCP tool find_similar_code): "does this exist already?"
+cli-cmd-constants = Find constants, configuration keys and translation keys by name in the newest snapshot (the answer of the MCP tool find_constants)
 cli-arg-constants-query = Part of the constant name; the characters must appear in this order, case does not matter
 cli-arg-similar-file = File with the code to compare with the project, ideally one complete function; needs --language
 cli-arg-similar-language = Id of the language pack the code of the file is written in, such as csharp
@@ -382,7 +408,7 @@ cli-query-modules-risks = Stands out: { $shown }
 cli-query-modules-risk = { $name } (stability { $stability }) is used in { $incoming } places and depends on { $other } (stability { $otherStability }), which changes more often.
 
 # The command syntax-errors (issue #713, ADR 0122).
-cli-cmd-syntax-errors = List the files of the newest scan that the parser read with syntax errors (the answer of the command scans.syntax_errors)
+cli-cmd-syntax-errors = List the files of the newest snapshot that the parser read with syntax errors (the answer of the command scans.syntax_errors)
 cli-syntax-errors-head = { $count ->
     [one] One file with syntax errors:
    *[other] { $count } files with syntax errors:
@@ -391,6 +417,19 @@ cli-syntax-errors-none = No file with syntax errors.
 cli-syntax-errors-line = { $path }  ({ $language }, { $lines } lines)
 cli-syntax-errors-problem-missing = { $line }:{ $column }  expected `{ $detail }`
 cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $detail }`
+
+# The command patterns (ADR 0152).
+cli-cmd-patterns = List the design patterns that the structure of the newest snapshot shows (the answer of the command patterns.find); an approximation and a hint, not a quality mark
+cli-arg-pattern = Only the places of this pattern (the id of its lesson, for example observer)
+cli-arg-certainty = Only the places of this certainty
+cli-patterns-none = No design pattern found.
+cli-patterns-head = { $count ->
+    [one] One place of a design pattern (an approximation, not a quality mark):
+   *[other] { $count } places of design patterns (an approximation, not a quality mark):
+}
+cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty })
+cli-patterns-truncated = The search stopped at its limit: { $count } more places are not listed.
+cli-patterns-not-judged = Not judged for these languages: { $languages }.
 
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
@@ -404,7 +443,7 @@ cli-cmd-compact = Shrink the database file of a project by writing it anew witho
 cli-compact-done = Database file shrunk: { $before } before, { $after } after
 
 # The command bridges (ADR 0126).
-cli-cmd-bridges = List the bridge rules of a project and what they link in its newest scan (the answer of the command bridges.show)
+cli-cmd-bridges = List the bridge rules of a project and what they link in its newest snapshot (the answer of the command bridges.show)
 cli-bridges-none = The project has no bridge rules. They go into the project file .codeskimr.toml.
 cli-bridges-rule = { $name } ({ $kind }, { $contract }): { $count ->
     [one] 1 link
@@ -415,13 +454,77 @@ cli-bridges-link = { $from } ({ $fromPath }) uses { $to } ({ $toPath })
 cli-bridges-unscanned = There is no scan yet, so the rules link nothing so far. Scan the project to see the links.
 cli-bridges-rule-unscanned = { $name } ({ $kind }, { $contract })
 # The command retention (ADR 0133).
-cli-cmd-retention = Show or set how many scans a project keeps; a project without its own number keeps snapshots.retention_count. Saving a number deletes nothing: the next scan deletes the older scans
-cli-arg-retention-set = Keep this many scans (at least 1, at most the limit snapshots.retention_max or the default if that is larger)
+cli-cmd-retention = Show or set how many snapshots a project keeps; a project without its own number keeps snapshots.retention_count. Saving a number deletes nothing: the next scan deletes the older snapshots
+cli-arg-retention-set = Keep this many snapshots (at least 1, at most the limit snapshots.retention_max or the default if that is larger)
 cli-arg-retention-default = Go back to the default number of snapshots.retention_count
-cli-arg-retention-yes = Save a number that deletes scans without asking
-cli-retention-line = Kept scans: { $count } ({ $source }), the project holds { $kept } now, at most { $max } can be set
+cli-arg-retention-yes = Save a number that deletes snapshots without asking
+cli-retention-line = Kept snapshots: { $count } ({ $source }), the project holds { $kept } now, at most { $max } can be set
 cli-retention-own = number of the project
 cli-retention-default = default snapshots.retention_count
-cli-retention-saved = Saved. { $deleted } older scans are deleted by the next scan.
+cli-retention-saved = Saved. { $deleted } older snapshots are deleted by the next scan.
 cli-retention-saved-none = Saved. The next scan deletes nothing.
-cli-retention-confirm = Not saved: { $deleted } older scans would be deleted by the next scan. Run the command again with --yes to confirm.
+cli-retention-confirm = Not saved: { $deleted } older snapshots would be deleted by the next scan. Run the command again with --yes to confirm.
+cli-arg-retention-recent = Keep this many scans in the list "Last scans" (at least 1, at most the limit scans.recent_max or the default if that is larger)
+cli-arg-retention-recent-default = Go back to the default number of scans.recent_count for the last scans
+cli-retention-recent-line = Last scans: { $count } ({ $source }), at most { $max } can be set
+cli-retention-recent-own = number of the project
+cli-retention-recent-default = default scans.recent_count
+
+# The command layers suggest (ADR 0145).
+cli-cmd-layers = Work with the layers of a project
+cli-cmd-layers-suggest = Propose layers from the measured dependencies of the newest snapshot (the answer of the command layers.suggest); nothing is written without --write
+cli-arg-layers-max = Propose at most this many layers (the default is graph.suggest_max_layers)
+cli-arg-layers-write = Write the proposal into the layers of .codeskimr.toml
+cli-arg-layers-yes = Replace layers that the file has already
+cli-layers-head = Proposed layers: { $count } from { $references } references, lowest first
+cli-layers-line = { $name }: { $namespaces }
+cli-layers-line-uses = { $name } (may use { $layers }): { $namespaces }
+cli-layers-back-head = Dependencies against the layering: { $count }
+cli-layers-back = { $from } ({ $from_layer }) uses { $to } ({ $to_layer }), { $count } references
+cli-layers-unplaced = No dependency touches, so no layer: { $names }
+cli-layers-none = The newest snapshot has no dependencies between namespaces, so there is nothing to propose.
+cli-layers-written = Written into the layers of .codeskimr.toml.
+cli-layers-exist = Not written: the file has layers already. Run the command again with --write --yes to replace them.
+cli-layers-hint = Nothing was written. Add --write to put the proposal into .codeskimr.toml.
+cli-cmd-instructions = Instructions for agents (read only; write and approve in the app)
+cli-cmd-instructions-list = List the instructions of a project
+cli-cmd-instructions-get = Show one instruction with its text and open proposals
+cli-arg-instruction = Id of the instruction
+cli-instruction-line = #{ $id } [{ $status }/{ $origin }/{ $visibility }] { $title } ({ $scope })
+cli-instruction-none = No instructions.
+cli-instruction-proposal = Proposal #{ $id } by { $author } (claimed name, not checked): { $title }
+cli-cmd-compare-symbols = Show the code of two symbols, or of two places in files, side by side with the lines that differ (the answer of the command symbols.compare). A side is the id of a symbol, a qualified name or path:first-last
+cli-arg-compare-left = The first side: id or qualified name of a symbol, or path:first-last
+cli-arg-compare-right = The second side: id or qualified name of a symbol, or path:first-last
+cli-arg-compare-ignore-whitespace = Lines that differ only in white space count as equal
+cli-compare-symbols-head = Compared { $left } with { $right }: { $removed ->
+    [one] 1 line
+   *[other] { $removed } lines
+} only on the left, { $added } only on the right, { $changed } changed
+cli-compare-symbols-left = Left
+cli-compare-symbols-right = Right
+cli-compare-symbols-side = { $side }: { $name } ({ $place }) { $figures }
+cli-compare-symbols-similarity = Similarity: { $percent } %
+cli-compare-symbols-skipped = A side is longer than compare.max_lines, so its lines are not compared one by one.
+cli-compare-symbols-same = The lines of both sides are equal.
+cli-cmd-explain = Show how the code of a function, method or constructor runs, as an outline of its flow diagram (the answer of the command symbols.explain): the steps, decisions and loops with their lines and the ways out of each
+cli-arg-explain-mode = The view to show; only the flow diagram exists so far
+cli-explain-head = { $name } ({ $kind }, { $language }), lines { $first }-{ $last }
+cli-explain-stale = The file of the symbol changed since the last scan; the lines may not fit the symbol any more.
+cli-explain-node = { $index }: { $kind }
+cli-explain-ways = -> { $ways }
+cli-explain-way = { $kind } { $to }
+cli-explain-kind-start = start
+cli-explain-kind-step = step
+cli-explain-kind-decision = decision
+cli-explain-kind-loop = loop
+cli-explain-kind-guard = try
+cli-explain-kind-return = return
+cli-explain-kind-throw = throw
+cli-explain-kind-end = end
+cli-explain-way-next = next
+cli-explain-way-yes = true
+cli-explain-way-no = false
+cli-explain-way-case = case
+cli-explain-way-handler = handler
+cli-explain-way-back = back

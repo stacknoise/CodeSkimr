@@ -10,7 +10,7 @@ States of a tool:
 
 - `ready`: it is found and its version fits. The runner reports the version it read and the check shows it.
 - `missing`: the program is not found in the `PATH` of the user.
-- `not_runnable`: the program is found, but its version command fails (a non-zero exit or no answer in time): it crashes on start (scip-python 0.6.x on Windows: `Invalid regular expression` in its own code) or it is the `rustup` shim of a component that was never installed. `found` carries the line of its output that names the error, redacted and shortened. The install hint of such a tool is the message `tool-not-runnable-install` (the tool is installed already: use another version of the runtime or update the tool), the same in the UI, the console and `get_project` (#994).
+- `not_runnable`: the program is found, but its version command fails (a non-zero exit or no answer in time): it crashes on start (scip-python 0.6.x on Windows: `Invalid regular expression` in its own code) or it is the `rustup` shim of a component that was never installed. `found` carries the line of its output that names the error, redacted and shortened. The install hint of such a tool is the message `tool-not-runnable-install` (the tool is installed already: use another version of the runtime or update the tool), the same in the UI, the console and `get_project` (#994). For the one known crash of scip-python on Windows (its output holds `Invalid regular expression`; upstream bug sourcegraph/scip-python#210, still in 0.6.8) the hint is `tool-scip-python-regex-install` instead: it gives the PowerShell command that escapes the path separator in the installed file. CodeSkimr itself changes nothing in the tool (ADR 0033).
 - `too_old`: the version is lower than the strictest of the pack's `min_version` and the version the project requires.
 - `too_new`: the version is higher than a file of the project lets through (see below). It is judged only for a tool whose version the runner read; an unreadable version stays `version_unknown`.
 - `version_unknown`: its version command succeeded but printed no version that could be read.
@@ -29,6 +29,8 @@ A `[[indexer.toolchain]]` of the pack may carry a `requirement`: `global.json` (
 
 `global.json` can also limit from above: its `rollForward` (default `latestPatch`) says which SDKs the project accepts. The pack maps each policy to a ceiling counted from `sdk.version` (`roll_forward` of the requirement, `docs/language-packs.md`): `disable` the named version only, `patch` and `latestPatch` the same feature band (8.0.1xx), `feature` and `latestFeature` the same major and minor, `minor` and `latestMinor` the same major, `major` and `latestMajor` no limit. A tool that passed the minimum but lies beyond the ceiling of any `global.json` is `too_new`; the finding shows the version found and, as required, the version that file names. A policy value that the pack does not list limits nothing.
 
+`allowPrerelease` of the same file is read too (`allow_prerelease` of the `roll_forward`, ADR 0177): if it is `false`, a prerelease SDK (`9.0.100-preview.1`, stages `alpha`, `beta`, `preview`, `rc`) is `too_new`, whatever the ceiling says. Without the key the pack's default counts (`true`, as the .NET SDK does). A prerelease is older than the release with the same numbers, so `8.0.100-rc.1` does not satisfy a requirement of `8.0.100`.
+
 ## Storage and outputs
 
 The report is stored with the project (`tool_reports`, `tool_findings`, `docs/storage.md`) and replaced by each new check. It appears in the `codeskimr scan` summary (`docs/cli.md`), in the Projects screen (`docs/ui.md`, command `projects.tools`) and in the MCP tool `get_project` (`docs/mcp.md`). Purpose and install hint come from `locales/{de,en}/tools.ftl`, under the keys `tool-<program>-purpose` and `tool-<program>-install`; a test checks that every program of a pack has both in German and English. (`install_hint` of the pack is an English line for the log and the runner's errors; the UI uses the translated text.)
@@ -40,7 +42,7 @@ A failing check never fails a scan: the error is logged and the project is shown
 ## Known limits
 
 - The check sees the version that `dotnet --version` prints in a neutral folder, which is the newest SDK installed. If several SDKs are installed, an older one that fits the project may exist; then `too_new` is shown although the build would work. The check does not list installed SDKs. Several `global.json` files with different pins can never all be green at once, even with two SDKs installed, because the check compares one found version with every file.
-- `allowPrerelease` of `global.json` is not modelled: the version type holds no prerelease part, so a prerelease SDK is judged by its numbers only.
+- A prerelease is recognised only by the stages `alpha`, `beta`, `preview` and `rc` (ADR 0177); any other suffix (`17-ea`, a build id) is ignored as before.
 - A ceiling is judged on the version of a tool that the runner read; the level 2 run itself does not refuse a too new tool (it does not read the project files), the build fails as before.
 - Requirement files are searched with a depth and a count limit (see above); a manifest deeper than 6 levels is not seen.
 - The version flags and `min_version` of the indexers are confirmed by the spike of ADR 0033.

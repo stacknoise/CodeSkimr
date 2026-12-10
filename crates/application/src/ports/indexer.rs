@@ -16,7 +16,10 @@ use crate::error::CodedError;
 
 use super::{RunPermit, ToolVersion};
 
-pub use crate::consts::{PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT};
+pub use crate::consts::{
+    PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+};
 
 /// One program the user has to install: the indexer itself or a tool of the language's toolchain.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -27,6 +30,11 @@ pub struct ToolSpec {
     pub version_args: Vec<String>,
     /// Oldest version that works.
     pub min_version: ToolVersion,
+    /// The name of an npm package that is installed globally instead of a program on the `PATH`
+    /// (`@abaplint/core`, ADR 0180): the check asks `npm root -g` for the folder and reads the
+    /// version from the `package.json` in it; `program` then only names the tool in messages.
+    /// Empty for an ordinary program.
+    pub npm_package: String,
 }
 
 /// How to run the indexer of one language, from `[indexer]` of the language pack.
@@ -59,15 +67,25 @@ pub struct IndexerSpec {
     /// own count (Node.js: "JavaScript heap out of memory"); such a run ends as a memory limit,
     /// not as a plain failure. Empty: a failed run stays a failure.
     pub memory_markers: Vec<String>,
+    /// Texts of the console output of a failed run that say the indexer found nothing to index
+    /// (scip-typescript: "no files got indexed"); such a run is no failure but a hint, like too
+    /// little material (ADR 0170). Empty: a failed run stays a failure.
+    pub empty_markers: Vec<String>,
     /// File names that the indexer needs in the project folder (`Cargo.toml`); a name that starts
     /// with `*` matches a file name ending in the rest (`*.sln`). Empty: the indexer needs none.
     pub project_files: Vec<String>,
+    /// Folders of the project that the indexer or its build tool writes into (`obj`, `bin`); the
+    /// scan summary names them (ADR 0164). Empty: it writes nowhere into the project.
+    pub writes_folders: Vec<String>,
     /// How the user installs the indexer, shown when it is missing.
     pub install_hint: String,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),
     /// mapped onto the symbol kinds of the model. Level 2 creates symbols only for these kinds
     /// (ADR 0055); a language without a table gets none.
     pub symbol_kinds: Vec<(String, SymbolKind)>,
+    /// The name of an embedded script that the runner writes into the folder of the run and that
+    /// `{script}` stands for (ADR 0180). Empty: the indexer is a program of the user.
+    pub script: String,
     /// The separator of qualified names of the language (`::` for Rust), which joins the name of
     /// a created symbol to the qualified name of its parent.
     pub separator: String,
@@ -75,6 +93,20 @@ pub struct IndexerSpec {
     /// files of a package and the folders do not decide (`lib.rs` for Rust, ADR 0061); empty if
     /// the pack names none.
     pub library_root: String,
+    /// How to run it in a container; `None`: the language has no container run.
+    pub container: Option<ContainerPlan>,
+}
+
+/// How the indexer runs in a container, from `[indexer.container]` of the language pack
+/// (ADR 0138). Without it the language has no container run.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ContainerPlan {
+    /// The image, named by its digest (`name@sha256:<64 hex>`).
+    pub image: String,
+    /// Variables set in the container, such as `JVM_VERSION`.
+    pub env: Vec<(String, String)>,
+    /// Hosts the egress proxy lets through for the restore of dependencies (port 443 only).
+    pub allowed_hosts: Vec<String>,
 }
 
 /// Whether the file name `name` is the one `wanted` names; `*` at the start of `wanted` matches
@@ -97,6 +129,20 @@ pub struct IndexLimits {
     pub max_output_bytes: u64,
 }
 
+/// Limits of the import of one index, from `level2.*` of the configuration (ADR 0167).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ImportLimits {
+    /// Largest index file that is read, in bytes.
+    pub max_index_bytes: u64,
+    /// Smallest share of mapped uses among the uses of project symbols, from 0 to 1.
+    pub min_mapped: f64,
+    /// Fewest uses of project symbols an index must hold for a verdict; fewer is the hint
+    /// `RES-305` (ADR 0170). 0 asks for none.
+    pub min_project_uses: u32,
+    /// Most symbols the import may create.
+    pub max_created_symbols: u32,
+}
+
 /// What to run for one language of one project.
 #[derive(Debug, Clone, Copy)]
 pub struct IndexJob<'a> {
@@ -109,6 +155,9 @@ pub struct IndexJob<'a> {
     /// The folder below the project root in which the indexer runs (a workspace, ADR 0100); `None`
     /// is the project root itself. The index names its files relative to this folder.
     pub workspace: Option<&'a RelativePath>,
+    /// The files of the language that the index is for, relative to the project root; written to
+    /// the file that `{files}` stands for.
+    pub files: &'a [RelativePath],
     /// Proof that consent and permission were checked, and the folder of the project the indexer
     /// runs in. The runner reads the consent once more before it starts the process.
     pub permit: &'a RunPermit,
@@ -245,6 +294,12 @@ pub trait IndexRunner: Send + Sync {
     /// not found, or if the runner cannot tell.
     fn locate(&self, _program: &str) -> Option<String> {
         None
+    }
+
+    /// Where `tool` of `spec` is found, for a listing: the program on the search path, or for a
+    /// tool that is an npm package the folder of the package. `None` if it is not found.
+    fn locate_tool(&self, _spec: &IndexerSpec, tool: &ToolSpec) -> Option<String> {
+        self.locate(&tool.program)
     }
 
     /// Whether the project folder holds a file that `spec` needs (`IndexerSpec::project_files`);

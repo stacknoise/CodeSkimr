@@ -56,6 +56,7 @@ pub(crate) fn decode_fact(row: FactRow) -> StorageResult<(SymbolFacts, FileId)> 
         language: LanguageId::new(row.language)?,
         test: false,
         overrides: false,
+        entry: false,
         usage: UsageTally::default(),
         test_usage: UsageTally::default(),
         measures: Measures::default(),
@@ -102,14 +103,19 @@ pub(crate) fn load_facts(
     let mut statement = conn.prepare_cached(sql::STATISTICS_SYMBOLS)?;
     let rows = statement.query_map(params![snapshot], |row| {
         let cols = Cols::new(row);
-        Ok((read_fact(&cols)?, cols.take::<bool>()?))
+        Ok((
+            read_fact(&cols)?,
+            cols.take::<bool>()?,
+            cols.take::<bool>()?,
+        ))
     })?;
     let mut all = Vec::new();
     for row in rows {
-        let (row, marked) = row?;
+        let (row, marked, entry) = row?;
         let (mut facts, file) = decode_fact(row)?;
         facts.test = marked || counted.test_files.contains(&file);
         facts.overrides = counted.overriding.contains(&facts.id);
+        facts.entry = entry;
         facts.measures = measures.remove(&facts.id.get()).unwrap_or_default();
         all.push(facts);
     }

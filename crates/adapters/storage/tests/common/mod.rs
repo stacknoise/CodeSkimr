@@ -80,6 +80,10 @@ pub fn symbol(
     let name = qualified.rsplit('.').next().unwrap();
     Symbol {
         is_test: false,
+        is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,

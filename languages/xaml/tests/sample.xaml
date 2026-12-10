@@ -1,0 +1,23 @@
+<Page x:Class="Demo.Pages.OrderPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:local="using:Demo.Pages">
+  <Page.Resources>
+    <local:TotalConverter x:Key="TotalConverter" />
+    <Style x:Key="Card" TargetType="{x:Type local:CardView}" />
+    <DataTemplate DataType="local:Line" />
+  </Page.Resources>
+  <StackPanel>
+    <d:DesignInstance Type="local:Line" />
+    <local:CardView.Header>Title</local:CardView.Header>
+    <local:CardView Header="{TemplateBinding Title}" />
+    <TextBlock Text="{x:Bind Model.Title, Mode=OneWay}" />
+    <TextBlock Text="{Binding Path=Total}" />
+    <TextBlock Text="{Binding}" />
+    <TextBlock Text="Plain text" />
+    <Button Content="Save" Click="OnSave" />
+    <ListView SelectionChanged="OnSelectionChanged" ItemsSource="{x:Bind Model.Lines}" />
+    <Rectangle Fill="{StaticResource AccentBrush}" />
+  </StackPanel>
+</Page>

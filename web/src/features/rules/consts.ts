@@ -8,6 +8,7 @@ export const COMMAND = {
   set: "rules.set",
   preview: "rules.preview",
   layers: "layers.get",
+  coverage: "rules.coverage",
 } as const;
 
 /** The kinds of dialog the rules screen opens to change the rules (ADR 0112). */
@@ -26,8 +27,6 @@ export const LINE_BREAK = "\n";
 export const DIALOG_TITLE_ID = "rule-dialog-title";
 /** The id of the list of namespaces the fields of the dialog offer. */
 export const NAMESPACES_LIST_ID = "rule-namespaces";
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** The head of an entry of `[[rules.forbid]]` as the file gets it. */
 export const TOML_FORBID_HEAD = "[[rules.forbid]]";
 /** The head of an entry of `[[rules.public_api]]` as the file gets it. */
@@ -77,3 +76,6 @@ export const ICON = { pen: "pen", bin: "bin" } as const;
 export const ICON_SIZE = 16;
 /** How many lines the field for the inside of a module shows. */
 export const INSIDE_ROWS = 3;
+
+/** The name that gives the text of a rule entry the colours of TOML. */
+export const RULE_TOML_PATH = "rule.toml";

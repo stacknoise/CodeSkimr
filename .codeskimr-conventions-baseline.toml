@@ -1,0 +1,1250 @@
+[[known]]
+rule = "CHK-101"
+path = "web/e2e-export/project/src/Basket.cs"
+symbol = "Shop.Till.Pay"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/app/UnexpectedError.tsx"
+symbol = "web.src.app.UnexpectedError.detailsOf"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/app/railLock.ts"
+symbol = "web.src.app.railLock.scanLockReason"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/export/ExportApp.tsx"
+symbol = "web.src.export.ExportApp.Banner"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/export/commands.ts"
+symbol = "web.src.export.commands.projectRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/annotations/Cards.tsx"
+symbol = "web.src.features.annotations.Cards.ActionRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/bridges/BridgesScreen.tsx"
+symbol = "web.src.features.bridges.BridgesScreen.Header"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/bridges/RuleCard.tsx"
+symbol = "web.src.features.bridges.RuleCard.Buttons"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/bridges/Suggestions.tsx"
+symbol = "web.src.features.bridges.Suggestions.Draft"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/ImpactTab.tsx"
+symbol = "web.src.features.change.ImpactTab.Figures"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/ImpactTab.tsx"
+symbol = "web.src.features.change.ImpactTab.OpenFigure.small"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/ImpactTab.tsx"
+symbol = "web.src.features.change.ImpactTab.SymbolList"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/MetricsTab.tsx"
+symbol = "web.src.features.change.MetricsTab.Lists"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/Notes.tsx"
+symbol = "web.src.features.change.Notes.CriticalLine"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.addedRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.changedRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.matchedRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.movedRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.plainRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/change/rows.ts"
+symbol = "web.src.features.change.rows.removedRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/codes/CodesScreen.tsx"
+symbol = "web.src.features.codes.CodesScreen.Row"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/ConventionsScreen.tsx"
+symbol = "web.src.features.conventions.ConventionsScreen.Gaps"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/ConventionsScreen.tsx"
+symbol = "web.src.features.conventions.ConventionsScreen.Row"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/FindingsFilter.tsx"
+symbol = "web.src.features.conventions.FindingsFilter.ruleText"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/RuleLimitDialog.tsx"
+symbol = "web.src.features.conventions.RuleLimitDialog.Notices"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/RuleLimitDialog.tsx"
+symbol = "web.src.features.conventions.RuleLimitDialog.answerText"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/conventions/RulesTable.tsx"
+symbol = "web.src.features.conventions.RulesTable.Limit"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/SidePanel.tsx"
+symbol = "web.src.features.explorer.SidePanel.SidePanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/SourcePane.tsx"
+symbol = "web.src.features.explorer.SourcePane.Code"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/SourcePane.tsx"
+symbol = "web.src.features.explorer.SourcePane.Note"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/SourcePane.tsx"
+symbol = "web.src.features.explorer.SourcePane.SourcePane"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/TreePane.tsx"
+symbol = "web.src.features.explorer.TreePane.Dot.tone"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/TreePane.tsx"
+symbol = "web.src.features.explorer.TreePane.Item"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/TreePane.tsx"
+symbol = "web.src.features.explorer.TreePane.TreePane"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/TreePane.tsx"
+symbol = "web.src.features.explorer.TreePane.Window"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/explorer.ts"
+symbol = "web.src.features.explorer.explorer.applyFocus"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/explorer.ts"
+symbol = "web.src.features.explorer.explorer.applyRowFocus"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/metrics.ts"
+symbol = "web.src.features.explorer.metrics.limits"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/explorer/metrics.ts"
+symbol = "web.src.features.explorer.metrics.tilesOf"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/GraphScreen.tsx"
+symbol = "web.src.features.graph.GraphScreen.UnresolvedNote"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/Legend.tsx"
+symbol = "web.src.features.graph.Legend.Legend"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/ModulePlaces.tsx"
+symbol = "web.src.features.graph.ModulePlaces.where"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/ModulesPanel.tsx"
+symbol = "web.src.features.graph.ModulesPanel.Stability.width"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/SidePanel.tsx"
+symbol = "web.src.features.graph.SidePanel.Violations"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/geometry.ts"
+symbol = "web.src.features.graph.geometry.rankColor"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/useGraphScreen.ts"
+symbol = "web.src.features.graph.useGraphScreen.isButton"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/graph/useNavigation.ts"
+symbol = "web.src.features.graph.useNavigation.useListeners"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/help/helpUrl.ts"
+symbol = "web.src.features.help.helpUrl.manualUrl"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/jobs/JobRow.tsx"
+symbol = "web.src.features.jobs.JobRow.Bar"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/jobs/view.ts"
+symbol = "web.src.features.jobs.view.detailOf"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/layers/SuggestDialog.tsx"
+symbol = "web.src.features.layers.SuggestDialog.Notes"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/lookup/CodeInput.tsx"
+symbol = "web.src.features.lookup.CodeInput.CodeInput.path"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/mcplog/McpLogScreen.tsx"
+symbol = "web.src.features.mcplog.McpLogScreen.OffNotice"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/mcplog/McpPanel.tsx"
+symbol = "web.src.features.mcplog.McpPanel.McpPanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/mcplog/McpPanel.tsx"
+symbol = "web.src.features.mcplog.McpPanel.Question"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/CredentialForm.tsx"
+symbol = "web.src.features.projects.CredentialForm.Field"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/LanguageBar.tsx"
+symbol = "web.src.features.projects.LanguageBar.LanguageBar"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/NewProjectForm.tsx"
+symbol = "web.src.features.projects.NewProjectForm.NameField"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/Overview.tsx"
+symbol = "web.src.features.projects.Overview.Cards"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/Overview.tsx"
+symbol = "web.src.features.projects.Overview.FailureNote"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/ProjectPage.tsx"
+symbol = "web.src.features.projects.ProjectPage.CancelButton"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/RenameForm.tsx"
+symbol = "web.src.features.projects.RenameForm.RenameField"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/ScanPanel.tsx"
+symbol = "web.src.features.projects.ScanPanel.SwitchedOff"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/abapgitText.ts"
+symbol = "web.src.features.projects.abapgitText.logicText"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/credentials.ts"
+symbol = "web.src.features.projects.credentials.storedNames"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/format.ts"
+symbol = "web.src.features.projects.format.parseTime"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/format.ts"
+symbol = "web.src.features.projects.format.size"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/reportText.ts"
+symbol = "web.src.features.projects.reportText.checkedChip"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/scope.ts"
+symbol = "web.src.features.projects.scope.differs"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/projects/sizesAbout.ts"
+symbol = "web.src.features.projects.sizesAbout.aboutText"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rename/RenameDialog.tsx"
+symbol = "web.src.features.rename.RenameDialog.ConflictNote"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/RuleActions.tsx"
+symbol = "web.src.features.rules.RuleActions.RuleActions"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/RuleCard.tsx"
+symbol = "web.src.features.rules.RuleCard.CycleRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/RuleCard.tsx"
+symbol = "web.src.features.rules.RuleCard.Violations"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/RuleForms.tsx"
+symbol = "web.src.features.rules.RuleForms.MatrixRow"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/edit.ts"
+symbol = "web.src.features.rules.edit.forbidToml"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/rules/edit.ts"
+symbol = "web.src.features.rules.edit.publicApiToml"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/NewScanMenu.tsx"
+symbol = "web.src.features.scan.NewScanMenu.closeOnClickAway"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/Retention.tsx"
+symbol = "web.src.features.scan.Retention.KeptPart"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/Retention.tsx"
+symbol = "web.src.features.scan.Retention.RecentPart"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/ScanTab.tsx"
+symbol = "web.src.features.scan.ScanTab.Meta"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/StepTimes.tsx"
+symbol = "web.src.features.scan.StepTimes.StepList"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/SyntaxNotice.tsx"
+symbol = "web.src.features.scan.SyntaxNotice.SyntaxNotice"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/scan/run.ts"
+symbol = "web.src.features.scan.run.minutesSeconds"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/QuickSearch.tsx"
+symbol = "web.src.features.search.QuickSearch.Footer"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/QuickSearch.tsx"
+symbol = "web.src.features.search.QuickSearch.Results"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/QuickSearch.tsx"
+symbol = "web.src.features.search.QuickSearch.contextOf"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/entries.ts"
+symbol = "web.src.features.search.entries.buildEntries"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/entries.ts"
+symbol = "web.src.features.search.entries.buildEntries.symbol"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/entries.ts"
+symbol = "web.src.features.search.entries.commandEntries"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/search/entries.ts"
+symbol = "web.src.features.search.entries.listRows"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/EffectivePanel.tsx"
+symbol = "web.src.features.settings.EffectivePanel.Rows"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/EffectivePanel.tsx"
+symbol = "web.src.features.settings.EffectivePanel.Sources"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/IndexerMemoryPanel.tsx"
+symbol = "web.src.features.settings.IndexerMemoryPanel.Buttons"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/IndexerMemoryPanel.tsx"
+symbol = "web.src.features.settings.IndexerMemoryPanel.followsText"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/IndexersPanel.tsx"
+symbol = "web.src.features.settings.IndexersPanel.Header"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/IndexersPanel.tsx"
+symbol = "web.src.features.settings.IndexersPanel.Row"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/LogPanel.tsx"
+symbol = "web.src.features.settings.LogPanel.Actions"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/LogPanel.tsx"
+symbol = "web.src.features.settings.LogPanel.LogBody"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/LoginDialog.tsx"
+symbol = "web.src.features.settings.LoginDialog.CodeBlock"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/SettingDialog.tsx"
+symbol = "web.src.features.settings.SettingDialog.SettingDialog"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/SettingsScreen.tsx"
+symbol = "web.src.features.settings.SettingsScreen.CodesPanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/SettingsScreen.tsx"
+symbol = "web.src.features.settings.SettingsScreen.EditorPanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/SettingsScreen.tsx"
+symbol = "web.src.features.settings.SettingsScreen.LanguagePanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/SettingsScreen.tsx"
+symbol = "web.src.features.settings.SettingsScreen.ThemePanel"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/effective.ts"
+symbol = "web.src.features.settings.effective.displayValue"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/effective.ts"
+symbol = "web.src.features.settings.effective.filterSettings"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/effective.ts"
+symbol = "web.src.features.settings.effective.plainString"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/settings/login.ts"
+symbol = "web.src.features.settings.login.countdown"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/stats/RankingTable.tsx"
+symbol = "web.src.features.stats.RankingTable.NameCell"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/stats/RankingTable.tsx"
+symbol = "web.src.features.stats.RankingTable.PlainHead"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/stats/SidePanel.tsx"
+symbol = "web.src.features.stats.SidePanel.Notes"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/syntaxerrors/SyntaxErrorsScreen.tsx"
+symbol = "web.src.features.syntaxerrors.SyntaxErrorsScreen.ProblemCells"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/usages/GraphView.tsx"
+symbol = "web.src.features.usages.GraphView.Headings"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/usages/GraphView.tsx"
+symbol = "web.src.features.usages.GraphView.Plane"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/usages/GraphView.tsx"
+symbol = "web.src.features.usages.GraphView.cardStyle"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/features/usages/HitList.tsx"
+symbol = "web.src.features.usages.HitList.HitList"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/editor/editor.ts"
+symbol = "web.src.shared.editor.editor.encodeSegment"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/keys/keydown.ts"
+symbol = "web.src.shared.keys.keydown.useKeydown"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/layout/panelStyle.ts"
+symbol = "web.src.shared.layout.panelStyle.panelStyle"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/project/report.ts"
+symbol = "web.src.shared.project.report.failedTodo"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/table/ResizableHead.tsx"
+symbol = "web.src.shared.table.ResizableHead.ResizableTh"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/ui/CopyDetails.tsx"
+symbol = "web.src.shared.ui.CopyDetails.CopyDetails"
+
+[[known]]
+rule = "CHK-101"
+path = "web/src/shared/ui/CountTab.tsx"
+symbol = "web.src.shared.ui.CountTab.CountTab"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.escape"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.inlineIntoPage"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.normalizePath"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.safeInScript"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.swapModules"
+
+[[known]]
+rule = "CHK-101"
+path = "web/vite.export.ts"
+symbol = "web.vite.export.swaps"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::find_proposal"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/projects.rs"
+symbol = "crates::adapters::storage::src::projects::ProjectDb::stored_references"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/sites.rs"
+symbol = "crates::adapters::storage::src::sites::ProjectDb::for_each_uncertain_reference"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/adapters/storage/src/snapshots.rs"
+symbol = "crates::adapters::storage::src::snapshots::insert_skipped"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/instructions_cli.rs"
+symbol = "crates::app::src::instructions_cli::run_instructions"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/log_file.rs"
+symbol = "crates::app::src::log_file::tests::a_link_is_not_written_through"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_index_views"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_instructions"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_log"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_scans"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::expose_settings"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_bridges_edit"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_database"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_unused_marks"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/stats.rs"
+symbol = "crates::app::src::ui_commands::stats::UnusedReason::from"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_commands/symbol_explain.rs"
+symbol = "crates::app::src::ui_commands::symbol_explain::edge_label"
+note = "A match from one enum to its fixed label; the same shape as every such mapping, nothing to share."
+
+[[known]]
+rule = "CHK-102"
+path = "crates/app/src/ui_settings.rs"
+symbol = "crates::app::src::ui_settings::UiSettingsFile::read"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/config/validate.rs"
+symbol = "crates::application::src::config::validate::check_metric_thresholds"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/ports/mcp_log.rs"
+symbol = "crates::application::src::ports::mcp_log::McpLogLevel::from_label"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/ports/mcp_log.rs"
+symbol = "crates::application::src::ports::mcp_log::McpLogLevel::label"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/rename.rs"
+symbol = "crates::application::src::rename::TextKind::label"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/application/src/stage.rs"
+symbol = "crates::application::src::stage::PersistStep::label"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/bridge_use_text.rs"
+symbol = "crates::cli::src::bridge_use_text::markdown_summary"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/find_text.rs"
+symbol = "crates::cli::src::find_text::key_line"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/notes.rs"
+symbol = "crates::cli::src::notes::instructions_action"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/notes.rs"
+symbol = "crates::cli::src::notes::instructions_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/parser.rs"
+symbol = "crates::cli::src::parser::check_args"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/parser.rs"
+symbol = "crates::cli::src::parser::scan_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::modules_action"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::modules_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::rename_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::rules_action"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::rules_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query.rs"
+symbol = "crates::cli::src::query::unused_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query_find.rs"
+symbol = "crates::cli::src::query_find::constants_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query_find.rs"
+symbol = "crates::cli::src::query_find::similar_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/query_text.rs"
+symbol = "crates::cli::src::query_text::text_hit_line"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/render.rs"
+symbol = "crates::cli::src::render::stage_message"
+note = "A match from one enum to its fixed message; the same shape as every such mapping, nothing to share."
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/retention.rs"
+symbol = "crates::cli::src::retention::retention_command"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/scope.rs"
+symbol = "crates::cli::src::scope::args"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/scope.rs"
+symbol = "crates::cli::src::scope::values"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/snapshots_text.rs"
+symbol = "crates::cli::src::snapshots_text::languages_line"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/cli/src/symbol_explain.rs"
+symbol = "crates::cli::src::symbol_explain::explain_command"
+note = "Defines the arguments of one console command; the sibling commands define theirs the same way and differ in the arguments."
+
+[[known]]
+rule = "CHK-102"
+path = "crates/domain/src/namespace_graph.rs"
+symbol = "crates::domain::src::namespace_graph::tests::abap_packages_are_the_nodes_and_their_objects_count_as_types"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/server.rs"
+symbol = "crates::mcp::src::server::McpServer::invoke_more"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/tools/instructions.rs"
+symbol = "crates::mcp::src::tools::instructions::budget_of"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/tools/rules.rs"
+symbol = "crates::mcp::src::tools::rules::kind_label"
+
+[[known]]
+rule = "CHK-102"
+path = "crates/mcp/src/tools/rules.rs"
+symbol = "crates::mcp::src::tools::rules::ring"
+note = "The wire shape of a ring for the MCP tool; the UI has its own shape in another crate, and the two crates do not depend on each other."
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/bridges/RuleDialog.tsx"
+symbol = "web.src.features.bridges.RuleDialog.GlobField"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/bridges/bridges.ts"
+symbol = "web.src.features.bridges.bridges.loadSuggestions"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/change/UsagesPanel.tsx"
+symbol = "web.src.features.change.UsagesPanel.BridgedUse"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/conventions/BaselineEntriesDialog.tsx"
+symbol = "web.src.features.conventions.BaselineEntriesDialog.RulesPanel.state"
+note = "Fills the same panel state from the held rules as the tab of the conventions does from its entries; the fields differ."
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/graph/ModulesPanel.tsx"
+symbol = "web.src.features.graph.ModulesPanel.Heads"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/graph/order.ts"
+symbol = "web.src.features.graph.order.sortEdges"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/graph/order.ts"
+symbol = "web.src.features.graph.order.sortRisks"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/instructions/Table.tsx"
+symbol = "web.src.features.instructions.Table.InstructionTable"
+note = "Puts the list table around its rows as the review table does; the columns, heads and rows differ."
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/jobs/JobsPanel.tsx"
+symbol = "web.src.features.jobs.JobsPanel.TabButton"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/lookup/LookupScreen.tsx"
+symbol = "web.src.features.lookup.LookupScreen.TabBar"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/lookup/Tables.tsx"
+symbol = "web.src.features.lookup.Tables.MatchTable"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/mcplog/filter.ts"
+symbol = "web.src.features.mcplog.filter.sortCalls"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/mcplog/filter.ts"
+symbol = "web.src.features.mcplog.filter.valueOf"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/projects/removing.ts"
+symbol = "web.src.features.projects.removing.markRemoving"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/rules/RulesScreen.tsx"
+symbol = "web.src.features.rules.RulesScreen.OpenButton"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/rules/rules.ts"
+symbol = "web.src.features.rules.rules.loadRules"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/scan/Retention.tsx"
+symbol = "web.src.features.scan.Retention.recentField"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/scan/Snapshots.tsx"
+symbol = "web.src.features.scan.Snapshots.Snapshots"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/scan/order.ts"
+symbol = "web.src.features.scan.order.recentValue"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/settings/EffectivePanel.tsx"
+symbol = "web.src.features.settings.EffectivePanel.EffectivePanel"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/settings/LoginDialog.tsx"
+symbol = "web.src.features.settings.LoginDialog.FormActions"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/settings/SettingsScreen.tsx"
+symbol = "web.src.features.settings.SettingsScreen.TabBar"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/stats/order.ts"
+symbol = "web.src.features.stats.order.valueOf"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/features/usages/Toolbar.tsx"
+symbol = "web.src.features.usages.Toolbar.Directions"
+
+[[known]]
+rule = "CHK-102"
+path = "web/src/shared/table/sort.ts"
+symbol = "web.src.shared.table.sort.sortedBy"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/parsing/src/analyzer.rs"
+symbol = "crates::adapters::parsing::src::analyzer::TreeSitterAnalyzer::run"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/parsing/src/pack.rs"
+symbol = "crates::adapters::parsing::src::pack::LanguagePack::assemble"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/parsing/src/symbols.rs"
+symbol = "crates::adapters::parsing::src::symbols::Builder::enter_owner"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/parsing/src/symbols.rs"
+symbol = "crates::adapters::parsing::src::symbols::Builder::push"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/scip/src/create.rs"
+symbol = "crates::adapters::scip::src::create::build"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/instructions.rs"
+symbol = "crates::adapters::storage::src::instructions::put_proposal"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/replace.rs"
+symbol = "crates::adapters::storage::src::replace::replace_level2"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/set/jobs.rs"
+symbol = "crates::adapters::storage::src::set::jobs::job_columns"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/snapshots.rs"
+symbol = "crates::adapters::storage::src::snapshots::insert_facts"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/adapters/storage/src/symbol_statistics.rs"
+symbol = "crates::adapters::storage::src::symbol_statistics::store"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/job_mirror.rs"
+symbol = "crates::app::src::job_mirror::JobMirror::begin_as"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/level2_consent.rs"
+symbol = "crates::app::src::level2_consent::run"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/mcp.rs"
+symbol = "crates::app::src::mcp::build_ports"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/query_cli.rs"
+symbol = "crates::app::src::query_cli::ask_scans"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/run.rs"
+symbol = "crates::app::src::run::run_invocation"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/serve.rs"
+symbol = "crates::app::src::serve::serving_parts"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/explorer.rs"
+symbol = "crates::app::src::ui_commands::explorer::build"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/export.rs"
+symbol = "crates::app::src::ui_commands::export::HtmlExport::collect"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/jobs.rs"
+symbol = "crates::app::src::ui_commands::jobs::tests::a_job_of_this_process_is_listed_and_stopped"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::command_api_over"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_credentials"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_projects"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/mod.rs"
+symbol = "crates::app::src::ui_commands::mod::register_retention"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/ui_commands/projects.rs"
+symbol = "crates::app::src::ui_commands::projects::project_row"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/app/src/wiring.rs"
+symbol = "crates::app::src::wiring::scanner_over"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/abapgit.rs"
+symbol = "crates::application::src::abapgit::summarize"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/activity.rs"
+symbol = "crates::application::src::activity::Activity::begin"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/compare/wire.rs"
+symbol = "crates::application::src::compare::wire::summary"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/conventions/checker.rs"
+symbol = "crates::application::src::conventions::checker::ConventionChecker::report"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/level2/pass.rs"
+symbol = "crates::application::src::level2::pass::Level2Pass::try_group"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/pipeline/stages.rs"
+symbol = "crates::application::src::pipeline::stages::DiscoverStage::run"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/pipeline/stages.rs"
+symbol = "crates::application::src::pipeline::stages::PersistStage::run"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/application/src/resolve/mod.rs"
+symbol = "crates::application::src::resolve::mod::ScopedResolver::resolve"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/cli/src/check.rs"
+symbol = "crates::cli::src::check::check_text"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/cli/src/check.rs"
+symbol = "crates::cli::src::check::detail_line"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/cli/src/parser.rs"
+symbol = "crates::cli::src::parser::scan_command"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/mcp/src/tools/rules.rs"
+symbol = "crates::mcp::src::tools::rules::Tools::check_rules"
+
+[[known]]
+rule = "CHK-104"
+path = "crates/mcp/src/tools/usages.rs"
+symbol = "crates::mcp::src::tools::usages::Tools::find_usages"
+
+[[known]]
+rule = "CHK-105"
+path = "crates/app/src/bridge_proto.rs"
+symbol = "crates::app::src::bridge_proto::calls"
+
+[[known]]
+rule = "CHK-105"
+path = "crates/application/src/resolve/mod.rs"
+symbol = "crates::application::src::resolve::mod::ScopedResolver::resolve"
+
+[[known]]
+rule = "CHK-105"
+path = "tools/ci/check_expose_secret.py"
+symbol = "tools.ci.check_expose_secret.item_end"
+
+[[known]]
+rule = "CHK-105"
+path = "tools/manual/assets/manual.js"
+symbol = "tools.manual.assets.manual.wire"
+
+[[known]]
+rule = "CHK-105"
+path = "web/src/features/scan/run.ts"
+symbol = "web.src.features.scan.run.advance"
+
+[[known]]
+rule = "CHK-105"
+path = "web/src/features/stats/StatsScreen.tsx"
+symbol = "web.src.features.stats.StatsScreen.useRankingKeys"
+
+[[known]]
+rule = "CHK-106"
+path = "tools/accuracy/measure.py"
+symbol = "tools.accuracy.measure.compare"
+
+[[known]]
+rule = "CHK-106"
+path = "tools/manual/build.mjs"
+symbol = "tools.manual.build.makeOptions"

@@ -1,7 +1,7 @@
 //! Tests of the configuration: defaults, override chain and validation (blueprint section 14).
 
 use codeskimr_application::config::{
-    BridgeKind, Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Violation,
+    BridgeKind, Config, ConfigError, ConfigLayer, CycleRule, LayerSource, Runtime, Violation,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 
@@ -14,10 +14,35 @@ fn project(text: &str) -> ConfigLayer {
 }
 
 #[test]
+fn the_header_language_is_auto_and_a_project_may_fix_it() {
+    let config = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(config.scan.header_language, "auto");
+    let layer = project("[scan]\nheader_language = \"cpp\"\n");
+    let config = Config::resolve(&[layer]).expect("valid");
+    assert_eq!(config.scan.header_language, "cpp");
+}
+
+#[test]
+fn a_header_language_must_be_auto_or_a_language_id() {
+    let layer = project("[scan]\nheader_language = \"C++\"\n");
+    let error = Config::resolve(&[layer]).expect_err("not a language id");
+    assert!(matches!(
+        error,
+        ConfigError::OutOfRange {
+            key: "scan.header_language",
+            violation: Violation::MustBeLanguageId,
+        }
+    ));
+}
+
+#[test]
 fn the_budget_of_loading_the_language_packs_is_in_the_defaults() {
     let config = Config::defaults().expect("shipped defaults are valid");
     assert_eq!(config.budgets.pack_load_ms, 1500);
     assert_eq!(config.budgets.statistics_overview_ms, 20);
+    assert_eq!(config.budgets.scan_compare_ms, 250);
+    assert_eq!(config.budgets.patterns_find_ms, 1000);
+    assert_eq!(config.budgets.conventions_check_ms, 3000);
 }
 
 #[test]
@@ -82,6 +107,29 @@ fn level2_defaults_are_256_mib_and_half() {
     assert_eq!(config.level2.max_index_bytes, 256 * 1024 * 1024);
     assert!((config.level2.min_mapped - 0.5).abs() < f64::EPSILON);
     assert_eq!(config.level2.max_created_symbols, 100_000);
+}
+
+/// Indexers run as programs of the user unless the owner chooses the container runtime, and a
+/// scanned project cannot choose it (ADR 0138).
+#[test]
+fn the_container_runtime_is_off_and_only_the_owner_turns_it_on() {
+    let defaults = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(defaults.level2.runtime, Runtime::Native);
+
+    let owner = Config::resolve(&[user("[level2]\nruntime = \"container\"\n")])
+        .expect("valid owner settings");
+    assert_eq!(owner.level2.runtime, Runtime::Container);
+
+    let hostile = Config::resolve(&[project("[level2]\nruntime = \"container\"\n")])
+        .expect("the project's level2 table is ignored, not an error");
+    assert_eq!(hostile.level2.runtime, Runtime::Native);
+
+    assert!(Config::resolve(&[user("[level2]\nruntime = \"vm\"\n")]).is_err());
+    // The engine and the root release are a choice per project, not a setting.
+    assert!(
+        Config::resolve(&[user("[level2.container]\nengine = \"podman\"\n")]).is_err(),
+        "no engine setting in the configuration"
+    );
 }
 
 #[test]
@@ -506,6 +554,44 @@ fn the_polling_of_the_switch_and_the_pause_of_the_window_are_checked() {
     ]);
 }
 
+/// A limit of level 2 above its ceiling is refused, whether the file, a flag or the UI sets it
+/// (ADR 0167).
+#[test]
+fn the_limits_of_level_2_have_ceilings() {
+    assert_rejected(&[
+        (
+            "[level2]\nmax_index_bytes = 4294967297\nmax_output_bytes = 5000000000\n",
+            "level2.max_index_bytes",
+            Violation::MustNotPass(4_294_967_296),
+        ),
+        (
+            "[level2]\nmax_output_bytes = 17179869185\n",
+            "level2.max_output_bytes",
+            Violation::MustNotPass(17_179_869_184),
+        ),
+        (
+            "[compare]\nmax_lines = 10001\n",
+            "compare.max_lines",
+            Violation::MustNotPass(10_000),
+        ),
+        (
+            "[level2]\nmax_memory_mb = 1048577\n",
+            "level2.max_memory_mb",
+            Violation::MustNotPass(1_048_576),
+        ),
+        (
+            "[level2]\nmax_created_symbols = 10000001\n",
+            "level2.max_created_symbols",
+            Violation::MustNotPass(10_000_000),
+        ),
+        (
+            "[level2]\ntimeout_seconds = 43201\n",
+            "level2.timeout_seconds",
+            Violation::MustNotPass(43_200),
+        ),
+    ]);
+}
+
 #[test]
 fn the_size_of_a_graph_box_must_be_positive() {
     assert_rejected(&[
@@ -532,6 +618,11 @@ fn the_size_of_a_graph_box_must_be_positive() {
         (
             "[graph]\nmax_modules = 0\n",
             "graph.max_modules",
+            Violation::MustBePositive,
+        ),
+        (
+            "[graph]\nsuggest_max_layers = 0\n",
+            "graph.suggest_max_layers",
             Violation::MustBePositive,
         ),
         (
@@ -564,6 +655,11 @@ fn the_comparison_limits_must_be_positive() {
             "compare.max_usages",
             Violation::MustBePositive,
         ),
+        (
+            "[compare]\nmax_lines = 0\n",
+            "compare.max_lines",
+            Violation::MustBePositive,
+        ),
     ]);
 }
 
@@ -572,6 +668,7 @@ fn the_comparison_limits_have_defaults() {
     let config = Config::resolve(&[]).expect("valid");
     assert_eq!(config.compare.max_symbols, 200);
     assert_eq!(config.compare.max_usages, 50);
+    assert_eq!(config.compare.max_lines, 2000);
 }
 
 #[test]
@@ -587,6 +684,29 @@ fn the_metric_thresholds_must_be_positive_and_have_defaults() {
     assert_eq!(compare.metric_min_ce, 2);
     assert_eq!(compare.metric_min_instability, 100);
     assert_eq!(compare.metric_loc_growth, 20);
+}
+
+#[test]
+fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark() {
+    for entry in ["i18n.t", "t*x", "", "*", "a b", "t(\\d+)"] {
+        assert_rejected(&[(
+            &format!("[conventions]\nexempt_calls = [{entry:?}]\n"),
+            "conventions.exempt_calls",
+            Violation::MustBeCallName,
+        )]);
+    }
+    let config = Config::resolve(&[user(
+        "[conventions]\nexempt_calls = [\"text\", \"ensure*\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.conventions.exempt_calls, ["text", "ensure*"]);
+    assert!(
+        Config::defaults()
+            .expect("defaults")
+            .conventions
+            .exempt_calls
+            .contains(&"t".to_owned())
+    );
 }
 
 #[test]
@@ -728,6 +848,30 @@ fn the_signature_limit_must_be_positive() {
 }
 
 #[test]
+fn a_chain_of_tsconfig_files_may_pass_five_files_by_default() {
+    let config = Config::defaults().expect("shipped defaults are valid");
+    assert_eq!(config.scan.max_tsconfig_depth, 5);
+}
+
+#[test]
+fn the_depth_of_a_tsconfig_chain_must_be_positive() {
+    assert_rejected(&[(
+        "[scan]\nmax_tsconfig_depth = 0\n",
+        "scan.max_tsconfig_depth",
+        Violation::MustBePositive,
+    )]);
+}
+
+#[test]
+fn the_depth_of_a_tsconfig_chain_has_an_upper_limit() {
+    assert_rejected(&[(
+        "[scan]\nmax_tsconfig_depth = 33\n",
+        "scan.max_tsconfig_depth",
+        Violation::MustNotPass(32),
+    )]);
+}
+
+#[test]
 fn a_project_file_cannot_change_the_editor_or_the_ui() {
     let text = "[editor]\nurl_template = \"evil://{path}\"\nallowed_schemes = [\"evil\"]\n[ui]\ndir = \"/tmp/elsewhere\"\nlaunch_code_seconds = 3600\n";
     let from_project = Config::resolve(&[project(text)]).expect("the tables are dropped");
@@ -747,6 +891,24 @@ fn a_project_file_cannot_change_the_editor_or_the_ui() {
     );
     let from_user = Config::resolve(&[user("[ui]\ndir = \"/tmp/elsewhere\"\n")]).expect("valid");
     assert_eq!(from_user.ui.dir, "/tmp/elsewhere");
+}
+
+#[test]
+fn a_project_file_cannot_switch_on_the_ai_explanation_but_the_user_file_can() {
+    let text = "[explain.ai]\nenabled = true\nprovider = \"local\"\nlocal_endpoint = \"http://127.0.0.1:1\"\nmax_chars = 999999\n[explain.flow]\nmax_nodes = 7\n";
+    let from_project = Config::resolve(&[project(text)]).expect("the table is dropped");
+    let defaults = Config::defaults().expect("defaults");
+    assert_eq!(from_project.explain.ai, defaults.explain.ai);
+    assert!(!from_project.explain.ai.enabled);
+    assert_eq!(from_project.explain.flow.max_nodes, 7);
+    let from_user =
+        Config::resolve(&[user("[explain.ai]\nenabled = true\nprovider = \"local\"\n")])
+            .expect("valid");
+    assert!(from_user.explain.ai.enabled);
+    assert_eq!(
+        from_user.explain.ai.provider,
+        codeskimr_application::config::AiProvider::Local
+    );
 }
 
 #[test]

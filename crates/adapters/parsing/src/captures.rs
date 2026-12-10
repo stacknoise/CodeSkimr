@@ -6,16 +6,17 @@ use codeskimr_domain::{ReferenceKind, SymbolKind};
 use tree_sitter::Query;
 
 use crate::consts::{
-    COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE, COMMENT_CAPTURE,
-    CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
-    FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
-    HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LOCAL_CAPTURE,
-    MODIFIER_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE,
-    OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
-    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE,
-    RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
-    SIGNATURE_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX,
-    VISIBILITY_CAPTURE,
+    ARGUMENTS_CAPTURE, COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE,
+    COMMENT_CAPTURE, CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE,
+    DECLARED_TYPE_CAPTURE, DOC_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE,
+    GROUP_OPEN_CAPTURE, HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CALLEE_CAPTURE,
+    LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LITERAL_FIRST_ARG_CAPTURE, LOCAL_CAPTURE,
+    MODIFIER_CAPTURE, MODULE_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, NOT_REFERENCE_CAPTURE,
+    OPERAND_CAPTURE, OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE,
+    RECEIVER_CAPTURE, RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE,
+    RECEIVER_ROOT_CAPTURE, RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE,
+    SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, SPREAD_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE,
+    STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -82,6 +83,12 @@ pub enum Capture {
     FileBound,
     /// Marker: the name is no occurrence, whatever other patterns say.
     NotReference,
+    /// The text of the module an import comes from (ADR 0146).
+    Module,
+    /// The node that holds the arguments of a call; its named children are counted (ADR 0191).
+    Arguments,
+    /// A spread in the arguments of a call: their number is not known (ADR 0191).
+    Spread,
     /// A node that only a predicate looks at (`_keyword` in `(#match? @_keyword ...)`); it has no
     /// meaning for the adapter (ADR 0113).
     Helper,
@@ -126,6 +133,9 @@ impl Capture {
             GROUP_CLOSE_CAPTURE => Some(Self::GroupClose),
             FILE_BOUND_CAPTURE => Some(Self::FileBound),
             NOT_REFERENCE_CAPTURE => Some(Self::NotReference),
+            MODULE_CAPTURE => Some(Self::Module),
+            ARGUMENTS_CAPTURE => Some(Self::Arguments),
+            SPREAD_CAPTURE => Some(Self::Spread),
             _ => None,
         }
     }
@@ -186,6 +196,10 @@ pub enum MetricRole {
     Literal,
     /// A node whose literal is an exception: it is not reported although `@literal` matches it.
     LiteralExempt,
+    /// The name of a called function; it pairs with the first argument (ADR 0149).
+    LiteralCallee,
+    /// The first positional string argument of a call (ADR 0149).
+    LiteralFirstArg,
     /// A statement of a constructor body.
     Step,
     /// A statement of a constructor body that is plain (ADR 0135).
@@ -259,6 +273,8 @@ fn role_of(name: &str) -> Option<MetricRole> {
         PARAMETER_CAPTURE => Some(MetricRole::Parameter),
         LITERAL_CAPTURE => Some(MetricRole::Literal),
         LITERAL_EXEMPT_CAPTURE => Some(MetricRole::LiteralExempt),
+        LITERAL_CALLEE_CAPTURE => Some(MetricRole::LiteralCallee),
+        LITERAL_FIRST_ARG_CAPTURE => Some(MetricRole::LiteralFirstArg),
         STEP_CAPTURE => Some(MetricRole::Step),
         STEP_PLAIN_CAPTURE => Some(MetricRole::StepPlain),
         _ => None,

@@ -5,8 +5,11 @@ import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
 import { TONE } from "../../shared/ui/consts";
+import { Highlight } from "../../shared/ui/Highlight";
+import { searchTerms } from "../../shared/ui/textMatch";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
+import { Button } from "../../shared/ui/Button";
 import {
   EFFECTIVE_COLUMN,
   EFFECTIVE_COLUMNS,
@@ -15,9 +18,12 @@ import {
   EDIT,
   ORIGIN,
   ORIGIN_TEXTS,
+  SORT_KEY,
 } from "./consts";
 import {
+  byKey,
   displayValue,
+  explanationOf,
   effectiveSearch,
   effectiveFailed,
   effectiveFailureCode,
@@ -32,6 +38,7 @@ import {
 } from "./effective";
 import { SettingDialog } from "./SettingDialog";
 import styles from "./EffectivePanel.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(
   EFFECTIVE_TABLE_KEY,
@@ -113,25 +120,36 @@ function RowActions(props: {
   const reason = () => lockReason(props.setting);
   return (
     <td class={styles.actions}>
-      <button
-        type="button"
-        class={styles.rowButton}
+      <Button
+        small
         disabled={reason() !== null}
         title={reason() ?? undefined}
         onClick={() => props.onChange(props.setting)}
       >
         {t(I18N_KEYS.SETTINGS_EFFECTIVE_CHANGE)}
-      </button>
+      </Button>
       <Show when={props.setting.origin === ORIGIN.ui || props.setting.pending !== null}>
-        <button
-          type="button"
+        <Button
+          small
           class={styles.rowButton}
           onClick={() => void saveSettingValue(props.setting.key, null)}
         >
           {t(I18N_KEYS.SETTINGS_EFFECTIVE_RESET)}
-        </button>
+        </Button>
       </Show>
     </td>
+  );
+}
+
+/** The sentence that says what the parameter does; it is shown so that a search can hit it. */
+function Explanation(props: { settingKey: string; terms: string[] }) {
+  const text = () => explanationOf(props.settingKey);
+  return (
+    <Show when={text() !== ""}>
+      <span class={styles.explanation}>
+        <Highlight text={text()} terms={props.terms} />
+      </span>
+    </Show>
   );
 }
 
@@ -139,26 +157,28 @@ function Rows(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
+  const terms = () => searchTerms(effectiveSearch());
   return (
     <For each={groupSettings(props.settings)}>
       {(group) => (
         <>
           <tr class={styles.group}>
             <th colSpan={EFFECTIVE_COLUMNS.length} scope="colgroup">
-              {groupTitle(group.name)}
+              <Highlight text={groupTitle(group.name)} terms={terms()} />
             </th>
           </tr>
           <For each={group.settings}>
             {(setting) => (
               <tr>
                 <td class={styles.mono}>
-                  {setting.key}
+                  <Highlight text={setting.key} terms={terms()} />
                   <KeyNote setting={setting} />
+                  <Explanation settingKey={setting.key} terms={terms()} />
                 </td>
                 <td
                   class={`${styles.mono} ${setting.origin === ORIGIN.default ? "" : styles.changed}`}
                 >
-                  {displayValue(setting)}
+                  <Highlight text={displayValue(setting)} terms={terms()} />
                 </td>
                 <td>
                   <OriginPill origin={setting.origin} />
@@ -193,10 +213,10 @@ function Table(props: {
   settings: EffectiveSetting[];
   onChange: (setting: EffectiveSetting) => void;
 }) {
-  const order = createSorting(() => props.settings, valueOf);
+  const order = createSorting(() => byKey(props.settings), valueOf, SORT_KEY.parameters);
   return (
     <div class={styles.scroll}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={EFFECTIVE_COLUMNS} order={order} />
         <tbody>
           <Rows settings={order.sorted()} onChange={props.onChange} />
@@ -210,15 +230,14 @@ function Table(props: {
 function Tools(props: { onlyChanged: boolean; onOnlyChanged: (on: boolean) => void }) {
   return (
     <div class={styles.tools}>
-      <label class={styles.check} for={EFFECTIVE_ONLY_CHANGED_ID}>
-        <input
-          id={EFFECTIVE_ONLY_CHANGED_ID}
-          type="checkbox"
-          checked={props.onlyChanged}
-          onChange={(event) => props.onOnlyChanged(event.currentTarget.checked)}
-        />
-        <span>{t(I18N_KEYS.SETTINGS_EFFECTIVE_ONLY_CHANGED)}</span>
-      </label>
+      <ToggleSwitch
+        id={EFFECTIVE_ONLY_CHANGED_ID}
+        class={styles.check}
+        checked={props.onlyChanged}
+        onChange={props.onOnlyChanged}
+      >
+        {t(I18N_KEYS.SETTINGS_EFFECTIVE_ONLY_CHANGED)}
+      </ToggleSwitch>
     </div>
   );
 }

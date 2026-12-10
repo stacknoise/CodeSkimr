@@ -15,6 +15,8 @@ conventions-failed = Die Prüfung konnte nicht gemacht werden.
 conventions-copy = Als Markdown kopieren
 conventions-copied = Kopiert
 conventions-copy-failed = Kopieren hat nicht geklappt
+conventions-sarif = Als SARIF speichern
+conventions-sarif-failed = Speichern hat nicht geklappt
 conventions-copy-none = Vor der ersten Prüfung gibt es nichts zu kopieren.
 conventions-figure-files = Dateien geprüft
 conventions-figure-findings = Funde
@@ -31,8 +33,11 @@ conventions-col-measure = Gemessen
 conventions-col-measure-hint = Der Messwert und was die Regel erlaubt
 conventions-open = Öffnen
 conventions-open-hint = Öffnet die Datei an dieser Zeile im Editor aus den Einstellungen.
-conventions-explorer-gone = Nicht im letzten Scan, der Explorer kann es nicht zeigen. Neu scannen.
-conventions-explorer-hint = Zeigt die Funktion im Explorer, wie der letzte Scan sie hat.
+conventions-compare = Vergleichen
+conventions-compare-hint = Zeigt beide Stellen dieses Funds nebeneinander, Unterschiede markiert.
+conventions-compare-only-duplicates = Nur bei Funden zu doppeltem Code (CHK-102) möglich.
+conventions-explorer-gone = Nicht im letzten Snapshot, der Explorer kann es nicht zeigen. Neu scannen.
+conventions-explorer-hint = Zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat.
 conventions-open-unavailable = Der Editor aus den Einstellungen ist nicht verfügbar, darum lässt sich die Datei von hier nicht öffnen.
 conventions-measure-lines = { $value } Zeilen, erlaubt sind { $max }
 conventions-measure-complexity = Kognitive Komplexität { $value }, erlaubt sind { $max }
@@ -48,6 +53,11 @@ conventions-measure-duplicate = { $percent } % ähnlich zu { $place }
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:
 conventions-markdown-head = Konventionsprüfung von { $project }: { $findings } Funde in { $files } Dateien
+conventions-markdown-severity = { $severity ->
+    [warning] **Warnung**
+    [info] **Hinweis**
+   *[error] **Fehler**
+}
 conventions-markdown-none = Keine Funde.
 conventions-table-label = Funde der Prüfung
 conventions-more = { $hidden } weitere Funde sind nicht aufgelistet: die Liste hält höchstens { $shown } (mcp.max_limit).
@@ -90,6 +100,8 @@ conventions-rule-chk-103 = Ein Symbol darf keine Schicht nutzen, die seine eigen
 conventions-rule-chk-104 = Eine Funktion darf höchstens so viele Code-Zeilen haben (Regel R-02).
 conventions-rule-chk-105 = Die kognitive Komplexität einer Funktion, die Verzweigungen, Schleifen und Verschachtelung zählt, darf höchstens so hoch sein (Regel R-02).
 conventions-rule-chk-106 = Eine Funktion darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt (Regel R-02).
+conventions-rule-chk-106-constructor = Ein Konstruktor darf höchstens so viele Parameter haben, der Empfänger nicht mitgezählt. Ohne eigene Grenze gilt die Grenze für Funktionen (ADR 0159).
+conventions-rule-name-constructor = { $code } (Konstruktoren)
 conventions-dialog-title = { $rule }: Grenzwert
 conventions-dialog-limit = Grenzwert
 conventions-dialog-range = Der Grenzwert muss eine ganze Zahl von 1 bis { $max } sein.
@@ -104,3 +116,90 @@ conventions-dialog-promise = Geschrieben wird nur die Tabelle `[conventions]` de
 conventions-dialog-cancel = Abbrechen
 conventions-dialog-save = Speichern
 conventions-dialog-saving = Wird gespeichert …
+
+conventions-figure-known = Bekannt (Baseline)
+conventions-baseline-known = { $count ->
+    [one] 1 bekannter Fund wird von der Baseline ausgeblendet.
+   *[other] { $count } bekannte Funde werden von der Baseline ausgeblendet.
+} Neu ist nur, was die Änderung hinzufügt.
+conventions-baseline-none = Das Projekt hat noch keine Baseline. Beim Aktualisieren merkt es sich die heutigen Funde als bekannt, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt.
+conventions-baseline-show-known = Bekannte zeigen
+conventions-baseline-update = Baseline aktualisieren …
+conventions-baseline-update-hint = Schreibt die Funde einer Prüfung des ganzen Projekts in .codeskimr-conventions-baseline.toml.
+conventions-baseline-update-git = Dieses Projekt stammt von einer Git-Adresse, deshalb gibt es keinen Ordner für die Baseline.
+conventions-baseline-chip = bekannt
+conventions-baseline-title = Baseline aktualisieren
+conventions-baseline-explain = Die Datei .codeskimr-conventions-baseline.toml wird aus einer Prüfung des ganzen Projekts neu geschrieben, so wie es `codeskimr check --update-baseline` tut.
+conventions-baseline-added = { $count ->
+    [one] + 1 neuer Fund kommt dazu
+   *[other] + { $count } neue Funde kommen dazu
+}
+conventions-baseline-dropped = { $count ->
+    [one] − 1 Eintrag fällt weg (behoben)
+   *[other] − { $count } Einträge fallen weg (behoben)
+}
+conventions-baseline-stays = { $count ->
+    [one] 1 Eintrag bleibt
+   *[other] { $count } Einträge bleiben
+}
+conventions-baseline-warn = Die neuen Funde gelten danach als bekannt. Sieh sie dir vorher an, wenn sie nicht zur Änderung gehören.
+conventions-baseline-cancel = Abbrechen
+conventions-baseline-look = Neue Funde ansehen
+conventions-baseline-write = Baseline schreiben
+conventions-baseline-writing = Schreibe …
+conventions-baseline-failed = Die Baseline konnte nicht geschrieben werden.
+
+# The severity of a rule (ADR 0161, mock 71 variant A).
+conventions-rules-col-severity = Schwere
+conventions-rules-severity = Schwere der Regel { $code }
+conventions-severity-error = Fehler
+conventions-severity-warning = Warnung
+conventions-severity-info = Hinweis
+conventions-figure-errors = Fehler
+conventions-figure-warnings = Warnungen
+conventions-figure-notes = Hinweise
+
+conventions-entries-open = Einträge ansehen …
+conventions-entries-open-hint = Zeigt die Einträge der Baseline und lässt einzelne entfernen.
+conventions-entries-title = Baseline ansehen und bearbeiten
+conventions-entries-intro = Nichts wird geschrieben, bis du „Speichern“ drückst.
+conventions-entries-tab-conventions = Konventionen
+conventions-entries-tab-rules = Regeln
+conventions-entries-col-state = Zustand
+conventions-entries-col-note = Notiz
+conventions-entries-state-label = Zustand
+conventions-entries-state-all = alle
+conventions-entries-state-open = Fund noch da
+conventions-entries-state-done = erledigt
+conventions-entries-state-removed = wird entfernt
+conventions-entries-search = Symbol, Pfad oder Notiz suchen
+conventions-entries-remove = Eintrag entfernen
+conventions-entries-undo = Rückgängig
+conventions-entries-mark-done = Erledigte vormerken ({ $count })
+conventions-entries-mark-done-none = Kein Eintrag ist erledigt.
+conventions-entries-mark-done-hint = Merkt alle erledigten Einträge zum Entfernen vor.
+conventions-entries-note-hint = Doppelklick, um die Notiz zu bearbeiten.
+conventions-entries-note-placeholder = Grund, zum Beispiel eine Ticketnummer
+conventions-entries-note-label = Notiz zu { $symbol }
+conventions-entries-pending = { $count ->
+    [one] 1 Eintrag wird entfernt: der Fund erscheint danach wieder als neu.
+   *[other] { $count } Einträge werden entfernt: ihre Funde erscheinen danach wieder als neu.
+}
+conventions-entries-notes-changed = { $count ->
+    [one] 1 Notiz geändert.
+   *[other] { $count } Notizen geändert.
+}
+conventions-entries-nothing = Nichts geändert.
+conventions-entries-empty = Die Baseline hat keine Einträge.
+conventions-entries-loading = Lade die Einträge …
+conventions-entries-failed = Die Einträge der Baseline konnten nicht geladen werden.
+conventions-entries-save = Speichern
+conventions-entries-saving = Schreibe …
+conventions-entries-save-failed = Die Baseline konnte nicht geändert werden.
+conventions-entries-table-label = Einträge der Baseline
+conventions-entries-note-public = Notizen stehen in der Datei im Projektordner und damit im Repository, auch in einem öffentlichen. Schreibe keine Geheimnisse hinein.
+conventions-entries-col-from = Von
+conventions-entries-col-to = Nach
+conventions-entries-held-table-label = Gehaltene Verstöße der Regeln
+conventions-entries-held-empty = Der Stand der Regeln hat keine Einträge.
+conventions-entries-held-search = Regel, Von oder Nach suchen

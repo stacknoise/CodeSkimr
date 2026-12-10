@@ -9,8 +9,11 @@ import { DAY_MS, LEVEL_FULL, LEVELS } from "./consts";
 import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } from "./store";
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
+import { Button } from "../../shared/ui/Button";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
-/** One switch of the tab: a checkbox that changes the setting at once. */
+/** One switch of the tab: it changes the setting at once; it shows the setting, not the press, so a
+ * change that asks first leaves it as it is. */
 function Switch(props: {
   label: string;
   hint?: string;
@@ -19,19 +22,15 @@ function Switch(props: {
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label class={styles.check} title={props.hint}>
-      <input
-        type="checkbox"
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={(event) => {
-          props.onChange(event.currentTarget.checked);
-          // The box shows the setting, not the click: a change that asks first leaves it as it is.
-          event.currentTarget.checked = props.checked;
-        }}
-      />
-      <span>{props.label}</span>
-    </label>
+    <ToggleSwitch
+      class={styles.check}
+      title={props.hint}
+      checked={props.checked}
+      disabled={props.disabled}
+      onChange={props.onChange}
+    >
+      {props.label}
+    </ToggleSwitch>
   );
 }
 
@@ -60,12 +59,8 @@ function Question() {
       {(what) => (
         <div class={styles.note} role="alert">
           <p>{t(QUESTIONS[what()].text)}</p>
-          <button type="button" class={styles.field} onClick={() => agree(what())}>
-            {t(QUESTIONS[what()].yes)}
-          </button>{" "}
-          <button type="button" class={styles.field} onClick={() => setAsking(null)}>
-            {t(I18N_KEYS.MCP_SETTINGS_CONFIRM_NO)}
-          </button>
+          <Button onClick={() => agree(what())}>{t(QUESTIONS[what()].yes)}</Button>{" "}
+          <Button onClick={() => setAsking(null)}>{t(I18N_KEYS.MCP_SETTINGS_CONFIRM_NO)}</Button>
         </div>
       )}
     </Show>
@@ -181,9 +176,9 @@ export function McpPanel() {
           </>
         )}
       </Show>
-      <button type="button" class={styles.field} onClick={() => navigate(MCP_LOG_ROUTE.path)}>
+      <Button onClick={() => navigate(MCP_LOG_ROUTE.path)}>
         {t(I18N_KEYS.MCP_SETTINGS_OPEN_LOG)}
-      </button>
+      </Button>
     </section>
   );
 }

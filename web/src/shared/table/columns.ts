@@ -7,6 +7,8 @@ import {
   COLUMN_MAX_PX,
   COLUMN_MIN_PX,
   COLUMN_SELECTOR,
+  CONTENT_WIDTH,
+  FIXED_ATTRIBUTE,
   FIXED_LAYOUT,
   FULL_WIDTH,
   NO_WIDTHS,
@@ -62,9 +64,33 @@ function measured(from: Element): Widths {
   );
 }
 
+/** The width of the column of buttons after the resizable ones: `true` is the width of an icon
+ * button, a number is the width of a column with a text button, `false` means there is none. */
+function actionWidth(actionColumn: boolean | number): number {
+  if (typeof actionColumn === "number") {
+    return actionColumn;
+  }
+  return actionColumn ? ACTION_COLUMN_PX : 0;
+}
+
+/** The `style` of a table: while it sizes itself it is as wide as its longest contents, so every
+ * column gets the width of its longest cell and none is stretched (a column of one icon button is
+ * as wide as the button). Then fixed layout, the width of its box and the widths of its columns as
+ * the least it may get (a wider table scrolls). */
+function tableStyle(fixed: boolean, total: number): JSX.CSSProperties {
+  return fixed
+    ? { "table-layout": FIXED_LAYOUT, width: FULL_WIDTH, "min-width": `${total}${PIXEL_UNIT}` }
+    : { width: CONTENT_WIDTH };
+}
+
 /** The column widths of one table. A table sizes itself until the user changes a column; then the
  * widths of all columns are fixed (taken from what is on the screen) and kept in the browser. */
-export function createTableColumns(name: string, ids: readonly string[], actionColumn = false) {
+export function createTableColumns(
+  name: string,
+  ids: readonly string[],
+  actionColumn: boolean | number = false,
+) {
+  const actionPx = actionWidth(actionColumn);
   const key = TABLE_STORAGE_PREFIX + name;
   const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
   const keep = (next: Widths) => {
@@ -72,13 +98,14 @@ export function createTableColumns(name: string, ids: readonly string[], actionC
     writeSetting(key, Object.keys(next).length === 0 ? null : JSON.stringify(next));
   };
   const fixed = () => ids.every((id) => widths()[id] !== undefined);
-  const total = () =>
-    ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionColumn ? ACTION_COLUMN_PX : 0);
+  const total = () => ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionPx);
   const bounds = { initial: COLUMN_MIN_PX, ...COLUMN_BOUNDS };
   return {
     ids,
     /** Whether a narrow column after the resizable ones holds buttons only. */
-    actionColumn,
+    actionColumn: actionColumn !== false,
+    /** The width of the column after the resizable ones, `0` when there is none. */
+    actionPx,
     fixed,
     width: (id: string) => widths()[id],
     total,
@@ -96,15 +123,12 @@ export function createTableColumns(name: string, ids: readonly string[], actionC
       set: (value) => keep({ ...widths(), [id]: clampSize(value, bounds) }),
       reset: () => keep({}),
     }),
-    /** The `style` of the table: fixed layout and a width that fills the box but fits all columns once they are fixed. */
-    style: (): JSX.CSSProperties =>
-      fixed()
-        ? {
-            "table-layout": FIXED_LAYOUT,
-            width: FULL_WIDTH,
-            "min-width": `${total()}${PIXEL_UNIT}`,
-          }
-        : {},
+    /** The attributes of the table: its `style`, and the mark `data-fixed` while the widths are
+     * fixed, which the cells are cut by (see global.css). Spread them on the `table`. */
+    attrs: () => ({
+      style: tableStyle(fixed(), total()),
+      ...(fixed() ? { [FIXED_ATTRIBUTE]: "" } : {}),
+    }),
   };
 }
 

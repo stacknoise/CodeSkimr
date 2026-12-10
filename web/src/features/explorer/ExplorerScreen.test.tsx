@@ -22,6 +22,9 @@ afterEach(() => {
   navigate("/");
 });
 
+/** The answer of a server with no instruction yet. */
+const NO_INSTRUCTIONS = { schema: 1, instructions: [] };
+
 /** Renders the screen for a project whose tree and type the server answers. */
 function renderOrder() {
   openProject(1);
@@ -140,7 +143,7 @@ describe("ExplorerScreen", () => {
     openProject(4);
     serve({ "explorer.outline": () => answer({ ...OUTLINE, layers: [] }) });
     render(() => <ExplorerScreen />);
-    expect(await screen.findByText("The newest scan found no types.")).toBeTruthy();
+    expect(await screen.findByText("The newest snapshot found no types.")).toBeTruthy();
   });
 
   it("says that the structure is being read until the answer is there", async () => {
@@ -384,6 +387,9 @@ describe("a navigation from another screen", () => {
     requestFocus({ type: 20, member: 21, kind: "property" });
     openProject(1);
     fetchMock.mockImplementation((path: string, init?: RequestInit) => {
+      if (path.endsWith("instructions.list")) {
+        return Promise.resolve(answer(NO_INSTRUCTIONS));
+      }
       const body = String(init?.body ?? "");
       const symbol = path.endsWith("explorer.symbol") && body.includes('"symbol":20');
       return Promise.resolve(
@@ -401,6 +407,44 @@ describe("a navigation from another screen", () => {
     renderOrder();
     expect(await screen.findByRole("heading", { name: "Order" })).toBeTruthy();
     expect(within(screen.getByRole("tree")).getByText("Sales")).toBeTruthy();
+  });
+});
+
+describe("a navigation to a function of a module", () => {
+  it("opens the rows down to the module and puts the cursor on the function", async () => {
+    const outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [
+            {
+              name: "pkg.util",
+              module: { id: 30, name: "util", kind: "module", members: 1 },
+              language: "python",
+            },
+          ],
+        },
+      ],
+    };
+    const module = {
+      ...ORDER,
+      id: 30,
+      name: "util",
+      qualified_name: "pkg.util",
+      kind: "module",
+      language: "python",
+      breadcrumb: [],
+      members: [{ ...ORDER.members[0]!, id: 31, name: "helper", kind: "function" }],
+    };
+    requestFocus({ type: 30, member: 31, kind: "function" });
+    openProject(1);
+    serve({ "explorer.outline": () => answer(outline), "explorer.symbol": () => answer(module) });
+    render(() => <ExplorerScreen />);
+    expect(await screen.findByRole("heading", { name: "helper" })).toBeTruthy();
+    const tree = screen.getByRole("tree");
+    const cursor = tree.getAttribute("aria-activedescendant") ?? "";
+    expect(document.getElementById(cursor)?.textContent).toContain("helper");
   });
 });
 
@@ -454,6 +498,9 @@ describe("a navigation while the tree is read again", () => {
     first.unmount();
     requestFocus({ type: 30, member: null, kind: null });
     fetchMock.mockImplementation((path: string, init?: RequestInit) => {
+      if (path.endsWith("instructions.list")) {
+        return Promise.resolve(answer(NO_INSTRUCTIONS));
+      }
       const other = String(init?.body ?? "").includes('"symbol":30');
       return Promise.resolve(
         answer(

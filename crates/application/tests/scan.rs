@@ -1,6 +1,7 @@
 //! Tests of the scan pipeline, the scanner, the job typestate and the event bus with fake ports.
 
 use std::collections::{BTreeSet, HashSet};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -55,6 +56,8 @@ struct Previous {
     ambiguous: Option<u64>,
     /// The files the scan of the snapshot left out for good.
     skipped: Vec<SkippedFile>,
+    /// Whether the version that wrote the snapshot is the running one.
+    by_this_version: bool,
 }
 
 /// One fake that plays every port. `fail_at` makes that stage fail, `cancel_at` raises the token
@@ -76,6 +79,12 @@ struct World {
     rules: (&'static str, Option<&'static str>),
     /// An installed pack names symbols after folders, and the starting folder the project has.
     folder_pack: Option<&'static str>,
+    /// The state of the configuration files of imports (ADR 0146); empty for a project without.
+    module_configs: &'static str,
+    /// Whether the fake language names files in its imports, and the file that its imports name.
+    imports_by_file: Option<&'static str>,
+    /// The configuration files of imports that cannot be read.
+    config_problems: Vec<&'static str>,
     /// The starting folder each analysed file was given.
     given_folders: Mutex<Vec<Option<String>>>,
     persisted: Mutex<Vec<SnapshotData>>,
@@ -161,7 +170,11 @@ fn discovered(path: &str, changed: bool) -> Result<DiscoveredFile, CodedError> {
     let hash = if changed { "h" } else { "old" };
     Ok(DiscoveredFile {
         path: model(RelativePath::new(path))?,
-        language: model(LanguageId::new("rust"))?,
+        language: model(LanguageId::new(if path.starts_with("util") {
+            "typescript"
+        } else {
+            "rust"
+        }))?,
         content_hash: model(ContentHash::new(hash))?,
         changed,
     })
@@ -169,6 +182,19 @@ fn discovered(path: &str, changed: bool) -> Result<DiscoveredFile, CodedError> {
 
 fn span() -> Result<Span, CodedError> {
     span_at(1)
+}
+
+/// A call of the symbol by its own name, from itself.
+fn call_of(symbol: &Symbol, file: &SourceFile) -> Result<PendingReference, CodedError> {
+    Ok(PendingReference {
+        arguments: None,
+        from: symbol.id,
+        file: file.id,
+        span: span()?,
+        kind: ReferenceKind::Call,
+        target: model(QualifiedName::new(symbol.name.as_str()))?,
+        receiver: None,
+    })
 }
 
 fn span_at(line: u32) -> Result<Span, CodedError> {
@@ -237,6 +263,35 @@ impl FileAnalyzer for World {
         self.folder_pack.is_some()
     }
 
+    fn module_config_state(&self, _: &Path) -> String {
+        self.module_configs.to_owned()
+    }
+
+    fn resolves_imports_by_file(&self, _: &LanguageId) -> bool {
+        self.imports_by_file.is_some()
+    }
+
+    fn files_naming_moved(
+        &self,
+        _: &Path,
+        _: &LanguageId,
+        _: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        candidates
+            .iter()
+            .filter(|file| Some(file.as_str()) == self.imports_by_file)
+            .cloned()
+            .collect()
+    }
+
+    fn module_config_problems(&self, _: &Path) -> Vec<RelativePath> {
+        self.config_problems
+            .iter()
+            .filter_map(|path| RelativePath::new(*path).ok())
+            .collect()
+    }
+
     fn analyze(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, CodedError> {
         self.gate(StageKind::Analyze)?;
         assert!(!self.panic_in_analyze, "the analyzer panics");
@@ -261,14 +316,7 @@ impl FileAnalyzer for World {
             syntax_problems: Vec::new(),
         };
         let symbol = stem_symbol(request, &file)?;
-        let pending = vec![PendingReference {
-            from: symbol.id,
-            file: file.id,
-            span: span()?,
-            kind: ReferenceKind::Call,
-            target: model(QualifiedName::new(symbol.name.as_str()))?,
-            receiver: None,
-        }];
+        let pending = vec![call_of(&symbol, &file)?];
         Ok(FileFacts {
             file,
             pending,
@@ -404,6 +452,7 @@ impl ProjectRepository for World {
             names_stored: self.previous.names_stored,
             ambiguous_places: self.previous.ambiguous,
             skipped: self.previous.skipped.clone(),
+            by_this_version: self.previous.by_this_version,
         })
     }
 
@@ -533,7 +582,7 @@ impl SnapshotStore for World {
                 project: scan.project,
                 commit: scan.commit.clone(),
                 created: scan.at,
-                mode: ScanMode::Incremental,
+                mode: scan.mode,
                 stats: SnapshotStats {
                     files: 3,
                     symbols: 3,
@@ -543,6 +592,7 @@ impl SnapshotStore for World {
             warnings: vec![ScanWarning {
                 code: ErrorCode::AmbiguousReference,
                 count: 2,
+                detail: None,
             }],
         }))
     }
@@ -726,6 +776,15 @@ fn left_out(result: &JobResult) -> Vec<(String, ErrorCode, bool)> {
         .collect()
 }
 
+/// A warning without names, as a file left out gives it.
+fn plain_warning(code: ErrorCode, count: u64) -> ScanWarning {
+    ScanWarning {
+        code,
+        count,
+        detail: None,
+    }
+}
+
 #[test]
 fn a_file_that_cannot_be_analysed_is_left_out_and_the_scan_finishes() -> Result<(), CodedError> {
     for code in [
@@ -743,10 +802,10 @@ fn a_file_that_cannot_be_analysed_is_left_out_and_the_scan_finishes() -> Result<
             panic!("scan did not finish for {}", code.id());
         };
         assert_eq!(job.snapshot().stats.files, 1);
-        assert_eq!(job.warnings(), [ScanWarning { code, count: 1 }]);
+        assert_eq!(job.warnings(), [plain_warning(code, 1)]);
         let stored = world.last_persisted()?;
         assert_eq!(stored.files.len(), 1);
-        assert_eq!(stored.warnings, [ScanWarning { code, count: 1 }]);
+        assert_eq!(stored.warnings, [plain_warning(code, 1)]);
         let named: Vec<_> = stored
             .left_out
             .iter()
@@ -779,7 +838,14 @@ fn the_store_gets_only_as_many_left_out_files_as_the_limit_allows() -> Result<()
     let (_, _) = run(&world, ScanMode::Full);
     let stored = world.last_persisted()?;
     assert_eq!(stored.left_out.len(), 2);
-    assert_eq!(stored.warnings, [ScanWarning { code, count: 4 }]);
+    assert_eq!(
+        stored.warnings,
+        [ScanWarning {
+            code,
+            count: 4,
+            detail: None
+        }]
+    );
     Ok(())
 }
 
@@ -796,7 +862,14 @@ fn files_left_out_for_the_same_reason_are_one_warning_with_their_number() {
         panic!("scan did not finish");
     };
     assert_eq!(job.snapshot().stats.files, 1);
-    assert_eq!(job.warnings(), [ScanWarning { code, count: 2 }]);
+    assert_eq!(
+        job.warnings(),
+        [ScanWarning {
+            code,
+            count: 2,
+            detail: None
+        }]
+    );
 }
 
 #[test]
@@ -874,7 +947,7 @@ fn an_incremental_scan_keeps_what_it_knew_of_a_file_whose_failure_may_pass()
         let stored = world.last_persisted()?;
         assert_eq!(stored.files, Vec::<SourceFile>::new());
         assert!(!stored.removed.iter().any(|path| path.as_str() == "b.rs"));
-        assert_eq!(stored.warnings, [ScanWarning { code, count: 1 }]);
+        assert_eq!(stored.warnings, [plain_warning(code, 1)]);
     }
     Ok(())
 }
@@ -987,6 +1060,54 @@ fn a_unchanged_b_changed() -> Result<Arc<World>, CodedError> {
     }))
 }
 
+/// `a.rs` unchanged, `b.rs` changed and `c.rs` gone, in a language whose imports name files; only
+/// `named` imports the gone file (ADR 0146, addendum).
+fn analysed_when_a_file_went(named: &'static str) -> Result<Vec<String>, CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        imports_by_file: Some(named),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let persisted = world.last_persisted()?;
+    Ok(persisted
+        .files
+        .iter()
+        .map(|file| file.path.as_str().to_owned())
+        .collect())
+}
+
+#[test]
+fn a_file_that_went_makes_only_the_files_that_could_import_it_analysed_again()
+-> Result<(), CodedError> {
+    assert_eq!(analysed_when_a_file_went("nobody.rs")?, ["b.rs"]);
+    assert_eq!(analysed_when_a_file_went("a.rs")?, ["a.rs", "b.rs"]);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_came_reaches_the_importers_of_another_language() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        previous: previous_snapshot()?,
+        found: Some(vec![
+            ("a.rs", false),
+            ("b.rs", false),
+            ("c.rs", false),
+            ("util.tsx", true),
+        ]),
+        imports_by_file: Some("a.rs"),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let persisted = world.last_persisted()?;
+    let paths: Vec<_> = persisted.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["a.rs", "util.tsx"]);
+    Ok(())
+}
+
 #[test]
 fn full_scan_ignores_the_previous_snapshot() -> Result<(), CodedError> {
     let world = a_unchanged_b_changed()?;
@@ -1022,6 +1143,10 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
     let stem = request.file.path.as_str().trim_end_matches(".rs");
     Ok(Symbol {
         is_test: false,
+        is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1040,6 +1165,10 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
 fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
     Ok(Symbol {
         is_test: false,
+        is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,
@@ -1073,6 +1202,7 @@ fn old_call(id: u64, to: u64) -> Result<Reference, CodedError> {
 /// `id`.
 fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
+        arguments: None,
         from: SymbolId::new(200),
         file: FileId::new(100),
         span: span_at(id)?,
@@ -1087,6 +1217,7 @@ fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
 fn previous_snapshot() -> Result<Previous, CodedError> {
     Ok(Previous {
         names_stored: true,
+        by_this_version: false,
         // No place of this snapshot matches several symbols, so scans over it read only the
         // references they need (ADR 0086).
         ambiguous: Some(0),
@@ -1196,6 +1327,7 @@ fn an_incremental_scan_leaves_the_references_of_untouched_files_in_the_store()
     let ambiguous = ScanWarning {
         code: ErrorCode::AmbiguousReference,
         count: 1,
+        detail: None,
     };
     assert_eq!(persisted.warnings, [ambiguous]);
     Ok(())
@@ -1214,6 +1346,37 @@ fn without_a_stored_count_an_incremental_scan_reads_every_reference() -> Result<
 }
 
 #[test]
+fn the_ambiguity_detail_is_given_only_if_every_place_was_read() -> Result<(), CodedError> {
+    // Reading every reference: the place in the untouched file is named and has a share.
+    let wide = previous_with_an_untouched_file(None)?;
+    let (result, _) = run(&wide, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = wide.last_persisted()?.warnings.remove(0);
+    let detail = warning.detail.expect("every place was read");
+    assert_eq!(warning.count, 1);
+    assert!(detail.share_per_mille > 0, "{detail:?}");
+    assert!(!detail.names.is_empty(), "{detail:?}");
+    // Keeping the stored count: the untouched place is counted, not read, so there is no detail.
+    let narrow = previous_with_an_untouched_file(Some(1))?;
+    let (result, _) = run(&narrow, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    let warning = narrow.last_persisted()?.warnings.remove(0);
+    assert_eq!((warning.count, warning.detail), (1, None));
+    // A stored count of 0 is narrow reading too: the references of the untouched file are not
+    // read, so no warning carries a share that is counted over the references read here.
+    let none = previous_with_an_untouched_file(Some(0))?;
+    let (result, _) = run(&none, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert!(
+        none.last_persisted()?
+            .warnings
+            .iter()
+            .all(|warning| warning.detail.is_none())
+    );
+    Ok(())
+}
+
+#[test]
 fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> Result<(), CodedError>
 {
     let narrow = previous_with_an_untouched_file(Some(1))?;
@@ -1225,7 +1388,11 @@ fn a_stored_count_and_a_count_over_every_reference_give_the_same_snapshot() -> R
     let (narrow, wide) = (narrow.last_persisted()?, wide.last_persisted()?);
     assert_eq!(narrow.references, wide.references);
     assert_eq!(narrow.dropped_references, wide.dropped_references);
-    assert_eq!(narrow.warnings, wide.warnings);
+    // The detail of RES-301 needs every place read, so only the codes and counts are the same.
+    let counted = |warnings: &[ScanWarning]| -> Vec<_> {
+        warnings.iter().map(|w| (w.code, w.count)).collect()
+    };
+    assert_eq!(counted(&narrow.warnings), counted(&wide.warnings));
     assert_eq!(narrow.ambiguous_places, wide.ambiguous_places);
     Ok(())
 }
@@ -1305,6 +1472,33 @@ fn an_incremental_scan_that_finds_nothing_changed_confirms_the_snapshot_and_writ
             .any(|event| matches!(event, Event::SnapshotCreated(created) if created.unchanged)),
         "the listeners still learn that the scan ended"
     );
+    Ok(())
+}
+
+#[test]
+fn a_full_scan_that_finds_nothing_changed_confirms_a_snapshot_of_this_version()
+-> Result<(), CodedError> {
+    let mut world = nothing_changed()?;
+    world.previous.by_this_version = true;
+    let world = Arc::new(world);
+    let (result, _) = run(&world, ScanMode::Full);
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
+    assert_eq!(world.persisted_count(), 0, "no snapshot is written");
+    assert_eq!(calls_of(&world.confirmed), 1);
+    assert_eq!(job.snapshot().mode, ScanMode::Full, "it was a full scan");
+    Ok(())
+}
+
+#[test]
+fn a_full_scan_writes_again_a_snapshot_of_another_version_although_no_file_changed()
+-> Result<(), CodedError> {
+    let world = Arc::new(nothing_changed()?);
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert_eq!(world.persisted_count(), 1);
+    assert_eq!(calls_of(&world.confirmed), 0);
     Ok(())
 }
 
@@ -1463,7 +1657,11 @@ fn a_scan_of_some_paths_keeps_the_left_out_files_it_does_not_look_at() -> Result
     // snapshot that says nothing of it.
     assert_eq!(stored.left_out, [still_named(&stored.skipped[0])]);
     let code = ErrorCode::FileEncodingUnsupported;
-    assert!(stored.warnings.contains(&ScanWarning { code, count: 1 }));
+    assert!(stored.warnings.contains(&ScanWarning {
+        code,
+        count: 1,
+        detail: None
+    }));
     Ok(())
 }
 
@@ -2166,6 +2364,7 @@ fn rust_indexer() -> IndexerSpec {
         program: "rust-analyzer".to_owned(),
         version_args: Vec::new(),
         min_version: ToolVersion::default(),
+        npm_package: String::new(),
     };
     IndexerSpec {
         name: "rust-analyzer".to_owned(),
@@ -2290,6 +2489,28 @@ fn an_incremental_scan_after_other_naming_rules_is_a_full_scan() -> Result<(), C
         assert_eq!(timed, ["rust"], "a full scan times each language");
         assert_eq!(persisted.removed, Vec::<RelativePath>::new());
     }
+    Ok(())
+}
+
+#[test]
+fn a_full_scan_that_finds_no_file_changed_writes_a_snapshot_under_other_naming_rules()
+-> Result<(), CodedError> {
+    let mut previous = previous_snapshot()?;
+    previous.by_this_version = true;
+    let world = Arc::new(World {
+        previous,
+        found: Some(vec![("a.rs", false), ("b.rs", false), ("c.rs", false)]),
+        rules: ("csharp=namespace", Some("csharp=file")),
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Full);
+    assert!(matches!(result, JobResult::Finished(_)));
+    assert_eq!(
+        world.persisted_count(),
+        1,
+        "the names changed, so it writes"
+    );
+    assert_eq!(calls_of(&world.confirmed), 0, "and confirms nothing");
     Ok(())
 }
 
@@ -2767,6 +2988,10 @@ fn a_level_two_run_tells_the_language_and_the_end_and_nothing_else() -> Result<(
     let seen: Vec<Event> = events.try_iter().collect();
     assert!(matches!(
         seen.first(),
+        Some(Event::Level2Started(started)) if started.project == ProjectId::new(7)
+    ));
+    assert!(matches!(
+        seen.get(1),
         Some(Event::Level2Progressed(progress)) if progress.language.as_str() == "rust"
     ));
     assert!(matches!(
@@ -2887,5 +3112,69 @@ fn without_a_folder_pack_the_naming_rules_stay_as_they_are() -> Result<(), Coded
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
     assert_eq!(*given, [None]);
+    Ok(())
+}
+
+fn config_world(now: &'static str, kept: &'static str) -> Result<Arc<World>, CodedError> {
+    Ok(Arc::new(World {
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        previous: previous_snapshot()?,
+        rules: ("csharp=namespace", Some(kept)),
+        module_configs: now,
+        ..World::default()
+    }))
+}
+
+#[test]
+fn a_changed_configuration_of_imports_makes_the_scan_a_full_scan() -> Result<(), CodedError> {
+    for kept in ["csharp=namespace;module_configs=old", "csharp=namespace"] {
+        let world = config_world("new", kept)?;
+        let (result, _) = run(&world, ScanMode::Incremental);
+        let JobResult::Finished(job) = result else {
+            panic!("scan did not finish");
+        };
+        assert_eq!(job.snapshot().mode, ScanMode::Full, "kept: {kept}");
+        assert_eq!(
+            world.last_persisted()?.naming_rules,
+            "csharp=namespace;module_configs=new"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn an_unchanged_configuration_of_imports_keeps_the_scan_incremental() -> Result<(), CodedError> {
+    let world = config_world("same", "csharp=namespace;module_configs=same")?;
+    let (result, _) = run(&world, ScanMode::Incremental);
+    let JobResult::Finished(job) = result else {
+        panic!("scan did not finish");
+    };
+    assert_eq!(job.snapshot().mode, ScanMode::Incremental);
+    Ok(())
+}
+
+#[test]
+fn a_configuration_of_imports_that_cannot_be_read_is_left_out_and_kept() -> Result<(), CodedError> {
+    let world = Arc::new(World {
+        found: Some(vec![("a.rs", false), ("b.rs", true)]),
+        previous: previous_snapshot()?,
+        config_problems: vec!["web/tsconfig.json"],
+        ..World::default()
+    });
+    let (result, _) = run(&world, ScanMode::Incremental);
+    assert!(matches!(result, JobResult::Finished(_)), "the scan goes on");
+    let persisted = world.last_persisted()?;
+    let [entry] = persisted.left_out.as_slice() else {
+        panic!("one entry: {:?}", persisted.left_out);
+    };
+    assert_eq!(entry.path.as_str(), "web/tsconfig.json");
+    assert_eq!(entry.code, ErrorCode::TsconfigUnreadable);
+    assert!(entry.kept, "the files stay as they were");
+    assert!(
+        persisted
+            .warnings
+            .iter()
+            .any(|warning| warning.code == ErrorCode::TsconfigUnreadable && warning.count == 1)
+    );
     Ok(())
 }

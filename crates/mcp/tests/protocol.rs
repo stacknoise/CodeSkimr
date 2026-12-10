@@ -126,7 +126,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 20] = [
+const TOOL_NAMES: [&str; 26] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -135,11 +135,13 @@ const TOOL_NAMES: [&str; 20] = [
     "find_usages",
     "impact_of_change",
     "impact_of_diff",
+    "list_snapshots",
     "get_context",
     "get_dependencies",
     "find_similar_code",
     "find_constants",
     "find_unused",
+    "find_patterns",
     "find_syntax_errors",
     "preview_rename",
     "check_rules",
@@ -147,10 +149,14 @@ const TOOL_NAMES: [&str; 20] = [
     "list_annotations",
     "get_alerts",
     "rescan",
+    "get_instructions",
+    "list_instructions",
+    "get_instruction",
+    "write_instruction",
 ];
 
 #[tokio::test]
-async fn lists_exactly_the_twenty_tools_with_schemas_and_only_rescan_writes() {
+async fn lists_exactly_the_twenty_five_tools_with_schemas_and_only_two_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -159,7 +165,7 @@ async fn lists_exactly_the_twenty_tools_with_schemas_and_only_rescan_writes() {
     for tool in tools {
         assert_eq!(
             tool["annotations"]["readOnlyHint"],
-            tool["name"] != "rescan"
+            tool["name"] != "rescan" && tool["name"] != "write_instruction"
         );
         assert_eq!(tool["inputSchema"]["type"], "object");
         assert_ne!(tool["description"].as_str().unwrap(), "");
@@ -297,8 +303,9 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 24);
     assert!(!names.iter().any(|name| name == "rescan"));
+    assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;
     let mut nobody = nobody;
     let none = nobody.call(21, "tools/list", json!({})).await;

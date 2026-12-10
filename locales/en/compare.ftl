@@ -1,4 +1,4 @@
-# Texts of the comparison of two scans and of the impact of the difference (ADR 0097).
+# Texts of the comparison of two snapshots and of the impact of the difference (ADR 0097).
 
 compare-direct-only-note = Only direct usages are known; reflection, strings and other repositories are not seen by the comparison.
 
@@ -7,10 +7,15 @@ compare-scans-none = The project has no scan yet.
 compare-scans-line = { $snapshot }  { $created }  { $mode }  { $files } files, { $changed } changed, { $duration }  { $commit }
 compare-scans-steps = Saving took: { $steps }
 compare-scans-step = { $step } { $ms } ms
+compare-snapshots-head = Snapshots of the project: { $count } kept.
+compare-snapshots-none = The project has no snapshot yet.
+compare-snapshots-line = { $snapshot }  { $created }  { $mode }  { $files } files, { $symbols } symbols, { $changed } changed, confirmed by { $confirmed } scans  { $commit }
+compare-snapshots-languages = Languages: { $languages }
+compare-snapshots-language = { $language } { $files } files, { $loc } lines
 compare-duration = { $ms } ms
 compare-unknown = -
 
-compare-head = Comparison of scan { $base } ({ $base_time }) with scan { $target } ({ $target_time }).
+compare-head = Comparison of snapshot { $base } ({ $base_time }) with snapshot { $target } ({ $target_time }).
 compare-counts = { $added } added, { $removed } removed, { $changed } changed, { $moved } moved.
 compare-added = Added ({ $shown } of { $total }):
 compare-removed = Removed ({ $shown } of { $total }):
@@ -27,10 +32,13 @@ compare-cycles = New layer cycles:
 compare-edge-line = { $from } -> { $to }  ({ $count } references)
 compare-cut = The lists were cut to the configured limit; use --json for the totals.
 
-change-head = Change from scan { $base } to scan { $target }: { $changed } symbols changed or removed, { $public } of them public.
+change-head = Change from snapshot { $base } to snapshot { $target }: { $changed } symbols changed or removed, { $public } of them public.
 change-usages = Usages: { $certain } sure, { $probable } probable; not touched: { $open_certain } sure, { $open_probable } probable.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
-change-usage-line = { $line }  ({ $status })
+change-usage-line = { $line }{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+}  ({ $status })
 change-cause-removed = removed
 change-cause-changed = changed: { $reasons }
 change-status-adapted = adapted
@@ -40,14 +48,20 @@ change-bridged = Via bridge, declared and not checked: { $bridged } places, { $o
 change-bridge-line = { $name }  { $path }  bridge rule { $rule }: { $contract }  ({ $status })
 change-no-impact = The difference changes no signature or visibility and removes no symbol: no usage can break.
 
-change-md-title = ## CodeSkimr: change from scan { $base } to scan { $target }
+change-md-title = ## CodeSkimr: change from snapshot { $base } to snapshot { $target }
 change-md-changed = - Changed symbols: { $changed }, of them public: { $public }
 change-md-usages = - Usages: { $certain } sure, { $probable } probable
 change-md-open = - Not touched: { $open_certain } sure, { $open_probable } probable
 change-md-bridged = - Via bridge (declared, not checked): { $bridged }, not touched: { $open_bridged }
 change-md-checklist = ### Not touched: check these places
-change-md-item = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }`
-change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }` (probable, often only the same name)
+change-md-item = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } of `{ $symbol }` ({ $cause }), in `{ $holder }` (probable, often only the same name)
 change-md-item-bridge = - [ ] `{ $path }` of `{ $symbol }` ({ $cause }), in `{ $holder }` (via bridge rule `{ $rule }`, declared, not checked)
 change-md-none = Every usage that the change can break is adapted in the same change.
 change-md-violations = ### New layer violations
@@ -58,7 +72,7 @@ change-md-critical-line = - { $kind } `{ $name }`: { $outcome }
 change-md-cut = The answer was cut to the configured limit; the numbers count the listed entries.
 change-md-note = > { $note }
 
-metrics-head = Metric changes from scan { $base } ({ $base_time }) to scan { $target } ({ $target_time }), level { $level }: { $worse } worse, { $better } better, { $looked } objects looked at.
+metrics-head = Metric changes from snapshot { $base } ({ $base_time }) to snapshot { $target } ({ $target_time }), level { $level }: { $worse } worse, { $better } better, { $looked } objects looked at.
 metrics-worse = Worse ({ $shown } of { $total }):
 metrics-better = Better ({ $shown } of { $total }):
 metrics-line = { $kind } { $name }  { $path }  { $moves }
@@ -73,7 +87,7 @@ metrics-into-poor = now rated poor
 metrics-out-of-poor = no longer rated poor
 metrics-none = No object moved by its threshold.
 
-metrics-md-title = ## CodeSkimr: metric changes from scan { $base } to scan { $target }, level { $level }
+metrics-md-title = ## CodeSkimr: metric changes from snapshot { $base } to snapshot { $target }, level { $level }
 metrics-md-counts = - Got worse: { $worse }, got better: { $better }, objects looked at: { $looked }
 metrics-md-worse = ### Got worse ({ $shown } of { $total })
 metrics-md-better = ### Got better ({ $shown } of { $total })

@@ -21,8 +21,9 @@ jobs:
           language: de
 ```
 
-Die Action führt keinen Code des Pull Requests aus: Stufe 2 bleibt aus. Die Action scannt erst den Basis-Stand, dann den Stand des Pull Requests und schreibt die Ausgabe von `codeskimr change --markdown` (die zwei neuesten Scans). Sie läuft auf Linux-Runnern. Eingaben: `version` (Release von CodeSkimr), `language` (`de` oder `en`), `fail-on` (`none`, `new-layer-violation` oder `new-cycle`; Standard `none`), `github-token`.
+Die Action führt keinen Code des Pull Requests aus: Stufe 2 bleibt aus. Die Action scannt erst den Basis-Commit, dann den Head-Commit des Pull Requests und schreibt die Ausgabe von `codeskimr change --markdown` (die zwei neuesten Snapshots). Sie läuft auf Linux-Runnern. Eingaben: `version` (Release von CodeSkimr), `language` (`de` oder `en`), `fail-on` (`none`, `new-layer-violation` oder `new-cycle`; Standard `none`), `github-token`.
 
 - **Forks.** Der Token eines Pull Requests aus einem Fork darf nicht kommentieren. Die Action schreibt den Text dann in die Zusammenfassung des Laufs. Dafür nicht auf `pull_request_target` wechseln: Das würde Code des Forks mit Schreibrechten ausführen.
 - **Grenzen.** Bekannt sind nur direkte Verwendungen; Reflection, Zeichenketten und andere Repositories sieht CodeSkimr nicht. Der Kommentar sagt das.
-- **Andere CI-Systeme** rufen `codeskimr scan .` zweimal auf (Basis, Stand) und `codeskimr change . --markdown` und posten den Text selbst.
+- **Andere CI-Systeme** rufen `codeskimr scan .` zweimal auf (Basis-Commit, Stand des Pull Requests) und `codeskimr change . --markdown` und posten den Text selbst.
+- **Die Konventionsprüfung als Kommentar.** `codeskimr check --markdown` gibt die Funde der Konventionsprüfung als Text für einen Kommentar aus. Eine Regel, die die Projektdatei auf `warning_rules` oder `info_rules` gesetzt hat, ist darin als **Warnung** oder **Hinweis** gekennzeichnet, die Fehler stehen zuerst. Der Exit-Code ist nur bei einem Fehler 1; `codeskimr check --strict` scheitert auch bei Warnungen, so kann ein Schritt den Kommentar posten und trotzdem entscheiden, wie streng der Lauf ist.

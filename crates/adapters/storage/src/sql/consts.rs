@@ -90,11 +90,15 @@ pub const SCAN_LOG_WRITER: &str = "SELECT MIN(id) FROM scan_log WHERE snapshot_i
 /// version of the program.
 pub const SCAN_LOG_INSERT: &str = "INSERT INTO scan_log (snapshot_id, created, commit_hash, mode, \
     duration_ms, files_changed, program_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-/// Deletes the rows of a snapshot but the one of the scan that wrote it (the oldest, with the real
-/// duration and changed files) and its newest ones: snapshot id, number of newest rows to keep.
-pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id = ?1 \
-    AND id <> (SELECT MIN(id) FROM scan_log WHERE snapshot_id = ?1) \
-    AND id NOT IN (SELECT id FROM scan_log WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Deletes the rows of the log of a project that are neither among its newest ones nor the row of
+/// the scan that wrote a snapshot (the oldest of its snapshot, with the real duration and changed
+/// files, ADR 0155): project id, number of newest rows to keep.
+pub const SCAN_LOG_TRIM: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1) \
+    AND id NOT IN (SELECT l.id FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 ORDER BY l.id DESC LIMIT ?2) \
+    AND id NOT IN (SELECT MIN(l.id) FROM scan_log l JOIN snapshots s ON s.id = l.snapshot_id \
+        WHERE s.project_id = ?1 GROUP BY l.snapshot_id)";
 
 /// Confirms a snapshot after a scan that found nothing changed: creation time, commit, mode (the
 /// label of an incremental scan), snapshot id.
@@ -143,8 +147,8 @@ pub const REFERENCE_ENDS_TOUCHING: &str = "SELECT r.from_symbol, r.to_symbol \
 pub const REFERENCE_ENDS_CERTAIN: &str = "SELECT file_id, from_symbol, to_symbol \
     FROM symbol_references WHERE first_snapshot <= ?1 AND kind <> ?2 AND confidence <> ?3";
 /// The symbols of a snapshot with what the namespace graph and the type focus need: snapshot.
-pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id \
-    FROM symbols s WHERE s.snapshot_id = ?1";
+pub const SYMBOL_PARENTS: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
+    s.file_id FROM symbols s WHERE s.snapshot_id = ?1";
 /// The symbols of a snapshot named in a list, as result lines with their file paths: snapshot,
 /// JSON list of symbol ids; the columns of `SYMBOL_LABELS`.
 pub const SYMBOL_LABELS_OF: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
@@ -162,16 +166,20 @@ pub const SNAPSHOTS_WITH_FILE: &str = "SELECT DISTINCT snapshot_id FROM files WH
 /// Removes the references that level 2 verified in a file: file id.
 pub const VERIFIED_REFERENCES_OF_FILE_DELETE: &str =
     "DELETE FROM symbol_references WHERE file_id = ?1 AND verified = 1";
-/// Removes the level 1 references of a file whose range overlaps the range of a verified reference
-/// (level 1 may start earlier than the indexer, as with `a::foo()`), because the verified one
-/// answers there: file id.
-pub const SHADOWED_REFERENCES_DELETE: &str = "DELETE FROM symbol_references WHERE file_id = ?1 \
-    AND verified = 0 AND EXISTS (SELECT 1 FROM symbol_references AS checked \
-    WHERE checked.file_id = symbol_references.file_id AND checked.verified = 1 \
-    AND (checked.start_line, checked.start_column) \
-        <= (symbol_references.end_line, symbol_references.end_column) \
-    AND (symbol_references.start_line, symbol_references.start_column) \
-        <= (checked.end_line, checked.end_column))";
+/// The ranges of the references of a file that level 2 verified: file id; start line and column,
+/// end line and column.
+pub const VERIFIED_RANGES_OF_FILE: &str = "SELECT start_line, start_column, end_line, end_column \
+    FROM symbol_references WHERE file_id = ?1 AND verified = 1";
+/// The level 1 references of a file with their ranges: file id; reference id, then the range.
+pub const UNVERIFIED_RANGES_OF_FILE: &str = "SELECT id, start_line, start_column, end_line, \
+    end_column FROM symbol_references WHERE file_id = ?1 AND verified = 0";
+
+/// Removes the unchecked references that the index contradicts (ADR 0182): JSON list of reference
+/// ids, JSON list of the files of the replacement. A verified reference and one in another file
+/// stay.
+pub const DISOWNED_REFERENCES_DELETE: &str = "DELETE FROM symbol_references \
+    WHERE id IN (SELECT value FROM json_each(?1)) AND verified = 0 \
+    AND file_id IN (SELECT value FROM json_each(?2))";
 
 /// Adds a snapshot header: id, project, commit, created, mode, files, symbols, references.
 pub const SNAPSHOT_INSERT: &str = "INSERT INTO snapshots \
@@ -183,11 +191,23 @@ pub const SNAPSHOT_TOTALS: &str =
 /// Newest snapshot of a project other than the given one: project id, snapshot id.
 pub const PREVIOUS_SNAPSHOT: &str =
     "SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND id <> ?2";
-/// Deletes all but the newest snapshots of a project: project id, number to keep.
+/// Deletes one snapshot row, after its content is gone: snapshot id.
 pub const SNAPSHOT_PRUNE: &str = "DELETE FROM snapshots WHERE id = ?1";
-/// The snapshots of a project that are older than the newest ones: project id, number to keep.
-pub const SNAPSHOTS_EXPIRED: &str = "SELECT id FROM snapshots WHERE project_id = ?1 AND id NOT IN \
-    (SELECT id FROM snapshots WHERE project_id = ?1 ORDER BY id DESC LIMIT ?2)";
+/// Hides the snapshots of a project that are older than the newest ones (ADR 0179): project id,
+/// number to keep. They are deleted afterwards by the sweep.
+pub const SNAPSHOTS_EXPIRE: &str = "UPDATE snapshots SET expired = 1 WHERE project_id = ?1 \
+    AND expired = 0 AND id NOT IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 0 ORDER BY id DESC LIMIT ?2)";
+/// Removes the rows of the log of the scans of the snapshots that were hidden; the times of their
+/// steps go with them (cascade): project id.
+pub const SCAN_LOG_OF_EXPIRED_DELETE: &str = "DELETE FROM scan_log WHERE snapshot_id IN \
+    (SELECT id FROM snapshots WHERE project_id = ?1 AND expired = 1)";
+/// The oldest snapshot that is waiting for its deletion: project id.
+pub const SNAPSHOT_EXPIRED_OLDEST: &str =
+    "SELECT MIN(id) FROM snapshots WHERE project_id = ?1 AND expired = 1";
+/// The next files of a snapshot after a file id, lowest first: snapshot, after, number.
+pub const FILE_IDS_AFTER: &str =
+    "SELECT id FROM files WHERE snapshot_id = ?1 AND id > ?2 ORDER BY id LIMIT ?3";
 /// What a snapshot owns alone, children before parents: each takes the snapshot id. Deleting them
 /// one table at a time is much faster than the cascade of the foreign keys, which looks up the
 /// children of every single row (issue #108). References and fingerprints are shared and are
@@ -205,6 +225,7 @@ pub const SNAPSHOT_CONTENT_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
     "DELETE FROM files WHERE snapshot_id = ?1",
 ];
@@ -255,11 +276,12 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
-/// start line and column, end line and column, signature, doc, origin, content hash, test mark.
+/// start line and column, end line and column, signature, doc, origin, content hash, test mark,
+/// entry point mark, fewest and most arguments, extension mark.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash, is_test) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)";
+    end_column, signature, doc, origin, content_hash, is_test, is_entry, min_arguments, max_arguments, is_extension) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -279,19 +301,6 @@ pub const REFERENCE_INDEXES_CREATE: &[&str] = &[
     "CREATE INDEX references_by_target ON symbol_references (to_symbol)",
     "CREATE INDEX references_by_source ON symbol_references (from_symbol)",
     "CREATE INDEX references_by_file ON symbol_references (file_id)",
-];
-/// Drops the indexes of `pending_references` that migration 0011 creates, before the snapshots
-/// beyond the retention are deleted: every deleted row also leaves two indexes in random places,
-/// which made this the slowest table of the delete (12 s of 28 s on 3 million rows, 2 s without).
-pub const PENDING_INDEXES_DROP: &[&str] = &[
-    "DROP INDEX IF EXISTS pending_references_by_file",
-    "DROP INDEX IF EXISTS pending_references_bases",
-];
-/// Builds them again (the same ones migration 0011 creates); a no-op when they exist.
-pub const PENDING_INDEXES_CREATE: &[&str] = &[
-    "CREATE INDEX IF NOT EXISTS pending_references_by_file ON pending_references (file_id, from_symbol)",
-    "CREATE INDEX IF NOT EXISTS pending_references_bases ON pending_references (file_id) \
-        WHERE kind IN ('inherit', 'implement')",
 ];
 /// Number of stored fingerprints, over all snapshots.
 pub const FINGERPRINT_COUNT: &str = "SELECT COUNT(*) FROM fingerprints";
@@ -332,20 +341,30 @@ pub const FINGERPRINTS_OF: &str = "SELECT position, hash FROM fingerprints \
 /// from common ones): list, cap.
 pub const FINGERPRINT_FREQUENCIES: &str = "SELECT j.value, (SELECT COUNT(*) FROM \
     (SELECT 1 FROM fingerprints WHERE hash = j.value LIMIT ?2)) FROM json_each(?1) j";
-/// Per symbol, how many distinct hashes of a JSON list it holds, for the symbols that hold at
-/// least the given number and share one of the hashes of the prefix list (a function that shares
-/// none of them cannot share that many): snapshot, prefix list, list, smallest number.
-pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, COUNT(DISTINCT p.hash) FROM fingerprints p \
+/// The ids of the files of a JSON list of paths: snapshot, list.
+pub const FILE_IDS_OF_PATHS: &str =
+    "SELECT id FROM files WHERE snapshot_id = ?1 AND path IN (SELECT value FROM json_each(?2))";
+/// Per symbol and hash of a JSON list, how often the symbol holds the hash, for the symbols that
+/// hold one of the hashes of the prefix list (a function that holds none of them cannot reach the
+/// similarity asked for), without the symbols of the files of a JSON list of file ids: snapshot,
+/// prefix list, list, excluded file ids.
+pub const FINGERPRINTS_SHARED: &str = "SELECT p.symbol_id, p.hash, COUNT(*) FROM fingerprints p \
     WHERE p.symbol_id IN (SELECT DISTINCT q.symbol_id FROM json_each(?2) j \
     JOIN fingerprints q ON q.hash = j.value \
-    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1) \
+    JOIN symbols s ON s.id = q.symbol_id AND s.snapshot_id = ?1 \
+    WHERE s.file_id NOT IN (SELECT value FROM json_each(?4))) \
     AND p.hash IN (SELECT value FROM json_each(?3)) \
-    GROUP BY p.symbol_id HAVING COUNT(DISTINCT p.hash) >= ?4";
-/// Per symbol of a JSON list, how many distinct hashes it holds, at least the given number:
+    GROUP BY p.symbol_id, p.hash";
+/// Per symbol of a JSON list, how many fingerprints it holds, at least the given number:
 /// snapshot (unused), list, smallest number.
-pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(DISTINCT hash) FROM fingerprints \
+pub const FINGERPRINTS_SIZES: &str = "SELECT symbol_id, COUNT(*) FROM fingerprints \
     WHERE symbol_id IN (SELECT value FROM json_each(?2)) \
-    GROUP BY symbol_id HAVING COUNT(DISTINCT hash) >= ?3";
+    GROUP BY symbol_id HAVING COUNT(*) >= ?3";
+/// The path and language of the files that hold a symbol with fingerprints: snapshot.
+pub const FINGERPRINTED_FILES: &str = "SELECT f.path, f.language FROM files f \
+    WHERE f.snapshot_id = ?1 AND EXISTS (SELECT 1 FROM symbols s \
+    WHERE s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
+    AND EXISTS (SELECT 1 FROM fingerprints p WHERE p.symbol_id = s.id))";
 /// The label of the symbols of a JSON list: snapshot, list.
 pub const SIMILAR_LABELS: &str = "SELECT s.id, s.qualified_name, s.kind, f.path, s.start_line, \
     s.start_column, s.end_line, s.end_column FROM symbols s \
@@ -424,6 +443,12 @@ pub const SYMBOL_NAMES: &str = "SELECT id, qualified_name FROM symbols WHERE sna
 /// matches several symbols are no layer edges (issue #464).
 pub const REFERENCE_ENDS: &str = "SELECT from_symbol, to_symbol FROM snapshot_references \
     WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3";
+/// The ends of the references of a snapshot with a given confidence, one place after the other
+/// (the candidates of one place are adjacent): snapshot, excluded kind, confidence.
+pub const PROBABLE_ENDS: &str = "SELECT file_id, start_line, start_column, end_line, end_column, \
+    from_symbol, to_symbol FROM snapshot_references \
+    WHERE snapshot_id = ?1 AND kind <> ?2 AND confidence = ?3 \
+    ORDER BY file_id, start_line, start_column, end_line, end_column, from_symbol, id";
 /// The certain references of a snapshot that start in one file, with both ends named:
 /// snapshot, excluded kind (`test`), confidence (`certain`), path.
 pub const REFERENCE_SITES: &str = "SELECT f.path, a.qualified_name, a.start_line, a.start_column, \
@@ -442,7 +467,21 @@ pub const REFERENCE_PLACES: &str = "SELECT f.path, r.start_line, r.start_column,
     JOIN files f ON f.snapshot_id = r.snapshot_id AND f.id = r.file_id \
     JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
     WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 \
-    ORDER BY f.path, r.start_line, r.start_column, r.id";
+    ORDER BY f.path, r.start_line, r.start_column, r.end_line, r.end_column, r.from_symbol, r.id";
+/// The references between two different files, counted per pair: snapshot, test kind, confidence.
+pub const FILE_EDGES: &str = "SELECT fa.path, fb.path, COUNT(*) FROM snapshot_references r \
+    JOIN files fa ON fa.snapshot_id = r.snapshot_id AND fa.id = r.file_id \
+    JOIN symbols b ON b.snapshot_id = r.snapshot_id AND b.id = r.to_symbol \
+    JOIN files fb ON fb.snapshot_id = r.snapshot_id AND fb.id = b.file_id \
+    WHERE r.snapshot_id = ?1 AND r.kind <> ?2 AND r.confidence = ?3 AND fa.id <> fb.id \
+    GROUP BY fa.id, fb.id ORDER BY fa.path, fb.path";
+/// The top-level symbols of every file (no parent, or a namespace or module as parent), without namespaces, modules and the symbol that is named
+/// like the file: snapshot, namespace label, module label.
+pub const FILE_OWNERS: &str = "SELECT f.path, s.qualified_name FROM files f \
+    JOIN symbols s ON s.snapshot_id = f.snapshot_id AND s.file_id = f.id \
+    LEFT JOIN symbols p ON p.snapshot_id = s.snapshot_id AND p.id = s.parent_id \
+    WHERE f.snapshot_id = ?1 AND s.qualified_name <> f.path AND s.kind NOT IN (?2, ?3) \
+    AND (p.id IS NULL OR p.kind IN (?2, ?3)) ORDER BY f.path, s.qualified_name";
 /// Adds a layer graph edge: snapshot, from, to, count, violates, in cycle.
 pub const EDGE_INSERT: &str = "INSERT INTO layer_graph \
     (snapshot_id, from_layer, to_layer, edge_count, violates_layering, in_cycle) \
@@ -465,6 +504,10 @@ pub const SEARCH: &str = "SELECT i.symbol_id, i.name, i.qualified_name, i.kind, 
     JOIN search_index i ON i.rowid = h.hit_row \
     JOIN symbols s ON s.snapshot_id = i.snapshot_id AND s.id = i.symbol_id \
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
+/// The content hash of the file of a snapshot with a path: snapshot, path.
+pub const FILE_HASH: &str = "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
+/// Whether a snapshot holds a file with an exact path: snapshot, path.
+pub const FILE_EXISTS: &str = "SELECT 1 FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Fuzzy search over file paths: snapshot, subsequence pattern, substring text, limit. Only files
 /// that declare a type count; the first type is the one with the lowest id.
 pub const SEARCH_FILES: &str = "SELECT f.path, f.loc, MIN(t.symbol_id) FROM files f \
@@ -510,7 +553,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, s.is_test, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, s.min_arguments, s.max_arguments, s.is_extension, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.
@@ -604,6 +647,22 @@ pub const CONSENT_UPSERT: &str = "INSERT INTO level2_consent \
     ON CONFLICT (project_id) DO UPDATE SET enabled = excluded.enabled, \
     confirmed = excluded.confirmed, source_kind = excluded.source_kind, \
     location = excluded.location, branch = excluded.branch";
+/// The container choice of a project: project id; yields engine and root release, only while the
+/// project still has the source it had when the owner wrote the choice.
+pub const CONTAINER_BY_PROJECT: &str = "SELECT c.engine, c.root_release \
+    FROM level2_container c JOIN projects p ON p.id = c.project_id \
+    WHERE c.project_id = ?1 AND c.source_kind = p.source_kind AND c.location = p.location \
+    AND c.branch = p.branch";
+/// Replaces the container choice of a project and binds it to the current source: project id,
+/// engine, root release. Inserts nothing for a project that does not exist.
+pub const CONTAINER_UPSERT: &str = "INSERT INTO level2_container \
+    (project_id, engine, root_release, source_kind, location, branch) \
+    SELECT id, ?2, ?3, source_kind, location, branch FROM projects WHERE id = ?1 \
+    ON CONFLICT (project_id) DO UPDATE SET engine = excluded.engine, \
+    root_release = excluded.root_release, source_kind = excluded.source_kind, \
+    location = excluded.location, branch = excluded.branch";
+/// Removes the container choice of a project: project id.
+pub const CONTAINER_DELETE: &str = "DELETE FROM level2_container WHERE project_id = ?1";
 /// The languages a project leaves out: project id.
 pub const SCOPE_LANGUAGES: &str =
     "SELECT language FROM scope_languages WHERE project_id = ?1 ORDER BY language";
@@ -697,49 +756,49 @@ pub const LEFT_OUT: &str =
     "SELECT path, code, kept FROM snapshot_left_out WHERE snapshot_id = ?1 ORDER BY path";
 
 /// Adds a name as written: file, from, start line and column, end line and column, kind, target,
-/// receiver kind, receiver name.
+/// receiver kind, receiver name, number of arguments.
 pub const PENDING_INSERT: &str = "INSERT INTO pending_references (file_id, from_symbol, \
-    start_line, start_column, end_line, end_column, kind, target, receiver_kind, receiver_name) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)";
+    start_line, start_column, end_line, end_column, kind, target, receiver_kind, receiver_name, \
+    arguments) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)";
 /// The base lists of the files of a snapshot: snapshot. The kinds are written out so that the
 /// partial index `pending_references_bases` serves the query.
 pub const PENDING_BASES: &str = "SELECT file_id, from_symbol, start_line, start_column, end_line, \
-    end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE kind IN ('inherit', 'implement') AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The imports of some files of a snapshot: snapshot, JSON list of file ids, import label.
 pub const PENDING_IMPORTS_OF: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) AND kind = ?3 AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The names written inside some symbols of some files of a snapshot: snapshot, JSON list of file
 /// ids, JSON list of symbol ids.
 pub const PENDING_OF_CALLERS: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) \
     AND from_symbol IN (SELECT value FROM json_each(?3)) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The names of a snapshot, imports excepted, whose target or named receiver is one of some simple
 /// names: snapshot, names joined by the unit separator, import label, the unit separator.
 pub const PENDING_TARGETING: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE kind <> ?3 AND (instr(?2, ?4 || target || ?4) > 0 \
     OR instr(?2, ?4 || receiver_name || ?4) > 0) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// The imports of a snapshot whose target is one of some qualified names: snapshot, names joined by
 /// the unit separator, import label, the unit separator.
 pub const PENDING_IMPORTS_TARGETING: &str = "SELECT file_id, from_symbol, start_line, \
-    start_column, end_line, end_column, kind, target, receiver_kind, receiver_name \
+    start_column, end_line, end_column, kind, target, receiver_kind, receiver_name, arguments \
     FROM pending_references WHERE kind = ?3 AND instr(?2, ?4 || target || ?4) > 0 \
     AND file_id IN (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// All names of some files of a snapshot: snapshot, JSON list of file ids.
 pub const PENDING_OF_FILES: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT value FROM json_each(?2)) AND file_id IN \
     (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// All names of the files of a snapshot: snapshot.
 pub const PENDING_OF_SNAPSHOT: &str = "SELECT file_id, from_symbol, start_line, start_column, \
-    end_line, end_column, kind, target, receiver_kind, receiver_name FROM pending_references \
+    end_line, end_column, kind, target, receiver_kind, receiver_name, arguments FROM pending_references \
     WHERE file_id IN (SELECT id FROM files WHERE snapshot_id = ?1) ORDER BY rowid";
 /// Marks a snapshot as one that holds the names as written: snapshot.
 pub const SNAPSHOT_NAMES_SET: &str = "UPDATE snapshots SET names_stored = 1 WHERE id = ?1";
@@ -748,6 +807,9 @@ pub const SNAPSHOT_NAMES_STORED: &str = "SELECT names_stored FROM snapshots WHER
 /// Records how many places of a snapshot match several symbols, `NULL` for unknown: count,
 /// snapshot.
 pub const SNAPSHOT_AMBIGUOUS_SET: &str = "UPDATE snapshots SET ambiguous_places = ?1 WHERE id = ?2";
+/// The program version of the scan that wrote a snapshot (its oldest row of the log): snapshot.
+pub const SNAPSHOT_WRITER_VERSION: &str =
+    "SELECT program_version FROM scan_log WHERE snapshot_id = ?1 ORDER BY id LIMIT 1";
 /// How many places of the snapshot match several symbols, `NULL` if not known: snapshot.
 pub const SNAPSHOT_AMBIGUOUS: &str = "SELECT ambiguous_places FROM snapshots WHERE id = ?1";
 /// The references that point at some symbols, in the column order of `REFERENCES_OF_SNAPSHOT`:
@@ -959,7 +1021,7 @@ pub const LEVEL2_LANGUAGES_BY_PROJECT: &str = "SELECT language, outcome, files, 
 
 /// Every symbol of a snapshot with its file, for the statistics: snapshot.
 pub const STATISTICS_SYMBOLS: &str = "SELECT s.id, s.name, s.qualified_name, s.kind, s.parent_id, \
-    s.visibility, s.file_id, f.path, f.language, s.is_test \
+    s.visibility, s.file_id, f.path, f.language, s.is_test, s.is_entry \
     FROM symbols s JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 ORDER BY s.id";
 /// Every measured value of a snapshot: snapshot.
@@ -971,6 +1033,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM symbol_statistics WHERE snapshot_id = ?1",
     "DELETE FROM statistics_facets WHERE snapshot_id = ?1",
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
+    "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
@@ -995,6 +1058,14 @@ pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probabl
 /// usages from test code.
 pub const STATISTICS_FACET_INSERT: &str =
     "INSERT INTO statistics_facets VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+/// One row of `statistics_languages`: snapshot, language, certain and probable references to its
+/// symbols from production code, then from test code.
+pub const STATISTICS_LANGUAGE_INSERT: &str =
+    "INSERT INTO statistics_languages VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+/// The sums per language of a snapshot, ordered by language: language, certain, probable, then the
+/// same from test code.
+pub const STATISTICS_LANGUAGES: &str = "SELECT language, certain, probable, test_certain, \
+    test_probable FROM statistics_languages WHERE snapshot_id = ?1 ORDER BY language";
 /// One row of `statistics_complexity`: snapshot, test, complexity, n.
 pub const STATISTICS_COMPLEXITY_INSERT: &str =
     "INSERT INTO statistics_complexity VALUES (?1, ?2, ?3, ?4)";
@@ -1151,3 +1222,174 @@ pub const CRATE_USES: &str = "SELECT c.name, s.qualified_name, COUNT(*) FROM cra
     JOIN symbols s ON s.snapshot_id = c.snapshot_id AND s.id = c.module_id \
     JOIN snapshot_references r ON r.snapshot_id = c.snapshot_id AND r.to_symbol = c.module_id \
     WHERE c.snapshot_id = ?1 AND r.kind = ?2 GROUP BY c.name ORDER BY c.name";
+
+/// Every instruction, oldest first.
+pub const INSTRUCTION_LIST: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision, approved_by, approval_recorded FROM instruction ORDER BY id";
+/// One instruction: id.
+pub const INSTRUCTION_BY_ID: &str = "SELECT id, title, body, scope_kind, scope_name, visibility, \
+    status, origin, author_name, source_path, source_hash, reason, created_at, updated_at, \
+    revision, approved_by, approval_recorded FROM instruction WHERE id = ?1";
+/// Stores an instruction: title, body, scope kind, scope name, visibility, status, origin, author
+/// name, source path, source hash, reason, created, approved by (updated and the revision follow).
+pub const INSTRUCTION_INSERT: &str = "INSERT INTO instruction (title, body, scope_kind, \
+    scope_name, visibility, status, origin, author_name, source_path, source_hash, reason, \
+    created_at, updated_at, revision, approved_by, approval_recorded) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, 1, ?13, 1)";
+/// Replaces the text of an instruction and counts its revision up: id, title, body, scope kind,
+/// scope name, visibility, status, origin, author name, reason, updated, approved by.
+pub const INSTRUCTION_REPLACE: &str = "UPDATE instruction SET title = ?2, body = ?3, \
+    scope_kind = ?4, scope_name = ?5, visibility = ?6, status = ?7, origin = ?8, \
+    author_name = ?9, reason = ?10, updated_at = ?11, approved_by = ?12, \
+    approval_recorded = 1, revision = revision + 1 WHERE id = ?1";
+/// Approves the proposed text of a document that has none approved: id, status, updated, approved
+/// by.
+pub const INSTRUCTION_APPROVE: &str = "UPDATE instruction SET status = ?2, updated_at = ?3, \
+    approved_by = ?4, approval_recorded = 1, revision = revision + 1 WHERE id = ?1";
+/// Deletes an instruction (its proposals go with it): id.
+pub const INSTRUCTION_DELETE: &str = "DELETE FROM instruction WHERE id = ?1";
+/// The number of instructions.
+pub const INSTRUCTION_COUNT: &str = "SELECT COUNT(*) FROM instruction";
+/// The number of instructions of one origin.
+pub const INSTRUCTION_COUNT_OF_ORIGIN: &str = "SELECT COUNT(*) FROM instruction WHERE origin = ?1";
+/// The number of instructions of one origin and author name.
+pub const INSTRUCTION_COUNT_OF_ORIGIN_AND_AUTHOR: &str =
+    "SELECT COUNT(*) FROM instruction WHERE origin = ?1 AND author_name = ?2";
+/// The open proposals of all authors, a proposed document counted: status `proposed`.
+pub const PROPOSAL_COUNT: &str = "SELECT (SELECT COUNT(*) FROM instruction WHERE status = ?1) \
+    + (SELECT COUNT(*) FROM instruction_proposal)";
+/// The open proposals of one author name, a proposed document counted: status `proposed`, name.
+pub const PROPOSAL_COUNT_OF_AUTHOR: &str = "SELECT (SELECT COUNT(*) FROM instruction \
+    WHERE status = ?1 AND author_name = ?2) \
+    + (SELECT COUNT(*) FROM instruction_proposal WHERE author_name = ?2)";
+
+/// Every proposal, oldest first.
+pub const PROPOSAL_LIST: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal ORDER BY id";
+/// One proposal: id.
+pub const PROPOSAL_BY_ID: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal WHERE id = ?1";
+/// The proposal of one author for one document: instruction, author name.
+pub const PROPOSAL_BY_AUTHOR: &str = "SELECT id, instruction_id, title, body, author_name, reason, \
+    created_at, revision, base_revision FROM instruction_proposal \
+    WHERE instruction_id = ?1 AND author_name = ?2";
+/// Stores a proposal: instruction, title, body, author name, reason, created, base revision.
+pub const PROPOSAL_INSERT: &str = "INSERT INTO instruction_proposal (instruction_id, title, body, \
+    author_name, reason, created_at, revision, base_revision) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)";
+/// Replaces a proposal of the same author and counts its revision up: id, title, body, reason,
+/// base revision.
+pub const PROPOSAL_REPLACE: &str = "UPDATE instruction_proposal SET title = ?2, body = ?3, \
+    reason = ?4, base_revision = ?5, revision = revision + 1 WHERE id = ?1";
+/// Deletes one proposal: id.
+pub const PROPOSAL_DELETE: &str = "DELETE FROM instruction_proposal WHERE id = ?1";
+/// Deletes every proposal of an instruction: instruction.
+pub const PROPOSAL_DELETE_OF: &str = "DELETE FROM instruction_proposal WHERE instruction_id = ?1";
+
+/// Stores the key figures of the snapshot that a scan wrote (ADR 0189): snapshot, program version.
+/// The size comes from the snapshot row, the measures from its callables (function, method,
+/// constructor), the coupling from its own coupling rows, the syntax problems from its files.
+pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
+    commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    SELECT s.project_id, s.id, s.created, s.commit_hash, s.mode, ?2, s.files, s.symbols, s.refs, \
+    COALESCE(m.callables, 0), COALESCE(m.loc, 0), COALESCE(m.cc_sum, 0), COALESCE(m.cc_max, 0), \
+    m.mi_avg, COALESCE(c.ce_sum, 0), COALESCE(c.ce_max, 0), c.instability_avg, \
+    (SELECT COUNT(*) FROM file_syntax_problems WHERE snapshot_id = s.id) \
+    FROM snapshots s \
+    LEFT JOIN (SELECT SUM(x.kind = 'cc') AS callables, \
+        CAST(SUM(CASE WHEN x.kind = 'loc' THEN x.value END) AS INTEGER) AS loc, \
+        CAST(SUM(CASE WHEN x.kind = 'cc' THEN x.value END) AS INTEGER) AS cc_sum, \
+        CAST(MAX(CASE WHEN x.kind = 'cc' THEN x.value END) AS INTEGER) AS cc_max, \
+        AVG(CASE WHEN x.kind = 'mi' THEN x.value END) AS mi_avg \
+        FROM files f JOIN symbol_rows r ON r.file_id = f.id \
+        AND r.kind IN ('function', 'method', 'constructor') \
+        JOIN metric_rows x ON x.symbol_id = r.id AND x.kind IN ('loc', 'cc', 'mi') \
+        WHERE f.snapshot_id = ?1) m \
+    LEFT JOIN (SELECT CAST(SUM(CASE WHEN kind = 'ce' THEN value END) AS INTEGER) AS ce_sum, \
+        CAST(MAX(CASE WHEN kind = 'ce' THEN value END) AS INTEGER) AS ce_max, \
+        AVG(CASE WHEN kind = 'instability' THEN value END) AS instability_avg \
+        FROM coupling_rows WHERE snapshot_id = ?1) c \
+    WHERE s.id = ?1";
+/// Stores a point for a scan that found nothing changed: a copy of the newest point of the snapshot
+/// it confirmed with the time, commit and mode of this scan: snapshot, created, commit, mode.
+pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
+    commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
+    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems \
+    FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
+
+/// Stores a row for every file of the snapshot whose content hash differs from the newest row of
+/// its path (or that has no row yet, then it is the baseline), with the highest cyclomatic
+/// complexity of its callables (ADR 0194): snapshot.
+pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, snapshot_id, created, \
+    content_hash, loc, cc_max, baseline) \
+    SELECT s.project_id, f.path, s.id, s.created, f.content_hash, f.loc, COALESCE(m.cc_max, 0), \
+    NOT EXISTS (SELECT 1 FROM file_trend p WHERE p.project_id = s.project_id AND p.path = f.path) \
+    FROM files f JOIN snapshots s ON s.id = f.snapshot_id \
+    LEFT JOIN (SELECT r.file_id AS file_id, CAST(MAX(x.value) AS INTEGER) AS cc_max \
+        FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
+        WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
+        ON m.file_id = f.id \
+    WHERE f.snapshot_id = ?1 AND COALESCE((SELECT p.content_hash FROM file_trend p \
+        WHERE p.project_id = s.project_id AND p.path = f.path ORDER BY p.id DESC LIMIT 1), '') \
+        <> f.content_hash";
+
+/// The number of scans (at most the window) that have a recorded history: project, window.
+pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
+    WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
+    FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
+/// The number of files of the newest snapshot that have a history: project.
+pub const HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
+    (SELECT path FROM file_trend WHERE project_id = ?1)";
+/// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
+/// the last scans that have a point; a file's complexity before is the one of its last row before
+/// it.
+pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
+    9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
+    SELECT t.path, \
+    (SELECT COUNT(*) FROM file_trend c WHERE c.project_id = ?1 AND c.path = t.path \
+        AND c.baseline = 0 AND c.created >= win.start) AS changes, \
+    t.cc_max, \
+    (SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
+        AND p.created < win.start ORDER BY p.id DESC LIMIT 1), \
+    t.loc, \
+    (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
+        JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
+        WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+        AND f.path = t.path) \
+    FROM file_trend t, win \
+    WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
+    AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
+        (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
+/// The series of one file over the last scans, oldest first: project, path, window.
+pub const FILE_SERIES: &str = "SELECT tp.created, \
+    (SELECT f.cc_max FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
+        AND f.created <= tp.created ORDER BY f.id DESC LIMIT 1), \
+    EXISTS (SELECT 1 FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
+        AND f.created = tp.created AND f.baseline = 0) \
+    FROM (SELECT created FROM trend_points WHERE project_id = ?1 AND created >= \
+    (SELECT COALESCE(MIN(created), 9223372036854775807) FROM file_trend WHERE project_id = ?1) \
+    ORDER BY id DESC LIMIT ?3) tp \
+    ORDER BY tp.created";
+
+/// The largest files of the newest snapshot of a project with their highest complexity and first
+/// type: project, limit (ADR 0195).
+pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.cc_max, 0), \
+    (SELECT MIN(y.symbol_id) FROM symbol_rows s JOIN type_summary y \
+        ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id WHERE s.file_id = f.id) \
+    FROM files f \
+    LEFT JOIN (SELECT r.file_id AS file_id, CAST(MAX(x.value) AS INTEGER) AS cc_max \
+        FROM symbol_rows r JOIN metric_rows x ON x.symbol_id = r.id AND x.kind = 'cc' \
+        WHERE r.kind IN ('function', 'method', 'constructor') GROUP BY r.file_id) m \
+        ON m.file_id = f.id \
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) \
+    ORDER BY f.loc DESC, f.path LIMIT ?2";
+/// The number of files, their lines and the id of the newest snapshot of a project: project.
+pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
+    (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
+    WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";

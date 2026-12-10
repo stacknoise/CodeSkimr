@@ -1,0 +1,82 @@
+# ADR 0165: the benchmarks run every night on main, not in every pull request.
+# Base is the last commit that is at least a day old, so the run measures the change of the last day.
+# The tolerance and the budgets are those of config/default.toml; nothing is loosened. A failure
+# opens an issue with the label `bench-regression` (or comments on the open one).
+name: bench-nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-nightly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bench:
+    name: bench (nightly)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      head: ${{ steps.base.outputs.head }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Base commit of the last day
+        id: base
+        run: |
+          echo "sha=$(git rev-list -1 --before='24 hours ago' HEAD)" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Benchmarks against base commit and budgets
+        run: tools/bench/ci.sh "${{ steps.base.outputs.sha }}"
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: bench
+    if: ${{ failure() && needs.bench.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.bench.outputs.base }}
+          HEAD: ${{ needs.bench.outputs.head }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The outputs are empty when the run failed before the step that sets them.
+          head="${HEAD:0:7}"
+          base="${BASE:0:7}"
+          tools/ci/open_issue.sh bench-regression "Nightly benchmark failed" \
+            "The nightly benchmark failed on main (${head:-unknown}) against ${base:-unknown}: $RUN. Budgets and tolerance stay as they are (ADR 0165); find the commit in that range and fix or revert it."

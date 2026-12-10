@@ -385,9 +385,70 @@ fn a_principal_without_read_permission_gets_no_answer_from_the_new_tools() {
         tools.find_constants(&nobody, &constants),
         tools.check_conventions(&nobody, &conventions(&[])),
     ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
+    common::assert_all_denied(errors);
+}
+
+/// A report with a warning (CHK-106) and an error (CHK-105) in it.
+#[cfg(test)]
+fn report_of_both_severities() -> codeskimr_application::conventions::CheckReport {
+    use codeskimr_application::conventions::{
+        CheckReport, Detail, Finding, Location, RuleSeverities,
+    };
+    use codeskimr_domain::{QualifiedName, RelativePath, Span};
+    let at = codeskimr_domain::Position { line: 0, column: 0 };
+    let finding = |code| Finding {
+        code,
+        location: Location {
+            path: RelativePath::new("src/a.cs").unwrap(),
+            span: Span::new(at, at).unwrap(),
+            symbol: QualifiedName::new("App.A.Run").unwrap(),
+        },
+        detail: Detail::Over { value: 9, limit: 5 },
+    };
+    CheckReport {
+        files_checked: 1,
+        findings: vec![
+            finding(ErrorCode::TooManyParameters),
+            finding(ErrorCode::ComplexityTooHigh),
+        ],
+        known: Vec::new(),
+        baseline_entries: 0,
+        unchecked: Vec::new(),
+        unmatched: Vec::new(),
+        not_checked: Vec::new(),
+        severities: RuleSeverities::new(&["CHK-106".to_owned()], &[]),
     }
+}
+
+#[test]
+fn every_finding_names_the_severity_of_its_rule() {
+    let answer = codeskimr_mcp::conventions_answer(report_of_both_severities(), 10, false).unwrap();
+    let severities: Vec<&serde_json::Value> = answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| &finding["severity"])
+        .collect();
+    assert_eq!(
+        severities,
+        [&serde_json::json!("warning"), &serde_json::json!("error")]
+    );
+}
+
+#[test]
+fn the_severity_counts_cover_the_findings_that_a_short_list_leaves_out() {
+    let answer = codeskimr_mcp::conventions_answer(report_of_both_severities(), 1, false).unwrap();
+    assert_eq!(answer["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        answer["by_severity"],
+        serde_json::json!({ "error": 1, "warning": 1 })
+    );
+}
+
+#[test]
+fn the_largest_limit_lists_every_finding_and_no_notice() {
+    let answer =
+        codeskimr_mcp::conventions_answer(report_of_both_severities(), u32::MAX, false).unwrap();
+    assert_eq!(answer["findings"].as_array().unwrap().len(), 2);
+    assert!(answer["notice"].is_null());
 }

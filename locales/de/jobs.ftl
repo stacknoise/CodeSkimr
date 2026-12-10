@@ -16,6 +16,8 @@ jobs-kind-stats = Statistik laden
 jobs-kind-export = Export als HTML
 jobs-kind-rules = Regeln prüfen
 jobs-kind-compact = Datei verkleinern
+jobs-kind-sweep = Alte Snapshots löschen
+jobs-kind-ai-explain = KI-Erklärung
 jobs-state-waiting = wartet
 jobs-project = Projekt { $project }
 jobs-since = seit { $time }
@@ -49,3 +51,6 @@ jobs-status-running =
     }
 jobs-status-none = keine Hintergrundprozesse
 jobs-status-open = Panel der Hintergrundprozesse öffnen
+jobs-details = Details
+jobs-details-hide = Details ausblenden
+jobs-details-none = Zu diesem Fehler sind keine Details gespeichert. Die Projektseite zeigt den letzten Stufe-2-Lauf im Reiter „Genaue Prüfung (Stufe 2)“; das Terminal zeigt mehr mit codeskimr scan.

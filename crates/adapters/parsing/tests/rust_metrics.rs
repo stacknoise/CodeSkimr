@@ -12,6 +12,27 @@ mod tests {
     use super::support::{body, by_name, facts, highlights_compile};
 
     #[test]
+    fn a_function_that_only_builds_a_value_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("rust", "mapping.rs"));
+        let plain = |name: &str| {
+            let counts = body(&found, name);
+            (counts.plain_body, counts.steps > 0)
+        };
+        assert_eq!(plain("read"), (Some(true), true));
+        assert_eq!(plain("shorthand"), (Some(true), true));
+        assert_eq!(plain("wrapped"), (Some(true), true));
+        assert_eq!(plain("with_let"), (Some(true), true));
+        assert_eq!(plain("arithmetic"), (Some(false), true));
+        assert_eq!(plain("lower"), (Some(false), true));
+        assert_eq!(plain("computes"), (Some(false), true));
+        assert_eq!(plain("branches"), (Some(false), true));
+        assert_eq!(plain("lets"), (Some(false), true));
+        assert_eq!(plain("sum"), (Some(false), true));
+        // no step at all: the checks do not call it a mapping
+        assert_eq!(plain("nothing"), (Some(true), false));
+    }
+
+    #[test]
     fn decision_points_follow_the_counting_rules() {
         let found = by_name(&facts("rust", "metrics.rs"));
         let cc = |name: &str| 1 + body(&found, name).decisions;

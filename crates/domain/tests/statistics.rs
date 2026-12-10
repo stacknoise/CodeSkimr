@@ -19,6 +19,7 @@ fn fact(id: u64, kind: SymbolKind, name: &str, path: &str) -> Result<SymbolFacts
         language: LanguageId::new("rust")?,
         test: false,
         overrides: false,
+        entry: false,
         usage: UsageTally::default(),
         test_usage: UsageTally::default(),
         measures: Measures::default(),
@@ -130,6 +131,15 @@ fn constructors_and_overriding_members_are_never_listed_as_unused() -> Result<()
     let wanted = query(Ranking::Unused);
     assert_eq!(names(&facts, &wanted), ["Orphan"]);
     assert_eq!(rank(&facts, &wanted, usize::MAX).total, 1);
+    Ok(())
+}
+
+#[test]
+fn entry_points_are_never_listed_as_unused() -> Result<(), ModelError> {
+    let mut entry = fact(1, SymbolKind::Method, "__post_init__", "a.py")?;
+    entry.entry = true;
+    let facts = [entry, fact(2, SymbolKind::Method, "orphan", "a.py")?];
+    assert_eq!(names(&facts, &query(Ranking::Unused)), ["orphan"]);
     Ok(())
 }
 

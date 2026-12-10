@@ -1,0 +1,8 @@
+src/pkg/zcl_a.clas.abap
+src/pkg/zcl_a.clas.xml
+src/pkg/zcl_b.clas.abap
+src/pkg/zcl_b.clas.xml
+src/pkg/zcl_c.clas.abap
+src/pkg/zcl_c.clas.xml
+src/pkg/zif_c.intf.abap
+src/pkg/zif_c.intf.xml

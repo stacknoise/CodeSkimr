@@ -55,6 +55,8 @@ impl SnapshotStore for ProjectDb {
             .write(|tx| {
                 let keep = crate::retention::kept(tx, self.retention().get())?;
                 let stored = write_snapshot(tx, &data, keep, &clock)?;
+                let recent = crate::retention::recent(tx, self.recent_scans().get())?;
+                crate::scan_log::trim(tx, data.snapshot.project, recent)?;
                 self.forget_builds();
                 inside = started.elapsed();
                 clock.begin(PersistStep::Commit);
@@ -96,7 +98,8 @@ impl SnapshotStore for ProjectDb {
     fn confirm(&self, scan: &Confirmation) -> Result<Option<Confirmed>, CodedError> {
         self.write(|tx| {
             let keep = crate::retention::kept(tx, self.retention().get())?;
-            confirm(tx, scan, keep)
+            let recent = crate::retention::recent(tx, self.recent_scans().get())?;
+            confirm(tx, scan, (keep, recent))
         })
         .map_err(CodedError::from)
     }
@@ -116,7 +119,11 @@ impl SnapshotStore for ProjectDb {
 
 /// Marks the snapshot of `scan` as the result of a scan that found nothing changed, if it still
 /// is the newest of its project, and logs the scan (ADR 0093).
-fn confirm(conn: &Connection, scan: &Confirmation, keep: u32) -> StorageResult<Option<Confirmed>> {
+fn confirm(
+    conn: &Connection,
+    scan: &Confirmation,
+    (keep, recent): (u32, u32),
+) -> StorageResult<Option<Confirmed>> {
     let Some(latest) = latest_snapshot(conn, scan.project)?.filter(|it| it.id == scan.snapshot)
     else {
         return Ok(None);
@@ -126,14 +133,16 @@ fn confirm(conn: &Connection, scan: &Confirmation, keep: u32) -> StorageResult<O
         params![
             scan.at.0,
             scan.commit.as_ref().map(CommitHash::as_str),
-            ScanMode::Incremental.label(),
+            scan.mode.label(),
             column_int(latest.id.get())?,
         ],
     )?;
-    crate::scan_log::record_confirmed(conn, scan, keep)?;
+    crate::scan_log::record_confirmed(conn, scan)?;
+    crate::trend::record_confirmed(conn, scan)?;
     // A lower number of kept scans (ADR 0133) also takes effect when the scan found nothing to
     // write: the snapshots beyond it go now, not only with the next scan that changes something.
-    prune(conn, column_int(scan.project.get())?, keep)?;
+    expire(conn, column_int(scan.project.get())?, keep)?;
+    crate::scan_log::trim(conn, scan.project, recent)?;
     Ok(Some(Confirmed {
         warnings: warnings(conn, latest.id)?,
         left_out: left_out(conn, latest.id)?,
@@ -161,11 +170,8 @@ pub(crate) fn write_snapshot(
     conn.pragma_update(None, PRAGMA_DEFER_FOREIGN_KEYS, PRAGMA_ON)?;
     let _cache = LoadCache::raise(conn, data.references.len())?;
     timed(PersistStep::Header, clock, || insert_header(conn, header))?;
-    let pruned = timed(PersistStep::PruneBeforeLoad, clock, || {
-        prune_before_load(conn, data, keep)
-    })?;
     timed(PersistStep::Facts, clock, || {
-        insert_facts(conn, data, pruned, clock)
+        insert_facts(conn, data, clock)
     })?;
     timed(PersistStep::Details, clock, || insert_details(conn, data))?;
     timed(PersistStep::Integrity, clock, || {
@@ -174,9 +180,10 @@ pub(crate) fn write_snapshot(
     let stats = timed(PersistStep::ReadModels, clock, || {
         finish_read_models(conn, data)
     })?;
-    timed(PersistStep::Prune, clock, || prune(conn, project, keep))?;
+    timed(PersistStep::Prune, clock, || expire(conn, project, keep))?;
     record_scan(conn, data)?;
     crate::scan_log::record_written(conn, data, &clock.times())?;
+    crate::trend::record_written(conn, header.id)?;
     Ok(Snapshot {
         stats,
         ..header.clone()
@@ -321,25 +328,12 @@ fn finish_read_models(conn: &Connection, data: &SnapshotData) -> StorageResult<S
     Ok(stats)
 }
 
-/// Deletes all but the newest `keep` snapshots of the project, table by table.
-fn prune(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
-    let mut statement = conn.prepare_cached(sql::SNAPSHOTS_EXPIRED)?;
-    let expired = statement
-        .query_map(params![project, keep], |row| row.get::<_, i64>(0))?
-        .collect::<Result<Vec<_>, _>>()?;
-    for snapshot in expired {
-        delete_snapshot(conn, snapshot)?;
-    }
-    Ok(())
-}
-
-/// Deletes one snapshot with everything it owns, table by table (issue #108).
-pub(crate) fn delete_snapshot(conn: &Connection, snapshot: i64) -> StorageResult<()> {
-    delete_shared_rows(conn, snapshot, i64::MIN, i64::MAX)?;
-    for delete in sql::SNAPSHOT_CONTENT_DELETE {
-        conn.prepare_cached(delete)?.execute(params![snapshot])?;
-    }
-    conn.execute(sql::SNAPSHOT_PRUNE, params![snapshot])?;
+/// Hides all but the newest `keep` snapshots of the project: no list, history or comparison shows
+/// them any more, and `sweep_expired` deletes their rows afterwards (ADR 0179). The rows of their
+/// scans in the log go now, so the history does not show a scan whose snapshot is gone.
+fn expire(conn: &Connection, project: i64, keep: u32) -> StorageResult<()> {
+    conn.execute(sql::SNAPSHOTS_EXPIRE, params![project, keep])?;
+    conn.execute(sql::SCAN_LOG_OF_EXPIRED_DELETE, params![project])?;
     Ok(())
 }
 
@@ -393,7 +387,6 @@ fn record_scan(conn: &Connection, data: &SnapshotData) -> StorageResult<()> {
 fn insert_facts(
     conn: &Connection,
     data: &SnapshotData,
-    indexes_dropped: bool,
     clock: &StepClock<'_>,
 ) -> StorageResult<()> {
     let snapshot = column_int(data.snapshot.id.get())?;
@@ -408,7 +401,7 @@ fn insert_facts(
     for symbol in &data.symbols {
         insert_symbol(conn, symbol, hashes.get(&symbol.id).copied())?;
     }
-    let bulk = indexes_dropped || bulk_load_starts(conn, data.references.len())?;
+    let bulk = bulk_load_starts(conn, data.references.len())?;
     timed(PersistStep::References, clock, || {
         insert_references(conn, data, snapshot)
     })?;
@@ -424,13 +417,6 @@ fn insert_facts(
         insert_fingerprints(conn, &data.fingerprints)
     })?;
     pending::insert_all(conn, &data.pending)?;
-    // Built again after a delete that dropped them (`prune_before_load`); a no-op otherwise.
-    with_sort_cache(conn, || {
-        for create in sql::PENDING_INDEXES_CREATE {
-            conn.execute(create, [])?;
-        }
-        Ok(())
-    })?;
     pending::mark_stored(conn, snapshot)?;
     let mut dropped = conn.prepare_cached(sql::REFERENCE_DELETE)?;
     for id in &data.dropped_references {
@@ -454,33 +440,6 @@ fn create_reference_indexes(conn: &Connection) -> StorageResult<()> {
         conn.execute(create, [])?;
     }
     Ok(())
-}
-
-/// Before a large full scan is loaded, drops the reference indexes and deletes the snapshots that
-/// fall out of the retention. Deleting millions of rows is far cheaper without the indexes, and the
-/// indexes are built afterwards over fewer rows. A full scan shares nothing with the old
-/// snapshots, so nothing that it needs is lost. Returns whether it dropped the indexes, which the
-/// load then builds again.
-fn prune_before_load(conn: &Connection, data: &SnapshotData, keep: u32) -> StorageResult<bool> {
-    let header = &data.snapshot;
-    if header.mode != ScanMode::Full || data.references.len() < BULK_REFERENCES_MIN {
-        return Ok(false);
-    }
-    let project = column_int(header.project.get())?;
-    let expired = conn
-        .prepare_cached(sql::SNAPSHOTS_EXPIRED)?
-        .exists(params![project, keep])?;
-    if !expired {
-        return Ok(false);
-    }
-    for drop in sql::REFERENCE_INDEXES_DROP
-        .iter()
-        .chain(sql::PENDING_INDEXES_DROP)
-    {
-        conn.execute(drop, [])?;
-    }
-    prune(conn, project, keep)?;
-    Ok(true)
 }
 
 /// Drops the reference indexes when so many rows arrive that building them afterwards is cheaper

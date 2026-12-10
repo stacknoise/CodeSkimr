@@ -17,6 +17,7 @@ export const CLOCK_SECONDS_WIDTH = 2;
 /** The names of the steps of writing a snapshot (`PersistStep` in crates/application). */
 export const STEP_TEXT: Record<string, MessageKey> = {
   header: I18N_KEYS.SCAN_STEP_HEADER,
+  // No longer written (ADR 0179); scans stored by older versions still carry the step.
   prune_before_load: I18N_KEYS.SCAN_STEP_PRUNE_BEFORE_LOAD,
   facts: I18N_KEYS.SCAN_STEP_FACTS,
   references: I18N_KEYS.SCAN_STEP_REFERENCES,
@@ -75,6 +76,7 @@ export const JOB_STATUS = {
   failed: "failed",
   cancelled: "cancelled",
   lost: "lost",
+  skipped: "skipped",
 } as const;
 
 /** What a state of a job is called. */
@@ -85,6 +87,7 @@ export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
   failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
   cancelled: I18N_KEYS.SCAN_JOBS_STATUS_CANCELLED,
   lost: I18N_KEYS.SCAN_JOBS_STATUS_LOST,
+  skipped: I18N_KEYS.SCAN_JOBS_STATUS_SKIPPED,
 };
 
 /** The columns of the table of the jobs by id, with their head texts, and the key the widths are
@@ -98,16 +101,14 @@ export const JOB_COLUMN = {
   status: "status",
   progress: "progress",
   duration: "duration",
-  code: "code",
 } as const;
 export const JOB_COLUMNS = [
   { id: JOB_COLUMN.started, label: I18N_KEYS.SCAN_JOBS_COLUMN_STARTED, number: false },
   { id: JOB_COLUMN.origin, label: I18N_KEYS.SCAN_JOBS_COLUMN_ORIGIN, number: false },
   { id: JOB_COLUMN.mode, label: I18N_KEYS.SCAN_JOBS_COLUMN_MODE, number: false },
   { id: JOB_COLUMN.status, label: I18N_KEYS.SCAN_JOBS_COLUMN_STATUS, number: false },
-  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: true },
+  { id: JOB_COLUMN.progress, label: I18N_KEYS.SCAN_JOBS_COLUMN_PROGRESS, number: false },
   { id: JOB_COLUMN.duration, label: I18N_KEYS.SCAN_JOBS_COLUMN_DURATION, number: true },
-  { id: JOB_COLUMN.code, label: I18N_KEYS.SCAN_JOBS_COLUMN_CODE, number: false },
 ] as const;
 /** The newest job first until a column is pressed. */
 export const JOBS_DEFAULT_SORT = { column: JOB_COLUMN.started, direction: "descending" } as const;
@@ -157,8 +158,6 @@ export const BUDGET_ROWS = [
 
 /** The command that cancels a running scan, and the key that triggers it. */
 export const CANCEL_COMMAND = "projects.cancel";
-export const CANCEL_KEY = "Escape";
-
 /** The route of the event stream. */
 export const EVENTS_PATH = "/api/v1/events";
 /** Schemes of the stream for a page loaded over `http:` and over `https:`. */
@@ -169,6 +168,11 @@ export const SOCKET_SCHEME_DEFAULT = "ws:";
 export const SCHEME_SEPARATOR = "//";
 /** Wait before the stream is opened again after it was lost, in milliseconds. */
 export const RECONNECT_MS = 2000;
+/** While a scan runs, the page asks the list of projects this often whether it still does, so that
+ * a lost event does not leave a run open for good. */
+export const RESYNC_MS = 10_000;
+/** A run younger than this is not closed by the list: the server may not have marked it yet. */
+export const SETTLE_GRACE_MS = 5000;
 /** Runs that are remembered, newest last. */
 export const MAX_RUNS = 20;
 
@@ -230,45 +234,63 @@ export const LAST_RUNNING_PERCENT = 99;
 /** Start of the id of the note under a stage that cannot say how far it has come. */
 export const NOTE_ID_PREFIX = "scan-stage-note-";
 
-/** The columns of the language table by id, with their head texts, and the key the widths are kept under. */
-export const LANGUAGE_TABLE_KEY = "languages";
-export const LANGUAGE_COLUMN = {
-  language: "language",
-  tier: "tier",
-  files: "files",
-  lines: "lines",
-  symbols: "symbols",
-  parseTime: "parseTime",
-} as const;
-export const LANGUAGE_COLUMNS = [
-  { id: LANGUAGE_COLUMN.language, label: I18N_KEYS.SCAN_COLUMN_LANGUAGE, number: false },
-  { id: LANGUAGE_COLUMN.tier, label: I18N_KEYS.SCAN_COLUMN_TIER, number: false },
-  { id: LANGUAGE_COLUMN.files, label: I18N_KEYS.SCAN_COLUMN_FILES, number: true },
-  { id: LANGUAGE_COLUMN.lines, label: I18N_KEYS.SCAN_COLUMN_LINES, number: true },
-  { id: LANGUAGE_COLUMN.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: true },
-  { id: LANGUAGE_COLUMN.parseTime, label: I18N_KEYS.SCAN_COLUMN_PARSE_TIME, number: true },
-] as const;
-
 /** Id of the command that lists the last scans of a project (ADR 0097). */
 export const COMMAND_SCANS_LIST = "scans.list";
 
+/** Id of the command that lists the kept snapshots of a project (ADR 0155). */
+export const COMMAND_SNAPSHOTS_LIST = "snapshots.list";
+
 /** The columns of the table of the last scans by id, with their head texts, and the key the widths
  * are kept under. */
-export const HISTORY_TABLE_KEY = "scan-history";
-export const HISTORY_COLUMN_ID = {
+export const RECENT_TABLE_KEY = "scan-recent";
+export const RECENT_COLUMN_ID = {
   time: "time",
   mode: "mode",
   duration: "duration",
-  files: "files",
   changed: "changed",
+  result: "result",
 } as const;
-export const HISTORY_COLUMNS = [
-  { id: HISTORY_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
-  { id: HISTORY_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
-  { id: HISTORY_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: true },
-  { id: HISTORY_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: true },
-  { id: HISTORY_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: true },
+
+export const RECENT_COLUMNS = [
+  { id: RECENT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: RECENT_COLUMN_ID.mode, label: I18N_KEYS.SCAN_HISTORY_COLUMN_MODE, number: false },
+  { id: RECENT_COLUMN_ID.duration, label: I18N_KEYS.SCAN_HISTORY_COLUMN_DURATION, number: false },
+  { id: RECENT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
+  { id: RECENT_COLUMN_ID.result, label: I18N_KEYS.SCAN_RECENT_COLUMN_RESULT, number: false },
 ] as const;
+
+/** The columns of the table of the stored snapshots and the key their widths are kept under. */
+export const SNAPSHOT_TABLE_KEY = "scan-snapshots";
+export const SNAPSHOT_COLUMN_ID = {
+  time: "time",
+  commit: "commit",
+  changed: "changed",
+  files: "files",
+  symbols: "symbols",
+  scans: "scans",
+} as const;
+/** Width of the column with the button "compare with current" after the resizable columns of the
+ * list of snapshots (the button and the padding of its cell). */
+export const SNAPSHOT_ACTION_PX = 220;
+
+export const SNAPSHOT_COLUMNS = [
+  { id: SNAPSHOT_COLUMN_ID.time, label: I18N_KEYS.SCAN_HISTORY_COLUMN_TIME, number: false },
+  { id: SNAPSHOT_COLUMN_ID.commit, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_COMMIT, number: false },
+  { id: SNAPSHOT_COLUMN_ID.changed, label: I18N_KEYS.SCAN_HISTORY_COLUMN_CHANGED, number: false },
+  { id: SNAPSHOT_COLUMN_ID.files, label: I18N_KEYS.SCAN_HISTORY_COLUMN_FILES, number: false },
+  { id: SNAPSHOT_COLUMN_ID.symbols, label: I18N_KEYS.SCAN_COLUMN_SYMBOLS, number: false },
+  { id: SNAPSHOT_COLUMN_ID.scans, label: I18N_KEYS.SCAN_SNAPSHOTS_COLUMN_SCANS, number: false },
+] as const;
+/** The number of columns the open row of a snapshot spans: the columns of the table, the button. */
+export const SNAPSHOT_SPAN = SNAPSHOT_COLUMNS.length + 1;
+/** The number of values the counter of a project takes in a snapshot id: the id carries the project
+ * number above it (ADR 0095), so `id % SNAPSHOT_COUNTER_SPAN` is the number of the snapshot within
+ * its project, the one the screen shows. */
+export const SNAPSHOT_COUNTER_SPAN = 2 ** 33;
+/** Between the facts over the details of a snapshot. */
+export const FACT_SEPARATOR = " · ";
+/** How many snapshots the comparison of two takes. */
+export const COMPARE_PICKS = 2;
 
 /** How the day and the time of a scan are written in the list of the last scans. */
 export const HISTORY_MOMENT: Intl.DateTimeFormatOptions = {
@@ -321,3 +343,11 @@ export const SYNTAX_WARNING = "PRS-103";
 export const COMMAND_RETENTION_GET = "retention.get";
 /** Id of the command that sets how many scans a project keeps. */
 export const COMMAND_RETENTION_SET = "retention.set";
+/** Id of the command that sets how many last scans a project lists (ADR 0155). */
+export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
+/** The ARIA role of an entry of the menu "New scan". */
+export const MENU_ITEM_ROLE = "menuitem";
+/** The kind of popup that the button "New scan" opens. */
+export const MENU_POPUP = "menu";
+/** The id of the head of the settings dialog, which names the dialog. */
+export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";

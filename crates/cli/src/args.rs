@@ -116,18 +116,34 @@ pub struct CodesArgs {
     pub code: Option<String>,
 }
 
+/// How `codeskimr check` prints its report (ADR 0159).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CheckFormat {
+    /// Text for people, in the language of the user.
+    #[default]
+    Text,
+    /// One line of JSON.
+    Json,
+    /// Markdown for an issue or a comment, the same text as the button of the screen.
+    Markdown,
+    /// SARIF 2.1.0 for code scanning.
+    Sarif,
+}
+
 /// Arguments of `codeskimr check`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckArgs {
     /// Files or folders to check, relative to the current folder; all of it if empty.
     pub paths: Vec<PathBuf>,
-    /// Print the report as JSON.
-    pub json: bool,
+    /// How the report is printed.
+    pub format: CheckFormat,
     /// Write every finding as the new baseline of known findings instead of reporting them
     /// (ADR 0142); needs the whole project, so it does not go with `paths`.
     pub update_baseline: bool,
     /// List the known findings of the baseline after the new ones.
     pub include_known: bool,
+    /// Count warnings as errors for the exit code (ADR 0161).
+    pub strict: bool,
 }
 
 /// Arguments of `codeskimr open`.
@@ -211,6 +227,30 @@ pub enum Level2Action {
         /// Id of the project, or the folder or Git URL it was scanned from.
         project: String,
     },
+    /// Chooses the container engine of the project, or forgets the choice (ADR 0138).
+    Container {
+        /// Id of the project, or the folder or Git URL it was scanned from.
+        project: String,
+        /// The engine; `None` forgets the choice.
+        engine: Option<ContainerEngineArg>,
+    },
+    /// Releases a daemon that runs as root for the containers of the project after the user typed
+    /// its name, or takes the release back (ADR 0138, point 4).
+    ContainerRoot {
+        /// Id of the project, or the folder or Git URL it was scanned from.
+        project: String,
+        /// Take the release back instead of giving it.
+        withdraw: bool,
+    },
+}
+
+/// The container engines the command line names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerEngineArg {
+    /// Docker Engine or Docker Desktop.
+    Docker,
+    /// Podman.
+    Podman,
 }
 
 /// A symbol as the command line names it.
@@ -331,6 +371,25 @@ pub enum AnnotationsAction {
     Update(UpdateAnnotation),
     /// Deletes an annotation.
     Remove(ById),
+}
+
+/// Arguments of `codeskimr instructions list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListInstructions {
+    /// The project.
+    pub project: String,
+    /// Print JSON.
+    pub json: bool,
+}
+
+/// What `codeskimr instructions` is asked to do. The console only reads; writing and approving
+/// need the UI (ADR 0153).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstructionsAction {
+    /// Lists the instructions of a project.
+    List(ListInstructions),
+    /// Shows one instruction with its proposals.
+    Get(ById),
 }
 
 /// Arguments of `codeskimr alerts list`.
@@ -488,6 +547,8 @@ pub struct RulesQuery {
     pub limit: Option<u32>,
     /// Holds the state instead of judging: every violation of now becomes an old burden.
     pub hold: bool,
+    /// Lists every place of every violation, not only the first.
+    pub explain: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -503,6 +564,19 @@ pub struct ModulesQuery {
     pub from: Option<String>,
     /// With `from`: the module that is depended on.
     pub to: Option<String>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr layers suggest`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayersSuggestQuery {
+    /// The most layers proposed; the configured `graph.suggest_max_layers` if left out.
+    pub max_layers: Option<u32>,
+    /// Writes the proposal into the project file.
+    pub write: bool,
+    /// Writes over layers the project file has already.
+    pub confirmed: bool,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -523,6 +597,26 @@ pub struct RenameQuery {
 /// Arguments of `codeskimr scans`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScansQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr snapshots`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SnapshotsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
+/// Arguments of `codeskimr patterns`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatternsQuery {
+    /// Only the places of this pattern.
+    pub pattern: Option<String>,
+    /// `certain` or `probable`.
+    pub certainty: Option<String>,
+    /// Number of places.
+    pub limit: Option<u32>,
     /// Project and output.
     pub target: QueryTarget,
 }
@@ -548,12 +642,54 @@ pub struct CompactQuery {
     pub target: QueryTarget,
 }
 
+/// One side of `codeskimr compare-symbols` (ADR 0154).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SideArg {
+    /// The id of a symbol.
+    Symbol(u64),
+    /// The qualified name of a symbol.
+    Name(String),
+    /// The lines of a file, `path:first-last`.
+    Place {
+        /// Path of the file, relative to the project folder.
+        path: String,
+        /// First line.
+        first_line: u32,
+        /// Last line.
+        last_line: u32,
+    },
+}
+
+/// Arguments of `codeskimr compare-symbols`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompareSymbolsQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The left side.
+    pub left: SideArg,
+    /// The right side.
+    pub right: SideArg,
+    /// Lines that differ only in white space count as equal.
+    pub ignore_whitespace: bool,
+}
+
+/// Arguments of `codeskimr explain` (ADR 0158).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplainQuery {
+    /// Project and output.
+    pub target: QueryTarget,
+    /// The symbol: an id or a qualified name.
+    pub symbol: String,
+    /// The view: `flow`.
+    pub mode: String,
+}
+
 /// What `codeskimr retention` changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionChange {
     /// Keep this many scans.
     Count(u32),
-    /// Go back to `snapshots.retention_count`.
+    /// Go back to the default (`snapshots.retention_count`, `scans.recent_count`).
     Default,
 }
 
@@ -564,6 +700,8 @@ pub struct RetentionQuery {
     pub target: QueryTarget,
     /// The change, `None` to only show the number.
     pub change: Option<RetentionChange>,
+    /// The change of the number of last scans listed (ADR 0155), `None` to leave it.
+    pub recent: Option<RetentionChange>,
     /// `--yes`: a change that deletes scans is saved without asking.
     pub confirmed: bool,
 }
@@ -660,12 +798,18 @@ pub enum QueryAction {
     Rename(RenameQuery),
     /// Shows the modules with cycles, coupling and stability.
     Modules(ModulesQuery),
+    /// Proposes layers from the dependencies; writes them only with `--write`.
+    LayersSuggest(LayersSuggestQuery),
     /// Finds constants and keys by name.
     Constants(ConstantsQuery),
     /// Finds functions that resemble a function or a piece of code.
     Similar(SimilarQuery),
     /// Lists the retained scans of the project.
     Scans(ScansQuery),
+    /// Lists the kept snapshots of the project (ADR 0155).
+    Snapshots(SnapshotsQuery),
+    /// Lists the design patterns that the structure of the newest scan shows.
+    Patterns(PatternsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -680,6 +824,10 @@ pub enum QueryAction {
     Compare(CompareQuery),
     /// Shows what the difference between two retained scans hits.
     Change(CompareQuery),
+    /// Shows the code of two symbols or places side by side (ADR 0154).
+    CompareSymbols(CompareSymbolsQuery),
+    /// Explains the code of a symbol (ADR 0158).
+    Explain(ExplainQuery),
 }
 
 impl QueryAction {
@@ -695,16 +843,21 @@ impl QueryAction {
             | Self::Rules(RulesQuery { target, .. })
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })
+            | Self::LayersSuggest(LayersSuggestQuery { target, .. })
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
+            | Self::Patterns(PatternsQuery { target, .. })
             | Self::Scans(ScansQuery { target })
+            | Self::Snapshots(SnapshotsQuery { target })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
             | Self::Compact(CompactQuery { target })
             | Self::Retention(RetentionQuery { target, .. })
             | Self::Bridges(BridgesQuery { target })
             | Self::Compare(CompareQuery { target, .. })
-            | Self::Change(CompareQuery { target, .. }) => target,
+            | Self::Change(CompareQuery { target, .. })
+            | Self::CompareSymbols(CompareSymbolsQuery { target, .. })
+            | Self::Explain(ExplainQuery { target, .. }) => target,
         }
     }
 }
@@ -718,6 +871,8 @@ pub enum Action {
     Annotations(Box<AnnotationsAction>),
     /// `codeskimr alerts`.
     Alerts(Box<AlertsAction>),
+    /// `codeskimr instructions`.
+    Instructions(Box<InstructionsAction>),
     /// `codeskimr credential`.
     Credential(CredentialAction),
     /// `codeskimr level2`.

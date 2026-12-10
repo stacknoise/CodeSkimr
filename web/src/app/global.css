@@ -31,3 +31,40 @@ a:hover {
     outline: 2px solid var(--mark);
     outline-offset: 1px;
 }
+
+/* A table with fixed column widths (`data-fixed`, see shared/table/columns.ts) cuts the content of a
+ * cell at the edge of its column, so that chips and long values never run into the next column. */
+table[data-fixed] td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A table that still sizes itself gives a column the width of its longest content, but no more than
+ * this: a longer text wraps (a cell that never wraps ends in an ellipsis) and the table stays about
+ * as wide as its box. A column that a handle widens is not limited (ADR 0169, design.md section 1). */
+table:not([data-fixed]) td {
+    max-width: 28rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A chip in such a cell shrinks with its column and ends in an ellipsis. */
+table[data-fixed] [data-pill] {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
+/* The cell clips what lies outside it, so the focus ring of a control in it is drawn inside. */
+table[data-fixed] td :focus-visible {
+    outline-offset: -2px;
+}
+
+/* Check boxes and radio buttons draw in the colour of the theme. */
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--accent);
+}

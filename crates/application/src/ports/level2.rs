@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use codeskimr_domain::{
-    FileId, FolderPath, Reference, RelativePath, SourceFile, Span, Symbol, SymbolKind,
+    FileId, FolderPath, Reference, ReferenceId, RelativePath, SourceFile, Span, Symbol, SymbolKind,
 };
 
 use crate::error::CodedError;
@@ -31,6 +31,9 @@ pub struct ImportRequest<'a> {
     pub max_file_bytes: u64,
     /// Smallest share of mapped uses among the uses of project symbols, from 0 to 1.
     pub min_mapped: f64,
+    /// Fewest uses of project symbols that an index must hold for a verdict; fewer is
+    /// `RES-305` and no failure (ADR 0170). 0 asks for none.
+    pub min_project_uses: u64,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),
     /// from the language pack. A kind that is not here creates no symbol, and a language without
     /// any table creates none at all (ADR 0055, decision 7).
@@ -58,6 +61,9 @@ pub struct Imported {
     pub symbols: Vec<Symbol>,
     /// The level 2 references of those files; their ids are not final.
     pub references: Vec<Reference>,
+    /// The level 1 references (by id) that the index contradicts by naming another symbol at the
+    /// same place; they are removed with the replacement (ADR 0182).
+    pub disowned: Vec<ReferenceId>,
     /// Uses that became references.
     pub mapped: u64,
     /// Uses that were dropped: library symbols, symbols outside the scan and symbols the snapshot

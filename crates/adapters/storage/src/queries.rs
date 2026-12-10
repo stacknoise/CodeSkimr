@@ -266,6 +266,18 @@ impl ProjectDb {
             .map_err(CodedError::from)
     }
 
+    /// The languages of the files of a snapshot, the one with most lines first (ADR 0155).
+    ///
+    /// # Errors
+    /// A coded `STO` failure.
+    pub fn snapshot_languages(
+        &self,
+        snapshot: SnapshotId,
+    ) -> Result<Vec<codeskimr_application::ports::LanguageShare>, CodedError> {
+        self.read(|conn| crate::catalog::languages(conn, snapshot))
+            .map_err(CodedError::from)
+    }
+
     /// The retained snapshots of a project, newest first (ADR 0097).
     ///
     /// # Errors

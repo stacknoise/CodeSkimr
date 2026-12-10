@@ -193,6 +193,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
             checked: 1,
             skipped: 2,
             failed: 0,
+            reason: Some(codeskimr_domain::SkipReason::Paused),
         }));
     let (first, second) = two_frames(&mut stream).await;
     assert_eq!(
@@ -201,7 +202,23 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
     );
     assert_eq!(
         second,
-        serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0})
+        serde_json::json!({"type":"level2_finished","project":7,"snapshot":3,"checked":1,"skipped":2,"failed":0,"reason":"paused"})
+    );
+}
+
+#[tokio::test]
+async fn a_level_2_start_carries_the_project_only() {
+    let server = start(owner()).await;
+    let (mut stream, _status) = open(&server, "").await;
+    server.events.publish(&Event::Level2Started(
+        codeskimr_application::events::Level2Started {
+            project: ProjectId::new(7),
+        },
+    ));
+    let frame: serde_json::Value = serde_json::from_str(&frame(&mut stream).await).unwrap();
+    assert_eq!(
+        frame,
+        serde_json::json!({"type":"level2_started","project":7})
     );
 }
 

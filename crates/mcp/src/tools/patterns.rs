@@ -1,0 +1,99 @@
+//! `find_patterns` (ADR 0152).
+
+use codeskimr_application::access;
+use codeskimr_application::patterns::{PatternsOut, PlaceOut, find_in_project};
+use codeskimr_domain::{PATTERN_RULES, PatternCertainty, Principal};
+use serde::Serialize;
+use serde_json::Value;
+
+use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use crate::args::PatternsArgs;
+use crate::consts::{ARG_CERTAINTY, ARG_PATTERN, READ_TOOL_PERMISSION};
+use crate::error::{CodeReport, McpError};
+
+#[derive(Serialize)]
+struct Answer {
+    snapshot: SnapshotInfo,
+    /// The places that match the filter, before the cut by `limit`.
+    total: usize,
+    places: Vec<PlaceOut>,
+    /// Whether the search itself was cut at its limit of places, and how many it left out.
+    truncated: bool,
+    left_out: u64,
+    /// The languages of the project that the rules do not judge.
+    not_judged: Vec<String>,
+    notice: Option<CodeReport>,
+}
+
+/// The id of a pattern that has a rule, or the error for an unknown one.
+fn known_pattern(asked: Option<&str>) -> Result<Option<&str>, McpError> {
+    match asked {
+        Some(id) if !PATTERN_RULES.iter().any(|rule| rule.id == id) => {
+            Err(McpError::ArgumentsInvalid(ARG_PATTERN.to_owned()))
+        }
+        other => Ok(other),
+    }
+}
+
+/// The certainty that was asked for, or the error for an unknown one.
+fn known_certainty(asked: Option<&str>) -> Result<Option<PatternCertainty>, McpError> {
+    asked
+        .map(|label| {
+            label
+                .parse()
+                .map_err(|_| McpError::ArgumentsInvalid(ARG_CERTAINTY.to_owned()))
+        })
+        .transpose()
+}
+
+fn filtered(
+    found: PatternsOut,
+    pattern: Option<&str>,
+    certainty: Option<PatternCertainty>,
+) -> PatternsOut {
+    let places = found
+        .places
+        .into_iter()
+        .filter(|place| pattern.is_none_or(|id| place.pattern == id))
+        .filter(|place| certainty.is_none_or(|sure| place.certainty == sure.label()))
+        .collect();
+    PatternsOut { places, ..found }
+}
+
+impl Tools {
+    /// Lists the design patterns that the structure of the newest scan shows: pattern, symbol, role,
+    /// certainty and path. A place is `certain` when the structure and a name hint agree and
+    /// `probable` when only the structure matches; only direct relations count, so the answer is an
+    /// approximation and no quality mark.
+    ///
+    /// # Errors
+    /// `AUTH-401` if the principal may not read, `MCP-201` and `MCP-203` for the project, `MCP-101`
+    /// for an unknown pattern or certainty, or the code of a failing port.
+    pub fn find_patterns(
+        &self,
+        principal: &Principal,
+        args: &PatternsArgs,
+    ) -> Result<Value, McpError> {
+        access::require(principal, READ_TOOL_PERMISSION)?;
+        let pattern = known_pattern(args.pattern.as_deref())?;
+        let certainty = known_certainty(args.certainty.as_deref())?;
+        let scope = self.scope(args.project)?;
+        let limit = self.apply_limit(args.limit);
+        let found = find_in_project(
+            (self.projects.as_ref(), self.pattern_languages.as_ref()),
+            scope.project.id.get(),
+        )?;
+        let found = filtered(found, pattern, certainty);
+        let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
+        let total = found.places.len();
+        to_json(&Answer {
+            snapshot: scope.info,
+            total,
+            places: found.places.into_iter().take(max).collect(),
+            truncated: found.truncated,
+            left_out: found.left_out,
+            not_judged: found.not_judged,
+            notice: (total > max).then(|| truncation_notice(limit.value, Some(total))),
+        })
+    }
+}

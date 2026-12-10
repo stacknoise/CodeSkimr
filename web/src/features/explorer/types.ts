@@ -99,6 +99,8 @@ export interface SymbolInfo {
   /** The layer of the project that owns the symbol; `null` if none does. */
   layer: string | null;
   breadcrumb: Crumb[];
+  /** The module (namespace) the symbol sits in, left out if it has none. */
+  module?: string;
   metrics: MetricRow[];
   members: MemberRow[];
 }
@@ -146,6 +148,8 @@ export interface SourceInfo {
   spans?: SourceSpan[];
   /** The runs that have a colour, in the order of the text; left out for a language without one. */
   tokens?: SourceToken[];
+  /** True when the highlighter ran out of time, so that the code is plain (#1386). */
+  colours_gave_up?: boolean;
   /** True in the HTML export, which never holds source text. */
   excluded?: boolean;
 }

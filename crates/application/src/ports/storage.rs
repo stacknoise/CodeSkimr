@@ -5,7 +5,8 @@ use std::time::Instant;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     CommitHash, FileId, LanguageId, Metric, Project, ProjectId, Reference, ReferenceId,
-    RelativePath, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair, Timestamp,
+    RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SourceFile, Symbol, SymbolId, SymbolPair,
+    Timestamp,
 };
 
 use super::{LeftOut, PendingReference, SkippedFile, SymbolFingerprints, SymbolHash};
@@ -84,12 +85,23 @@ pub struct CrateRoot {
 }
 
 /// A warning of a scan: how often something happened, not one message per occurrence.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanWarning {
     /// The registered code, a warning.
     pub code: ErrorCode,
     /// How many times it happened in the scan.
     pub count: u64,
+    /// What the scan knows more about it, for `RES-301`; not stored with the snapshot.
+    pub detail: Option<WarningDetail>,
+}
+
+/// What the scan tells about the places that match several symbols (`RES-301`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WarningDetail {
+    /// The share of those places among all places that refer to a symbol, in tenths of a percent.
+    pub share_per_mille: u32,
+    /// The names that are ambiguous at most places, most frequent first.
+    pub names: Vec<String>,
 }
 
 /// Symbols and references of the newest snapshot of a project, the starting point of an
@@ -156,6 +168,10 @@ pub struct PreviousState {
     pub ambiguous_places: Option<u64>,
     /// The files the scan of the snapshot left out for good, which are not among `files`.
     pub skipped: Vec<SkippedFile>,
+    /// Whether the program version that wrote the snapshot is the running one. A full scan that
+    /// finds no file changed confirms such a snapshot; one from another version is written
+    /// again, because the new version can read it differently (ADR 0093, addendum 2026-12-02).
+    pub by_this_version: bool,
 }
 
 /// A scan that found every file as a snapshot has it (ADR 0093).
@@ -171,6 +187,8 @@ pub struct Confirmation {
     pub commit: Option<CommitHash>,
     /// When the discover stage of the scan began, for the duration the history shows (ADR 0097).
     pub began: Option<Instant>,
+    /// The kind of the scan: a full scan that found nothing changed confirms as full.
+    pub mode: ScanMode,
 }
 
 /// A snapshot as a scan confirmed it.
@@ -198,6 +216,10 @@ pub struct Level2Replacement {
     /// The new references, all in those files, with ids no stored row has. They may point at
     /// `symbols`.
     pub references: Vec<Reference>,
+    /// Level 1 references of those files that are removed too: the index names a symbol outside
+    /// the project at their place (ADR 0182). A reference that is verified, or lies in another
+    /// file, is never removed by this.
+    pub disowned: Vec<ReferenceId>,
 }
 
 /// Reads registered projects and the state of their last snapshot.

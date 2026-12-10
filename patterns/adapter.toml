@@ -1,0 +1,114 @@
+# Lesson "Adapter" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-adapter-*.
+id = "adapter"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "client", x = 52, y = 26, w = 76, title = "Caller", sub = "log(msg)", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Logger", sub = "log(msg)" },
+  { id = "adapter", x = 418, y = 26, w = 144, title = "PrinterAdapter", sub = "log, calls print_text" },
+  { id = "legacy", x = 433, y = 166, w = 114, title = "LegacyPrinter", sub = "print_text(text)" },
+]
+edges = [
+  { id = "calls", path = "M128 46H245" },
+  { id = "is", path = "M418 46H325" },
+  { id = "wraps", path = "M490 66V164", label_x = 495, label_y = 118 },
+]
+
+[[steps]]
+nodes = ["client", "legacy"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["iface", "client"]
+edges = ["calls"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["legacy"]
+edges = []
+lines = { rust = [5, 9], typescript = [5, 7], python = [4, 6] }
+
+[[steps]]
+nodes = ["adapter", "iface", "legacy"]
+edges = ["is", "wraps"]
+lines = { rust = [11, 17], typescript = [9, 12], python = [8, 12] }
+
+[[steps]]
+nodes = ["client", "iface", "adapter", "legacy"]
+edges = ["calls", "is", "wraps"]
+lines = { rust = [1, 17], typescript = [1, 12], python = [1, 12] }
+
+[code.rust]
+before = '''fn run(printer: &LegacyPrinter) {
+    printer.print_text("started");
+}'''
+after = '''pub trait Logger {
+    fn log(&self, msg: &str);
+}
+
+pub struct LegacyPrinter;
+
+impl LegacyPrinter {
+    pub fn print_text(&self, text: &str) { println!("{text}"); }
+}
+
+pub struct PrinterAdapter {
+    inner: LegacyPrinter,
+}
+
+impl Logger for PrinterAdapter {
+    fn log(&self, msg: &str) { self.inner.print_text(msg); }
+}'''
+
+[code.typescript]
+before = '''function run(printer: LegacyPrinter): void {
+  printer.printText("started");
+}'''
+after = '''interface Logger {
+  log(msg: string): void;
+}
+
+class LegacyPrinter {
+  printText(text: string): void { console.log(text); }
+}
+
+class PrinterAdapter implements Logger {
+  constructor(private inner: LegacyPrinter) {}
+  log(msg: string): void { this.inner.printText(msg); }
+}'''
+
+[code.python]
+before = '''def run(printer):
+    printer.print_text("started")'''
+after = '''class Logger(Protocol):
+    def log(self, msg: str) -> None: ...
+
+class LegacyPrinter:
+    def print_text(self, text: str) -> None:
+        print(text)
+
+class PrinterAdapter:
+    def __init__(self, inner: LegacyPrinter) -> None:
+        self._inner = inner
+    def log(self, msg: str) -> None:
+        self._inner.print_text(msg)'''
+
+[tryout]
+event = "log(started)"
+parts = [
+  { id = "adapter", name = "PrinterAdapter", on = true, log = "log(started) becomes print_text(started)" },
+  { id = "prefix", name = "Prefix", on = false, log = "adds [log] before the text" },
+  { id = "legacy", name = "LegacyPrinter", on = true, log = "prints: started" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "delegator"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Adapter", "*Adaptor"]
+member_hints = []
+measured = false

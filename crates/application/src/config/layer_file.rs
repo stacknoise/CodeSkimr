@@ -99,6 +99,18 @@ pub fn with_layers(text: &str, wanted: Vec<LayerRule>) -> Result<String, ConfigE
     write_layers(text, &with_known_limits(text, wanted)?)
 }
 
+/// The text of a project file with `wanted` as its layers, in that order, each with exactly the
+/// `may_use` it carries (a suggestion from the dependencies, ADR 0145): nothing is taken over
+/// from the layers the file has now.
+///
+/// # Errors
+/// - `CFG-102` if `text` is not valid TOML (the file is then left alone).
+/// - `CFG-101` if the layers are not valid: a name or namespace is not valid, a name is used
+///   twice, a layer has no namespace or `may_use` names a layer that does not exist.
+pub fn with_exact_layers(text: &str, wanted: &[LayerRule]) -> Result<String, ConfigError> {
+    write_layers(text, wanted)
+}
+
 /// What one layer may use as the editor of the rules sets it: `None` is no limit.
 pub type LayerLimit = (String, Option<Vec<String>>);
 
@@ -134,7 +146,23 @@ fn write_layers(text: &str, rules: &[LayerRule]) -> Result<String, ConfigError> 
             violation: Violation::MustBeLayerRule,
         })?
     };
+    refuse_inline_layers(text)?;
     rewrite(text, LAYER_TABLE_HEADER, &block)
+}
+
+/// Refuses a file whose `layers` are an inline array: the tables that are written anew would
+/// meet the key a second time.
+///
+/// # Errors
+/// - `CFG-102` if `text` is not valid TOML.
+/// - `CFG-109` if the file has `layers` outside of `[[layers]]` tables.
+fn refuse_inline_layers(text: &str) -> Result<(), ConfigError> {
+    let kept = without_tables(text, LAYER_TABLE_HEADER);
+    let rest = ConfigLayer::parse(LayerSource::Project, &kept)?;
+    if rest.table().contains_key(super::consts::keys::LAYERS) {
+        return Err(ConfigError::LayersInline);
+    }
+    Ok(())
 }
 
 /// The text of a project file without its tables that start with `header`, and with `block` (the
@@ -172,6 +200,8 @@ pub(super) fn rewrite_with(text: &str, kept: &str, block: &str) -> Result<String
 
 #[cfg(test)]
 mod tests {
+    use codeskimr_codes::Coded;
+
     use super::*;
 
     fn rule(name: &str, namespaces: &[&str]) -> LayerRule {
@@ -234,6 +264,17 @@ mod tests {
         assert!(with_layers("", vec![rule("a", &[])]).is_err());
         assert!(with_layers("", vec![rule("a", &["x"]), rule("a", &["y"])]).is_err());
         assert!(with_layers("[scan", vec![rule("a", &["x"])]).is_err());
+    }
+
+    #[test]
+    fn layers_written_as_an_inline_array_are_refused_with_their_own_code() {
+        let text = "layers = [{ name = \"a\", namespaces = [\"x\"] }]\n";
+        let error = with_layers(text, vec![rule("b", &["z"])]).unwrap_err();
+        assert!(matches!(error, ConfigError::LayersInline));
+        assert_eq!(
+            error.code(),
+            codeskimr_codes::ErrorCode::LayersNotReplaceable
+        );
     }
 
     #[test]

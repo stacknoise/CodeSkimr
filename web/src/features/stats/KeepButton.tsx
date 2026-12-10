@@ -1,6 +1,9 @@
 import { createSignal, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import { ROW_ICON } from "./consts";
 import { keepSymbol } from "./keep";
 import styles from "./KeepButton.module.css";
 import type { Row } from "./types";
@@ -29,16 +32,14 @@ function ReasonForm(props: { row: Row; project: number; onDone: () => void }) {
         placeholder={t(I18N_KEYS.STATS_KEEP_REASON_PLACEHOLDER)}
         onInput={(event) => setReason(event.currentTarget.value)}
       />
-      <button
+      <Button
         type="submit"
         disabled={busy() || reason().trim() === ""}
         title={reason().trim() === "" ? t(I18N_KEYS.STATS_KEEP_REASON_NEEDED) : undefined}
       >
         {t(I18N_KEYS.STATS_KEEP_SAVE)}
-      </button>
-      <button type="button" onClick={props.onDone}>
-        {t(I18N_KEYS.STATS_KEEP_CANCEL)}
-      </button>
+      </Button>
+      <Button onClick={props.onDone}>{t(I18N_KEYS.STATS_KEEP_CANCEL)}</Button>
     </form>
   );
 }
@@ -53,15 +54,15 @@ export function KeepButton(props: { row: Row; project: number; editable: boolean
       <Show
         when={open()}
         fallback={
-          <button
-            type="button"
+          <Button
             disabled={!props.editable}
-            title={props.editable ? undefined : t(I18N_KEYS.STATS_KEEP_GIT)}
+            icon
+            title={props.editable ? t(I18N_KEYS.STATS_KEEP_BUTTON) : t(I18N_KEYS.STATS_KEEP_GIT)}
             aria-label={t(I18N_KEYS.STATS_KEEP_ROW, { name: props.row.name })}
             onClick={() => setOpen(true)}
           >
-            {t(I18N_KEYS.STATS_KEEP_BUTTON)}
-          </button>
+            <Icon name={ROW_ICON.keep} />
+          </Button>
         }
       >
         <ReasonForm row={props.row} project={props.project} onDone={() => setOpen(false)} />

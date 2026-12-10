@@ -47,15 +47,8 @@
     gap: var(--space-8);
 }
 
-.field {
+.codes {
     width: 240px;
-    height: 32px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    padding: 0 var(--space-10);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
 }
 
 .levels {
@@ -145,17 +138,6 @@
     color: var(--accent);
     border-bottom-color: var(--accent);
     font-weight: 600;
-}
-
-.search {
-    width: 200px;
-    height: 32px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    padding: 0 var(--space-10);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
 }
 
 .page {

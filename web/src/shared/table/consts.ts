@@ -10,13 +10,20 @@ export const COLUMN_KEY_STEP_LARGE_PX = 48;
 export const COLUMN_KEY_DELTA: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 /** The key that takes the widths back to the first ones (the double click does the same). */
 export const COLUMN_RESET_KEY = "Home";
+/** The key that fits the column to its longest content, on a handle that can measure it (the double
+ * click does the same). */
+export const COLUMN_FIT_KEY = "Enter";
 /** No movement. */
 export const NO_DELTA = 0;
 /** The unit of a width, and the CSS that a table with fixed column widths needs. */
 export const PIXEL_UNIT = "px";
 export const FIXED_LAYOUT = "fixed" as const;
-/** The width of a table with fixed columns: the box it is in (the last column takes what is left). */
+/** The mark of a table whose columns have fixed widths: its cells are cut at the column edge. */
+export const FIXED_ATTRIBUTE = "data-fixed";
+/** The width of a table with fixed columns: the box it is in (an empty column behind the last one takes what is left). */
 export const FULL_WIDTH = "100%";
+/** The width of a table that sizes itself: no wider than the longest contents of its columns. */
+export const CONTENT_WIDTH = "max-content";
 /** What marks a head cell, so that the widths can be read from the rendered table. */
 export const COLUMN_ATTRIBUTE = "data-column";
 export const COLUMN_SELECTOR = "th[data-column]";
@@ -35,3 +42,6 @@ export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numer
 /** Width of the last column of a table that holds only buttons (an icon button of 26 px and its
  * cell padding): it takes no more room than its button. */
 export const ACTION_COLUMN_PX = 44;
+
+/** Separates the column from the direction in the sort of an address (ADR 0157). */
+export const SORT_ADDRESS_SEPARATOR = ".";

@@ -6,6 +6,7 @@ import { latestRun } from "../scan/run";
 import { scanRuns } from "../scan/events";
 import { percent } from "../scan/run";
 import { PERCENT_SIGN, PROGRESS_MAX, PROGRESS_MIN, STATE } from "../scan/consts";
+import { BareButton, PrimaryButton } from "../../shared/ui/Button";
 import { PART_SEPARATOR } from "./consts";
 import { ago, count, languageShares } from "./format";
 import { projectsScanning } from "./projects";
@@ -56,8 +57,7 @@ function Item(props: {
   const state = () => stateOf(props.row, projectsScanning().has(props.row.id));
   return (
     <li>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.item, props.selected && styles.selected)}
         aria-current={props.selected}
         aria-label={t(I18N_KEYS.PROJECTS_OPEN, { name: props.row.name })}
@@ -76,7 +76,7 @@ function Item(props: {
           <span class={styles.line}>{removingNow(props.row) ? state().text : line(props.row)}</span>
           <Mini row={props.row} />
         </span>
-      </button>
+      </BareButton>
     </li>
   );
 }
@@ -96,9 +96,9 @@ function Head(props: { onNew: () => void }) {
   return (
     <div class={styles.head}>
       <h1>{t(I18N_KEYS.PROJECTS_TITLE)}</h1>
-      <button type="button" class={styles.new} onClick={props.onNew}>
+      <PrimaryButton small onClick={props.onNew}>
         {t(I18N_KEYS.PROJECTS_NEW_SHORT)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

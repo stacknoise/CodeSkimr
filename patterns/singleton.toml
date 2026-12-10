@@ -1,0 +1,108 @@
+# Lesson "Singleton" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-singleton-*.
+id = "singleton"
+category = "creation"
+
+[diagram]
+nodes = [
+  { id = "a", x = 33, y = 26, w = 114, title = "Caller A", sub = "needs the config", dashed = true },
+  { id = "b", x = 33, y = 166, w = 114, title = "Caller B", sub = "needs the config", dashed = true },
+  { id = "get", x = 251, y = 96, w = 108, title = "Config.get", sub = "the only way in" },
+  { id = "inst", x = 445, y = 96, w = 90, title = "Config", sub = "one instance" },
+]
+edges = [
+  { id = "a", path = "M147 46L249 100" },
+  { id = "b", path = "M147 186L249 130" },
+  { id = "holds", path = "M359 116H443", label_x = 404, label_y = 106 },
+]
+
+[[steps]]
+nodes = ["a", "b"]
+edges = []
+show = "before"
+lines = { rust = [1, 4], typescript = [1, 4], python = [1, 3] }
+
+[[steps]]
+nodes = ["inst"]
+edges = []
+lines = { rust = [3, 7], typescript = [1, 4], python = [1, 2] }
+
+[[steps]]
+nodes = ["get", "inst"]
+edges = ["holds"]
+lines = { rust = [9, 11], typescript = [6, 8], python = [4, 8] }
+
+[[steps]]
+nodes = ["a", "b", "get"]
+edges = ["a", "b"]
+lines = { rust = [9, 11], typescript = [6, 8], python = [4, 8] }
+
+[[steps]]
+nodes = ["get", "inst"]
+edges = ["holds"]
+lines = { rust = [1, 11], typescript = [1, 10], python = [1, 8] }
+
+[code.rust]
+before = '''fn start() {
+    let a = Config::load();
+    let b = Config::load();
+}'''
+after = '''use std::sync::OnceLock;
+
+pub struct Config {
+    pub name: String,
+}
+
+static CONFIG: OnceLock<Config> = OnceLock::new();
+
+pub fn config() -> &'static Config {
+    CONFIG.get_or_init(|| Config { name: "demo".to_string() })
+}'''
+
+[code.typescript]
+before = '''function start(): void {
+  const a = new Config();
+  const b = new Config();
+}'''
+after = '''class Config {
+  private static instance: Config | null = null;
+
+  private constructor(readonly name: string) {}
+
+  static get(): Config {
+    Config.instance ??= new Config("demo");
+    return Config.instance;
+  }
+}'''
+
+[code.python]
+before = '''def start():
+    a = Config()
+    b = Config()'''
+after = '''class Config:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.name = "demo"
+        return cls._instance'''
+
+[tryout]
+event = "Config.get()"
+parts = [
+  { id = "a", name = "Caller A", on = true, log = "Caller A gets instance 1" },
+  { id = "b", name = "Caller B", on = true, log = "Caller B gets instance 1" },
+  { id = "c", name = "Caller C", on = false, log = "Caller C gets instance 1" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "single_instance"
+base_kinds = ["class", "struct"]
+min_variants = 1
+type_hints = ["*Singleton", "*Registry"]
+member_hints = ["*instance", "shared"]
+# Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
+measured = false

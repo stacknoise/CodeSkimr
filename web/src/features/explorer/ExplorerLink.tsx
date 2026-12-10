@@ -7,6 +7,7 @@ import { cx } from "../../shared/ui/cx";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import type { Place } from "../usages/types";
 import { openInExplorer } from "../usages/usages";
+import { BareButton } from "../../shared/ui/Button";
 import { failed, type Failure } from "./failure";
 import styles from "./ExplorerLink.module.css";
 
@@ -24,6 +25,13 @@ function JumpFailed(props: { failure: Failure }) {
   );
 }
 
+/** The tooltip of a link: where it leads, or why it is off. */
+function linkTitle(place: Place): string {
+  return activeProject() === null
+    ? t(I18N_KEYS.EXPLORER_LINK_NO_PROJECT)
+    : t(I18N_KEYS.EXPLORER_LINK_OPEN, { name: place.qualified_name });
+}
+
 /** A symbol of the newest scan as a button that shows it in the explorer (UI principle: every list
  * of symbols jumps there). The place is the symbol as the newest scan has it; `onJump` runs after
  * the explorer was asked, for instance to close a dialog that lies over the screen. Without an open
@@ -32,6 +40,7 @@ export function ExplorerLink(props: {
   place: Place;
   class?: string | undefined;
   onJump?: () => void;
+  onStart?: () => void; // runs before the explorer is asked: the old place is still there
   children: JSX.Element;
 }) {
   const [failure, setFailure] = createSignal<Failure | null>(null);
@@ -41,6 +50,7 @@ export function ExplorerLink(props: {
       return;
     }
     setFailure(null);
+    props.onStart?.();
     openInExplorer(id, props.place).then(
       () => props.onJump?.(),
       (error: unknown) => setFailure(failed(error)),
@@ -48,22 +58,17 @@ export function ExplorerLink(props: {
   };
   return (
     <>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.link, props.class)}
         disabled={activeProject() === null}
-        title={
-          activeProject() === null
-            ? t(I18N_KEYS.EXPLORER_LINK_NO_PROJECT)
-            : t(I18N_KEYS.EXPLORER_LINK_OPEN, { name: props.place.qualified_name })
-        }
+        title={linkTitle(props.place)}
         onClick={(event) => {
           event.stopPropagation();
           jump();
         }}
       >
         {props.children}
-      </button>
+      </BareButton>
       <Show when={failure()}>{(problem) => <JumpFailed failure={problem()} />}</Show>
     </>
   );

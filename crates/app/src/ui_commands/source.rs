@@ -75,6 +75,9 @@ pub struct SourceOut {
     /// The runs of `lines` that have a colour, in the order of the text and without overlaps. A
     /// language without `highlights.scm` has none.
     pub tokens: Vec<TokenOut>,
+    /// Whether the highlighter ran out of time, so that the code is plain although its language
+    /// has colours (#1386).
+    pub colours_gave_up: bool,
 }
 
 /// The positions in UTF-16 units of the bytes `from` and `to` of `text`; `None` if they do not
@@ -184,6 +187,7 @@ impl Command for ExplorerSource {
             truncated: false,
             spans: Vec::new(),
             tokens: Vec::new(),
+            colours_gave_up: false,
         };
         let ProjectSource::Folder(root) = &project.source else {
             return Ok(out);
@@ -196,10 +200,9 @@ impl Command for ExplorerSource {
         )?;
         out.available = true;
         out.spans = ports.spans_of(snapshot, &detail.path, first, &excerpt.lines)?;
-        out.tokens = token_outs(
-            &ports.highlighter.highlight(&detail.path, &excerpt.lines),
-            &excerpt.lines,
-        );
+        let coloured = ports.highlighter.colour(&detail.path, &excerpt.lines);
+        out.tokens = token_outs(&coloured.spans, &excerpt.lines);
+        out.colours_gave_up = coloured.gave_up;
         out.lines = excerpt.lines;
         out.truncated = excerpt.truncated;
         Ok(out)

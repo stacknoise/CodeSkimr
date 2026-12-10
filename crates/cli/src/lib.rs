@@ -9,6 +9,7 @@ mod bridge_use_text;
 mod bridges_text;
 mod change_text;
 mod check;
+mod check_formats;
 mod codes;
 mod consent;
 mod consts;
@@ -16,12 +17,14 @@ mod credential;
 mod db_sizes_text;
 mod error;
 mod find_text;
+mod layers_suggest;
 mod level2;
 mod locale;
 mod metrics_text;
 mod modules_text;
 mod notes;
 mod parser;
+mod patterns_text;
 mod query;
 mod query_common;
 mod query_find;
@@ -29,25 +32,32 @@ mod query_text;
 mod render;
 mod retention;
 mod scope;
+mod snapshots_text;
 mod speech;
+mod symbol_compare;
+mod symbol_explain;
 mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
-    ChangeFilterArgs, CheckArgs, Clears, CodesArgs, CompactQuery, CompareQuery, ConstantsQuery,
-    ContextQuery, CredentialAction, DbSizesQuery, DismissAlerts, ExportArgs, GlobalOptions,
-    ImpactQuery, Invocation, Level2Action, ListAlerts, ListAnnotations, McpArgs, MetricsOptions,
-    MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, ProviderChoice, QueryAction,
-    QueryTarget, RenameQuery, RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery,
-    ScopeArgs, ServeArgs, SimilarQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
-    UnusedQuery, UpdateAnnotation, UsagesQuery,
+    ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery, CompareQuery,
+    CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery, CredentialAction,
+    DbSizesQuery, DismissAlerts, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
+    InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
+    ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
+    Parsed, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
+    RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
+    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, UnusedQuery,
+    UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};
+pub use check_formats::{check_markdown, check_sarif};
 pub use codes::codes_text;
 pub use consent::{
-    confirm_prompt, confirm_target, confirm_warning, from_ui_notice, from_ui_wait,
-    level2_confirmed, level2_declined, level2_revoked,
+    confirm_prompt, confirm_target, confirm_warning, container_chosen, container_forgotten,
+    from_ui_notice, from_ui_wait, level2_confirmed, level2_declined, level2_revoked, root_declined,
+    root_prompt, root_released, root_warning, root_withdrawn,
 };
 pub use error::CliError;
 pub use level2::{Level2Line, Level2Reason};
@@ -61,4 +71,5 @@ pub use render::{
     scan_started, scan_tools, secret_prompt, serve_started, start_keep_open, start_tray,
     tray_labels, watch_started, watch_updated,
 };
+pub use symbol_compare::parse_side;
 pub use warning::{LeftOutLine, LeftOutView, WarningLine};

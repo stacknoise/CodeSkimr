@@ -8,14 +8,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
+  addTwoScans,
   expect,
   inEachTheme,
   keepLaunchFile,
+  columnGrip,
+  dragColumn,
   listedProject,
   rescanForCompare,
   SCAN_MS,
   shot,
   showTab,
+  startScan,
   submitFolder,
   test,
   type Harness,
@@ -41,29 +45,18 @@ const AFTER = [
 ].join("\n");
 
 /** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
-async function addTwiceScanned(
+const addTwiceScanned = (
   page: Page,
   harness: Harness,
   name: string,
   sources: { before: string; after: string } = { before: BEFORE, after: AFTER },
-): Promise<void> {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
-  const { copy } = keepLaunchFile(await harness.launchFile());
-  await page.goto(`file://${copy}`);
-  await submitFolder(page, folder);
-  const row = await listedProject(page, name);
-  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
-  await row.click({ position: { x: 4, y: 4 } });
-  await rescanForCompare(page);
-}
+) => addTwoScans(page, harness, name, sources);
 
 inEachTheme(
   "compares the last two scans and lists what the change hits",
   async (page, harness, info, theme) => {
     await addTwiceScanned(page, harness, `change${theme}`);
-    await page.getByRole("region", { name: "Recent scans" }).scrollIntoViewIfNeeded();
+    await page.getByRole("region", { name: "Stored snapshots" }).scrollIntoViewIfNeeded();
     await shot(page, HISTORY_SHOTS, `history-${theme}`, info);
     await page.getByRole("link", { name: "Change", exact: true }).click();
 
@@ -106,6 +99,24 @@ inEachTheme(
   },
 );
 
+test("a usage of the list shows its line in the explorer, marked and in view", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await addTwiceScanned(page, harness, "changeline");
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const detail = page.getByRole("region", { name: "Usages of the selected symbol" });
+  await expect(detail).toContainText("Changed signature", { timeout: SCAN_MS });
+  // The usage sits on line 5 of its file: its holder opens the explorer at that line.
+  const usage = detail
+    .locator("div[class*=usage]", { has: page.getByText("5", { exact: true }) })
+    .first();
+  await usage.getByRole("button", { name: "Total" }).click();
+  await expect(page.getByRole("tree")).toBeVisible();
+  await expect(page.locator("div[class*=mark]")).toBeInViewport();
+});
+
 test("'Compare with current' of the tab Scan opens the view Comparison with that scan as base", async ({
   page,
   harness,
@@ -116,51 +127,60 @@ test("'Compare with current' of the tab Scan opens the view Comparison with that
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Comparison", selected: true })).toBeVisible();
-  await expect(page.getByLabel("Target (after)")).toContainText("Current scan");
+  await expect(page.getByLabel("Target (after)")).toContainText("Current snapshot (");
 });
 
-/** The rows of the list of recent scans: a scan is a row with the button "Compare with current";
- * an open scan has a row of steps under it. */
-function scanRows(page: Page) {
+/** The rows of the list of stored snapshots: a snapshot is a row with the button "Compare with
+ * current"; an open snapshot has a row of details under it. */
+function snapshotRows(page: Page) {
   return page
-    .getByRole("region", { name: "Recent scans" })
+    .getByRole("region", { name: "Stored snapshots" })
     .locator("tbody tr")
     .filter({ has: page.getByRole("button", { name: "Compare with current" }) });
 }
 
-test("every scan is a row of the history, also a scan without changes, and Change says nothing changed", async ({
+/** The rows of the list of recent scans: one row for every scan, also one that found nothing
+ * changed. */
+function recentRows(page: Page) {
+  return page.getByRole("region", { name: "Recent scans" }).locator("tbody tr");
+}
+
+test("every scan is a row of the last scans, a scan without changes adds no snapshot, and Change says nothing changed", async ({
   page,
   harness,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await addTwiceScanned(page, harness, "changesame");
-  // A scan is a row with the button "Compare with current"; an open scan has a row of steps under it.
-  const rows = scanRows(page);
-  await expect(rows).toHaveCount(2);
-  // Every scan is shut at first, also the newest: no list of steps is shown until a scan is opened.
-  const history = page.getByRole("region", { name: "Recent scans" });
-  await expect(history.getByText("Time per step of saving")).toHaveCount(0);
-  await expect(history.getByRole("button", { name: "Hide the steps of saving" })).toHaveCount(0);
-  // A scan without steps has no arrow at all, only an empty place with the reason; every other
-  // scan has the button that opens it, so each row holds exactly one of the two.
-  for (const row of await rows.all()) {
-    await expect(
-      row.locator("button[aria-expanded], span[title^='No steps are stored']"),
-    ).toHaveCount(1);
+  // A snapshot is a row with the button "Compare with current"; an open snapshot has a row of
+  // details under it. The two scans wrote one snapshot each.
+  const snapshots = snapshotRows(page);
+  await expect(snapshots).toHaveCount(2);
+  await expect(recentRows(page)).toHaveCount(2);
+  // Every snapshot is shut at first, also the newest: no list of steps is shown until it is opened.
+  const list = page.getByRole("region", { name: "Stored snapshots" });
+  await expect(list.getByText("Time per step of saving")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: "Hide the steps of saving" })).toHaveCount(0);
+  for (const row of await snapshots.all()) {
+    await expect(row.locator("button[aria-expanded]")).toHaveCount(1);
   }
-  await expect(history.locator("button[aria-expanded][disabled]")).toHaveCount(0);
-  // Two scans in a row that find every file as it was: each one is a row of its own, with 0 changed.
+  // Two scans in a row that find every file as it was: each one is a row of the last scans with 0
+  // changed and confirms the newest snapshot; no snapshot is added.
   for (const count of [3, 4]) {
-    await page.getByRole("button", { name: "Scan again" }).click();
-    await expect(rows).toHaveCount(count, { timeout: SCAN_MS });
+    await startScan(page);
+    await expect(recentRows(page)).toHaveCount(count, { timeout: SCAN_MS });
   }
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0");
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("0");
-  // The newest scan against the one before it: the same state, so the answer is "nothing changed".
+  await expect(snapshots).toHaveCount(2);
+  for (const row of [recentRows(page).first(), recentRows(page).nth(1)]) {
+    await expect(row.locator("td").nth(3)).toHaveText("0");
+    await expect(row.locator("td").nth(4)).toContainText("Confirmed snapshot");
+  }
+  // The newest scan against the one before it: the same content, so the answer is "nothing changed".
   await page.getByRole("link", { name: "Change", exact: true }).click();
-  await expect(page.getByText(/Nothing changed: both scans have the same state/)).toBeVisible({
-    timeout: SCAN_MS,
-  });
+  await expect(page.getByText(/Nothing changed: both snapshots have the same content/)).toBeVisible(
+    {
+      timeout: SCAN_MS,
+    },
+  );
 });
 
 test("a project keeps the number of scans it was set to, at once, and the next scan deletes the rest", async ({
@@ -169,20 +189,26 @@ test("a project keeps the number of scans it was set to, at once, and the next s
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await addTwiceScanned(page, harness, "keepone");
-  const rows = scanRows(page);
+  const rows = snapshotRows(page);
   await expect(rows).toHaveCount(2);
-  const card = page.getByRole("region", { name: "Kept scans" });
-  await card.getByRole("spinbutton").fill("1");
-  await card.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card.getByText("1 older scan is deleted by the next scan.")).toBeVisible();
-  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const card = dialog.getByRole("region", { name: "Kept snapshots" });
+  const kept = card.getByRole("group", { name: "Keep this many snapshots" });
+  await kept.getByRole("spinbutton").fill("1");
+  await kept.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
   await expect(card.getByText(/Number of this project/)).toBeVisible();
-  await page.getByRole("button", { name: "Scan again" }).click();
-  // The scan found nothing changed, and it still deleted the first state: what is left is the
-  // scan that wrote the newest state (1 file changed) and the scan that confirmed it (0).
-  await expect(rows.first().locator("td").nth(4)).toHaveText("0", { timeout: SCAN_MS });
-  await expect(rows.nth(1).locator("td").nth(4)).toHaveText("1");
+  // The warning stays on the tab when the window is closed.
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
   await expect(rows).toHaveCount(2);
+  await startScan(page);
+  // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
+  // newest one (1 file changed), confirmed by that scan.
+  await expect(rows).toHaveCount(1, { timeout: SCAN_MS });
+  await expect(rows.first().locator("td").nth(2)).toHaveText("1");
+  await expect(rows.first().locator("td").nth(5)).toHaveText("2");
 });
 
 const MANY = 120;
@@ -205,6 +231,18 @@ function manyClasses(changed: boolean): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Adds a project with MANY classes in two scans and opens the screen Change on its list. */
+async function openManyChange(page: Page, harness: Harness, name: string) {
+  await addTwiceScanned(page, harness, name, {
+    before: manyClasses(false),
+    after: manyClasses(true),
+  });
+  await page.getByRole("link", { name: "Change", exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(grid).toBeVisible({ timeout: SCAN_MS });
+  return grid;
+}
+
 /** The numbers of the count over the list: "12 of 120" (or "12 of 120 listed (130 in all)"). */
 async function counts(page: Page): Promise<{ shown: number; listed: number }> {
   const text =
@@ -225,13 +263,7 @@ function scroller(page: Page, role: "grid" | "table", name: string) {
 inEachTheme(
   "a long list scrolls in its own box, the page keeps its height, and the filter narrows it",
   async (page, harness, info, theme) => {
-    await addTwiceScanned(page, harness, `changemany${theme}`, {
-      before: manyClasses(false),
-      after: manyClasses(true),
-    });
-    await page.getByRole("link", { name: "Change", exact: true }).click();
-    const grid = page.getByRole("grid", { name: "Symbols the change touches" });
-    await expect(grid).toBeVisible({ timeout: SCAN_MS });
+    const grid = await openManyChange(page, harness, `changemany${theme}`);
 
     // The page does not grow: the window holds, the list has its own scrollbar.
     const heights = await page.evaluate(() => ({
@@ -355,3 +387,82 @@ inEachTheme(
     await expect(worse.getByText("Fee", { exact: true }).first()).toBeVisible();
   },
 );
+
+test("the button column of the stored snapshots is a column of its own and every handle moves its column", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 2200, height: 900 });
+  await addTwiceScanned(page, harness, "changecolumns");
+  const region = page.getByRole("region", { name: "Stored snapshots" });
+  const grip = columnGrip(region, "Files changed");
+
+  // The last handle, the one in front of the buttons, widens the column "Files changed" and takes it back.
+  const head = grip.locator("xpath=..");
+  expect(await dragColumn(page, grip, 40)).toBeGreaterThan(20);
+  expect(await dragColumn(page, grip, -40)).toBeLessThan(-20);
+
+  // The buttons stand in their own column, to the right of the column "Files changed".
+  const headRight = ((await head.boundingBox())?.x ?? 0) + ((await head.boundingBox())?.width ?? 0);
+  for (const button of await region.getByRole("button", { name: "Compare with current" }).all()) {
+    expect(((await button.boundingBox())?.x ?? 0) + 1).toBeGreaterThanOrEqual(headRight);
+  }
+
+  // The button of the current snapshot is grey and says why.
+  const grey = region.getByRole("button", { name: "Compare with current", disabled: true });
+  await expect(grey).toHaveAttribute("title", /current snapshot/);
+
+  // A snapshot names how many files it holds.
+  await expect(region.locator("tbody tr").first().locator("td").nth(3)).not.toHaveText("—");
+});
+
+test("Back from another screen finds the filter, the sort, the row and the scroll of Change (ADR 0157)", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const grid = await openManyChange(page, harness, "changeback");
+
+  const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+  await search.fill("Item0");
+  await grid.getByRole("button", { name: "Symbol" }).click();
+  await expect(grid.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  // A press on a cell that is no link selects the row; then the list is scrolled.
+  await grid.locator("tbody tr").nth(3).locator("td").last().click();
+  const selected = await grid.locator("tr[aria-selected='true']").getAttribute("id");
+  expect(selected).not.toBeNull();
+  const list = scroller(page, "grid", "Symbols the change touches");
+  await list.evaluate((el) => el.scrollTo(0, 300));
+  const scrolled = await list.evaluate((el) => el.scrollTop);
+  expect(scrolled).toBeGreaterThan(0);
+  // The filter and the sort are in the address; the scroll is written a moment after the last move.
+  await expect.poll(() => page.url()).toContain("q=Item0");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (history.state as { views?: { change?: { data?: { scrolls?: { symbols?: number } } } } })
+            ?.views?.change?.data?.scrolls?.symbols ?? 0,
+      ),
+    )
+    .toBe(scrolled);
+
+  // Another screen has an address without the query of Change.
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  expect(page.url()).not.toContain("q=Item0");
+  await page.goBack();
+
+  await expect(page.getByRole("searchbox", { name: "Search by qualified name" })).toHaveValue(
+    "Item0",
+  );
+  const back = page.getByRole("grid", { name: "Symbols the change touches" });
+  await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(scrolled);
+  await expect(back.locator("tr[aria-selected='true']")).toHaveAttribute("id", selected ?? "");
+});

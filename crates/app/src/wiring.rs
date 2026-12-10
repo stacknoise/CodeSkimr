@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
-use codeskimr_application::config::Config;
+use codeskimr_application::config::{Config, Level2, Runtime};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
@@ -26,6 +26,7 @@ use codeskimr_application::ports::{
 use codeskimr_application::resolve::ScopedResolver;
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
 use codeskimr_codes::ErrorCode;
+use codeskimr_container::{CliEngines, ContainerIndexRunner};
 use codeskimr_domain::{CredentialId, LanguageId};
 use codeskimr_indexer::ProcessIndexRunner;
 use codeskimr_parsing::{Blake3Digest, LanguagePacks, PackTools, TreeSitterAnalyzer};
@@ -35,10 +36,13 @@ use codeskimr_source::{
     DiscoveryConfig, FolderText, GitCache, LanguageMap, ProjectRequirements, SourceFetcher,
     WalkDiscovery, WalkLister,
 };
-use codeskimr_storage::SqliteStore;
+use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
-use crate::consts::{BYTES_PER_MB, REQUIREMENT_MAX_BYTES, is_reserved_credential};
+use crate::consts::{
+    BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
+    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, is_reserved_credential,
+};
 use crate::locations::Locations;
 use crate::redact::redact;
 use crate::refresh::{Refresher, RefreshingSource};
@@ -91,7 +95,13 @@ pub fn os_secrets() -> Arc<Secrets> {
 pub fn open_store(locations: &Locations, config: &Config) -> Result<Arc<SqliteStore>, CodedError> {
     let retention = NonZeroU32::new(config.snapshots.retention_count)
         .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
-    SqliteStore::open(&locations.database(), retention).map(Arc::new)
+    let recent = NonZeroU32::new(config.scans.recent_count)
+        .ok_or_else(|| CodedError::new(ErrorCode::UnexpectedInternalError))?;
+    let options = StoreOptions {
+        recent_scans: recent,
+        ..StoreOptions::default()
+    };
+    SqliteStore::open_with(&locations.database(), retention, options).map(Arc::new)
 }
 
 /// Builds the scanner with every port wired to its adapter, over an [`Analysis`] that was built
@@ -110,7 +120,7 @@ pub fn scanner_over(
     let indexers = analysis.indexers.clone();
     let ids = shared_ids(locations.database());
     let pass = Level2Pass {
-        runner: index_runner(locations),
+        runner: index_runner(locations, &config.level2),
         importer: Arc::new(ScipImporter::new(Arc::new(FolderText))),
         consent: store.clone(),
         discovery: Arc::clone(&discovery),
@@ -168,11 +178,30 @@ fn alert_step(store: &Arc<SqliteStore>, events: EventBus) -> AlertStep {
     }
 }
 
-/// The runner that finds out which tools exist, for the check of ADR 0033: version queries only,
-/// in the data folder (never in a project), with the allow-listed environment of the indexer.
+/// The runner of level 2: the indexers as programs of the user, or in containers (ADR 0138), as
+/// `level2.runtime` says. For the check of ADR 0033 it asks which tools exist: version queries
+/// only, in the data folder (never in a project), with the allow-listed environment of the indexer.
 #[must_use]
-pub fn index_runner(locations: &Locations) -> Arc<dyn IndexRunner> {
-    Arc::new(ProcessIndexRunner::new(locations.data_dir.clone(), redact))
+pub fn index_runner(locations: &Locations, level2: &Level2) -> Arc<dyn IndexRunner> {
+    match level2.runtime {
+        Runtime::Native => Arc::new(ProcessIndexRunner::new(locations.data_dir.clone(), redact)),
+        Runtime::Container => container_runner(locations),
+    }
+}
+
+/// The runner that runs every indexer in a container. The engine and the release of a root
+/// daemon come from the choice of the owner for each project, read at every run. The program is
+/// searched on the `PATH` of the user and never inside the project of a run.
+fn container_runner(locations: &Locations) -> Arc<dyn IndexRunner> {
+    let engines = CliEngines::new(
+        std::env::var_os(PATH_VARIABLE).unwrap_or_default(),
+        locations.data_dir.clone(),
+        std::env::vars_os().collect(),
+    );
+    Arc::new(ContainerIndexRunner::with_provider(
+        Arc::new(engines),
+        locations.data_dir.clone(),
+    ))
 }
 
 /// Builds the check of the tools that level 2 needs, asking `runner` which tools exist.
@@ -243,16 +272,32 @@ pub struct Analysis {
     pub indexers: Vec<(LanguageId, IndexerSpec)>,
 }
 
-/// The extensions of the installed language packs.
-fn language_map(packs: &LanguagePacks) -> LanguageMap {
-    packs
+/// The extensions of the installed language packs; the ones a pack shares with the owner of the
+/// extension are candidates only (ADR 0174).
+fn language_map(packs: &LanguagePacks, config: &Config) -> LanguageMap {
+    let mut map: LanguageMap = packs
         .iter()
         .flat_map(|pack| {
             pack.extensions()
                 .iter()
                 .map(|extension| (extension.as_str(), pack.id().clone()))
         })
-        .collect()
+        .collect();
+    for pack in packs.iter() {
+        for extension in pack.shared_extensions() {
+            map.insert_shared(extension, pack.id().clone());
+        }
+    }
+    if config.scan.header_language != HEADER_LANGUAGE_AUTO
+        && !LanguageId::new(&config.scan.header_language)
+            .is_ok_and(|language| map.choose(HEADER_EXTENSION, &language))
+    {
+        tracing::warn!(
+            event = LOG_HEADER_LANGUAGE_IGNORED,
+            language = %config.scan.header_language
+        );
+    }
+    map
 }
 
 /// What the scope page of a project needs besides the store: a listing of the folder and the
@@ -275,7 +320,7 @@ pub fn scope_tools(config: &Config, locations: &Locations) -> Result<ScopeTools,
         .filter_map(|summary| summary.indexer())
         .flat_map(|spec| spec.project_files.iter().cloned())
         .collect();
-    let lister = WalkLister::new(discovery_config(config), language_map(&packs));
+    let lister = WalkLister::new(discovery_config(config), language_map(&packs, config));
     Ok(ScopeTools {
         lister: Arc::new(lister),
         project_files,
@@ -296,7 +341,7 @@ fn discovery_config(config: &Config) -> DiscoveryConfig {
 /// `PRS` failures if the language packs cannot be loaded.
 pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis, CodedError> {
     let packs = LanguagePacks::load(&locations.languages_dir).map_err(CodedError::caused_by)?;
-    let languages = language_map(&packs);
+    let languages = language_map(&packs, config);
     let indexers = packs
         .iter()
         .filter_map(|summary| Some((summary.id().clone(), summary.indexer()?.clone())))
@@ -305,7 +350,10 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
     let analyzer = TreeSitterAnalyzer::new(packs, timeout)
         .with_fingerprints(&config.similarity)
         .map_err(CodedError::caused_by)?
-        .with_signature_limit(config.scan.max_signature_chars);
+        .with_signature_limit(config.scan.max_signature_chars)
+        .with_extends_depth(config.scan.max_tsconfig_depth)
+        .with_exempt_calls(&config.conventions.exempt_calls)
+        .with_excluded_folders(&config.scan.excluded_folders);
     let discovery = WalkDiscovery::new(discovery_config(config), languages);
     let analyzer = Arc::new(analyzer);
     Ok(Analysis {

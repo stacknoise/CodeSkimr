@@ -1,13 +1,15 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createSignal, onMount, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { Code } from "../../shared/code/Code";
 import {
   COPIED_MS,
-  ESCAPE_KEY,
   LEVEL2_COOLDOWN_SECONDS,
   LEVEL2_CONFIG_SNIPPET,
   LEVEL2_ERROR,
   LEVEL2_PANEL_ID_PREFIX,
+  LEVEL2_SNIPPET_PATH,
   LEVEL2_PHASE,
   LEVEL2_STATE,
 } from "./consts";
@@ -23,13 +25,16 @@ import {
   focusSwitch,
   level2Of,
   loadLevel2,
+  pauseSeconds,
   switchOff,
   switchOn,
   type Level2View,
 } from "./level2";
 import { rescanProject } from "./projects";
+import { Level2Container } from "./Level2Container";
 import { isChecked, noLanguage, stateLook } from "./Level2Switch";
 import { Pill } from "../../shared/ui/Pill";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import type { ProjectRow } from "./types";
 import styles from "./Level2Panel.module.css";
 
@@ -55,9 +60,9 @@ function CommandBox(props: { row: ProjectRow; command: string }) {
       >
         {props.command}
       </code>
-      <button type="button" class={styles.button} onClick={copy}>
+      <Button onClick={copy}>
         {copied() ? t(I18N_KEYS.PROJECTS_LEVEL2_COPIED) : t(I18N_KEYS.PROJECTS_LEVEL2_COPY)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -87,7 +92,9 @@ function Explain(props: { view: Level2View }) {
             </Show>
             <Show when={known().state === LEVEL2_STATE.notEnabled}>
               <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_EXPLAIN_NOT_ENABLED)}</p>
-              <pre class={styles.snippet}>{LEVEL2_CONFIG_SNIPPET}</pre>
+              <pre class={styles.snippet}>
+                <Code path={LEVEL2_SNIPPET_PATH} text={LEVEL2_CONFIG_SNIPPET} />
+              </pre>
               <p class={styles.path}>{t(I18N_KEYS.PROJECTS_LEVEL2_CONFIG_FILE)}</p>
             </Show>
           </>
@@ -120,19 +127,15 @@ function RevokeAsk(props: { row: ProjectRow }) {
       <strong>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_ASK, { name: props.row.name })}</strong>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_TEXT)}</p>
       <div class={styles.buttons}>
-        <button
-          type="button"
-          class={styles.primary}
+        <PrimaryButton
           ref={(element) => (yes = element)}
           onClick={() => {
             void switchOff(props.row.id).then(() => focusSwitch(props.row.id));
           }}
         >
           {t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_YES)}
-        </button>
-        <button type="button" class={styles.button} onClick={leave}>
-          {t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_NO)}
-        </button>
+        </PrimaryButton>
+        <Button onClick={leave}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKE_NO)}</Button>
       </div>
     </div>
   );
@@ -180,9 +183,9 @@ function Waiting(props: { row: ProjectRow; view: Level2View }) {
         {t(I18N_KEYS.PROJECTS_LEVEL2_WAITING_PAUSE, { seconds: LEVEL2_COOLDOWN_SECONDS })}
       </p>
       <div class={styles.buttons}>
-        <button type="button" class={styles.button} onClick={() => cancelWaiting(props.row.id)}>
+        <Button onClick={() => cancelWaiting(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_WAITING_CANCEL)}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -194,9 +197,7 @@ function Revoked(props: { row: ProjectRow }) {
     <div class={styles.notice}>
       <p class={styles.text}>{t(I18N_KEYS.PROJECTS_LEVEL2_REVOKED)}</p>
       <div class={styles.buttons}>
-        <button
-          type="button"
-          class={styles.button}
+        <Button
           onClick={() => {
             dismissRevoked(props.row.id);
             void rescanProject(props.row.id);
@@ -204,25 +205,23 @@ function Revoked(props: { row: ProjectRow }) {
           }}
         >
           {t(I18N_KEYS.PROJECTS_LEVEL2_RESCAN)}
-        </button>
+        </Button>
       </div>
     </div>
   );
 }
 
 /** A failure in words; after a pause of the server it says how long to wait. */
-function Failure(props: { view: Level2View }) {
+function Failure(props: { project: number; view: Level2View }) {
   return (
     <Show when={props.view.failure} keyed>
       {(failure) => (
         <div class={styles.error} role="alert">
           <p class={styles.text}>{failureText(failure)}</p>
           <FailureDetails failure={failure} />
-          <Show when={failure.code === LEVEL2_ERROR.rateLimited}>
+          <Show when={failure.code === LEVEL2_ERROR.rateLimited && pauseSeconds(props.project) > 0}>
             <p class={styles.text}>
-              {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, {
-                seconds: failure.retryAfter ?? LEVEL2_COOLDOWN_SECONDS,
-              })}
+              {t(I18N_KEYS.PROJECTS_LEVEL2_RETRY_WAIT, { seconds: pauseSeconds(props.project) })}
             </p>
           </Show>
         </div>
@@ -231,21 +230,8 @@ function Failure(props: { view: Level2View }) {
   );
 }
 
-/** "Switch on" greyed out, with the reason as its tooltip, for a project without a level 2. */
-function SwitchOnUnavailable() {
-  return (
-    <button
-      type="button"
-      class={styles.primary}
-      disabled
-      title={t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT)}
-    >
-      {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
-    </button>
-  );
-}
-
-/** The action that the state offers: switch on, or check again if the state is unknown. */
+/** The actions that the state offers besides the switch above them: switch off, or check again if
+ * the state is unknown. Switching on is the switch only, so that one control does it. */
 function Actions(props: { row: ProjectRow; view: Level2View }) {
   const state = () => props.view.status?.state;
   const idle = () =>
@@ -255,30 +241,15 @@ function Actions(props: { row: ProjectRow; view: Level2View }) {
     props.view.phase === LEVEL2_PHASE.revoked;
   return (
     <div class={styles.buttons}>
-      <Show when={state() === LEVEL2_STATE.off && idle()}>
-        <button
-          type="button"
-          class={styles.primary}
-          onClick={() => {
-            void switchOn(props.row.id);
-            focusSwitch(props.row.id);
-          }}
-        >
-          {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_ON)}
-        </button>
-      </Show>
-      <Show when={noLanguage(props.view)}>
-        <SwitchOnUnavailable />
-      </Show>
       <Show when={isChecked(props.view) && props.view.phase === LEVEL2_PHASE.idle}>
-        <button type="button" class={styles.button} onClick={() => askRevoke(props.row.id)}>
+        <Button onClick={() => askRevoke(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_OFF)}
-        </button>
+        </Button>
       </Show>
       <Show when={state() === undefined || state() === LEVEL2_STATE.notEnabled}>
-        <button type="button" class={styles.button} onClick={() => void loadLevel2(props.row.id)}>
+        <Button onClick={() => void loadLevel2(props.row.id)}>
           {t(I18N_KEYS.PROJECTS_LEVEL2_CHECK_AGAIN)}
-        </button>
+        </Button>
       </Show>
     </div>
   );
@@ -327,12 +298,15 @@ export function Level2Panel(props: { row: ProjectRow }) {
           <Revoked row={props.row} />
         </Show>
       </div>
-      <Failure view={view()} />
+      <Failure project={props.row.id} view={view()} />
       <Show when={phase() === LEVEL2_PHASE.askRevoke}>
         <RevokeAsk row={props.row} />
       </Show>
       <Show when={SETTLED.includes(phase())}>
         <Explain view={view()} />
+        <Show when={view().status}>
+          {(known) => <Level2Container project={props.row.id} status={known()} />}
+        </Show>
         <Actions row={props.row} view={view()} />
       </Show>
     </section>

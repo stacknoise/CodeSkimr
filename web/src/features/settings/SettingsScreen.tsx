@@ -16,15 +16,18 @@ import {
   SETTINGS_TAB_ID_PREFIX,
   SETTINGS_TAB_STOP,
   SETTINGS_TABS,
+  TAB_ROLE,
 } from "./consts";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import styles from "./SettingsScreen.module.css";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigSourcesPanel, EffectivePanel } from "./EffectivePanel";
-import { effectiveSearch } from "./effective";
-import { searchSettings, settingsTab, showSettingsTab } from "./tab";
+import { SearchField } from "../../shared/ui/SearchField";
+import { effectiveSearch, setEffectiveSearch } from "./effective";
+import { settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { LogPanel } from "./LogPanel";
 import { ThemeCard } from "./ThemeCard";
@@ -32,6 +35,9 @@ import { LANGUAGES } from "../../shared/i18n/consts";
 import { CODES_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { statusInfo } from "../status/status";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The theme cards and the follow-system switch. */
 function ThemePanel() {
@@ -47,20 +53,17 @@ function ThemePanel() {
           )}
         </For>
       </div>
-      <label class={styles.check} for={FOLLOW_SYSTEM_ID}>
-        <input
-          id={FOLLOW_SYSTEM_ID}
-          type="checkbox"
-          checked={following()}
-          onChange={(event) =>
-            event.currentTarget.checked ? followSystem() : selectTheme(activeTheme())
-          }
-        />
+      <ToggleSwitch
+        id={FOLLOW_SYSTEM_ID}
+        class={styles.check}
+        checked={following()}
+        onChange={(on) => (on ? followSystem() : selectTheme(activeTheme()))}
+      >
         <span>
           {t(I18N_KEYS.SETTINGS_THEME_FOLLOW_SYSTEM)}{" "}
           <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_THEME_FOLLOW_SYSTEM_NOTE)}</span>
         </span>
-      </label>
+      </ToggleSwitch>
     </section>
   );
 }
@@ -70,9 +73,8 @@ function LanguagePanel() {
   return (
     <section class={`${styles.panel} ${styles.narrow}`}>
       <h2>{t(I18N_KEYS.SETTINGS_LANGUAGE_TITLE)}</h2>
-      <select
+      <Select
         id={LANGUAGE_FIELD_ID}
-        class={styles.field}
         aria-label={t(I18N_KEYS.SETTINGS_LANGUAGE_TITLE)}
         value={currentLanguage()}
         onChange={(event) =>
@@ -86,7 +88,7 @@ function LanguagePanel() {
             </option>
           )}
         </For>
-      </select>
+      </Select>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_STORAGE_NOTE)}</p>
     </section>
   );
@@ -98,9 +100,9 @@ function CodesPanel() {
     <section class={`${styles.panel} ${styles.narrow}`}>
       <h2>{t(I18N_KEYS.SETTINGS_CODES_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_CODES_NOTE)}</p>
-      <button type="button" class={styles.field} onClick={() => navigate(CODES_ROUTE.path)}>
+      <Button class={styles.codes} onClick={() => navigate(CODES_ROUTE.path)}>
         {t(I18N_KEYS.SETTINGS_CODES_ACTION)}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -123,7 +125,20 @@ function EditorPanel(props: { config: UiConfig }) {
 
 const TAB_IDS = SETTINGS_TABS.map((tab) => tab.id);
 
-/** The tab bar with the search field at its end. */
+/** The search field of the parameters, a row of its own below the tab bar; only the tab
+ * "Parameters" shows it. */
+function SearchRow() {
+  return (
+    <SearchField
+      id={SETTINGS_SEARCH_ID}
+      label={t(I18N_KEYS.SETTINGS_SEARCH)}
+      value={effectiveSearch()}
+      onInput={setEffectiveSearch}
+    />
+  );
+}
+
+/** The tab bar. */
 function TabBar() {
   return (
     <div class={styles.bar}>
@@ -137,9 +152,8 @@ function TabBar() {
       >
         <For each={SETTINGS_TABS}>
           {(tab) => (
-            <button
-              type="button"
-              role="tab"
+            <BareButton
+              role={TAB_ROLE}
               id={`${SETTINGS_TAB_ID_PREFIX}${tab.id}`}
               aria-controls={SETTINGS_PANEL_ID}
               aria-selected={settingsTab() === tab.id}
@@ -148,19 +162,10 @@ function TabBar() {
               onClick={() => showSettingsTab(tab.id)}
             >
               {t(tab.label)}
-            </button>
+            </BareButton>
           )}
         </For>
       </div>
-      <input
-        id={SETTINGS_SEARCH_ID}
-        type="search"
-        class={styles.search}
-        placeholder={t(I18N_KEYS.SETTINGS_SEARCH)}
-        aria-label={t(I18N_KEYS.SETTINGS_SEARCH)}
-        value={effectiveSearch()}
-        onInput={(event) => searchSettings(event.currentTarget.value)}
-      />
     </div>
   );
 }
@@ -180,6 +185,9 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.access}>
         <CredentialsPanel />
         <Show when={uiConfig()}>{(config) => <EditorPanel config={config()} />}</Show>
+      </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.ai}>
+        <AiPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.mcp}>
         <McpPanel />
@@ -213,6 +221,9 @@ export function SettingsScreen() {
         </Show>
       </header>
       <TabBar />
+      <Show when={settingsTab() === SETTINGS_TAB.effective}>
+        <SearchRow />
+      </Show>
       <div
         role="tabpanel"
         id={SETTINGS_PANEL_ID}

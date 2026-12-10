@@ -19,6 +19,8 @@ grammar = "typescript"
 tier = "full"
 extensions = ["ts", "mts", "cts"]
 separator = "."
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }, { before = "interface _ {\n", after = "\n}" }]
 comment_nodes = ["comment"]
 manifest_files = ["package.json", "tsconfig.json", "tsconfig.*.json", "deno.json"]
 test_patterns = [
@@ -95,6 +97,8 @@ home_dirs = { NPM_CONFIG_CACHE = ".npm" }
 memory_env = { NODE_OPTIONS = "--max-old-space-size={heap_mb}" }
 # Node says this and stops when its own heap is full, which is not the limit of the run.
 memory_markers = ["JavaScript heap out of memory"]
+# A project of a few scripts that the inferred configuration does not cover: nothing to index, no error.
+empty_markers = ["no files got indexed"]
 
 [indexer.tool]
 program = "scip-typescript"
@@ -107,3 +111,15 @@ version_args = ["--version"]
 min_version = "18.0.0"
 # The version the project asks for (checked besides min_version; the newer one counts).
 requirement = { file = ".nvmrc", format = "text" }
+
+# The file an import names (ADR 0146): `./x`, `../x` and the aliases of the nearest tsconfig.json
+# (`paths`, `baseUrl`, `extends`); the extension may be left out, and a folder stands for its index file.
+[module_paths]
+config = "tsconfig.json"
+extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
+index = "index"
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

@@ -60,8 +60,6 @@ function valueOf(job: JobInfo, column: string, now: number): string | number {
       return job.total > 0 ? job.done / job.total : 0;
     case JOB_COLUMN.duration:
       return durationMs(job, now);
-    case JOB_COLUMN.code:
-      return job.code ?? "";
     default:
       return job.started_ms;
   }

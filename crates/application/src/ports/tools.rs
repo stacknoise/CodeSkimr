@@ -46,6 +46,8 @@ pub struct RequirementValue {
     pub version: String,
     /// The text of the limiting policy (`rollForward`), if the file holds one.
     pub policy: Option<String>,
+    /// The flag that allows or forbids prerelease tools (`allowPrerelease`), if the file holds one.
+    pub allow_prerelease: Option<bool>,
 }
 
 /// Reads the version a project requires from one of its files (adapter: `codeskimr_source`).
@@ -67,6 +69,7 @@ pub trait RequirementReader: Send + Sync {
             .map(|version| RequirementValue {
                 version,
                 policy: None,
+                allow_prerelease: None,
             })
             .into_iter()
             .collect()

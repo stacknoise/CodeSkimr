@@ -57,6 +57,78 @@ pub const PROJECTS_CANCEL: &str = "projects.cancel";
 
 /// Id of the command that returns the explorer tree.
 pub const EXPLORER_OUTLINE: &str = "explorer.outline";
+/// Id of the command that compares the code of two symbols or places (ADR 0154).
+pub const SYMBOLS_COMPARE: &str = "symbols.compare";
+/// Title key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_TITLE: &str = i18n::COMMAND_SYMBOLS_COMPARE_TITLE;
+/// Description key of `symbols.compare`.
+pub const SYMBOLS_COMPARE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_COMPARE_DESCRIPTION;
+/// Label of a row of the comparison with the same line on both sides.
+pub const ROW_EQUAL: &str = "equal";
+/// Label of a row with a line on the left side only.
+pub const ROW_REMOVED: &str = "removed";
+/// Label of a row with a line on the right side only.
+pub const ROW_ADDED: &str = "added";
+/// Label of a row with different lines on both sides.
+pub const ROW_CHANGED: &str = "changed";
+/// Id of the command that explains the code of a symbol (ADR 0158).
+pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
+/// Title key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
+/// Description key of `symbols.explain`.
+pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
+/// Most lines of a file that the explanation reads; a longer file is not covered.
+pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
+/// Id of the command that explains the code of a symbol with an AI provider (ADR 0187).
+pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
+/// Title key of `symbols.explain_ai`.
+pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITLE;
+/// Description key of `symbols.explain_ai`.
+pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
+/// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
+pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
+/// The word the answer names the AI view by.
+pub const MODE_AI: &str = "ai";
+/// The word the answer names the provider Anthropic by.
+pub const PROVIDER_ANTHROPIC: &str = "anthropic";
+/// The word the answer names a local model by.
+pub const PROVIDER_LOCAL: &str = "local";
+/// The word the answer names a missing provider by.
+pub const PROVIDER_NONE: &str = "none";
+/// The word the answer names the flow view by.
+pub const MODE_FLOW: &str = "flow";
+/// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
+pub const MODE_CODE: &str = "code";
+/// What joins the lines of a file into its text.
+pub const LINE_JOIN: &str = "\n";
+/// Label of the entry node of a flow graph.
+pub const NODE_START: &str = "start";
+/// Label of a node with statements that run one after the other.
+pub const NODE_STEP: &str = "step";
+/// Label of a node with a condition or a `switch`.
+pub const NODE_DECISION: &str = "decision";
+/// Label of the head of a loop.
+pub const NODE_LOOP: &str = "loop";
+/// Label of the `try` of a `try` statement.
+pub const NODE_GUARD: &str = "guard";
+/// Label of a `return`.
+pub const NODE_RETURN: &str = "return";
+/// Label of a `throw`.
+pub const NODE_THROW: &str = "throw";
+/// Label of the exit node of a flow graph.
+pub const NODE_END: &str = "end";
+/// Label of an edge that goes on with what follows.
+pub const EDGE_NEXT: &str = "next";
+/// Label of an edge for a condition that holds or a loop that runs again.
+pub const EDGE_YES: &str = "yes";
+/// Label of an edge for a condition that does not hold or a loop that is over.
+pub const EDGE_NO: &str = "no";
+/// Label of an edge to a case of a `switch`.
+pub const EDGE_CASE: &str = "case";
+/// Label of an edge to the handler of an exception.
+pub const EDGE_HANDLER: &str = "handler";
+/// Label of an edge back to the head of a loop.
+pub const EDGE_BACK: &str = "back";
 /// Id of the command that returns one symbol of the explorer.
 pub const EXPLORER_SYMBOL: &str = "explorer.symbol";
 
@@ -66,10 +138,11 @@ pub const EXPLORER_SOURCE: &str = "explorer.source";
 pub const SOURCE_TITLE: &str = i18n::COMMAND_EXPLORER_SOURCE_TITLE;
 /// Description key of `explorer.source`.
 pub const SOURCE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_SOURCE_DESCRIPTION;
-/// Most lines of one declaration that `explorer.source` returns.
-pub const SOURCE_MAX_LINES: u32 = 400;
-/// Largest file that `explorer.source` reads, in bytes.
-pub const SOURCE_MAX_BYTES: u64 = 4_194_304;
+/// Most lines of one declaration that `explorer.source` returns: a safety cap far above any real
+/// declaration, so the code is not cut in practice (#1337).
+pub const SOURCE_MAX_LINES: u32 = 100_000;
+/// Largest file that `explorer.source` reads, in bytes: 16 MiB (#1339).
+pub const SOURCE_MAX_BYTES: u64 = 16_777_216;
 /// The most places in a declaration where a symbol is named that the source column gets.
 pub const SOURCE_MAX_SPANS: usize = 4_000;
 
@@ -89,6 +162,12 @@ pub const GRAPH_MODULES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_MODULES_DESCRIPT
 
 /// Id of the command that lists the places of one dependency between two modules (ADR 0108).
 pub const GRAPH_MODULE_PLACES: &str = "graph.module_places";
+/// Id of the command `graph.files`.
+pub const GRAPH_FILES: &str = "graph.files";
+/// Title key of `graph.files`.
+pub const GRAPH_FILES_TITLE: &str = i18n::COMMAND_GRAPH_FILES_TITLE;
+/// Description key of `graph.files`.
+pub const GRAPH_FILES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_FILES_DESCRIPTION;
 /// Title key of `graph.module_places`.
 pub const GRAPH_MODULE_PLACES_TITLE: &str = i18n::COMMAND_GRAPH_MODULE_PLACES_TITLE;
 /// Description key of `graph.module_places`.
@@ -210,8 +289,13 @@ pub const LOCATE_TITLE: &str = i18n::COMMAND_EXPLORER_LOCATE_TITLE;
 /// Description key of `explorer.locate`.
 pub const LOCATE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_LOCATE_DESCRIPTION;
 
-/// Lines are stored from 0, the screen counts from 1.
-pub const LINE_OFFSET: u32 = 1;
+/// Id of the command that says who the caller is.
+pub const AUTH_ME: &str = "auth.me";
+/// Title key of `auth.me`.
+pub const AUTH_ME_TITLE: &str = i18n::COMMAND_AUTH_ME_TITLE;
+/// Description key of `auth.me`.
+pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
+
 /// Longest chain of enclosing symbols in the breadcrumb.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
@@ -264,6 +348,9 @@ pub const EXPORT_ID: &str = "id";
 /// The gap between two rows is divided by this to get the space a layer band adds above and
 /// below its boxes.
 pub const BAND_PAD_DIVISOR: u32 = 2;
+/// The gap between two rows is divided by this to get the vertical gap between two lines of one
+/// wrapped row.
+pub const LINE_GAP_DIVISOR: u32 = 2;
 /// A line of a wrapped row is centred: the free space is divided by this and put on the left.
 pub const CENTRE_DIVISOR: u32 = 2;
 /// The fewest boxes in a line of a row, whatever the configuration says.
@@ -384,6 +471,13 @@ pub const PREFERENCES_FILE_MODE: u32 = 0o600;
 /// Separator in the name of that file.
 pub const TEMP_SEPARATOR: &str = ".";
 
+/// Id of the command that proposes layers from the measured dependencies (ADR 0145).
+pub const LAYERS_SUGGEST: &str = "layers.suggest";
+/// Title key of `layers.suggest`.
+pub const LAYERS_SUGGEST_TITLE: &str = i18n::COMMAND_LAYERS_SUGGEST_TITLE;
+/// Description key of `layers.suggest`.
+pub const LAYERS_SUGGEST_DESCRIPTION: &str = i18n::COMMAND_LAYERS_SUGGEST_DESCRIPTION;
+
 /// Id of the command that shows the layers of a project and the namespaces to build them from.
 pub const LAYERS_GET: &str = "layers.get";
 /// Title key of `layers.get`.
@@ -404,6 +498,12 @@ pub const RULES_SHOW: &str = "rules.show";
 pub const RULES_SHOW_TITLE: &str = i18n::COMMAND_RULES_SHOW_TITLE;
 /// Description key of `rules.show`.
 pub const RULES_SHOW_DESCRIPTION: &str = i18n::COMMAND_RULES_SHOW_DESCRIPTION;
+/// Id of the command that says how many references each rule is about and could judge.
+pub const RULES_COVERAGE: &str = "rules.coverage";
+/// Title key of `rules.coverage`.
+pub const RULES_COVERAGE_TITLE: &str = i18n::COMMAND_RULES_COVERAGE_TITLE;
+/// Description key of `rules.coverage`.
+pub const RULES_COVERAGE_DESCRIPTION: &str = i18n::COMMAND_RULES_COVERAGE_DESCRIPTION;
 /// Id of the command that opens the project file of a folder project.
 pub const PROJECT_FILE_OPEN: &str = "project_file.open";
 /// Title key of `project_file.open`.
@@ -416,6 +516,19 @@ pub const RULES_HOLD: &str = "rules.hold";
 pub const RULES_HOLD_TITLE: &str = i18n::COMMAND_RULES_HOLD_TITLE;
 /// Description key of `rules.hold`.
 pub const RULES_HOLD_DESCRIPTION: &str = i18n::COMMAND_RULES_HOLD_DESCRIPTION;
+/// Id of the command that lists the entries of the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_ENTRIES: &str = "rules.baseline_entries";
+/// Title key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_TITLE: &str = i18n::COMMAND_RULES_BASELINE_ENTRIES_TITLE;
+/// Description key of `rules.baseline_entries`.
+pub const RULES_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_RULES_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries from the held state of the rules (ADR 0176).
+pub const RULES_BASELINE_EDIT: &str = "rules.baseline_edit";
+/// Title key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_RULES_BASELINE_EDIT_TITLE;
+/// Description key of `rules.baseline_edit`.
+pub const RULES_BASELINE_EDIT_DESCRIPTION: &str = i18n::COMMAND_RULES_BASELINE_EDIT_DESCRIPTION;
 /// Most rules (bans and public interfaces together, or bridge rules) that one call of `rules.set`,
 /// `rules.preview`, `bridges.set` or `bridges.preview` takes.
 pub const MAX_RULES_PER_CALL: usize = 500;
@@ -478,7 +591,7 @@ pub const SHORTCUT_CRITICAL: &str = "K";
 pub const SHORTCUT_NOTE: &str = "N";
 /// Default shortcut of `annotations.add_task`.
 pub const SHORTCUT_TASK: &str = "T";
-/// The author of every annotation until the team edition has accounts (ADR 0068).
+/// The name for a person when the environment names none (ADR 0068, ADR 0153).
 pub const LOCAL_AUTHOR: &str = "local";
 
 /// `Level2Answer::state` when a background task runs level 2.
@@ -494,6 +607,12 @@ pub const SCANS_LIST: &str = "scans.list";
 pub const SCANS_LIST_TITLE: &str = i18n::COMMAND_SCANS_LIST_TITLE;
 /// Description key of `scans.list`.
 pub const SCANS_LIST_DESCRIPTION: &str = i18n::COMMAND_SCANS_LIST_DESCRIPTION;
+/// Id of the command that lists the kept snapshots of a project (ADR 0155).
+pub const SNAPSHOTS_LIST: &str = "snapshots.list";
+/// Title key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_TITLE: &str = i18n::COMMAND_SNAPSHOTS_LIST_TITLE;
+/// Description key of `snapshots.list`.
+pub const SNAPSHOTS_LIST_DESCRIPTION: &str = i18n::COMMAND_SNAPSHOTS_LIST_DESCRIPTION;
 /// Id of the command that finds constants and keys by name (issue #892).
 pub const LOOKUP_CONSTANTS: &str = "search.constants";
 /// Title key of `search.constants`.
@@ -525,6 +644,12 @@ pub const RETENTION_SET: &str = "retention.set";
 pub const RETENTION_SET_TITLE: &str = i18n::COMMAND_RETENTION_SET_TITLE;
 /// Description key of `retention.set`.
 pub const RETENTION_SET_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_DESCRIPTION;
+/// Id of the command that sets how many last scans a project lists (ADR 0155).
+pub const RETENTION_SET_RECENT: &str = "retention.set_recent";
+/// Title key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_TITLE: &str = i18n::COMMAND_RETENTION_SET_RECENT_TITLE;
+/// Description key of `retention.set_recent`.
+pub const RETENTION_SET_RECENT_DESCRIPTION: &str = i18n::COMMAND_RETENTION_SET_RECENT_DESCRIPTION;
 /// Id of the command that shrinks the database file of a project (ADR 0133).
 pub const COMPACT: &str = "projects.compact";
 /// Title key of `projects.compact`.
@@ -537,6 +662,12 @@ pub const SYNTAX_ERRORS: &str = "scans.syntax_errors";
 pub const SYNTAX_ERRORS_TITLE: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_TITLE;
 /// Description key of `scans.syntax_errors`.
 pub const SYNTAX_ERRORS_DESCRIPTION: &str = i18n::COMMAND_SCANS_SYNTAX_ERRORS_DESCRIPTION;
+/// Id of the command that finds design patterns in the newest scan (ADR 0152).
+pub const PATTERNS_FIND: &str = "patterns.find";
+/// Title key of `patterns.find`.
+pub const PATTERNS_FIND_TITLE: &str = i18n::COMMAND_PATTERNS_FIND_TITLE;
+/// Description key of `patterns.find`.
+pub const PATTERNS_FIND_DESCRIPTION: &str = i18n::COMMAND_PATTERNS_FIND_DESCRIPTION;
 /// Id of the command that compares two scans of a project (ADR 0097).
 pub const SCANS_COMPARE: &str = "scans.compare";
 /// Title key of `scans.compare`.
@@ -580,6 +711,52 @@ pub const STATS_RANKING: &str = "stats.ranking";
 pub const STATS_RANKING_TITLE: &str = i18n::COMMAND_STATS_RANKING_TITLE;
 /// Description key of `stats.ranking`.
 pub const STATS_RANKING_DESCRIPTION: &str = i18n::COMMAND_STATS_RANKING_DESCRIPTION;
+/// Id of the command that lists the files by changes and complexity (ADR 0194).
+pub const STATS_HOTSPOTS: &str = "stats.hotspots";
+/// Title key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
+/// Description key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that gives the series of one file over the scans (ADR 0194).
+pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
+/// Title key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
+/// Description key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that gives the files of the code map (ADR 0195).
+pub const STATS_CODE_MAP: &str = "stats.code_map";
+/// Title key of `stats.code_map`.
+pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
+/// Description key of `stats.code_map`.
+pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
+/// Files of the code map if the caller names no limit, and the most it ever holds.
+pub const CODE_MAP_LIMIT: u32 = 2000;
+/// How many folders of a path make the group of a file in the code map.
+pub const CODE_MAP_GROUP_DEPTH: usize = 2;
+/// The group of a file that lies in no folder.
+pub const CODE_MAP_ROOT_GROUP: &str = ".";
+/// The separator of the parts of a path.
+pub const CODE_MAP_PATH_SEPARATOR: char = '/';
+/// Scans the hotspots count over if the caller names no window.
+pub const HOTSPOT_WINDOW: u32 = 30;
+/// Most scans of the window, whatever the caller asks for.
+pub const HOTSPOT_WINDOW_MAX: u32 = 100;
+/// Files of the hotspot view if the caller names no limit.
+pub const HOTSPOT_LIMIT: u32 = 300;
+/// Most files of the hotspot view, whatever the caller asks for.
+pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
+/// Fewer scans with a history than this give no picture, only a hint.
+pub const HOTSPOT_MIN_SCANS: u32 = 5;
+/// The whole in percent.
+pub const PERCENT: u32 = 100;
+/// A file counts as often changed from this share of the scans of the window, in percent.
+pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
+/// The complexity of a file is higher than at the start of the window.
+pub const TREND_WORSE: &str = "worse";
+/// The complexity of a file is lower than at the start of the window.
+pub const TREND_BETTER: &str = "better";
+/// The complexity of a file is the same as at the start of the window.
+pub const TREND_SAME: &str = "same";
 /// Rows of a ranking if the caller names no limit.
 pub const STATS_LIMIT: u32 = 100;
 /// Most rows of a ranking, whatever the caller asks for.
@@ -597,6 +774,18 @@ pub const SETTINGS_EFFECTIVE: &str = "settings.effective";
 pub const SETTINGS_EFFECTIVE_TITLE: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_TITLE;
 /// Description key of `settings.effective`.
 pub const SETTINGS_EFFECTIVE_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_EFFECTIVE_DESCRIPTION;
+/// Id of the command that shows which files the entries of a list setting match.
+pub const SETTINGS_LIST_PREVIEW: &str = "settings.list_preview";
+/// Title key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_TITLE: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_TITLE;
+/// Description key of `settings.list_preview`.
+pub const SETTINGS_LIST_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_SETTINGS_LIST_PREVIEW_DESCRIPTION;
+/// Key of the list setting of folder names that the preview understands.
+pub const PREVIEW_KEY_FOLDERS: &str = "conventions.test_folders";
+/// Key of the list setting of globs that the preview understands.
+pub const PREVIEW_KEY_PATTERNS: &str = "conventions.test_patterns";
+/// How many example files the preview names per entry.
+pub const PREVIEW_SAMPLES: usize = 5;
 /// Origin name of a value from `config/default.toml`.
 pub const ORIGIN_DEFAULT: &str = "default";
 /// Origin name of a value from the user configuration file.
@@ -690,6 +879,18 @@ pub const CONVENTIONS_CHECK: &str = "conventions.check";
 pub const CONVENTIONS_CHECK_TITLE: &str = i18n::COMMAND_CONVENTIONS_CHECK_TITLE;
 /// Description key of `conventions.check`.
 pub const CONVENTIONS_CHECK_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_CHECK_DESCRIPTION;
+/// Id of the command that gives the convention check as Markdown (ADR 0159).
+pub const CONVENTIONS_MARKDOWN: &str = "conventions.markdown";
+/// Title key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_TITLE: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_TITLE;
+/// Description key of `conventions.markdown`.
+pub const CONVENTIONS_MARKDOWN_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_MARKDOWN_DESCRIPTION;
+/// Id of the command that gives the convention check as SARIF (ADR 0159).
+pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
+/// Title key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
+/// Description key of `conventions.sarif`.
+pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
 /// Member of the answer of `conventions.check` that holds the findings.
 pub const CONVENTIONS_FINDINGS: &str = "findings";
 /// Member of a finding that holds the qualified name of its function.
@@ -806,6 +1007,31 @@ pub const CONVENTIONS_RULES: &str = "conventions.rules";
 pub const CONVENTIONS_RULES_TITLE: &str = i18n::COMMAND_CONVENTIONS_RULES_TITLE;
 /// Description key of `conventions.rules`.
 pub const CONVENTIONS_RULES_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_RULES_DESCRIPTION;
+/// Id of the command that writes the baseline of known convention findings (ADR 0142).
+pub const CONVENTIONS_BASELINE: &str = "conventions.baseline";
+/// Title key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_TITLE;
+/// Description key of `conventions.baseline`.
+pub const CONVENTIONS_BASELINE_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_BASELINE_DESCRIPTION;
+/// Id of the command that lists the entries of the baseline of known findings (ADR 0176).
+pub const CONVENTIONS_BASELINE_ENTRIES: &str = "conventions.baseline_entries";
+/// Title key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_TITLE: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_TITLE;
+/// Description key of `conventions.baseline_entries`.
+pub const CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_ENTRIES_DESCRIPTION;
+/// Id of the command that removes entries of the baseline and sets their notes (ADR 0176).
+pub const CONVENTIONS_BASELINE_EDIT: &str = "conventions.baseline_edit";
+/// Title key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_TITLE;
+/// Description key of `conventions.baseline_edit`.
+pub const CONVENTIONS_BASELINE_EDIT_DESCRIPTION: &str =
+    i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_DESCRIPTION;
+/// How many entries one call of `conventions.baseline_edit` may remove or annotate.
+pub const MAX_BASELINE_EDITS: usize = 10_000;
+/// How long the note of an entry may be, in characters.
+pub const MAX_BASELINE_NOTE_CHARS: usize = 500;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
 /// Title key of `conventions.set`.
@@ -831,6 +1057,10 @@ pub const LIMIT_UNIT_PERCENT: &str = "percent";
 pub const LIMIT_UNIT_COUNT: &str = "count";
 /// Key of the list of switched-off rules in the table `conventions` of the project file.
 pub const CONVENTIONS_DISABLED_KEY: &str = "disabled_rules";
+/// Key of the list of rules whose findings are warnings, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_WARNING_KEY: &str = "warning_rules";
+/// Key of the list of rules whose findings are notes, in the table `conventions` (ADR 0161).
+pub const CONVENTIONS_INFO_KEY: &str = "info_rules";
 /// Key of the similarity limit in the table `conventions`.
 pub const CONVENTIONS_KEY_SIMILARITY: &str = "duplicate_similarity_percent";
 /// Key of the limit of code lines of a function.
@@ -839,6 +1069,10 @@ pub const CONVENTIONS_KEY_LINES: &str = "max_function_lines";
 pub const CONVENTIONS_KEY_COMPLEXITY: &str = "max_cognitive_complexity";
 /// Key of the limit of parameters.
 pub const CONVENTIONS_KEY_PARAMETERS: &str = "max_parameters";
+/// Key of the limit of parameters of a constructor (ADR 0159).
+pub const CONVENTIONS_KEY_CONSTRUCTOR: &str = "max_constructor_parameters";
+/// Id of the row of the constructor limit in the table; its rule is `CHK-106`.
+pub const CONVENTIONS_ROW_CONSTRUCTOR: &str = "CHK-106.constructor";
 /// Largest similarity the screen offers, in percent.
 pub const CONVENTIONS_MAX_SIMILARITY: u32 = 100;
 /// Largest limit of code lines the screen offers.
@@ -849,3 +1083,191 @@ pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
 pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
 /// Smallest limit a convention rule can be given.
 pub const CONVENTIONS_MIN_LIMIT: u32 = 1;
+
+/// The version of the answers of the commands of the instructions.
+pub const INSTRUCTIONS_SCHEMA: u32 = 1;
+/// The author name of a write that gives no proof of the UI and says no client (REST): an agent
+/// under a fixed name, never one a caller can choose, so it cannot pass for another agent.
+pub const INSTRUCTIONS_REST_AUTHOR: &str = "rest";
+/// What `instructions.write` returns when it stored a document.
+pub const INSTRUCTIONS_SAVED: &str = "saved";
+/// What `instructions.write` returns when the text became a proposal.
+pub const INSTRUCTIONS_PROPOSED: &str = "proposed";
+/// Id of the command `instructions.list`.
+pub const INSTRUCTIONS_LIST: &str = "instructions.list";
+/// Title key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_LIST_TITLE;
+/// Description key of `instructions.list`.
+pub const INSTRUCTIONS_LIST_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_LIST_DESCRIPTION;
+/// Id of the command `instructions.get`.
+pub const INSTRUCTIONS_GET: &str = "instructions.get";
+/// Title key of `instructions.get`.
+pub const INSTRUCTIONS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_GET_TITLE;
+/// Description key of `instructions.get`.
+pub const INSTRUCTIONS_GET_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_GET_DESCRIPTION;
+/// Id of the command `instructions.write`.
+pub const INSTRUCTIONS_WRITE: &str = "instructions.write";
+/// Title key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_TITLE;
+/// Description key of `instructions.write`.
+pub const INSTRUCTIONS_WRITE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_WRITE_DESCRIPTION;
+/// Id of the command `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE: &str = "instructions.approve";
+/// Title key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_TITLE;
+/// Description key of `instructions.approve`.
+pub const INSTRUCTIONS_APPROVE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_APPROVE_DESCRIPTION;
+/// Id of the command `instructions.reject`.
+pub const INSTRUCTIONS_REJECT: &str = "instructions.reject";
+/// Title key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_TITLE;
+/// Description key of `instructions.reject`.
+pub const INSTRUCTIONS_REJECT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_REJECT_DESCRIPTION;
+/// Id of the command `instructions.delete`.
+pub const INSTRUCTIONS_DELETE: &str = "instructions.delete";
+/// Title key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_TITLE;
+/// Description key of `instructions.delete`.
+pub const INSTRUCTIONS_DELETE_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_DELETE_DESCRIPTION;
+/// Id of the command `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET: &str = "instructions.settings_get";
+/// Title key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_TITLE;
+/// Description key of `instructions.settings_get`.
+pub const INSTRUCTIONS_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET: &str = "instructions.settings_set";
+/// Title key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_TITLE;
+/// Description key of `instructions.settings_set`.
+pub const INSTRUCTIONS_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_SETTINGS_SET_DESCRIPTION;
+
+/// Id of the command `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE: &str = "instructions.for_place";
+/// Title key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_TITLE;
+/// Description key of `instructions.for_place`.
+pub const INSTRUCTIONS_FOR_PLACE_DESCRIPTION: &str =
+    i18n::COMMAND_INSTRUCTIONS_FOR_PLACE_DESCRIPTION;
+/// Id of the command `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS: &str = "instructions.limits";
+/// Title key of `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_LIMITS_TITLE;
+/// Description key of `instructions.limits`.
+pub const INSTRUCTIONS_LIMITS_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_LIMITS_DESCRIPTION;
+/// Id of the command `instructions.files`.
+pub const INSTRUCTIONS_FILES: &str = "instructions.files";
+/// Title key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_FILES_TITLE;
+/// Description key of `instructions.files`.
+pub const INSTRUCTIONS_FILES_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_FILES_DESCRIPTION;
+/// Id of the command `instructions.import`.
+pub const INSTRUCTIONS_IMPORT: &str = "instructions.import";
+/// Title key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_TITLE;
+/// Description key of `instructions.import`.
+pub const INSTRUCTIONS_IMPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_IMPORT_DESCRIPTION;
+/// Id of the command `instructions.export`.
+pub const INSTRUCTIONS_EXPORT: &str = "instructions.export";
+/// Title key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_TITLE: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_TITLE;
+/// Description key of `instructions.export`.
+pub const INSTRUCTIONS_EXPORT_DESCRIPTION: &str = i18n::COMMAND_INSTRUCTIONS_EXPORT_DESCRIPTION;
+/// The files at the root of the project folder that the dialog of the import offers (ADR 0153).
+pub const INSTRUCTION_IMPORT_CANDIDATES: [&str; 4] =
+    ["CLAUDE.md", "AGENTS.md", "BLUEPRINT.md", "README.md"];
+/// The extensions (lower case) of a file that can be imported: text that people write as Markdown.
+pub const INSTRUCTION_IMPORT_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
+/// The only files that an export writes, at the root of the project folder. Other tools read
+/// them as instructions, so no other name is ever written (blueprint 12, S-07).
+pub const INSTRUCTION_EXPORT_FILES: [&str; 2] = ["CLAUDE.md", "AGENTS.md"];
+/// Most characters of the path of a file to import.
+pub const INSTRUCTION_IMPORT_PATH_MAX: usize = 260;
+/// Most folders between the project folder and a file to import.
+pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
+/// The mode of a file that is created by an export on Unix: readable by all, written by its owner.
+#[cfg(unix)]
+pub const INSTRUCTION_EXPORT_MODE: u32 = 0o644;
+/// What stands between the parts of the path of an imported file.
+pub const INSTRUCTION_PATH_JOIN: &str = "/";
+
+/// Lines are stored from 0, the screen counts from 1 (one value for every crate, issue #784).
+pub use codeskimr_domain::LINE_OFFSET;
+
+/// Id of the command that tells how the AI explanation is set up (ADR 0187).
+pub const EXPLAIN_AI_STATUS: &str = "explain_ai.status";
+/// Title key of `explain_ai.status`.
+pub const EXPLAIN_AI_STATUS_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_STATUS_TITLE;
+/// Description key of `explain_ai.status`.
+pub const EXPLAIN_AI_STATUS_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_STATUS_DESCRIPTION;
+/// Id of the command that saves the choices of the AI explanation.
+pub const EXPLAIN_AI_SAVE: &str = "explain_ai.save";
+/// Title key of `explain_ai.save`.
+pub const EXPLAIN_AI_SAVE_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_SAVE_TITLE;
+/// Description key of `explain_ai.save`.
+pub const EXPLAIN_AI_SAVE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_SAVE_DESCRIPTION;
+/// Id of the command that stores the API key of the AI provider.
+pub const EXPLAIN_AI_KEY_SET: &str = "explain_ai.key_set";
+/// Title key of `explain_ai.key_set`.
+pub const EXPLAIN_AI_KEY_SET_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_KEY_SET_TITLE;
+/// Description key of `explain_ai.key_set`.
+pub const EXPLAIN_AI_KEY_SET_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_KEY_SET_DESCRIPTION;
+/// Id of the command that removes the API key of the AI provider.
+pub const EXPLAIN_AI_KEY_DELETE: &str = "explain_ai.key_delete";
+/// Title key of `explain_ai.key_delete`.
+pub const EXPLAIN_AI_KEY_DELETE_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELETE_TITLE;
+/// Description key of `explain_ai.key_delete`.
+pub const EXPLAIN_AI_KEY_DELETE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELETE_DESCRIPTION;
+/// File in the data folder that holds what the user chose for the AI explanation.
+pub const EXPLAIN_AI_FILE: &str = "explain-ai.json";
+/// Largest such file that is read; anything bigger is ignored.
+pub const EXPLAIN_AI_FILE_MAX_BYTES: u64 = 8192;
+/// Longest model name that is stored.
+pub const EXPLAIN_AI_MODEL_MAX_CHARS: usize = 100;
+/// Longest address of a local endpoint that is stored.
+pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
+/// Shortest wait for the answer of the AI provider that can be saved, in seconds.
+pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
+/// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour).
+pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
+/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199).
+pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200).
+pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
+/// Fewest tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
+/// Most tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MAX: u32 = 32000;
+/// Longest API key that is stored.
+pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
+/// The user name stored next to the API key; the credential holds a name and a secret.
+pub const EXPLAIN_AI_KEY_USER: &str = "api-key";
+/// Id of the command that forgets the kept answers of the AI explanation (ADR 0190).
+pub const EXPLAIN_AI_CACHE_CLEAR: &str = "explain_ai.cache_clear";
+/// Title key of `explain_ai.cache_clear`.
+pub const EXPLAIN_AI_CACHE_CLEAR_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_TITLE;
+/// Description key of `explain_ai.cache_clear`.
+pub const EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION: &str =
+    i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION;
+/// File in the data folder that holds the kept answers of the AI explanation.
+pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
+/// Largest such file that is read; a bigger one counts as empty (4 MiB).
+pub const EXPLAIN_AI_CACHE_FILE_MAX_BYTES: u64 = 4 * 1024 * 1024;
+/// Most answers that are kept; the oldest make room.
+pub const EXPLAIN_AI_CACHE_MAX_ENTRIES: usize = 100;
+/// Longest answer that is kept, in characters.
+pub const EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS: usize = 20_000;
+/// Id of the command that lists the calls of a symbol in the order of the code (ADR 0197).
+pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
+/// Title key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_TITLE: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_TITLE;
+/// Description key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_DESCRIPTION;
+/// How many steps deep the sequence goes if the caller does not say.
+pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
+/// The most steps deep the sequence goes, whatever the caller asks.
+pub const SEQUENCE_MAX_DEPTH: u32 = 6;
+/// The most calls one sequence lists; the rest is counted as cut.
+pub const SEQUENCE_MAX_CALLS: usize = 200;

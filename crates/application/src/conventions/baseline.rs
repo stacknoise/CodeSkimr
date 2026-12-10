@@ -1,6 +1,8 @@
 //! The baseline of known convention findings (ADR 0142): findings the project has agreed to live
 //! with for now, so that the check reports what a change adds.
 
+use std::collections::{HashMap, HashSet};
+
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, RelativePath};
 use serde::{Deserialize, Serialize};
@@ -20,7 +22,13 @@ pub struct Known {
     pub path: String,
     /// Qualified name of the function.
     pub symbol: String,
+    /// Why the finding is known, in the words of the person who wrote it (ADR 0176).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
+
+/// What names an entry: its rule, its path and its symbol; the note is no part of it.
+pub type Identity = (String, String, String);
 
 impl Known {
     /// The entry that stands for `finding`.
@@ -30,7 +38,18 @@ impl Known {
             rule: finding.code.id().to_owned(),
             path: finding.location.path.as_str().to_owned(),
             symbol: finding.location.symbol.as_str().to_owned(),
+            note: None,
         }
+    }
+
+    /// What names this entry.
+    #[must_use]
+    pub fn identity(&self) -> Identity {
+        (self.rule.clone(), self.path.clone(), self.symbol.clone())
+    }
+
+    fn key(&self) -> (&str, &str, &str) {
+        (&self.rule, &self.path, &self.symbol)
     }
 }
 
@@ -52,9 +71,61 @@ impl Baseline {
     /// The baseline that holds exactly `findings`.
     #[must_use]
     pub fn of(findings: &[Finding]) -> Self {
-        let mut known: Vec<Known> = findings.iter().map(Known::of).collect();
+        Self::sorted(findings.iter().map(Known::of).collect())
+    }
+
+    /// The entries sorted by identity, one per identity.
+    fn sorted(mut known: Vec<Known>) -> Self {
         known.sort();
-        known.dedup();
+        known.dedup_by(|a, b| a.key() == b.key());
+        Self { known }
+    }
+
+    /// This baseline with the notes of the entries of `old` that it still has (ADR 0176), so that
+    /// writing it afresh keeps the reasons people gave.
+    #[must_use]
+    pub fn keeping_notes_of(self, old: &Self) -> Self {
+        let notes: HashMap<Identity, &String> = old
+            .known
+            .iter()
+            .filter_map(|entry| Some((entry.identity(), entry.note.as_ref()?)))
+            .collect();
+        let known = self
+            .known
+            .into_iter()
+            .map(|entry| Known {
+                note: notes.get(&entry.identity()).map(|note| (*note).clone()),
+                ..entry
+            })
+            .collect();
+        Self { known }
+    }
+
+    /// The entries in order.
+    #[must_use]
+    pub fn entries(&self) -> &[Known] {
+        &self.known
+    }
+
+    /// This baseline without the entries named in `remove`, and with the notes of `notes` set
+    /// (an empty note clears it). Entries are never added (ADR 0176).
+    #[must_use]
+    pub fn edited(self, remove: &[Identity], notes: &[(Identity, String)]) -> Self {
+        let remove: HashSet<&Identity> = remove.iter().collect();
+        let notes: HashMap<&Identity, &String> =
+            notes.iter().map(|(id, note)| (id, note)).collect();
+        let known = self
+            .known
+            .into_iter()
+            .filter(|entry| !remove.contains(&entry.identity()))
+            .map(|entry| match notes.get(&entry.identity()) {
+                Some(note) => Known {
+                    note: Some(note.trim().to_owned()).filter(|text| !text.is_empty()),
+                    ..entry
+                },
+                None => entry,
+            })
+            .collect();
         Self { known }
     }
 
@@ -86,10 +157,7 @@ impl Baseline {
     pub fn parse(text: &str) -> Result<Self, CodedError> {
         let parsed: Text =
             toml::from_str(text).map_err(|_| CodedError::new(ErrorCode::ConfigParseFailed))?;
-        let mut known = parsed.known;
-        known.sort();
-        known.dedup();
-        Ok(Self { known })
+        Ok(Self::sorted(parsed.known))
     }
 
     /// The text of the file, sorted, so that a rewrite changes only what changed.
@@ -115,14 +183,23 @@ impl Baseline {
         self.known.is_empty()
     }
 
+    /// Whether the baseline lists `finding`, whatever its note says.
+    fn knows(&self, finding: &Finding) -> bool {
+        let entry = Known::of(finding);
+        self.known
+            .binary_search_by(|other| other.key().cmp(&entry.key()))
+            .is_ok()
+    }
+
     /// Moves the known findings of `report` from `findings` to `known`.
     pub fn apply(&self, report: &mut CheckReport) {
+        report.baseline_entries = self.known.len();
         if self.known.is_empty() {
             return;
         }
         let (known, new): (Vec<Finding>, Vec<Finding>) = std::mem::take(&mut report.findings)
             .into_iter()
-            .partition(|finding| self.known.binary_search(&Known::of(finding)).is_ok());
+            .partition(|finding| self.knows(finding));
         report.findings = new;
         report.known = known;
     }

@@ -4,6 +4,8 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { RULE_ALL } from "./consts";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import { rulesOf, type FindingFilter } from "./order";
 import type { Finding } from "./types";
 import styles from "./FindingsFilter.module.css";
@@ -11,8 +13,10 @@ import styles from "./FindingsFilter.module.css";
 const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL };
 const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
 
-/** What the filter over the findings asks for now. It is kept while the user visits other screens. */
+/** What the filter over the findings asks for now. The address holds it (ADR 0157): it is kept for going back, and a click in the sidebar starts with the defaults. */
 export const findingFilter = filter;
+/** Sets the filter; the address uses it when the screen opens (ADR 0157). */
+export const setFindingFilter = setFilter;
 
 /** Whether the filter lets anything out. */
 const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
@@ -25,7 +29,7 @@ function ruleText(code: string): string {
 /** The choice of a rule: only the rules that the findings hold, alphabetical. */
 function RuleChoice(props: { findings: readonly Finding[] }) {
   return (
-    <select
+    <Select
       class={styles.select}
       aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_RULE_LABEL)}
       value={filter().rule}
@@ -39,7 +43,7 @@ function RuleChoice(props: { findings: readonly Finding[] }) {
           </option>
         )}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -57,9 +61,7 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
         onInput={(event) => setFilter({ ...filter(), text: event.currentTarget.value })}
       />
       <RuleChoice findings={props.findings} />
-      <button
-        type="button"
-        class={styles.reset}
+      <Button
         disabled={!isFiltering()}
         title={t(
           isFiltering()
@@ -69,7 +71,7 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
         onClick={() => setFilter(NO_FILTER)}
       >
         {t(I18N_KEYS.CONVENTIONS_FILTER_RESET)}
-      </button>
+      </Button>
       <span class={styles.count}>
         {t(I18N_KEYS.CONVENTIONS_FILTER_COUNT, {
           shown: props.shown,

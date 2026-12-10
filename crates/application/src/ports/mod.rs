@@ -5,18 +5,24 @@
 //! Adapters that do I/O or CPU work decide themselves how to run it (Tokio, Rayon); the
 //! application layer only sees finished results.
 
+mod ai;
 mod analysis;
 mod annotations;
 mod bridges;
 mod catalog;
 mod clock;
+mod code_map;
 mod compare;
 mod confirmation;
 mod consent;
+mod container;
 mod credentials;
 mod digest;
+mod flow;
 mod highlight;
+mod hotspots;
 mod indexer;
+mod instructions;
 mod jobs;
 mod keys;
 mod level2;
@@ -24,6 +30,7 @@ mod mcp_log;
 mod memory;
 mod mentions;
 mod outline;
+mod pattern_languages;
 mod query;
 mod references;
 mod report;
@@ -39,6 +46,9 @@ mod tools;
 mod usages;
 mod version;
 
+pub use ai::{
+    AiAnswer, AiExplainer, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
+};
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
     ReferenceResolver, Resolution, SnippetFingerprinter, StartingFolders, SymbolFingerprints,
@@ -54,16 +64,30 @@ pub use catalog::{
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 pub use clock::Clock;
+pub use code_map::{CodeMapRead, CodeMapRows, MapFile};
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
-pub use consent::{ConsentGrant, ConsentRecord, ConsentStore, RunPermit};
+pub use consent::{
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, RunPermit,
+};
+pub use container::{
+    ContainerEngine, CopyIn, CopyOut, EngineExit, EngineFailure, EngineKind, RUN_OUTPUT_FOLDER,
+    RUN_PROJECT_FOLDER,
+};
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
-pub use highlight::{SyntaxHighlighter, TokenClass, TokenSpan};
+pub use flow::FlowReader;
+pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
+pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
 pub use indexer::{
-    IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec, IndexerStatus,
-    PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT, ToolIssue, ToolProblem, ToolSeen, ToolSpec,
-    matches_project_file,
+    ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
+    IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+    ToolIssue, ToolProblem, ToolSeen, ToolSpec, matches_project_file,
+};
+pub use instructions::{
+    Changed, Decision, InstructionCreation, InstructionSettings, InstructionStore, ProposalPut,
+    Replacement, StoreLimits, TextRedactor,
 };
 pub use jobs::{JobEnd, JobLimits, JobProgress, JobRegister, JobRow, JobStart};
 pub use keys::{KeyEntry, KeyKind, KeySearch, ProjectKeys};
@@ -75,11 +99,14 @@ pub use mcp_log::{
 pub use memory::{MemoryGauge, MemoryLimit, MemoryWatch};
 pub use mentions::{Mention, MentionLimits, Mentions, NameMentions};
 pub use outline::{CodeOutline, MemberRow, OutlineNode};
+pub use pattern_languages::{FixedPatternLanguages, PatternLanguages};
 pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
 };
-pub use references::{ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites};
+pub use references::{
+    FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
+};
 pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };
@@ -92,12 +119,13 @@ pub use source::{
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{
-    CodeStatistics, RankedRows, RankingRequest, StatisticsSetup, StatisticsSummary, UnusedCounts,
+    CodeStatistics, LanguageReferences, RankedRows, RankingRequest, StatisticsSetup,
+    StatisticsSummary, UnusedCounts,
 };
 pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,
     ProjectRemoval, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames,
-    StoredReferences,
+    StoredReferences, WarningDetail,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

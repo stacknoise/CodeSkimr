@@ -18,6 +18,7 @@ import {
   wantedLayer,
   wantLayer,
 } from "./graph";
+import { openDisplay } from "../../tests/display";
 import { GraphScreen } from "./GraphScreen";
 
 const ROW: ProjectRow = {
@@ -57,6 +58,14 @@ const GRAPH = {
 };
 
 useServerSession();
+
+/** Chooses a type in the explorer, shows the map and clicks "Type focus". */
+async function clickTypeFocus() {
+  await selectType(1, 77);
+  render(() => <GraphScreen />);
+  await screen.findByRole("button", { name: "Domain" });
+  fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+}
 
 beforeEach(() => {
   resetGraph();
@@ -115,6 +124,88 @@ describe("GraphScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("draws a dependency that only probable references show dashed, with its places and a note", async () => {
+    served({ ...GRAPH, probable: [{ from: "Ui", to: "Infra", places: 12 }] });
+    const { container } = render(() => <GraphScreen />);
+    expect(await screen.findByText("≈ 12")).toBeInTheDocument();
+    expect(container.querySelectorAll("path[stroke-dasharray='7 5']").length).toBe(1);
+    expect(
+      screen.getByText(/Dashed lines are no dependencies in the sense of the rules/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/only probable \(number = places; yellow at the selected box\)/),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a dashed line faint and lets it step back further when a box it does not touch is selected", async () => {
+    served({ ...GRAPH, probable: [{ from: "Ui", to: "Infra", places: 12 }] });
+    const { container } = render(() => <GraphScreen />);
+    await screen.findByText("≈ 12");
+    const dashed = () => container.querySelector("path[stroke-dasharray='7 5']");
+    expect(dashed()).toHaveAttribute("opacity", "1");
+    fireEvent.click(await screen.findByRole("button", { name: "Domain" }));
+    expect(dashed()).toHaveAttribute("opacity", "0.35");
+    expect(screen.getByText("≈ 12")).toHaveAttribute("opacity", "0.35");
+    fireEvent.click(screen.getByRole("button", { name: "Ui", pressed: false }));
+    expect(dashed()).toHaveAttribute("opacity", "1");
+  });
+
+  it("keeps the panel beside the map with one line of help while nothing is selected", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    const panel = () => screen.getByRole("complementary");
+    expect(panel()).toHaveTextContent("Nothing selected.");
+    fireEvent.click(box);
+    expect(panel()).not.toHaveTextContent("Nothing selected.");
+    expect(within(panel()).getByText("Open in Explorer", { exact: false })).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(panel()).toHaveTextContent("Nothing selected.");
+  });
+
+  it("clears the selection with a second click on the selected box", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    const box = await screen.findByRole("button", { name: "Domain" });
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows no dashed line, note or legend entry when nothing is only probable", async () => {
+    served(GRAPH);
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    expect(screen.queryByText(/Dashed lines are no dependencies/)).toBeNull();
+    expect(screen.queryByText(/only probable/)).toBeNull();
+  });
+
+  it("draws the map when the answer has no field unresolved (older server)", async () => {
+    const { unresolved: _left, ...older } = GRAPH;
+    served(older as typeof GRAPH);
+    render(() => <GraphScreen />);
+    expect(await screen.findByRole("button", { name: "Domain" })).toBeInTheDocument();
+    expect(screen.queryByText(/imports name packages/)).toBeNull();
+  });
+
+  it("hides a line type with a click on its legend entry and keeps the choice for the session", async () => {
+    served(GRAPH);
+    sessionStorage.clear();
+    const view = render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    const paths = () => view.container.querySelectorAll("svg path[stroke]").length;
+    expect(paths()).toBe(2);
+    const entry = screen.getByRole("button", { name: /against layering/ });
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute("aria-pressed", "false");
+    expect(paths()).toBe(1);
+    expect(sessionStorage.getItem("codeskimr.legend.hidden.layers")).toBe("violation");
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute("aria-pressed", "true");
+    expect(paths()).toBe(2);
+  });
+
   it("has no such note when every import names a symbol", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);
@@ -129,25 +220,33 @@ describe("GraphScreen", () => {
     const stripe = (name: string) =>
       screen.getAllByText(name).find((found) => found.parentElement?.tagName === "DIV")
         ?.parentElement;
-    expect(stripe("Domain")?.style.top).toBe("180px");
-    expect(stripe("Domain")?.style.height).toBe("60px");
-    expect(stripe("Ui")?.style.top).toBe("0px");
+    // Each band gives up half of the gap of 8 at the top and at the bottom, so that two bands do not touch.
+    expect(stripe("Domain")?.style.top).toBe("184px");
+    expect(stripe("Domain")?.style.height).toBe("52px");
+    expect(stripe("Ui")?.style.top).toBe("4px");
   });
 
   it("does not hide the links of the namespace level behind the violations filter", async () => {
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    const filter = screen.getByLabelText("violations only") as HTMLInputElement;
+    await openDisplay();
+    const filter = screen.getByRole("switch", { name: "violations only" });
     fireEvent.click(filter);
-    expect(filter.checked).toBe(true);
+    expect(filter).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
-    await waitFor(() => expect(filter.disabled).toBe(true));
-    expect(filter.checked).toBe(false);
+    await waitFor(() => expect(filter).toHaveAttribute("aria-disabled", "true"));
+    expect(filter).not.toBeChecked();
   });
 
-  it("keeps the type focus off until the explorer has a type", async () => {
+  it.each([
+    ["until the explorer has a type", null],
+    ["for a type that was chosen in another project", 2],
+  ])("keeps the type focus off %s", async (_name, chosenIn) => {
     served(GRAPH);
+    if (chosenIn !== null) {
+      await selectType(chosenIn, 77);
+    }
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
     expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
@@ -155,12 +254,21 @@ describe("GraphScreen", () => {
     );
   });
 
+  it("goes back to the layers if the type is not in the snapshot any more", async () => {
+    serve({
+      "projects.list": () => answer([ROW]),
+      "graph.layers": () =>
+        graphLevel() === LEVEL.types ? answer({ code: "MCP-202" }, 404) : answer(GRAPH),
+    });
+    await clickTypeFocus();
+    await waitFor(() => expect(graphLevel()).toBe(LEVEL.layers));
+    expect(graphFocus()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("asks for the type level with the type of the explorer as focus", async () => {
     served(GRAPH);
-    await selectType(1, 77);
-    render(() => <GraphScreen />);
-    await screen.findByRole("button", { name: "Domain" });
-    fireEvent.click(screen.getByRole("button", { name: "Type focus" }));
+    await clickTypeFocus();
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
       expect(bodies.some((b) => b.includes('"level":"types"') && b.includes('"focus":77'))).toBe(
@@ -193,18 +301,19 @@ describe("GraphScreen", () => {
     });
   });
 
-  it("offers the depth only on the namespace level and asks for it", async () => {
+  it("greys the depth out with the reason except on the namespace level and asks for it", async () => {
     setGraphLevel(LEVEL.layers);
     setGraphDepth(DEPTH_ALL);
     served(GRAPH);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
-    expect(screen.queryByRole("group", { name: "Depth" })).toBeNull();
+    expect(screen.getByLabelText("Depth")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Namespaces" }));
-    const depth = await screen.findByRole("group", { name: "Depth" });
+    const depth = await screen.findByLabelText("Depth");
+    expect(depth).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Domain" }));
     expect(screen.getByRole("heading", { name: "Domain" })).toBeInTheDocument();
-    fireEvent.click(within(depth).getByRole("button", { name: "2 levels" }));
+    fireEvent.change(depth, { target: { value: "2" } });
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Domain" })).toBeNull());
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
@@ -329,11 +438,14 @@ describe("GraphScreen", () => {
       focus: { symbol: null, name: "Shop.Cart", users_more: 2, used_more: 0 },
     });
     render(() => <GraphScreen />);
-    const pay = await screen.findByRole("button", { name: /^Pay/ });
-    expect(within(pay).getByText("Shop")).toBeInTheDocument();
+    const [pay, listed] = await screen.findAllByRole("button", { name: /^Pay/ });
+    expect(within(pay as HTMLElement).getByText("Shop")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Shop.Cart" })).toBeInTheDocument();
+    // The panel names a neighbour by its short name; the whole name is the tooltip.
+    expect(listed?.textContent).toBe("Pay");
+    expect(listed?.querySelector("span")?.getAttribute("title")).toBe("Shop.Pay");
     expect(screen.getByText("2 more namespaces are not shown.")).toBeInTheDocument();
-    fireEvent.dblClick(pay);
+    fireEvent.dblClick(pay as HTMLElement);
     await waitFor(() => {
       const bodies = fetchMock.mock.calls.map((call) => String(call[1]?.body ?? ""));
       expect(bodies.some((body) => body.includes('"namespace":"Shop.Pay"'))).toBe(true);
@@ -344,6 +456,7 @@ describe("GraphScreen", () => {
     setLanguage("de");
     served(GRAPH);
     render(() => <GraphScreen />);
+    await openDisplay(/^Anzeige/);
     expect(await screen.findByText("alle Verbindungen schwach")).toBeInTheDocument();
     expect(screen.getByText("3 Knoten · 2 Kanten")).toBeInTheDocument();
   });

@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use yaml_rust2::parser::{Event, MarkedEventReceiver, Parser};
 use yaml_rust2::scanner::Marker;
 
-use crate::bridge_suggest::{FileDrafts, drafts_from_document};
+use crate::bridge_suggest::{Drafted, drafts_from_document};
 use crate::consts::{SUGGEST_YAML_MAX_DEPTH, SUGGEST_YAML_MAX_NODES};
 
 /// A list or a map that is being read.
@@ -35,6 +35,8 @@ struct Builder {
     count: usize,
     /// Whether the limit was passed or the file is broken; later events are ignored.
     failed: bool,
+    /// Whether it failed because a limit of size or depth was passed (#949).
+    exceeded: bool,
     stack: Vec<Frame>,
     /// The aliased nodes seen so far: their value and size by anchor id.
     anchors: HashMap<usize, (Value, usize)>,
@@ -45,14 +47,20 @@ impl Builder {
     /// Counts `size` more nodes and fails if that is too many.
     fn spend(&mut self, size: usize) {
         self.count = self.count.saturating_add(size);
-        self.failed |= self.count > SUGGEST_YAML_MAX_NODES;
+        self.exceed(self.count > SUGGEST_YAML_MAX_NODES);
     }
 
     /// Counts a list or map that starts, and fails if it is nested too deep: a value of great depth
     /// would overflow the stack when it is cloned or dropped.
     fn open(&mut self) {
         self.spend(1);
-        self.failed |= self.stack.len() >= SUGGEST_YAML_MAX_DEPTH;
+        self.exceed(self.stack.len() >= SUGGEST_YAML_MAX_DEPTH);
+    }
+
+    /// Fails because of a limit if `over` is true.
+    fn exceed(&mut self, over: bool) {
+        self.exceeded |= over;
+        self.failed |= over;
     }
 
     /// Puts a finished value into the list or map that is open, or makes it the document.
@@ -150,26 +158,51 @@ impl MarkedEventReceiver for Builder {
     }
 }
 
-/// The first document of `text` as a JSON value; `None` if the text is no YAML or needs more
-/// than the node limit.
-fn first_document(text: &str) -> Option<Value> {
+/// What reading the first document of a YAML text gave.
+enum Document {
+    Value(Value),
+    TooBig,
+    Broken,
+}
+
+/// The first document of `text` as a JSON value; `TooBig` if it needs more than the node or depth
+/// limit, `Broken` if the text is no YAML.
+fn first_document(text: &str) -> Document {
     let mut builder = Builder::default();
     let mut parser = Parser::new_from_str(text);
     // `Parser::load` recurses once per nesting level and would overflow the stack on a deep file;
     // pulling the events one by one needs no recursion, and the builder stops us at its limits.
     while !builder.failed {
-        let (event, mark) = parser.next_token().ok()?;
+        let Ok((event, mark)) = parser.next_token() else {
+            return Document::Broken;
+        };
         let ended = matches!(event, Event::DocumentEnd | Event::StreamEnd);
         builder.on_event(event, mark);
         if ended {
             break;
         }
     }
-    if builder.failed { None } else { builder.done }
+    match (builder.exceeded, builder.failed, builder.done) {
+        (true, ..) => Document::TooBig,
+        (false, false, Some(value)) => Document::Value(value),
+        _ => Document::Broken,
+    }
+}
+
+/// The drafts of a YAML text, or that it is over the limits (#949) or no interface file.
+pub(crate) fn read_yaml(text: &str) -> Drafted {
+    match first_document(text) {
+        Document::Value(value) => drafts_from_document(&value).map_or(Drafted::No, Drafted::Drafts),
+        Document::TooBig => Drafted::TooBig,
+        Document::Broken => Drafted::No,
+    }
 }
 
 /// The drafts of an `OpenAPI` or Swagger document in YAML; `None` if `text` is no such document.
-#[must_use]
-pub fn drafts_from_yaml(text: &str) -> Option<FileDrafts> {
-    drafts_from_document(&first_document(text)?)
+#[cfg(test)]
+pub(crate) fn drafts_from_yaml(text: &str) -> Option<crate::bridge_suggest::FileDrafts> {
+    match read_yaml(text) {
+        Drafted::Drafts(found) => Some(found),
+        Drafted::TooBig | Drafted::No => None,
+    }
 }

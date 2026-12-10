@@ -34,7 +34,7 @@ pub enum Violation {
     /// The value must be at least this much.
     MustReach(u32),
     /// The value must not be more than this.
-    MustNotPass(u32),
+    MustNotPass(u64),
     /// The value must lie between 0 and 1.
     MustBeShare,
     /// The value must lie between 0 and 100.
@@ -64,6 +64,13 @@ pub enum Violation {
     /// An entry of `conventions.disabled_rules` must be the code of a convention rule that the
     /// project can switch off.
     MustBeCheckRule,
+    /// An entry of `conventions.test_patterns` must be a valid glob.
+    MustBeGlob,
+    /// An entry of `conventions.exempt_calls` must be a name, optionally with one `*` at its end.
+    MustBeCallName,
+    /// The text must be `auto` or the id of a language: lower-case letters, digits, `+`, `-`,
+    /// `_`.
+    MustBeLanguageId,
     /// `conventions` must be a table.
     MustBeConventionsTable,
 }
@@ -95,6 +102,9 @@ pub enum ConfigError {
         #[source]
         cause: toml::de::Error,
     },
+    /// The layers are written as an inline array, which the editor cannot replace.
+    #[error("{}", ErrorCode::LayersNotReplaceable.description())]
+    LayersInline,
     /// A value is outside its allowed range.
     #[error("{}", ErrorCode::ConfigInvalidValue.description())]
     OutOfRange {
@@ -110,6 +120,7 @@ impl Coded for ConfigError {
         match self {
             Self::ParseFailed { .. } => ErrorCode::ConfigParseFailed,
             Self::UnknownKey { .. } => ErrorCode::ConfigUnknownKey,
+            Self::LayersInline => ErrorCode::LayersNotReplaceable,
             Self::WrongType { .. } | Self::OutOfRange { .. } => ErrorCode::ConfigInvalidValue,
         }
     }

@@ -168,6 +168,7 @@ pub fn symbol(
 ) -> Symbol {
     Symbol {
         is_test: false,
+        is_entry: false,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,
@@ -175,6 +176,9 @@ pub fn symbol(
         qualified_name: QualifiedName::new(format!("App.{name}")).expect("qualified name"),
         parent: None,
         visibility: None,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         is_static: false,
         span: span(start, end),
         signature: None,
@@ -244,6 +248,7 @@ pub fn request<'a>(
         max_index_bytes: LIMIT,
         max_file_bytes: LIMIT,
         min_mapped: 0.0,
+        min_project_uses: 0,
         symbol_kinds: &[],
         separator: "",
         library_root: "",

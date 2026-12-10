@@ -1,23 +1,19 @@
 //! The packages of a cargo workspace that the Rust pack finds (ADR 0136).
 
 #[cfg(test)]
+#[allow(dead_code)]
+mod common;
+
+#[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::Path;
-    use std::time::Duration;
 
     use codeskimr_application::ports::{FileAnalyzer, WorkspaceCrate};
     use codeskimr_domain::{FolderPath, RelativePath};
-    use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
     use tempfile::TempDir;
 
-    fn analyzer() -> TreeSitterAnalyzer {
-        let languages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
-        TreeSitterAnalyzer::new(
-            LanguagePacks::load(&languages).expect("packs"),
-            Duration::from_secs(10),
-        )
-    }
+    use super::common::repository_analyzer;
 
     fn write(root: &Path, path: &str, text: &str) {
         let at = root.join(path);
@@ -33,7 +29,7 @@ mod tests {
 
     fn found(root: &TempDir, files: &[&str]) -> Vec<WorkspaceCrate> {
         let folder = FolderPath::new(root.path().to_string_lossy()).expect("root");
-        let mut crates = analyzer().workspace_crates(&folder, &paths(files));
+        let mut crates = repository_analyzer().workspace_crates(&folder, &paths(files));
         crates.sort_by(|a, b| a.name.cmp(&b.name));
         crates
     }

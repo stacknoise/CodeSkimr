@@ -26,3 +26,7 @@ Option 2. The route checks the token for a command that is not `read_only` and f
 ## Amendment (2026-11-21, code review findings S1 and S2)
 
 Two commands that only read still gave away more than numbers and names. `export.html` dumps the whole index of a project in one go, and `credentials.list` names every login that the keystore holds. Both now declare the permission `read_source`, so the existing rule of `needs_token` applies to them without a new concept: the route wants the installation token, a caller without the right is refused. The browser UI holds the token and is not affected. `credentials.list` also no longer reads and decodes each credential to learn whether it exists: `CredentialStore::exists` only asks whether an entry is there: the OS keystore answers it from the attributes of the entry and, only if the platform store cannot, falls back to reading the bytes and wiping them at once; nothing is decoded and no credential is lent. The command still lists only the names that Git projects use, not every entry of the keystore.
+
+## Addendum 2026-12-04 (issue #1339)
+
+The limit of 4 MiB for a file that the UI reads is raised to 16 MiB (`SOURCE_MAX_BYTES`), after Anton's decision. A measurement showed 0.3 s for the highlighting of 60,000 lines (3.7 MiB); the time cap of the highlighter (ADR 0064) still protects the answer. Larger files keep failing with `SRC-501`.

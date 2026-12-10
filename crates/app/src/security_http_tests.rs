@@ -83,11 +83,11 @@ fn read_until(stream: &mut TcpStream, needle: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-fn status(answer: &str) -> u16 {
+pub(crate) fn status(answer: &str) -> u16 {
     answer.split_whitespace().nth(1).unwrap().parse().unwrap()
 }
 
-fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> String {
+pub(crate) fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> String {
     let mut all = vec![
         "Content-Type: application/json".to_owned(),
         "Connection: close".to_owned(),
@@ -101,7 +101,7 @@ fn command_request(url: &str, id: &str, headers: &[String], body: &Value) -> Str
     )
 }
 
-fn bearer(token: &str) -> String {
+pub(crate) fn bearer(token: &str) -> String {
     format!("Authorization: Bearer {token}")
 }
 
@@ -192,6 +192,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             "log.tail",
             "log.set_level",
             "log.clear",
+            "conventions.baseline",
             "conventions.check",
             "conventions.preview",
             "conventions.set",
@@ -202,6 +203,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             assert!(answer.contains("API-401"), "{id}");
         }
     }
+    assert_guarded(url, token, "conventions.baseline", &json!({ "project": 1 }));
     let right = [bearer(token)];
     let answer = command_request(url, "log.status", &right, &json!(null));
     assert_eq!(status(&answer), 200);

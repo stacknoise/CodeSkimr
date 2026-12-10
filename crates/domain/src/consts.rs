@@ -20,6 +20,12 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
+pub const ROOT_MODULE_NAME: &str = "(root)";
+
+/// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
+pub const LAYER_NAME_PREFIX: &str = "layer-";
+
 /// Label of `SymbolKind::Module`.
 pub const KIND_MODULE: &str = "module";
 /// Label of `SymbolKind::Namespace`.
@@ -130,6 +136,8 @@ pub const SKIP_TOOLS_UNAVAILABLE: &str = "tools_unavailable";
 pub const SKIP_NO_PROJECT_FILE: &str = "no_project_file";
 /// Label of `SkipReason::Stale`.
 pub const SKIP_STALE: &str = "stale";
+/// Label of `SkipReason::TooLittleMaterial`.
+pub const SKIP_TOO_LITTLE_MATERIAL: &str = "too_little_material";
 /// Label of `SkipReason::Cancelled`.
 pub const SKIP_CANCELLED: &str = "cancelled";
 /// Label of `Level2Stage::Running`.
@@ -256,9 +264,19 @@ pub const PERMISSION_RUN_INDEXER: &str = "run_indexer";
 pub const PERMISSION_REVOKE_INDEXER: &str = "revoke_indexer";
 /// Label of `Permission::OpenConfirmation`.
 pub const PERMISSION_OPEN_CONFIRMATION: &str = "open_confirmation";
+/// Label of `Permission::ExplainAi`.
+pub const PERMISSION_EXPLAIN_AI: &str = "explain_ai";
 
 /// Whole percent of a share of 1.0, for integer percent arithmetic.
 pub const PERCENT_BASE: usize = 100;
+
+/// The number of candidate pairs from which the search for similar bodies cleans its list of
+/// pairs that were found more than once (about 16 MB). Below it the list is cleaned once, at the end.
+pub(crate) const COMPACT_PAIRS_FROM: usize = 1 << 20;
+
+/// The list of candidate pairs is cleaned again when it has grown to this multiple of its size
+/// after the last cleaning, so the cleaning costs little per added pair.
+pub(crate) const COMPACT_GROWTH: usize = 2;
 
 /// Label of `ToolRole::Indexer`.
 pub const TOOL_ROLE_INDEXER: &str = "indexer";
@@ -469,6 +487,8 @@ pub const JOB_FAILED: &str = "failed";
 pub const JOB_CANCELLED: &str = "cancelled";
 /// Label of `JobStatus::Lost`.
 pub const JOB_LOST: &str = "lost";
+/// Label of `JobStatus::Skipped`.
+pub const JOB_SKIPPED: &str = "skipped";
 
 /// Label of `JobKind::Scan`.
 pub const JOB_KIND_SCAN: &str = "scan";
@@ -482,6 +502,10 @@ pub const JOB_KIND_EXPORT: &str = "export";
 pub const JOB_KIND_RULES: &str = "rules";
 /// Label of `JobKind::Compact`.
 pub const JOB_KIND_COMPACT: &str = "compact";
+/// Label of `JobKind::Sweep`.
+pub const JOB_KIND_SWEEP: &str = "sweep";
+/// Label of `JobKind::AiExplain`.
+pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).
@@ -490,3 +514,91 @@ pub const JOB_REF_SERVER: char = 's';
 pub const JOB_REF_ZERO: &str = "0";
 /// The digit a job number must not start with, unless it is zero.
 pub const JOB_REF_ZERO_DIGIT: char = '0';
+
+/// Label of `ScopeKind::Project`: the instruction is about the whole project.
+pub const SCOPE_PROJECT: &str = "project";
+/// Label of `ScopeKind::Folder`.
+pub const SCOPE_FOLDER: &str = "folder";
+/// Label of `ScopeKind::Module`.
+pub const SCOPE_MODULE: &str = "module";
+/// Label of `ScopeKind::Symbol`.
+pub const SCOPE_SYMBOL: &str = "symbol";
+
+/// Label of `InstructionVisibility::Own`.
+pub const INSTRUCTION_OWN: &str = "own";
+/// Label of `InstructionVisibility::Project`.
+pub const INSTRUCTION_PROJECT: &str = "project";
+
+/// Label of `InstructionStatus::Approved`.
+pub const INSTRUCTION_APPROVED: &str = "approved";
+/// Label of `InstructionStatus::Proposed`.
+pub const INSTRUCTION_PROPOSED: &str = "proposed";
+
+/// Label of `InstructionOrigin::Person`.
+pub const ORIGIN_PERSON: &str = "person";
+/// Label of `InstructionOrigin::Agent`.
+pub const ORIGIN_AGENT: &str = "agent";
+/// Label of `InstructionOrigin::Imported`.
+pub const ORIGIN_IMPORTED: &str = "imported";
+
+/// Label of `AgentWrite::Off`.
+pub const AGENT_WRITE_OFF: &str = "off";
+/// Label of `AgentWrite::Proposal`.
+pub const AGENT_WRITE_PROPOSAL: &str = "proposal";
+/// Label of `AgentWrite::Direct`.
+pub const AGENT_WRITE_DIRECT: &str = "direct";
+
+/// Label of `Trust::Approved`.
+pub const TRUST_APPROVED: &str = "approved";
+/// Label of `Trust::UnreviewedOwn`.
+pub const TRUST_UNREVIEWED_OWN: &str = "unreviewed_own";
+/// Label of `Trust::UnreviewedProposal`.
+pub const TRUST_UNREVIEWED_PROPOSAL: &str = "unreviewed_proposal";
+
+/// Label of `Approval::Person`.
+pub const APPROVAL_PERSON: &str = "person";
+/// Label of `Approval::NoPerson`.
+pub const APPROVAL_NO_PERSON: &str = "no_person";
+/// Label of `Approval::Unknown`.
+pub const APPROVAL_UNKNOWN: &str = "unknown";
+
+/// Label of `PatternShape::Family`.
+pub const SHAPE_FAMILY: &str = "family";
+/// Label of `PatternShape::Wrapper`.
+pub const SHAPE_WRAPPER: &str = "wrapper";
+/// Label of `PatternShape::SingleInstance`.
+pub const SHAPE_SINGLE_INSTANCE: &str = "single_instance";
+/// Label of `PatternShape::OverrideFamily`.
+pub const SHAPE_OVERRIDE_FAMILY: &str = "override_family";
+/// Label of `PatternShape::Delegator`.
+pub const SHAPE_DELEGATOR: &str = "delegator";
+/// Label of `PatternShape::Hub`.
+pub const SHAPE_HUB: &str = "hub";
+/// Label of `PatternShape::NamedType`.
+pub const SHAPE_NAMED_TYPE: &str = "named_type";
+/// Label of `PatternRole::Base`.
+pub const ROLE_BASE: &str = "base";
+/// Label of `PatternRole::Variant`.
+pub const ROLE_VARIANT: &str = "variant";
+/// Label of `PatternRole::Holder`.
+pub const ROLE_HOLDER: &str = "holder";
+/// Label of `PatternRole::Wrapper`.
+pub const ROLE_WRAPPER: &str = "wrapper";
+/// Label of `PatternRole::Instance`.
+pub const ROLE_INSTANCE: &str = "instance";
+/// Label of `PatternRole::Creator`.
+pub const ROLE_CREATOR: &str = "creator";
+/// Label of `PatternCertainty::Certain`.
+pub const CERTAINTY_CERTAIN: &str = "certain";
+/// Label of `PatternCertainty::Probable`.
+pub const CERTAINTY_PROBABLE: &str = "probable";
+/// The character that a name hint ignores, so that `add_listener` and `addListener` agree.
+pub const HINT_IGNORED: char = '_';
+/// The most places one search for patterns returns (ADR 0152).
+pub const PATTERN_PLACE_LIMIT: usize = 10_000;
+
+/// Offset between a zero-based line of the index and the one-based line people read. The one
+/// place of this value for every crate (issue #784).
+pub const LINE_OFFSET: u32 = 1;
+/// Offset between a zero-based column of the index and the one-based column people read.
+pub const COLUMN_OFFSET: u32 = 1;

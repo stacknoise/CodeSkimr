@@ -1,11 +1,14 @@
 import { createSignal } from "solid-js";
+import { CERTAINTY, type Certainty } from "../../shared/certainty/consts";
 import { runCommand } from "../../shared/api/commands";
 import { activeProject, openProject } from "../../shared/project/active";
 import { navigate } from "../../app/router";
 import { CHANGE_ROUTE } from "../../app/consts";
 import { failed, type Failure } from "../explorer/failure";
 import type { ScanHistoryAnswer } from "../scan/types";
-import { changeFilter, filterInput, kindsOf, resetFilter } from "./filter";
+import type { ChangeAddress } from "./address";
+import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
+import { sortCompareBy, sortImpactBy } from "./order";
 import { COMMAND, METRIC_ALL, METRICS_LEVEL, MIN_SCANS, TAB } from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
@@ -39,6 +42,8 @@ let latest = 0;
 /** The scan a button of the history asked to compare with the current one; the screen takes it
  * when it opens. */
 let requestedBase: number | null = null;
+/** The scan the history asked to compare against; `null` is the current one. */
+let requestedTarget: number | null = null;
 
 /** The view that is shown. */
 export const changeTab = tab;
@@ -137,6 +142,11 @@ export const changeKinds = kinds;
 export const changeOnlyOpen = onlyOpen;
 /** Switches the list of usages between the open places and all. */
 export const showOnlyOpen = setOnlyOpen;
+
+/** Which usages of the selected symbol the list shows by their certainty (ADR 0171). */
+const [certainty, setCertainty] = createSignal<Certainty>(CERTAINTY.all);
+export const changeCertainty = certainty;
+export const setChangeCertainty = setCertainty;
 
 /** Keeps the row that is selected if the new answer has it, and takes the first one otherwise. */
 function keepRow(read: ChangeAnswer | null): void {
@@ -239,7 +249,15 @@ export function reloadForFilter(project: number): void {
 /** Asks the screen "Change" to compare a scan of the list (`base` is its `scan` id) with the
  * current one: the view "Comparison" opens with that scan as the base. */
 export function compareWithCurrent(project: number, base: number): void {
+  compareScans(project, base, null);
+}
+
+/** Asks the screen "Change" to compare two scans (their `scan` ids; a snapshot is named by the
+ * scan that wrote it): the view "Comparison" opens with them as base and target. `target` `null`
+ * is the current snapshot. */
+export function compareScans(project: number, base: number, target: number | null): void {
   requestedBase = base;
+  requestedTarget = target;
   setTab(TAB.compare);
   openProject(project);
   navigate(CHANGE_ROUTE.path);
@@ -247,7 +265,7 @@ export function compareWithCurrent(project: number, base: number): void {
 
 /** Forgets what was read and takes the request of the history, if there is one; called when the
  * screen opens or the project changes. Returns the choice the first read starts with. */
-export function enterChange(): Selection {
+export function enterChange(restored: ChangeAddress | null = null): Selection {
   latest += 1;
   setScans(null);
   setAnswer(null);
@@ -258,8 +276,18 @@ export function enterChange(): Selection {
   forgetMetrics();
   setMetricsMetric(METRIC_ALL);
   resetFilter();
-  const wanted: Selection = { base: requestedBase, target: null };
+  const asked = requestedBase !== null || requestedTarget !== null;
+  const own = restored !== null && !asked ? restored : null;
+  if (own !== null) {
+    patchFilter(own.filter);
+    setTab(own.tab);
+    sortImpactBy(own.impactSort);
+    sortCompareBy(own.compareSort);
+  }
+  const wanted: Selection =
+    own === null ? { base: requestedBase, target: requestedTarget } : own.picked;
   requestedBase = null;
+  requestedTarget = null;
   setPicked(wanted);
   return wanted;
 }

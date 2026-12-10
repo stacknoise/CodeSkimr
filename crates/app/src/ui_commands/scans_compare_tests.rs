@@ -186,7 +186,7 @@ fn the_metrics_markdown_is_the_text_of_the_command_line_in_the_chosen_language()
     .unwrap();
     let text = english["markdown"].as_str().unwrap();
     assert!(text.starts_with("<!-- codeskimr-metrics -->"), "{text}");
-    assert!(text.contains("metric changes from scan"), "{text}");
+    assert!(text.contains("metric changes from snapshot"), "{text}");
     let german = ask(
         &fixture,
         "scans.metrics_markdown",
@@ -197,7 +197,7 @@ fn the_metrics_markdown_is_the_text_of_the_command_line_in_the_chosen_language()
         german["markdown"]
             .as_str()
             .unwrap()
-            .contains("Kennzahlen von Scan")
+            .contains("Kennzahlen von Snapshot")
     );
 }
 

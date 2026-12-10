@@ -1,0 +1,25 @@
+# Public C reference of CI (blueprint 17.2, ADR 0174). Updating the commit is a deliberate change
+# with new expected values. The product owner has no C project at hand, so ADR 0011 allows a
+# well-known permissively licensed one: `lua/lua` (MIT; the licence text stands at the end of
+# `lua.h`, the repository has no licence file), the interpreter sources at the top of the
+# repository. The test suite (`testes`) and the manual are skipped.
+
+[project]
+repository = "https://github.com/lua/lua"
+commit = "84f4a3763ce47e4a517e719d821275ce2625b20b"
+skip_folders = ["testes", "manual", "ltests", ".github"]
+language = "c"
+extensions = ["c", "h"]
+
+# Counts measured with the C pack on 2026-12-04 and compared with clang (`tools/accuracy/truth_cpp.py`, clang 18) on 2026-12-04: functions, types, enums and members agree except for code in inactive `#if` branches and members that a macro declares; see docs/accuracy.md.
+[counts]
+files = 63
+module = 63
+struct = 54
+union = 8
+enum = 5
+enum_member = 219
+type_alias = 98
+function = 1299
+field = 411
+constant = 601       # object-like macros with a value and `const` objects at file scope

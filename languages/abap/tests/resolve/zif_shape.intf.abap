@@ -1,0 +1,3 @@
+INTERFACE zif_shape PUBLIC.
+  METHODS area.
+ENDINTERFACE.

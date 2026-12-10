@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { Button } from "../../shared/ui/Button";
 import { type Compact, type CompactState, worthShrinking } from "./compact";
 import { COMPACT_PHASE } from "./consts";
 import { size } from "./format";
@@ -23,15 +24,13 @@ export function CompactButton(props: {
     return worthShrinking(props.sizes) ? undefined : t(I18N_KEYS.PROJECTS_DB_SIZES_COMPACT_LITTLE);
   };
   return (
-    <button
-      type="button"
-      class={styles.button}
+    <Button
       disabled={reason() !== undefined}
       title={reason() ?? t(I18N_KEYS.PROJECTS_DB_SIZES_COMPACT_HINT)}
       onClick={props.compact.run}
     >
       {t(I18N_KEYS.PROJECTS_DB_SIZES_COMPACT)}
-    </button>
+    </Button>
   );
 }
 

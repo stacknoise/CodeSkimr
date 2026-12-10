@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { FoldSummary } from "../../shared/ui/FoldSummary";
 import { activeProject } from "../../shared/project/active";
 import { uiConfig } from "../../shared/settings/ui-config";
 import { createTableColumns } from "../../shared/table/columns";
@@ -13,6 +14,7 @@ import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
 import { TabBar } from "../../shared/ui/TabBar";
 import { TONE } from "../../shared/ui/consts";
+import { showComparison } from "../compare/compare";
 import { openPlaceInEditor } from "../explorer/editor";
 import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
@@ -21,6 +23,8 @@ import { count } from "../projects/format";
 import { projects } from "../projects/projects";
 import {
   COLUMN,
+  CODE,
+  COMPARE_ICON,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
   DEFAULT_SORT,
@@ -36,21 +40,32 @@ import {
   conventionsCheckedAt,
   conventionsFailure,
   conventionsRunning,
+  newFindings,
+  newTotal,
   runConventionsCheck,
+  showKnown,
 } from "./conventions";
-import { markdownOf } from "./copy";
+import { BaselineStrip } from "./BaselineStrip";
+import { CopyMarkdownButton, SaveSarifButton } from "./ExportButtons";
 import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
+import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { measureText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
-import { FindingsFilter, findingFilter } from "./FindingsFilter";
+import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import { RulesTable } from "./RulesTable";
+import { SEVERITY_LABEL, SEVERITY_TONE, severityCounts } from "./severity";
+import { sortFindingsBy, sortOfFindings, sortOfRules, sortRulesBy } from "./view";
+import {
+  readConventionsAddress,
+  writeConventionsAddress,
+  type ConventionsAddress,
+} from "./address";
 import type { ConventionsOut, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
-const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
 
 /** The project that is shown, as the list of projects knows it. */
 const shownProject = () => projects().find((row) => row.id === activeProject());
@@ -68,10 +83,10 @@ function Head(props: { column: Column; label: MessageKey; tip?: MessageKey }) {
       id={props.column}
       label={t(props.label)}
       title={props.tip ? t(props.tip) : undefined}
-      sort={sort()}
+      sort={sortOfFindings()}
       numeric={NUMBER_COLUMNS.includes(props.column)}
       numberClass={styles.measureHead}
-      onSort={setSort}
+      onSort={sortFindingsBy}
     />
   );
 }
@@ -101,16 +116,50 @@ function Heads() {
 function OpenButton(props: { project: number; finding: Finding }) {
   const ready = () => uiConfig() !== null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       disabled={!ready()}
       aria-label={t(I18N_KEYS.CONVENTIONS_OPEN)}
       title={t(ready() ? I18N_KEYS.CONVENTIONS_OPEN_HINT : I18N_KEYS.CONVENTIONS_OPEN_UNAVAILABLE)}
       onClick={() => openPlaceInEditor(props.project, props.finding.path, props.finding.line)}
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </Button>
+  );
+}
+
+/** The icon button "Compare" of a finding of duplicated code (CHK-102): it shows the place of the
+ * copy and the place of the original side by side, without the search. Other findings have no
+ * second place, so it is off for them and says why. */
+function CompareButton(props: { finding: Finding }) {
+  const original = () =>
+    props.finding.code === CODE.duplicate ? props.finding.duplicate_of : null;
+  return (
+    <Button
+      icon
+      aria-label={t(I18N_KEYS.CONVENTIONS_COMPARE)}
+      disabled={original() === null}
+      title={t(
+        original() === null
+          ? I18N_KEYS.CONVENTIONS_COMPARE_ONLY_DUPLICATES
+          : I18N_KEYS.CONVENTIONS_COMPARE_HINT,
+      )}
+      onClick={() => {
+        const other = original();
+        if (other !== null) {
+          showComparison(
+            {
+              path: props.finding.path,
+              first_line: props.finding.line,
+              last_line: props.finding.end_line,
+            },
+            { path: other.path, first_line: other.line, last_line: other.end_line },
+          );
+        }
+      }}
+    >
+      <Icon name={COMPARE_ICON} />
+    </Button>
   );
 }
 
@@ -120,8 +169,7 @@ function OpenButton(props: { project: number; finding: Finding }) {
 function SymbolLink(props: { project: number; finding: Finding }) {
   const symbol = () => props.finding.symbol_ref;
   return (
-    <button
-      type="button"
+    <LinkButton
       class={styles.nameLink}
       disabled={symbol() === null}
       title={t(
@@ -132,12 +180,17 @@ function SymbolLink(props: { project: number; finding: Finding }) {
       onClick={() => {
         const found = symbol();
         if (found !== null) {
-          void showInExplorer(props.project, props.finding.symbol, found);
+          void showInExplorer(
+            props.project,
+            props.finding.symbol,
+            found,
+            props.finding.site_lines?.[0] ?? props.finding.line,
+          );
         }
       }}
     >
       {splitName(props.finding.symbol).short}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -149,13 +202,12 @@ function Sites(props: { project: number; finding: Finding }) {
   return (
     <Show when={lines().length > 0}>
       <details class={styles.sites}>
-        <summary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</summary>
+        <FoldSummary>{t(I18N_KEYS.CONVENTIONS_SITES, { count: lines().length })}</FoldSummary>
         <div class={styles.siteList}>
           <For each={lines()}>
             {(line) => (
-              <button
-                type="button"
-                class={styles.small}
+              <Button
+                small
                 disabled={!ready()}
                 title={t(
                   ready()
@@ -166,7 +218,7 @@ function Sites(props: { project: number; finding: Finding }) {
                 onClick={() => openPlaceInEditor(props.project, props.finding.path, line)}
               >
                 {line}
-              </button>
+              </Button>
             )}
           </For>
         </div>
@@ -175,12 +227,36 @@ function Sites(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The cell with the buttons of a finding: compare the places, open the file. */
+function RowActions(props: { project: number; finding: Finding }) {
+  return (
+    <td class={styles.actionCell}>
+      <div class={styles.rowActions}>
+        <CompareButton finding={props.finding} />
+        <OpenButton project={props.project} finding={props.finding} />
+      </div>
+    </td>
+  );
+}
+
 function Row(props: { project: number; finding: Finding }) {
   return (
-    <tr>
+    <tr class={props.finding.known === true ? styles.knownRow : undefined}>
       <td>
-        <Pill tone={TONE.bad} compact title={errorText(props.finding.code as ErrorCode)}>
+        <Show when={props.finding.known === true}>
+          <Pill tone={TONE.neutral} compact>
+            {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
+          </Pill>{" "}
+        </Show>
+        <Pill
+          tone={SEVERITY_TONE[props.finding.severity]}
+          compact
+          title={errorText(props.finding.code as ErrorCode)}
+        >
           {props.finding.code}
+        </Pill>{" "}
+        <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
+          {t(SEVERITY_LABEL[props.finding.severity])}
         </Pill>
         <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
       </td>
@@ -191,25 +267,22 @@ function Row(props: { project: number; finding: Finding }) {
         {props.finding.path}
       </td>
       <td class={styles.mono}>{props.finding.line}</td>
-      <td>
+      <td class={styles.measureCell}>
         {measureText(props.finding, PLACE_SEPARATOR)}
         <Sites project={props.project} finding={props.finding} />
       </td>
-      <td class={styles.actionCell}>
-        <div class={styles.rowActions}>
-          <OpenButton project={props.project} finding={props.finding} />
-        </div>
-      </td>
+      <RowActions project={props.project} finding={props.finding} />
     </tr>
   );
 }
 
 /** The findings, as a table that can be sorted and whose columns can be widened. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
-  const passing = () => filterFindings(props.answer.findings, findingFilter());
+  const listed = () => (showKnown() ? props.answer.findings : newFindings(props.answer));
+  const passing = () => filterFindings(listed(), findingFilter());
   return (
     <>
-      <FindingsFilter findings={props.answer.findings} shown={passing().length} />
+      <FindingsFilter findings={listed()} shown={passing().length} />
       <Show
         when={passing().length > 0}
         fallback={<p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>}
@@ -217,13 +290,13 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
         <div class={styles.wrap}>
           <table
             class={styles.table}
-            style={columns.style()}
+            {...columns.attrs()}
             aria-label={t(I18N_KEYS.CONVENTIONS_TABLE_LABEL)}
           >
             <ColumnWidths columns={columns} />
             <Heads />
             <tbody>
-              <For each={sortFindings(passing(), currentLanguage(), sort())}>
+              <For each={sortFindings(passing(), currentLanguage(), sortOfFindings())}>
                 {(finding) => <Row project={props.project} finding={finding} />}
               </For>
             </tbody>
@@ -235,14 +308,39 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
 }
 
 /** One number of the strip above the findings, with what it counts. */
-function Figure(props: { value: number; label: MessageKey; bad?: boolean }) {
+function Figure(props: {
+  value: number;
+  label: MessageKey;
+  tone?: typeof TONE.bad | typeof TONE.warn;
+}) {
+  const toned = () => {
+    if (props.value === 0) return styles.figureValue;
+    return props.tone === TONE.warn ? styles.figureWarn : styles.figureBad;
+  };
   return (
     <div class={styles.figure}>
-      <span class={props.bad && props.value > 0 ? styles.figureBad : styles.figureValue}>
+      <span class={props.tone === undefined ? styles.figureValue : toned()}>
         {count(props.value, currentLanguage())}
       </span>
       <span class={styles.figureLabel}>{t(props.label)}</span>
     </div>
+  );
+}
+
+/** The new findings of the strip, counted by severity (mock 71, variant A): errors in red,
+ * warnings in orange, notes plain. */
+function SeverityFigures(props: { answer: ConventionsOut }) {
+  const counts = () => severityCounts(props.answer.by_severity);
+  return (
+    <>
+      <Figure value={counts().error} label={I18N_KEYS.CONVENTIONS_FIGURE_ERRORS} tone={TONE.bad} />
+      <Figure
+        value={counts().warning}
+        label={I18N_KEYS.CONVENTIONS_FIGURE_WARNINGS}
+        tone={TONE.warn}
+      />
+      <Figure value={counts().info} label={I18N_KEYS.CONVENTIONS_FIGURE_NOTES} />
+    </>
   );
 }
 
@@ -258,7 +356,7 @@ function Gaps(props: { answer: ConventionsOut }) {
       </Show>
       <Show when={props.answer.unchecked.length > 0}>
         <details class={styles.note}>
-          <summary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</summary>
+          <FoldSummary>{t(I18N_KEYS.CONVENTIONS_UNCHECKED_TITLE)}</FoldSummary>
           <For each={props.answer.unchecked}>
             {(file) => (
               <div class={styles.mono}>
@@ -278,14 +376,18 @@ function Result(props: { project: number; answer: ConventionsOut }) {
     <>
       <div class={styles.summary}>
         <Figure value={props.answer.files_checked} label={I18N_KEYS.CONVENTIONS_FIGURE_FILES} />
-        <Figure value={props.answer.total} label={I18N_KEYS.CONVENTIONS_FIGURE_FINDINGS} bad />
+        <SeverityFigures answer={props.answer} />
+        <Show when={props.answer.known > 0}>
+          <Figure value={props.answer.known} label={I18N_KEYS.CONVENTIONS_FIGURE_KNOWN} />
+        </Show>
         <Figure
           value={props.answer.unchecked.length}
           label={I18N_KEYS.CONVENTIONS_FIGURE_UNCHECKED}
         />
       </div>
+      <BaselineStrip project={props.project} answer={props.answer} blocked={blockedReason()} />
       <Show
-        when={props.answer.total > 0}
+        when={newTotal(props.answer) > 0 || (showKnown() && props.answer.known > 0)}
         fallback={
           <p class={styles.note} role="status">
             {t(I18N_KEYS.CONVENTIONS_CLEAN, { count: props.answer.files_checked })}
@@ -312,7 +414,7 @@ function CheckedAt() {
   return (
     <Show when={conventionsCheckedAt()}>
       {(at) => (
-        <span class={styles.note}>
+        <span class={styles.checkedAt}>
           {t(I18N_KEYS.CONVENTIONS_CHECKED_AT, {
             time: at().toLocaleTimeString(currentLanguage()),
           })}
@@ -322,46 +424,18 @@ function CheckedAt() {
   );
 }
 
-/** The button that copies the result as Markdown; it is off before the first result. */
-function CopyButton() {
-  const { state, copy } = createCopier();
-  const label = (): MessageKey =>
-    state() === COPY.copied
-      ? I18N_KEYS.CONVENTIONS_COPIED
-      : state() === COPY.failed
-        ? I18N_KEYS.CONVENTIONS_COPY_FAILED
-        : I18N_KEYS.CONVENTIONS_COPY;
-  const copyResult = () => {
-    const answer = conventionsAnswer();
-    if (answer !== null) copy(markdownOf(answer, shownProject()?.name ?? ""));
-  };
-  return (
-    <button
-      type="button"
-      class={styles.secondary}
-      disabled={conventionsAnswer() === null}
-      title={conventionsAnswer() === null ? t(I18N_KEYS.CONVENTIONS_COPY_NONE) : undefined}
-      onClick={copyResult}
-    >
-      {t(label())}
-    </button>
-  );
-}
-
 /** The button that starts the check, the folder it reads and the button that copies the result. */
 function Toolbar(props: { project: number }) {
   const reason = () => blockedReason();
   return (
     <div class={styles.toolbar}>
-      <button
-        type="button"
-        class={styles.primary}
+      <PrimaryButton
         disabled={conventionsRunning() || reason() !== null}
         title={t(reason() ?? I18N_KEYS.CONVENTIONS_RUN_HINT)}
         onClick={() => void runConventionsCheck(props.project)}
       >
         {t(conventionsRunning() ? I18N_KEYS.CONVENTIONS_RUNNING : I18N_KEYS.CONVENTIONS_RUN)}
-      </button>
+      </PrimaryButton>
       <Show when={shownProject()?.kind === SOURCE_KIND.folder ? shownProject() : undefined}>
         {(row) => (
           <span class={styles.folder}>
@@ -371,7 +445,8 @@ function Toolbar(props: { project: number }) {
       </Show>
       <span class={styles.spacer} />
       <CheckedAt />
-      <CopyButton />
+      <CopyMarkdownButton project={props.project} />
+      <SaveSarifButton project={props.project} />
     </div>
   );
 }
@@ -412,9 +487,27 @@ function CheckTab(props: { project: number }) {
   );
 }
 
+/** Takes the question of the address and keeps the address in step with it, so that going back,
+ * reloading and sharing the link find the same view (ADR 0157). */
+function keepAddress(from: ConventionsAddress): void {
+  showTab(from.tab);
+  setFindingFilter(from.filter);
+  sortFindingsBy(from.sort);
+  sortRulesBy(from.rulesSort);
+  createEffect(() =>
+    writeConventionsAddress({
+      tab: shownTab(),
+      filter: findingFilter(),
+      sort: sortOfFindings(),
+      rulesSort: sortOfRules(),
+    }),
+  );
+}
+
 /** The screen "Conventions": the convention check of the console for the project
  * folder (ADR 0116). */
 export function ConventionsScreen() {
+  keepAddress(readConventionsAddress());
   // Another project starts on the tab "Check", as the screen "Bridges" does.
   createEffect(on(activeProject, () => showTab(TAB.check), { defer: true }));
   return (

@@ -3,9 +3,15 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { cx } from "../../shared/ui/cx";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { deleteAnnotation, updateAnnotation } from "./api";
 import {
   boardNoteList,
+  boardNotesFailed,
+  boardNotesNext,
+  boardNoteTotal,
+  loadMoreNotes,
   boardState,
   boardTasks,
   column,
@@ -32,12 +38,13 @@ import {
 } from "./consts";
 import { shortDate } from "./format";
 import { showTarget } from "./jump";
-import { myName } from "./me";
+import { loadMe, myName } from "./me";
 import { Shield } from "./Marks";
 import { annotationChanges, change } from "./store";
 import type { Annotation } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { whileScanning } from "../projects/busy";
+import { Select } from "../../shared/ui/Select";
 import { InProject } from "./InProject";
 import styles from "./BoardScreen.module.css";
 
@@ -50,8 +57,7 @@ function FilterButton(props: {
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.filter, props.on && styles.on)}
       aria-pressed={props.on}
       disabled={props.disabled}
@@ -59,14 +65,14 @@ function FilterButton(props: {
       onClick={props.onToggle}
     >
       {props.label}
-    </button>
+    </BareButton>
   );
 }
 
 /** The status of a task as a list, so that a task moves between the columns without a mouse. */
 function StatusPick(props: { project: number; task: Annotation }) {
   return (
-    <select
+    <Select
       class={styles.status}
       {...whileScanning(() => props.project)}
       aria-label={t(I18N_KEYS.ANNOTATIONS_TASK_STATUS)}
@@ -80,7 +86,7 @@ function StatusPick(props: { project: number; task: Annotation }) {
       <For each={sortedOptions(STATUSES, (status) => t(STATUS_LABEL[status]))}>
         {(status) => <option value={status}>{t(STATUS_LABEL[status])}</option>}
       </For>
-    </select>
+    </Select>
   );
 }
 
@@ -116,8 +122,7 @@ function DeleteButton(props: { project: number; item: Annotation }) {
 /** The symbol of a card as a button that shows it in the explorer. */
 function SymbolButton(props: { project: number; item: Annotation }) {
   return (
-    <button
-      type="button"
+    <BareButton
       class={styles.symbol}
       title={t(I18N_KEYS.BOARD_OPEN_SYMBOL, { name: props.item.target.name })}
       onClick={() => void showTarget(props.project, props.item.target)}
@@ -128,7 +133,7 @@ function SymbolButton(props: { project: number; item: Annotation }) {
         </span>
       </Show>
       <span class={styles.name}>{props.item.target.name}</span>
-    </button>
+    </BareButton>
   );
 }
 
@@ -154,9 +159,28 @@ function NoteCard(props: { project: number; note: Annotation }) {
 /** The notes of the project as a list of cards. */
 function NoteList(props: { project: number }) {
   return (
-    <ul class={cx(styles.cards, styles.notes)}>
-      <For each={boardNoteList()}>{(note) => <NoteCard project={props.project} note={note} />}</For>
-    </ul>
+    <>
+      <ul class={cx(styles.cards, styles.notes)}>
+        <For each={boardNoteList()}>
+          {(note) => <NoteCard project={props.project} note={note} />}
+        </For>
+      </ul>
+      <Show when={boardNotesNext() !== null}>
+        <div class={styles.more}>
+          <Button onClick={() => void loadMoreNotes(props.project)}>
+            {t(I18N_KEYS.BOARD_NOTES_MORE, {
+              shown: boardNoteList().length,
+              total: boardNoteTotal(),
+            })}
+          </Button>
+          <Show when={boardNotesFailed()}>
+            <span class={styles.note} role="alert">
+              {t(I18N_KEYS.BOARD_NOTES_MORE_FAILED)}
+            </span>
+          </Show>
+        </div>
+      </Show>
+    </>
   );
 }
 
@@ -199,20 +223,6 @@ function Column(props: { project: number; status: TaskStatus; tasks: Annotation[
   );
 }
 
-/** A switch of the head that shows tasks or notes, with the number of what it shows. */
-function ViewButton(props: { label: string; on: boolean; onPick: () => void }) {
-  return (
-    <button
-      type="button"
-      class={cx(styles.view, props.on && styles.on)}
-      aria-pressed={props.on}
-      onClick={props.onPick}
-    >
-      {props.label}
-    </button>
-  );
-}
-
 /** The filters of the tasks: they make no sense for notes. */
 function TaskFilters(props: { filters: Filters; onChange: (next: Filters) => void }) {
   const set = (key: keyof Filters) =>
@@ -250,18 +260,21 @@ function Head(props: {
   return (
     <div class={styles.bar}>
       <h1 class={styles.title}>{t(I18N_KEYS.BOARD_TITLE)}</h1>
-      <div class={styles.views} role="group" aria-label={t(I18N_KEYS.BOARD_VIEW_LABEL)}>
-        <ViewButton
-          label={t(I18N_KEYS.BOARD_CHIP_TASKS, { count: openTasks(boardTasks()) })}
-          on={props.view === VIEW.tasks}
-          onPick={() => props.onView(VIEW.tasks)}
-        />
-        <ViewButton
-          label={t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteList().length })}
-          on={props.view === VIEW.notes}
-          onPick={() => props.onView(VIEW.notes)}
-        />
-      </div>
+      <ToggleGroup
+        label={t(I18N_KEYS.BOARD_VIEW_LABEL)}
+        options={[
+          {
+            id: VIEW.tasks,
+            text: t(I18N_KEYS.BOARD_CHIP_TASKS, { count: openTasks(boardTasks()) }),
+          },
+          {
+            id: VIEW.notes,
+            text: t(I18N_KEYS.BOARD_CHIP_NOTES, { count: boardNoteTotal() }),
+          },
+        ]}
+        value={props.view}
+        onChange={props.onView}
+      />
       <span class={styles.fill} />
       <Show when={props.view === VIEW.tasks}>
         <TaskFilters filters={props.filters} onChange={props.onChange} />
@@ -301,6 +314,7 @@ export function BoardContent(props: { project: number; view: BoardView; tasks: A
 export function BoardScreen() {
   const [filters, setFilters] = createSignal<Filters>(NO_FILTERS);
   const [view, setView] = createSignal<BoardView>(VIEW.tasks);
+  void loadMe();
   createEffect(() => {
     const project = activeProject();
     annotationChanges();

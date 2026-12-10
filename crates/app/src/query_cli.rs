@@ -12,23 +12,24 @@ use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
-    ScanListAnswer, change_filter, metrics_request,
+    ScanListAnswer, change_filter, metrics_request, snapshot_list,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
-    CompareQuery, ConstantsQuery, ContextQuery, ImpactQuery, MetricsOptions, ModulesQuery,
-    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SimilarQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
-    query_error_json, query_json, query_text,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ExplainQuery, ImpactQuery,
+    LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction, QueryKind,
+    RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery, UnusedQuery,
+    UsagesQuery, change_markdown, metrics_markdown, query_code_report, query_error_json,
+    query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
-    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, RenameArgs,
-    RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
+    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PatternsArgs,
+    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -36,12 +37,14 @@ use serde_json::Value;
 use crate::annotations_cli::Surroundings;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
-use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS};
+use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::ui_commands::{
-    RetentionLimits, RetentionPorts, bridges_answer, compact_in_console, console_retention,
-    database_sizes_answer, hold, syntax_errors_answer,
+    CompareSymbolsInput, ConsoleSuggest, ExplainInput, ExplainMode, RetentionLimits,
+    RetentionPorts, SideInput, bridges_answer, compact_in_console, compare_in_console,
+    console_retention, database_sizes_answer, explain_in_console, hold, suggest_in_console,
+    syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -127,13 +130,13 @@ fn ask_scans(
     match action {
         QueryAction::Scans(_) => {
             let history = session.store.scan_history(project)?;
-            let keep = codeskimr_application::ports::RetentionStore::project_retention(
-                session.store.as_ref(),
-                project,
-            )?
-            .unwrap_or(session.config.snapshots.retention_count);
-            as_json(&ScanListAnswer::new(&history, keep))
+            let ports = retention_ports(session);
+            as_json(&ScanListAnswer::new(
+                &history,
+                (ports.keep_of(project)?, ports.recent_of(project)?),
+            ))
         }
+        QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
             session.store.as_ref(),
             project,
@@ -150,6 +153,7 @@ fn ask_scans(
             as_json(&compact_in_console(&session.store, &running, project)?)
         }
         QueryAction::Retention(query) => retention_answer(session, project, query),
+        QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {
             let store = session.store.as_ref();
             let bridges = StoredBridges::new(session.store.clone());
@@ -161,26 +165,46 @@ fn ask_scans(
     }
 }
 
+/// The answer of `layers suggest` (ADR 0145).
+fn layers_answer(
+    session: &Session,
+    project: ProjectId,
+    query: &LayersSuggestQuery,
+) -> Result<Value, QueryFailure> {
+    let ask = ConsoleSuggest {
+        max_layers: query.max_layers,
+        write: query.write,
+        confirmed: query.confirmed,
+    };
+    let given = (
+        &principal::resolve(),
+        project,
+        session.config.graph.suggest_max_layers,
+    );
+    as_json(&suggest_in_console(session.store.as_ref(), given, ask)?)
+}
+
 /// The answer of `retention`: the number of the project, changed if the request says so.
 fn retention_answer(
     session: &Session,
     project: ProjectId,
     query: &RetentionQuery,
 ) -> Result<Value, QueryFailure> {
-    let ports = RetentionPorts {
+    as_json(&console_retention(
+        &retention_ports(session),
+        project,
+        query,
+    )?)
+}
+
+/// What the scan list and `retention` read and write.
+fn retention_ports(session: &Session) -> RetentionPorts {
+    RetentionPorts {
         projects: session.store.clone(),
         store: session.store.clone(),
         index: session.store.clone(),
-        limits: RetentionLimits {
-            default: session.config.snapshots.retention_count,
-            max: session.config.snapshots.retention_max,
-        },
-    };
-    as_json(&console_retention(
-        &ports,
-        project,
-        (query.change, query.confirmed),
-    )?)
+        limits: RetentionLimits::of(&session.config),
+    }
 }
 
 fn compare_answer(
@@ -242,24 +266,85 @@ fn as_json<T: serde::Serialize>(answer: &T) -> Result<Value, QueryFailure> {
         .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError).into())
 }
 
+/// A side of `compare-symbols` as the command takes it.
+fn side_input(side: &SideArg) -> SideInput {
+    match side {
+        SideArg::Symbol(symbol) => SideInput::Symbol { symbol: *symbol },
+        SideArg::Name(name) => SideInput::Name { name: name.clone() },
+        SideArg::Place {
+            path,
+            first_line,
+            last_line,
+        } => SideInput::Place {
+            path: path.clone(),
+            first_line: *first_line,
+            last_line: *last_line,
+        },
+    }
+}
+
+/// The answer of `compare-symbols`: the one of the command `symbols.compare` (ADR 0154).
+fn compare_symbols_answer(
+    session: &Session,
+    around: &Surroundings<'_>,
+    query: &CompareSymbolsQuery,
+) -> Result<Value, QueryFailure> {
+    let input = CompareSymbolsInput {
+        project: session.project,
+        left: side_input(&query.left),
+        right: side_input(&query.right),
+        ignore_whitespace: query.ignore_whitespace,
+    };
+    let given = (&session.store, &session.config, around.locations);
+    as_json(&compare_in_console(given, principal::resolve(), &input)?)
+}
+
+/// The answer of `explain`: the one of the command `symbols.explain` (ADR 0158).
+fn explain_answer(
+    session: &Session,
+    around: &Surroundings<'_>,
+    query: &ExplainQuery,
+) -> Result<Value, QueryFailure> {
+    let (symbol, name) = match query.symbol.parse::<u64>() {
+        Ok(id) => (Some(id), None),
+        Err(_) => (None, Some(query.symbol.clone())),
+    };
+    let input = ExplainInput {
+        project: session.project,
+        symbol,
+        name,
+        mode: ExplainMode::from_label(&query.mode)
+            .ok_or_else(|| CodedError::new(ErrorCode::ToolArgumentsInvalid))?,
+    };
+    let given = (&session.store, &session.config, around.locations);
+    as_json(&explain_in_console(given, principal::resolve(), &input)?)
+}
+
 /// Asks the tool of the command.
 fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Value, McpError> {
     match action {
         QueryAction::Scans(_)
+        | QueryAction::Snapshots(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
+        | QueryAction::LayersSuggest(_)
         | QueryAction::Retention(_)
         | QueryAction::Bridges(_)
         | QueryAction::Compare(_)
-        | QueryAction::Change(_) => Err(McpError::from(CodedError::new(
+        | QueryAction::Change(_)
+        | QueryAction::CompareSymbols(_)
+        | QueryAction::Explain(_) => Err(McpError::from(CodedError::new(
             ErrorCode::UnexpectedInternalError,
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
         QueryAction::Usages(query) => tools.find_usages(&principal, &usages_args(query)),
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
-        QueryAction::Context(query) => tools.get_context(&principal, &context_args(query)),
+        QueryAction::Context(query) => {
+            tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
+        }
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
+        QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
         QueryAction::Modules(query) => tools.get_dependencies(&principal, &modules_args(query)),
@@ -329,6 +414,15 @@ fn rules_args(query: &RulesQuery) -> RulesArgs {
     }
 }
 
+fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
+    PatternsArgs {
+        project: None,
+        pattern: query.pattern.clone(),
+        certainty: query.certainty.clone(),
+        limit: query.limit,
+    }
+}
+
 fn unused_args(query: &UnusedQuery) -> UnusedArgs {
     UnusedArgs {
         kind: query.kind.clone(),
@@ -374,6 +468,7 @@ fn context_args(query: &ContextQuery) -> ContextArgs {
     ContextArgs {
         symbol: query.symbol.clone(),
         budget: query.budget.clone(),
+        include_unreviewed: None,
         project: None,
     }
 }
@@ -412,12 +507,18 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
+        QueryAction::Patterns(_) => QueryKind::Patterns,
+        QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,
+        QueryAction::LayersSuggest(LayersSuggestQuery { write, .. }) => {
+            QueryKind::LayersSuggest { write: *write }
+        }
         QueryAction::Constants(_) => QueryKind::Constants,
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
+        QueryAction::Snapshots(_) => QueryKind::Snapshots,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compact(_) => QueryKind::Compact,
@@ -425,6 +526,8 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Bridges(_) => QueryKind::Bridges,
         QueryAction::Compare(_) => QueryKind::Compare,
         QueryAction::Change(_) => QueryKind::Change,
+        QueryAction::CompareSymbols(_) => QueryKind::CompareSymbols,
+        QueryAction::Explain(_) => QueryKind::Explain,
     }
 }
 
@@ -476,8 +579,10 @@ const fn is_history(action: &QueryAction) -> bool {
     matches!(
         action,
         QueryAction::Compact(_)
+            | QueryAction::LayersSuggest(_)
             | QueryAction::Retention(_)
             | QueryAction::Scans(_)
+            | QueryAction::Snapshots(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
             | QueryAction::Bridges(_)
@@ -519,6 +624,10 @@ fn answer_of(
 ) -> Result<Value, QueryFailure> {
     if is_history(action) {
         ask_scans(session, around, action)
+    } else if let QueryAction::CompareSymbols(query) = action {
+        compare_symbols_answer(session, around, query)
+    } else if let QueryAction::Explain(query) = action {
+        explain_answer(session, around, query)
     } else if holds(action) {
         held(session, principal::resolve())
     } else {

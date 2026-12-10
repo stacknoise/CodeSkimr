@@ -23,6 +23,7 @@
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     border-left: 4px solid;
+    border-radius: var(--radius-panel);
     background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
@@ -40,6 +41,21 @@
     position: absolute;
     inset: 0;
     overflow: visible;
+}
+
+.probableLabel {
+    fill: var(--warn);
+    font: 600 12px var(--font-sans);
+    text-anchor: middle;
+    /* The halo in the colour of the canvas keeps the number readable where a line runs behind it. */
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+}
+
+.quiet {
+    fill: var(--muted);
 }
 
 .box {

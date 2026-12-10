@@ -158,35 +158,10 @@
     font: 13px var(--font-sans);
 }
 
-.primary,
-.secondary,
-.small {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
-.small {
-    width: 32px;
-    padding: 0;
-}
-
-.primary:disabled,
-.secondary:disabled,
-.small:disabled {
-    opacity: 0.5;
-    cursor: default;
+.toolbar {
+    display: flex;
+    gap: var(--space-8);
+    margin-bottom: var(--space-12);
 }
 
 .hint {

@@ -1,0 +1,297 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 17,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "mapping.Row"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "mapping.props"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "mapping.arrow"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        4,
+        5
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "mapping.textArgument"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "mapping.view"
+    },
+    {
+      "decisions": 1,
+      "loc": 3,
+      "operands": [
+        5,
+        5
+      ],
+      "operators": [
+        4,
+        4
+      ],
+      "symbol": "mapping.branches"
+    }
+  ],
+  "loc": 17,
+  "references": [
+    {
+      "at": "9:27",
+      "from": "mapping.props",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "9:42",
+      "from": "mapping.props",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Owner"
+    },
+    {
+      "at": "9:50",
+      "from": "mapping.props",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "10:19",
+      "from": "mapping.props",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "10:35",
+      "from": "mapping.props",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "name"
+    },
+    {
+      "at": "10:50",
+      "from": "mapping.props",
+      "kind": "read",
+      "receiver": "typed Owner",
+      "target": "extra"
+    },
+    {
+      "at": "14:27",
+      "from": "mapping.arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "14:36",
+      "from": "mapping.arrow",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Row"
+    },
+    {
+      "at": "14:54",
+      "from": "mapping.arrow",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "id"
+    },
+    {
+      "at": "14:68",
+      "from": "mapping.arrow",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "17:34",
+      "from": "mapping.textArgument",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "18:19",
+      "from": "mapping.textArgument",
+      "kind": "call",
+      "receiver": "typed Source",
+      "target": "get"
+    },
+    {
+      "at": "18:40",
+      "from": "mapping.textArgument",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "22:26",
+      "from": "mapping.view",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "23:20",
+      "from": "mapping.view",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    },
+    {
+      "at": "27:30",
+      "from": "mapping.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Source"
+    },
+    {
+      "at": "28:39",
+      "from": "mapping.branches",
+      "kind": "read",
+      "receiver": "typed Source",
+      "target": "name"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "mapping",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-30:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "mapping.Row",
+      "parent": "mapping",
+      "signature": null,
+      "span": "3:0-6:1",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "mapping.Row.id",
+      "parent": "mapping.Row",
+      "signature": null,
+      "span": "4:2-4:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "mapping.Row.name",
+      "parent": "mapping.Row",
+      "signature": null,
+      "span": "5:2-5:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.props",
+      "parent": "mapping",
+      "signature": "function props(row: Source, owner: Owner): Row",
+      "span": "9:7-11:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.arrow",
+      "parent": "mapping",
+      "signature": "(row: Source): Row =>",
+      "span": "14:21-14:75",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.textArgument",
+      "parent": "mapping",
+      "signature": "function textArgument(row: Source)",
+      "span": "17:7-19:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.view",
+      "parent": "mapping",
+      "signature": "function view(row: Source)",
+      "span": "22:7-24:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "mapping.branches",
+      "parent": "mapping",
+      "signature": "function branches(row: Source, flag: boolean)",
+      "span": "27:7-29:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

@@ -19,6 +19,11 @@ import {
   VISIBLE_PLACES,
   VISIBLE_VIOLATIONS,
 } from "./consts";
+import { certainPercent, type Judged, totalOf } from "../../shared/certainty/judged";
+import { ShareBar } from "../../shared/certainty/ShareBar";
+import { ruleShares } from "./coverage";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
+import { BareButton, Button, LinkButton } from "../../shared/ui/Button";
 import type { PlaceOut, RingOut, RuleOut, SymbolRef, ViolationOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
@@ -44,20 +49,24 @@ function Age(props: { old: boolean }) {
 
 /** A name of a violation. It opens the symbol in the explorer; a name the last scan does not know
  * is a button that is off, with the reason. */
-function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
+function SymbolLink(props: { name: string; symbol: SymbolRef | null; line?: number | undefined }) {
   const project = () => activeProject();
   return (
     <Show when={props.symbol && project() !== null} fallback={<GoneName name={props.name} />}>
-      <button
-        type="button"
+      <LinkButton
         class={styles.link}
         title={t(I18N_KEYS.RULES_SYMBOL_EXPLORER, { name: props.name })}
         onClick={() =>
-          void showInExplorer(project() as number, props.name, props.symbol as SymbolRef)
+          void showInExplorer(
+            project() as number,
+            props.name,
+            props.symbol as SymbolRef,
+            props.line ?? null,
+          )
         }
       >
         {props.name}
-      </button>
+      </LinkButton>
     </Show>
   );
 }
@@ -65,9 +74,9 @@ function SymbolLink(props: { name: string; symbol: SymbolRef | null }) {
 /** A name that the explorer cannot show: off, with the reason as its tooltip. */
 function GoneName(props: { name: string }) {
   return (
-    <button type="button" class={styles.link} disabled title={t(I18N_KEYS.RULES_SYMBOL_GONE)}>
+    <LinkButton disabled title={t(I18N_KEYS.RULES_SYMBOL_GONE)}>
       {props.name}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -77,9 +86,7 @@ function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
   const project = () => activeProject();
   const ready = () => (props.symbol !== null && project() !== null ? props.symbol : null);
   return (
-    <button
-      type="button"
-      class={styles.show}
+    <Button
       disabled={ready() === null}
       title={ready() === null ? t(I18N_KEYS.RULES_SYMBOL_GONE) : undefined}
       onClick={() => {
@@ -91,7 +98,7 @@ function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
       }}
     >
       {t(I18N_KEYS.RULES_RING_EXPLORER)}
-    </button>
+    </Button>
   );
 }
 
@@ -107,32 +114,87 @@ function CycleRow(props: { violation: ViolationOut; ring: RingOut }) {
           places: props.violation.places.length,
         })}
       </span>
-      <button
-        type="button"
-        class={styles.show}
-        onClick={() => showModuleInGraph(props.violation.from)}
-      >
+      <Button onClick={() => showModuleInGraph(props.violation.from)}>
         {t(I18N_KEYS.RULES_RING_SHOW)}
-      </button>
+      </Button>
       <Age old={props.violation.old} />
     </li>
   );
 }
 
 /** One violation: who reaches whom, how often, where, and whether it is an old burden. */
-function ViolationRow(props: { violation: ViolationOut }) {
+function ViolationRow(props: { rule: RuleOut; violation: ViolationOut }) {
   return (
-    <Show when={props.violation.ring} fallback={<ReferenceRow violation={props.violation} />}>
+    <Show
+      when={props.violation.ring}
+      fallback={<ReferenceRow rule={props.rule} violation={props.violation} />}
+    >
       {(ring) => <CycleRow violation={props.violation} ring={ring()} />}
     </Show>
   );
 }
 
+/** What the layer rule says about one violation: the layer of the referring symbol, what it may
+ * use and the layer the other one sits in. Without the layers of both ends the line of the rule
+ * itself says it. */
+function whyText(rule: RuleOut, violation: ViolationOut): string {
+  const allowed = rule.allowed.find((entry) => entry.layer === violation.from_layer);
+  if (rule.kind !== KIND.layers || !allowed || !violation.to_layer) {
+    return titleAndSpec(rule).spec;
+  }
+  return t(I18N_KEYS.RULES_WHY_LAYERS, {
+    from: allowed.layer,
+    uses:
+      allowed.may_use.length > 0
+        ? allowed.may_use.join(USES_JOIN)
+        : t(I18N_KEYS.RULES_LAYERS_NOTHING),
+    to: violation.to,
+    to_layer: violation.to_layer,
+  });
+}
+
+/** The arrow in front of a violation that folds its explanation open and shut (mock 63 b). */
+function ExplainToggle(props: { open: boolean; onToggle: () => void }) {
+  const title = () => t(props.open ? I18N_KEYS.RULES_EXPLAIN_HIDE : I18N_KEYS.RULES_EXPLAIN_SHOW);
+  return (
+    <DisclosureButton
+      open={props.open}
+      title={title()}
+      classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+      onToggle={props.onToggle}
+    />
+  );
+}
+
+/** The explanation under an open violation: why the rule forbids it and every place of it. */
+function Explanation(props: { rule: RuleOut; violation: ViolationOut }) {
+  return (
+    <div class={styles.explain}>
+      <div class={styles.explainTitle}>{t(I18N_KEYS.RULES_WHY_TITLE)}</div>
+      <p class={styles.explainText}>{whyText(props.rule, props.violation)}</p>
+      <div class={styles.explainTitle}>{t(I18N_KEYS.RULES_WHY_PLACES)}</div>
+      <ul class={styles.explainPlaces}>
+        <For each={props.violation.places}>
+          {(place) => (
+            <li>{`${place.path}${PLACE_SEPARATOR}${place.line}${PLACE_SEPARATOR}${place.column}`}</li>
+          )}
+        </For>
+      </ul>
+    </div>
+  );
+}
+
 /** A reference that a rule forbids, from the symbol that refers to the one it reaches. */
-function ReferenceRow(props: { violation: ViolationOut }) {
+function ReferenceRow(props: { rule: RuleOut; violation: ViolationOut }) {
+  const [open, setOpen] = createSignal(false);
   return (
     <li class={styles.violation}>
-      <SymbolLink name={props.violation.from} symbol={props.violation.from_symbol} />
+      <ExplainToggle open={open()} onToggle={() => setOpen(!open())} />
+      <SymbolLink
+        name={props.violation.from}
+        symbol={props.violation.from_symbol}
+        line={props.violation.places[0]?.line}
+      />
       <span class={styles.arrow} aria-hidden="true">
         {ARROW}
       </span>
@@ -142,6 +204,9 @@ function ReferenceRow(props: { violation: ViolationOut }) {
       </span>
       <span class={styles.places}>{placesText(props.violation)}</span>
       <Age old={props.violation.old} />
+      <Show when={open()}>
+        <Explanation rule={props.rule} violation={props.violation} />
+      </Show>
     </li>
   );
 }
@@ -219,6 +284,32 @@ function Badges(props: { rule: RuleOut }) {
   );
 }
 
+/** How much the rule stood on: a bar of the references it is about, certain and presumed (ADR 0184).
+ * Absent while the server counts, and for a rule it is about nothing. */
+function Share(props: { rule: RuleOut }) {
+  const share = () => ruleShares()[props.rule.id];
+  return (
+    <Show when={share()?.certain !== undefined && totalOf(share() as Judged) > 0}>
+      <span
+        class={styles.share}
+        title={t(I18N_KEYS.RULES_SHARE_HINT, { checked: share()?.certain ?? 0 })}
+      >
+        <ShareBar
+          thin
+          shares={share() as Judged}
+          label={t(I18N_KEYS.CERTAINTY_JUDGED_BAR, { percent: certainPercent(share() as Judged) })}
+        />
+        <span class={styles.shareText}>
+          {t(share()?.presumed === 0 ? I18N_KEYS.RULES_SHARE_ALL : I18N_KEYS.RULES_SHARE, {
+            checked: share()?.certain ?? 0,
+            presumed: share()?.presumed ?? 0,
+          })}
+        </span>
+      </span>
+    </Show>
+  );
+}
+
 /** The violations of a rule, the first few at first and a button for the rest. */
 function Violations(props: { rule: RuleOut }) {
   const [all, setAll] = createSignal(false);
@@ -228,14 +319,16 @@ function Violations(props: { rule: RuleOut }) {
   return (
     <>
       <ul class={styles.violations}>
-        <For each={shown()}>{(violation) => <ViolationRow violation={violation} />}</For>
+        <For each={shown()}>
+          {(violation) => <ViolationRow rule={props.rule} violation={violation} />}
+        </For>
       </ul>
       <Show when={hidden() > 0}>
-        <button type="button" class={styles.more} onClick={() => setAll(!all())}>
+        <BareButton class={styles.more} onClick={() => setAll(!all())}>
           {all()
             ? t(I18N_KEYS.RULES_SHOW_LESS)
             : `${t(I18N_KEYS.RULES_MORE, { count: hidden() })}${MORE_JOIN}${t(I18N_KEYS.RULES_SHOW_ALL)}`}
-        </button>
+        </BareButton>
       </Show>
     </>
   );
@@ -251,6 +344,7 @@ export function RuleCard(props: { rule: RuleOut; actions?: JSX.Element }) {
           {broken() ? MARK.broken : MARK.kept}
         </span>
         <Heading rule={props.rule} />
+        <Share rule={props.rule} />
         <Badges rule={props.rule} />
         {props.actions}
       </div>

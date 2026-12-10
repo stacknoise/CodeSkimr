@@ -8,7 +8,7 @@ export-nav-label = Export
 
 # The button in the top bar and its quick-search entry.
 export-button-label = Export HTML
-export-button-title = Download the newest scan as one self-contained HTML page. The source code is not included.
+export-button-title = Download the newest snapshot as one self-contained HTML page. The source code is not included.
 export-button-needs-scan = Scan the project first, then it can be exported.
 export-button-busy = Exporting … { $seconds } s
 export-button-cancel = Cancel

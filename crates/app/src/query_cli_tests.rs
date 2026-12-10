@@ -6,8 +6,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    ContextQuery, GlobalOptions, ImpactQuery, ModulesQuery, QueryAction, QueryTarget, RenameQuery,
-    RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
+    ContextQuery, GlobalOptions, ImpactQuery, LayersSuggestQuery, ModulesQuery, QueryAction,
+    QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_i18n::Messages;
@@ -243,6 +243,83 @@ fn the_project_can_be_named_by_id_or_by_folder() {
     }
 }
 
+impl World {
+    /// Registers and scans one more project of one file in a folder next to the first one.
+    fn add_project(&self, folder: &str, file: (&str, &str), name: &str) {
+        let other = self.folder.with_file_name(folder);
+        fs::create_dir_all(&other).unwrap();
+        fs::write(other.join(file.0), file.1).unwrap();
+        let args = codeskimr_cli::ScanArgs {
+            source: other.to_string_lossy().into_owned(),
+            branch: None,
+            credential: None,
+            json: false,
+            watch: false,
+            name: Some(name.to_owned()),
+        };
+        let prepared = crate::scan::prepare(&args).unwrap();
+        let secrets = crate::memory_keystore::secrets();
+        let session = crate::scan::open(prepared, &self.global, &self.data, &secrets).unwrap();
+        session
+            .scan_quick(codeskimr_domain::ScanMode::Full)
+            .unwrap();
+    }
+}
+
+fn context_of(project: &str) -> QueryAction {
+    QueryAction::Context(ContextQuery {
+        symbol: SYMBOL.to_owned(),
+        budget: Some("short".to_owned()),
+        target: QueryTarget {
+            project: Some(project.to_owned()),
+            json: true,
+        },
+    })
+}
+
+#[test]
+fn the_project_can_be_named_by_its_display_name() {
+    let world = World::new();
+    // The folder is called `project`, so that is the name of the project, in any letter case.
+    for name in ["project", "PROJECT"] {
+        assert_eq!(world.json(&context_of(name))["budget"], "short");
+    }
+}
+
+#[test]
+fn a_text_that_is_no_project_fails_with_the_hint_and_a_shared_name_asks_for_the_id() {
+    let world = World::new();
+    let failure = world
+        .run(&context_of("No Such Project"), "en")
+        .err()
+        .unwrap();
+    assert_eq!(failure.code(), ErrorCode::ProjectSourceInvalid);
+    // A second project with the same display name makes the name ambiguous.
+    world.add_project("second", ("Target.cs", TARGET), "project");
+    let failure = world.run(&context_of("project"), "en").err().unwrap();
+    assert_eq!(failure.code(), ErrorCode::ProjectNameAmbiguous);
+}
+
+#[test]
+fn an_existing_folder_wins_over_a_project_that_carries_its_path_as_name() {
+    let world = World::new();
+    // A second project, without the symbol, is named like the folder of the first one.
+    let other = ("Other.cs", "namespace Demo;\n\npublic class Other\n{\n}\n");
+    world.add_project("decoy", other, &world.folder.to_string_lossy());
+    let path = world.folder.to_string_lossy().into_owned();
+    assert_eq!(world.json(&context_of(&path))["budget"], "short");
+}
+
+#[test]
+fn an_unregistered_folder_falls_back_to_the_project_of_that_name() {
+    let world = World::new();
+    let plain = world.folder.with_file_name("plain-folder");
+    fs::create_dir_all(&plain).unwrap();
+    let name = plain.to_string_lossy().into_owned();
+    world.add_project("named", ("Target.cs", TARGET), &name);
+    assert_eq!(world.json(&context_of(&name))["budget"], "short");
+}
+
 fn unused(json: bool) -> QueryAction {
     QueryAction::Unused(UnusedQuery {
         kind: Some("functions".to_owned()),
@@ -426,6 +503,7 @@ fn rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
         hold: false,
+        explain: false,
         target: target(json),
     })
 }
@@ -434,6 +512,7 @@ fn hold_rules(json: bool) -> QueryAction {
     QueryAction::Rules(RulesQuery {
         limit: None,
         hold: true,
+        explain: false,
         target: target(json),
     })
 }
@@ -566,4 +645,25 @@ fn modules_with_two_modules_answer_the_places_of_that_dependency() {
     assert_eq!(answer["from"], "Demo");
     assert_eq!(answer["total"], 0);
     assert_eq!(answer["places"], serde_json::json!([]));
+}
+
+fn layers_suggest(json: bool, write: bool) -> QueryAction {
+    QueryAction::LayersSuggest(LayersSuggestQuery {
+        max_layers: None,
+        write,
+        confirmed: false,
+        target: target(json),
+    })
+}
+
+#[test]
+fn layers_suggest_answers_the_proposal_and_writes_nothing_unasked() {
+    let world = World::new();
+    let answer = world.json(&layers_suggest(true, false));
+    assert_eq!(answer["written"], false);
+    assert!(answer["layers"].is_array());
+    assert!(answer["toml"].is_string());
+    let text = world.answered(&layers_suggest(false, false)).text;
+    assert!(!text.is_empty(), "{text}");
+    assert!(!world.folder.join(".codeskimr.toml").exists());
 }

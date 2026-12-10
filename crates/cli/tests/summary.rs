@@ -34,6 +34,7 @@ mod cases {
             stale,
             outside_scan: 0,
             failed_workspaces: 0,
+            build_folders: Vec::new(),
             reason,
         }
     }
@@ -60,6 +61,28 @@ mod cases {
         let de = scan_finished(&messages, "de", &raw).unwrap();
         assert!(en.contains("snapshot 1."), "{en}");
         assert!(de.contains("Snapshot 1."), "{de}");
+    }
+
+    #[test]
+    fn a_language_with_too_little_material_is_skipped_with_a_hint_in_both_languages() {
+        let little = vec![line("python", 0, Some(Level2Reason::TooLittleMaterial))];
+        assert!(contains(
+            &text("en", little.clone()),
+            &["python", "skipped", "too few uses", "RES-305"]
+        ));
+        assert!(contains(
+            &text("de", little),
+            &[
+                "python",
+                "übersprungen",
+                "zu wenige Verwendungen",
+                "RES-305"
+            ]
+        ));
+        assert_eq!(
+            Level2Reason::TooLittleMaterial.code(),
+            "too_little_material"
+        );
     }
 
     #[test]
@@ -108,36 +131,65 @@ mod cases {
         let messages = Messages::load().unwrap();
         let en = scan_finished(&messages, "en", &with_stage_times()).unwrap();
         assert!(
-            en.contains("Steps: discover 15.25 s, resolve 120 s."),
+            en.contains("Steps: Find files 15.25 s, Resolve dependencies 120 s."),
             "{en}"
         );
         let de = scan_finished(&messages, "de", &with_stage_times()).unwrap();
         assert!(
-            de.contains("Schritte: discover 15.25 s, resolve 120 s."),
+            de.contains("Schritte: Dateien finden 15.25 s, Abhängigkeiten auflösen 120 s."),
             "{de}"
         );
-        let json = scan_json(&with_stage_times()).unwrap();
+        let json = scan_json(&with_stage_times(), (&messages, "en")).unwrap();
         assert!(
-            json.contains(r#""stages":[{"stage":"discover","seconds":15.25},{"stage":"resolve","seconds":120.0}]"#),
+            json.contains(r#""stages":[{"seconds":15.25,"stage":"discover"},{"seconds":120.0,"stage":"resolve"}]"#),
             "{json}"
         );
     }
 
     #[test]
-    fn json_carries_the_reason_of_a_skipped_language() {
-        let json = scan_json(&summary(vec![line(
-            "go",
-            0,
-            Some(Level2Reason::NotConfirmed),
-        )]))
-        .unwrap();
-        assert!(json.contains("\"not_confirmed\""), "{json}");
+    fn json_carries_the_reason_as_code_params_and_text() {
+        let messages = Messages::load().unwrap();
+        let skipped = line("go", 0, Some(Level2Reason::NotConfirmed));
+        let reason_in = |language: &str, line: &Level2Line| -> serde_json::Value {
+            let json = scan_json(&summary(vec![line.clone()]), (&messages, language)).unwrap();
+            let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+            value["level2"][0]["reason"].clone()
+        };
+        let english = reason_in("en", &skipped);
+        let german = reason_in("de", &skipped);
+        assert_eq!(english["code"], "not_confirmed");
+        assert_eq!(english["params"], serde_json::json!({}));
+        assert_ne!(english["text"].as_str().unwrap(), "");
+        assert!(
+            skipped
+                .render(&messages, "en")
+                .unwrap()
+                .contains(english["text"].as_str().unwrap())
+        );
+        assert!(
+            skipped
+                .render(&messages, "de")
+                .unwrap()
+                .contains(german["text"].as_str().unwrap())
+        );
+        assert_ne!(english["text"], german["text"]);
+        let failed = line("go", 0, Some(Level2Reason::Failed("IDX-501".to_owned())));
+        let reason = reason_in("de", &failed);
+        assert_eq!(reason["code"], "failed");
+        assert_eq!(reason["params"], serde_json::json!({ "code": "IDX-501" }));
+        assert!(
+            failed
+                .render(&messages, "de")
+                .unwrap()
+                .contains(reason["text"].as_str().unwrap())
+        );
     }
 
     #[test]
     fn failed_workspaces_get_their_own_line_in_both_languages() {
         let failed = Level2Line {
             failed_workspaces: 2,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         let en = text("en", vec![failed.clone()]);
@@ -150,6 +202,7 @@ mod cases {
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
         let one = Level2Line {
             failed_workspaces: 1,
+            build_folders: Vec::new(),
             ..line("rust", 0, None)
         };
         assert!(contains(
@@ -160,8 +213,27 @@ mod cases {
             &text("de", vec![one]),
             &["1 Workspace ist nicht durchgelaufen"]
         ));
-        let json = scan_json(&summary(vec![failed])).unwrap();
+        let json = scan_json(&summary(vec![failed]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"failed_workspaces\":2"), "{json}");
+    }
+
+    #[test]
+    fn the_folders_the_build_tool_writes_into_are_named_in_both_languages() {
+        let built = Level2Line {
+            build_folders: vec!["obj".to_owned(), "bin".to_owned()],
+            ..line("csharp", 0, None)
+        };
+        let en = text("en", vec![built.clone()]);
+        assert!(contains(&en, &["build tool", "csharp", "obj, bin"]));
+        let de = text("de", vec![built.clone()]);
+        assert!(contains(&de, &["Build-Werkzeug", "csharp", "obj, bin"]));
+        // A language without such folders gets no extra line.
+        assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
+        let json = scan_json(&summary(vec![built]), (&Messages::load().unwrap(), "en")).unwrap();
+        assert!(
+            json.contains("\"build_folders\":[\"obj\",\"bin\"]"),
+            "{json}"
+        );
     }
 
     #[test]
@@ -177,20 +249,34 @@ mod cases {
         assert!(contains(&de, &["Stufe 2", "rust", "überspringt", "80"]));
         // Nothing outside the scan: no extra line.
         assert_eq!(text("en", vec![line("rust", 0, None)]).len(), 1);
-        let json = scan_json(&summary(vec![outside])).unwrap();
+        let json = scan_json(&summary(vec![outside]), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"outside_scan\":80"), "{json}");
     }
 
     #[test]
     fn json_reports_the_cpu_time_next_to_the_wall_time() {
-        let json = scan_json(&summary(Vec::new())).unwrap();
+        let json = scan_json(&summary(Vec::new()), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"cpu_seconds\":4.25"), "{json}");
     }
 
     #[test]
     fn json_reports_the_pack_load_time_apart_from_the_scan_time() {
-        let json = scan_json(&summary(Vec::new())).unwrap();
+        let json = scan_json(&summary(Vec::new()), (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"pack_load_seconds\":0.5"), "{json}");
+    }
+
+    fn warning_line(
+        code: &str,
+        count: u64,
+        share_per_mille: Option<u32>,
+        names: &[&str],
+    ) -> WarningLine {
+        WarningLine {
+            code: code.to_owned(),
+            count,
+            share_per_mille,
+            names: names.iter().map(|name| (*name).to_owned()).collect(),
+        }
     }
 
     #[test]
@@ -198,14 +284,8 @@ mod cases {
         let messages = Messages::load().unwrap();
         let mut with = summary(Vec::new());
         with.warnings = vec![
-            WarningLine {
-                code: "RES-301".to_owned(),
-                count: 12,
-            },
-            WarningLine {
-                code: "PRS-101".to_owned(),
-                count: 3,
-            },
+            warning_line("RES-301", 12, None, &[]),
+            warning_line("PRS-101", 3, None, &[]),
         ];
         let en = scan_finished(&messages, "en", &with).unwrap();
         assert!(en.contains("RES-301: 12 places"), "{en}");
@@ -219,7 +299,38 @@ mod cases {
             de.contains("PRS-101: 3 Dateien konnten nicht analysiert"),
             "{de}"
         );
-        assert!(scan_json(&with).unwrap().contains("\"RES-301\""));
+        assert!(
+            scan_json(&with, (&Messages::load().unwrap(), "en"))
+                .unwrap()
+                .contains("\"RES-301\"")
+        );
+    }
+
+    #[test]
+    fn the_ambiguity_warning_names_the_share_and_the_most_ambiguous_names() {
+        let messages = Messages::load().unwrap();
+        let mut with = summary(Vec::new());
+        with.warnings = vec![warning_line("RES-301", 12, Some(37), &["Get", "Name"])];
+        let en = scan_finished(&messages, "en", &with).unwrap();
+        assert!(en.contains("3.7 % of all places"), "{en}");
+        assert!(en.contains("Most often: Get, Name."), "{en}");
+        let de = scan_finished(&messages, "de", &with).unwrap();
+        assert!(de.contains("3,7 % aller Stellen"), "{de}");
+        assert!(de.contains("Am häufigsten: Get, Name."), "{de}");
+        // Without names the line still gives the share.
+        with.warnings[0].names.clear();
+        let nameless = scan_finished(&messages, "en", &with).unwrap();
+        assert!(nameless.contains("3.7 % of all places"), "{nameless}");
+        assert!(!nameless.contains("Most often"), "{nameless}");
+        with.warnings[0].names = vec!["Get".to_owned(), "Name".to_owned()];
+        let json: serde_json::Value =
+            serde_json::from_str(&scan_json(&with, (&Messages::load().unwrap(), "en")).unwrap())
+                .unwrap();
+        assert_eq!(json["warnings"][0]["share_per_mille"], 37);
+        assert_eq!(
+            json["warnings"][0]["names"],
+            serde_json::json!(["Get", "Name"])
+        );
     }
 
     /// A summary with one file missing, one kept as the previous scan saw it, and three more.
@@ -233,6 +344,8 @@ mod cases {
         with.warnings = vec![WarningLine {
             code: "PRS-101".to_owned(),
             count: 1,
+            share_per_mille: None,
+            names: Vec::new(),
         }];
         with.left_out = LeftOutView {
             files: vec![
@@ -252,7 +365,7 @@ mod cases {
         for part in [
             "PRS-101: one file could not be analysed",
             "  src/alt.cs (PRS-101): missing in the result",
-            "  src/gross.cs (PRS-501): shown as the previous scan saw it",
+            "  src/gross.cs (PRS-501): shown as the previous snapshot saw it",
             "  and 3 more files",
         ] {
             assert!(en.contains(part), "{part}: {en}");
@@ -261,12 +374,12 @@ mod cases {
         for part in [
             "PRS-101: Eine Datei konnte nicht analysiert",
             "  src/alt.cs (PRS-101): fehlt im Ergebnis",
-            "  src/gross.cs (PRS-501): Stand des vorigen Scans bleibt",
+            "  src/gross.cs (PRS-501): Eintrag aus dem vorigen Snapshot bleibt",
             "  und 3 weitere Dateien",
         ] {
             assert!(de.contains(part), "{part}: {de}");
         }
-        let json = scan_json(&with).unwrap();
+        let json = scan_json(&with, (&Messages::load().unwrap(), "en")).unwrap();
         assert!(json.contains("\"path\":\"src/alt.cs\""), "{json}");
         assert!(json.contains("\"more\":3"), "{json}");
     }

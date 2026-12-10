@@ -27,10 +27,12 @@ import type { SyntaxErrorFile, SyntaxProblem } from "../scan/types";
 import { Icon } from "../../shared/ui/Icon";
 import { OPEN_ICON } from "../conventions/consts";
 import { Code } from "../../shared/code/Code";
+import { BareButton, Button } from "../../shared/ui/Button";
 import { problemText } from "./problemText";
 import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(
   SYNTAX_TABLE_KEY,
@@ -49,28 +51,27 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
     <Show
       when={props.file.symbol}
       fallback={
-        <button
-          type="button"
-          class={styles.jump}
-          disabled
-          title={t(I18N_KEYS.SCAN_SYNTAX_NO_SYMBOL)}
-        >
+        <BareButton class={styles.jump} disabled title={t(I18N_KEYS.SCAN_SYNTAX_NO_SYMBOL)}>
           {t(I18N_KEYS.SCAN_UNAVAILABLE)}
-        </button>
+        </BareButton>
       }
     >
       {(symbol) => (
-        <button
-          type="button"
+        <BareButton
           class={styles.jump}
           disabled={props.running}
           title={t(props.running ? I18N_KEYS.SCAN_SYNTAX_RUNNING : I18N_KEYS.CHANGE_JUMP_OPEN, {
             name: symbol().name,
           })}
-          onClick={() => void showSymbolInExplorer(props.project, symbol())}
+          onClick={() =>
+            void showSymbolInExplorer(props.project, {
+              ...symbol(),
+              line: props.file.problems[0]?.line ?? null,
+            })
+          }
         >
           {splitName(symbol().name).short}
-        </button>
+        </BareButton>
       )}
     </Show>
   );
@@ -81,9 +82,8 @@ function JumpCell(props: { project: number; file: SyntaxErrorFile; running: bool
 function EditorButton(props: { project: number; file: SyntaxErrorFile }) {
   const ready = () => uiConfig() !== null;
   return (
-    <button
-      type="button"
-      class={styles.iconButton}
+    <Button
+      icon
       disabled={!ready()}
       aria-label={t(I18N_KEYS.SCAN_SYNTAX_EDITOR)}
       title={t(
@@ -98,7 +98,7 @@ function EditorButton(props: { project: number; file: SyntaxErrorFile }) {
       }
     >
       <Icon name={OPEN_ICON} />
-    </button>
+    </Button>
   );
 }
 
@@ -138,9 +138,8 @@ function ProblemCells(props: {
 /** The button that shows the other problems of a file, or hides them again. */
 function MoreButton(props: { count: number; open: boolean; onToggle: () => void }) {
   return (
-    <button
-      type="button"
-      class={styles.small}
+    <Button
+      small
       title={t(I18N_KEYS.SCAN_SYNTAX_MORE_HINT)}
       aria-expanded={props.open}
       onClick={props.onToggle}
@@ -148,7 +147,7 @@ function MoreButton(props: { count: number; open: boolean; onToggle: () => void 
       {props.open
         ? t(I18N_KEYS.SCAN_SYNTAX_LESS)
         : t(I18N_KEYS.SCAN_SYNTAX_MORE, { count: props.count })}
-    </button>
+    </Button>
   );
 }
 
@@ -206,7 +205,7 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
   const sorted = createMemo(() => sortSyntaxFiles(props.files, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <ColumnWidths columns={columns} />
         <thead>
           <tr>
@@ -238,14 +237,14 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
 /** The switch that hides the files of test folders, with how many there are. */
 function TestsToggle(props: { hidden: boolean; tests: number; onChange: (on: boolean) => void }) {
   return (
-    <label class={styles.toggle} title={t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS_HINT)}>
-      <input
-        type="checkbox"
-        checked={props.hidden}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-      />
+    <ToggleSwitch
+      class={styles.toggle}
+      title={t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS_HINT)}
+      checked={props.hidden}
+      onChange={props.onChange}
+    >
       {t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS, { count: count(props.tests, currentLanguage()) })}
-    </label>
+    </ToggleSwitch>
   );
 }
 

@@ -1,0 +1,130 @@
+# Lesson "Decorator" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-decorator-*.
+id = "decorator"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "caller", x = 52, y = 26, w = 76, title = "Caller", sub = "send(msg)", dashed = true },
+  { id = "iface", x = 247, y = 26, w = 76, title = "Notifier", sub = "send(msg)" },
+  { id = "logging", x = 423, y = 26, w = 114, title = "Logging", sub = "wraps a Notifier" },
+  { id = "email", x = 247, y = 166, w = 76, title = "Email", sub = "send" },
+]
+edges = [
+  { id = "calls", path = "M128 46H245" },
+  { id = "wraps", path = "M423 46H325", label_x = 384, label_y = 38 },
+  { id = "inner", path = "M480 66V186H325" },
+  { id = "is", path = "M285 166V68" },
+]
+
+[[steps]]
+nodes = ["caller"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 3] }
+
+[[steps]]
+nodes = ["iface", "caller"]
+edges = ["calls"]
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["email", "iface"]
+edges = ["is"]
+lines = { rust = [5, 9], typescript = [5, 7], python = [5, 7] }
+
+[[steps]]
+nodes = ["logging", "iface", "email"]
+edges = ["wraps", "inner"]
+lines = { rust = [11, 20], typescript = [9, 16], python = [10, 16] }
+
+[[steps]]
+nodes = ["iface", "logging", "email"]
+edges = ["wraps", "inner", "is"]
+lines = { rust = [1, 20], typescript = [1, 16], python = [1, 16] }
+
+[code.rust]
+before = '''fn send(msg: &str, log: bool, retry: bool) {
+    // every wish is one more flag
+}'''
+after = '''pub trait Notifier {
+    fn send(&self, msg: &str);
+}
+
+pub struct Email;
+
+impl Notifier for Email {
+    fn send(&self, msg: &str) { println!("mail: {msg}"); }
+}
+
+pub struct Logging<N: Notifier> {
+    inner: N,
+}
+
+impl<N: Notifier> Notifier for Logging<N> {
+    fn send(&self, msg: &str) {
+        println!("log: {msg}");
+        self.inner.send(msg);
+    }
+}'''
+
+[code.typescript]
+before = '''function send(msg: string, log: boolean, retry: boolean): void {
+  // every wish is one more flag
+}'''
+after = '''interface Notifier {
+  send(msg: string): void;
+}
+
+class Email implements Notifier {
+  send(msg: string): void { console.log(`mail: ${msg}`); }
+}
+
+class Logging implements Notifier {
+  constructor(private inner: Notifier) {}
+
+  send(msg: string): void {
+    console.log(`log: ${msg}`);
+    this.inner.send(msg);
+  }
+}'''
+
+[code.python]
+before = '''def send(msg, log=False, retry=False):
+    # every wish is one more flag
+    ...'''
+after = '''class Notifier(Protocol):
+    def send(self, msg: str) -> None: ...
+
+
+class Email:
+    def send(self, msg: str) -> None:
+        print(f"mail: {msg}")
+
+
+class Logging:
+    def __init__(self, inner: Notifier) -> None:
+        self._inner = inner
+
+    def send(self, msg: str) -> None:
+        print(f"log: {msg}")
+        self._inner.send(msg)'''
+
+[tryout]
+event = "send(hello)"
+parts = [
+  { id = "logging", name = "Logging", on = true, log = "log: hello" },
+  { id = "retry", name = "Retry", on = false, log = "retry: sends again when it fails" },
+  { id = "email", name = "Email", on = true, log = "mail: hello" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). The structure is
+# one of the generic shapes; the type hints make a place certain, the member hints are asked of the
+# holder, the creator or the accessor.
+[detect]
+shape = "wrapper"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Decorator", "*Wrapper"]
+member_hints = []
+# Precision of the level certain measured on the corpus: docs/acceptance/patterns.md.
+measured = true

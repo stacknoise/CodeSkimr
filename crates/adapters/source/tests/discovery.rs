@@ -322,3 +322,159 @@ fn a_file_the_scope_leaves_out_does_not_count_against_the_size_limit() -> TestRe
     assert_eq!(refused.unwrap_err().code(), ErrorCode::SourceTooLarge);
     Ok(())
 }
+
+/// C owns `.h`, C++ takes it over in a project that has C++ files and no C files (ADR 0174).
+fn shared_header_discovery(chosen: Option<&str>) -> TestResult<WalkDiscovery> {
+    let mut map: codeskimr_source::LanguageMap = [
+        ("c", LanguageId::new("c")?),
+        ("h", LanguageId::new("c")?),
+        ("cpp", LanguageId::new("cpp")?),
+    ]
+    .into_iter()
+    .collect();
+    map.insert_shared("h", LanguageId::new("cpp")?);
+    if let Some(language) = chosen {
+        map.choose("h", &LanguageId::new(language)?);
+    }
+    Ok(WalkDiscovery::new(
+        DiscoveryConfig {
+            excluded_folders: Vec::new(),
+            max_total_bytes: u64::MAX,
+        },
+        map,
+    ))
+}
+
+fn language_of<'a>(files: &'a [DiscoveredFile], path: &str) -> Option<&'a str> {
+    files
+        .iter()
+        .find(|file| file.path.as_str() == path)
+        .map(|file| file.language.as_str())
+}
+
+fn discover_headers(files: &[&str]) -> TestResult<Vec<DiscoveredFile>> {
+    discover_headers_as(files, None)
+}
+
+fn discover_headers_as(files: &[&str], chosen: Option<&str>) -> TestResult<Vec<DiscoveredFile>> {
+    let dir = tempfile::tempdir()?;
+    for name in files {
+        write(dir.path(), name, "int x;\n")?;
+    }
+    Ok(
+        shared_header_discovery(chosen)?.discover(
+            &folder(dir.path())?,
+            &[],
+            &CancelToken::new(),
+        )?,
+    )
+}
+
+#[test]
+fn a_header_is_cpp_in_a_project_with_cpp_files_and_no_c_files() -> TestResult {
+    let files = discover_headers(&["a.h", "a.cpp", "sub/b.h"])?;
+    assert_eq!(language_of(&files, "a.h"), Some("cpp"));
+    assert_eq!(language_of(&files, "sub/b.h"), Some("cpp"));
+    Ok(())
+}
+
+#[test]
+fn a_header_stays_c_with_c_files_without_files_and_when_both_languages_are_there() -> TestResult {
+    for names in [
+        &["a.h", "a.c"][..],
+        &["a.h"][..],
+        &["a.h", "a.c", "b.cpp"][..],
+    ] {
+        let files = discover_headers(names)?;
+        assert_eq!(language_of(&files, "a.h"), Some("c"), "{names:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_header_that_changes_its_language_counts_as_changed() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    write(dir.path(), "a.h", "int x;\n")?;
+    let discovery = shared_header_discovery(None)?;
+    let first = discovery.discover(&folder(dir.path())?, &[], &CancelToken::new())?;
+    assert_eq!(language_of(&first, "a.h"), Some("c"));
+    let before = stored(&first[0]);
+    write(dir.path(), "a.cpp", "int y;\n")?;
+    let next = discovery.discover(&folder(dir.path())?, &[before], &CancelToken::new())?;
+    let header = next.iter().find(|file| file.path.as_str() == "a.h");
+    assert_eq!(header.map(|file| file.language.as_str()), Some("cpp"));
+    assert_eq!(header.map(|file| file.changed), Some(true));
+    Ok(())
+}
+
+#[test]
+fn an_unchanged_header_with_an_unchanged_language_is_not_changed() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    write(dir.path(), "a.h", "int x;\n")?;
+    write(dir.path(), "a.cpp", "int y;\n")?;
+    let discovery = shared_header_discovery(None)?;
+    let first = discovery.discover(&folder(dir.path())?, &[], &CancelToken::new())?;
+    let header = first
+        .iter()
+        .find(|file| file.path.as_str() == "a.h")
+        .map(stored);
+    let next = discovery.discover(
+        &folder(dir.path())?,
+        &[header.expect("header")],
+        &CancelToken::new(),
+    )?;
+    let again = next.iter().find(|file| file.path.as_str() == "a.h");
+    assert_eq!(again.map(|file| file.changed), Some(false));
+    Ok(())
+}
+
+#[test]
+fn a_scope_that_leaves_out_the_settled_language_drops_the_header() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    write(dir.path(), "a.h", "int x;\n")?;
+    write(dir.path(), "a.cpp", "int y;\n")?;
+    let scope = Scope::new([LanguageId::new("cpp")?], []);
+    let files = shared_header_discovery(None)?.discover_scoped(
+        &folder(dir.path())?,
+        &[],
+        &scope,
+        &CancelToken::new(),
+    )?;
+    assert!(files.is_empty(), "{:?}", paths(&files));
+    Ok(())
+}
+
+#[test]
+fn a_scope_that_leaves_out_c_keeps_the_headers_of_a_cpp_project() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    write(dir.path(), "a.h", "int x;\n")?;
+    write(dir.path(), "a.cpp", "int y;\n")?;
+    let scope = Scope::new([LanguageId::new("c")?], []);
+    let files = shared_header_discovery(None)?.discover_scoped(
+        &folder(dir.path())?,
+        &[],
+        &scope,
+        &CancelToken::new(),
+    )?;
+    assert_eq!(language_of(&files, "a.h"), Some("cpp"));
+    Ok(())
+}
+
+/// `scan.header_language` fixes the language of `.h` whatever the project holds (ADR 0174).
+#[test]
+fn a_chosen_header_language_wins_over_the_files_of_the_project() -> TestResult {
+    let mixed = ["a.h", "a.c", "b.cpp"];
+    let cpp = discover_headers_as(&mixed, Some("cpp"))?;
+    assert_eq!(language_of(&cpp, "a.h"), Some("cpp"));
+    let c = discover_headers_as(&["a.h", "b.cpp"], Some("c"))?;
+    assert_eq!(language_of(&c, "a.h"), Some("c"));
+    Ok(())
+}
+
+/// A language that cannot own `.h` is ignored: the project decides as before.
+#[test]
+fn a_chosen_language_that_cannot_own_headers_is_ignored() -> TestResult {
+    let files = discover_headers_as(&["a.h", "b.cpp"], Some("rust"))?;
+    assert_eq!(language_of(&files, "a.h"), Some("cpp"));
+    Ok(())
+}

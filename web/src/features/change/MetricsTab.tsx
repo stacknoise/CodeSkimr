@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
+import { NoticeBox } from "../../shared/ui/NoticeBox";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import {
   changeMetrics,
@@ -14,7 +14,6 @@ import {
   chooseMetricsLevel,
   showMetricsMetric,
 } from "./change";
-import { Selectors } from "./Selectors";
 import { Side } from "./MetricsTable";
 import {
   METRIC_CHOICES,
@@ -39,6 +38,8 @@ import { PANE_WIDTH_VAR } from "./consts";
 import { metricsWidth } from "./panes";
 import parts from "./Parts.module.css";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { BareButton } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
 import styles from "./MetricsTab.module.css";
 
 /** The figure of the objects that cannot be compared: the new and the removed ones. */
@@ -99,8 +100,7 @@ function Figures(props: { answer: MetricsAnswer; compared: ChangeAnswer | null }
 function Chip(props: { choice: (typeof METRIC_CHOICES)[number] }) {
   const unavailable = () => !metricAvailable(props.choice.id, changeMetricsLevel());
   return (
-    <button
-      type="button"
+    <BareButton
       class={cx(styles.chip, changeMetricsMetric() === props.choice.id && styles.on)}
       aria-pressed={changeMetricsMetric() === props.choice.id}
       disabled={unavailable()}
@@ -108,7 +108,7 @@ function Chip(props: { choice: (typeof METRIC_CHOICES)[number] }) {
       onClick={() => showMetricsMetric(props.choice.id)}
     >
       {t(props.choice.label)}
-    </button>
+    </BareButton>
   );
 }
 
@@ -122,9 +122,8 @@ function Controls(props: { project: number }) {
       <label class={styles.levelLabel} for={METRICS_LEVEL_FIELD_ID}>
         {t(I18N_KEYS.CHANGE_METRICS_LEVEL_LABEL)}
       </label>
-      <select
+      <Select
         id={METRICS_LEVEL_FIELD_ID}
-        class={styles.level}
         disabled={changeMetricsReading()}
         title={changeMetricsReading() ? t(I18N_KEYS.CHANGE_METRICS_READING) : undefined}
         onChange={(event) => chooseMetricsLevel(props.project, event.currentTarget.value)}
@@ -136,7 +135,7 @@ function Controls(props: { project: number }) {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </div>
   );
 }
@@ -177,12 +176,11 @@ function Lists(props: { answer: MetricsAnswer }) {
   );
 }
 
-/** The view "Metrics" (mock 43 a): the two scans, the figures, the choice of metric and level and
+/** The view "Metrics" (mock 43 a): the figures, the choice of metric and level and
  * the two lists of what got worse and what got better. */
 export function MetricsTab(props: { project: number; answer: ChangeAnswer | null }) {
   return (
     <>
-      <Selectors project={props.project} />
       <Show when={changeMetricsFailure()}>
         {(failure) => (
           <NoticeBox

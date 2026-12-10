@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ago, count, languageName, languageShares, parseTime, seconds } from "./format";
+import {
+  ago,
+  count,
+  languageName,
+  languageShares,
+  parseShare,
+  parseTime,
+  seconds,
+  stamp,
+} from "./format";
 
 const NOW = 1_800_000_000_000;
 
@@ -41,10 +50,10 @@ describe("languageShares", () => {
   it("gives a language without a colour the last one", () => {
     expect(
       languageShares([
-        { language: "xaml", files: 1, loc: 5, symbols: 10, parse_micros: null, tier: "full" },
+        { language: "fortran", files: 1, loc: 5, symbols: 10, parse_micros: null, tier: "full" },
       ])[0]?.tone,
     ).toBe("tone6");
-    expect(languageName("xaml")).toBe("xaml");
+    expect(languageName("fortran")).toBe("fortran");
   });
 });
 
@@ -66,5 +75,17 @@ describe("numbers", () => {
     expect(seconds(1.43, "de")).toBe("1,4");
     expect(parseTime(620_000, "de")).toBe("0,62 s");
     expect(parseTime(1_234_000, "en")).toBe("1.23 s");
+    expect(parseShare(932, 1000, "en")).toBe("93.2%");
+    expect(parseShare(1, 0, "en")).toBe("");
+    expect(parseShare(1, 3, "en")).toBe("33.3%");
+    expect(parseShare(3, 3, "en")).toBe("100%");
+  });
+});
+
+describe("stamp", () => {
+  it("shows the day before the time, in the order of the language", () => {
+    const moment = Date.UTC(2026, 11, 4, 12, 30, 15);
+    expect(stamp(moment, "de-DE")).toMatch(/^0[3-5]\.12\.2026, \d{2}:\d{2}:\d{2}$/);
+    expect(stamp(moment, "en-US")).toMatch(/^12\/0[3-5]\/2026, \d{2}:\d{2}:\d{2}/);
   });
 });

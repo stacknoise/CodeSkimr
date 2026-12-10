@@ -20,6 +20,8 @@ export interface Harness {
   launchFile(): Promise<string>;
   /** Forgets the theme and language the server stored, so that a test starts as a new installation. */
   resetPreferences(): Promise<void>;
+  /** Removes every project the server holds, so that a screen starts with an empty data folder. */
+  wipeProjects(): Promise<void>;
 }
 
 const REPO = path.resolve(import.meta.dirname, "../..");
@@ -42,7 +44,7 @@ function harnessOf(
   child: ChildProcessWithoutNullStreams,
   url: string,
   waiting: ((file: string) => void)[],
-  resets: (() => void)[],
+  queues: { resets: (() => void)[]; wipes: (() => void)[] },
 ): Harness {
   return {
     url,
@@ -53,8 +55,13 @@ function harnessOf(
       }),
     resetPreferences: () =>
       new Promise((done) => {
-        resets.push(done);
+        queues.resets.push(done);
         child.stdin.write("reset\n");
+      }),
+    wipeProjects: () =>
+      new Promise((done) => {
+        queues.wipes.push(done);
+        child.stdin.write("wipe\n");
       }),
   };
 }
@@ -62,7 +69,7 @@ function harnessOf(
 function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harness }> {
   const child = spawnServer();
   const waiting: ((file: string) => void)[] = [];
-  const resets: (() => void)[] = [];
+  const queues = { resets: [] as (() => void)[], wipes: [] as (() => void)[] };
   return new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the test server stopped (${code})`)));
@@ -71,9 +78,11 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
       const url = /E2E_URL=(\S+)/.exec(line)?.[1];
       const file = /E2E_LAUNCH_FILE=(.+)$/.exec(line)?.[1];
       if (line.includes("E2E_RESET=done")) {
-        resets.shift()?.();
+        queues.resets.shift()?.();
+      } else if (line.includes("E2E_WIPE=done")) {
+        queues.wipes.shift()?.();
       } else if (url !== undefined) {
-        resolve({ child, harness: harnessOf(child, url, waiting, resets) });
+        resolve({ child, harness: harnessOf(child, url, waiting, queues) });
       } else if (file !== undefined) {
         waiting.shift()?.(file);
       }
@@ -81,11 +90,35 @@ function start(): Promise<{ child: ChildProcessWithoutNullStreams; harness: Harn
   });
 }
 
+/** The spec file whose test ran last on this worker: when the screens of the manual are written
+ * (`UPDATE_SCREENSHOTS=1`), a new file starts without the projects of the one before, so that the
+ * status bar of its screens does not count what other screens left. A normal run keeps them: some
+ * specs rely on them (#1207). */
+let lastSpecFile = "";
+
+/** Whether the first test of `file` starts without projects: only a spec that writes screens does. */
+function startsClean(file: string): boolean {
+  return (
+    process.env["UPDATE_SCREENSHOTS"] === "1" &&
+    file !== lastSpecFile &&
+    readFileSync(file, "utf8").includes(SCREENS_FOLDER)
+  );
+}
+
+/** The folder of the manual's screens, which the specs that write them name. */
+const SCREENS_FOLDER = "docs/screenshots";
+
 export const test = base.extend<{ freshInstallation: void }, { harness: Harness }>({
-  // Every test starts without stored preferences, as the first start of a new installation.
+  // Every test starts without stored preferences, as the first start of a new installation; when
+  // screens are written, the first test of a spec file starts without projects (the tests of one
+  // file may build on each other).
   freshInstallation: [
-    async ({ harness }, use) => {
+    async ({ harness }, use, testInfo) => {
       await harness.resetPreferences();
+      if (startsClean(testInfo.file)) {
+        await harness.wipeProjects();
+      }
+      lastSpecFile = testInfo.file;
       await use();
     },
     { auto: true },
@@ -158,6 +191,19 @@ export async function openNewForm(page: Page): Promise<void> {
 /** Shows the explorer for the project whose page is shown. */
 export async function openInExplorer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Open in explorer" }).click();
+}
+
+/** Opens the explorer of a scanned project's row and selects a member of a type in a namespace. */
+export async function selectMember(
+  page: Page,
+  row: Locator,
+  place: { namespace: string; type: string; member: RegExp },
+): Promise<void> {
+  await row.click({ position: { x: 4, y: 4 } });
+  await openInExplorer(page);
+  await page.getByText(place.namespace, { exact: true }).click();
+  await page.getByText(place.type, { exact: true }).click();
+  await page.getByRole("button", { name: place.member }).first().click();
 }
 
 /** Shows a tab of the project page. */
@@ -286,6 +332,13 @@ export async function shot(
   info: TestInfo,
   clip?: { x: number; y: number; width: number; height: number },
 ): Promise<void> {
+  // Let the fonts load and two frames paint, so that a head or a cell that has just been laid out
+  // is in the picture (a list scrolled into view was shot without its heads once).
+  await page.evaluate(() =>
+    document.fonts.ready.then(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    ),
+  );
   const body = await page.screenshot(clip ? { clip } : {});
   await info.attach(name, { body, contentType: "image/png" });
   if (process.env["UPDATE_SCREENSHOTS"]) {
@@ -353,11 +406,59 @@ export function inEachTheme(
   }
 }
 
+/** Starts a scan of the open project from the menu of the button "New scan" (ADR 0155). `kind`
+ * names the entry: the incremental scan, "Stage 1 only" or "Full scan". */
+export async function startScan(page: Page, kind: RegExp = /^Incremental/): Promise<void> {
+  await page.getByRole("button", { name: "New scan" }).click();
+  await page.getByRole("menuitem", { name: kind }).click();
+}
+
 /** Scans the open project again on its tab "Scan" and waits until it can be compared. */
 export async function rescanForCompare(page: Page): Promise<void> {
   await showTab(page, "Scan");
-  await page.getByRole("button", { name: "Scan again" }).click();
+  await startScan(page);
   await expect(
     page.getByRole("button", { name: "Compare with current", disabled: false }),
   ).toBeVisible({ timeout: SCAN_MS });
+}
+
+/** The handle of the column `name` in a scope (the first one when a screen has two tables). */
+export const columnGrip = (scope: Page | Locator, name: string): Locator =>
+  scope
+    .getByRole("separator", { name: `Change width of column ${name} (drag, or arrow keys)` })
+    .first();
+
+/** Drags a column handle by `dx` pixels and returns how much its column grew. */
+export async function dragColumn(page: Page, handle: Locator, dx: number): Promise<number> {
+  await handle.scrollIntoViewIfNeeded();
+  const cell = handle.locator("xpath=..");
+  const before = (await cell.boundingBox())?.width ?? 0;
+  const box = await handle.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y, { steps: 4 });
+  await page.mouse.move(x + dx, y, { steps: 4 });
+  await page.mouse.up();
+  return ((await cell.boundingBox())?.width ?? 0) - before;
+}
+
+/** Adds a folder project with two scans: the first of BEFORE, the second of AFTER. */
+export async function addTwoScans(
+  page: Page,
+  harness: Harness,
+  name: string,
+  sources: { before: string; after: string },
+): Promise<void> {
+  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.before);
+  const { copy } = keepLaunchFile(await harness.launchFile());
+  await page.goto(`file://${copy}`);
+  await submitFolder(page, folder);
+  const row = await listedProject(page, name);
+  writeFileSync(path.join(folder, `${name}.cs`), sources.after);
+  await row.click({ position: { x: 4, y: 4 } });
+  await rescanForCompare(page);
 }

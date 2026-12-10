@@ -13,7 +13,14 @@ import { useNow } from "../projects/useNow";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
 import { SortedHead } from "../../shared/table/SortedHead";
-import { INDEXER_COLUMN, INDEXER_COLUMNS, INDEXER_TABLE_KEY } from "./consts";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import {
+  INDEXER_COLUMN,
+  INDEXER_COLUMNS,
+  INDEXER_TABLE_KEY,
+  PENDING_ROWS,
+  SORT_KEY,
+} from "./consts";
 import {
   checkIndexers,
   commandOf,
@@ -70,9 +77,9 @@ function Install(props: { tool: ToolInfo }) {
     <div class={styles.hint}>
       <span>{text()}</span>
       <Show when={commandOf(text()) !== null}>
-        <button type="button" class={styles.button} onClick={copy}>
+        <Button onClick={copy}>
           {copied() ? t(I18N_KEYS.SETTINGS_INDEXERS_COPIED) : t(I18N_KEYS.SETTINGS_INDEXERS_COPY)}
-        </button>
+        </Button>
       </Show>
     </div>
   );
@@ -134,16 +141,11 @@ function Header() {
       </div>
       <div class={styles.actions}>
         <CheckedAt />
-        <button
-          type="button"
-          class={`${styles.button} ${styles.primary}`}
-          disabled={indexersChecking()}
-          onClick={() => void checkIndexers()}
-        >
-          {indexersChecking()
+        <PrimaryButton disabled={indexersChecking()} onClick={() => void checkIndexers()}>
+          {indexersChecking() && indexers() !== null
             ? t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)
             : t(I18N_KEYS.SETTINGS_INDEXERS_CHECK_AGAIN)}
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   );
@@ -169,15 +171,50 @@ function valueOf(tool: ToolInfo, column: string): string | null {
 }
 
 function Table(props: { tools: ToolInfo[] }) {
-  const order = createSorting(() => props.tools, valueOf);
+  const order = createSorting(() => props.tools, valueOf, SORT_KEY.indexers);
   return (
     <div class={styles.scroll}>
-      <table class={styles.table} style={columns.style()}>
+      <table class={styles.table} {...columns.attrs()}>
         <SortedHead columns={columns} heads={INDEXER_COLUMNS} order={order} />
         <tbody>
           <For each={order.sorted()}>{(tool) => <Row tool={tool} />}</For>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** What the box shows until the first answer: the real head, grey bars where the rows will be and
+ * the note that the check is running, so the box does not pop in and shift the screen. */
+function Pending() {
+  return (
+    <div class={styles.scroll} aria-busy="true">
+      <table class={styles.table}>
+        <thead>
+          <tr>
+            <For each={INDEXER_COLUMNS}>{(column) => <th>{t(column.label)}</th>}</For>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={PENDING_ROWS}>
+            {() => (
+              <tr>
+                <For each={INDEXER_COLUMNS}>
+                  {() => (
+                    <td>
+                      <span class={styles.bar} />
+                    </td>
+                  )}
+                </For>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+      <p role="status" class={`${styles.muted} ${styles.checking}`}>
+        <span class={styles.spinner} aria-hidden="true" />
+        {t(I18N_KEYS.SETTINGS_INDEXERS_CHECKING)}
+      </p>
     </div>
   );
 }
@@ -196,7 +233,16 @@ export function IndexersPanel() {
           code={indexersFailureCode()}
         />
       </Show>
-      <Show when={indexers()}>{(info) => <Table tools={info().tools} />}</Show>
+      <Show
+        when={indexers()}
+        fallback={
+          <Show when={!indexersFailed()}>
+            <Pending />
+          </Show>
+        }
+      >
+        {(info) => <Table tools={info().tools} />}
+      </Show>
       <p class={styles.note}>{t(I18N_KEYS.SETTINGS_INDEXERS_SEARCH_NOTE)}</p>
     </section>
   );

@@ -5,10 +5,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::config::{LayerRule, PROJECT_CONFIG_FILE, with_layers};
+use codeskimr_application::config::{
+    LayerLimit, LayerRule, PROJECT_CONFIG_FILE, with_layer_limits, with_layers,
+};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::OutlineNode;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
@@ -24,7 +26,7 @@ use super::consts::{
 };
 use super::explorer::{ExplorerPorts, namespace_of};
 use crate::consts::PROJECT_FILE_MAX_BYTES;
-use crate::project_file::{read_project_file, require_version};
+use crate::project_file::{lock_project_files, read_project_file, require_version};
 use crate::rules_check::project_files;
 
 /// The input of `layers.get`.
@@ -41,6 +43,10 @@ pub struct LayerEntry {
     pub name: String,
     /// Qualified-name prefixes that belong to the layer.
     pub namespaces: Vec<String>,
+    /// For `layers.set` only: the layers this one may use (ADR 0145). Given, it replaces the list
+    /// the file has; left out, the list of the layer of the same name stays.
+    #[serde(default, skip_serializing)]
+    pub may_use: Option<Vec<String>>,
 }
 
 /// A namespace of the newest scan.
@@ -99,6 +105,7 @@ fn layer_entries(layers: &[Layer]) -> Vec<LayerEntry> {
         .map(|layer| LayerEntry {
             name: layer.name.to_string(),
             namespaces: layer.namespaces.iter().map(ToString::to_string).collect(),
+            may_use: None,
         })
         .collect()
 }
@@ -171,9 +178,18 @@ fn rule_of(entry: &LayerEntry) -> LayerRule {
     }
 }
 
+/// The `may_use` that the entries carry: the layers that say what they may use.
+fn limits_of(entries: &[LayerEntry]) -> Vec<LayerLimit> {
+    entries
+        .iter()
+        .filter(|entry| entry.may_use.is_some())
+        .map(|entry| (entry.name.clone(), entry.may_use.clone()))
+        .collect()
+}
+
 /// Writes `text` to the new file `temp`, gives it the mode of the file it replaces and makes sure
 /// it is on disk.
-fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+pub(super) fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -200,19 +216,13 @@ pub(super) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedErr
     moved.map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
 }
 
-/// Held while a project file is read, changed and written, so that two edits at the same time
-/// (two tabs, a dialog and a layer editor) do not overwrite each other without a trace.
-static PROJECT_FILE_LOCK: Mutex<()> = Mutex::new(());
-
 /// Reads the project file, lets `change` build the new text (and an answer) from it and writes
 /// that text, all under one process-wide lock (ADR 0112). A failed `change` writes nothing.
 pub(super) fn update_project_file<T>(
     path: &Path,
     change: impl FnOnce(&str) -> Result<(String, T), CodedError>,
 ) -> Result<T, CodedError> {
-    let _held = PROJECT_FILE_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _held = lock_project_files();
     let (text, answer) = change(&read_project_file(path)?)?;
     write_project_file(path, &text)?;
     Ok(answer)
@@ -252,6 +262,7 @@ impl Command for LayersSet {
         };
         let path = Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE);
         let wanted: Vec<LayerRule> = request.input.layers.iter().map(rule_of).collect();
+        let limits = limits_of(&request.input.layers);
         let saved = Saved {
             layers: wanted.len(),
         };
@@ -259,6 +270,7 @@ impl Command for LayersSet {
         update_project_file(&path, |text| {
             require_version(text, version)?;
             let text = with_layers(text, wanted).map_err(CodedError::caused_by)?;
+            let text = with_layer_limits(&text, &limits).map_err(CodedError::caused_by)?;
             Ok((text, saved))
         })
     }

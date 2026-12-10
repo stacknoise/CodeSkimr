@@ -141,11 +141,11 @@ fn insert_usages(
 
 /// Index of the layer a qualified name belongs to: the first layer with a namespace that equals
 /// the name or is a prefix of it up to a separator.
-fn layer_of(layers: &[Layer], name: &str) -> Option<usize> {
+pub(crate) fn layer_of(layers: &[Layer], name: &str) -> Option<usize> {
     layers.iter().position(|layer| layer.owns(name))
 }
 
-fn layer_of_symbols(
+pub(crate) fn layer_of_symbols(
     conn: &Connection,
     snapshot: i64,
     layers: &[Layer],

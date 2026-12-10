@@ -10,8 +10,9 @@ use rusqlite::types::FromSql;
 use rusqlite::{Connection, Row, params};
 
 use crate::consts::{
-    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, JSON_LIST_CLOSE, JSON_LIST_OPEN,
-    JSON_LIST_SEPARATOR, JSON_TEXT_QUOTE,
+    COLUMN_STEP, FIRST_COLUMN, FIRST_POSITION, HEX_DIGIT_MASK, HEX_DIGIT_SHIFTS, HEX_RADIX,
+    JSON_ESCAPE, JSON_LIST_CLOSE, JSON_LIST_OPEN, JSON_LIST_SEPARATOR, JSON_TEXT_QUOTE,
+    JSON_UNICODE_MARKER,
 };
 use crate::error::{StorageError, StorageResult};
 
@@ -131,16 +132,42 @@ pub(crate) fn json_list(values: impl Iterator<Item = i64>) -> String {
     )
 }
 
-/// A list of labels as the JSON text that `json_each` reads. The labels are the fixed names of
-/// kinds, which hold nothing that JSON would need to escape.
-pub(crate) fn json_labels<'label>(labels: impl Iterator<Item = &'label str>) -> String {
-    let items: Vec<String> = labels
-        .map(|label| format!("{JSON_TEXT_QUOTE}{label}{JSON_TEXT_QUOTE}"))
+/// Texts (labels, paths) as the JSON text that `json_each` reads; quotes, backslashes and control characters are
+/// escaped, so a path with any character comes back unchanged.
+pub(crate) fn json_labels<'text>(texts: impl Iterator<Item = &'text str>) -> String {
+    let items: Vec<String> = texts
+        .map(|text| format!("{JSON_TEXT_QUOTE}{}{JSON_TEXT_QUOTE}", escaped(text)))
         .collect();
     format!(
         "{JSON_LIST_OPEN}{}{JSON_LIST_CLOSE}",
         items.join(&JSON_LIST_SEPARATOR.to_string())
     )
+}
+
+/// The escape of a control character: a backslash, `u` and its four hexadecimal digits.
+fn push_unicode_escape(out: &mut String, character: char) {
+    out.push(JSON_ESCAPE);
+    out.push(JSON_UNICODE_MARKER);
+    for shift in HEX_DIGIT_SHIFTS {
+        let digit = (u32::from(character) >> shift) & HEX_DIGIT_MASK;
+        out.extend(char::from_digit(digit, HEX_RADIX));
+    }
+}
+
+/// `text` with what JSON text must escape.
+fn escaped(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character == JSON_TEXT_QUOTE || character == JSON_ESCAPE {
+            out.push(JSON_ESCAPE);
+            out.push(character);
+        } else if character.is_control() {
+            push_unicode_escape(&mut out, character);
+        } else {
+            out.push(character);
+        }
+    }
+    out
 }
 
 /// Ids as the JSON text that `json_each` reads.
@@ -167,4 +194,10 @@ pub(crate) fn rows_of_snapshot<T>(
         read(&Cols::new(row))
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// A count or measure from the store as `u32`; a negative value is 0, one out of range (never
+/// stored) is the limit.
+pub(crate) fn small(value: i64) -> u32 {
+    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
 }

@@ -112,29 +112,6 @@
     display: none;
 }
 
-.button,
-.primary {
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--surface);
-    color: var(--ink);
-    font: 500 12px var(--font-sans);
-    cursor: pointer;
-}
-
-.button:disabled,
-.primary:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
 .report {
     display: flex;
     flex-direction: column;
@@ -233,20 +210,6 @@
 .codeTag {
     color: var(--muted);
     font: 12px var(--font-mono);
-}
-
-.link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: 600 12px var(--font-sans);
-    cursor: pointer;
-}
-
-.link:disabled {
-    color: var(--muted);
-    cursor: default;
 }
 
 .chips {

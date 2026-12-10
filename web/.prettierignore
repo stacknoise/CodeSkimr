@@ -8,3 +8,4 @@ src/shared/theme/tokens.css
 public/theme-init.js
 test-results
 playwright-report
+src/features/patterns/lessons.generated.ts

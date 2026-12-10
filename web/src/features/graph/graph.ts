@@ -1,15 +1,39 @@
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
-import { DEPTH_ALL, GRAPH_COMMAND, LEVEL, MODULES_COMMAND, PLACES_COMMAND } from "./consts";
-import type { GraphData, Level, ModuleEdge, ModulesData, ModulesInfo, PlacesData } from "./types";
+import {
+  DEPTH_ALL,
+  FILES_COMMAND,
+  GRAPH_COMMAND,
+  LEVEL,
+  SYMBOL_NOT_FOUND,
+  MODULES_COMMAND,
+  PLACES_COMMAND,
+  UNIT,
+  VIEW,
+  VIEW_LEVEL,
+} from "./consts";
+import type { GraphAddress } from "./address";
+import { filesAsModules } from "./files";
+import type {
+  FilesData,
+  GraphData,
+  Level,
+  ModuleEdge,
+  ModulesData,
+  ModulesInfo,
+  PlacesData,
+  Unit,
+} from "./types";
 
 const [data, setData] = createSignal<GraphData | null>(null);
 const [failed, setFailed] = createSignal(false);
 const [failureCode, setFailureCode] = createSignal<ErrorCode | null>(null);
 const [modules, setModules] = createSignal<ModulesInfo | null>(null);
 const [level, setLevel] = createSignal<Level>(LEVEL.layers);
+const [view, setView] = createSignal<string>(VIEW.map);
+const [unit, setUnit] = createSignal<Unit>(UNIT.modules);
 const [depth, setDepth] = createSignal(DEPTH_ALL);
 const [focus, setFocus] = createSignal<number | null>(null);
 const [namespace, setNamespace] = createSignal<string | null>(null);
@@ -30,8 +54,48 @@ export function wantLayer(layer: string | null): void {
 export const graphData = data;
 /** What the boxes of the map stand for. */
 export const graphLevel = level;
-/** Chooses what the boxes stand for; the next load asks for it. */
-export const setGraphLevel = setLevel;
+
+/** Chooses what the boxes stand for; the next load asks for it. A view that belongs to another
+ * level (the matrix, the picture) gives way to the map, so the switch shows what is drawn. */
+export function setGraphLevel(next: Level): void {
+  setLevel(next);
+  setView((now) => {
+    const wanted = VIEW_LEVEL[now] ?? null;
+    return wanted === null || wanted === next ? now : VIEW.map;
+  });
+}
+/** The question the page holds now, for the address (ADR 0157). */
+export function graphAddress(): GraphAddress {
+  return {
+    view: view(),
+    level: level(),
+    unit: unit(),
+    depth: depth(),
+    focus: focus(),
+    namespace: namespace(),
+  };
+}
+
+/** Puts the question of an address into the signals, when the page opens (ADR 0157). */
+export function applyGraphAddress(from: GraphAddress): void {
+  setLevel(from.level);
+  setView(from.view);
+  setUnit(from.unit);
+  setDepth(from.depth);
+  setFocus(from.focus);
+  setNamespace(from.namespace);
+}
+
+/** The kind of picture on the dependencies page: the map or the matrix (ADR 0192). */
+export const graphView = view;
+/** Chooses the picture; the matrix is drawn for the level "modules" only. */
+export const setGraphView = setView;
+/** What the rows of the matrix and the bundled view stand for (ADR 0193, point 7). */
+export const graphUnit = unit;
+/** Chooses modules or files; the next load asks for it. */
+export const setGraphUnit = setUnit;
+/** Whether the picture now asks for the files: the matrix or the bundled view on the file level. */
+export const filesWanted = () => view() !== VIEW.map && unit() === UNIT.files;
 /** How many segments of a namespace name stay on the namespace level; 0 keeps them all. */
 export const graphDepth = depth;
 /** Chooses the depth; the next load asks for it. */
@@ -65,8 +129,12 @@ async function loadLevel(project: number) {
 
 /** The map and the numbers of the level "modules". */
 async function loadModules(project: number) {
-  const answer = await runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() });
-  return { map: { ...answer, focus: null }, modules: answer };
+  const [answer, files] = await Promise.all([
+    runCommand<ModulesData>(MODULES_COMMAND, { project, depth: depth() }),
+    filesWanted() ? runCommand<FilesData>(FILES_COMMAND, { project, depth: depth() }) : null,
+  ]);
+  const shown = files === null ? answer : filesAsModules(answer, files);
+  return { map: { ...shown, focus: null, unresolved: [], probable: [] }, modules: shown };
 }
 
 /** The places of a dependency between two modules, merged to the depth of the map. */
@@ -89,12 +157,22 @@ export async function loadGraph(project: number): Promise<void> {
     const picture =
       level() === LEVEL.modules ? await loadModules(project) : await loadLevel(project);
     if (mine === latest) {
-      setData(picture.map);
-      setModules(picture.modules);
-      setFailed(false);
+      // One batch: the matrix reads its first state when it opens, so the map and the numbers
+      // must arrive together.
+      batch(() => {
+        setData(picture.map);
+        setModules(picture.modules);
+        setFailed(false);
+      });
     }
   } catch (error) {
     if (mine === latest) {
+      if (level() === LEVEL.types && error instanceof ApiError && error.code === SYMBOL_NOT_FOUND) {
+        // The type is not in this snapshot (a scan replaced it): go back to the layers.
+        setFocus(null);
+        setLevel(LEVEL.layers);
+        return;
+      }
       setFailureCode(error instanceof ApiError ? error.code : null);
       setFailed(error instanceof ApiError || error instanceof TypeError);
     }
@@ -109,6 +187,7 @@ export function resetGraph(): void {
   setModules(null);
   setFocus(null);
   setNamespace(null);
+  setUnit(UNIT.modules);
   setLevel((chosen) => (chosen === LEVEL.types ? LEVEL.layers : chosen));
   setFailed(false);
 }

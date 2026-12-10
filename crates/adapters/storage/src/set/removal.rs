@@ -28,6 +28,8 @@ impl SqliteStore {
         // From here on the project is no project for anyone else; a removal that stops is
         // finished by the same call, or at the next start.
         self.registry.mark_removing(id)?;
+        // A sweep of hidden snapshots holds the file: it ends after its write (ADR 0179).
+        self.sweeps.stop_project(id);
         if let Ok(db) = self.db_any(id) {
             db.mark_removing(id)?;
         }
@@ -99,6 +101,7 @@ mod tests {
 
     use super::SqliteStore;
     use crate::error::StorageError;
+    use codeskimr_application::ports::ProjectRemoval;
 
     #[test]
     fn a_file_that_a_call_still_holds_keeps_its_mark_and_goes_when_the_call_ends() {
@@ -129,6 +132,29 @@ mod tests {
 
         assert!(!path.exists());
         assert_eq!(store.registry.removing(id).unwrap(), None);
+        drop(store);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_sweep_that_holds_the_file_ends_when_the_project_is_removed() {
+        let folder = std::env::temp_dir().join(format!(
+            "codeskimr-removal-sweep-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let store =
+            SqliteStore::open(&folder.join("catalog.db"), NonZeroU32::new(3).unwrap()).unwrap();
+        let name = ProjectName::new("swept").unwrap();
+        let source = ProjectSource::Folder(FolderPath::new("/work/swept").unwrap());
+        let id = store.register_project(name, source).unwrap().id;
+        let path = store.path_of(id).unwrap();
+        let db = store.db(id).unwrap();
+        store.sweeps.start_hanging(id, db);
+
+        store.remove_project(id).unwrap();
+
+        assert!(!path.exists(), "the sweep let go of the file");
         drop(store);
         let _ = std::fs::remove_dir_all(&folder);
     }

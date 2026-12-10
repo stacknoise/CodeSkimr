@@ -11,8 +11,10 @@
 mod consts;
 mod env;
 mod error;
+mod inputs;
 mod memory;
 mod orphans;
+mod package;
 mod process;
 mod redact;
 mod runner;

@@ -23,6 +23,7 @@ mod cases {
                 program: "echo".to_owned(),
                 version_args: vec![TOKEN.to_owned()],
                 min_version: ToolVersion::default(),
+                npm_package: String::new(),
             },
             install_hint: "no hint".to_owned(),
             env: vec![("A".to_owned(), "b".to_owned())],

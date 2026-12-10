@@ -7,10 +7,15 @@ compare-scans-none = Das Projekt hat noch keinen Scan.
 compare-scans-line = { $snapshot }  { $created }  { $mode }  { $files } Dateien, { $changed } geändert, { $duration }  { $commit }
 compare-scans-steps = Das Speichern dauerte: { $steps }
 compare-scans-step = { $step } { $ms } ms
+compare-snapshots-head = Snapshots des Projekts: { $count } aufbewahrt.
+compare-snapshots-none = Das Projekt hat noch keinen Snapshot.
+compare-snapshots-line = { $snapshot }  { $created }  { $mode }  { $files } Dateien, { $symbols } Symbole, { $changed } geändert, von { $confirmed } Scans bestätigt  { $commit }
+compare-snapshots-languages = Sprachen: { $languages }
+compare-snapshots-language = { $language } { $files } Dateien, { $loc } Zeilen
 compare-duration = { $ms } ms
 compare-unknown = -
 
-compare-head = Vergleich von Scan { $base } ({ $base_time }) mit Scan { $target } ({ $target_time }).
+compare-head = Vergleich von Snapshot { $base } ({ $base_time }) mit Snapshot { $target } ({ $target_time }).
 compare-counts = { $added } hinzugekommen, { $removed } entfernt, { $changed } geändert, { $moved } verschoben.
 compare-added = Hinzugekommen ({ $shown } von { $total }):
 compare-removed = Entfernt ({ $shown } von { $total }):
@@ -27,10 +32,13 @@ compare-cycles = Neue Schichtzyklen:
 compare-edge-line = { $from } -> { $to }  ({ $count } Verweise)
 compare-cut = Die Listen wurden auf die eingestellte Grenze gekürzt; --json nennt die Gesamtzahlen.
 
-change-head = Änderung von Scan { $base } zu Scan { $target }: { $changed } Symbole geändert oder entfernt, davon { $public } öffentlich.
+change-head = Änderung von Snapshot { $base } zu Snapshot { $target }: { $changed } Symbole geändert oder entfernt, davon { $public } öffentlich.
 change-usages = Verwendungen: { $certain } sicher, { $probable } wahrscheinlich; nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich.
 change-symbol = { $kind } { $name }  { $path }  ({ $cause })
-change-usage-line = { $line }  ({ $status })
+change-usage-line = { $line }{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+}  ({ $status })
 change-cause-removed = entfernt
 change-cause-changed = geändert: { $reasons }
 change-status-adapted = angepasst
@@ -40,14 +48,20 @@ change-bridged = Über Brücke, deklariert und nicht geprüft: { $bridged } Stel
 change-bridge-line = { $name }  { $path }  Brücken-Regel { $rule }: { $contract }  ({ $status })
 change-no-impact = Der Unterschied ändert keine Signatur oder Sichtbarkeit und entfernt kein Symbol: keine Verwendung kann dadurch brechen.
 
-change-md-title = ## CodeSkimr: Änderung von Scan { $base } zu Scan { $target }
+change-md-title = ## CodeSkimr: Änderung von Snapshot { $base } zu Snapshot { $target }
 change-md-changed = - Geänderte Symbole: { $changed }, davon öffentlich: { $public }
 change-md-usages = - Verwendungen: { $certain } sicher, { $probable } wahrscheinlich
 change-md-open = - Nicht angefasst: { $open_certain } sicher, { $open_probable } wahrscheinlich
 change-md-bridged = - Über Brücke (deklariert, nicht geprüft): { $bridged }, nicht angefasst: { $open_bridged }
 change-md-checklist = ### Nicht angefasst: diese Stellen prüfen
-change-md-item = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }`
-change-md-item-probable = - [ ] `{ $path }:{ $line }` { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }` (wahrscheinlich, oft nur gleicher Name)
+change-md-item = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }`
+change-md-item-probable = - [ ] `{ $path }:{ $line }`{ $times ->
+    [1] { "" }
+   *[other] { " " }×{ $times }
+} { $kind } von `{ $symbol }` ({ $cause }), in `{ $holder }` (wahrscheinlich, oft nur gleicher Name)
 change-md-item-bridge = - [ ] `{ $path }` von `{ $symbol }` ({ $cause }), in `{ $holder }` (über Brücken-Regel `{ $rule }`, deklariert, nicht geprüft)
 change-md-none = Jede Verwendung, die die Änderung brechen kann, ist in derselben Änderung angepasst.
 change-md-violations = ### Neue Schichtverstöße
@@ -58,7 +72,7 @@ change-md-critical-line = - { $kind } `{ $name }`: { $outcome }
 change-md-cut = Die Antwort wurde auf die eingestellte Grenze gekürzt; die Zahlen zählen die aufgelisteten Einträge.
 change-md-note = > { $note }
 
-metrics-head = Kennzahlen-Änderungen von Scan { $base } ({ $base_time }) zu Scan { $target } ({ $target_time }), Ebene { $level }: { $worse } schlechter, { $better } besser, { $looked } Objekte angesehen.
+metrics-head = Kennzahlen-Änderungen von Snapshot { $base } ({ $base_time }) zu Snapshot { $target } ({ $target_time }), Ebene { $level }: { $worse } schlechter, { $better } besser, { $looked } Objekte angesehen.
 metrics-worse = Schlechter ({ $shown } von { $total }):
 metrics-better = Besser ({ $shown } von { $total }):
 metrics-line = { $kind } { $name }  { $path }  { $moves }
@@ -73,7 +87,7 @@ metrics-into-poor = jetzt als schlecht bewertet
 metrics-out-of-poor = nicht mehr als schlecht bewertet
 metrics-none = Kein Objekt hat sich um seine Schwelle bewegt.
 
-metrics-md-title = ## CodeSkimr: Kennzahlen von Scan { $base } zu Scan { $target }, Ebene { $level }
+metrics-md-title = ## CodeSkimr: Kennzahlen von Snapshot { $base } zu Snapshot { $target }, Ebene { $level }
 metrics-md-counts = - Verschlechtert: { $worse }, verbessert: { $better }, betrachtete Objekte: { $looked }
 metrics-md-worse = ### Verschlechtert ({ $shown } von { $total })
 metrics-md-better = ### Verbessert ({ $shown } von { $total })

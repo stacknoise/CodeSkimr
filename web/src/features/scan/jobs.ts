@@ -36,6 +36,8 @@ export interface JobInfo {
   snapshot: number | null;
   /** Whether the server can stop the job. */
   cancelable: boolean;
+  /** Why a stage 2 run did not start (`paused`, `busy`, `not_confirmed` …). */
+  skip?: string | null;
 }
 
 interface JobsAnswer {

@@ -79,18 +79,3 @@
 .usage span {
     font: 12px var(--font-mono);
 }
-
-/* The name of a symbol is a button that looks like its text and shows it in the explorer. */
-.nameLink {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
-    cursor: pointer;
-}
-
-.nameLink:hover {
-    color: var(--accent-hover);
-    text-decoration: underline;
-}

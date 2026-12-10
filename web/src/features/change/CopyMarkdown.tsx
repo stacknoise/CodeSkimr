@@ -4,6 +4,7 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { COPY } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
+import { Button } from "../../shared/ui/Button";
 import type { MarkdownAnswer } from "./types";
 import styles from "./ChangeScreen.module.css";
 
@@ -42,15 +43,13 @@ export function CopyMarkdown(props: {
         : t(I18N_KEYS.CHANGE_VIEW_COPY);
   return (
     <span role="status">
-      <button
-        type="button"
-        class={styles.copy}
+      <Button
         disabled={props.unavailable !== undefined}
         title={props.unavailable}
         onClick={() => void ask()}
       >
         {label()}
-      </button>
+      </Button>
     </span>
   );
 }

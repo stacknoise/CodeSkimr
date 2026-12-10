@@ -16,7 +16,7 @@ use codeskimr_application::{
 };
 use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{Permission, ProjectId, ProjectSource, SnapshotId};
+use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_mcp::conventions_answer;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ use super::consts::{
     CONVENTIONS_FINDINGS, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF,
 };
 use super::rules_symbols::resolve;
-use crate::check::check_folder;
+use crate::check::{FolderCheck, check_folder};
 use crate::locations::Locations;
 
 /// The input of `conventions.check`.
@@ -95,6 +95,55 @@ impl Drop for RunGuard {
     }
 }
 
+/// A folder project that is being checked: its folder and what the check found. The project stays
+/// marked as running until this is dropped.
+pub(super) struct ProjectCheck {
+    /// The project.
+    pub(super) id: ProjectId,
+    /// The folder the project was registered with.
+    pub(super) root: FolderPath,
+    /// What the check of the folder found.
+    pub(super) checked: FolderCheck,
+    _run: RunGuard,
+}
+
+impl ConventionsPorts {
+    /// The folder of a folder project.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project.
+    pub(super) fn folder_of(&self, project: u64) -> Result<FolderPath, CodedError> {
+        match self.projects.project(ProjectId::new(project))?.source {
+            ProjectSource::Folder(root) => Ok(root),
+            ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::ProjectSourceInvalid)),
+        }
+    }
+
+    /// Checks the whole folder of a project, with one run per project at a time.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project, `PRJ-304` for a second run,
+    /// and the coded failures of the check.
+    pub(super) fn check_project(
+        &self,
+        principal: Principal,
+        project: u64,
+    ) -> Result<ProjectCheck, CodedError> {
+        let project = self.projects.project(ProjectId::new(project))?;
+        let ProjectSource::Folder(root) = &project.source else {
+            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
+        };
+        let run = self.running.begin(project.id.get())?;
+        let checked = check_folder(root, &[], principal, (&self.global, &self.locations))?;
+        Ok(ProjectCheck {
+            id: project.id,
+            root: root.clone(),
+            checked,
+            _run: run,
+        })
+    }
+}
+
 /// Checks the files of a folder project against the code rules.
 pub struct ConventionsCheck {
     pub(super) ports: Arc<ConventionsPorts>,
@@ -121,26 +170,18 @@ impl Command for ConventionsCheck {
     /// - The coded failure of the configuration, the language packs or the file discovery.
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
-        let project = self
+        let run = self
             .ports
-            .projects
-            .project(ProjectId::new(request.input.project))?;
-        let ProjectSource::Folder(root) = &project.source else {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        };
-        let _run = self.ports.running.begin(request.input.project)?;
-        let checked = check_folder(
-            root,
-            &[],
-            *request.principal,
-            (&self.ports.global, &self.ports.locations),
-        )?;
-        let mut answer =
-            conventions_answer(checked.report, checked.max_limit).map_err(CodedError::caused_by)?;
+            .check_project(*request.principal, request.input.project)?;
+        let project = run.id;
+        // The screen filters and sorts the whole list, so it gets every finding: the cap
+        // `mcp.max_limit` is for agents over MCP, not for the screen.
+        let mut answer = conventions_answer(run.checked.report, u32::MAX, true)
+            .map_err(CodedError::caused_by)?;
         let snapshot = self
             .ports
             .index
-            .latest_snapshot(project.id)
+            .latest_snapshot(project)
             .inspect_err(|error| tracing::warn!(code = error.code().id()))
             .ok()
             .flatten()

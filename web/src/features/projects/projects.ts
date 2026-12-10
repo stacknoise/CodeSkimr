@@ -123,6 +123,11 @@ export const projects = createRoot(() => createMemo(() => byName(rows, currentLa
 export const projectsReadCount = reads;
 /** Whether the list has been read at least once. */
 export const projectsLoaded = loaded;
+
+/** The numbers of the projects that the list last read calls running. */
+export function runningProjects(): Set<number> {
+  return new Set(rows.filter((row) => row.running).map((row) => row.id));
+}
 /** The failure of the last action, else the one of the last read; `null` if both worked. */
 export const projectsFailure = () => actionFailure() ?? listFailure();
 /** Whether a new project is being added and scanned. */

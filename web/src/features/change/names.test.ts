@@ -8,6 +8,7 @@ describe("splitName", () => {
   });
 
   it("gives a name without a separator no owner", () => {
+    expect(splitName("zcl_x=>run")).toEqual({ short: "run", owner: "zcl_x" });
     expect(splitName("Money")).toEqual({ short: "Money", owner: "" });
   });
 

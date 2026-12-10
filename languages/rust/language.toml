@@ -26,6 +26,8 @@ extensions = ["rs"]
 separator = "::"
 # A member always needs its receiver: a bare name in a function is a local or an outer name (ADR 0053).
 bare_names_reach_members = false
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "trait _ {\n", after = "\n}" }]
 comment_nodes = ["line_comment", "block_comment"]
 manifest_files = ["Cargo.toml", "rust-toolchain.toml", "rust-toolchain"]
 test_patterns = [
@@ -138,3 +140,8 @@ requirement = { file = "rust-toolchain.toml", format = "toml", path = ["toolchai
 decoration_kinds = ["attribute_item"]
 words = ["test", "test_case", "rstest", "bench"]
 except_words = ["not", "cfg_attr"]
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

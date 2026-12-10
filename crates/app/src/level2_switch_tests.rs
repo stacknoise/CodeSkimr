@@ -43,7 +43,14 @@ fn the_answer_holds_the_project_the_state_the_confirmation_and_the_way_to_it_and
     let answer = status(&fixture, project);
     assert_eq!(
         answer,
-        json!({ "project": project, "state": "not_enabled", "confirmed": false, "launch": "copy" })
+        json!({
+            "project": project,
+            "state": "not_enabled",
+            "confirmed": false,
+            "launch": "copy",
+            "container_engine": null,
+            "root_release": false,
+        })
     );
     // No path and no text of the project.
     let text = answer.to_string();

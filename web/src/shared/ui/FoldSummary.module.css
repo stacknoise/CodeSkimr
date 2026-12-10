@@ -1,0 +1,32 @@
+.summary {
+    display: flex;
+    align-items: center;
+    gap: var(--fold-gap, var(--space-8));
+    cursor: pointer;
+    list-style: none;
+}
+
+.summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The arrow that shows the area can be opened: it points right when folded and down when open (rule 5a). */
+.arrow {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid var(--muted);
+    transition: transform 0.12s ease;
+}
+
+details[open] > .summary > .arrow {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arrow {
+        transition: none;
+    }
+}

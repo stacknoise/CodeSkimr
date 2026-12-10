@@ -10,7 +10,11 @@ const EPSILON: f64 = 1e-9;
 fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, ModelError> {
     let at = Position { line: 0, column: 0 };
     Ok(Symbol {
+        form: codeskimr_domain::CallForm::Member,
         is_test: false,
+        is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -43,6 +47,7 @@ fn counts(id: u64, loc: u32, decisions: Option<u32>) -> SymbolCounts {
             parameters: None,
             literals: None,
             plain_body: None,
+            steps: 0,
         }),
     }
 }

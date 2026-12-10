@@ -11,6 +11,8 @@ import {
   secondsLeft,
   isUnmeasured,
   stagePercent,
+  currentStage,
+  stepPercent,
   stageSeconds,
   stageState,
 } from "./run";
@@ -267,5 +269,34 @@ describe("minutesSeconds", () => {
     expect(minutesSeconds(0)).toBe("0:00");
     expect(minutesSeconds(252.7)).toBe("4:12");
     expect(minutesSeconds(3605)).toBe("60:05");
+  });
+});
+
+describe("the percent of the current step", () => {
+  it("starts at 0 and ends at 100 for each step", () => {
+    const parsed: [WireEvent, number][] = [[progress("analyze", 10, 10), 0]];
+    expect(stepPercent(fold(parsed)[0] as Run)).toBe(100);
+    const resolving: [WireEvent, number][] = [...parsed, [progress("resolve", 10, 40), 5]];
+    expect(currentStage(fold(resolving)[0] as Run)).toBe("resolve");
+    expect(stepPercent(fold(resolving)[0] as Run)).toBe(25);
+    expect(stepPercent(fold([...resolving, [created, 9]])[0] as Run)).toBe(100);
+  });
+
+  it("is 0 for a step that cannot say how far it is", () => {
+    expect(stepPercent(fold([[progress("resolve", 0, 40), 5]])[0] as Run)).toBe(0);
+  });
+
+  it("follows the steps of the write", () => {
+    const writing = {
+      type: "scan_progressed",
+      project: 1,
+      stage: "persist",
+      done: 0,
+      total: 1,
+      step: "facts",
+      step_number: 3,
+      steps: 11,
+    } as const;
+    expect(stepPercent(fold([[writing, 5]])[0] as Run)).toBe(18);
   });
 });

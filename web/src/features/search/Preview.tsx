@@ -1,3 +1,4 @@
+// splitter-fixed: a preview inside the quick search dialog, the dialog has a fixed size
 // explorer-jump: the quick search opens every hit in the explorer
 import { createEffect, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";

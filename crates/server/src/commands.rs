@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::registry::{Command, CommandDescriptor, Registry};
+use codeskimr_application::registry::{
+    Command, CommandDescriptor, Registry, UiProof, UiProven, require_proof,
+};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Principal;
 use serde::Serialize;
@@ -14,10 +16,12 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 /// Turns a JSON input into a call of one command and its output into JSON.
-type Call = dyn Fn(&Principal, Value) -> Result<Value, CodedError> + Send + Sync;
+type Call = dyn Fn(&Principal, Option<UiProven>, Value) -> Result<Value, CodedError> + Send + Sync;
 
 struct Route {
     descriptor: CommandDescriptor,
+    ui_proof: UiProof,
+    token_required: bool,
     call: Arc<Call>,
 }
 
@@ -71,16 +75,18 @@ impl CommandApi {
             return Err(wiring_bug());
         }
         let registry = Arc::clone(&self.registry);
-        let call = move |principal: &Principal, input: Value| {
+        let call = move |principal: &Principal, proof: Option<UiProven>, input: Value| {
             let input = serde_json::from_value(input)
                 .map_err(|_| CodedError::new(ErrorCode::RequestInvalid))?;
-            let output = registry.execute::<C>(principal, input)?;
+            let output = registry.execute_proven::<C>(principal, proof, input)?;
             serde_json::to_value(output).map_err(|_| wiring_bug())
         };
         self.routes.insert(
             descriptor.id.as_str(),
             Route {
                 descriptor,
+                ui_proof: C::UI_PROOF,
+                token_required: C::TOKEN_REQUIRED,
                 call: Arc::new(call),
             },
         );
@@ -110,7 +116,36 @@ impl CommandApi {
         self.routes.get(id).map(|route| &route.descriptor)
     }
 
-    /// Runs command `id` for `principal`. The permission is checked before the input is read, so
+    /// Whether the exposed command `id` asks for the installation token although it only reads.
+    #[must_use]
+    pub fn token_required(&self, id: &str) -> bool {
+        self.routes
+            .get(id)
+            .is_some_and(|route| route.token_required)
+    }
+
+    /// Whether the exposed command `id` needs, or can use, the proof of the UI.
+    #[must_use]
+    pub fn ui_proof(&self, id: &str) -> Option<UiProof> {
+        self.routes.get(id).map(|route| route.ui_proof)
+    }
+
+    /// Runs command `id` for `principal` without the proof of the UI: a command that requires
+    /// it is refused. See [`CommandApi::run_with`].
+    ///
+    /// # Errors
+    /// As [`CommandApi::run_with`].
+    pub async fn run(
+        self: &Arc<Self>,
+        principal: Principal,
+        id: &str,
+        input: Value,
+    ) -> Result<Value, CodedError> {
+        self.run_with(principal, None, id, input).await
+    }
+
+    /// Runs command `id` for `principal`. The proof of the UI, if the command requires it, and
+    /// the permission are checked, in this order, before the input is read, so
     /// a caller without it learns nothing about the input either.
     ///
     /// The command runs on a thread of the blocking pool: commands are synchronous and may take
@@ -118,12 +153,14 @@ impl CommandApi {
     ///
     /// # Errors
     /// - `API-201` if no such command is exposed.
+    /// - `API-402` if the command requires the proof of the UI and the call has none.
     /// - `AUTH-401` if the principal lacks the permission.
     /// - `API-101` if the input does not fit the command.
     /// - `APP-901` if the command panicked, otherwise the code of the command's own failure.
-    pub async fn run(
+    pub async fn run_with(
         self: &Arc<Self>,
         principal: Principal,
+        proof: Option<UiProven>,
         id: &str,
         input: Value,
     ) -> Result<Value, CodedError> {
@@ -131,9 +168,10 @@ impl CommandApi {
             .routes
             .get(id)
             .ok_or_else(|| CodedError::new(ErrorCode::CommandNotFound))?;
+        require_proof(route.ui_proof, proof)?;
         access::require(&principal, route.descriptor.permission)?;
         let call = Arc::clone(&route.call);
-        tokio::task::spawn_blocking(move || call(&principal, input))
+        tokio::task::spawn_blocking(move || call(&principal, proof, input))
             .await
             .map_err(|_| CodedError::new(ErrorCode::UnexpectedInternalError))?
     }

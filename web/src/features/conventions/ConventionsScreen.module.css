@@ -29,35 +29,17 @@
     flex: 1;
 }
 
+.checkedAt {
+    /* centred on the buttons of the toolbar: no bottom margin that pushes it up */
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .folder {
     color: var(--muted);
     font: 12px var(--font-mono);
     overflow-wrap: anywhere;
-}
-
-.primary,
-.secondary,
-.small {
-    height: 32px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-button);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-    cursor: pointer;
-}
-
-.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-}
-
-.small {
-    height: 26px;
-    padding: 0 var(--space-8);
-    font-size: 12px;
 }
 
 .iconButton {
@@ -79,38 +61,9 @@
     cursor: default;
 }
 
-/* The name of a symbol is a button in the look of a link: only it opens the explorer. */
-.nameLink {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-
-.nameLink:hover:not(:disabled) {
-    color: var(--accent-hover);
-    text-decoration: underline;
-}
-
-.nameLink:disabled {
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
 .rowActions {
     display: flex;
     gap: var(--space-8);
-}
-
-.primary:disabled,
-.secondary:disabled,
-.small:disabled {
-    opacity: 0.5;
-    cursor: default;
 }
 
 .summary {
@@ -135,13 +88,18 @@
 }
 
 .figureValue,
-.figureBad {
+.figureBad,
+.figureWarn {
     font-size: 20px;
     font-weight: 600;
 }
 
 .figureBad {
     color: var(--bad);
+}
+
+.figureWarn {
+    color: var(--warn);
 }
 
 .figureLabel {
@@ -202,6 +160,21 @@
 /* The measure is left-aligned like the other columns; its sort still starts with the largest. */
 .measureHead {
     text-align: left;
+}
+
+/* The column of the measure is only as wide as its longest text when the table loads, and that
+ * includes the folded line with its arrow ("3 lines"): it never wraps. The rest of the width goes
+ * to the other columns. The opened line numbers wrap inside that width and never widen it. */
+.measureHead,
+.measureCell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.measureCell .siteList {
+    width: 0;
+    min-width: 100%;
+    white-space: normal;
 }
 
 .sites {
@@ -293,4 +266,14 @@
 .actionCell {
     width: 1%;
     white-space: nowrap;
+}
+
+/* A finding that the baseline knows: quieter than the new ones. */
+.knownRow td {
+    color: var(--muted);
+}
+
+/* A long symbol name wraps inside its link button. */
+.nameLink {
+    overflow-wrap: anywhere;
 }

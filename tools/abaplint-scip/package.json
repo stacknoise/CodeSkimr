@@ -1,0 +1,8 @@
+{
+  "name": "codeskimr-abaplint-scip",
+  "private": true,
+  "description": "Pins the abaplint version used by the CI tests (ADR 0180).",
+  "dependencies": {
+    "@abaplint/core": "2.120.132"
+  }
+}

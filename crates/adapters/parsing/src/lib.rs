@@ -21,39 +21,57 @@
 //! `visibility.parent_defaults` for the visibility of declarations without a keyword.
 
 mod analyzer;
+mod annotation_macro;
+mod argument_range;
+mod blanking;
 mod captures;
+mod conditional_directives;
 mod consts;
 mod content_hash;
 mod digest;
 mod encoding;
+mod entry_points;
 mod error;
+mod exempt_calls;
+mod export_macro;
 mod fingerprints;
+mod flow;
+mod function_export_macro;
 mod function_type_annotation;
 mod grammar;
 mod highlight;
+mod import_filter;
 mod indexer;
 mod lines;
 mod location;
+mod macro_line;
 mod manifest;
 mod metrics;
+mod modules;
+#[cfg(test)]
+mod modules_tests;
 mod null_conditional;
 mod pack;
 mod package;
 mod packs;
+mod pattern_languages;
 mod references;
 mod scopes;
 mod symbols;
 mod syntax_problems;
 mod test_code;
 mod tools;
+mod value_names;
 mod visibility;
 mod workspace;
 
 pub use analyzer::TreeSitterAnalyzer;
 pub use digest::Blake3Digest;
 pub use error::ParsingError;
+pub use flow::TreeSitterFlowReader;
 pub use highlight::TreeSitterHighlighter;
 pub use manifest::Tier;
 pub use pack::LanguagePack;
 pub use packs::{LanguagePacks, PackSummary, tiers};
+pub use pattern_languages::PackPatternLanguages;
 pub use tools::PackTools;

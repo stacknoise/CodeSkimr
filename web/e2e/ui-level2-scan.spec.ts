@@ -6,7 +6,7 @@
 // docs/screenshots/level2-scan/.
 import path from "node:path";
 import type { Page, Route, WebSocketRoute } from "@playwright/test";
-import { expect, selectExactCheck, shot, test, showTab } from "./fixtures";
+import { expect, selectExactCheck, shot, startScan, test, showTab } from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/level2-scan");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -114,10 +114,8 @@ test.describe("the scan section (keyboard, ADR 0072)", () => {
     await expect(page.getByText(/Stage 2 \(browser\)/)).toBeVisible();
 
     await showTab(page, "Scan");
-    const only = page.getByRole("button", { name: "Stage 1 only" });
-    await only.focus();
-    await page.keyboard.press("Enter");
-    // Starting a scan keeps the tab Scan, and the button stays where it is.
+    await startScan(page, /^Stage 1 only/);
+    // Starting a scan keeps the tab Scan.
     await expect(page.getByRole("tab", { name: "Scan", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -175,7 +173,7 @@ test.describe("the scan section (keyboard, ADR 0072)", () => {
       fake.rescanLevel2 = { state: "not_started", reason };
       await openProject(page, harness, `lvs${reason.replace("_", "")}`);
       await showTab(page, "Scan");
-      await page.getByRole("button", { name: "Scan again" }).click();
+      await startScan(page);
       await expect(page.getByText(text)).toBeVisible();
       await expect(page.getByText(/Stage 1 is stored/)).toBeVisible();
     });

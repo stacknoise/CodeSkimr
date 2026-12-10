@@ -1,0 +1,109 @@
+/* The look of every button and dropdown of the UI (issue #1201, docs/ui.md "Controls").
+ * `Button.tsx` and `Select.tsx` are the only places that use these classes. A screen sets the place
+ * of a control (margin, width, flex) with its own class, never its look. */
+
+.button,
+.select {
+    --control-height: 32px;
+    --control-height-small: 26px;
+    height: var(--control-height);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    padding: 0 var(--space-12);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+}
+
+.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.danger {
+    border-color: var(--bad);
+    color: var(--bad);
+}
+
+.danger:hover:not(:disabled) {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+}
+
+.dangerFilled {
+    border-color: var(--bad);
+    background: var(--bad);
+    color: var(--surface);
+}
+
+/* The look of a link in a place where an action is a button: the name of a symbol, "show more". */
+.link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    text-align: left;
+}
+
+.link:hover:not(:disabled) {
+    border: 0;
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.link:disabled {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.small {
+    height: var(--control-height-small, 26px);
+    padding: 0 var(--space-8);
+    font-size: 12px;
+}
+
+.icon {
+    width: var(--control-height-small, 26px);
+    height: var(--control-height-small, 26px);
+    padding: 0;
+}
+
+.select {
+    padding: 0 var(--space-8);
+    min-width: 0;
+}
+
+.select.small {
+    font-size: 12px;
+}
+
+.select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

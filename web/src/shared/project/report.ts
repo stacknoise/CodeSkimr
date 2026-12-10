@@ -63,6 +63,13 @@ export const SKIP_REASON = {
   notConfirmed: "not_confirmed",
 } as const;
 
+/** The group of languages that were not started again only because of the pause after the last
+ * run or another run that was going on: nothing is missing for them. */
+export const WAITING_GROUP = "waiting";
+
+/** The reasons of the group `WAITING_GROUP`. */
+export const WAITING_REASONS: ReadonlySet<string> = new Set(["paused", "busy"]);
+
 /** The texts of the reasons why a language was skipped, by the key of the report. */
 export const REASON_TEXT: Record<string, MessageKey> = {
   not_permitted: I18N_KEYS.PROJECTS_REPORT_REASON_NOT_PERMITTED,
@@ -73,6 +80,7 @@ export const REASON_TEXT: Record<string, MessageKey> = {
   cancelled: I18N_KEYS.PROJECTS_REPORT_REASON_CANCELLED,
   busy: I18N_KEYS.PROJECTS_REPORT_REASON_BUSY,
   paused: I18N_KEYS.PROJECTS_REPORT_REASON_PAUSED,
+  too_little_material: I18N_KEYS.PROJECTS_REPORT_REASON_TOO_LITTLE_MATERIAL,
 };
 
 /** The text of a skip reason; a reason of a newer server is shown as its key. */
@@ -115,6 +123,7 @@ export const SKIP_TODO: Record<string, MessageKey> = {
   cancelled: I18N_KEYS.PROJECTS_REPORT_TODO_RETRY,
   busy: I18N_KEYS.PROJECTS_REPORT_TODO_LATER,
   paused: I18N_KEYS.PROJECTS_REPORT_TODO_LATER,
+  too_little_material: I18N_KEYS.PROJECTS_REPORT_TODO_TOO_LITTLE_MATERIAL,
 };
 
 /** What to do about a failed language, by its error code; any other code is simply tried again. */
@@ -125,3 +134,26 @@ export const FAILED_TODO: Record<string, MessageKey> = {
   "RES-504": I18N_KEYS.PROJECTS_REPORT_TODO_RES_504,
   "RES-601": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601,
 };
+
+/** What to do about a failed language where the advice depends on the language of the indexer
+ * (the toolchain it needs): the key is the code and the language, `FAILED_TODO` is the fallback. */
+export const FAILED_TODO_BY_LANGUAGE: Record<string, MessageKey> = {
+  "RES-601:rust": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_RUST,
+  "RES-601:csharp": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_CSHARP,
+  "RES-601:java": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_JAVA,
+  "RES-601:kotlin": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_JAVA,
+  "RES-601:javascript": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:typescript": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:tsx": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_NODE,
+  "RES-601:python": I18N_KEYS.PROJECTS_REPORT_TODO_RES_601_PYTHON,
+};
+
+/** The advice for a failed language: the one of its language if there is one, else the one of the
+ * code, else "check again". */
+export function failedTodo(code: string, language: string): MessageKey {
+  return (
+    FAILED_TODO_BY_LANGUAGE[`${code}:${language}`] ??
+    FAILED_TODO[code] ??
+    I18N_KEYS.PROJECTS_REPORT_TODO_RETRY
+  );
+}

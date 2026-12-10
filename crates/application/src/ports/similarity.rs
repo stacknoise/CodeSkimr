@@ -1,7 +1,7 @@
 //! Looking up similar functions among the stored fingerprints (adapter: `codeskimr_storage`).
 
 use codeskimr_domain::{
-    Fingerprints, QualifiedName, RelativePath, SnapshotId, Span, SymbolId, SymbolKind,
+    Fingerprints, LanguageId, QualifiedName, RelativePath, SnapshotId, Span, SymbolId, SymbolKind,
 };
 
 use crate::error::CodedError;
@@ -33,6 +33,9 @@ pub struct SimilarQuery<'a> {
     pub minimum_percent: u32,
     /// A symbol that is left out, so a function does not find itself.
     pub exclude: Option<SymbolId>,
+    /// Files whose functions are left out of the hits (for example the checked files, whose
+    /// stored versions are older); the work is saved before the ranking, not after it.
+    pub exclude_paths: &'a [RelativePath],
     /// At most this many hits.
     pub limit: u32,
 }
@@ -61,4 +64,33 @@ pub trait SimilarityIndex: Send + Sync {
         snapshot: SnapshotId,
         query: &SimilarQuery<'_>,
     ) -> Result<Vec<SimilarHit>, CodedError>;
+
+    /// The answer of `similar` for each query, in the order of the queries. An index may share
+    /// work between them; the answers are the same as asking one by one.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn similar_each(
+        &self,
+        snapshot: SnapshotId,
+        queries: &[SimilarQuery<'_>],
+    ) -> Result<Vec<Vec<SimilarHit>>, CodedError> {
+        queries
+            .iter()
+            .map(|query| self.similar(snapshot, query))
+            .collect()
+    }
+
+    /// The files of the snapshot that hold at least one stored fingerprint, with their language,
+    /// so a caller can tell that a comparison cannot find a hit outside the files it already
+    /// knows. `None` if the index cannot say; then the caller compares everything.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn fingerprinted_files(
+        &self,
+        _snapshot: SnapshotId,
+    ) -> Result<Option<Vec<(RelativePath, LanguageId)>>, CodedError> {
+        Ok(None)
+    }
 }

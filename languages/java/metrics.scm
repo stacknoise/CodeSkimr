@@ -130,6 +130,8 @@
 ; `60 * 1000`; deeper expressions are a known gap).
 [(decimal_integer_literal) (hex_integer_literal) (octal_integer_literal) (binary_integer_literal) (decimal_floating_point_literal) (hex_floating_point_literal) (string_literal) (character_literal)] @literal
 ([(decimal_integer_literal) (decimal_floating_point_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?[lLfFdD]?$"))
+; The empty string holds no value (ADR 0135).
+((string_literal) @literal_exempt (#eq? @literal_exempt "\"\""))
 (local_variable_declaration (modifiers "final") (variable_declarator value: (_) @literal_exempt))
 (annotation_argument_list (_) @literal_exempt)
 (element_value_pair value: (_) @literal_exempt)
@@ -138,3 +140,15 @@
 (annotation_argument_list (binary_expression (_) @literal_exempt))
 (element_value_pair value: (binary_expression (_) @literal_exempt))
 (element_value_array_initializer (binary_expression (_) @literal_exempt))
+
+; Plain mappings (ADR 0160): a function whose body is one returned object creation, every member of which only copies a
+; name, a field chain, a fixed value or the result of a method call on a name with names as arguments
+; (`row.id()`, `owner.name`, `row.get(0)`). It builds a value and decides nothing. Every statement of the body is a step, and so is
+; every member; the plain ones are marked. A statement before the `return`, a call outside the value or a
+; member that works is not plain. The checks leave a plain mapping out of `CHK-102` (never out of the
+; other rules).
+(method_declaration body: (block (_) @step) (#not-match? @step "^//|^/\\*"))
+(method_declaration body: (block (return_statement (object_creation_expression) @step_plain)))
+(method_declaration body: (block (return_statement (object_creation_expression arguments: (argument_list (_) @step)))) (#not-match? @step "^//|^/\\*"))
+(method_declaration body: (block (return_statement (object_creation_expression arguments: (argument_list [(identifier) (this) (decimal_integer_literal) (decimal_floating_point_literal) (string_literal) (true) (false) (null_literal) (field_access object: [(identifier) (this) (field_access object: [(identifier) (this) (field_access object: [(identifier) (this)])])])] @step_plain)))))
+(method_declaration body: (block (return_statement (object_creation_expression arguments: (argument_list (method_invocation object: [(identifier) (this) (field_access object: [(identifier) (this) (field_access object: [(identifier) (this) (field_access object: [(identifier) (this)])])])] arguments: (argument_list) @_args) @step_plain)))) (#match? @_args "^\\([\\w.,\\s]*\\)$"))

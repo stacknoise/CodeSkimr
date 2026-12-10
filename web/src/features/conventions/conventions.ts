@@ -3,7 +3,7 @@ import { runCommand } from "../../shared/api/commands";
 import { activeProject } from "../../shared/project/active";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
-import type { ConventionsOut } from "./types";
+import type { BaselineWritten, ConventionsOut, Finding } from "./types";
 
 /** What the last check of one project left: its answer or its failure, and when it was done. */
 interface Outcome {
@@ -67,4 +67,43 @@ export async function runConventionsCheck(project: number): Promise<void> {
 export function resetConventions(): void {
   setOutcomes(new Map<number, Outcome>());
   setRunningProjects(new Set<number>());
+}
+
+/** The findings of the check that the baseline does not know. */
+export const newFindings = (answer: ConventionsOut): Finding[] =>
+  answer.findings.filter((finding) => finding.known !== true);
+/** How many findings are new: all of them but the ones of the baseline. */
+export const newTotal = (answer: ConventionsOut): number => answer.total - answer.known;
+/** How many entries of the baseline no finding matches any more: the debts that were paid. */
+export const droppedEntries = (answer: ConventionsOut): number =>
+  Math.max(0, answer.baseline_entries - answer.known);
+
+const [knownShown, setKnownShown] = createSignal(false);
+/** Whether the table lists the known findings too; it is kept while other screens are visited. */
+export const showKnown = knownShown;
+/** Lists the known findings in the table, or leaves them out. */
+export const setShowKnown = (shown: boolean): void => {
+  setKnownShown(shown);
+};
+
+const [baselineFailure, setBaselineFailure] = createSignal<Failure | null>(null);
+/** Why the last attempt to write the baseline failed; `null` if it did not. */
+export const baselineWriteFailure = baselineFailure;
+/** Forgets the failure of an earlier attempt. */
+export const clearBaselineFailure = (): void => {
+  setBaselineFailure(null);
+};
+
+/** Writes the baseline of the project from a check of the whole folder and then checks again, so
+ * the screen shows what the file now holds. Tells whether it worked. */
+export async function writeBaseline(project: number): Promise<boolean> {
+  setBaselineFailure(null);
+  try {
+    await runCommand<BaselineWritten>(COMMAND.baseline, { project });
+  } catch (error) {
+    setBaselineFailure(failed(error));
+    return false;
+  }
+  await runConventionsCheck(project);
+  return true;
 }

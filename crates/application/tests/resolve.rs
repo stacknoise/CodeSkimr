@@ -53,6 +53,10 @@ mod tests {
             let position = Position { line: 0, column: 0 };
             self.symbols.push(Symbol {
                 is_test: false,
+                is_entry: false,
+                min_arguments: None,
+                max_arguments: None,
+                form: codeskimr_domain::CallForm::Member,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -78,6 +82,7 @@ mod tests {
     ) -> PendingReference {
         let position = Position { line: 1, column: 1 };
         PendingReference {
+            arguments: None,
             from,
             file: FileId::new(file),
             span: Span::new(position, position).expect("span"),
@@ -415,6 +420,103 @@ mod tests {
         );
     }
 
+    /// The targets of a read of `Crumb` from `Order.Save` when the project also declares one
+    /// symbol of that name for each of `kinds`.
+    fn read_of_crumb(kinds: &[SymbolKind]) -> (Vec<SymbolId>, Vec<SymbolId>) {
+        let mut shop = shop();
+        let declared: Vec<SymbolId> = kinds
+            .iter()
+            .map(|kind| shop.table.add(*kind, "Shop.Crumb", None, 1))
+            .collect();
+        let found = resolve(
+            &shop.table,
+            &[occurrence(shop.save, 2, ReferenceKind::Read, "Crumb")],
+        );
+        (declared, targets(&found))
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_prefers_a_function_to_an_interface_of_the_same_name() {
+        // `<Crumb />` with `function Crumb` and `interface Crumb` (issue #611, point 2): an
+        // interface has no value, so the function is the target.
+        let (declared, found) = read_of_crumb(&[SymbolKind::Interface, SymbolKind::Function]);
+        assert_eq!(found, [declared[1]]);
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_still_reaches_a_type_that_has_no_value_if_nothing_else_is_there()
+    {
+        for kind in [
+            SymbolKind::Interface,
+            SymbolKind::Trait,
+            SymbolKind::TypeAlias,
+        ] {
+            let (declared, found) = read_of_crumb(&[kind]);
+            assert_eq!(found, declared);
+        }
+    }
+
+    #[test]
+    fn a_class_and_a_function_of_the_same_name_keep_their_order_in_a_value_position() {
+        let (declared, found) = read_of_crumb(&[SymbolKind::Function, SymbolKind::Class]);
+        assert_eq!(found, [declared[1]]);
+    }
+
+    /// The targets of a call of `Add` with `given` arguments (`None`: not counted) from
+    /// `Order.Save`, when the project has overloads `Add` with the argument ranges `ranges`.
+    fn call_of_add(
+        ranges: &[(Option<u16>, Option<u16>)],
+        given: Option<u16>,
+    ) -> (Vec<SymbolId>, Vec<Reference>) {
+        let mut shop = shop();
+        let overloads: Vec<SymbolId> = ranges
+            .iter()
+            .map(|(fewest, most)| {
+                let id = shop
+                    .table
+                    .add(SymbolKind::Method, "Shop.Order.Add", Some(shop.order), 2);
+                let symbol = shop.table.symbols.last_mut().expect("added");
+                symbol.min_arguments = *fewest;
+                symbol.max_arguments = *most;
+                id
+            })
+            .collect();
+        let mut call = occurrence(shop.save, 2, ReferenceKind::Call, "Add");
+        call.arguments = given;
+        (overloads, resolve(&shop.table, &[call]))
+    }
+
+    #[test]
+    fn a_call_reaches_only_the_overloads_that_take_its_number_of_arguments() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2)), (Some(1), Some(3))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1], overloads[2]]);
+    }
+
+    #[test]
+    fn one_fitting_overload_is_the_certain_target() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1]]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_call_that_no_overload_takes_keeps_all_of_them() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(5));
+        assert_eq!(targets(&found), overloads);
+    }
+
+    #[test]
+    fn an_uncounted_call_and_an_overload_without_a_range_are_never_ruled_out() {
+        let ranges = [(Some(1), Some(1)), (None, None)];
+        let (overloads, found) = call_of_add(&ranges, None);
+        assert_eq!(targets(&found), overloads);
+        let (overloads, found) = call_of_add(&ranges, Some(4));
+        assert_eq!(targets(&found), [overloads[1]]);
+    }
+
     #[test]
     fn unknown_names_and_the_same_occurrence_twice_give_one_or_no_reference() {
         let shop = shop();
@@ -473,6 +575,55 @@ mod tests {
         let tag = occurrence(screen, 2, ReferenceKind::Read, "Panel");
         let targets = targets_in_families(&table, &tag, &[(1, "rust"), (2, "tsx")]);
         assert_eq!(targets, [component]);
+    }
+
+    /// The confidences of the references to `zcl_box`, used from file 1, when the files do or do
+    /// not write their names in a flat namespace (ADR 0178).
+    fn flat_namespace_confidences(classes: &[u64], global: bool) -> Vec<Confidence> {
+        let mut table = Table::default();
+        let user = table.add(SymbolKind::Module, "zuse", None, 1);
+        for file in classes {
+            let module = table.add(SymbolKind::Module, &format!("module{file}"), None, *file);
+            table.add(SymbolKind::Class, "zcl_box", Some(module), *file);
+        }
+        let reach = Reach {
+            global_files: if global {
+                (1..=3).map(FileId::new).collect()
+            } else {
+                HashSet::new()
+            },
+            ..Reach::default()
+        };
+        ScopedResolver::default()
+            .resolve(
+                &table.symbols,
+                &[occurrence(user, 1, ReferenceKind::TypeUse, "zcl_box")],
+                &reach,
+                (&IdSequence::starting_at(1000), &CancelToken::new()),
+            )
+            .expect("resolves")
+            .references
+            .iter()
+            .map(|reference| reference.confidence)
+            .collect()
+    }
+
+    #[test]
+    fn a_flat_namespace_makes_the_only_top_level_name_certain() {
+        // Without the flat namespace a name that no scope reaches is the last resort.
+        assert_eq!(
+            flat_namespace_confidences(&[2], false),
+            [Confidence::Probable]
+        );
+        assert_eq!(
+            flat_namespace_confidences(&[2], true),
+            [Confidence::Certain]
+        );
+        // Two classes of that name: still a guess, and both are kept.
+        assert_eq!(
+            flat_namespace_confidences(&[2, 3], true),
+            [Confidence::Probable, Confidence::Probable]
+        );
     }
 
     /// The targets of one occurrence when file 1 is in package 0, file 2 in package 1 and file 3 in

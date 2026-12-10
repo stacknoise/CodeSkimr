@@ -22,20 +22,9 @@
     white-space: nowrap;
 }
 
-.copy {
-    margin-left: auto;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--surface);
-    color: var(--muted);
-    cursor: pointer;
+/* The head says that the code below is cut, so that nobody has to scroll to the end to see it. */
+.cut {
+    color: var(--warn);
 }
 
 /* Only for screen readers: the text of the status stays out of the picture. */
@@ -48,11 +37,6 @@
     white-space: nowrap;
 }
 
-.copy:hover,
-.copy:focus-visible {
-    color: var(--ink);
-}
-
 .path {
     color: var(--ink);
     overflow: hidden;
@@ -60,12 +44,27 @@
 }
 
 .code {
+    --code-line: 20px;
+    --code-pad: 6px;
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow: auto;
     display: flex;
-    padding: 6px 0;
-    font: 12.5px/20px var(--font-mono);
+    padding: var(--code-pad) 0;
+    font: 12.5px/var(--code-line) var(--font-mono);
+}
+
+/* The line that a jump from another screen asked for: a band behind the code (gutter and text are positioned too, so they stay above it). */
+.mark {
+    position: absolute;
+    left: 0;
+    min-width: 100%;
+    top: calc(var(--code-pad) + var(--mark-index) * var(--code-line));
+    height: var(--code-line);
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+    pointer-events: none;
 }
 
 .gutter,
@@ -79,11 +78,13 @@
 }
 
 .text {
+    position: relative;
     margin: 0;
     font: inherit;
 }
 
 .gutter {
+    position: relative;
     margin: 0;
     font: inherit;
     flex: none;
@@ -125,4 +126,10 @@
     flex: 1 1 0;
     min-width: 0;
     border-left: 0;
+}
+
+/* Placement of the copy button in the file line. */
+.copy {
+    margin-left: auto;
+    flex: none;
 }

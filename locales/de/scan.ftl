@@ -19,11 +19,13 @@ scan-metric-cores = Kerne aktiv
 scan-metric-memory = Speicher
 scan-progress-label = Fortschritt des Scans
 scan-pipeline = Pipeline
+scan-progress-step = Schritt { $number } von { $of }: { $name }
+scan-parse-languages = Anteil an der Parsezeit je Sprache (letzter Voll-Scan)
+scan-parse-share-note = Die Zeit je Sprache ist Rechenzeit, summiert über alle Kerne. Sie ist deshalb größer als die Dauer des Schritts „Parsen“. Maßgeblich ist der Anteil in Prozent.
 scan-column-language = Sprache
 scan-column-tier = Stufe
 scan-column-files = Dateien
 scan-column-symbols = Symbole
-scan-column-parse-time = Parsezeit
 scan-budgets-title = Leistungsziele
 scan-budgets-hint = Gemessen bei jedem Build; „—“ heißt: in dieser Sitzung noch nicht gemessen
 scan-recent-title = Letzte Scans
@@ -57,7 +59,7 @@ scan-stage-persist = Speichern
 scan-stage-persist-detail = SQLite, Suchindex
 scan-step-line = { $step } · { $number } / { $of } · seit { $time }
 scan-steps-title = Dauer der Teilschritte beim Speichern
-scan-steps-total = zusammen
+scan-steps-total = Zusammen
 scan-steps-unit = { $seconds } s
 scan-step-header = Scan anlegen
 scan-step-prune-before-load = Alte Scans vorab entfernen
@@ -68,7 +70,7 @@ scan-step-fingerprints = Ähnlichkeitsmerkmale speichern
 scan-step-details = Regeln, Warnungen und Parse-Zeiten speichern
 scan-step-integrity = Ergebnis prüfen
 scan-step-read-models = Auswertungen und Summen berechnen
-scan-step-prune = Überzählige alte Scans löschen
+scan-step-prune = Überzählige alte Scans ausblenden
 scan-step-commit = Abschließen
 scan-budget-cold-start = Programmstart
 scan-budget-search-keystroke = Suche (Tastendruck)
@@ -92,7 +94,7 @@ scan-tier-basic = Basis
 scan-left-out-title = Ausgelassene Dateien
 scan-left-out-hint = Diese Dateien konnten nicht analysiert werden. Der Rest des Projekts wurde gescannt.
 scan-left-out-missing = fehlt im Ergebnis
-scan-left-out-kept = Stand des vorigen Scans bleibt
+scan-left-out-kept = Eintrag aus dem vorigen Snapshot bleibt
 scan-left-out-more = { $count ->
     [one] und eine weitere Datei
    *[other] und { $count } weitere Dateien
@@ -120,31 +122,61 @@ scan-syntax-no-symbol = Der Parser hat in dieser Datei kein Symbol gefunden, der
 scan-syntax-failed = Die Liste der Dateien mit Syntaxfehlern konnte nicht gelesen werden.
 scan-files-unchanged = Keine Datei geändert · { $checked } geprüft
 
-scan-history-keep = { $count ->
-    [one] { NUMBER($count) } Stand wird aufbewahrt
-   *[other] { NUMBER($count) } Stände werden aufbewahrt
-}
 scan-history-column-time = Zeitpunkt
 scan-history-column-mode = Art
 scan-history-column-duration = Dauer
 scan-history-column-files = Dateien
-scan-history-column-changed = Geändert
+scan-history-column-version = Version
+scan-history-version-other = Mit einer anderen Version gemacht als das laufende Programm ({ $version }); die Ergebnisse können abweichen.
+scan-history-column-changed = Dateien geändert
 scan-history-current = aktuell
 scan-history-empty = Noch kein Scan.
-scan-history-last = Letzter Scan
-scan-history-files-changed = { $count ->
-    [one] { NUMBER($count) } Datei geändert seit dem vorigen
-   *[other] { NUMBER($count) } Dateien geändert seit dem vorigen
-}
-scan-history-average = Durchschnitt
-scan-history-average-hint = letzte { $count } Scans
 scan-history-compare = Mit aktuellem vergleichen
-scan-history-compare-title = Diesen Scan mit dem aktuellen in der Ansicht Änderung vergleichen
-scan-history-compare-current = Das ist der aktuelle Scan; es gibt nichts Neueres zum Vergleichen.
+scan-history-compare-title = Diesen Snapshot mit dem aktuellen in der Ansicht Änderung vergleichen
+scan-history-compare-current = Das ist der aktuelle Snapshot; es gibt nichts Neueres zum Vergleichen.
 scan-history-steps-show = Teilschritte beim Speichern anzeigen
 scan-history-steps-hide = Teilschritte beim Speichern ausblenden
 scan-history-steps-none = Zu diesem Scan sind keine Teilschritte gespeichert (z. B. bei einem inkrementellen Scan oder einem Scan aus einer älteren Version).
 scan-history-failed = Die letzten Scans konnten nicht gelesen werden.
+scan-new = Neuer Scan
+scan-settings = Einstellungen
+scan-settings-title = Einstellungen für die Snapshots dieses Projekts
+scan-settings-close = Schließen
+scan-unsaved-scope = Der Umfang dieses Projekts hat ungespeicherte Änderungen. Speichern und scannen?
+scan-unsaved-save = Speichern und scannen
+scan-unsaved-skip = Ohne die Änderungen scannen
+scan-unsaved-cancel = Abbrechen
+scan-new-incremental = Inkrementell
+scan-new-incremental-hint = Liest nur die geänderten Dateien. Stufe 2 läuft, wo sie erlaubt ist.
+scan-recent-count = { $count ->
+    [one] { NUMBER($count) } Scan
+   *[other] { NUMBER($count) } Scans
+}
+scan-recent-column-result = Ergebnis
+scan-recent-result-new = Neuer Snapshot { $snapshot }
+scan-recent-result-confirmed = Snapshot { $snapshot } bestätigt
+scan-snapshots-title = Gespeicherte Snapshots
+scan-snapshots-count = { $count ->
+    [one] { NUMBER($count) } Snapshot
+   *[other] { NUMBER($count) } Snapshots
+}
+scan-snapshots-empty = Noch kein Snapshot.
+scan-snapshots-failed = Die gespeicherten Snapshots konnten nicht gelesen werden.
+scan-snapshots-column-commit = Commit
+scan-snapshots-column-scans = Scans
+scan-snapshots-column-lines = Zeilen
+scan-snapshots-pick = Snapshot { $snapshot } für den Vergleich auswählen
+scan-snapshots-compare-selected = Die zwei gewählten vergleichen
+scan-snapshots-compare-selected-hint = Die beiden gewählten Snapshots in der Ansicht Änderung vergleichen.
+scan-snapshots-compare-pick-two = Hake zwei Snapshots an, um sie zu vergleichen.
+scan-snapshots-created-by = Erzeugt vom Scan von { $when }
+scan-snapshots-confirmed = { $count ->
+    [one] Von { NUMBER($count) } Scan bestätigt, zuletzt am { $when }
+   *[other] Von { NUMBER($count) } Scans bestätigt, zuletzt am { $when }
+}
+scan-snapshots-not-confirmed = Seitdem hat ihn kein Scan bestätigt.
+scan-snapshots-languages = Sprachen des Snapshots
+scan-snapshots-version = Gemacht mit Version
 
 # Scans anderer Programme (ADR 0120): ein Scan in einer Konsole, im Beobachtungsmodus oder durch einen Agenten.
 scan-state-running-in = Scan läuft · { $origin }
@@ -155,6 +187,11 @@ scan-external-reason = Ein Scan dieses Projekts läuft { $origin }. Starte einen
 scan-external-cancel-hint = Dieser Scan läuft { $origin } und lässt sich von hier nicht abbrechen. Beende ihn dort.
 scan-external-unmeasured = wird im anderen Programm gemessen
 scan-jobs-title = Scans anderer Programme
+scan-jobs-count = { $count ->
+    [one] { NUMBER($count) } Scan
+   *[other] { NUMBER($count) } Scans
+}
+scan-jobs-hint = Konsole, Watch-Modus oder Agent in den letzten 24 Stunden
 scan-jobs-note = Scans, die zuletzt in einer Konsole oder durch einen Agenten liefen, 24 Stunden lang aufbewahrt. Ein Scan ohne Lebenszeichen seit 10 Sekunden gilt als beendet.
 scan-jobs-table-label = Scans anderer Programme
 scan-jobs-empty = Zuletzt lief kein Scan eines anderen Programms.
@@ -164,16 +201,16 @@ scan-jobs-column-mode = Art
 scan-jobs-column-status = Zustand
 scan-jobs-column-progress = Fortschritt
 scan-jobs-column-duration = Dauer
-scan-jobs-column-code = Code
 scan-jobs-status-running = läuft
 scan-jobs-status-finished = fertig
 scan-jobs-status-failed = fehlgeschlagen
 scan-jobs-status-cancelled = abgebrochen
 scan-jobs-status-lost = ohne Lebenszeichen beendet
+scan-jobs-status-skipped = übersprungen
 scan-jobs-progress = { $stage }: { $done } von { $total }
 scan-jobs-progress-unknown = { $stage }
 scan-syntax-running = Ein Scan läuft. Die Liste gehört zum Scan davor und lässt sich öffnen, wenn der Scan fertig ist.
-scan-syntax-none = Der neueste Scan hat keine Datei mit Syntaxfehlern gelesen.
+scan-syntax-none = Der neueste Snapshot hat keine Datei mit Syntaxfehlern gelesen.
 scan-syntax-editor = Öffnen
 scan-syntax-editor-hint = Öffnet die Datei im Editor aus den Einstellungen, in der Zeile des ersten Problems.
 scan-syntax-editor-unavailable = Braucht den Editor aus den Einstellungen und ein Projekt aus einem Ordner auf diesem Rechner.
@@ -187,19 +224,23 @@ scan-syntax-hide-tests-hint = Dateien in Ordnern wie tests sind oft absichtlich 
 scan-syntax-only-tests = Alle Dateien mit Syntaxfehlern liegen in Testordnern und sind ausgeblendet.
 scan-busy-reason = Während des Scans nicht möglich.
 scan-busy-stats = Während des Scans nicht möglich. Die Statistik wird geladen, sobald er beendet ist.
-scan-retention-title = Behaltene Scans
-scan-retention-label = So viele Scans behalten
+scan-retention-title = Behaltene Snapshots
+scan-retention-label = So viele Snapshots behalten
 scan-retention-source-own = Zahl dieses Projekts
 scan-retention-source-default = Standard der Konfiguration ({ $count })
-scan-retention-held = Das Projekt hält jetzt { $kept } Scans; bis zu { $max } sind einstellbar.
-scan-retention-copy = Ein Scan belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
+scan-retention-held = Das Projekt hält jetzt { $kept } Snapshots; bis zu { $max } sind einstellbar.
+scan-retention-copy = Ein Snapshot belegt etwa { $size } in der Datei (Schätzung aus der Dateigröße).
 scan-retention-save = Speichern
 scan-retention-default = Standard verwenden
 scan-retention-confirm = { $count ->
-    [one] { NUMBER($count) } älterer Scan wird beim nächsten Scan gelöscht.
-   *[other] { NUMBER($count) } ältere Scans werden beim nächsten Scan gelöscht.
+    [one] { NUMBER($count) } älterer Snapshot wird beim nächsten Scan gelöscht.
+   *[other] { NUMBER($count) } ältere Snapshots werden beim nächsten Scan gelöscht.
 }
-scan-retention-shrink-hint = Gelöschte Scans machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
+scan-retention-shrink-hint = Gelöschte Snapshots machen die Datei nicht von selbst kleiner: der Platz wird von den nächsten Scans wieder belegt. „Datei verkleinern“ in der Speicherbelegung der Datenbank gibt ihn zurück.
+scan-recent-label = So viele letzte Scans in der Liste behalten
+scan-recent-source-own = Letzte Scans: Zahl dieses Projekts
+scan-recent-source-default = Letzte Scans: Standard der Konfiguration ({ $count })
+scan-recent-hint = Die Liste zeigt nie mehr Scans als eingestellt, auch wenn ein Scan etwas geändert hat; die Snapshots bleiben davon unabhängig (eigene Zahl). Bis zu { $max } sind einstellbar.
 scan-retention-failed = Die Zahl konnte nicht gelesen oder gespeichert werden.
 scan-retention-invalid = Eine Zahl von 1 bis { $max } eingeben.
 scan-retention-saved-already = Diese Zahl ist schon gespeichert.

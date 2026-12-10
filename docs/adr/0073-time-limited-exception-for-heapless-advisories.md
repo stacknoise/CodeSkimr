@@ -1,6 +1,6 @@
 # 0073 – Time-limited exception for the `heapless` 0.8 advisories
 
-Status: accepted (Anton, 2026-11-19, decision card)
+Status: superseded (2026-12-09: gix 0.91 uses faster-hex 2, the advisories no longer apply; the exception is removed, see #548)
 
 ## Context
 

@@ -70,6 +70,7 @@ const SUGGESTED: SuggestOut = {
   already: 0,
   truncated: false,
   search_cut: false,
+  left_out: 0,
 };
 
 function serveAll() {
@@ -89,6 +90,18 @@ describe("BridgesScreen", () => {
     expect(screen.getByText("12 links")).toBeInTheDocument();
     expect(screen.getByText("CFG-107 · too wide, links nothing")).toBeInTheDocument();
     expect(await screen.findByText("api-listOrders")).toBeInTheDocument();
+  });
+
+  it("says how many files were not read, also when no draft was found", async () => {
+    serve({
+      "bridges.show": () => answer(SHOWN),
+      "bridges.suggest": () => answer({ ...SUGGESTED, files: [], suggestions: [], left_out: 2 }),
+      "bridges.preview": () => answer(SHOWN),
+    });
+    render(() => <BridgesScreen />);
+    expect(
+      await screen.findByText("2 files were not read because they are too big or nested too deep."),
+    ).toBeInTheDocument();
   });
 
   it("lists the links in a table and jumps to the explorer by the symbol name", async () => {
@@ -139,6 +152,16 @@ describe("BridgesScreen", () => {
     );
     expect(screen.getByText("Orders/C.cs")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /Provider path/ })).toBeInTheDocument();
+  });
+
+  it("finds the tab again after going away and back (ADR 0157)", async () => {
+    serveAll();
+    const first = render(() => <BridgesScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Links/ }));
+    expect(window.location.search).not.toBe("");
+    first.unmount();
+    render(() => <BridgesScreen />);
+    expect(await screen.findByRole("tab", { name: /Links/, selected: true })).toBeInTheDocument();
   });
 
   it("sorts the links when a head is pressed", async () => {

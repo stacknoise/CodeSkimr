@@ -2,43 +2,125 @@
 
 An einem Symbol (einem Typ oder einem Member) können drei Arten von **Anmerkungen** hängen. Sie liegen auf Ihrem Rechner neben dem Projekt und überstehen einen Scan: Gibt es das Symbol noch, bleiben seine Anmerkungen daran.
 
-| Art | Wofür |
-|---|---|
-| **Kritische Markierung** | „dieses Symbol ist systemkritisch“; eine Änderung daran löst nach dem nächsten Scan eine Meldung aus |
-| **Notiz** | eine Bemerkung in einfachem Text |
-| **Aufgabe** | Arbeit an einem Symbol verfolgen: Titel, optionaler Text, Status (offen, in Arbeit, erledigt), Fälligkeit und Zuständige oder Zuständiger |
+| Art                      | Wofür                                                                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Kritische Markierung** | „dieses Symbol ist systemkritisch“; eine Änderung daran löst nach dem nächsten Scan eine Meldung aus                                      |
+| **Notiz**                | eine Bemerkung in einfachem Text                                                                                                          |
+| **Aufgabe**              | Arbeit an einem Symbol verfolgen: Titel, optionaler Text, Status (offen, in Arbeit, erledigt), Fälligkeit und Zuständige oder Zuständiger |
 
 Notizen werden als einfacher Text gespeichert. Schreiben Sie keine Passwörter oder Schlüssel hinein.
 
+Kurz gesagt: Mit Anmerkungen merken Sie sich, was am Code wichtig ist, und CodeSkimr sagt Ihnen Bescheid, wenn sich das ändert.
+
 ## Im Explorer
+
+Im Explorer markieren, kommentieren und planen Sie am gewählten Symbol: kritisch markieren, Notizen schreiben, Aufgaben anlegen.
 
 ![Das Seitenfenster mit den Notizen und Aufgaben eines Symbols](../../screenshots/visual/annotations-petrol.png)
 
-Wählen Sie einen Typ oder ein Member. Das Seitenfeld hat die Reiter **Info**, **Kritisch**, **Notizen** und **Aufgaben** (mit den Pfeiltasten wechseln). Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`Strg+K`):
+### So öffnen
+
+Wählen Sie im Explorer einen Typ oder ein Member. Das Seitenfeld hat die Reiter **Info**, **Kritisch**, **Notizen**, **Aufgaben** und **Anweisungen** (mit den Pfeiltasten wechseln).
+
+### Aufbau
+
+- Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftung „Kritisch“, im Baum ein Schild (eine zugeklappte Gruppe zeigt, wie viele kritische Symbole darunter liegen) und in den Details Schild und Beschriftung. Kritisch wird nie nur über die Farbe gezeigt.
+- Der Schalter „Anmerkungen einblenden“ setzt die Texte von Notizen und Aufgaben unter die Zeilen.
+- Die [Abhängigkeitskarte](abhaengigkeitskarte.md) hat die Schalter „Kritische hervorheben“ und „nur Kritische und ihre Nachbarn“.
+
+### Bedienung
+
+Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`Strg+K`):
 
 - `K` markiert die Auswahl als kritisch oder nimmt die Markierung weg (mit einer optionalen Begründung).
 - `N` legt eine Notiz an.
 - `T` legt eine Aufgabe an.
 
-Kritische Symbole haben in der Member-Tabelle einen Streifen und die Beschriftung „Kritisch“, im Baum ein Schild (eine zugeklappte Gruppe zeigt, wie viele kritische Symbole darunter liegen) und in den Details Schild und Beschriftung. Kritisch wird nie nur über die Farbe gezeigt. Der Schalter „Anmerkungen einblenden“ setzt die Texte von Notizen und Aufgaben unter die Zeilen. Die [Abhängigkeitskarte](abhaengigkeitskarte.md) hat die Schalter „Kritische hervorheben“ und „nur Kritische und ihre Nachbarn“.
+### Was Sie ablesen können
+
+| Frage                                                               | Antwort                                                                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Welche Symbole sind kritisch?                                       | Ein Streifen und die Beschriftung „Kritisch“ in der Member-Tabelle, ein Schild im Baum und in den Details.          |
+| Wie viele kritische Symbole liegen unter einer zugeklappten Gruppe? | Die Zahl an der Gruppe im Baum.                                                                                     |
+| Was steht zu einem Symbol?                                          | Die Reiter **Notizen** und **Aufgaben** des Seitenfelds; „Anmerkungen einblenden“ zeigt die Texte unter den Zeilen. |
+
+### Beispiel
+
+Die Methode `PriceCalculator.Total` rechnet die Rechnungssumme aus. Sie wählen sie im Explorer und markieren sie mit `K` als kritisch, Begründung „Rechnungssumme, Steuerlogik“. In der Member-Tabelle trägt sie jetzt einen Streifen und die Beschriftung „Kritisch“. Mit `T` legen Sie die Aufgabe „Rundung prüfen“ an.
 
 ## Meldungen über Änderungen
 
+Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt bestätigten Zustand und meldet, was sich geändert hat.
+
 ![Die Schublade mit den Meldungen](../../screenshots/visual/alerts-petrol.png)
 
-Nach einem Scan vergleicht CodeSkimr jedes kritische Symbol mit seinem zuletzt bestätigten Stand. Die Glocke in der oberen Leiste zeigt, wie viele Meldungen offen sind. Es gibt drei Arten:
+### So öffnen
+
+Die Glocke in der oberen Leiste zeigt, wie viele Meldungen offen sind; ein Klick öffnet die Schublade mit den Meldungen.
+
+### Aufbau
+
+Es gibt drei Arten:
 
 - **Geändert:** Inhalt, Signatur, Komplexität oder Zeilenzahl haben sich geändert.
 - **Entfernt:** Das Symbol gibt es nicht mehr; die Meldung sagt, wie viele Stellen noch darauf verweisen.
-- **Verwaist:** Das Ziel wurde nicht gefunden; die Meldung nennt das nächstliegende Symbol. „Neu zuordnen“ verschiebt die Anmerkung dorthin, „Markierung entfernen“ nimmt die Markierung weg.
+- **Verwaist:** Das Ziel wurde nicht gefunden; die Meldung nennt das nächstliegende Symbol.
 
-Die Schublade der Glocke hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen hier) und Erledigt. Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters. Ein Klick springt zum Symbol im Explorer. `Esc` schließt die Schublade.
+Die Schublade hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen hier) und Erledigt.
+
+### Bedienung
+
+- Ein Klick auf eine Meldung springt zum Symbol im Explorer.
+- Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters.
+- Bei einer verwaisten Meldung verschiebt „Neu zuordnen“ die Anmerkung zum nächstliegenden Symbol, „Markierung entfernen“ nimmt die Markierung weg.
+- `Esc` schließt die Schublade.
+
+### Was Sie ablesen können
+
+| Frage                                         | Antwort                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| Wie viele Meldungen sind offen?               | Die Zahl an der Glocke.                                               |
+| Was ist mit einem kritischen Symbol passiert? | Die Art der Meldung: geändert, entfernt oder verwaist.                |
+| Wer hängt noch an einem entfernten Symbol?    | Die Meldung „Entfernt“ sagt, wie viele Stellen noch darauf verweisen. |
+| Wohin ist ein Symbol gewandert?               | Die Meldung „Verwaist“ nennt das nächstliegende Symbol.               |
+
+### Beispiel
+
+Zwei Wochen später ändert ein Kollege die Rundung in `PriceCalculator.Total`, und Sie scannen neu. Die Glocke zeigt eine Meldung „Geändert“. Ein Klick springt zur Methode, und Sie sehen, was sich geändert hat.
 
 ## Das Brett
 
+Das Brett zeigt alle Aufgaben des Projekts, je Status eine Spalte.
+
 ![Das Brett mit den Aufgaben](../../screenshots/visual/board-petrol.png)
 
-Der Bildschirm **Anmerkungen** zeigt alle Aufgaben des Projekts, je Status eine Spalte; eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte. Die Filter sind „Meine“, „Nur kritische“ und „Fällig“. „Meine“ funktioniert, sobald Sie in diesem Browser eine Anmerkung angelegt haben, denn daran lernt CodeSkimr Ihren Namen. Eine zweite Ansicht listet die Notizen.
+### So öffnen
+
+Öffnen Sie den Bildschirm **Anmerkungen**.
+
+### Aufbau
+
+- Je Status eine Spalte; eine zweite Ansicht listet die Notizen.
+- Die Filter sind „Meine“, „Nur kritische“ und „Fällig“.
+- „Meine“ zeigt die Aufgaben, die Ihrem Namen zugewiesen sind, dem Namen des Benutzers am Rechner, der auch als Autor bei dem steht, was Sie schreiben.
+
+### Bedienung
+
+- Eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte.
+- Die Filter schränken die Karten ein.
+
+### Was Sie ablesen können
+
+| Frage                                        | Antwort                     |
+| -------------------------------------------- | --------------------------- |
+| Was ist offen?                               | Die Spalte „offen“.         |
+| Was ist mir zugewiesen?                      | Der Filter „Meine“.         |
+| Was ist fällig?                              | Der Filter „Fällig“.        |
+| Welche Aufgaben betreffen kritische Symbole? | Der Filter „Nur kritische“. |
+
+### Beispiel
+
+Die Aufgabe „Rundung prüfen“ aus dem Explorer finden Sie im Brett in der Spalte „offen“. Mit dem Filter „Meine“ sehen Sie nur die, die Ihnen zugewiesen sind.
 
 ## Auf der Kommandozeile
 

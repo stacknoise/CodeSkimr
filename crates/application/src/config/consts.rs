@@ -9,6 +9,11 @@ pub const PROJECT_CONFIG_FILE: &str = ".codeskimr.toml";
 /// Separator of dotted key paths such as `metrics.cyclomatic_good_max`.
 pub const KEY_SEPARATOR: char = '.';
 
+/// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
+pub const PREFIX_MARK: char = '*';
+/// The characters besides letters and digits that a call name may hold.
+pub const CALL_NAME_EXTRA: char = '_';
+
 /// Key under which a raw command-line value is wrapped so that it parses as TOML.
 pub const OVERRIDE_VALUE_KEY: &str = "value";
 
@@ -25,6 +30,21 @@ pub const UI_COOLDOWN_MIN_SECONDS: u32 = 10;
 pub const MEMORY_FOLLOWS_GLOBAL: u32 = 0;
 /// Most memory in megabytes that `level2.indexer_memory_mb.<indexer>` may name (1 TiB).
 pub const MAX_INDEXER_MEMORY_MB: u32 = 1_048_576;
+/// Most bytes `level2.max_index_bytes` may name (4 GiB): the index is read into the memory of the
+/// program as a whole.
+pub const MAX_INDEX_BYTES_LIMIT: u64 = 4_294_967_296;
+/// Most bytes `level2.max_output_bytes` may name (16 GiB): an indexer writes them to the disk.
+pub const MAX_OUTPUT_BYTES_LIMIT: u64 = 17_179_869_184;
+/// Most configuration files `scan.max_tsconfig_depth` may name: a chain of `extends` is followed
+/// recursively, so the value is bounded to keep it far from the stack of a scan thread.
+pub const MAX_TSCONFIG_DEPTH_LIMIT: u32 = 32;
+/// Most lines `compare.max_lines` may name: the line diff of the comparison needs memory of lines
+/// times lines.
+pub const MAX_COMPARE_LINES_LIMIT: u32 = 10_000;
+/// Most symbols `level2.max_created_symbols` may name.
+pub const MAX_CREATED_SYMBOLS_LIMIT: u32 = 10_000_000;
+/// Longest run `level2.timeout_seconds` may name (12 hours).
+pub const MAX_TIMEOUT_SECONDS_LIMIT: u32 = 43_200;
 /// The name that stands for no indexer in particular (the global limits).
 pub const NO_INDEXER: &str = "";
 /// Most level 2 runs at the same time that the configuration may allow.
@@ -68,6 +88,12 @@ pub mod keys {
     pub const PACK_LOAD_MS: &str = "budgets.pack_load_ms";
     /// `budgets.statistics_overview_ms`
     pub const STATISTICS_OVERVIEW_MS: &str = "budgets.statistics_overview_ms";
+    /// `budgets.scan_compare_ms`
+    pub const SCAN_COMPARE_MS: &str = "budgets.scan_compare_ms";
+    /// `budgets.patterns_find_ms`
+    pub const PATTERNS_FIND_MS: &str = "budgets.patterns_find_ms";
+    /// `budgets.conventions_check_ms`
+    pub const CONVENTIONS_CHECK_MS: &str = "budgets.conventions_check_ms";
     /// `budgets.idle_cpu_percent`
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`
@@ -98,6 +124,10 @@ pub mod keys {
     pub const RETENTION_COUNT: &str = "snapshots.retention_count";
     /// `snapshots.retention_max`
     pub const RETENTION_MAX: &str = "snapshots.retention_max";
+    /// `scans.recent_count`
+    pub const RECENT_COUNT: &str = "scans.recent_count";
+    /// `scans.recent_max`
+    pub const RECENT_MAX: &str = "scans.recent_max";
     /// `annotations.dismissed_retention_days`
     pub const ANNOTATIONS_RETENTION_DAYS: &str = "annotations.dismissed_retention_days";
     /// `annotations.max_text_chars`
@@ -126,14 +156,28 @@ pub mod keys {
     pub const GRAPH_RISK_MAX: &str = "graph.risk_max";
     /// `graph.max_modules`
     pub const GRAPH_MAX_MODULES: &str = "graph.max_modules";
+    /// `graph.max_files`
+    pub const GRAPH_MAX_FILES: &str = "graph.max_files";
     /// `graph.max_places`
     pub const GRAPH_MAX_PLACES: &str = "graph.max_places";
+    /// `graph.suggest_max_layers`
+    pub const GRAPH_SUGGEST_MAX_LAYERS: &str = "graph.suggest_max_layers";
     /// `export.max_references`
     pub const EXPORT_MAX_REFERENCES: &str = "export.max_references";
+    /// `explain.flow.max_nodes`
+    pub const EXPLAIN_FLOW_MAX_NODES: &str = "explain.flow.max_nodes";
+    /// `explain.ai.max_chars`
+    pub const EXPLAIN_AI_MAX_CHARS: &str = "explain.ai.max_chars";
+    /// `explain.ai.max_output_tokens`
+    pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
+    /// `explain.ai.timeout_seconds`
+    pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`
     pub const COMPARE_MAX_USAGES: &str = "compare.max_usages";
+    /// `compare.max_lines`
+    pub const COMPARE_MAX_LINES: &str = "compare.max_lines";
     /// `compare.metric_min_cc`
     pub const COMPARE_METRIC_MIN_CC: &str = "compare.metric_min_cc";
     /// `compare.metric_min_mi`
@@ -180,8 +224,16 @@ pub mod keys {
     pub const DUPLICATE_SIMILARITY_PERCENT: &str = "conventions.duplicate_similarity_percent";
     /// `conventions`
     pub const CONVENTIONS: &str = "conventions";
+    /// `conventions.exempt_calls`
+    pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
+    /// `conventions.test_patterns`
+    pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`
     pub const DISABLED_RULES: &str = "conventions.disabled_rules";
+    /// `conventions.warning_rules`
+    pub const WARNING_RULES: &str = "conventions.warning_rules";
+    /// `conventions.info_rules`
+    pub const INFO_RULES: &str = "conventions.info_rules";
     /// `conventions.duplicate_min_lines`
     pub const DUPLICATE_MIN_LINES: &str = "conventions.duplicate_min_lines";
     /// `conventions.duplicate_max_owners`
@@ -190,6 +242,8 @@ pub mod keys {
     pub const DEBOUNCE_MS: &str = "watcher.debounce_ms";
     /// `watcher.max_wait_ms`
     pub const MAX_WAIT_MS: &str = "watcher.max_wait_ms";
+    /// `scan.header_language`
+    pub const HEADER_LANGUAGE: &str = "scan.header_language";
     /// `scan.excluded_folders`
     pub const EXCLUDED_FOLDERS: &str = "scan.excluded_folders";
     /// `scan.parse_timeout_ms`
@@ -198,6 +252,8 @@ pub mod keys {
     pub const MAX_SOURCE_MB: &str = "scan.max_source_mb";
     /// `scan.max_signature_chars`
     pub const MAX_SIGNATURE_CHARS: &str = "scan.max_signature_chars";
+    /// `scan.max_tsconfig_depth`
+    pub const MAX_TSCONFIG_DEPTH: &str = "scan.max_tsconfig_depth";
     /// `scan.max_candidates`
     pub const MAX_CANDIDATES: &str = "scan.max_candidates";
     /// `scan.max_memory_mb`
@@ -260,12 +316,20 @@ pub const URL_SCHEME_SEPARATOR: char = ':';
 pub const PLACEHOLDER_PATH: &str = "{path}";
 /// Characters besides lower-case letters and digits that a URL scheme may contain.
 pub const SCHEME_EXTRA_CHARS: [char; 3] = ['+', '-', '.'];
+/// The characters besides lower-case letters and digits that a language id may hold.
+pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 
 /// Tables of the project file that are never read: a scanned repository must not switch on
 /// running its own build scripts (`level2`, ADR 0033, decision 9), allow other URL schemes for
 /// "open in editor" (`editor`), point the server at a folder (`ui`) (ADR 0030, decisions 7, 12) or
 /// lift the size limit of the HTML export (`export`, ADR 0090).
 pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "export"];
+
+/// Tables inside a table that the project file may not set although the rest of the table is
+/// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
+/// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram
+/// (`explain.flow`) stays open.
+pub const UNTRUSTED_PROJECT_SUBTABLES: [(&str, &str); 1] = [("explain", "ai")];
 
 /// URL schemes that run script or open local files in a browser. They are refused in
 /// `editor.allowed_schemes` in every layer (ADR 0030).
@@ -303,6 +367,11 @@ pub const CONVENTIONS_TABLE_HEADER: &str = "[conventions";
 /// is not among them: the layer rule is set by the layers (ADR 0054), and `CHK-107` belongs to
 /// the architecture rules.
 pub const SWITCHABLE_CHECKS: [&str; 5] = ["CHK-101", "CHK-102", "CHK-104", "CHK-105", "CHK-106"];
+/// The codes of the convention rules that can be given a severity (ADR 0161): the switchable ones
+/// and the layer rule `CHK-103`.
+pub const SEVERITY_CHECKS: [&str; 6] = [
+    "CHK-101", "CHK-102", "CHK-103", "CHK-104", "CHK-105", "CHK-106",
+];
 /// First character of every table header line.
 pub const TABLE_HEADER_START: char = '[';
 /// Separates the kept part of the project file from the written layers.

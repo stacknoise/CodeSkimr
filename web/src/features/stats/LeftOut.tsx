@@ -2,19 +2,16 @@ import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
-import { KindBadge } from "../explorer/KindBadge";
-import { LIST_JOIN } from "./consts";
-import type { Place } from "../usages/types";
-import { ExplorerLink } from "../explorer/ExplorerLink";
+import { cx } from "../../shared/ui/cx";
+import { FRAME_COLUMNS, LIST_JOIN, RANKING_COLUMNS, ROW_ICON, STATS_COLUMN, TAB } from "./consts";
 import { liftRule } from "./keep";
+import { NameCell } from "./RankingTable";
+import rows from "./RankingTable.module.css";
 import styles from "./LeftOut.module.css";
-import type { IgnoreRule, LeftOut, Row } from "./types";
-
-/** The symbol of a row as the explorer opens it: the rows come from the newest scan. */
-function placeOf(row: Row): Place {
-  return { id: row.id, qualified_name: row.qualified_name, kind: row.kind, layer: null };
-}
+import type { IgnoreRule, LeftOut } from "./types";
 
 /** The entry of the exception list as a small list of its parts. */
 function RuleView(props: { rule: IgnoreRule }) {
@@ -34,62 +31,91 @@ function RuleView(props: { rule: IgnoreRule }) {
   );
 }
 
-function Line(props: { item: LeftOut; project: number; editable: boolean }) {
-  const [open, setOpen] = createSignal(false);
+/** What a left-out row does with the project: lift the rule, and whether there is a project file. */
+export interface LeftOutTarget {
+  project: number;
+  editable: boolean;
+  selected: number | null;
+  onSelect: (id: number) => void;
+  onOpen: (item: LeftOut) => void;
+}
+
+/** The columns of the table of the unused symbols: the rank, the ranking's own and the actions. */
+const COLUMN_COUNT = RANKING_COLUMNS[TAB.unused].length + FRAME_COLUMNS;
+
+/** The icon buttons of a left-out row: show its rule, lift it. */
+function Actions(props: {
+  item: LeftOut;
+  open: boolean;
+  target: LeftOutTarget;
+  onToggle: () => void;
+}) {
+  const showText = () =>
+    t(props.open ? I18N_KEYS.STATS_LEFT_OUT_HIDE : I18N_KEYS.STATS_LEFT_OUT_SHOW);
+  const liftText = () => t(I18N_KEYS.STATS_LIFT_BUTTON);
   return (
-    <li class={styles.line}>
-      <div class={styles.head}>
-        <KindBadge kind={props.item.row.kind} />
-        <span class={styles.name} title={props.item.row.qualified_name}>
-          <ExplorerLink place={placeOf(props.item.row)}>{props.item.row.name}</ExplorerLink>
-        </span>
-        <span class={styles.path}>{props.item.row.path}</span>
-        <Pill tone={TONE.good}>{t(I18N_KEYS.STATS_LEFT_OUT_PILL)}</Pill>
-        <span class={styles.reason}>
-          {t(I18N_KEYS.STATS_LEFT_OUT_RULE, { reason: props.item.rule.reason })}
-        </span>
-        <button type="button" aria-expanded={open()} onClick={() => setOpen(!open())}>
-          {t(open() ? I18N_KEYS.STATS_LEFT_OUT_HIDE : I18N_KEYS.STATS_LEFT_OUT_SHOW)}
-        </button>
-        <button
-          type="button"
-          disabled={!props.editable}
-          title={props.editable ? undefined : t(I18N_KEYS.STATS_KEEP_GIT)}
-          aria-label={t(I18N_KEYS.STATS_LIFT_ROW, { name: props.item.row.name })}
-          onClick={() => void liftRule(props.project, props.item.rule)}
-        >
-          {t(I18N_KEYS.STATS_LIFT_BUTTON)}
-        </button>
-      </div>
-      <Show when={open()}>
-        <RuleView rule={props.item.rule} />
-      </Show>
-    </li>
+    <td class={styles.actions} data-column={STATS_COLUMN.keep} onClick={(e) => e.stopPropagation()}>
+      <Button
+        icon
+        aria-expanded={props.open}
+        title={showText()}
+        aria-label={showText()}
+        onClick={props.onToggle}
+      >
+        <Icon name={ROW_ICON.rule} />
+      </Button>
+      <Button
+        icon
+        disabled={!props.target.editable}
+        title={props.target.editable ? liftText() : t(I18N_KEYS.STATS_KEEP_GIT)}
+        aria-label={t(I18N_KEYS.STATS_LIFT_ROW, { name: props.item.row.name })}
+        onClick={() => void liftRule(props.target.project, props.item.rule)}
+      >
+        <Icon name={ROW_ICON.lift} />
+      </Button>
+    </td>
   );
 }
 
-/** The symbols the exception list of the project leaves out of the ranking, with the entry that
- * does (ADR 0101); `total` counts all of them, `items` holds the first ones. */
-export function LeftOutList(props: {
-  items: LeftOut[];
-  total: number;
-  project: number;
-  editable: boolean;
-}) {
+function LeftOutRow(props: { item: LeftOut; target: LeftOutTarget }) {
+  const [open, setOpen] = createSignal(false);
+  const row = () => props.item.row;
   return (
-    <section class={styles.section} aria-label={t(I18N_KEYS.STATS_LEFT_OUT_TITLE)}>
-      <h3>{t(I18N_KEYS.STATS_LEFT_OUT_TITLE)}</h3>
-      <p class={styles.note}>{t(I18N_KEYS.STATS_LEFT_OUT_NOTE, { count: props.total })}</p>
-      <Show when={props.total > props.items.length}>
-        <p class={styles.note}>
-          {t(I18N_KEYS.STATS_ROWS_SHOWN, { shown: props.items.length, total: props.total })}
-        </p>
+    <>
+      <tr
+        class={cx(styles.leftOut, row().id === props.target.selected && rows.selected)}
+        aria-current={row().id === props.target.selected}
+        onClick={() => props.target.onSelect(row().id)}
+      >
+        <td class={rows.rank}>{t(I18N_KEYS.STATS_VALUE_MISSING)}</td>
+        <NameCell row={row()} onOpen={() => props.target.onOpen(props.item)} />
+        <td class={rows.path} title={row().path}>
+          {row().path}
+        </td>
+        <td>
+          <Pill tone={TONE.good}>{t(I18N_KEYS.STATS_LEFT_OUT_PILL)}</Pill>
+        </td>
+        <td>{t(I18N_KEYS.STATS_LEFT_OUT_RULE, { reason: props.item.rule.reason })}</td>
+        <Actions
+          item={props.item}
+          open={open()}
+          target={props.target}
+          onToggle={() => setOpen(!open())}
+        />
+      </tr>
+      <Show when={open()}>
+        <tr class={styles.detail}>
+          <td colSpan={COLUMN_COUNT}>
+            <RuleView rule={props.item.rule} />
+          </td>
+        </tr>
       </Show>
-      <ul class={styles.list}>
-        <For each={props.items}>
-          {(item) => <Line item={item} project={props.project} editable={props.editable} />}
-        </For>
-      </ul>
-    </section>
+    </>
   );
+}
+
+/** The symbols that the exception list of the project leaves out of the ranking (ADR 0101), as the
+ * first rows of the table of the unused symbols. */
+export function LeftOutRows(props: { items: LeftOut[]; target: LeftOutTarget }) {
+  return <For each={props.items}>{(item) => <LeftOutRow item={item} target={props.target} />}</For>;
 }

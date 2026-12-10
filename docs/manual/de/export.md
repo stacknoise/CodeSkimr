@@ -6,7 +6,18 @@ Der Export steht auf zwei Wegen zur Verfügung: als Knopf **HTML exportieren** i
 
 ![Der Export-Knopf](../../screenshots/export/export-knopf-petrol.png)
 
-Öffnen Sie das Projekt (Projekte, Zeile wählen, Enter). In der Kopfleiste steht rechts neben dem Namen und dem Zweig der Knopf **HTML exportieren**. Ein Klick erzeugt die Seite aus dem neuesten Scan, und der Browser lädt sie als `<Projektname>.html` in seinen Download-Ordner. Nichts wird an einen anderen Ort gesendet. Der Knopf ist grau, solange das Projekt nicht gescannt ist. Dasselbe geht über die Schnellsuche (`Strg K`, dann `>` und „Projekt als HTML exportieren“). Während der Export läuft, zeigt der Knopf die vergangenen Sekunden, und daneben steht **Abbrechen**. Abbrechen und die Zeitgrenze beenden nur das Warten der App; der Server kann den Export noch zu Ende rechnen. Bei großen Projekten kann der Export mehrere Minuten dauern, weil für jedes Symbol die Verwendungen gelesen werden. Nach fünf Minuten gibt die App das Warten auf und sagt es neben dem Knopf; dann hilft der Befehl `codeskimr export` in der Konsole, der kein Zeitlimit hat. Schlägt der Export fehl, steht der Grund mit Fehlercode neben dem Knopf.
+Öffnen Sie das Projekt (Projekte, Zeile wählen, Enter). In der Kopfleiste steht rechts neben dem Namen und dem Zweig der Knopf **HTML exportieren**.
+
+1. Ein Klick erzeugt die Seite aus dem neuesten Snapshot, und der Browser lädt sie als `<Projektname>.html` in seinen Download-Ordner. Nichts wird an einen anderen Ort gesendet.
+2. Der Knopf ist grau, solange das Projekt nicht gescannt ist.
+3. Dasselbe geht über die Schnellsuche (`Strg K`, dann `>` und „Projekt als HTML exportieren“).
+
+Während der Export läuft:
+
+- Der Knopf zeigt die vergangenen Sekunden, und daneben steht **Abbrechen**. Abbrechen und die Zeitgrenze beenden nur das Warten der App; der Server kann den Export noch zu Ende rechnen.
+- Bei großen Projekten kann der Export mehrere Minuten dauern, weil für jedes Symbol die Verwendungen gelesen werden.
+- Nach fünf Minuten gibt die App das Warten auf und sagt es neben dem Knopf. Dann hilft der Befehl `codeskimr export` in der Konsole, der kein Zeitlimit hat.
+- Schlägt der Export fehl, steht der Grund mit Fehlercode neben dem Knopf.
 
 ## Auf der Kommandozeile
 
@@ -19,6 +30,10 @@ codeskimr export <Projekt> --html <Datei>
 - Der Befehl gibt aus, wohin die Datei ging und wie viele Symbole sie enthält. Eine vorhandene Datei wird ersetzt.
 
 Der Befehl braucht die gebaute Export-Seite der Oberfläche: `npm run build` in `web/` erzeugt sie (`dist/export/export.html`). Die Seite steckt in der Programmdatei; gibt es einen UI-Ordner (`ui.dir`, siehe [Installation](installation.md)), wird stattdessen die Seite aus diesem Ordner genommen. Fehlt sie an beiden Stellen, bricht der Befehl mit `EXP-201` ab.
+
+### Beispiel
+
+Eine Kollegin ohne CodeSkimr soll sich die Struktur des Projekts `shop` ansehen. Sie klicken **HTML exportieren** und schicken ihr die Datei `shop.html`. Sie öffnet sie im Browser, sucht ein Symbol, folgt den Verwendungen und sieht die Abhängigkeitskarte, ohne etwas zu installieren. Quelltext sieht sie nicht. In der CI geht dasselbe mit `codeskimr export shop --html docs/shop.html`.
 
 ## Was in der Datei steht
 
@@ -52,11 +67,11 @@ Jede Verwendung behält ihre Markierung (geprüft, ungeprüft, vermutet), und di
 
 ## Fehler
 
-| Code | Bedeutung | Was tun |
-|---|---|---|
-| `PRJ-201` | das Projekt ist nicht eingetragen | zuerst eintragen und scannen |
-| `MCP-203` | das Projekt wurde nicht gescannt | scannen |
+| Code      | Bedeutung                                           | Was tun                                                                                                          |
+| --------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `PRJ-201` | das Projekt ist nicht eingetragen                   | zuerst eintragen und scannen                                                                                     |
+| `MCP-203` | das Projekt wurde nicht gescannt                    | scannen                                                                                                          |
 | `EXP-201` | die gebaute Export-Seite fehlt oder ist unbrauchbar | Programm mit gebauter Oberfläche verwenden (`npm run build` in `web/`, dann das Programm bauen), `ui.dir` prüfen |
-| `EXP-501` | für das Projekt läuft schon ein Export | warten, bis er beendet ist |
-| `EXP-502` | mehr Verweise als `export.max_references` | Grenze erhöhen oder ein kleineres Projekt exportieren |
-| `EXP-601` | die Datei kann nicht geschrieben werden | Pfad, Rechte und freien Platz prüfen |
+| `EXP-501` | für das Projekt läuft schon ein Export              | warten, bis er beendet ist                                                                                       |
+| `EXP-502` | mehr Verweise als `export.max_references`           | Grenze erhöhen oder ein kleineres Projekt exportieren                                                            |
+| `EXP-601` | die Datei kann nicht geschrieben werden             | Pfad, Rechte und freien Platz prüfen                                                                             |

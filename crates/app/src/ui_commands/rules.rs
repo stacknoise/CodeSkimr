@@ -13,7 +13,8 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    JobKind, Layer, Permission, Project, ProjectSource, QualifiedName, SnapshotId, Timestamp,
+    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
+    SnapshotId, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,7 @@ use super::layers::write_project_file;
 use super::rules_symbols::attach_symbols;
 use super::tracked::Tracked;
 use crate::clock::SystemClock;
+use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
 
 /// The input of `rules.show`.
@@ -63,6 +65,10 @@ pub struct ViolationOut {
     pub from_symbol: Option<SymbolRef>,
     /// The symbol `to` names in the newest scan.
     pub to_symbol: Option<SymbolRef>,
+    /// The layer that holds `from`; only for a violation of the layer rule, and only if one does.
+    pub from_layer: Option<String>,
+    /// The layer that holds `to`; only for a violation of the layer rule.
+    pub to_layer: Option<String>,
 }
 
 /// A symbol of the newest scan: what the explorer needs to open it.
@@ -153,7 +159,18 @@ fn ring_out(ring: &Ring) -> RingOut {
     }
 }
 
-fn violations_of(outcome: &Outcome) -> Vec<ViolationOut> {
+/// The name of the layer that holds `name`.
+fn layer_of(layers: &[Layer], name: &QualifiedName) -> Option<String> {
+    layers
+        .iter()
+        .find(|layer| layer.owns(name.as_str()))
+        .map(|layer| layer.name.to_string())
+}
+
+/// The violations of one outcome; those of the layer rule name the layer of both ends, so the
+/// screen can say why the reference is forbidden.
+fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
+    let in_layers = outcome.kind == RuleKind::Layers;
     outcome
         .violations
         .iter()
@@ -164,13 +181,17 @@ fn violations_of(outcome: &Outcome) -> Vec<ViolationOut> {
             ring: violation.ring.as_ref().map(ring_out),
             from_symbol: None,
             to_symbol: None,
+            from_layer: in_layers
+                .then(|| layer_of(layers, &violation.from))
+                .flatten(),
+            to_layer: in_layers.then(|| layer_of(layers, &violation.to)).flatten(),
             places: violation
                 .places
                 .iter()
                 .map(|place| PlaceOut {
                     path: place.path.to_string(),
-                    line: place.span.start().line + 1,
-                    column: place.span.start().column + 1,
+                    line: place.span.start().line + LINE_OFFSET,
+                    column: place.span.start().column + COLUMN_OFFSET,
                 })
                 .collect(),
         })
@@ -237,6 +258,7 @@ fn described(
     (kind, from, to, internal, reason): Shape<'_>,
     allowed: Vec<AllowedOut>,
     outcome: &Outcome,
+    layers: &[Layer],
 ) -> RuleOut {
     RuleOut {
         id: outcome.id.clone(),
@@ -246,7 +268,7 @@ fn described(
         internal: internal.to_vec(),
         reason: reason.cloned(),
         allowed,
-        violations: violations_of(outcome),
+        violations: violations_of(outcome, layers),
         new: outcome.new_violations(),
     }
 }
@@ -261,11 +283,11 @@ fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: &[Layer]) -> Vec<RuleO
             RuleKind::Layers => {
                 let none: &[String] = &[];
                 let shape = (LAYERS, Default::default(), Default::default(), none, None);
-                Some(described(shape, allowed_of(layers), outcome))
+                Some(described(shape, allowed_of(layers), outcome, layers))
             }
             _ => rest
                 .next()
-                .map(|shape| described(shape, Vec::new(), outcome)),
+                .map(|shape| described(shape, Vec::new(), outcome, layers)),
         })
         .collect()
 }
@@ -412,6 +434,7 @@ pub(crate) fn hold(
     let answer = report(&files.rules, layers, None, references, snapshot)?;
     let held_on = now.iso_date();
     let state = Baseline::holding(&held_on, &answer.outcomes);
+    let _files = lock_project_files();
     write_project_file(
         &Path::new(folder.as_str()).join(BASELINE_FILE),
         &state.to_text()?,

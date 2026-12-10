@@ -1,23 +1,23 @@
-# The screen "Change": what the difference between two scans hits (ADR 0097, mocks 29 and erw-auswirkung).
+# The screen "Change": what the difference between two snapshots hits (ADR 0097, mocks 29 and erw-auswirkung).
 
 nav-change = Change
 change-view-title = Change
 change-view-subtitle = What does this change hit?
-change-view-no-project = Pick a project first, the one whose scans you want to compare.
+change-view-no-project = Pick a project first, the one whose snapshots you want to compare.
 change-view-load-failed = The comparison could not be read.
-change-view-reading = Comparing the scans …
-change-view-too-few = The project has fewer than two scans, so there is nothing to compare yet.
+change-view-reading = Comparing the snapshots …
+change-view-too-few = The project has fewer than two snapshots, so there is nothing to compare yet.
 change-view-tabs-label = Views of the change
 change-view-tab-impact = Impact
 change-view-tab-compare = Comparison
-change-view-panel-label = The comparison of two scans
+change-view-panel-label = The comparison of two snapshots
 change-view-compared = Comparison
 
 change-view-base = Base (before)
 change-view-target = Target (after)
 change-view-run = Compare
-change-view-scan-option = Scan of { $time }
-change-view-scan-current = Current scan
+change-view-scan-option = Snapshot of { $time }
+change-view-scan-current = Current snapshot ({ $time })
 
 change-view-copy = Copy as Markdown
 change-view-copy-done = Copied
@@ -62,8 +62,8 @@ change-view-state-adapted = adapted
 change-view-state-none = no checklist
 
 change-view-table-label = Symbols the change touches
-change-view-none = The two scans have no difference in symbols.
-change-view-same = Nothing changed: both scans have the same state, because no file changed between them.
+change-view-none = The two snapshots have no difference in symbols.
+change-view-same = Nothing changed: both snapshots have the same content, because no file changed between them.
 
 change-view-detail-signature = Changed signature
 change-view-detail-visibility = Changed visibility
@@ -79,19 +79,25 @@ change-view-usages-count = { $count ->
    *[other] { NUMBER($count) } usages
 }
 change-view-usages-certain = { $count } sure
+change-view-certainty-tip = Level 2 has not checked these places: they are found by name only and may be wrong or incomplete.
 change-view-usages-probable = { $count } probable
 change-view-usages-cut = { $shown } of { $total } usages are listed.
 change-view-usages-all-adapted = No place is still open: every usage was adapted in the change.
 change-view-filter-open = Only open · { $count }
 change-view-filter-all = All · { $count }
 change-view-filter-label = Which usages are listed
-change-view-group-open = { $count } open
+change-view-group-open = { $count ->
+    [one] { NUMBER($count) } place open
+   *[other] { NUMBER($count) } places open
+}
+change-view-times-title = Used { $count } times in this line, in the columns { $columns }
 change-view-group-adapted = adapted
 change-view-status-not-touched = not touched
 change-view-status-adapted = adapted in the change
 change-view-confidence-certain = sure
 change-view-confidence-probable = probable
-change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference.
+change-view-checklist-note = "Not touched" is the checklist: places that use the changed symbol but were not changed in this difference. A line that uses the symbol several times is listed once, with "×n"; the places are what is counted.
+change-view-lines-note = The lines of the usages belong to the older snapshot of { $time }. If a file changed since, the place is elsewhere in the current file or no longer exists.
 
 change-view-violations = { $count ->
     [one] { NUMBER($count) } new layer violation
@@ -119,7 +125,7 @@ change-view-card-removed-hint = check the callers
 change-view-card-moved = Moved
 change-view-card-moved-hint = to another file
 change-view-list-label = The symbols of the difference
-change-view-compare-note = Two states of the same project. "Impact" shows the places that are hit.
+change-view-compare-note = Two snapshots of the same project. "Impact" shows the places that are hit.
 
 change-view-filter-bar-label = Filter the symbols
 change-view-filter-query-label = Search by qualified name
@@ -177,21 +183,21 @@ change-metrics-list-label = Objects whose metrics moved
 change-metrics-crossing-into = past the limit
 change-metrics-crossing-out = back under the limit
 change-metrics-none = No object moved by its threshold.
-change-metrics-note = Compared are types, members and modules that exist in both scans (the same key as in the comparison). New and removed objects are in the view "Comparison". A move counts only from a threshold (settings compare.metric_*), so that a change of one line is not a decline.
+change-metrics-note = Compared are types, members and modules that exist in both snapshots (the same key as in the comparison). New and removed objects are in the view "Comparison". A move counts only from a threshold (settings compare.metric_*), so that a change of one line is not a decline.
 change-jump-open = Show { $name } in the explorer
-change-jump-gone = Not in the last scan, so the explorer cannot show it: { $name }
-change-jump-missing = "{ $name }" is not in the last scan (any more), so the explorer cannot show it. Scan again.
+change-jump-gone = Not in the last snapshot, so the explorer cannot show it: { $name }
+change-jump-missing = "{ $name }" is not in the last snapshot (any more), so the explorer cannot show it. Scan again.
 change-jump-failed = The symbol could not be opened in the explorer.
 
-change-view-kind-removed-hint = The symbol is not in the newer scan any more. A rename counts as removed plus new.
-change-view-kind-added-hint = The symbol exists only in the newer scan.
+change-view-kind-removed-hint = The symbol is not in the newer snapshot any more. A rename counts as removed plus new.
+change-view-kind-added-hint = The symbol exists only in the newer snapshot.
 change-view-kind-moved-hint = The symbol is in another file or folder than before.
 change-view-kind-signature-hint = The signature changed: callers can break, so there is a checklist.
 change-view-kind-visibility-hint = The visibility changed: callers can break, so there is a checklist.
 change-view-kind-content-hint = Only the body changed; name, signature and visibility are the same. Callers cannot break by this.
 change-view-state-none-hint = No checklist, because the usages cannot break by this change (only the content changed, or the symbol is new).
 change-view-usages-none-hint = No number: the symbol is new, or the number is read only for the first listed symbols.
-change-view-usages-info-hint = Direct usages in the older scan. For information only: as only the content changed they cannot break, so there is no checklist.
+change-view-usages-info-hint = Direct usages in the older snapshot. For information only: as only the content changed they cannot break, so there is no checklist.
 change-view-detail-content-hint = Only a hash of the content is stored, not the old code. So it is known that the body changed, but not what changed.
 change-view-tile-open-bridged = + { $count } via bridge
 change-view-state-open-bridged = { $count } open via bridge

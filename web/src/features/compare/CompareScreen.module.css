@@ -1,0 +1,258 @@
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    height: 100%;
+    min-height: 0;
+}
+
+.header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-16);
+}
+
+.title {
+    margin: 0;
+    font: 600 19px var(--font-mono);
+}
+
+.sub {
+    margin: var(--space-4) 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.actions {
+    display: flex;
+    gap: var(--space-8);
+}
+
+.top {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: var(--space-12);
+    align-items: start;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12) var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    overflow: hidden;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    padding: var(--space-6) var(--space-8);
+}
+
+.table td {
+    padding: var(--space-6) var(--space-8);
+    border-top: 1px solid var(--line-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.figure {
+    text-align: left;
+    font: 12px var(--font-mono);
+}
+
+.dim {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.percent {
+    font: 600 26px var(--font-sans);
+}
+
+.summary {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: var(--space-8) var(--space-12);
+}
+
+.spacer {
+    flex: 1;
+}
+
+.seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    overflow: hidden;
+}
+
+.seg button {
+    height: 30px;
+    border: 0;
+    border-radius: 0;
+}
+
+.seg .on {
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.toggle {
+    display: inline-flex;
+    gap: var(--space-6);
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.split {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+}
+
+.heads,
+.row {
+    display: grid;
+    grid-template-columns: var(--split) 1fr;
+}
+
+.heads {
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    min-width: 0;
+}
+
+.name {
+    font: 600 13px var(--font-mono);
+    color: var(--accent);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.where {
+    font: 12px var(--font-mono);
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rows {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 14px;
+}
+
+.cell {
+    display: flex;
+    gap: var(--space-8);
+    min-width: 0;
+    font: 12px/1.6 var(--font-mono);
+    padding: 0 var(--space-8);
+}
+
+.number {
+    flex: none;
+    width: 4ch;
+    color: var(--muted);
+    text-align: left;
+}
+
+.text {
+    white-space: pre;
+    overflow: hidden;
+}
+
+.removed {
+    background: var(--bad-bg);
+}
+
+.added {
+    background: var(--good-bg);
+}
+
+.changed {
+    background: var(--warn-bg);
+}
+
+.empty {
+    background: var(--bg);
+}
+
+.divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    margin-left: -3px;
+    cursor: col-resize;
+    background: var(--line);
+    opacity: 0.4;
+}
+
+.divider:hover,
+.divider:focus-visible {
+    opacity: 1;
+}
+
+.minimap {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    background: var(--bg);
+}
+
+.mark {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    min-height: 3px;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.minimap .removed {
+    background: var(--bad);
+}
+
+.minimap .added {
+    background: var(--good);
+}
+
+.minimap .changed {
+    background: var(--warn);
+}

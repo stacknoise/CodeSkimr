@@ -1,6 +1,7 @@
 //! The texts the commands print: scan summary and error line.
 
 use codeskimr_application::ids;
+use codeskimr_application::stage::StageKind;
 use codeskimr_application::tools::{ToolView, ToolsView};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
@@ -10,14 +11,19 @@ use codeskimr_codes::i18n::{
     CLI_SCAN_TOOL_NOT_RUNNABLE, CLI_SCAN_TOOL_NOT_RUNNABLE_SILENT, CLI_SCAN_TOOL_TOO_NEW,
     CLI_SCAN_TOOL_TOO_OLD, CLI_SCAN_TOOL_UNKNOWN, CLI_SECRET_PROMPT, CLI_SERVE_LISTENING,
     CLI_START_KEEP_OPEN, CLI_START_TRAY, CLI_TRAY_LOG, CLI_TRAY_OPEN, CLI_TRAY_QUIT,
-    CLI_TRAY_TOOLTIP, CLI_WATCH_STARTED, CLI_WATCH_UPDATED,
+    CLI_TRAY_TOOLTIP, CLI_WATCH_STARTED, CLI_WATCH_UPDATED, SCAN_STAGE_ANALYZE,
+    SCAN_STAGE_DISCOVER, SCAN_STAGE_FETCH, SCAN_STAGE_MEASURE, SCAN_STAGE_PERSIST,
+    SCAN_STAGE_RESOLVE,
 };
 use codeskimr_domain::SnapshotId;
 use codeskimr_domain::ToolState;
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
 
-use crate::consts::{LINE_BREAK, LIST_SEPARATOR, NO_VERSION, SECONDS_BASE, SECONDS_DECIMALS, arg};
+use crate::consts::{
+    JSON_LEVEL2, JSON_REASON, LINE_BREAK, LIST_SEPARATOR, NO_VERSION, SECONDS_BASE,
+    SECONDS_DECIMALS, arg,
+};
 use crate::level2::Level2Line;
 use crate::warning::{LeftOutView, WarningLine};
 
@@ -372,6 +378,26 @@ pub fn scan_finished(
     Ok(lines.join(LINE_BREAK))
 }
 
+/// The message that names a stage in words, the same text the scan screen shows.
+fn stage_message(kind: StageKind) -> &'static str {
+    match kind {
+        StageKind::Fetch => SCAN_STAGE_FETCH,
+        StageKind::Discover => SCAN_STAGE_DISCOVER,
+        StageKind::Analyze => SCAN_STAGE_ANALYZE,
+        StageKind::Resolve => SCAN_STAGE_RESOLVE,
+        StageKind::Measure => SCAN_STAGE_MEASURE,
+        StageKind::Persist => SCAN_STAGE_PERSIST,
+    }
+}
+
+/// The name of a stage for display; a label this program does not know stays as it is. The labels
+/// in the JSON output are never translated.
+fn stage_name(messages: &Messages, language: &str, label: &str) -> String {
+    StageKind::from_label(label)
+        .and_then(|kind| messages.format(language, stage_message(kind), None).ok())
+        .unwrap_or_else(|| label.to_owned())
+}
+
 /// The line with the time of each stage, if the scan told them.
 fn stages_line(
     messages: &Messages,
@@ -384,7 +410,7 @@ fn stages_line(
     let mut parts = Vec::new();
     for stage in stages {
         let mut args = FluentArgs::new();
-        args.set(arg::STAGE, stage.stage.clone());
+        args.set(arg::STAGE, stage_name(messages, language, &stage.stage));
         args.set(arg::SECONDS, FluentValue::from(rounded(stage.seconds)));
         parts.push(messages.format(language, CLI_SCAN_STAGE, Some(&args))?);
     }
@@ -419,12 +445,16 @@ pub fn watch_updated(
     messages.format(language, CLI_WATCH_UPDATED, Some(&args))
 }
 
-/// The summary as one line of JSON.
+/// The summary as one line of JSON. The reason of a skipped language of level 2 is an object with
+/// its stable `code`, its `params` and the finished `text` in `language` (ADR 0162).
 ///
 /// # Errors
-/// The serializer's error; a summary of plain numbers and text never fails.
-pub fn scan_json(summary: &ScanSummary) -> Result<String, serde_json::Error> {
-    serde_json::to_string(&ScanSummary {
+/// `I18N-201` if a message is missing; a summary of plain numbers and text does not fail to serialize.
+pub fn scan_json(
+    summary: &ScanSummary,
+    (messages, language): (&Messages, &str),
+) -> Result<String, I18nError> {
+    let mut value = serde_json::to_value(ScanSummary {
         seconds: rounded(summary.seconds),
         cpu_seconds: rounded(summary.cpu_seconds),
         pack_load_seconds: rounded(summary.pack_load_seconds),
@@ -438,6 +468,21 @@ pub fn scan_json(summary: &ScanSummary) -> Result<String, serde_json::Error> {
             .collect(),
         ..summary.clone()
     })
+    // A summary of plain numbers and text always serializes; the empty value is unreachable.
+    .unwrap_or_default();
+    let lines = value
+        .as_object_mut()
+        .and_then(|object| object.get_mut(JSON_LEVEL2))
+        .and_then(serde_json::Value::as_array_mut);
+    // The array keeps the order of `summary.level2`, so the entries pair up by position.
+    for (slot, line) in lines.into_iter().flatten().zip(&summary.level2) {
+        let Some(reason) = &line.reason else { continue };
+        let json = serde_json::to_value(reason.json(messages, language)?).unwrap_or_default();
+        if let Some(object) = slot.as_object_mut() {
+            object.insert(JSON_REASON.to_owned(), json);
+        }
+    }
+    Ok(value.to_string())
 }
 
 /// The line `error[CODE]: message` for a failed command.

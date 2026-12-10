@@ -6,10 +6,10 @@
 //! text is known only where the columns are bytes (see `convert_columns`); without it nothing
 //! is mapped.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use codeskimr_domain::{Symbol, SymbolId};
+use codeskimr_domain::{Symbol, SymbolId, SymbolKind};
 
 use crate::model::{Occurrence, SymbolRef};
 
@@ -52,4 +52,54 @@ pub(crate) fn match_functions(
     }
     found.retain(|_, targets| targets.len() == 1);
     found
+}
+
+/// Members that an indexer writes as local symbols because their class has no name (a method or
+/// a field of an anonymous class, of the body of an enum constant; Java, issue #366). The
+/// project has such a member as a symbol that contains its own definition. The local symbol
+/// belongs to it if the text of the definition is the name of the member and the definition is
+/// the first one of that text inside the span of the member (the declaration comes before the
+/// parameters and locals of its body). A member that a global symbol already stands for (`owned`)
+/// is left out, so the local of a lambda in a field of that name is not taken for it; a
+/// definition that two members claim is left out.
+pub(crate) fn match_members(
+    symbols: &[&Symbol],
+    defs: &[&Occurrence],
+    names: &HashMap<SymbolRef, Arc<str>>,
+    owned: &HashSet<SymbolId>,
+) -> HashMap<SymbolRef, Vec<SymbolId>> {
+    let mut by_name: HashMap<&str, Vec<&Occurrence>> = HashMap::new();
+    for def in defs {
+        if let Some(name) = names.get(&def.symbol) {
+            by_name.entry(name.as_ref()).or_default().push(def);
+        }
+    }
+    let mut found: HashMap<SymbolRef, Vec<SymbolId>> = HashMap::new();
+    for symbol in symbols.iter().filter(|symbol| is_member(symbol.kind)) {
+        if owned.contains(&symbol.id) {
+            continue;
+        }
+        let first = by_name
+            .get(symbol.name.as_str())
+            .into_iter()
+            .flatten()
+            .filter(|def| {
+                let at = def.range.start();
+                symbol.span.start() <= at && at < symbol.span.end()
+            })
+            .min_by_key(|def| def.range.start());
+        if let Some(def) = first {
+            found.entry(def.symbol).or_default().push(symbol.id);
+        }
+    }
+    found.retain(|_, targets| targets.len() == 1);
+    found
+}
+
+/// The kinds of members that sit in a class body.
+fn is_member(kind: SymbolKind) -> bool {
+    matches!(
+        kind,
+        SymbolKind::Method | SymbolKind::Field | SymbolKind::Property | SymbolKind::Constant
+    )
 }

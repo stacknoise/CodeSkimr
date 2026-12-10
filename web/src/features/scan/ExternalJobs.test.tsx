@@ -76,7 +76,7 @@ describe("the list of the scans of other programs", () => {
 
   it("gives every column a handle for its width", async () => {
     await shownWith([JOB]);
-    expect(screen.getAllByRole("separator").length).toBeGreaterThanOrEqual(7);
+    expect(screen.getAllByRole("separator").length).toBeGreaterThanOrEqual(6);
   });
 
   it("sorts the column Kind by the words of the language, not by the stored value", async () => {
@@ -94,5 +94,19 @@ describe("the list of the scans of other programs", () => {
     ]);
     fireEvent.click(screen.getByRole("button", { name: /Art/ }));
     expect(within(bodyRows()[0] as HTMLElement).getByText("inkrementell")).toBeInTheDocument();
+  });
+
+  it("is a list like the last scans, with its title, the number of scans and one line", async () => {
+    await shownWith([JOB, { ...JOB, id: "r8", status: "finished", ended_ms: JOB.started_ms + 1 }]);
+    const section = screen.getByRole("region", { name: "Scans of other programs" });
+    expect(within(section).getByRole("heading", { name: "Scans of other programs" })).toBeVisible();
+    expect(within(section).getByText("2 scans")).toBeInTheDocument();
+    expect(within(section).getByText(/Console, watch mode or agent/)).toBeInTheDocument();
+  });
+
+  it("has no column that is empty unless a scan failed", async () => {
+    await shownWith([JOB]);
+    expect(screen.queryByRole("button", { name: /Code/ })).toBeNull();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   });
 });

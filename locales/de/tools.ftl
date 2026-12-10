@@ -5,12 +5,15 @@
 tool-scip-dotnet-purpose = scip-dotnet liest die genauen Verwendungen von C#-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-dotnet-install = Installation mit "dotnet tool install --global scip-dotnet".
 tool-dotnet-purpose = Das .NET SDK baut das C#-Projekt, was der Indexer braucht, in der Version, die das Projekt verlangt (global.json).
-tool-dotnet-install = Das .NET SDK von dotnet.microsoft.com/download installieren, in der Version, die global.json nennt.
+tool-dotnet-install = Das .NET SDK von dotnet.microsoft.com/download installieren, in der Version, die global.json nennt. Ein weiteres SDK daneben ist in Ordnung, passt aber keines zu global.json, bricht dotnet mit „A compatible .NET SDK was not found“ ab: Die genannte Version installieren oder rollForward in global.json lockern.
 
 tool-scip-typescript-purpose = scip-typescript liest die genauen Verwendungen von TypeScript- und JavaScript-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-typescript-install = Installation mit "npm install -g @sourcegraph/scip-typescript".
 tool-node-purpose = Node.js führt den Indexer und die eigenen Werkzeuge des Projekts aus, in der Version, die das Projekt verlangt (.nvmrc).
 tool-node-install = Node.js von nodejs.org oder mit einem Versionsmanager installieren, in der Version, die .nvmrc nennt.
+
+tool-abaplint-purpose = abaplint löst ABAP-Code genau auf: zu welcher Klasse, Methode oder FORM ein Name gehört (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
+tool-abaplint-install = Installation mit "npm install --global --ignore-scripts @abaplint/core@2.120.132" (braucht Node.js 22.13 oder neuer). Andere Versionen sind ungetestet; die gefundene Version steht in der Werkzeugliste.
 
 tool-scip-python-purpose = scip-python liest die genauen Verwendungen von Python-Code aus dem Typprüfer (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
 tool-scip-python-install = Installation mit "npm install -g @sourcegraph/scip-python".
@@ -27,3 +30,6 @@ tool-java-install = Ein JDK installieren, zum Beispiel von adoptium.net, und daf
 
 # Ein Werkzeug, das gefunden wird, aber beim Start abstürzt: was man statt einer Neuinstallation tut.
 tool-not-runnable-install = Es stürzt beim Start ab, meist weil seine Version und die Laufzeit nicht zusammenpassen (scip-python und scip-typescript brauchen eine Node.js-Version, die sie unterstützen; bei rust-analyzer hilft rustup component add rust-analyzer). Eine andere Version der Laufzeit verwenden oder das Werkzeug aktualisieren; die gefundene Fehlzeile nennt die Ursache.
+
+# scip-python 0.6.x stürzt unter Windows beim Start ab (Upstream-Fehler, sourcegraph/scip-python#210); alle Versionen bis 0.6.8 sind betroffen.
+tool-scip-python-regex-install = scip-python stürzt unter Windows beim Start ab, weil es den Pfadtrenner ohne Maskierung als regulären Ausdruck nutzt (Upstream-Fehler #210, auch in 0.6.8). Eine neuere Version hilft derzeit nicht. Abhilfe in PowerShell (nach jedem npm install erneut nötig): $f = Join-Path (npm root -g) '@sourcegraph\scip-python\dist\scip-python.js'; $t = [IO.File]::ReadAllText($f); $t = $t.Replace('new RegExp(o.sep,"g")', 'new RegExp(o.sep.replace(/\\/g,"\\\\"),"g")'); [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding $false)); danach prüft "scip-python --version" das Ergebnis. Alternativ WSL verwenden.

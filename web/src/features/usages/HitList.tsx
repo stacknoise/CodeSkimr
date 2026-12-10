@@ -8,7 +8,18 @@ import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
-import { KEY, NO_HIT, LEVEL2_UNAVAILABLE, SCROLL_NEAREST, REF, ROLE, STATE, TRUE } from "./consts";
+import {
+  HIT_LIST_ATTRIBUTE,
+  HIT_ROW_ATTRIBUTE,
+  KEY,
+  NO_HIT,
+  LEVEL2_UNAVAILABLE,
+  SCROLL_NEAREST,
+  REF,
+  ROLE,
+  STATE,
+  TRUE,
+} from "./consts";
 import {
   bridgeTotal,
   countKinds,
@@ -19,7 +30,16 @@ import {
   stateOf,
 } from "./hits";
 import { kindText, location, STATE_LABEL } from "./hitText";
-import { hitCode, hitFilter, selectedHit, setHitFilter, setSelectedHit } from "./usages";
+import {
+  certaintyChoice,
+  hitCode,
+  hitFilter,
+  selectedHit,
+  setHitFilter,
+  setSelectedHit,
+} from "./usages";
+import { PreliminaryChip } from "../../shared/certainty/CertaintyFilter";
+import { hiddenByFilter, type CertaintyCounts } from "../../shared/certainty/filter";
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
@@ -72,6 +92,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
   return (
     <div
       ref={row}
+      {...{ [HIT_ROW_ATTRIBUTE]: TRUE }}
       class={cx(styles.hit, selectedHit() === props.index && styles.selected)}
       aria-current={selectedHit() === props.index ? TRUE : undefined}
       style={{ "grid-template-columns": gridColumns() }}
@@ -80,7 +101,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
       <span class={cx(styles.kind, props.hit.kind === REF.test && styles.test)}>
         {kindText(props.hit)}
       </span>
-      <Where place={props.place} />
+      <Where place={{ ...props.place, line: props.hit.line }} />
       <CodeText hit={props.hit} />
       <span class={styles.place}>{location(props.hit)}</span>
       <span
@@ -145,13 +166,13 @@ function FilterBox() {
   );
 }
 
-/** The head of the list: the count and the counts by kind, the cut note and the keys. */
-function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+/** The chips of the head: how many hits are not verified, how many are tests and how many are
+ * presumed. */
+function Chips(props: { hits: Hit[]; counts: CertaintyCounts }) {
   const kinds = () => countKinds(props.hits);
-  const walk = () => props.answer.incoming ?? props.answer.outgoing;
   return (
-    <div class={styles.head}>
-      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+    <span class={styles.chips}>
+      <PreliminaryChip counts={props.counts} title={t(I18N_KEYS.USAGES_UNCHECKED_TIP)} />
       <Show when={kinds().tests > 0}>
         <Pill tone={PILL_TONE.accent}>
           {t(I18N_KEYS.USAGES_REF_TEST)} {kinds().tests}
@@ -162,6 +183,22 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
           {t(I18N_KEYS.USAGES_PRESUMED)} {kinds().presumed}
         </Pill>
       </Show>
+    </span>
+  );
+}
+
+/** The head of the list: the count and the chips, the bridge chip, the cut note and the keys. */
+function ListHead(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
+  const walk = () => props.answer.incoming ?? props.answer.outgoing;
+  return (
+    <div class={styles.head}>
+      <b>{t(I18N_KEYS.USAGES_HITS, { count: props.hits.length })}</b>
+      <Chips hits={props.hits} counts={props.counts} />
       <Show when={props.bridges.length > 0}>
         <Pill tone={PILL_TONE.accent} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
           {t(I18N_KEYS.USAGES_BRIDGE_CHIP, { count: bridgeTotal(props.answer, props.bridges) })}
@@ -187,13 +224,18 @@ function ListHead(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit
 }
 
 /** The rows of the list, or the sentence that says why there are none. */
-function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+function Hits(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <Show
       when={props.hits.length > 0 || props.bridges.length > 0}
       fallback={
         <p class={styles.empty}>
-          {t(I18N_KEYS.USAGES_HITS_EMPTY)}
+          {t(hiddenByFilter(props.counts, certaintyChoice()) ?? I18N_KEYS.USAGES_HITS_EMPTY)}
           <Show when={props.answer.level2 === LEVEL2_UNAVAILABLE}>
             {t(I18N_KEYS.USAGES_HITS_EMPTY_UNCHECKED)}
           </Show>
@@ -209,19 +251,35 @@ function Hits(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }
 }
 
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
-export function HitList(props: { answer: UsagesAnswer; hits: Hit[]; bridges: BridgeHit[] }) {
+export function HitList(props: {
+  answer: UsagesAnswer;
+  hits: Hit[];
+  bridges: BridgeHit[];
+  counts: CertaintyCounts;
+}) {
   return (
     <div
+      {...{ [HIT_LIST_ATTRIBUTE]: TRUE }}
       class={styles.list}
       style={{ height: `${hitsHeight.size()}px` }}
       role={ROLE.region}
       aria-label={t(I18N_KEYS.USAGES_HITS_LABEL)}
     >
-      <ListHead answer={props.answer} hits={props.hits} bridges={props.bridges} />
+      <ListHead
+        answer={props.answer}
+        hits={props.hits}
+        bridges={props.bridges}
+        counts={props.counts}
+      />
       <div class={styles.scroller}>
         <ColumnHead />
         <div class={styles.rows}>
-          <Hits answer={props.answer} hits={props.hits} bridges={props.bridges} />
+          <Hits
+            answer={props.answer}
+            hits={props.hits}
+            bridges={props.bridges}
+            counts={props.counts}
+          />
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ codeskimr_codes = { path = "../../codes" }
 codeskimr_domain = { path = "../../domain" }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+serde_json = { workspace = true }
 tempfile = { workspace = true }
 process-wrap = { workspace = true }
 sysinfo = { workspace = true }

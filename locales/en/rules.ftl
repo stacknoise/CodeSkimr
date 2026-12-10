@@ -2,7 +2,7 @@
 
 nav-rules = Rules
 rules-title = Rules
-rules-subtitle = from .codeskimr.toml · checked against the last scan
+rules-subtitle = from .codeskimr.toml · checked against the last snapshot
 rules-no-project = Pick a project first, the one whose rules you want to see.
 rules-not-scanned = The project has not been scanned yet, so no rule can be judged. Scan it first.
 rules-load-failed = The rules of the project could not be read.
@@ -23,6 +23,9 @@ rules-forbid-spec = forbid = { "{" } from = "{ $from }", to = "{ $to }" { "}" }
 rules-public-api-title = Only through the public interface
 rules-public-api-spec = { $internal } only within { $module }
 rules-state-kept = kept
+rules-share = { $checked } judged, { $presumed } presumed
+rules-share-all = all { $checked } judged
+rules-share-hint = The rule judges only certain references: it checked { $checked } references it is about. Presumed references stay unchecked, so "0 violations" holds for the certain ones only.
 rules-badge-new = { $count } new
 rules-badge-old = { $count ->
     [one] 1 old burden
@@ -65,7 +68,12 @@ rules-ring-advice = Resolvable over { $edges ->
 rules-ring-show = Show in the graph
 rules-ring-explorer = Show in the explorer
 rules-symbol-explorer = Show { $name } in the explorer
-rules-symbol-gone = Not in the last scan, so the explorer cannot show it. Scan again.
+rules-explain-show = Explain this violation
+rules-explain-hide = Hide the explanation
+rules-why-title = Why is this a violation?
+rules-why-layers = The layer { $from } may use { $uses }. { $to } sits in the layer { $to_layer }.
+rules-why-places = All references
+rules-symbol-gone = Not in the last snapshot, so the explorer cannot show it. Scan again.
 rules-add = Add rule
 rules-buttons-wait = The rules are still being read. This takes a while for a large project; the buttons are free afterwards.
 rules-buttons-failed = The rules could not be read, see the message on the page.
@@ -97,11 +105,11 @@ rules-layers-help = A row uses the columns. Without "Limit" a layer may use anyt
 rules-layers-limit = Limit
 rules-layers-uses = may use →
 rules-layers-none = The project has no layers yet. Set them up in the layer editor first.
-rules-preview-checking = Checking against the last scan …
-rules-preview-none = With the last scan there would be no violation.
+rules-preview-checking = Checking against the last snapshot …
+rules-preview-none = With the last snapshot there would be no violation.
 rules-preview-some = { $count ->
-    [one] With the last scan this would be 1 violation ({ $old } already held).
-   *[other] With the last scan this would be { $count } violations ({ $old } already held).
+    [one] With the last snapshot this would be 1 violation ({ $old } already held).
+   *[other] With the last snapshot this would be { $count } violations ({ $old } already held).
 }
 rules-preview-unscanned = The project has no scan yet, so there is no preview.
 rules-preview-invalid = This is not a rule yet: check the names.

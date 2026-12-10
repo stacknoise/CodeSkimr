@@ -10,6 +10,7 @@ import { SortHead } from "../../shared/table/SortHead";
 import { Pill } from "../../shared/ui/Pill";
 import { count } from "../projects/format";
 import { showInExplorer } from "../change/jump";
+import { LinkButton } from "../../shared/ui/Button";
 import {
   CONSTANT_COLUMN,
   CONSTANT_KIND,
@@ -41,14 +42,12 @@ const [matchSort, setMatchSort] = createSignal<SortState | null>(DEFAULT_SORT);
 /** The name of a symbol as a button that shows the symbol in the explorer. */
 function ExplorerName(props: { project: number; name: string; kind: string }) {
   return (
-    <button
-      type="button"
-      class={styles.link}
+    <LinkButton
       title={t(I18N_KEYS.LOOKUP_EXPLORER_HINT, { name: props.name })}
       onClick={() => void showInExplorer(props.project, props.name, props.kind)}
     >
       {splitName(props.name).short}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -112,7 +111,7 @@ function Frame(props: {
 }) {
   return (
     <div class={styles.wrap}>
-      <table class={styles.table} style={props.columns.style()} aria-label={t(props.label)}>
+      <table class={styles.table} {...props.columns.attrs()} aria-label={t(props.label)}>
         <ColumnWidths columns={props.columns} />
         {props.children}
       </table>

@@ -19,19 +19,21 @@ use super::explorer::ExplorerPorts;
 use super::unused_keep::project_file;
 use crate::bridge_proto::drafts_from_proto;
 use crate::bridge_routes::{drafts_from_code, is_source_file};
-use crate::bridge_suggest::{FileDrafts, code_files, drafts_from_openapi, interface_files};
-use crate::bridge_yaml::drafts_from_yaml;
+use crate::bridge_suggest::{
+    Drafted, FileDrafts, code_files, drafts_from_openapi, interface_files,
+};
+use crate::bridge_yaml::read_yaml;
 use crate::consts::{SUGGEST_PROTO_END, SUGGEST_YAML_ENDS};
 
 /// The drafts of the interface file `path` with the text `text`, by the ending of its name.
-fn drafts_from_file(path: &str, text: &str) -> Option<FileDrafts> {
+fn drafts_from_file(path: &str, text: &str) -> Drafted {
     let lower = path.to_lowercase();
     if lower.ends_with(SUGGEST_PROTO_END) {
-        Some(drafts_from_proto(text))
+        Drafted::Drafts(drafts_from_proto(text))
     } else if SUGGEST_YAML_ENDS.iter().any(|end| lower.ends_with(end)) {
-        drafts_from_yaml(text)
+        read_yaml(text)
     } else {
-        drafts_from_openapi(text)
+        drafts_from_openapi(text).map_or(Drafted::No, Drafted::Drafts)
     }
 }
 
@@ -77,6 +79,9 @@ pub struct SuggestOut {
     pub truncated: bool,
     /// Whether the search for files stopped at one of its limits, so more files may exist.
     pub search_cut: bool,
+    /// How many files were left out because they are too big or nested too deep to be read, so the
+    /// user knows why no draft appears for them (#949).
+    pub left_out: usize,
 }
 
 /// Adds the drafts of the file `path` to `out`, leaving out the names in `known`.
@@ -109,7 +114,8 @@ fn take(out: &mut SuggestOut, known: &[BridgeRule], path: &str, read: FileDrafts
 }
 
 /// The suggestions for the folder `root`, leaving out the names in `known` and not entering the
-/// folders in `excluded` when it looks for source files.
+/// folders in `excluded` when it looks for source files. Each file is read, turned into drafts and
+/// dropped before the next one is read (#946).
 pub(crate) fn suggestions(root: &Path, known: &[BridgeRule], excluded: &[String]) -> SuggestOut {
     let mut out = SuggestOut {
         files: Vec::new(),
@@ -117,24 +123,32 @@ pub(crate) fn suggestions(root: &Path, known: &[BridgeRule], excluded: &[String]
         already: 0,
         truncated: false,
         search_cut: false,
+        left_out: 0,
     };
-    let found = interface_files(root);
-    out.search_cut = found.cut;
-    for file in found.files {
-        if let Some(read) = drafts_from_file(&file.path, &file.text) {
-            take(&mut out, known, &file.path, read);
-        }
-    }
-    let code = code_files(root, excluded, is_source_file);
-    out.search_cut |= code.cut;
-    for file in code.files {
-        take(
-            &mut out,
-            known,
-            &file.path,
-            drafts_from_code(&file.path, &file.text),
-        );
-    }
+    let mut too_big = 0;
+    let found = interface_files(
+        root,
+        &mut |file| match drafts_from_file(&file.path, &file.text) {
+            Drafted::Drafts(read) => {
+                take(&mut out, known, &file.path, read);
+                true
+            }
+            Drafted::TooBig => {
+                too_big += 1;
+                true
+            }
+            Drafted::No => true,
+        },
+    );
+    let (cut, left_out) = (found.cut, found.left_out);
+    let code = code_files(root, excluded, is_source_file, &mut |file| {
+        let read = drafts_from_code(&file.path, &file.text);
+        let has_routes = !read.drafts.is_empty() || read.skipped > 0;
+        take(&mut out, known, &file.path, read);
+        has_routes
+    });
+    out.search_cut = cut | code.cut;
+    out.left_out = left_out + code.left_out + too_big;
     out
 }
 

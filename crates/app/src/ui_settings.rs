@@ -16,13 +16,14 @@ use codeskimr_application::config::{Config, ConfigLayer, LayerSource, MAX_INDEXE
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR,
-    UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_SETTINGS_FILE,
-    UI_SETTINGS_MAX_BYTES,
+    UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS, UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS,
+    UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER,
+    UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS,
+    UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
 };
 
-/// A value the UI saves for a setting: a switch or a number.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// A value the UI saves for a setting: a switch, a number or a list of texts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum UiValue {
     /// A switch.
@@ -31,6 +32,8 @@ pub enum UiValue {
     Int(i64),
     /// A number with a fraction.
     Float(f64),
+    /// A list of texts.
+    List(Vec<String>),
 }
 
 /// The kind of value a setting holds, from its default.
@@ -39,6 +42,7 @@ enum Kind {
     Bool,
     Int,
     Float,
+    List,
 }
 
 /// When a saved value counts.
@@ -68,22 +72,42 @@ impl Kind {
     /// The value in the form this kind keeps, or `None` if it does not fit.
     fn fit(self, value: UiValue) -> Option<UiValue> {
         match (self, value) {
-            (Self::Bool, UiValue::Bool(_)) | (Self::Int, UiValue::Int(_)) => Some(value),
-            (Self::Float, UiValue::Float(number)) => number.is_finite().then_some(value),
+            (Self::Bool, value @ UiValue::Bool(_)) | (Self::Int, value @ UiValue::Int(_)) => {
+                Some(value)
+            }
+            (Self::Float, value @ UiValue::Float(number)) => number.is_finite().then_some(value),
             #[allow(clippy::cast_precision_loss)]
             (Self::Float, UiValue::Int(number)) => Some(UiValue::Float(number as f64)),
+            (Self::List, UiValue::List(entries)) => fit_list(entries),
             _ => None,
         }
     }
 }
 
+/// The list without empty entries and repeats, `None` if it is too long or an entry is.
+fn fit_list(entries: Vec<String>) -> Option<UiValue> {
+    let mut kept: Vec<String> = Vec::new();
+    for entry in entries {
+        let text = entry.trim().to_owned();
+        if text.chars().count() > UI_LIST_MAX_ENTRY_CHARS {
+            return None;
+        }
+        if !text.is_empty() && !kept.contains(&text) {
+            kept.push(text);
+        }
+    }
+    (kept.len() <= UI_LIST_MAX_ENTRIES).then_some(UiValue::List(kept))
+}
+
 impl UiValue {
     /// The value as TOML text.
-    fn toml_text(self) -> String {
+    fn toml_text(&self) -> String {
         match self {
             Self::Bool(flag) => flag.to_string(),
             Self::Int(number) => number.to_string(),
             Self::Float(number) => format!("{number:?}"),
+            // A JSON array of strings is also a TOML array of basic strings.
+            Self::List(entries) => serde_json::to_string(entries).unwrap_or_default(),
         }
     }
 }
@@ -97,7 +121,7 @@ pub struct Editable {
 }
 
 /// Whether the UI may save a value for `key`, and how. Only numbers and switches of the tables the
-/// constants name; everything else (the switch of level 2, the port, the editor link, folders and
+/// constants name, and the lists of `UI_EDIT_LIST_KEYS`; everything else (the switch of level 2, the port, the editor link, folders and
 /// texts) stays with the configuration file.
 #[must_use]
 pub fn editable(key: &str) -> Option<Editable> {
@@ -105,9 +129,9 @@ pub fn editable(key: &str) -> Option<Editable> {
         return None;
     }
     let table = key.split(UI_KEY_SEPARATOR).next()?;
-    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) {
+    let applies = if UI_EDIT_SCAN_TABLES.contains(&table) || UI_EDIT_LEVEL2_KEYS.contains(&key) {
         Applies::Scan
-    } else if UI_EDIT_START_TABLES.contains(&table) {
+    } else if UI_EDIT_START_TABLES.contains(&table) || UI_EDIT_LEVEL2_START_KEYS.contains(&key) {
         Applies::Start
     } else {
         return None;
@@ -116,10 +140,12 @@ pub fn editable(key: &str) -> Option<Editable> {
         .ok()?
         .into_iter()
         .find(|setting| setting.key == key)?;
-    Some(Editable {
-        kind: Kind::of(&default.value)?,
-        applies,
-    })
+    let kind = if UI_EDIT_LIST_KEYS.contains(&key) {
+        Kind::List
+    } else {
+        Kind::of(&default.value)?
+    };
+    Some(Editable { kind, applies })
 }
 
 impl Editable {
@@ -256,6 +282,21 @@ impl UiSettingsFile {
 mod tests {
     use super::*;
 
+    /// The settings of the AI explanation decide whether source text leaves the machine, so none of
+    /// them can be saved through the dialog or `ui_settings.set_value` (ADR 0187).
+    #[test]
+    fn no_setting_of_the_ai_explanation_is_editable() {
+        let keys: Vec<_> = Config::effective(&[])
+            .unwrap()
+            .into_iter()
+            .filter(|setting| setting.key.starts_with("explain.ai."))
+            .collect();
+        assert!(keys.len() >= 8);
+        for setting in keys {
+            assert!(editable(&setting.key).is_none(), "{}", setting.key);
+        }
+    }
+
     /// Every key the dialog can change has an explanation in both languages and an entry in the
     /// table of the web UI that points to it (ADR 0118): a missing one would show nothing.
     #[test]
@@ -308,6 +349,7 @@ mod tests {
                 "scan.max_scope_entries",
                 "scan.max_signature_chars",
                 "scan.max_source_mb",
+                "scan.max_tsconfig_depth",
                 "scan.max_workers",
                 "scan.parse_timeout_ms",
             ]
@@ -328,7 +370,7 @@ mod tests {
         UiSettings {
             values: entries
                 .iter()
-                .map(|(key, value)| ((*key).to_owned(), *value))
+                .map(|(key, value)| ((*key).to_owned(), value.clone()))
                 .collect(),
             ..UiSettings::default()
         }
@@ -434,7 +476,33 @@ mod tests {
     fn a_setting_says_when_a_saved_value_counts() {
         assert_eq!(editable("scan.max_workers").unwrap().applies, Applies::Scan);
         assert_eq!(editable("mcp.max_limit").unwrap().applies, Applies::Start);
+        assert_eq!(
+            editable("explain.flow.max_nodes").unwrap().applies,
+            Applies::Start
+        );
         assert!(editable("level2.enabled").is_none());
+        assert_eq!(
+            editable("level2.min_mapped").unwrap().applies,
+            Applies::Scan
+        );
+        assert_eq!(
+            editable("level2.max_parallel_runs").unwrap().applies,
+            Applies::Start
+        );
+        assert_eq!(
+            editable("budgets.cold_start_ms").unwrap().applies,
+            Applies::Start
+        );
+        for locked in [
+            "level2.confirm_window_cooldown_seconds",
+            "level2.ui_cooldown_seconds",
+        ] {
+            assert!(editable(locked).is_none(), "{locked} must stay locked");
+        }
+        assert!(
+            editable("level2.runtime").is_none(),
+            "level2.runtime must stay locked"
+        );
         assert!(editable("editor.url_template").is_none());
         assert!(editable("ui.default_theme").is_none());
     }

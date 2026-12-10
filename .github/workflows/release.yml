@@ -26,6 +26,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The check of the screens compares commit times.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # ADR 0166: the manual is brought up to date before every RC and release. The screens are checked
+      # here; a stale screen stops the release before anything is built. (The texts are the duty of the
+      # refresh pull request, docs/release.md step 1.)
+      - name: Screens of the manual are not older than their tests
+        run: node tools/manual/check-screens.mjs --age
       - name: Version has the right form and matches Cargo.toml
         env:
           VERSION: ${{ inputs.version }}

@@ -1,11 +1,10 @@
 //! What a convention check is asked and what it answers.
 
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_domain::{
-    FolderPath, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
+    FolderPath, LINE_OFFSET, Layer, Principal, QualifiedName, RelativePath, SnapshotId, Span,
 };
 
-use crate::consts::PLACE_LINE_OFFSET;
 use crate::ports::{ReferenceSites, SimilarityIndex};
 
 /// One call of the check.
@@ -34,6 +33,39 @@ pub struct StoredProject<'a> {
     pub layers: &'a [Layer],
     /// The snapshot to compare with.
     pub snapshot: SnapshotId,
+}
+
+/// The severity of each convention rule as the configuration sets it (ADR 0161): a rule that no
+/// list names is an error. This is not the severity of the error code in the catalogue
+/// (`ErrorCode::severity`), which says how serious the code is as a failure of the program.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleSeverities {
+    warnings: Vec<String>,
+    notes: Vec<String>,
+}
+
+impl RuleSeverities {
+    /// The severities that the lists `conventions.warning_rules` and `conventions.info_rules` set.
+    #[must_use]
+    pub fn new(warnings: &[String], notes: &[String]) -> Self {
+        Self {
+            warnings: warnings.to_vec(),
+            notes: notes.to_vec(),
+        }
+    }
+
+    /// The severity of the findings of `code`.
+    #[must_use]
+    pub fn of(&self, code: ErrorCode) -> Severity {
+        let id = code.id();
+        if self.warnings.iter().any(|entry| entry == id) {
+            Severity::Warning
+        } else if self.notes.iter().any(|entry| entry == id) {
+            Severity::Info
+        } else {
+            Severity::Error
+        }
+    }
 }
 
 /// Where a finding is.
@@ -123,7 +155,7 @@ impl Measure<'_> {
     pub fn site_lines(&self) -> Vec<u32> {
         self.sites
             .iter()
-            .map(|line| line.saturating_add(PLACE_LINE_OFFSET))
+            .map(|line| line.saturating_add(LINE_OFFSET))
             .collect()
     }
 }
@@ -199,6 +231,9 @@ pub struct CheckReport {
     pub findings: Vec<Finding>,
     /// The findings that the baseline of the project lists (ADR 0142); they are not in `findings`.
     pub known: Vec<Finding>,
+    /// How many entries the baseline file lists; the ones that no finding matches any more are
+    /// the difference to `known` (ADR 0142).
+    pub baseline_entries: usize,
     /// Selected files that could not be analysed.
     pub unchecked: Vec<Unchecked>,
     /// Requested paths that selected no file, as the check read them. A caller that gets one
@@ -207,4 +242,20 @@ pub struct CheckReport {
     /// Rules of blueprint section 3 this version does not check yet; a clean report says nothing
     /// about them.
     pub not_checked: Vec<ErrorCode>,
+    /// The severity of each rule, as the configuration sets it (ADR 0161).
+    pub severities: RuleSeverities,
+}
+
+impl CheckReport {
+    /// Whether a finding is an error, or, with `strict`, a warning: that fails a check (ADR 0161).
+    /// Notes never fail it.
+    #[must_use]
+    pub fn fails(&self, strict: bool) -> bool {
+        let counts = |finding: &Finding| match self.severities.of(finding.code) {
+            Severity::Error => true,
+            Severity::Warning => strict,
+            Severity::Info => false,
+        };
+        self.findings.iter().any(counts)
+    }
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use codeskimr_application::ids::IdSequence;
 use codeskimr_domain::{
-    FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
+    CallForm, FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
     SymbolOrigin, Visibility,
 };
 use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
@@ -18,8 +18,9 @@ use crate::consts::{
     NO_EXTENSION, PATH_SEPARATOR, SIGNATURE_CUT, VALUE_FIELD, WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
-use crate::location::{span_between, span_of, text_of};
+use crate::location::{name_text, span_between, span_of, text_of};
 use crate::manifest::{DocBlock, DocSummary};
+use crate::modules::ModuleResolver;
 use crate::pack::LanguagePack;
 use crate::package::in_package;
 use crate::test_code::decoration_text;
@@ -45,6 +46,10 @@ pub struct SymbolContext<'a> {
     /// The package of the file, if the pack names symbols after folders and the file is in a
     /// package (ADR 0119): every name inside the file starts with it.
     pub package: Option<&'a str>,
+    /// The project folder, where the files that imports name are looked up (ADR 0146).
+    pub root: &'a Path,
+    /// Finds the file that the module of an import names.
+    pub modules: &'a ModuleResolver,
 }
 
 /// The symbols of a file and where they sit, so occurrences can be assigned to a symbol.
@@ -206,6 +211,9 @@ impl<'t> Parts<'t> {
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
+            | Capture::Module
+            | Capture::Arguments
+            | Capture::Spread
             | Capture::Helper => {}
         }
     }
@@ -234,7 +242,7 @@ impl<'t> Parts<'t> {
 }
 
 fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> {
-    let vocabulary = &ctx.pack.symbols;
+    let vocabulary = &ctx.pack.queries.symbols;
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&vocabulary.query, root, ctx.source.as_bytes());
     let mut found = Vec::new();
@@ -316,7 +324,7 @@ fn name_groups(ctx: &SymbolContext<'_>, found: &mut Vec<Declaration<'_>>) {
         }
         declaration.group_name = open.last().map(|group| group.name.clone());
         if declaration.group == Group::Open {
-            let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+            let own = ctx.pack.fold_name(name_text(declaration.name, ctx.source));
             let full = declaration.group_name.as_deref().map_or_else(
                 || own.to_string(),
                 |outer| [outer, separator, own.as_ref()].concat(),
@@ -546,7 +554,7 @@ impl Builder<'_, '_> {
     /// Adds the symbol of `declaration` as a child of the innermost open frame.
     fn add_member(&mut self, declaration: &Declaration<'_>) -> Result<(), ParsingError> {
         let ctx = self.ctx;
-        let own = ctx.pack.fold_name(text_of(declaration.name, ctx.source));
+        let own = ctx.pack.fold_name(name_text(declaration.name, ctx.source));
         let name = match (&declaration.group_name, ctx.pack.group_separator.as_deref()) {
             (Some(group), Some(separator)) => [group, separator, own.as_ref()].concat(),
             _ => own.into_owned(),
@@ -575,7 +583,7 @@ impl Builder<'_, '_> {
         let name = self
             .ctx
             .pack
-            .fold_name(text_of(declaration.name, self.ctx.source));
+            .fold_name(name_text(declaration.name, self.ctx.source));
         let range = declaration.node.byte_range();
         if let Some(owner) = self.enter_owner(&name, range.end, false) {
             self.containers.push((range, owner));
@@ -630,6 +638,14 @@ impl Builder<'_, '_> {
         found
     }
 
+    /// Whether the new symbol is test code and whether it is an entry point of its pack.
+    fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
+        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry =
+            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        (is_test, is_entry)
+    }
+
     /// Adds a symbol with its qualified name and the prefix the names of its children start with.
     fn push(
         &mut self,
@@ -638,11 +654,16 @@ impl Builder<'_, '_> {
     ) -> Result<(), ParsingError> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
-        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let (is_test, is_entry) = self.marks_of(&new);
+        let (min_arguments, max_arguments, form) = callable_facts(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
             is_test,
+            is_entry,
+            min_arguments,
+            max_arguments,
+            form,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -673,6 +694,39 @@ impl Builder<'_, '_> {
     }
 }
 
+/// The range of arguments of a callable, if the pack reads one (ADR 0191).
+fn argument_range_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> (Option<u16>, Option<u16>) {
+    let rules = ctx.pack.arguments.as_ref();
+    match (rules, new.signature.as_deref()) {
+        (Some(rules), Some(signature)) if new.kind.is_callable() => {
+            rules.range(&new.name, signature)
+        }
+        _ => (None, None),
+    }
+}
+
+/// The range of arguments and the form of a callable, as its pack reads them (ADR 0191).
+fn callable_facts(
+    ctx: &SymbolContext<'_>,
+    new: &NewSymbol,
+) -> (Option<u16>, Option<u16>, CallForm) {
+    let (fewest, most) = argument_range_of(ctx, new);
+    (fewest, most, form_of(ctx, new))
+}
+
+/// How a call reaches the callable: an extension method by the receiver marker of the pack
+/// (ADR 0191), else as a member.
+fn form_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> CallForm {
+    match (ctx.pack.arguments.as_ref(), new.signature.as_deref()) {
+        (Some(rules), Some(signature))
+            if new.kind.is_callable() && rules.is_extension(&new.name, signature) =>
+        {
+            CallForm::Extension
+        }
+        _ => CallForm::Member,
+    }
+}
+
 /// Whether what is written at the declaration, or its name, makes it test code (ADR 0141).
 fn is_test_declaration(
     ctx: &SymbolContext<'_>,
@@ -698,12 +752,14 @@ fn new_symbol(
         Some(last) => (span_between(node, last)?, last.end_byte()),
         None => (span_of(node)?, node.end_byte()),
     };
+    let pack = ctx.pack;
+    // The access section comes last: a keyword written at the declaration wins over it.
     let words: Vec<&str> = declaration
         .modifiers
         .iter()
         .map(|modifier| text_of(*modifier, ctx.source).trim())
+        .chain(pack.visibility.section_word(node, ctx.source))
         .collect();
-    let pack = ctx.pack;
     let kind = kind_of(pack, declaration, &words, parent);
     let visibility = pack.visibility.of(kind, &name, &words, parent);
     let is_test = is_test_declaration(ctx, declaration, kind, &name);

@@ -7,6 +7,7 @@ use std::path::Path;
 use codeskimr_application::ports::{
     CodeIndex, PreviousState, ProjectCatalog, ProjectRepository, SymbolKey,
 };
+use codeskimr_application::stage::StageKind;
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{ProjectId, ScanMode};
 use codeskimr_storage::SqliteStore;
@@ -284,7 +285,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
     let first = session.scan_quick(ScanMode::Full).unwrap();
     assert_eq!(warnings_of(&first), Vec::<(String, u64)>::new());
     // `Target.Do()` in `Caller.cs` and in `Util.cs` now matches two overloads.
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     apply(&folder, &[("Target.cs", Some(overloads))]);
     let incremental = session.scan_quick(ScanMode::Incremental).unwrap();
     let expected = vec![("RES-301".to_owned(), 2)];
@@ -298,7 +299,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
 /// the overload goes. After every step it is the one of a full scan.
 #[test]
 fn the_count_of_ambiguous_places_follows_a_full_scan_over_several_scans() {
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     let one = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n}\n";
     let other = "namespace Demo;\n\npublic class Other\n{\n    public void New() { }\n}\n";
     let util = "namespace Demo;\n\npublic class Util\n{\n    public void Work()\n    {\n        Target.Do();\n        Target.Do();\n    }\n}\n";
@@ -319,7 +320,29 @@ fn an_added_overload_is_found_by_the_unchanged_callers() {
     assert_same(&[(
         "Target.cs",
         Some(
-            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int x) { }\n}\n",
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n",
+        ),
+    )]);
+}
+
+/// A second overload that takes another number of arguments is no candidate of the unchanged
+/// callers (ADR 0191), and one that takes the same number is: both ways of scanning agree.
+#[test]
+fn an_overload_with_another_number_of_arguments_leaves_the_unchanged_callers_alone() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n",
+        ),
+    )]);
+}
+
+#[test]
+fn an_overload_that_takes_the_same_number_of_arguments_still_counts_for_the_unchanged_callers() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do(params int[] rest) { }\n    public static void Do() { }\n}\n",
         ),
     )]);
 }
@@ -1351,6 +1374,18 @@ fn random_changes_of_projects_in_other_languages_give_the_references_of_a_full_s
     }
 }
 
+const TYPESCRIPT_LATE_IMPORT: &[(&str, &str)] = &[(
+    "main.ts",
+    "import { helper } from \"./util\";\nexport function run() { return helper(); }\n",
+)];
+
+#[test]
+fn a_file_that_an_import_names_comes_later_and_the_import_names_it_in_both_ways_of_scanning() {
+    let new_file: Change = ("util.ts", Some("export function helper() { return 1; }\n"));
+    let (full, incremental) = both_ways(TYPESCRIPT_LATE_IMPORT, &[&[new_file]]);
+    assert_eq!(incremental, full);
+}
+
 /// A file of tests next to the code it tests: its uses are `test` references (issue #406).
 const TEST_FILE: Change = (
     "test_target.py",
@@ -1449,4 +1484,36 @@ fn removing_the_third_candidate_gives_the_place_back_to_the_unchanged_caller() {
             .count(),
         2
     );
+}
+
+/// The labels of the stages a scan reported, in the order the scan told them.
+fn stage_labels(summary: &codeskimr_cli::ScanSummary) -> Vec<&str> {
+    summary
+        .stages
+        .iter()
+        .map(|line| line.stage.as_str())
+        .collect()
+}
+
+#[test]
+fn a_scan_of_an_unchanged_project_reports_all_its_stages_in_order() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    write_project(&folder, BASE, &[]);
+    let data = locations(&root.path().join("data"));
+    let session = session(&folder, &data);
+    let full = session.scan_quick(ScanMode::Full).unwrap();
+    let unchanged = session.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(latest_mode(&data), ScanMode::Incremental);
+    let order: Vec<&str> = StageKind::ALL.iter().map(|stage| stage.label()).collect();
+    let in_order = |labels: &[&str]| {
+        let positions: Vec<usize> = labels
+            .iter()
+            .map(|label| order.iter().position(|known| known == label).unwrap())
+            .collect();
+        positions.windows(2).all(|pair| pair[0] < pair[1])
+    };
+    assert!(in_order(&stage_labels(&full)), "{:?}", stage_labels(&full));
+    assert!(in_order(&stage_labels(&unchanged)));
+    assert_eq!(stage_labels(&unchanged), order);
 }

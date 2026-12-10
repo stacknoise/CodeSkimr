@@ -19,7 +19,7 @@ use crate::error::ScipError;
 use crate::fitting::Fitting;
 use crate::impl_symbol::{ImplSymbol, TypeName, parse as parse_impl};
 use crate::interval::IntervalIndex;
-use crate::locals::match_functions;
+use crate::locals::{match_functions, match_members};
 use crate::model::{Occurrence, ScipDocument, ScipIndex, SymbolRef};
 use crate::roots::{Pick, Roots};
 use crate::symbol::{Descriptor, DescriptorKind, is_local, last_descriptor, last_two, namespaces};
@@ -86,6 +86,9 @@ pub struct ImportOutcome {
     pub references: Vec<Reference>,
     /// The files whose level 1 references were replaced, in id order.
     pub covered: Vec<FileId>,
+    /// The level 1 references (by id) that the index contradicts: it names a symbol outside the
+    /// project at the very place (ADR 0182). They are dropped with the replacement.
+    pub disowned: Vec<ReferenceId>,
     /// The counters.
     pub stats: ImportStats,
 }
@@ -93,6 +96,8 @@ pub struct ImportOutcome {
 /// What one occurrence leads to.
 enum Fate {
     Ignore,
+    /// A local symbol of the index that no project symbol stands for.
+    Local,
     Library,
     OutsideScan,
     Unmapped,
@@ -249,6 +254,8 @@ struct Importer<'a> {
     roots: Roots<'a>,
     heads: HashSet<(FileId, Position, SymbolRef)>,
     locals: HashMap<SymbolRef, Rc<[SymbolId]>>,
+    /// The project symbols that a symbol of the index names, once the steps before the placing are done.
+    owned: HashSet<SymbolId>,
     /// The targets of every symbol once the steps before the placing are done.
     frozen: HashMap<SymbolRef, Rc<[SymbolId]>>,
     impls: Vec<(SymbolRef, ImplSymbol)>,
@@ -259,6 +266,8 @@ struct Importer<'a> {
     superclass: HashMap<SymbolId, Vec<SymbolRef>>,
     trait_members: HashSet<SymbolId>,
     stats: ImportStats,
+    /// The level 1 references that the index contradicts (ADR 0182).
+    disowned: Vec<ReferenceId>,
     next_id: u64,
     /// Where level 1 read the name of an import, by file and line: a use inside such a range is no
     /// usage (issue #250).
@@ -299,8 +308,10 @@ impl<'a> Importer<'a> {
             roots: Roots::new(library_root),
             heads: HashSet::new(),
             locals: HashMap::new(),
+            owned: HashSet::new(),
             frozen: HashMap::new(),
             stats: ImportStats::default(),
+            disowned: Vec::new(),
             next_id: highest.map_or(0, |id| id.saturating_add(1)),
             import_sites: HashMap::new(),
         }
@@ -373,7 +384,13 @@ impl<'a> Importer<'a> {
             .iter()
             .filter(|o| o.is_definition() && matches!(self.shape(o.symbol), Shape::Local))
             .collect();
-        match_functions(self.table.symbols_of(file), &defs, &document.local_names)
+        let symbols = self.table.symbols_of(file);
+        let mut found = match_functions(symbols, &defs, &document.local_names);
+        let members = match_members(symbols, &defs, &document.local_names, &self.owned);
+        for (local, targets) in members {
+            found.entry(local).or_insert(targets);
+        }
+        found
     }
 
     /// Step (a2): an indexer that has one symbol for all overloads (scip-python) defines it at the
@@ -625,7 +642,7 @@ impl<'a> Importer<'a> {
                 return self
                     .locals
                     .get(&symbol)
-                    .map_or(Fate::Ignore, |targets| Fate::Map(Rc::clone(targets)));
+                    .map_or(Fate::Local, |targets| Fate::Map(Rc::clone(targets)));
             }
             Shape::Malformed => return Fate::Unmapped,
         };
@@ -696,7 +713,30 @@ impl<'a> Importer<'a> {
             })
             .collect();
         aims.extend(types);
+        aims.extend(self.trait_members_called(occurrence, level_one_kind));
         aims
+    }
+
+    /// A call of a method of a trait implementation is a use of the method of the trait too: the
+    /// index names the implementation (`self.last.run(..)` on a `Single<S>`), a change of the
+    /// trait method reaches the call all the same.
+    fn trait_members_called(
+        &self,
+        occurrence: &Occurrence,
+        level_one_kind: Option<ReferenceKind>,
+    ) -> Vec<(SymbolId, ReferenceKind)> {
+        self.overrides
+            .get(&occurrence.symbol)
+            .into_iter()
+            .flatten()
+            .take(MAX_OVERLOAD_TARGETS)
+            .map(|to| {
+                (
+                    *to,
+                    level_one_kind.unwrap_or_else(|| self.kind_of_target(*to)),
+                )
+            })
+            .collect()
     }
 
     /// Whether `range` lies inside the name of an import statement as level 1 read it. The range
@@ -709,6 +749,18 @@ impl<'a> Importer<'a> {
                     .iter()
                     .any(|site| site.start() <= range.start() && range.end() <= site.end())
             })
+    }
+
+    /// The index names a symbol outside the project at `range`: the level 1 references that lie
+    /// inside that range and that no indexer checked are guesses it contradicts (ADR 0182). A
+    /// reference that only overlaps the range, because it starts earlier or ends later, is left.
+    fn disown(&mut self, file: FileId, range: Span, level_one: &LevelOne<'_>) {
+        let guesses = level_one
+            .starting_at(file, range)
+            .iter()
+            .filter(|reference| !reference.verified && reference.span.end() <= range.end())
+            .map(|reference| reference.id);
+        self.disowned.extend(guesses);
     }
 
     /// Step (c): the references of one occurrence, one per target; empty if it is dropped.
@@ -724,8 +776,18 @@ impl<'a> Importer<'a> {
         }
         let targets = match self.fate(file, occurrence.symbol) {
             Fate::Ignore => return self.count(Count::Ignored),
-            Fate::Library => return self.count(Count::Library),
-            Fate::OutsideScan => return self.count(Count::OutsideScan),
+            Fate::Local => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::Ignored);
+            }
+            Fate::Library => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::Library);
+            }
+            Fate::OutsideScan => {
+                self.disown(file, occurrence.range, level_one);
+                return self.count(Count::OutsideScan);
+            }
             Fate::Unmapped => return self.count(Count::Unmapped),
             Fate::Map(targets) => targets,
         };
@@ -854,6 +916,7 @@ impl<'a> Importer<'a> {
             .filter(|(_, targets)| !targets.is_empty())
             .map(|(at, targets)| (*at, Rc::from(targets.as_slice())))
             .collect();
+        self.owned = self.targets.values().flatten().copied().collect();
         self.collect_superclasses(covered, level_one);
         for (document, file) in covered {
             let found = self.place_document(document, *file, level_one, limit)?;
@@ -906,20 +969,30 @@ fn to_f64(count: u64) -> f64 {
 /// mapped must reach `min_mapped`, and the index must cover at least one file. Library
 /// occurrences do not count: most occurrences of a real project point into libraries. An index
 /// whose covered documents hold uses but not one of them mapped is unusable too (an indexer
-/// that never marks definitions leaves nothing to map onto), whatever the share says.
-fn check_threshold(stats: &ImportStats, min_mapped: f64) -> Result<(), ScipError> {
+/// that never marks definitions leaves nothing to map onto), whatever the share says. An index that
+/// covers files but holds fewer than `min_uses` uses of project symbols has too little material
+/// for any of this: that is [`ScipError::TooLittleMaterial`], no failure of the index (ADR 0170).
+fn check_threshold(
+    stats: &ImportStats,
+    (min_mapped, min_uses): (f64, u64),
+) -> Result<(), ScipError> {
     let total = stats.mapped.saturating_add(stats.unmapped);
     let uses = total
         .saturating_add(stats.library)
         .saturating_add(stats.outside_scan)
         .saturating_add(stats.ignored);
     let uncovered = stats.files_replaced == 0;
+    if !uncovered && total < min_uses {
+        return Err(ScipError::TooLittleMaterial { total });
+    }
     let nothing_mapped = stats.mapped == 0 && uses > 0;
     let too_low = total > 0 && to_f64(stats.mapped) < to_f64(total) * min_mapped;
     if uncovered || nothing_mapped || too_low {
         Err(ScipError::MappingTooLow {
             mapped: stats.mapped,
             total,
+            others: uses.saturating_sub(total),
+            matched: stats.files_replaced,
         })
     } else {
         Ok(())
@@ -1056,7 +1129,7 @@ pub fn import_with_sites(
         &view,
         &covered,
         (
-            min_mapped,
+            (min_mapped, creation.min_uses),
             creation.library_root,
             creation.max_references,
             import_sites,
@@ -1067,12 +1140,16 @@ pub fn import_with_sites(
     Ok(outcome)
 }
 
+/// What `place_references` takes besides the index: the thresholds (`min_mapped`, `min_uses`), the
+/// name of the root that wins for a module, the most references and the import sites.
+type Placement<'a> = ((f64, u64), &'a str, usize, &'a [(FileId, Span)]);
+
 /// Steps (a) to (e) over the covered documents.
 fn place_references(
     index: &ScipIndex,
     snapshot: &SnapshotView<'_>,
     covered: &[(&ScipDocument, FileId)],
-    (min_mapped, library_root, max_references, import_sites): (f64, &str, usize, &[(FileId, Span)]),
+    (thresholds, library_root, max_references, import_sites): Placement<'_>,
 ) -> Result<ImportOutcome, ScipError> {
     let mut importer = Importer::new(index, *snapshot, library_root);
     for (file, span) in import_sites {
@@ -1089,7 +1166,7 @@ fn place_references(
     importer.link_impls();
     let level_one = LevelOne::new(snapshot.references, &covered_files);
     let fresh = importer.place_all(covered, &level_one, max_references)?;
-    check_threshold(&importer.stats, min_mapped)?;
+    check_threshold(&importer.stats, thresholds)?;
     let mut references: Vec<Reference> = snapshot
         .references
         .iter()
@@ -1099,10 +1176,14 @@ fn place_references(
     references.extend(fresh);
     let mut covered: Vec<FileId> = covered_files.into_iter().collect();
     covered.sort_unstable();
+    let mut disowned = std::mem::take(&mut importer.disowned);
+    disowned.sort_unstable();
+    disowned.dedup();
     Ok(ImportOutcome {
         symbols: Vec::new(),
         references,
         covered,
+        disowned,
         stats: importer.stats,
     })
 }

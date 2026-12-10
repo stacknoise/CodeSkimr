@@ -14,18 +14,28 @@ use codeskimr_application::ports::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FileId, Fingerprints, FolderPath, LanguageId, Loc, RelativePath, SourceFile, SyntaxProblem,
-    lines_of_code,
+    FileId, Fingerprints, FolderPath, LanguageId, LineKind, Loc, RelativePath, SourceFile,
+    SyntaxProblem, lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
+use crate::annotation_macro;
+use crate::conditional_directives;
 use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
+use crate::exempt_calls::ExemptCalls;
+use crate::export_macro;
 use crate::fingerprints::{self, FingerprintSettings};
+use crate::function_export_macro;
 use crate::function_type_annotation;
+use crate::import_filter;
 use crate::lines::classify;
+use crate::macro_line;
+use crate::manifest::CFamilyStep;
 use crate::metrics;
+use crate::metrics::Counted;
+use crate::modules::{ModulePaths, ModuleResolver};
 use crate::null_conditional;
 use crate::pack::LanguagePack;
 use crate::package::package_of;
@@ -41,19 +51,41 @@ pub struct TreeSitterAnalyzer {
     parse_timeout: Duration,
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
+    exempt_calls: ExemptCalls,
+    modules: ModuleResolver,
+    excluded_folders: Vec<String>,
 }
 
 impl TreeSitterAnalyzer {
     /// Creates an analyzer over the installed packs; a file that takes longer than `parse_timeout`
     /// to parse fails with `PRS-501`.
     #[must_use]
-    pub const fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
+    pub fn new(packs: LanguagePacks, parse_timeout: Duration) -> Self {
         Self {
             packs,
             parse_timeout,
             fingerprinting: None,
             signature_limit: usize::MAX,
+            exempt_calls: ExemptCalls::default(),
+            modules: ModuleResolver::default(),
+            excluded_folders: Vec::new(),
         }
+    }
+
+    /// Names the folders the search for configuration files of imports does not enter, as a scan
+    /// does not (`scan.excluded_folders`); without it only hidden and package folders are skipped.
+    #[must_use]
+    pub fn with_excluded_folders(mut self, folders: &[String]) -> Self {
+        self.excluded_folders = folders.to_vec();
+        self
+    }
+
+    /// Names the calls whose first string argument is no literal (`conventions.exempt_calls`,
+    /// ADR 0149). Only a language pack that marks first arguments (`@literal_first_arg`) uses it.
+    #[must_use]
+    pub fn with_exempt_calls(mut self, entries: &[String]) -> Self {
+        self.exempt_calls = ExemptCalls::new(entries);
+        self
     }
 
     /// Limits the signature of a symbol to `chars` characters (`scan.max_signature_chars`); a
@@ -61,6 +93,15 @@ impl TreeSitterAnalyzer {
     #[must_use]
     pub fn with_signature_limit(mut self, chars: u32) -> Self {
         self.signature_limit = usize::try_from(chars).unwrap_or(usize::MAX);
+        self
+    }
+
+    /// Follows at most `depth` configuration files of a chain of `extends` when it reads the aliases
+    /// of imports (`scan.max_tsconfig_depth`, ADR 0146); a longer chain gives no aliases.
+    #[must_use]
+    pub fn with_extends_depth(mut self, depth: u32) -> Self {
+        let depth = usize::try_from(depth).unwrap_or(usize::MAX);
+        self.modules = ModuleResolver::default().with_extends_depth(depth);
         self
     }
 
@@ -89,6 +130,18 @@ impl TreeSitterAnalyzer {
         })
     }
 
+    /// The counts behind the metrics of the file's callables.
+    fn counted(
+        &self,
+        pack: &LanguagePack,
+        (root, original): (tree_sitter::Node<'_>, &str),
+        table: &SymbolTable,
+        lines: &[LineKind],
+    ) -> Counted {
+        let query = (pack.queries.metrics.as_ref(), &self.exempt_calls);
+        metrics::counts_of(query, root, original, table, lines)
+    }
+
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
         let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
@@ -107,11 +160,13 @@ impl TreeSitterAnalyzer {
             ids: request.ids,
             signature_limit: self.signature_limit,
             package: package.as_deref(),
+            root: Path::new(request.root.as_str()),
+            modules: &self.modules,
         };
         let table = symbols::extract(&ctx, root)?;
         let pending = references::extract(&ctx, root, &table)?;
         let lines = classify(root, &pack.comment_nodes);
-        let counted = metrics::counts_of(pack.metrics.as_ref(), root, &original, &table, &lines);
+        let counted = self.counted(pack, (root, &original), &table, &lines);
         let fingerprints = self.fingerprints_of(pack, root, &table);
         let hashes = content_hash::of_symbols(pack, root, &original, &table)?;
         Ok(FileFacts {
@@ -162,6 +217,74 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs.iter().any(PackSummary::namespace_from_folder)
     }
 
+    fn resolves_imports_by_file(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.resolves_imports_by_file())
+    }
+
+    fn files_naming_moved(
+        &self,
+        root: &Path,
+        language: &LanguageId,
+        moved: &[RelativePath],
+        candidates: &[RelativePath],
+    ) -> Vec<RelativePath> {
+        let words = self
+            .packs
+            .iter()
+            .find(|pack| pack.id() == language)
+            .and_then(PackSummary::module_paths)
+            .and_then(|rules| {
+                let moved: Vec<String> =
+                    moved.iter().map(|file| file.as_str().to_owned()).collect();
+                self.modules
+                    .import_needles(rules, root, &self.excluded_folders, &moved)
+            });
+        let Some(words) = words else {
+            return candidates.to_vec();
+        };
+        candidates
+            .iter()
+            .filter(|file| import_filter::mentions(root, file.as_str(), &words))
+            .cloned()
+            .collect()
+    }
+
+    fn module_config_state(&self, root: &Path) -> String {
+        let mut configs: Vec<&ModulePaths> = Vec::new();
+        for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
+            if !rules.config.is_empty() && !configs.iter().any(|seen| seen.config == rules.config) {
+                configs.push(rules);
+            }
+        }
+        configs
+            .into_iter()
+            .map(|rules| {
+                self.modules
+                    .config_state(rules, root, &self.excluded_folders)
+            })
+            .collect()
+    }
+
+    fn module_config_problems(&self, root: &Path) -> Vec<RelativePath> {
+        let mut seen: Vec<&str> = Vec::new();
+        let mut problems = Vec::new();
+        for rules in self.packs.iter().filter_map(PackSummary::module_paths) {
+            if rules.config.is_empty() || seen.contains(&rules.config.as_str()) {
+                continue;
+            }
+            seen.push(&rules.config);
+            problems.extend(
+                self.modules
+                    .config_problems(rules, root, &self.excluded_folders)
+                    .into_iter()
+                    .filter_map(|path| RelativePath::new(&path).ok()),
+            );
+        }
+        problems
+    }
+
     fn pack_load_time(&self) -> Duration {
         self.packs.load_time()
     }
@@ -170,6 +293,12 @@ impl FileAnalyzer for TreeSitterAnalyzer {
         self.packs
             .get(language)
             .is_ok_and(|pack| pack.is_test_file(path.as_str()))
+    }
+
+    fn names_are_global(&self, language: &LanguageId) -> bool {
+        self.packs
+            .iter()
+            .any(|pack| pack.id() == language && pack.global_names())
     }
 
     fn language_family(&self, language: &LanguageId) -> String {
@@ -202,17 +331,36 @@ impl SnippetFingerprinter for TreeSitterAnalyzer {
 
 /// The source as the grammar of the pack can parse it, in the same width (ADR 0094).
 fn prepared<'s>(pack: &LanguagePack, source: &'s str) -> Cow<'s, str> {
-    let first = if pack.blank.null_conditional_assignment {
-        null_conditional::prepare(source)
-    } else {
-        Cow::Borrowed(source)
-    };
-    if pack.blank.function_type_annotation
-        && let Cow::Owned(second) = function_type_annotation::prepare(&first)
-    {
-        return Cow::Owned(second);
+    let mut text = Cow::Borrowed(source);
+    if pack.blank.null_conditional_assignment {
+        text = own(text, null_conditional::prepare);
     }
-    first
+    if pack.blank.function_type_annotation {
+        text = own(text, function_type_annotation::prepare);
+    }
+    for step in &pack.blank.c_family {
+        text = own(text, c_family_step(*step));
+    }
+    text
+}
+
+/// The preparation that a step of the C family names.
+fn c_family_step(step: CFamilyStep) -> fn(&str) -> Cow<'_, str> {
+    match step {
+        CFamilyStep::ExportMacro => export_macro::prepare,
+        CFamilyStep::FunctionExportMacro => function_export_macro::prepare,
+        CFamilyStep::MacroLine => macro_line::prepare,
+        CFamilyStep::ConditionalDirectives => conditional_directives::prepare,
+        CFamilyStep::AnnotationMacro => annotation_macro::prepare,
+    }
+}
+
+/// `text` after `step`, which gives the text back unchanged if it has nothing to blank.
+fn own(text: Cow<'_, str>, step: fn(&str) -> Cow<'_, str>) -> Cow<'_, str> {
+    match step(&text) {
+        Cow::Owned(changed) => Cow::Owned(changed),
+        Cow::Borrowed(_) => text,
+    }
 }
 
 fn parse(pack: &LanguagePack, source: &str, timeout: Duration) -> Result<Tree, ParsingError> {

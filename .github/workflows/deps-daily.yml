@@ -1,0 +1,70 @@
+# ADR 0165: a yanked crate does not block the check `deps` any more. This run is the strict one: it
+# runs every day on main and fails on every warning, yanked crates included. A failure opens an
+# issue with the label `deps-yanked` (or comments on the open one).
+name: deps-daily
+
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deps:
+    name: deps (daily)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit,cargo-deny
+      # A yanked crate is found by cargo audit in strict mode, not by cargo deny: deny.toml has
+      # `yanked = "warn"` (ADR 0165), so the deny run below finds licenses, sources, bans and advisories.
+      - name: cargo audit, strict (all lock files)
+        run: tools/ci/audit.sh strict
+      - name: cargo deny (all lock files)
+        run: |
+          cargo deny --locked check
+          cargo deny --locked --manifest-path tools/lints/no_literals/Cargo.toml --config deny.toml check
+          cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
+
+  # The only job with write permission. It runs no build tool and no third party code, only the
+  # script of this repository (issue #1182).
+  issue:
+    name: issue
+    needs: deps
+    if: ${{ failure() && needs.deps.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          tools/ci/open_issue.sh deps-yanked "Daily dependency check failed" \
+            "The daily dependency check failed on main: $RUN. A yanked crate or a new advisory is the usual cause. Update the crate in all three lock files (Cargo.lock, tools/lints/no_literals/Cargo.lock, tools/accuracy/import_scip/Cargo.lock)."

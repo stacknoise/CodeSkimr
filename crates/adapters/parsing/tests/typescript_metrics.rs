@@ -9,7 +9,8 @@ mod support;
 
 #[cfg(test)]
 mod tests {
-    use super::support::{body, by_name, facts, highlights_compile};
+    use super::mapping::assert_plain_mappings;
+    use super::support::{body, by_name, facts, facts_with_calls, highlights_compile};
 
     #[test]
     fn decision_points_follow_the_counting_rules() {
@@ -53,8 +54,9 @@ mod tests {
         assert_eq!(literals("clean"), Some(0));
         // 42 and 2.5; 0 and 1 are exceptions
         assert_eq!(literals("numbers"), Some(2));
-        // "x", 'y', the template with a hole and the plain template
-        assert_eq!(literals("strings"), Some(4));
+        // "x", 'y' and the plain template; a template whose fixed text has no letter is none
+        // (ADR 0135)
+        assert_eq!(literals("strings"), Some(3));
         // the literal types and the default value stand outside the value positions
         assert_eq!(literals("types"), Some(0));
         // a key is no value; true, false, null and undefined are no literals
@@ -65,6 +67,67 @@ mod tests {
         assert_eq!(literals("method"), Some(2));
         // 99 is an exempt initialiser; 2 and 50 and the template in the array count
         assert_eq!(literals("localConst"), Some(3));
+        // the string keys and the texts of a typeof test describe; only the 2 counts (ADR 0149)
+        assert_eq!(literals("describingKeys"), Some(1));
+        assert_eq!(literals("typeTests"), Some(0));
+    }
+
+    #[test]
+    fn a_function_that_only_builds_an_object_from_names_is_a_plain_mapping() {
+        let found = by_name(&facts("typescript", "mapping.ts"));
+        assert_plain_mappings(
+            &found,
+            &[
+                ("read", true),
+                ("shorthand", true),
+                ("arrow", true),
+                ("convert", true),
+                ("computes", false),
+                ("branches", false),
+                ("lets", false),
+                ("arithmetic", false),
+                ("sum", false),
+                ("nested", false),
+                ("textArgument", false),
+            ],
+        );
+    }
+
+    #[test]
+    fn the_tsx_pack_reads_plain_mappings_with_the_same_queries() {
+        let found = by_name(&facts("tsx", "mapping.tsx"));
+        let cases = [("props", true), ("arrow", true), ("textArgument", false)];
+        assert_plain_mappings(&found, &cases);
+        assert_plain_mappings(&found, &[("view", false), ("branches", false)]);
+    }
+
+    #[test]
+    fn the_first_string_of_a_listed_call_is_not_counted() {
+        let literals = |calls: &[&str]| {
+            let found = by_name(&facts_with_calls("typescript", "literals.ts", calls));
+            body(&found, "translated").literals
+        };
+        // without a list all three strings and the second argument count
+        assert_eq!(literals(&[]), Some(4));
+        // `i18n.t` is named by its last name `t`; `ensure*` is a prefix; `other` is not listed
+        assert_eq!(literals(&["t", "ensure*"]), Some(2));
+    }
+
+    #[test]
+    fn markup_templates_count_only_text_and_sizes() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        let literals = |name: &str| body(&found, name).literals;
+        // templates of markup alone describe; a sentence, a title and a size count (ADR 0149)
+        assert_eq!(literals("markupOnly"), Some(0));
+        assert_eq!(literals("markupWithSentence"), Some(1));
+        assert_eq!(literals("markupWithTitle"), Some(1));
+        assert_eq!(literals("markupWithSize"), Some(1));
+        assert_eq!(literals("markupWithSmallNumbers"), Some(0));
+        assert_eq!(literals("otherTag"), Some(1));
+        // a letter of any script is text; a literal in a substitution counts for itself
+        assert_eq!(literals("markupWithForeignText"), Some(1));
+        assert_eq!(literals("markupWithJapaneseText"), Some(1));
+        assert_eq!(literals("markupWithLiteralInSubstitution"), Some(1));
     }
 
     #[test]
@@ -80,6 +143,7 @@ mod tests {
         assert_eq!(literals("returning"), Some(1));
         // a template of substitutions alone only joins values; one with text still counts
         assert_eq!(literals("joined"), Some(0));
+        assert_eq!(literals("joinedWithSeparators"), Some(0));
         assert_eq!(literals("joinedWithText"), Some(1));
         assert_eq!(
             body(
@@ -102,6 +166,9 @@ mod tests {
         assert_eq!(plain("literals.Failure.constructor"), Some(true));
         assert_eq!(plain("literals.Working.constructor"), Some(false));
         assert_eq!(plain("literals.Defaulted.constructor"), Some(true));
+        // fixed start values (literals, empty containers) are plain; a filled container is not
+        assert_eq!(plain("literals.Seeded.constructor"), Some(true));
+        assert_eq!(plain("literals.SeededFilled.constructor"), Some(false));
     }
 
     #[test]
@@ -213,3 +280,7 @@ mod tests {
         highlights_compile("javascript", &tree_sitter_javascript::LANGUAGE.into());
     }
 }
+
+#[cfg(test)]
+#[path = "common/mapping.rs"]
+mod mapping;

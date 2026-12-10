@@ -27,6 +27,8 @@ pub struct Context<'a> {
     pub(super) apart: HashSet<SymbolId>,
     /// The language family of each file as a number; names reach only symbols of their own family.
     families: HashMap<FileId, u32>,
+    /// The files whose top-level names are visible from every file of the project (ADR 0178).
+    global_files: HashSet<FileId>,
     /// The package of each file and what each package reaches (ADR 0136).
     packages: PackageReach,
 }
@@ -57,6 +59,7 @@ impl<'a> Context<'a> {
             replacements: RefCell::default(),
             max_candidates,
             families: numbered(&reach.families),
+            global_files: reach.global_files.clone(),
             packages: PackageReach {
                 package_of: reach.package_of.clone(),
                 units: reach.units.clone(),
@@ -98,6 +101,12 @@ impl<'a> Context<'a> {
             (Some(reachable), Some(package)) => reachable.contains(package),
             _ => true,
         }
+    }
+
+    /// Whether the file writes its names in a flat namespace of the project (ADR 0178): a name
+    /// that a single top-level declaration of the project bears is then reached without import.
+    pub fn has_global_names(&self, file: FileId) -> bool {
+        self.global_files.contains(&file)
     }
 
     /// Takes in what a resolved occurrence tells: an import widens what its file sees, a base

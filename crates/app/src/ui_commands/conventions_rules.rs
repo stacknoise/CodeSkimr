@@ -11,18 +11,19 @@ use codeskimr_application::config::{
     Config, ConfigLayer, ConventionChange, ConventionValue, Conventions, PROJECT_CONFIG_FILE,
     with_conventions,
 };
-use codeskimr_application::conventions::{Detail, Finding};
+use codeskimr_application::conventions::{Detail, Finding, RuleSeverities};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
+use codeskimr_codes::{ErrorCode, Severity};
 use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    CONVENTIONS_DISABLED_KEY, CONVENTIONS_MAX_RULES_PER_CALL, CONVENTIONS_MIN_LIMIT,
-    CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION, CONVENTIONS_PREVIEW_TITLE,
-    CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION, CONVENTIONS_RULES_TITLE, CONVENTIONS_SET,
-    CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
+    CONVENTIONS_DISABLED_KEY, CONVENTIONS_INFO_KEY, CONVENTIONS_MAX_RULES_PER_CALL,
+    CONVENTIONS_MIN_LIMIT, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
+    CONVENTIONS_PREVIEW_TITLE, CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION,
+    CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
+    CONVENTIONS_WARNING_KEY,
 };
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
@@ -34,7 +35,7 @@ use crate::project_file::{read_project_file, require_version, version_of};
 fn spec(id: &str) -> Result<&'static Spec, CodedError> {
     SPECS
         .iter()
-        .find(|spec| spec.code.id() == id && spec.code != ErrorCode::LayerViolation)
+        .find(|spec| spec.row == id)
         .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
 }
 
@@ -59,8 +60,11 @@ pub struct RulesInput {
 /// One rule as the table shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RuleOut {
-    /// Code of the rule, such as `CHK-105`.
+    /// Id of the row: the code of the rule, such as `CHK-105`; the second limit of a rule has the
+    /// code and a suffix.
     pub id: &'static str,
+    /// Code of the rule, such as `CHK-105`.
+    pub code: &'static str,
     /// Whether the rule is on.
     pub enabled: bool,
     /// What the limit counts: `none` (no limit), `lines`, `percent` or `count`.
@@ -73,6 +77,9 @@ pub struct RuleOut {
     pub max: u32,
     /// Whether the rule follows another setting and cannot be changed here (`CHK-103`).
     pub fixed: bool,
+    /// What a finding of the rule counts as: `error`, `warning` or `info` (ADR 0161). The rows of
+    /// one code (`CHK-106` and its second limit) share it.
+    pub severity: &'static str,
 }
 
 /// The answer of `conventions.rules`.
@@ -87,10 +94,12 @@ pub struct RulesOut {
 
 /// The rules of `effective` next to the program's `default`.
 fn rules_of(effective: &Conventions, default: &Conventions) -> Vec<RuleOut> {
+    let severities = RuleSeverities::new(&effective.warning_rules, &effective.info_rules);
     SPECS
         .iter()
         .map(|spec| RuleOut {
-            id: spec.code.id(),
+            id: spec.row,
+            code: spec.code.id(),
             enabled: !effective
                 .disabled_rules
                 .iter()
@@ -100,6 +109,7 @@ fn rules_of(effective: &Conventions, default: &Conventions) -> Vec<RuleOut> {
             default: spec.limit.as_ref().map(|limit| (limit.get)(default)),
             max: spec.max(),
             fixed: spec.code == ErrorCode::LayerViolation,
+            severity: severities.of(spec.code).label(),
         })
         .collect()
 }
@@ -155,6 +165,9 @@ pub struct ChangeInput {
     /// Takes the key of the limit out so the default counts again; it wins over `value`.
     #[serde(default)]
     pub reset: bool,
+    /// What a finding of the rule counts as: `error`, `warning` or `info`; left out, it stays as
+    /// it is. The rows of one code share it.
+    pub severity: Option<String>,
 }
 
 /// The input of `conventions.set`.
@@ -177,28 +190,97 @@ pub struct Saved {
     pub changed: usize,
 }
 
-/// The changes of the table `conventions` that `input` asks for, given the rules switched off now.
+/// The lists of rule codes in the table `conventions` of the project file: the rules switched
+/// off and the rules whose findings are warnings or notes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct RuleLists {
+    disabled: Vec<String>,
+    warnings: Vec<String>,
+    notes: Vec<String>,
+}
+
+impl RuleLists {
+    /// Moves `code` to the list of `severity`; an error is on neither list.
+    fn set_severity(&mut self, code: &str, severity: Severity) {
+        self.warnings.retain(|id| id != code);
+        self.notes.retain(|id| id != code);
+        match severity {
+            Severity::Error => {}
+            Severity::Warning => self.warnings.push(code.to_owned()),
+            Severity::Info => self.notes.push(code.to_owned()),
+        }
+    }
+
+    /// The change that writes `list` under `key`; an empty list takes the key out.
+    fn change(key: &str, mut list: Vec<String>) -> ConventionChange {
+        list.sort();
+        list.dedup();
+        ConventionChange {
+            key: key.to_owned(),
+            value: (!list.is_empty()).then_some(ConventionValue::List(list)),
+        }
+    }
+}
+
+/// The severity a change names, `None` if it names none.
+///
+/// # Errors
+/// `CFG-101` for a word that is none of `error`, `warning` and `info`.
+fn severity_of(change: &ChangeInput) -> Result<Option<Severity>, CodedError> {
+    let Some(word) = change.severity.as_deref() else {
+        return Ok(None);
+    };
+    [Severity::Error, Severity::Warning, Severity::Info]
+        .into_iter()
+        .find(|severity| severity.label() == word)
+        .map(Some)
+        .ok_or_else(|| CodedError::new(ErrorCode::ConfigInvalidValue))
+}
+
+/// The changes of the table `conventions` that `input` asks for, given the lists of the file now.
+/// The lists of severities are written only if a change names a severity.
 fn table_changes(
     input: &SetInput,
-    disabled: &[String],
+    mut lists: RuleLists,
 ) -> Result<Vec<ConventionChange>, CodedError> {
-    let mut off: Vec<String> = disabled.to_vec();
     let mut changes = Vec::new();
+    let mut severity_asked = false;
     for change in &input.changes {
         let spec = spec(&change.id)?;
-        off.retain(|id| id != spec.code.id());
+        if spec.code == ErrorCode::LayerViolation {
+            // The rule follows the layers: only its severity can be set (ADR 0161).
+            let severity = layer_severity(change)?;
+            lists.set_severity(spec.code.id(), severity);
+            severity_asked = true;
+            continue;
+        }
+        lists.disabled.retain(|id| id != spec.code.id());
         if !change.enabled {
-            off.push(spec.code.id().to_owned());
+            lists.disabled.push(spec.code.id().to_owned());
+        }
+        if let Some(severity) = severity_of(change)? {
+            lists.set_severity(spec.code.id(), severity);
+            severity_asked = true;
         }
         changes.extend(limit_change(spec, change)?);
     }
-    off.sort();
-    off.dedup();
-    changes.push(ConventionChange {
-        key: CONVENTIONS_DISABLED_KEY.to_owned(),
-        value: (!off.is_empty()).then_some(ConventionValue::List(off)),
-    });
+    changes.push(RuleLists::change(CONVENTIONS_DISABLED_KEY, lists.disabled));
+    if severity_asked {
+        changes.push(RuleLists::change(CONVENTIONS_WARNING_KEY, lists.warnings));
+        changes.push(RuleLists::change(CONVENTIONS_INFO_KEY, lists.notes));
+    }
     Ok(changes)
+}
+
+/// The severity that `change` sets for the layer rule, which has no switch and no limit here.
+///
+/// # Errors
+/// `CFG-101` for a change that names no severity, switches the rule off or names a limit.
+fn layer_severity(change: &ChangeInput) -> Result<Severity, CodedError> {
+    match severity_of(change)? {
+        Some(severity) if change.enabled && change.value.is_none() && !change.reset => Ok(severity),
+        _ => Err(CodedError::new(ErrorCode::ConfigInvalidValue)),
+    }
 }
 
 /// The change of the limit that `change` asks for, if it asks for one.
@@ -228,12 +310,16 @@ fn in_range(value: u32, limit: &Limit) -> bool {
     (CONVENTIONS_MIN_LIMIT..=limit.max).contains(&value)
 }
 
-/// The rules switched off in the project file text itself.
-fn disabled_in(text: &str) -> Vec<String> {
+/// The lists of rule codes in the project file text itself.
+fn lists_in(text: &str) -> RuleLists {
     ConfigLayer::parse(codeskimr_application::config::LayerSource::Project, text)
         .ok()
         .and_then(|layer| Config::resolve(&[layer]).ok())
-        .map(|config| config.conventions.disabled_rules)
+        .map(|config| RuleLists {
+            disabled: config.conventions.disabled_rules,
+            warnings: config.conventions.warning_rules,
+            notes: config.conventions.info_rules,
+        })
         .unwrap_or_default()
 }
 
@@ -273,7 +359,7 @@ impl Command for ConventionsSet {
         };
         update_project_file(&file, |old| {
             require_version(old, input.file_version.as_deref())?;
-            let changes = table_changes(input, &disabled_in(old))?;
+            let changes = table_changes(input, lists_in(old))?;
             let text = with_conventions(old, &changes).map_err(CodedError::caused_by)?;
             Ok((text, saved))
         })
@@ -362,6 +448,7 @@ impl ConventionsPreview {
             .unwrap_or_else(|| (limit.get)(&default.conventions));
         let _run = self.ports.running.begin(input.project)?;
         let checked = check_folder_with(&folder, &[], principal, context, |limits| {
+            (limit.isolate)(limits);
             (limit.set)(limits, now.min(then));
             limits.disabled_rules.retain(|id| id != spec.code.id());
         })?;

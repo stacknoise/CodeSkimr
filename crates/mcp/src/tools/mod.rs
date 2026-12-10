@@ -10,13 +10,16 @@ mod context;
 mod conventions;
 mod dependencies;
 mod diff;
+mod instructions;
 mod modules;
+mod patterns;
 mod project;
 mod rename;
 mod rescan;
 mod rules;
 mod search;
 mod similar;
+mod snapshots;
 mod symbol;
 mod syntax_errors;
 mod unused;
@@ -31,8 +34,9 @@ use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, NameMentions, ProjectCatalog, ProjectKeys,
+    AnnotationStore, Clock, CodeIndex, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
     ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
     ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
     UsageIndex,
@@ -118,6 +122,8 @@ pub struct Ports {
     pub annotations: Arc<dyn AnnotationStore>,
     /// What the newest scan says about itself, for `get_project` (ADR 0072).
     pub reports: Arc<dyn ScanReportStore>,
+    /// The instructions for agents and the rules for writing them (ADR 0153).
+    pub instructions: Arc<InstructionService>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
     /// The architecture rules of a project with their violations, for `check_rules`.
@@ -130,6 +136,8 @@ pub struct Ports {
     pub mentions: Arc<dyn NameMentions>,
     /// The lines of code of the places of a rename, read from the project folder.
     pub text: Arc<dyn SourceText>,
+    /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
+    pub pattern_languages: Arc<dyn PatternLanguages>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -150,6 +158,7 @@ pub struct Tools {
     keys: Arc<dyn ProjectKeys>,
     key_sources: KeySources,
     annotations: Arc<dyn AnnotationStore>,
+    instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
     rules: Arc<dyn RulesChecks>,
@@ -157,6 +166,7 @@ pub struct Tools {
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
+    pattern_languages: Arc<dyn PatternLanguages>,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -204,6 +214,7 @@ impl Tools {
             keys: ports.keys,
             key_sources: ports.key_sources,
             annotations: ports.annotations,
+            instructions: ports.instructions,
             reports: ports.reports,
             unused: ports.unused,
             rules: ports.rules,
@@ -211,6 +222,7 @@ impl Tools {
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
+            pattern_languages: ports.pattern_languages,
             limits,
             risks,
             default_project,
@@ -392,6 +404,10 @@ impl Tools {
 
     pub(crate) fn annotation_store(&self) -> &dyn AnnotationStore {
         self.annotations.as_ref()
+    }
+
+    pub(crate) fn instructions(&self) -> &InstructionService {
+        self.instructions.as_ref()
     }
 
     pub(crate) fn snippets(&self) -> &dyn SnippetFingerprinter {

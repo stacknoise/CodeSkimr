@@ -1,0 +1,26 @@
+[package]
+name = "codeskimr_container"
+description = "Level 2 references in a container: argument lists for Podman and Docker, the check of the engine and the rules of the egress proxy (ADR 0138)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+codeskimr_application = { path = "../../application" }
+codeskimr_codes = { path = "../../codes" }
+codeskimr_domain = { path = "../../domain" }
+codeskimr_egress = { path = "../../egress" }
+getrandom = { workspace = true }
+tempfile = { workspace = true }
+tracing = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+codeskimr_domain = { path = "../../domain", features = ["issue-principals"] }

@@ -1,19 +1,19 @@
 import { createMemo, For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { SCROLL_KEY_ATTRIBUTE } from "../../shared/navigation/consts";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { cx } from "../../shared/ui/cx";
 import { Code } from "../../shared/code/Code";
 import { Pill } from "../../shared/ui/Pill";
-import { CAUSE, COMPARE_COLUMNS, COMPARE_TABLE_KEY, REASON } from "./consts";
+import { CAUSE, COMPARE_COLUMNS, COMPARE_TABLE_KEY, REASON, SCROLL_KEY } from "./consts";
 import { ChangeFilterBar, FilterEmpty } from "./ChangeFilter";
 import { ChangeName } from "./ChangeName";
 import { changeKinds } from "./change";
 import { changeFilter, isFiltering, passes } from "./filter";
 import { Figure } from "./Figure";
 import { Notes } from "./Notes";
-import { Selectors } from "./Selectors";
 import { compareOrder, compareValue, sortCompareBy } from "./order";
 import { sortedBy } from "../../shared/table/sort";
 import { SortHeads } from "../../shared/table/SortHeads";
@@ -94,10 +94,10 @@ function Row(props: { row: CompareRow }) {
 /** The table of the rows, in a box that scrolls: the heads sort it and have the handles for the widths. */
 function RowsTable(props: { rows: readonly CompareRow[] }) {
   return (
-    <div class={styles.scroll}>
+    <div class={styles.scroll} {...{ [SCROLL_KEY_ATTRIBUTE]: SCROLL_KEY.compare }}>
       <table
         class={parts.table}
-        style={columns.style()}
+        {...columns.attrs()}
         aria-label={t(I18N_KEYS.CHANGE_VIEW_LIST_LABEL)}
       >
         <ColumnWidths columns={columns} />
@@ -147,12 +147,11 @@ function SymbolList(props: { answer: ChangeAnswer }) {
   );
 }
 
-/** The view "Comparison" (mock 29): the two scans, the figures and the list of the symbols. The
+/** The view "Comparison" (mock 29): the figures and the list of the symbols. The
  * list scrolls in its own box, so the page keeps its height. */
-export function CompareTab(props: { project: number; answer: ChangeAnswer | null }) {
+export function CompareTab(props: { answer: ChangeAnswer | null }) {
   return (
     <>
-      <Selectors project={props.project} />
       <Show when={props.answer}>
         {(answer) => (
           <>

@@ -1,0 +1,306 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-height: 0;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.current {
+    font-weight: 600;
+}
+
+.dim {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.columns {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-12);
+    min-width: 0;
+    min-height: 0;
+}
+
+.columns > * {
+    min-width: 0;
+}
+
+.columns > :last-child {
+    flex: 1;
+}
+
+.first {
+    flex: none;
+    /* The source box keeps the height of its code and does not grow with the other column. */
+    align-self: flex-start;
+    width: var(--pane-width, 300px);
+    max-width: 100%;
+}
+
+/* The handle between the two columns takes no room: it undoes the gap that follows it. */
+.handle {
+    display: flex;
+    flex: none;
+    margin-left: calc(-1 * var(--space-12));
+}
+
+.column {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.column h4 {
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.badge {
+    margin-left: var(--space-8);
+    padding: 1px var(--space-8);
+    border-radius: var(--radius-button);
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.code {
+    font: 12.5px/1.6 var(--font-mono);
+    overflow: auto;
+    padding: var(--space-4) 0;
+}
+
+.line {
+    display: flex;
+    gap: var(--space-8);
+    padding: 0 var(--space-12);
+    cursor: pointer;
+    white-space: pre;
+}
+
+.lineOn {
+    background: var(--accent-bg);
+}
+
+/* The head line (condition or loop head) of a marked block stays stronger than the rest. */
+.lineHead {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.number {
+    min-width: 3ch;
+    color: var(--muted);
+    user-select: none;
+}
+
+.text {
+    min-width: 0;
+}
+
+.canvas {
+    overflow: auto;
+    padding: var(--space-8);
+}
+
+.diagram {
+    display: block;
+    margin: 0;
+    max-width: none;
+    font: 12px var(--font-mono);
+}
+
+.node {
+    cursor: pointer;
+    outline: none;
+}
+
+.node rect,
+.node polygon {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1.2;
+}
+
+.node text {
+    fill: var(--ink);
+    pointer-events: none;
+}
+
+.start rect,
+.end rect {
+    fill: var(--accent);
+    stroke: var(--accent);
+}
+
+.start text,
+.end text {
+    fill: var(--bg);
+    font-weight: 600;
+}
+
+.start,
+.end {
+    cursor: default;
+}
+
+.decision polygon,
+.loop polygon {
+    fill: var(--warn-bg);
+    stroke: var(--warn);
+}
+
+.folded rect {
+    fill: var(--surface);
+    stroke: var(--muted);
+    stroke-dasharray: 5 3;
+}
+
+.folded text {
+    fill: var(--ink-2);
+    font-style: italic;
+}
+
+.return rect,
+.throw rect {
+    stroke: var(--bad);
+    fill: var(--bad-bg);
+}
+
+.node:hover rect,
+.node:hover polygon,
+.node:focus-visible rect,
+.node:focus-visible polygon {
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+
+.marked rect,
+.marked polygon {
+    stroke: var(--accent);
+    stroke-width: 2.4;
+    fill: var(--accent-bg);
+}
+
+.edge {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.3;
+}
+
+.head {
+    fill: var(--muted);
+}
+
+/* The halo in the colour of the canvas keeps the word readable where a line runs behind it. */
+.edgeWord {
+    fill: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.warn {
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--warn);
+    background: var(--warn-bg);
+    border-radius: var(--radius-panel);
+    font-size: 12.5px;
+}
+
+.scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--backdrop-dialog);
+}
+
+.dialog {
+    composes: sized from "../../shared/ui/Dialog.module.css";
+    position: fixed;
+    z-index: 41;
+    --dialog-top: 12vh;
+    top: var(--dialog-top);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 2 * var(--space-16)));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-16);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+
+.dialogTitle {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-8) var(--space-12);
+    text-align: left;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.optionOn {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+}
+
+.optionOff {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.optionName {
+    font-weight: 600;
+}
+
+.dialogFoot {
+    display: flex;
+    justify-content: flex-end;
+}

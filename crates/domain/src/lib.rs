@@ -13,18 +13,25 @@ mod coupling;
 mod error;
 mod file;
 mod fingerprint;
+mod flow;
 mod glob;
 mod graph_layout;
 mod id_hasher;
+mod instruction;
 mod job;
 mod layer;
 mod layer_map;
+mod layer_suggest;
+mod line_diff;
 mod measure;
 mod metric;
 mod metric_change;
 mod metrics;
 mod module_graph;
 mod namespace_graph;
+mod pattern_find;
+mod pattern_rule;
+mod pattern_table;
 mod project;
 mod qualified_name;
 mod reference;
@@ -56,6 +63,7 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
+pub use consts::{COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;
 pub use file::{
@@ -63,13 +71,24 @@ pub use file::{
     SyntaxProblemKind,
 };
 pub use fingerprint::{Fingerprint, FingerprintParams, Fingerprints, TokenId, winnow};
+pub use flow::{
+    FlowCase, FlowEdge, FlowEdgeKind, FlowGraph, FlowItem, FlowKind, FlowNode, FlowNodeId,
+    LineRange,
+};
 pub use glob::{glob_matches, has_wildcard};
 pub use graph_layout::{
     Layout, LayoutEdge, LayoutGraph, LayoutNode, LayoutParams, NodeIndex, NodePlacement, NodeSize,
 };
+pub use instruction::{
+    AgentWrite, Approval, Instruction, InstructionContent, InstructionId, InstructionOrigin,
+    InstructionScope, InstructionStatus, InstructionVisibility, NewInstruction, NewProposal, Place,
+    Proposal, ProposalId, ScopeKind, Trust,
+};
 pub use job::{JobId, JobKind, JobRef, JobStatus};
-pub use layer::{CrateUses, LayerEdge};
+pub use layer::{CrateUses, LayerEdge, ProbableEdge, only_probable};
 pub use layer_map::{LayerMap, layer_map};
+pub use layer_suggest::{BackReference, LayerSuggestion, SuggestedLayer, suggest_layers};
+pub use line_diff::{DiffRow, LineDiff, RowKind, diff_lines};
 pub use measure::{BodyCounts, SymbolCounts, SymbolLines, measure};
 pub use metric::{Metric, MetricKind, MetricValue};
 pub use metric_change::{
@@ -83,9 +102,12 @@ pub use module_graph::{
     ModuleCoupling, ModuleCycle, ModuleRisk, RiskLimits, find_cycles, find_risks, module_coupling,
 };
 pub use namespace_graph::{
-    NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments, name_parts,
-    namespace_graph,
+    FileOf, NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments,
+    name_parts, namespace_graph, namespace_graph_with_files,
 };
+pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
+pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
     ProjectName, ProjectSource, is_within, layer_position,
@@ -97,7 +119,7 @@ pub use reverse_index::{Direction, Reached, ReverseIndex, Usage, UsageQuery};
 pub use scope::{Scope, lies_below};
 pub use secret_url::{without_secrets, without_userinfo};
 pub use signature::signature_parameters;
-pub use similar::{SimilarPair, similar_pairs};
+pub use similar::{SimilarPair, similar_pairs, similarity_percent};
 pub use snapshot::{
     CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
 };
@@ -107,9 +129,9 @@ pub use statistics::{
     UsageOrder, UsageSplit, UsageTally, complexity_bars, complexity_histogram, in_test_folder,
     mark_tests, rank,
 };
-pub use symbol::{Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
+pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
 pub use tool::{
-    Ceiling, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry, ToolFinding,
-    ToolReport, ToolRole, ToolState,
+    Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
+    ToolFinding, ToolReport, ToolRole, ToolState,
 };
 pub use type_neighbours::{TypeLink, TypeNeighbours, TypeOwners, TypeSymbol, type_neighbours};

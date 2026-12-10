@@ -11,12 +11,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::production"
     },
@@ -24,12 +24,12 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TEST"
     },
@@ -37,8 +37,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -50,8 +50,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -76,8 +76,8 @@
       "decisions": 0,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        2
       ],
       "operators": [
         0,
@@ -89,12 +89,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TEST_ENABLED"
     },
@@ -102,12 +102,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "in_file_tests::TESTED_VALUE"
     }
@@ -115,11 +115,60 @@
   "loc": 16,
   "references": [
     {
+      "at": "2:5",
+      "from": "in_file_tests::TEST",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Suite"
+    },
+    {
+      "at": "2:12",
+      "from": "in_file_tests::TEST",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Adds"
+    },
+    {
       "at": "3:10",
       "from": "in_file_tests::TEST",
       "kind": "call",
       "receiver": null,
       "target": "production"
+    },
+    {
+      "at": "6:7",
+      "from": "in_file_tests::TEST_F",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Fixture"
+    },
+    {
+      "at": "6:16",
+      "from": "in_file_tests::TEST_F",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Checks"
+    },
+    {
+      "at": "10:21",
+      "from": "in_file_tests::BOOST_AUTO_TEST_CASE",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "boost_case"
+    },
+    {
+      "at": "16:7",
+      "from": "in_file_tests::TEST_P",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Param"
+    },
+    {
+      "at": "16:14",
+      "from": "in_file_tests::TEST_P",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Runs"
     }
   ],
   "symbols": [
@@ -141,7 +190,7 @@
       "signature": "int production()",
       "span": "0:0-0:30",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -152,7 +201,7 @@
       "span": "2:0-4:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -163,7 +212,7 @@
       "span": "6:0-8:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -174,7 +223,7 @@
       "span": "10:0-12:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -184,7 +233,7 @@
       "signature": "void testimony()",
       "span": "14:0-14:19",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -195,7 +244,7 @@
       "span": "16:0-18:1",
       "static": false,
       "test": true,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -205,7 +254,7 @@
       "signature": "int TEST_ENABLED()",
       "span": "20:0-20:32",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -215,7 +264,7 @@
       "signature": "int TESTED_VALUE()",
       "span": "22:0-22:32",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     }
   ]
 }

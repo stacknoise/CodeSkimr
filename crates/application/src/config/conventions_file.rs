@@ -174,4 +174,22 @@ mod tests {
         let written = with_conventions("", &[off]).unwrap();
         assert_eq!(read(&written).conventions.disabled_rules, ["CHK-106"]);
     }
+
+    #[test]
+    fn a_severity_list_names_rules_and_no_rule_twice() {
+        let resolve = |text: &str| {
+            let layer = ConfigLayer::parse(LayerSource::Project, text).unwrap();
+            Config::resolve(&[layer])
+        };
+        let ok =
+            resolve("[conventions]\nwarning_rules = [\"CHK-103\"]\ninfo_rules = [\"CHK-106\"]\n");
+        assert_eq!(ok.unwrap().conventions.warning_rules, ["CHK-103"]);
+        for text in [
+            "[conventions]\nwarning_rules = [\"CHK-999\"]\n",
+            "[conventions]\ninfo_rules = [\"CHK-107\"]\n",
+            "[conventions]\nwarning_rules = [\"CHK-101\"]\ninfo_rules = [\"CHK-101\"]\n",
+        ] {
+            assert!(resolve(text).is_err(), "{text}");
+        }
+    }
 }

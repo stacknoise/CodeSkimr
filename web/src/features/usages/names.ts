@@ -1,6 +1,6 @@
 import { NAME_JOIN, NAME_PARTS, NAME_SEPARATORS } from "./consts";
 
-/** The parts of a qualified name, split at `.` and `::`. */
+/** The parts of a qualified name, split at `.`, `::` and `=>`. */
 function partsOf(qualified: string): string[] {
   return NAME_SEPARATORS.reduce(
     (names, separator) => names.flatMap((name) => name.split(separator)),

@@ -13,11 +13,13 @@ use codeskimr_domain::{QualifiedName, ReferenceKind, SymbolKind};
 use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
-use crate::consts::VALUE_FIELD;
+use crate::consts::PATH_SEPARATOR_TEXT;
+use crate::consts::{CLOSE_BRACKET, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
 use crate::scopes::{Declared, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
+use crate::value_names::names_of;
 
 /// What the syntax says about the receiver of a member name, before locals are looked at.
 #[derive(Debug, Clone)]
@@ -47,6 +49,10 @@ struct Occurrence<'t> {
     /// The name as the occurrence means it, where it differs from the text of the node: the first
     /// parts of a qualified name in the code (`c_style-width`).
     text: Option<String>,
+    /// For an import: the module it comes from, as written without the quotes (ADR 0146).
+    module: Option<String>,
+    /// For a call: the byte range of its argument list and the number of arguments in it (ADR 0191).
+    arguments: Option<(Range<usize>, u16)>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -59,6 +65,8 @@ struct Facts<'t> {
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
     vetoed: HashSet<Range<usize>>,
+    /// Byte ranges of argument lists that hold a spread: their number is not known (ADR 0191).
+    spreads: HashSet<Range<usize>>,
 }
 
 /// The roles that the captures of one match play.
@@ -74,6 +82,9 @@ struct Roles<'t> {
     scope: Option<Node<'t>>,
     file_bound: bool,
     not_reference: Option<Node<'t>>,
+    module: Option<Node<'t>>,
+    arguments: Option<Node<'t>>,
+    spread: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -96,6 +107,9 @@ impl<'t> Roles<'t> {
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
+                Some(Capture::Module) => roles.module = Some(node),
+                Some(Capture::Arguments) => roles.arguments = Some(node),
+                Some(Capture::Spread) => roles.spread = Some(node),
                 _ => {}
             }
         }
@@ -115,6 +129,9 @@ impl<'t> Facts<'t> {
     }
 
     fn take(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        if let Some(node) = roles.spread {
+            self.spreads.insert(node.byte_range());
+        }
         if let Some(node) = roles.not_reference {
             self.vetoed.insert(node.byte_range());
         }
@@ -122,12 +139,7 @@ impl<'t> Facts<'t> {
             self.scopes.push(scope.byte_range());
         }
         if let (Some(kind), Some(node)) = (roles.kind, roles.name.or(roles.occurrence)) {
-            self.occurrences.push(Occurrence {
-                kind,
-                name: node,
-                bound: roles.file_bound,
-                text: None,
-            });
+            self.add_occurrences(ctx, roles, (kind, node));
         }
         if let (Some((role, receiver)), Some(name)) = (roles.receiver, roles.name) {
             self.see_receiver(ctx, name.byte_range(), role, receiver);
@@ -139,13 +151,52 @@ impl<'t> Facts<'t> {
         if let Some((node, local)) = declared {
             let declared_type = roles
                 .declared_type
-                .map(|node| text_of(node, ctx.source).trim().to_owned());
+                .map(|node| declared_name(ctx, text_of(node, ctx.source)));
             self.declarations.push(RawDeclaration {
-                name: text_of(node, ctx.source).trim().to_owned(),
+                name: declared_name(ctx, text_of(node, ctx.source)),
                 declared_type,
                 at: node.start_byte(),
                 visible_from: visible_from(node),
                 local,
+            });
+        }
+    }
+
+    /// Adds the occurrence of a match; in a markup pack the value token holds the names itself
+    /// (ADR 0156), so it gives one occurrence for each name inside it.
+    fn add_occurrences(
+        &mut self,
+        ctx: &SymbolContext<'_>,
+        roles: &Roles<'t>,
+        (kind, node): (ReferenceKind, Node<'t>),
+    ) {
+        let module = roles
+            .module
+            .map(|node| text_of(node, ctx.source).to_owned());
+        let names = ctx
+            .pack
+            .value_names
+            .as_ref()
+            .map(|rules| names_of(text_of(node, ctx.source), rules));
+        let Some(names) = names else {
+            self.occurrences.push(Occurrence {
+                kind,
+                name: node,
+                bound: roles.file_bound,
+                text: None,
+                module,
+                arguments: argument_count(roles.arguments),
+            });
+            return;
+        };
+        for name in names {
+            self.occurrences.push(Occurrence {
+                kind,
+                name: node,
+                bound: false,
+                text: Some(name),
+                module: None,
+                arguments: None,
             });
         }
     }
@@ -158,7 +209,7 @@ impl<'t> Facts<'t> {
         role: ReceiverRole,
         node: Node<'_>,
     ) {
-        let text = text_of(node, ctx.source).trim().to_owned();
+        let text = declared_name(ctx, text_of(node, ctx.source));
         let seen = match role {
             ReceiverRole::Name => Seen::Name(text, node.start_byte()),
             ReceiverRole::Type => Seen::Type(text),
@@ -174,6 +225,22 @@ impl<'t> Facts<'t> {
             *entry = seen;
         }
     }
+}
+
+/// A name as the file declares and uses it, so that a declaration and a use of the same name meet:
+/// folded as the pack folds names (ABAP does not tell cases apart), without the escape mark that
+/// ABAP puts before a parameter (`!io_row`) and without the brackets of `VALUE(result)`.
+fn declared_name(ctx: &SymbolContext<'_>, text: &str) -> String {
+    let trimmed = text.trim();
+    let Some(escape) = ctx.pack.name_escape else {
+        return ctx.pack.fold_name(trimmed).into_owned();
+    };
+    let bare = trimmed.strip_prefix(escape).unwrap_or(trimmed);
+    let inner = bare
+        .strip_prefix(OPEN_BRACKET)
+        .and_then(|rest| rest.strip_suffix(CLOSE_BRACKET))
+        .unwrap_or(bare);
+    ctx.pack.fold_name(inner).into_owned()
 }
 
 /// Where a declared name becomes visible: after the value that initialises it (`let a = a();`),
@@ -195,14 +262,24 @@ pub fn extract(
     root: Node<'_>,
     table: &SymbolTable,
 ) -> Result<Vec<PendingReference>, ParsingError> {
-    let Some(vocabulary) = &ctx.pack.references else {
+    let Some(vocabulary) = &ctx.pack.queries.references else {
         return Ok(Vec::new());
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
     let vetoed = std::mem::take(&mut facts.vetoed);
+    let spreads = std::mem::take(&mut facts.spreads);
     facts
         .occurrences
         .retain(|o| !vetoed.contains(&o.name.byte_range()));
+    for occurrence in &mut facts.occurrences {
+        if occurrence
+            .arguments
+            .as_ref()
+            .is_some_and(|(list, _)| spreads.contains(list))
+        {
+            occurrence.arguments = None;
+        }
+    }
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
@@ -263,6 +340,8 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         name: occurrence.name,
         bound: false,
         text: Some(name.to_owned()),
+        module: occurrence.module.clone(),
+        arguments: occurrence.arguments.clone(),
     }
 }
 
@@ -339,6 +418,18 @@ fn names_of_kind(occurrences: &[Occurrence<'_>], kind: ReferenceKind) -> HashSet
         .collect()
 }
 
+/// The byte range of the argument list and the number of its arguments: its named children that
+/// are no comments (ADR 0191).
+fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
+    let list = list?;
+    let mut cursor = list.walk();
+    let count = list
+        .named_children(&mut cursor)
+        .filter(|child| !child.is_extra())
+        .count();
+    Some((list.byte_range(), u16::try_from(count).ok()?))
+}
+
 fn pending_reference(
     ctx: &SymbolContext<'_>,
     table: &SymbolTable,
@@ -348,10 +439,14 @@ fn pending_reference(
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
     let name = occurrence.text.as_deref().map_or_else(
-        || ctx.pack.fold_name(text_of(node, ctx.source).trim()),
+        || {
+            ctx.pack
+                .fold_name(unquoted(ctx, node, text_of(node, ctx.source).trim()))
+        },
         Cow::Borrowed,
     );
-    let name = name.as_ref();
+    let imported = imported_module(ctx, occurrence);
+    let name = imported.as_deref().unwrap_or(name.as_ref());
     let seen = facts.receivers.get(&node.byte_range());
     let hidden = seen.is_none()
         && scopes
@@ -374,7 +469,31 @@ fn pending_reference(
             Some(seen) => receiver_of(seen, scopes),
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
+        arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
     }))
+}
+
+/// The text of a name that the code writes as a string literal (`CALL FUNCTION 'NAME'`) without
+/// its quotes; any other name as it stands.
+fn unquoted<'s>(ctx: &SymbolContext<'_>, node: Node<'_>, text: &'s str) -> &'s str {
+    if ctx.pack.name_escape.is_none() || !node.kind().contains(STRING_KIND_PART) {
+        return text;
+    }
+    text.strip_prefix(QUOTE_MARKS)
+        .and_then(|rest| rest.strip_suffix(QUOTE_MARKS))
+        .unwrap_or(text)
+}
+
+/// The qualified name of the module that an import comes from, when the module is a file of the
+/// project: the path of the file (ADR 0146). The import then widens what its file sees by that
+/// module, as an import of a namespace does. `None` for every other occurrence.
+fn imported_module(ctx: &SymbolContext<'_>, occurrence: &Occurrence<'_>) -> Option<String> {
+    let module = occurrence.module.as_deref()?;
+    let rules = ctx.pack.module_paths.as_ref()?;
+    let file = ctx
+        .modules
+        .resolve(rules, ctx.root, (ctx.path.as_str(), module))?;
+    Some(file.replace(PATH_SEPARATOR_TEXT, ctx.pack.separator.as_str()))
 }
 
 /// The receiver of a name without one: where members need their receiver, a name inside a

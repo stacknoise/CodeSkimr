@@ -2,7 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import { ColumnGrip } from "./ColumnGrip";
 import type { TableColumns } from "./columns";
-import { ACTION_COLUMN_PX, COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
+import { COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
 import styles from "./ResizableHead.module.css";
 
 /** A head cell with the handle on its right edge. */
@@ -19,7 +19,7 @@ export function ResizableTh(props: {
     <th
       {...{ [COLUMN_ATTRIBUTE]: props.id }}
       class={`${styles.cell} ${props.class ?? ""}`}
-      title={props.title}
+      title={props.title ?? props.name}
       aria-sort={props.sort}
     >
       {props.children}
@@ -32,27 +32,18 @@ export function ResizableTh(props: {
   );
 }
 
-/** The `colgroup` of a table with fixed widths: a width for every column but the last, which takes
- * what is left of the table, so the table never ends in an empty column. Widening the last column
- * widens the table (`min-width`), so it can still be resized. */
+/** The `colgroup` of a table with fixed widths: a width for every column, so a handle changes the
+ * column it sits at and no other (as in every table that can be resized). Behind them stands a
+ * column without a width, which takes what is left of the box and is empty; it is the column of
+ * buttons of a table that has one. A table that is wider than its box scrolls (`min-width`). */
 export function ColumnWidths(props: { columns: TableColumns }) {
   return (
     <Show when={props.columns.fixed()}>
       <colgroup>
         <For each={props.columns.ids}>
-          {(id, index) => (
-            <col
-              style={
-                index() === props.columns.ids.length - 1
-                  ? {}
-                  : { width: `${props.columns.width(id)}${PIXEL_UNIT}` }
-              }
-            />
-          )}
+          {(id) => <col style={{ width: `${props.columns.width(id)}${PIXEL_UNIT}` }} />}
         </For>
-        <Show when={props.columns.actionColumn}>
-          <col style={{ width: `${ACTION_COLUMN_PX}${PIXEL_UNIT}` }} />
-        </Show>
+        <col />
       </colgroup>
     </Show>
   );

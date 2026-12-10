@@ -4,7 +4,15 @@
 // the screens to docs/screenshots/scan-progress/.
 import path from "node:path";
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { expect, selectScannedProject, shot, showTab, test, watchEventStream } from "./fixtures";
+import {
+  expect,
+  selectScannedProject,
+  shot,
+  showTab,
+  startScan,
+  test,
+  watchEventStream,
+} from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/scan-progress");
 const VIEWPORT = { width: 1440, height: 900 };
@@ -76,7 +84,7 @@ for (const theme of THEMES) {
       await expect(
         page.getByRole("heading", { name: /^(Scan finished|No scan running)$/ }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "Scan again" }).first().click();
+      await startScan(page);
       await expect(page.getByRole("tab", { name: "Scan" })).toHaveAttribute(
         "aria-selected",
         "true",
@@ -116,6 +124,22 @@ for (const theme of THEMES) {
       });
       await expect(page.locator("[title]").first()).toBeVisible();
       await shot(page, SHOTS, `scan-progress-resolve-${theme}`, info);
+      // The functions that wait for the scan are off, with the reason (issue #908).
+      // The button of the rail is shut with the reason; the screen itself, opened as a stay on it
+      // would be, says the same.
+      const stats = page.getByRole("link", { name: "Statistics" });
+      await expect(stats).toHaveAttribute("aria-disabled", "true");
+      await expect(stats).toHaveAttribute("title", /not possible while a scan is running/);
+      // What still works during the scan of an already scanned project stays open.
+      for (const open of ["Explorer", "Annotations", "Conventions", "Settings"]) {
+        await expect(page.getByRole("link", { name: open })).not.toHaveAttribute("aria-disabled");
+      }
+      await page.evaluate(() => {
+        window.history.pushState(null, document.title, "/stats");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await expect(page.getByText(/Not possible while a scan is running/)).toBeVisible();
+      await shot(page, SHOTS, `scan-locked-${theme}`, info);
       held.release();
     });
   });

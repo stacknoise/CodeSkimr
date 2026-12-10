@@ -128,12 +128,22 @@ fn canaries_in_arguments_reach_neither_the_log_nor_the_error_output() {
 }
 
 #[test]
-fn scanning_again_reuses_the_project_and_adds_a_snapshot() {
+fn scanning_again_reuses_the_project_and_adds_a_snapshot_only_if_a_file_changed() {
     let workspace = Workspace::new();
     let first = json_of(&workspace.scan(&[]));
-    let second = json_of(&workspace.scan(&[]));
-    assert_eq!(second["project"], first["project"]);
-    assert!(second["snapshot"].as_u64() > first["snapshot"].as_u64());
+    let unchanged = json_of(&workspace.scan(&[]));
+    assert_eq!(unchanged["project"], first["project"]);
+    assert_eq!(
+        unchanged["snapshot"], first["snapshot"],
+        "nothing changed, so the snapshot is confirmed, not written again"
+    );
+    fs::write(
+        workspace.project().join("src/Other.cs"),
+        "namespace Demo { public class Other { } }\n",
+    )
+    .unwrap();
+    let changed = json_of(&workspace.scan(&[]));
+    assert!(changed["snapshot"].as_u64() > first["snapshot"].as_u64());
 }
 
 #[test]
@@ -1182,7 +1192,7 @@ fn level2_cannot_be_confirmed_without_a_terminal_and_a_scan_then_skips_it() {
     assert!(
         lines
             .iter()
-            .all(|line| line["reason"] == "not_confirmed" && line["files"] == 0)
+            .all(|line| line["reason"]["code"] == "not_confirmed" && line["files"] == 0)
     );
 }
 

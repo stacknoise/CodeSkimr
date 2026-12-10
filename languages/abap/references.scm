@@ -1,4 +1,4 @@
-; ABAP occurrences (basic tier: calls by name only, ADR 0113).
+; ABAP occurrences (basic tier, ADR 0113; receivers and declared types, ADR 0178).
 ; `PERFORM form`
 (statement . (identifier) @_keyword . (identifier) @name
   (#match? @_keyword "^(?i)perform$")) @reference.call
@@ -9,13 +9,114 @@
   (#match? @_method "^(?i)method$")) @reference.call
 
 ; `name( ... )`, `cls=>name( ... )` and `obj->name( ... )`: an identifier right before a bracket
-(statement (identifier) @name . (parenthesized_group)
+(_ (identifier) @name . (parenthesized_group)
   (#not-match? @name "^(?i)(data|final|field-symbol|new|cond|switch|conv|ref|value|reduce|filter|exact|corresponding|boolc|xsdbool|lines|line_exists|line_index|cast|let|for|abs|strlen|to_upper|to_lower)$")) @reference.call
 
 ; `cls=>name` and `zif=>name` without a bracket: a static attribute or a constant (a read; with a
 ; bracket the name is a call, see above).
-(statement (identifier) . (operator) @_static . (identifier) @name
-  (#eq? @_static "=>")) @reference.read
+(_ (identifier) . (operator) @_static . (identifier) @name
+  (#match? @_static "^(=>|->)$")) @reference.read
+
+; `CALL FUNCTION 'NAME'`: the function module of that name (the name is the text in the quotes).
+(statement . (identifier) @_call . (identifier) @_function . (string) @name
+  (#match? @_call "^(?i)call$")
+  (#match? @_function "^(?i)function$")) @reference.call
+
+; An implementation overrides the method of a base class or interface that has its name: `METHOD
+; zif_x~name` names the interface, `METHOD name` is a redefinition if a base class has the method (a
+; method that overrides nothing finds no target and gives no reference).
+(method_implementation "~" . (identifier) @name) @reference.override
+; The interface in `METHOD zif_x~name` is used by the class.
+(method_implementation name: (identifier) @name . "~") @reference.type_use
+(method_implementation name: (identifier) @name . "." ) @reference.override
+
+; Types: the class or interface a declaration or statement names (`TYPE name`, `TYPE REF TO name`,
+; `TYPE TABLE OF name`, `NEW name( )`, `CAST name( )`, `CREATE OBJECT o TYPE name`, `RAISE EXCEPTION
+; TYPE name`, `RAISING name`, `CATCH name`, `FRIENDS name`). A name that is no project type (`i`,
+; `string`, a data element) resolves to nothing and is dropped. `BEGIN OF s` is no type use: only a
+; name that is a type of the project can resolve here.
+(_ (identifier) @_keyword . (identifier) @name
+  (#match? @_keyword "^(?i)(type|to|of|new|cast|catch|raising|friends)$")
+  (#not-match? @name "^(?i)(ref|standard|sorted|hashed|any|any table|index|table|range|line|data|object|simple|clike|csequence|numeric|string|xstring|i|int8|int4|f|p|c|n|d|t|x|decfloat16|decfloat34|abap_bool|abap_boolean|abap_true|abap_false|sy|lines|length)$")) @reference.type_use
+
+; The base class and the interfaces of a class: `INHERITING FROM name`, `INTERFACES name`. An
+; interface target is reported as `implement` (ADR 0013, `reported`).
+(class_definition (identifier) @_inheriting . (identifier) @_from . (identifier) @name
+  (#match? @_inheriting "^(?i)inheriting$")
+  (#match? @_from "^(?i)from$")) @reference.inherit
+(_ . (identifier) @_keyword . (identifier) @name
+  (#match? @_keyword "^(?i)interfaces$")) @reference.inherit
+
+; The class or interface in front of `=>` or `~`: `zcl_x=>run( )`, `zif_x~method`, `zcl_x=>c_const`.
+(_ (identifier) @name . (operator) @_qualifier
+  (#match? @_qualifier "^(=>|~)$")) @reference.type_use
+
+; ---------------------------------------------------------------------------------------------
+; Receivers: what the syntax says about the thing in front of `->`, `=>` and `~` (blueprint 9.2).
+; These patterns add facts to the calls above, they create no occurrence. A receiver that is
+; written as a structure component (`ls-ref->m( )`) or as a call result is read as it stands.
+(_ [(identifier) (field_symbol)] @receiver . (operator) @_arrow . (identifier) @name . (parenthesized_group)
+  (#eq? @_arrow "->")
+  (#not-match? @receiver "^(?i)(me|super)$"))
+(_ (identifier) @receiver.own . (operator) @_arrow . (identifier) @name . (parenthesized_group)
+  (#eq? @_arrow "->")
+  (#match? @receiver.own "^(?i)me$"))
+(_ (identifier) @receiver.base . (operator) @_arrow . (identifier) @name . (parenthesized_group)
+  (#eq? @_arrow "->")
+  (#match? @receiver.base "^(?i)super$"))
+(_ (parenthesized_group) @receiver.other . (operator) @_arrow . (identifier) @name . (parenthesized_group)
+  (#eq? @_arrow "->"))
+(_ (identifier) @receiver . (operator) @_static . (identifier) @name
+  (#eq? @_static "=>"))
+; `zif_x~method( )` and `obj->zif_x~method( )`: the interface in front of `~` is the receiver of the
+; method, and the object in front of the interface is not.
+(_ (identifier) @receiver . (operator) @_tilde . (identifier) @name . (parenthesized_group)
+  (#eq? @_tilde "~"))
+; `CALL METHOD obj->name`, `CALL METHOD cls=>name`
+(statement . (identifier) @_call . (identifier) @_method . (identifier) @receiver . (operator) @_op . (identifier) @name
+  (#match? @_call "^(?i)call$")
+  (#match? @_method "^(?i)method$")
+  (#match? @_op "^(=>|->)$"))
+
+; ---------------------------------------------------------------------------------------------
+; Scopes: a method, a form, a function and the whole file. The grammar is flat, so a data
+; declaration in a method is a direct child of it, and the attributes and parameters that the
+; definition of a class declares are visible in the whole file (the implementation is another node).
+[(source_file) (method_implementation) (form_definition) (function_definition) (module_definition)] @scope
+
+; Declared names. Every declared name is a `@field`: a data object never hides a symbol of the
+; project, and the type it names tells the type of a receiver (`DATA lo TYPE REF TO zcl_c`).
+(data_declaration ["data" "class-data" "statics" "field-symbols"]
+  (declaration_entry . [(identifier) (field_symbol)] @field))
+(data_declaration ["data" "class-data" "statics" "field-symbols"]
+  (declaration_entry . [(identifier) (field_symbol)] @field . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @declared_type
+    (#match? @_type "^(?i)type$")
+    (#match? @_ref "^(?i)ref$")
+    (#match? @_to "^(?i)to$")))
+; Parameters of a method and of a form: `io TYPE REF TO zif_y`, `VALUE(ro) TYPE REF TO zcl_c`.
+(method_entry [(identifier) (text_symbol_key)] @field . (identifier) @_type
+  (#match? @_type "^(?i)type$"))
+(method_entry [(identifier) (text_symbol_key)] @field . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @declared_type
+  (#match? @_type "^(?i)type$")
+  (#match? @_ref "^(?i)ref$")
+  (#match? @_to "^(?i)to$"))
+(method_entry (parenthesized_group (identifier) @field) . (identifier) @_type
+  (#match? @_type "^(?i)type$"))
+(method_entry (parenthesized_group (identifier) @field) . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @declared_type
+  (#match? @_type "^(?i)type$")
+  (#match? @_ref "^(?i)ref$")
+  (#match? @_to "^(?i)to$"))
+(form_definition (identifier) @field . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @declared_type
+  (#match? @_type "^(?i)type$")
+  (#match? @_ref "^(?i)ref$")
+  (#match? @_to "^(?i)to$"))
+; Inline declarations: `DATA(lo) = NEW zcl_c( )` and `LOOP AT t INTO DATA(ls)`.
+(inline_data_statement "(" . (identifier) @field)
+(inline_data_statement "(" . (identifier) @field ")" . (operator) @_assign . (identifier) @_new . (identifier) @declared_type
+  (#eq? @_assign "=")
+  (#match? @_new "^(?i)(new|cast)$"))
+(statement (identifier) @_data . (text_symbol_key) @field
+  (#match? @_data "^(?i)(data|final)$"))
 
 ; A bare name that the same file declares as a constant (`file_bound_kinds` in `language.toml`,
 ; ADR 0129): `gc_max` inside the class, and `c_style-width` for a component of a structure. The

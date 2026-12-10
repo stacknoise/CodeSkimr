@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 35));
+    assert_eq!((mode.as_str(), version), ("wal", 45));
 }
 
 #[test]
@@ -100,6 +100,7 @@ fn add_notes_of_the_scan(scan: &mut SnapshotData, base: u64) {
     scan.warnings = vec![codeskimr_application::ports::ScanWarning {
         code: codeskimr_codes::ErrorCode::AmbiguousReference,
         count: base,
+        detail: None,
     }];
     scan.left_out = vec![codeskimr_application::ports::LeftOut {
         path: RelativePath::new("old.txt").unwrap(),
@@ -138,6 +139,7 @@ fn scan_with_every_table(snapshot: u64, base: u64) -> SnapshotData {
     scan.parse_micros = vec![(LanguageId::new("csharp").unwrap(), base)];
     add_notes_of_the_scan(&mut scan, base);
     scan.pending = vec![PendingReference {
+        arguments: None,
         from: SymbolId::new(base + 2),
         file: FileId::new(base),
         span: common::span(2),
@@ -171,6 +173,7 @@ fn pruned_snapshots_leave_no_rows_behind() {
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     persist_two_scans(&store);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     for (table, expected) in [
         ("snapshots", 1),
@@ -193,6 +196,120 @@ fn pruned_snapshots_leave_no_rows_behind() {
     ] {
         assert_eq!(rows_of(&conn, table), expected, "table {table}");
     }
+}
+
+#[test]
+fn the_key_figures_of_every_scan_stay_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(rows_of(&conn, "snapshots"), 1);
+    let points: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, files FROM trend_points ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        points.iter().map(|point| point.0).collect::<Vec<_>>(),
+        [10, 20],
+        "one point per scan, also for the snapshot that the sweep deleted"
+    );
+}
+
+#[test]
+fn the_history_of_a_file_stays_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let rows: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, baseline FROM file_trend ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        rows.first(),
+        Some(&(10, 1)),
+        "the first sighting is the baseline"
+    );
+    assert!(
+        rows.iter().skip(1).all(|row| row.1 == 0),
+        "later rows are changes, not baselines"
+    );
+}
+
+#[test]
+fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
+    use codeskimr_application::ports::FileHistory;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let times: Vec<i64> = conn
+        .prepare("SELECT created FROM trend_points ORDER BY id")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(times.len(), 2);
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         SELECT project_id, path, 20, ?1, 'other', loc, 9, 0 FROM file_trend ORDER BY id LIMIT 1",
+        [times[1]],
+    )
+    .unwrap();
+    let project = codeskimr_domain::ProjectId::new(1);
+    let all = store.hotspots(project, 30, 10).unwrap();
+    assert_eq!(all.scans, 2);
+    assert_eq!(all.files.len(), 1);
+    assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    let newest = store.hotspots(project, 1, 10).unwrap();
+    assert_eq!(newest.scans, 1);
+    assert_eq!(
+        newest.files[0].complexity_before.is_some(),
+        times[0] < times[1]
+    );
+    let series = store.file_series(project, &all.files[0].path, 30).unwrap();
+    assert_eq!(series.len(), 2);
+    assert!(series[1].changed || times[0] == times[1]);
+}
+
+#[test]
+fn the_code_map_lists_the_files_of_the_newest_snapshot_largest_first() {
+    use codeskimr_application::ports::CodeMapRead;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let project = codeskimr_domain::ProjectId::new(1);
+    let map = store.code_map(project, 10).unwrap();
+    assert_eq!(u32::try_from(map.files.len()).unwrap(), map.total);
+    assert!(map.files.windows(2).all(|pair| pair[0].loc >= pair[1].loc));
+    assert_eq!(map.others_loc, 0);
+    assert!(map.snapshot.is_some());
+    let cut = store.code_map(project, 0).unwrap();
+    assert_eq!(cut.files.len(), 0);
+    assert_eq!(cut.total, map.total);
+}
+
+/// Deletes the snapshots that the retention hid (ADR 0179), as the sweep after a scan does.
+#[cfg(test)]
+fn sweep(store: &ProjectDb) {
+    let finished = store
+        .sweep_expired(PROJECT, &std::sync::atomic::AtomicBool::new(false))
+        .unwrap();
+    assert!(finished);
 }
 
 /// Number of rows of a table.
@@ -252,6 +369,7 @@ fn pruning_keeps_the_shared_rows_another_snapshot_still_contains() {
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     full_then_incremental(&store);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     // Only snapshot 20 is left: it still contains the carried file with its reference and
     // fingerprint.
@@ -260,6 +378,7 @@ fn pruning_keeps_the_shared_rows_another_snapshot_still_contains() {
     assert_eq!(rows_of(&conn, "fingerprints"), 1);
     assert_eq!(rows_of(&conn, "pending_references"), 1);
     store.persist(scan_with_every_table(30, 300)).unwrap();
+    sweep(&store);
     // A full scan shares nothing with the snapshot it replaces.
     assert_eq!(rows_of(&conn, "symbol_references"), 1);
     assert_eq!(rows_of(&conn, "pending_references"), 1);
@@ -378,6 +497,7 @@ fn pruning_right_after_a_migration_leaves_only_the_newest_snapshot() {
     version_three_database(&db);
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.persist(scan_with_every_table(30, 300)).unwrap();
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     for (table, expected) in [
         ("snapshots", 1),
@@ -583,7 +703,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -601,16 +721,16 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;
          DROP TABLE statistics_facets;
-         DROP TABLE statistics_complexity;
+         DROP TABLE statistics_complexity; DROP TABLE statistics_languages;
          DROP INDEX references_verified;
+         ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages;
+         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
-         DROP TABLE alert;
-         DROP TABLE annotation_baseline;
-         DROP TABLE annotation;
+         DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
+         DROP TABLE annotation_baseline; DROP TABLE annotation;
          DROP TABLE snapshot_warnings;
          DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;
@@ -639,6 +759,7 @@ fn a_write_blocked_by_another_connection_fails_with_a_lock_conflict() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_millis(50),
         growth_limit_pages: None,
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let blocker = Connection::open(&db.0).unwrap();
@@ -657,6 +778,7 @@ fn a_database_that_cannot_grow_any_more_fails_like_a_full_disk() {
     let options = StoreOptions {
         busy_timeout: std::time::Duration::from_secs(1),
         growth_limit_pages: NonZeroU32::new(4),
+        ..StoreOptions::default()
     };
     let store = ProjectDb::open_with(&db.0, keep(3), options).unwrap();
     let long_folder = "x".repeat(2000);
@@ -739,12 +861,13 @@ fn a_bulk_load_of_references_keeps_the_indexes_totals_and_usage_counts() {
 }
 
 #[test]
-fn a_large_full_scan_removes_the_expired_snapshots_before_it_loads() {
+fn a_large_full_scan_removes_the_expired_snapshots_in_the_sweep() {
     let db = TempDb::new();
     let store = ProjectDb::open(&db.0, keep(1)).unwrap();
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     let count = 25_000;
     persist_counted(&store, &[(10, 100), (20, 200), (30, 300)], count);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     assert_eq!(rows_of(&conn, "snapshots"), 1);
     assert_eq!(rows_of(&conn, "symbol_references"), 25_000);
@@ -782,6 +905,7 @@ fn a_large_full_scan_keeps_the_rows_a_retained_incremental_scan_shares() {
     store.save_project(&project(1, "/work/app", &[])).unwrap();
     full_then_incremental(&store);
     persist_counted(&store, &[(30, 300)], 25_000);
+    sweep(&store);
     let conn = Connection::open(&db.0).unwrap();
     assert_eq!(rows_of(&conn, "snapshots"), 2);
     // Snapshot 10 expired, but snapshot 20 still shares the file a.cs with it.
@@ -825,12 +949,14 @@ fn symbols_that_level_two_created_are_pruned_with_their_file() {
                 verified: true,
                 ..reference(151, 100, 102, 150)
             }],
+            disowned: Vec::new(),
         })
         .unwrap();
     let conn = Connection::open(&db.0).unwrap();
     assert_eq!(rows_of(&conn, "symbol_rows"), 3);
     assert_eq!(rows_of(&conn, "symbol_references"), 1);
     store.persist(scan_with_every_table(20, 200)).unwrap();
+    sweep(&store);
     // The first snapshot is pruned: its file, its symbols (also the created one) and the
     // references to them leave with it.
     assert_eq!(rows_of(&conn, "symbol_rows"), 2);
@@ -989,4 +1115,33 @@ fn every_table_of_the_file_has_a_text_in_both_languages() {
             );
         }
     }
+}
+
+#[test]
+fn the_approver_column_is_added_and_a_stored_instruction_has_none() {
+    // Migration 0038 adds `approved_by` to the table of migration 0037. A document stored before
+    // has no approver: NULL means "not known", never "a person approved it". There is no way back:
+    // an older build stops with `SchemaTooNew` on a file of a newer schema.
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(include_str!("../migrations/0037_instructions.sql"))
+        .unwrap();
+    conn.execute(
+        "INSERT INTO instruction (title, body, scope_kind, scope_name, visibility, status, origin, \
+         author_name, created_at, updated_at, revision) \
+         VALUES ('t', 'b', 'project', '', 'project', 'approved', 'agent', 'a', 1, 1, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute_batch(include_str!(
+        "../migrations/0038_instruction_approved_by.sql"
+    ))
+    .unwrap();
+    let (body, approver, recorded): (String, Option<String>, i64) = conn
+        .query_row(
+            "SELECT body, approved_by, approval_recorded FROM instruction",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((body.as_str(), approver, recorded), ("b", None, 0));
 }

@@ -2,21 +2,25 @@ import { For, Show, createMemo } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { cx } from "../../shared/ui/cx";
 import { languageName } from "../projects/format";
-import { KINDS, LANGUAGE_ALL, ORDERS, ROLE, TAB, UNUSED_FILTERS } from "./consts";
+import { KINDS, LANGUAGE_ALL, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 import {
   setStatsAssessment,
+  setStatsHideLeftOut,
   setStatsKinds,
   setStatsLanguage,
   setStatsOrder,
   statsAssessment,
+  statsHideLeftOut,
   statsKinds,
   statsLanguage,
   statsOrder,
 } from "./stats";
 import type { RankingName } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { Select } from "../../shared/ui/Select";
+import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import styles from "./Filters.module.css";
 
 /** A row of buttons of which one is pressed. */
@@ -29,20 +33,12 @@ function Choice<Id extends string | null>(props: {
   return (
     <div class={styles.field}>
       <span class={styles.label}>{t(props.label)}</span>
-      <div class={styles.group} role={ROLE.group} aria-label={t(props.label)}>
-        <For each={props.options}>
-          {(option) => (
-            <button
-              type="button"
-              class={cx(props.current === option.id && styles.on)}
-              aria-pressed={props.current === option.id}
-              onClick={() => props.onChoose(option.id)}
-            >
-              {t(option.label)}
-            </button>
-          )}
-        </For>
-      </div>
+      <ToggleGroup
+        label={t(props.label)}
+        options={props.options.map((option) => ({ id: option.id, text: t(option.label) }))}
+        value={props.current}
+        onChange={props.onChoose}
+      />
     </div>
   );
 }
@@ -70,7 +66,7 @@ function UnusedFilterField() {
   return (
     <label class={styles.field}>
       <span class={styles.label}>{t(I18N_KEYS.STATS_FILTER_ASSESSMENT)}</span>
-      <select
+      <Select
         value={statsAssessment() ?? LANGUAGE_ALL}
         onChange={(event) =>
           setStatsAssessment(
@@ -85,8 +81,17 @@ function UnusedFilterField() {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </label>
+  );
+}
+
+/** The switch that hides the symbols which the exception list leaves out; it is on by default. */
+function HideLeftOutField() {
+  return (
+    <ToggleSwitch class={styles.field} checked={statsHideLeftOut()} onChange={setStatsHideLeftOut}>
+      {t(I18N_KEYS.STATS_HIDE_LEFT_OUT)}
+    </ToggleSwitch>
   );
 }
 
@@ -94,7 +99,7 @@ function LanguageField(props: { languages: string[] }) {
   return (
     <label class={styles.field}>
       <span class={styles.label}>{t(I18N_KEYS.STATS_FILTER_LANGUAGE)}</span>
-      <select
+      <Select
         value={statsLanguage() ?? LANGUAGE_ALL}
         onChange={(event) => setStatsLanguage(event.currentTarget.value || null)}
       >
@@ -106,7 +111,7 @@ function LanguageField(props: { languages: string[] }) {
             </option>
           )}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -139,6 +144,7 @@ export function Filters(props: { ranking: RankingName; languages: string[] }) {
       </Show>
       <Show when={props.ranking === TAB.unused}>
         <UnusedFilterField />
+        <HideLeftOutField />
       </Show>
     </div>
   );

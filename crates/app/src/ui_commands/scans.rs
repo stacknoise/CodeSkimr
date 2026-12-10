@@ -99,9 +99,10 @@ impl Command for ScansList {
         let project = ProjectId::new(request.input.project);
         self.ports.projects.project(project)?;
         let history = self.ports.index.scan_history(project)?;
+        let retention = &self.ports.retention;
         Ok(ScanListAnswer::new(
             &history,
-            self.ports.retention.keep_of(project)?,
+            (retention.keep_of(project)?, retention.recent_of(project)?),
         ))
     }
 }
@@ -173,7 +174,7 @@ impl<const IMPACT: bool> Command for ScansDiff<IMPACT> {
 }
 
 /// The descriptor of a read-only command of the comparison.
-const fn diff_descriptor(
+pub(super) const fn diff_descriptor(
     id: &'static str,
     title_key: &'static str,
     description_key: &'static str,

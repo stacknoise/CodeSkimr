@@ -2,10 +2,13 @@ import { For } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
+import { Select } from "../../shared/ui/Select";
 import { ALL, SEARCH_ID } from "./consts";
 import { distinct } from "./filter";
+import { mcpLive, setMcpLive } from "./store";
 import type { McpCall, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** One dropdown of the filter: "All" first, the values alphabetically by the text that is read. */
 function Choice(props: {
@@ -17,28 +20,35 @@ function Choice(props: {
   return (
     <label class={styles.choice}>
       <span>{props.label}</span>
-      <select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
+      <Select value={props.value} onChange={(event) => props.onChange(event.currentTarget.value)}>
         <option value={ALL}>{t(I18N_KEYS.MCP_LOG_FILTER_ALL)}</option>
         <For each={sortedOptions(props.options, (option) => option.text)}>
           {(option) => <option value={option.value}>{option.text}</option>}
         </For>
-      </select>
+      </Select>
     </label>
   );
 }
 
-/** The checkbox "errors only" and the search field. */
+/** The checkboxes "errors only" and "live" and the search field. */
 function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>) => void }) {
   return (
     <>
-      <label class={styles.check}>
-        <input
-          type="checkbox"
-          checked={props.filter.errorsOnly}
-          onChange={(event) => props.set({ errorsOnly: event.currentTarget.checked })}
-        />
-        <span>{t(I18N_KEYS.MCP_LOG_FILTER_ERRORS)}</span>
-      </label>
+      <ToggleSwitch
+        class={styles.check}
+        checked={props.filter.errorsOnly}
+        onChange={(errorsOnly) => props.set({ errorsOnly })}
+      >
+        {t(I18N_KEYS.MCP_LOG_FILTER_ERRORS)}
+      </ToggleSwitch>
+      <ToggleSwitch
+        class={styles.check}
+        title={t(I18N_KEYS.MCP_LOG_LIVE_HINT)}
+        checked={mcpLive()}
+        onChange={setMcpLive}
+      >
+        {t(mcpLive() ? I18N_KEYS.MCP_LOG_LIVE : I18N_KEYS.MCP_LOG_PAUSED)}
+      </ToggleSwitch>
       <input
         id={SEARCH_ID}
         type="search"

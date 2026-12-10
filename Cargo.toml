@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "crates/adapters/indexer",
+    "crates/adapters/container",
+    "crates/egress",
     "crates/codes",
     "crates/domain",
     "crates/application",
@@ -11,6 +13,7 @@ members = [
     "crates/adapters/fsguard",
     "crates/adapters/grammar_abap",
     "crates/adapters/secrets",
+    "crates/adapters/explain_ai",
     "crates/adapters/i18n",
     "crates/adapters/scip",
     "crates/server",
@@ -33,7 +36,7 @@ thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 blake3 = "1"
-gix = { version = "0.90", default-features = false, features = ["sha1", "blocking-network-client", "blocking-http-transport-reqwest-native-tls", "worktree-mutation"] }
+gix = { version = "0.91", default-features = false, features = ["sha1", "blocking-network-client", "blocking-http-transport-reqwest-native-tls", "worktree-mutation"] }
 ignore = "0.4"
 globset = "0.4"
 notify = "8"
@@ -62,7 +65,9 @@ rpassword = "7"
 # Same version and TLS backend as the one `gix` already uses for Git over HTTPS.
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "native-tls"] }
 # Test-only, must match the version `gix` uses (see crates/adapters/source/Cargo.toml).
-gix-transport = "0.62"
+gix-transport = "0.63"
+# Names the permission type of `gix` index writes (not re-exported by `gix`); must match the version `gix` uses.
+gix-fs = "1"
 tree-sitter = "0.27"
 tree-sitter-rust = "0.24"
 tree-sitter-c-sharp = "0.23"
@@ -76,6 +81,8 @@ tree-sitter-c = "0.24"
 tree-sitter-cpp = "0.23"
 tree-sitter-ruby = "0.23"
 tree-sitter-php = "0.25"
+tree-sitter-dart = "0.3"
+tree-sitter-xml = "0.7"
 # Level 2 indexers (ADR 0033): a process group on Unix and a job object on Windows, so that a
 # timeout or cancel kills the indexer with every child it started. Safe API, no unsafe in our code.
 process-wrap = { version = "10", default-features = false, features = ["std", "process-group", "job-object", "creation-flags"] }

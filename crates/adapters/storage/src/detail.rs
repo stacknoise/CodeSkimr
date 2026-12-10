@@ -2,17 +2,18 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, SymbolDetail, SymbolKey,
-    TypeFocus,
+    CodeIndex, CodeSpan, FileHit, LanguageShare, MemberRef, ScanEntry, SearchHit, SymbolDetail,
+    SymbolKey, TypeFocus,
 };
 use codeskimr_domain::{
-    CrateUses, FileId, LanguageId, LayerEdge, Metric, MetricValue, NamespaceGraph, ProjectId,
-    QualifiedName, RelativePath, Snapshot, SnapshotId, Symbol, SymbolId, SymbolName,
+    CallForm, ContentHash, CrateUses, FileId, LanguageId, Layer, LayerEdge, Metric, MetricValue,
+    NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
+    Symbol, SymbolId, SymbolName,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, label_from, small_from};
-use crate::error::StorageResult;
+use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -31,6 +32,10 @@ pub(crate) struct SymbolRow {
     doc: Option<String>,
     origin: String,
     is_test: bool,
+    is_entry: bool,
+    min_arguments: Option<i64>,
+    max_arguments: Option<i64>,
+    extension: i64,
     path: String,
 }
 
@@ -49,13 +54,33 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         doc: cols.take()?,
         origin: cols.take()?,
         is_test: cols.take()?,
+        is_entry: cols.take()?,
+        min_arguments: cols.take()?,
+        max_arguments: cols.take()?,
+        extension: cols.take()?,
         path: cols.take()?,
     })
+}
+
+/// A stored limit of arguments as the number it is.
+fn argument_limit(value: Option<i64>) -> StorageResult<Option<u16>> {
+    value
+        .map(u16::try_from)
+        .transpose()
+        .map_err(|_| StorageError::OutOfRange)
 }
 
 pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
     let symbol = Symbol {
         is_test: row.is_test,
+        is_entry: row.is_entry,
+        min_arguments: argument_limit(row.min_arguments)?,
+        max_arguments: argument_limit(row.max_arguments)?,
+        form: if row.extension != 0 {
+            CallForm::Extension
+        } else {
+            CallForm::Member
+        },
         id: SymbolId::new(id_from(row.id)?),
         file: FileId::new(id_from(row.file)?),
         kind: label_from(&row.kind)?,
@@ -229,7 +254,49 @@ fn code_spans(
     Ok(spans)
 }
 
+/// Whether the snapshot holds the file: only a file that the scan read is one.
+fn file_in_snapshot(conn: &Connection, snapshot: i64, path: &RelativePath) -> StorageResult<bool> {
+    let found = conn
+        .prepare_cached(sql::FILE_EXISTS)?
+        .query_row(params![snapshot, path.as_str()], |_| Ok(()))
+        .optional()?;
+    Ok(found.is_some())
+}
+
+/// The hash of the content of a file of a snapshot, `None` if the snapshot has no such file.
+fn file_hash(
+    conn: &Connection,
+    snapshot: i64,
+    path: &RelativePath,
+) -> StorageResult<Option<ContentHash>> {
+    let hash: Option<String> = conn
+        .prepare_cached(sql::FILE_HASH)?
+        .query_row(params![snapshot, path.as_str()], |row| row.get(0))
+        .optional()?;
+    hash.map(|text| ContentHash::new(text).map_err(StorageError::from))
+        .transpose()
+}
+
 impl CodeIndex for ProjectDb {
+    // codeskimr: allow CHK-102 forwards one port method to its read on the project file, as its neighbours do
+    fn file_hash(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<Option<ContentHash>, CodedError> {
+        self.read(|conn| file_hash(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
+    fn file_in_snapshot(
+        &self,
+        snapshot: SnapshotId,
+        path: &RelativePath,
+    ) -> Result<bool, CodedError> {
+        self.read(|conn| file_in_snapshot(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
     fn search_files(
         &self,
         snapshot: SnapshotId,
@@ -255,6 +322,10 @@ impl CodeIndex for ProjectDb {
 
     fn scan_history(&self, project: ProjectId) -> Result<Vec<ScanEntry>, CodedError> {
         Self::scan_history(self, project)
+    }
+
+    fn snapshot_languages(&self, snapshot: SnapshotId) -> Result<Vec<LanguageShare>, CodedError> {
+        Self::snapshot_languages(self, snapshot)
     }
 
     // codeskimr: allow CHK-102 hands the port call to the search of the store
@@ -290,6 +361,14 @@ impl CodeIndex for ProjectDb {
 
     fn crate_uses(&self, snapshot: SnapshotId) -> Result<Vec<CrateUses>, CodedError> {
         Self::crate_uses(self, snapshot)
+    }
+
+    fn probable_layer_edges(
+        &self,
+        snapshot: SnapshotId,
+        layers: &[Layer],
+    ) -> Result<Vec<ProbableEdge>, CodedError> {
+        Self::probable_layer_edges(self, snapshot, layers)
     }
 
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {

@@ -3,14 +3,14 @@ import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { failed, type Failure } from "../explorer/failure";
-import { COMMAND, TAB } from "./consts";
+import { COMMAND, TAB, type Tab } from "./consts";
 import type { BridgesInput, BridgesOut, RuleInput, SuggestOut } from "./types";
 
 const [data, setData] = createSignal<BridgesOut | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [suggested, setSuggested] = createSignal<SuggestOut | null>(null);
 const [suggestFailure, setSuggestFailure] = createSignal<Failure | null>(null);
-const [tab, setTab] = createSignal<(typeof TAB)[keyof typeof TAB]>(TAB.rules);
+const [tab, setTab] = createSignal<Tab>(TAB.rules);
 /** Counts the loads, so that an answer for a project that is no longer shown is dropped. */
 let latest = 0;
 

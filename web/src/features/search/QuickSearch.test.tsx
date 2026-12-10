@@ -371,7 +371,7 @@ describe("the quick search", () => {
     const options = await screen.findAllByRole("option");
     expect(options).toHaveLength(1);
     expect(options[0]?.textContent).toContain("src/Cart.cs");
-    expect(options[0]?.textContent).toContain("232 lines");
+    expect(options[0]?.textContent).toContain("232 lines of code");
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(pendingFocus()).toEqual({ type: 4, member: null, kind: null });
     expect(currentPath()).toBe("/explorer");

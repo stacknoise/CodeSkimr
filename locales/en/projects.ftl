@@ -82,7 +82,7 @@ projects-tools-state-missing = missing
 projects-tools-state-not-runnable = found, but it does not start: { $found }
 projects-tools-state-not-runnable-silent = found, but it does not start
 projects-tools-state-too-old = too old: { $found } installed, { $required } required
-projects-tools-state-too-new = too new: { $found } installed, more than the project allows (it names { $required })
+projects-tools-state-too-new = too new: { $found } installed, more than the project allows (it names { $required }); without an installed version that fits, stage 2 fails
 projects-tools-state-unknown = version not readable (required: { $required })
 projects-tools-for = for { $languages }
 projects-tools-purpose = What it is for: { $text }
@@ -126,6 +126,17 @@ projects-level2-explain-unknown = The state of level 2 could not be read.
 projects-level2-check-again = Read the state again
 projects-level2-switch-on = Switch on
 projects-level2-switch-off = Switch off
+projects-level2-container-title = Container
+projects-level2-container-engine = Engine
+projects-level2-container-engine-none = not chosen
+projects-level2-container-engine-docker = Docker
+projects-level2-container-engine-podman = Podman
+projects-level2-container-root = Root daemon
+projects-level2-container-root-released = released
+projects-level2-container-root-refused = not released
+projects-level2-container-change = Change
+projects-level2-container-engine-tip = Only the owner chooses this, in a terminal: codeskimr level2 container { $id } docker, podman or none
+projects-level2-container-root-tip = Only the owner releases this, in a terminal, after typing the project name: codeskimr level2 container-root { $id }
 projects-level2-opening = Opening the console window …
 projects-level2-waiting-title = Finish the confirmation in the console window
 projects-level2-waiting-text = A window was opened at { $time }. Read the warning there and type the project name to confirm. This page asks again and shows the result here. If you did not click, close that window.
@@ -181,6 +192,11 @@ projects-report-group-skipped-count = { $count ->
     [one] 1 language, a requirement is missing
    *[other] { $count } languages, a requirement is missing
   }
+projects-report-group-waiting = Waiting
+projects-report-group-waiting-count = { $count ->
+    [one] 1 language, not started again
+   *[other] { $count } languages, not started again
+  }
 projects-report-group-checked = Checked
 projects-report-group-checked-count = { $count ->
     [one] 1 language
@@ -211,16 +227,23 @@ projects-report-todo-not-confirmed = Switch stage 2 on above and confirm it, the
 projects-report-todo-tools-unavailable = Install or update the tool (see the Tools tab).
 projects-report-todo-no-project-file = Put the project file in the project folder or in the folder of the code; CodeSkimr finds subfolders by itself, a project of its own is not needed. If the folder lies outside the scope of the project, take it back in (`codeskimr scope`).
 projects-report-todo-stale = Scan again.
+projects-report-todo-too-little-material = Nothing to do: the project holds too little code of this language. If it should not be checked, leave it out in the tab "Scope".
 projects-report-todo-retry = Check again.
 projects-report-todo-later = Scan again later.
 projects-report-todo-RES-504 = Raise the memory limit of this indexer in Settings, tab Analysis, "Memory per indexer" (or level2.max_memory_mb for all indexers in the configuration), then check again. A Node.js indexer gets three quarters of the limit as its heap; a very large TypeScript project can need 16,000 MB or more.
 projects-report-todo-RES-502 = Raise the time limit (level2.timeout_seconds in the configuration), then check again.
 projects-report-todo-RES-503 = Raise the output limit (level2.max_output_bytes in the configuration), then check again.
-projects-report-todo-RES-601 = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). If it says that a Rust toolchain is not installed, install it as the log says (`rustup toolchain install` in the project folder), then check again.
+projects-report-todo-RES-601 = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan): the start of the indexer output says what went wrong. Fix that, then check again.
+projects-report-todo-RES-601-rust = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). If it says that a Rust toolchain is not installed, install it as the log says (`rustup toolchain install` in the project folder), then check again.
+projects-report-todo-RES-601-csharp = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that `dotnet build` works in the project folder and that the .NET SDK fits the project: the log may say "A compatible .NET SDK was not found": then none of the installed SDKs fits global.json (`dotnet --list-sdks` shows them). Install the SDK that global.json names or loosen rollForward there, then check again.
+projects-report-todo-RES-601-java = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that the project builds with its build tool (Gradle or Maven) and that a fitting JDK is installed, then check again.
+projects-report-todo-RES-601-node = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that Node.js is installed and that the dependencies of the project are installed (`npm install` in the project folder), then check again.
+projects-report-todo-RES-601-python = Look at the log (set the environment variable CODESKIMR_LOG=info for the scan). Check that Node.js is installed (the Python indexer needs it) and that the Python environment of the project can be found, then check again.
 projects-report-failed-note = The last run failed. Results of an earlier run may remain for files that did not change.
 projects-report-reason-not-permitted = this way of scanning may not run indexers
 projects-report-reason-not-confirmed = level 2 is not confirmed for this project
 projects-report-reason-tools-unavailable = the indexer or a tool it needs is missing, too old or does not start
+projects-report-reason-too-little-material = too few uses of project symbols for a verdict (for example only a few helper scripts); the references of the first level stay
 projects-report-reason-no-project-file = the project folder lacks a project file that the indexer needs
 projects-report-reason-no-project-file-rust = no Cargo.toml found in the project folder, above it or in a folder of the Rust files
 projects-report-reason-no-project-file-csharp = no .sln, .slnx or .csproj found in the project folder, above it or in a folder of the C# files
@@ -291,6 +314,7 @@ projects-open-explorer = Open in explorer
 projects-list-progress = Scan progress of { $name }
 
 projects-tab-scope = Scope
+projects-tab-scope-unsaved = Unsaved changes
 projects-scope-title = What does this project cover?
 projects-scope-subtitle = Applies to all scans of this project. The code stays one project, even if it holds several parts.
 projects-scope-loading = Reading the scope …
@@ -307,6 +331,14 @@ projects-scope-language-left-out = language left out
 projects-scope-folder-inherited = left out through a folder above it
 projects-scope-folder-left-out = left out
 projects-scope-folders-more = { $count } more folders are not listed.
+projects-scope-search = Search folders …
+projects-scope-search-empty = No folder matches the search.
+projects-scope-fold-off-search = During a search the tree is always open.
+projects-scope-fold-off-flat = No folder has subfolders.
+projects-scope-expand-all = Expand all
+projects-scope-collapse-all = Collapse all
+projects-scope-folder-open = Collapse folder
+projects-scope-folder-closed = Expand folder
 projects-scope-info = A folder with a project file (package.json, Cargo.toml, .sln) uses the exact check (level 2) in the same project. A project of its own is not needed for that.
 projects-scope-footer = Changes apply from the next scan.
 projects-scope-reset = Reset
@@ -393,20 +425,26 @@ projects-db-about-type-summary = A prepared summary of each type for the diagram
 projects-db-about-file-syntax-problems = Files with syntax errors and what the problem is.
 projects-db-about-statistics-facets = Counts per group for the filters of the statistics.
 projects-db-about-statistics-complexity = Counts per complexity class for the statistics.
-projects-db-about-snapshots = One row per kept scan: time, mode and totals.
-projects-db-about-alert = Alerts of the project; they do not depend on the kept scans.
+projects-db-about-statistics-languages = Sums of the references per language for the statistics.
+projects-db-about-snapshots = One row per kept snapshot: time, mode and totals.
+projects-db-about-alert = Alerts of the project; they do not depend on the kept snapshots.
 projects-db-about-annotation = Notes that users wrote on symbols; they belong to the project, not to a scan.
 projects-db-about-annotation-baseline = The state of an annotated symbol when the note was made, to compare against later.
+projects-db-about-instruction = Instructions for agents and people about the project (ADR 0153): title, text, scope, who wrote it and whether a person approved it. They belong to the project, not to a scan.
+projects-db-about-instruction-proposal = Changes that agents propose to an instruction that has approved text; a proposal never replaces that text until a person approves it.
 projects-db-about-identity = The identity of this installation, to tell its project files from foreign ones.
 projects-db-about-layer-graph = The edges between the layers of the project and whether one breaks a rule.
 projects-db-about-layer-namespaces = Which namespaces belong to which layer.
 projects-db-about-layer-uses = Which layers a layer may use.
 projects-db-about-layers = The layers of the project as the rules file sets them.
 projects-db-about-level2-consent = Whether the use of level 2 (checking with language tools) was allowed.
+projects-db-about-level2-container = Which container engine runs level 2 for the project, and whether a daemon that runs as root was released.
+projects-db-about-trend-points = The key figures of every scan (size, complexity, coupling, syntax problems), kept after the snapshots are deleted, for the trend view. Numbers only.
+projects-db-about-file-trend = The history of single files across the scans (changed content, complexity, lines), kept after the snapshots are deleted, for the hotspot view. Paths and numbers only.
 projects-db-about-level2-languages = The languages that level 2 checked in the last scan.
 projects-db-about-level2-reports = What level 2 reported in the last scan.
 projects-db-about-parse-times = Times the scan measured for reading files.
-projects-db-about-project-settings = Settings of this project, such as the number of kept scans.
+projects-db-about-project-settings = Settings of this project, such as the number of kept snapshots.
 projects-db-about-projects = The one row of this project.
 projects-db-about-scan-log = One row for every scan that ran: start, end and result.
 projects-db-about-scan-reports = What the newest scan says about itself: time, level and origin.

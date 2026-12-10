@@ -1,10 +1,11 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createMemo, onMount, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { LEVEL2_STAGE, SCAN_MODE } from "../projects/consts";
 import { languageName, seconds } from "../projects/format";
-import { ScanButtons, ScanMessages } from "../projects/ScanPanel";
+import { ScanMessages } from "../projects/ScanPanel";
 import { level2RunOf } from "../projects/level2run";
 import { projectAdding, projectsScanning, scanRequestedAt } from "../projects/projects";
 import { inStage2 } from "../projects/state";
@@ -12,24 +13,20 @@ import type { ProjectRow } from "../projects/types";
 import { refreshStatus } from "../status/status";
 import { isTyping, useKeydown } from "../../shared/keys/keydown";
 import { cancelScan } from "./cancel";
-import {
-  BRANCH_COMMIT_JOIN,
-  CANCEL_KEY,
-  IDLE,
-  MS_PER_SECOND,
-  SHORT_COMMIT_LENGTH,
-  STATE,
-} from "./consts";
+import { BRANCH_COMMIT_JOIN, IDLE, MS_PER_SECOND, SHORT_COMMIT_LENGTH, STATE } from "./consts";
 import { scanRuns } from "./events";
 import { ExternalJobs } from "./ExternalJobs";
-import { History } from "./History";
-import { Retention } from "./Retention";
+import { NewScanMenu } from "./NewScanMenu";
+import { RecentScans } from "./RecentScans";
+import { Pending } from "./Retention";
+import { createRetention, deletedBy } from "./keptScans";
+import { SettingsButton } from "./SettingsDialog";
+import { Snapshots } from "./Snapshots";
 import { refreshJobs, runsElsewhere } from "./jobs";
 import { originText } from "./jobsView";
-import { Languages } from "./Languages";
 import { LeftOut } from "./LeftOut";
 import { SyntaxNotice } from "./SyntaxNotice";
-import { Pipeline } from "./Pipeline";
+import { PipelineSection } from "./Pipeline";
 import { Progress } from "./Progress";
 import { latestRun } from "./run";
 import type { Run } from "./types";
@@ -183,11 +180,35 @@ export function useCancelKey(
 ) {
   useKeydown((event) => {
     const id = project();
-    const plain = event.key === CANCEL_KEY && !event.defaultPrevented && !isTyping(event.target);
+    const plain = event.key === ESCAPE_KEY && !event.defaultPrevented && !isTyping(event.target);
     if (plain && running() && free() && id !== null) {
       void cancelScan(id);
     }
   });
+}
+
+/** The buttons of the tab: the new scan and the settings. */
+function Actions(props: { row: ProjectRow; state: ReturnType<typeof createRetention> }) {
+  return (
+    <div class={styles.actions}>
+      <NewScanMenu row={props.row} />
+      <SettingsButton row={props.row} state={props.state} />
+    </div>
+  );
+}
+
+/** The warning that the next scan deletes older snapshots, for as long as it holds. It stays on
+ * the tab, so it is seen without opening the settings. */
+function PendingNote(props: { state: ReturnType<typeof createRetention> }) {
+  return (
+    <Show when={props.state.answer.error ? undefined : props.state.answer.latest}>
+      {(answer) => (
+        <Show when={deletedBy(answer(), answer().count) > 0}>
+          <Pending answer={answer()} />
+        </Show>
+      )}
+    </Show>
+  );
 }
 
 /** The tab "Scan" of the project page (blueprint B.5, mock 23): the progress of a scan as the event
@@ -198,6 +219,7 @@ export function ScanTab(props: { row: ProjectRow }) {
     void refreshJobs();
   });
   const { starting, shown, running } = useScanOf(() => props.row);
+  const retention = createRetention(() => props.row);
   // The measurements read when the tab opened may predate the scan (or have got no answer from a
   // busy server): read them again when a scan begins.
   createEffect(() => {
@@ -208,27 +230,27 @@ export function ScanTab(props: { row: ProjectRow }) {
   return (
     <div class={styles.main}>
       <Head row={props.row} run={shown()} starting={starting()} />
-      <ScanButtons row={props.row} />
+      <Actions row={props.row} state={retention} />
       <ScanMessages row={props.row} />
       <Show when={shown()} fallback={<Idle hasProjects={true} starting={starting()} />}>
         {(current) => (
-          <Progress
-            run={current()}
-            linesPerSecond={linesPerSecond(props.row, current())}
-            measured={!runsElsewhere(props.row.running_in)}
-          />
+          <>
+            <Progress
+              run={current()}
+              linesPerSecond={linesPerSecond(props.row, current())}
+              measured={!runsElsewhere(props.row.running_in)}
+            />
+            <PipelineSection run={current()} languages={props.row.languages} running={running()} />
+          </>
         )}
       </Show>
-      <Show when={shown()}>{(current) => <Pipeline run={current()} />}</Show>
       <Indexer project={props.row.id} />
-      <Show when={props.row.languages.length > 0}>
-        <Languages languages={props.row.languages} />
-      </Show>
+      <ExternalJobs project={props.row.id} />
       <LeftOut row={props.row} />
       <SyntaxNotice row={props.row} />
-      <Retention row={props.row} />
-      <History row={props.row} />
-      <ExternalJobs project={props.row.id} />
+      <PendingNote state={retention} />
+      <RecentScans row={props.row} />
+      <Snapshots row={props.row} />
     </div>
   );
 }

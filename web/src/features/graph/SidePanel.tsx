@@ -6,8 +6,10 @@ import { count } from "../projects/format";
 import type { Neighbours } from "./neighbours";
 import { sortLinkPairs, sortLinks } from "./order";
 import type { LayerLink } from "./types";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
+import { BareButton, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { panelWidth } from "./layout";
+import { ambiguousShorts, QualifiedName } from "./QualifiedName";
 import styles from "./SidePanel.module.css";
 
 function Stat(props: { value: number; label: string; tone?: string | undefined }) {
@@ -26,6 +28,7 @@ function LinkList(props: {
   onSelect: (name: string) => void;
   tone: string | undefined;
 }) {
+  const unclear = () => ambiguousShorts(props.links.map(props.pick));
   return (
     <Show when={props.links.length > 0}>
       <section class={styles.group}>
@@ -33,13 +36,9 @@ function LinkList(props: {
         <For each={sortLinks(props.links, props.pick, currentLanguage())}>
           {(link) => (
             <div class={styles.link}>
-              <button
-                type="button"
-                class={styles.name}
-                onClick={() => props.onSelect(props.pick(link))}
-              >
-                {props.pick(link)}
-              </button>
+              <BareButton class={styles.name} onClick={() => props.onSelect(props.pick(link))}>
+                <QualifiedName name={props.pick(link)} withPath={unclear().has(props.pick(link))} />
+              </BareButton>
               <span class={styles.detail}>
                 {t(I18N_KEYS.GRAPH_LINK_REFERENCES, { count: link.count })}
               </span>
@@ -64,9 +63,9 @@ function Violations(props: { links: readonly LayerLink[]; onSelect: (name: strin
                 to: link.to,
                 count: link.count,
               })}{" "}
-              <button type="button" class={styles.show} onClick={() => props.onSelect(link.from)}>
+              <LinkButton onClick={() => props.onSelect(link.from)}>
                 {t(I18N_KEYS.GRAPH_VIOLATION_SHOW)}
-              </button>
+              </LinkButton>
             </div>
           )}
         </For>
@@ -116,6 +115,16 @@ function Lists(props: { neighbours: Neighbours; onSelect: (name: string) => void
   );
 }
 
+/** The panel while nothing is selected: the frame stays, so that the map does not move when a box is picked or
+ * dropped, and one line says what to do (docs/design.md, section 3). */
+export function EmptyPanel() {
+  return (
+    <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
+      <p class={styles.empty}>{t(I18N_KEYS.GRAPH_PANEL_EMPTY)}</p>
+    </Frame>
+  );
+}
+
 /** The panel at the right (mock 3): the selected layer with its counts, what it uses and what
  * uses it, the breaks of the layering of the project, and the way to the explorer. */
 export function SidePanel(props: {
@@ -128,21 +137,19 @@ export function SidePanel(props: {
   kind: string;
 }) {
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(panelWidth)}
-      aria-label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}
-    >
-      <div>
-        <div class={styles.kind}>{props.kind}</div>
-        <h2 class={styles.title}>{props.layer}</h2>
-      </div>
+    <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
+      <SidePanelHead
+        kind={props.kind}
+        title={<QualifiedName name={props.layer} withPath />}
+        label={props.layer}
+        code
+      />
       <Stats neighbours={props.neighbours} />
       <Lists neighbours={props.neighbours} onSelect={props.onSelect} />
       <Violations links={props.violations} onSelect={props.onSelect} />
-      <button type="button" class={styles.open} onClick={props.onOpen}>
+      <PrimaryButton onClick={props.onOpen}>
         {t(I18N_KEYS.APP_ACTION_OPEN_IN_EXPLORER)} <kbd>{t(I18N_KEYS.GRAPH_OPEN_KEY)}</kbd>
-      </button>
-    </aside>
+      </PrimaryButton>
+    </Frame>
   );
 }

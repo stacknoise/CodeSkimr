@@ -1,0 +1,49 @@
+# XAML markup pack (ADR 0156, step 1): no symbols of its own. The names that markup attributes
+# point into the C# code with count as references of the file: the class of a page (`x:Class`),
+# the handler of an event (`Click="OnSave"`) and the path of a binding (`{x:Bind Model.Title}`,
+# `{Binding Title}`). They are resolved by the bare name, like level 1 does for an unknown
+# receiver, so they are never more than probable. Step 2 adds the classes that markup
+# names: elements with a namespace prefix (`<local:Converter x:Key="..."/>`), `TargetType`,
+# `DataType`, `{x:Type local:Name}` and `{TemplateBinding Name}`. Resource keys and `x:Name` fields
+# are no C# symbols, so they stay unread.
+id = "xaml"
+family = "csharp"
+grammar = "xml"
+tier = "basic"
+extensions = ["xaml"]
+separator = "."
+comment_nodes = ["Comment"]
+identifier_nodes = ["Name"]
+literal_nodes = ["AttValue"]
+
+[value_names]
+quotes = ['"', "'"]
+prefix = ":"
+
+[[value_names.forms]]
+open = "{x:Bind "
+close = [",", "}"]
+path_key = "Path="
+separator = "."
+
+[[value_names.forms]]
+open = "{Binding "
+close = [",", "}"]
+path_key = "Path="
+separator = "."
+
+[[value_names.forms]]
+open = "{TemplateBinding "
+close = [",", "}"]
+separator = "."
+
+[[value_names.forms]]
+open = "{x:Type "
+close = ["}"]
+separator = "."
+
+[[value_names.forms]]
+open = ""
+# An expression that no other form reads has no names.
+except_prefix = ["{"]
+separator = "."

@@ -14,6 +14,11 @@
 "rescan/one_file_100k_loc" = "incremental_rescan_ms"
 "pack_load/rust_and_csharp" = "pack_load_ms"
 "statistics/overview" = "statistics_overview_ms"
+"scan_compare/impact_20k" = "scan_compare_ms"
+"patterns/find_100k_loc" = "patterns_find_ms"
+"conventions/check_100k_loc" = "conventions_check_ms"
+"conventions/check_duplicates_100k_loc" = "conventions_check_ms"
+"conventions/mcp_check_100k_loc" = "conventions_check_ms"
 
 # Slowdowns against the base commit that are accepted on purpose; the absolute budget above still
 # applies. Each entry names the ADR that explains it and is removed again once the base commit

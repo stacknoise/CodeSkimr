@@ -14,8 +14,6 @@ pub const STAGE_MEASURE: &str = "measure";
 pub const STAGE_PERSIST: &str = "persist";
 /// Label of `PersistStep::Header`, also the `step` of the log event of the write.
 pub const STEP_HEADER: &str = "header";
-/// Label of `PersistStep::PruneBeforeLoad`.
-pub const STEP_PRUNE_BEFORE: &str = "prune_before_load";
 /// Label of `PersistStep::Facts`.
 pub const STEP_FACTS: &str = "facts";
 /// Label of `PersistStep::References`.
@@ -48,6 +46,8 @@ pub const STAGE_LABELS: [&str; 6] = [
 pub const PATH_SEPARATOR: char = '/';
 /// The folder of a file that lies directly in the project root, as the pipeline writes it.
 pub const PROJECT_ROOT_FOLDER: &str = "";
+/// The text of a project file that has no content yet: the layers of a suggestion are written into it.
+pub const EMPTY_PROJECT_FILE: &str = "";
 /// The separator Windows users type; it is turned into [`PATH_SEPARATOR`].
 pub const WINDOWS_SEPARATOR: char = '\\';
 /// Name of the current folder; it selects the whole project.
@@ -67,6 +67,9 @@ pub const CHECK_SNAPSHOT_ID: u64 = 0;
 /// The words in a comment directly above a pure mapping function that exempt it from `CHK-102`
 /// (ADR 0070). A reason must follow.
 pub const CHECK_ALLOW_MARKER: &str = "codeskimr: allow CHK-102";
+/// The words in a comment directly above a function of pure wiring that exempt it from `CHK-106`
+/// (ADR 0150). A reason must follow.
+pub const CHECK_ALLOW_PARAMETERS_MARKER: &str = "codeskimr: allow CHK-106";
 /// How many lines above its declaration a function is searched for the marker, attributes and
 /// doc comments included.
 pub const CHECK_MARKER_LOOKBACK: u32 = 12;
@@ -97,8 +100,30 @@ pub const VERSION_SEPARATOR: char = '.';
 pub const VERSION_DECORATION: &[char] = &['"', '\'', 'v', 'V', '(', ')', ',', ';'];
 /// Placeholder of an indexer argument for the project root.
 pub const PLACEHOLDER_PROJECT: &str = "{project}";
+/// Placeholder in the `env` of `[indexer.container]` for the address of the egress proxy in the
+/// internal network of the run (ADR 0138).
+pub const PLACEHOLDER_PROXY_HOST: &str = "{proxy_host}";
+/// Placeholder in the `env` of `[indexer.container]` for the port of the egress proxy.
+pub const PLACEHOLDER_PROXY_PORT: &str = "{proxy_port}";
 /// Placeholder of an indexer argument for the index file the indexer writes.
 pub const PLACEHOLDER_OUTPUT: &str = "{output}";
+/// Placeholder in `args` for the copy of the embedded script of the pack (ADR 0180).
+pub const PLACEHOLDER_SCRIPT: &str = "{script}";
+/// Placeholder in `args` for the file with the list of the files of the language, one project
+/// relative path per line (ADR 0180).
+pub const PLACEHOLDER_FILES: &str = "{files}";
+/// Placeholder in `args` for the folder of the npm package that the pack asks for (ADR 0180).
+pub const PLACEHOLDER_PACKAGE: &str = "{package}";
+/// Placeholder in `args` for the separator of folders of the system, to name a folder with all
+/// that is below it (`--allow-fs-read={project}{sep}` of the permission model of Node.js).
+pub const PLACEHOLDER_SEPARATOR: &str = "{sep}";
+/// The character that starts the prerelease part of a version (`9.0.100-preview.1`).
+pub const PRERELEASE_MARK: char = '-';
+
+/// The names of prerelease stages in the order of their age, oldest first (ADR 0177). Any other
+/// suffix is not read as a prerelease.
+pub const PRERELEASE_STAGES: &[&str] = &["alpha", "beta", "preview", "rc"];
+
 /// The word before the version in the output of `java -version`.
 pub const VERSION_WORD: &str = "version";
 
@@ -111,6 +136,13 @@ pub const TOOL_INSTALL_SUFFIX: &str = "-install";
 /// The message key that tells what to do with a tool that is found but does not start: the
 /// install hint of the tool does not help there, the tool is installed already.
 pub const TOOL_NOT_RUNNABLE_INSTALL_KEY: &str = "tool-not-runnable-install";
+/// The tool whose crash on Windows has a known cause and a known repair (see below).
+pub const TOOL_SCIP_PYTHON: &str = "scip-python";
+/// What `scip-python` 0.6.x says when it crashes on Windows: it builds a regular expression from
+/// the path separator (`\`) without escaping it (upstream issue sourcegraph/scip-python#210).
+pub const TOOL_SCIP_PYTHON_REGEX_MARKER: &str = "Invalid regular expression";
+/// The message key with the repair of that crash, used instead of the general key above.
+pub const TOOL_SCIP_PYTHON_REGEX_INSTALL_KEY: &str = "tool-scip-python-regex-install";
 /// Separators of a date such as `2024-05-01` or `2024/05/01`.
 pub const DATE_SEPARATORS: &[char] = &['-', '/'];
 /// A number of this many digits or more is a date or an id (`20240501`), not a version.
@@ -125,13 +157,26 @@ pub const NAMING_RULES_SEPARATOR: &str = ";";
 /// Names the starting folder of the packages of a folder language in the record of the naming
 /// rules (ADR 0119).
 pub const NAMING_STARTING_FOLDER: &str = "starting_folder=";
+/// Names the fingerprint of the configuration files of imports in the record of the naming rules
+/// (ADR 0146).
+pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
+/// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
+pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
+/// Log event: the workspaces of one indexer were found; the line has their number (info).
+pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";
+/// Log event: one workspace was run, imported and stored; the line has the time of each part (info).
+pub const LOG_LEVEL2_WORKSPACE_DONE: &str = "level2_workspace_done";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.
 pub const LOG_FILE_SKIPPED: &str = "scan_file_skipped";
 /// One more file left out under a code.
 pub const LEFT_OUT_STEP: u64 = 1;
+/// How many of the most ambiguous names the warning `RES-301` lists (ADR 0163).
+pub const AMBIGUOUS_NAMES_LISTED: usize = 5;
+/// The share of ambiguous places is counted in tenths of a percent.
+pub const PER_MILLE_BASE: u64 = 1000;
 
 /// Log event: references that level 2 had verified were discarded because their target is gone.
 pub const LOG_VERIFIED_DISCARDED: &str = "verified_references_discarded";
@@ -273,10 +318,6 @@ pub const RENAME_TEXT_CODE: &str = "code";
 pub const RENAME_CODE_CHARS: usize = 240;
 /// Most lines one read of a file may span when the code lines of the places in it are read.
 pub const RENAME_CODE_MAX_SPAN: u32 = 5_000;
-/// Offset between a zero-based line of the index and the one-based line people read.
-pub const RENAME_LINE_OFFSET: u32 = 1;
-/// Offset between a zero-based column of the index and the one-based column people read.
-pub const RENAME_COLUMN_OFFSET: u32 = 1;
 
 /// Version of the JSON of a comparison, of the list of scans and of the impact (`"schema"`).
 pub const COMPARE_SCHEMA: u32 = 1;
@@ -300,9 +341,6 @@ pub const OUTCOME_REMOVED: &str = "removed";
 pub const OUTCOME_MOVED: &str = "moved";
 /// Outcome for a critical symbol that changed.
 pub const OUTCOME_CHANGED: &str = "changed";
-
-/// Lines of a place are counted from 1 when shown, the stored ones from 0.
-pub const PLACE_LINE_OFFSET: u32 = 1;
 
 /// Thousandths in one: the thresholds of instability are configured in thousandths (ADR 0114).
 pub const PERMILLE: f64 = 1000.0;
@@ -436,3 +474,98 @@ pub const BASELINE_MAX_LINES: u32 = 1_000_000;
 pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
 /// Line break of the written baseline file.
 pub const BASELINE_LINE_BREAK: &str = "\n";
+
+/// Most bytes of the text of an instruction (ADR 0153): 32 KiB holds a long `CLAUDE.md` and keeps
+/// one document from filling the context of an agent.
+pub const INSTRUCTION_BODY_MAX: usize = 32_768;
+/// Most characters of the title of an instruction.
+pub const INSTRUCTION_TITLE_MAX: usize = 200;
+/// Most characters of the reason of an instruction or a proposal.
+pub const INSTRUCTION_REASON_MAX: usize = 1_000;
+/// Most characters of the author name that a client claims; it is free text and data.
+pub const INSTRUCTION_AUTHOR_MAX: usize = 100;
+/// Most characters of the name of a scope (a path, a module or a qualified name).
+pub const INSTRUCTION_SCOPE_NAME_MAX: usize = 500;
+/// The author name of a client that says none.
+pub const INSTRUCTION_AUTHOR_UNKNOWN: &str = "unknown";
+/// Most documents of a project.
+pub const INSTRUCTION_COUNT_MAX: u32 = 500;
+/// Most documents of all agents together: half of the project, so people keep room. Notes of
+/// `own` text cost nothing to write, so without this limit an agent could fill all places.
+pub const INSTRUCTION_AGENT_DOCUMENTS: u32 = 250;
+/// Most documents of one agent name: ten names fill the share of all agents.
+pub const INSTRUCTION_AGENT_DOCUMENTS_PER_AUTHOR: u32 = 25;
+/// Most open proposals of one author name in a project.
+pub const INSTRUCTION_PROPOSALS_PER_AUTHOR: u32 = 5;
+/// Most open proposals of all authors together in a project: ten authors that use their full
+/// share. The author name is free text, so this is the limit that holds against invented names.
+pub const INSTRUCTION_PROPOSALS_PER_PROJECT: u32 = 50;
+/// Most writes of one author name in a minute.
+pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
+/// Most writes of all agents together in a minute; the limit that holds against invented names.
+pub const INSTRUCTION_WRITES_PER_MINUTE_ALL: u32 = 30;
+/// The window of the write limits, in seconds.
+pub const INSTRUCTION_RATE_WINDOW_SECONDS: i64 = 60;
+/// Most bytes of unreviewed text (`own` text and proposals) in one answer, all documents together.
+pub const INSTRUCTION_UNREVIEWED_MAX: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `short` may hold.
+pub const INSTRUCTION_BUDGET_SHORT: usize = 4_096;
+/// Bytes of approved text that an answer with the budget `medium` may hold.
+pub const INSTRUCTION_BUDGET_MEDIUM: usize = 16_384;
+/// Bytes of approved text that an answer with the budget `long` may hold.
+pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
+
+/// Most bytes of a file that an import reads (ADR 0153): the file must fit into one document, so
+/// it is the size of a text.
+pub const INSTRUCTION_IMPORT_MAX: usize = INSTRUCTION_BODY_MAX;
+/// The author name of the proposals that an import makes; they are no agent's text, but they are
+/// text of a file that nobody has read yet.
+pub const INSTRUCTION_IMPORT_AUTHOR: &str = "import";
+/// The first line of an exported file: it says where the text comes from and what it holds.
+pub const INSTRUCTION_EXPORT_HEADER: &str =
+    "<!-- Exported by CodeSkimr: only approved instructions for all agents. -->";
+/// The line break of an exported file.
+pub const INSTRUCTION_EXPORT_BREAK: &str = "\n";
+/// A blank line between the parts of a section of an exported file.
+pub const INSTRUCTION_EXPORT_BLANK: &str = "\n\n";
+/// The mark of a heading in an exported file.
+pub const INSTRUCTION_EXPORT_HEADING: &str = "## ";
+/// The label before the scope of a document in an exported file.
+pub const INSTRUCTION_EXPORT_SCOPE_LABEL: &str = "Scope: ";
+/// What stands between the kind and the name of a scope in an exported file.
+pub const INSTRUCTION_EXPORT_SCOPE_JOIN: &str = " ";
+/// What takes the place of a control character in the title of an exported section, so that a title
+/// cannot break the heading line or hide text in it.
+pub const INSTRUCTION_EXPORT_CONTROL_REPLACEMENT: char = ' ';
+
+/// Rank of a folder scope: how far from the place an instruction applies (ADR 0153).
+pub const SCOPE_RANK_FOLDER: u8 = 2;
+/// Rank of a project scope: the widest place an instruction applies to (ADR 0153).
+pub const SCOPE_RANK_PROJECT: u8 = 3;
+
+/// The kinds of symbol that are types for the rules.
+pub const TYPE_KINDS: [codeskimr_domain::SymbolKind; 5] = [
+    codeskimr_domain::SymbolKind::Class,
+    codeskimr_domain::SymbolKind::Interface,
+    codeskimr_domain::SymbolKind::Trait,
+    codeskimr_domain::SymbolKind::Struct,
+    codeskimr_domain::SymbolKind::Record,
+];
+
+/// The kinds of symbol that are members of a type for the rules.
+pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
+    codeskimr_domain::SymbolKind::Method,
+    codeskimr_domain::SymbolKind::Constructor,
+    codeskimr_domain::SymbolKind::Property,
+    codeskimr_domain::SymbolKind::Field,
+    codeskimr_domain::SymbolKind::Function,
+];
+
+/// Folder of the copy of the project below the work folder of a container run.
+pub const RUN_PROJECT_FOLDER: &str = "project";
+/// Folder for the index below the work folder of a container run.
+pub const RUN_OUTPUT_FOLDER: &str = "output";
+
+/// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
+/// the files, because a path may hold characters that a name does not.
+pub const RING_NODE: &str = "f";

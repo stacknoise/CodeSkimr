@@ -1,0 +1,179 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-height: 0;
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+}
+
+.choose {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    color: var(--muted);
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.canvas {
+    min-width: 0;
+    max-width: 100%;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-8);
+}
+
+.svg {
+    display: block;
+    font-family: var(--font-sans);
+}
+
+.head {
+    fill: var(--surface);
+    stroke: var(--line);
+}
+
+.module {
+    fill: var(--muted);
+    font: 10.5px var(--font-sans);
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.name {
+    fill: var(--ink);
+    font: 600 12px var(--font-mono);
+    text-anchor: middle;
+}
+
+.life {
+    stroke: var(--line);
+    stroke-dasharray: 4 4;
+}
+
+.activation {
+    fill: var(--accent-bg);
+    stroke: var(--accent);
+    stroke-opacity: 0.3;
+}
+
+.line {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    fill: none;
+}
+
+.tip {
+    fill: var(--muted);
+}
+
+.back .line {
+    stroke-dasharray: 3 4;
+}
+
+.presumed .line {
+    stroke: var(--warn);
+    stroke-dasharray: 5 4;
+}
+
+.presumed .tip {
+    fill: var(--warn);
+}
+
+.label {
+    text-align: center;
+    font: 12px var(--font-mono);
+}
+
+.label.selfLabel {
+    text-align: left;
+}
+
+.badge {
+    cursor: pointer;
+}
+
+.badge circle {
+    fill: var(--accent);
+}
+
+.presumed .badge circle {
+    fill: var(--warn);
+}
+
+.badge text {
+    fill: var(--accent-fg);
+    font: 600 11px var(--font-sans);
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.badge:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.on .badge circle {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.kind {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.panelHead {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+
+.targets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.frame rect {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.2;
+}
+
+.frame .frameTab {
+    fill: var(--surface);
+}
+
+.frame text {
+    fill: var(--muted);
+    font: 600 10.5px var(--font-sans);
+    text-anchor: start;
+    dominant-baseline: central;
+}

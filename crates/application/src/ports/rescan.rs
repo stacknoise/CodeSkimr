@@ -51,11 +51,12 @@ pub struct SkippedFile {
 
 impl LeftOut {
     /// The codes of failures that concern one file only: its encoding, the time its parsing took,
-    /// or that it could not be read.
+    /// or that it could not be read; and a `tsconfig.json` whose aliases are ignored (ADR 0146).
     pub const CODES: &[ErrorCode] = &[
         ErrorCode::FileEncodingUnsupported,
         ErrorCode::ParseTimeout,
         ErrorCode::FileUnreadable,
+        ErrorCode::TsconfigUnreadable,
     ];
     /// The codes of failures that may be gone at the next scan: a parse that took too long while
     /// the machine was busy, a file that another program had locked for a moment.

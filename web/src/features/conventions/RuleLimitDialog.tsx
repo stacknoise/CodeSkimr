@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { createEffect, createSignal, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
@@ -6,15 +7,15 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { useLayer } from "../../shared/keys/layers";
 import { Modal } from "../../shared/ui/Modal";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import {
-  CLOSE_KEY,
   LIMIT_DIALOG_TITLE_ID,
   LIMIT_MIN,
   LIMIT_STEP,
   PREVIEW_DELAY_MS,
   WHOLE_NUMBER,
 } from "./consts";
-import { meaningOf, limitText } from "./ruleTexts";
+import { meaningOf, limitText, nameOf } from "./ruleTexts";
 import {
   clearRuleSaveFailure,
   previewLimit,
@@ -82,15 +83,14 @@ function Stepper(props: {
     props.onText(String((props.value ?? props.rule.value ?? LIMIT_MIN) + step));
   return (
     <span class={styles.stepper}>
-      <button
-        type="button"
+      <BareButton
         class={styles.step}
         aria-label="−"
         disabled={(props.value ?? LIMIT_MIN) <= LIMIT_MIN}
         onClick={() => nudge(-LIMIT_STEP)}
       >
         −
-      </button>
+      </BareButton>
       <input
         class={styles.input}
         inputmode="numeric"
@@ -98,15 +98,14 @@ function Stepper(props: {
         value={props.text}
         onInput={(event) => props.onText(event.currentTarget.value)}
       />
-      <button
-        type="button"
+      <BareButton
         class={styles.step}
         aria-label="+"
         disabled={(props.value ?? props.rule.max) >= props.rule.max}
         onClick={() => nudge(LIMIT_STEP)}
       >
         +
-      </button>
+      </BareButton>
     </span>
   );
 }
@@ -177,25 +176,19 @@ function Foot(props: {
   return (
     <div class={styles.foot}>
       <span class={styles.promise}>{t(I18N_KEYS.CONVENTIONS_DIALOG_PROMISE)}</span>
-      <button
-        type="button"
-        class={styles.secondary}
+      <Button
         disabled={props.busy || props.rule.value === props.rule.default}
         onClick={() => props.onWrite({ reset: true })}
       >
         {t(I18N_KEYS.CONVENTIONS_DIALOG_RESET)}
-      </button>
-      <button type="button" class={styles.secondary} onClick={props.onClose}>
-        {t(I18N_KEYS.CONVENTIONS_DIALOG_CANCEL)}
-      </button>
-      <button
-        type="button"
-        class={styles.primary}
+      </Button>
+      <Button onClick={props.onClose}>{t(I18N_KEYS.CONVENTIONS_DIALOG_CANCEL)}</Button>
+      <PrimaryButton
         disabled={props.busy || props.value === null || props.value === props.rule.value}
         onClick={() => props.value !== null && props.onWrite({ value: props.value })}
       >
         {t(props.busy ? I18N_KEYS.CONVENTIONS_DIALOG_SAVING : I18N_KEYS.CONVENTIONS_DIALOG_SAVE)}
-      </button>
+      </PrimaryButton>
     </div>
   );
 }
@@ -204,7 +197,7 @@ function Foot(props: {
 function Title(props: { rule: RuleSetting }) {
   return (
     <h2 id={LIMIT_DIALOG_TITLE_ID} class={styles.title}>
-      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: props.rule.id })}
+      {t(I18N_KEYS.CONVENTIONS_DIALOG_TITLE, { rule: nameOf(props.rule) })}
     </h2>
   );
 }
@@ -236,7 +229,7 @@ export function RuleLimitDialog(props: {
   const value = () => parsed(text(), props.rule);
   const preview = usePreview(props.project, props.rule, value);
   useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
+  useKeydown((event) => event.key === ESCAPE_KEY && props.onClose());
   useDialogFocus(() => dialog);
   clearRuleSaveFailure();
   const write = (change: Write) => writeRule(props, setBusy, change);

@@ -1,0 +1,119 @@
+//! Asking an AI provider to explain the code of one symbol (adapter: `codeskimr_explain_ai`,
+//! ADR 0187). This is the only way in the product that source text leaves the machine, so the port
+//! is small on purpose: it takes the text of one symbol and the language it is written in, nothing
+//! else, never a path, a project name or other files.
+
+use crate::error::CodedError;
+use serde::Deserialize;
+
+/// The AI provider that explains code (ADR 0187).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AiProvider {
+    /// No provider chosen: nothing can be sent.
+    None,
+    /// The API of Anthropic with an API key from the key store.
+    Anthropic,
+    /// A model behind a local endpoint (a loopback address), for example Ollama.
+    Local,
+}
+
+/// The explanation of one symbol by an AI provider (ADR 0187, ADR 0158 step 6). It is off by
+/// default and only the browser of the owner may use it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExplainAi {
+    /// Whether the user allowed that the source text of one symbol is sent to the provider.
+    pub enabled: bool,
+    /// The provider that is asked.
+    pub provider: AiProvider,
+    /// Model name sent to the API of Anthropic.
+    pub anthropic_model: String,
+    /// Address of the local endpoint; only a loopback host counts as local.
+    pub local_endpoint: String,
+    /// Model name sent to the local endpoint.
+    pub local_model: String,
+    /// Most characters of source text that are sent; a longer symbol is refused, not cut.
+    pub max_chars: u32,
+    /// Most tokens the answer may have.
+    pub max_output_tokens: u32,
+    /// Seconds after which a request is given up.
+    pub timeout_seconds: u32,
+}
+
+/// How much the answer should say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DetailLevel {
+    /// A few plain sentences for a reader who does not know the language well.
+    Simple,
+    /// Step by step, with the details of the code.
+    Precise,
+}
+
+/// The language the answer is written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AnswerLanguage {
+    /// German.
+    De,
+    /// English.
+    En,
+}
+
+/// What is sent to the provider.
+#[derive(Debug, Clone, Copy)]
+pub struct AiRequest<'a> {
+    /// Name of the language of the code (the id of its pack).
+    pub language: &'a str,
+    /// The source text of the one symbol.
+    pub code: &'a str,
+    /// How much the answer says.
+    pub level: DetailLevel,
+    /// The language of the answer.
+    pub answer_language: AnswerLanguage,
+}
+
+/// The explanation the provider gave.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiAnswer {
+    /// The text of the explanation, plain text.
+    pub text: String,
+    /// The model that wrote it.
+    pub model: String,
+    /// The model stopped at the token limit (`explain.ai.max_output_tokens`), so the text ends
+    /// where the limit was, not where the explanation did.
+    pub cut_off: bool,
+}
+
+/// Sends the code of one symbol to the provider that `settings` choose and returns its answer.
+pub trait AiExplainer: Send + Sync {
+    /// The explanation of `request`.
+    ///
+    /// # Errors
+    /// `XPL-402` if no provider is chosen or its key is missing, `XPL-601` if the provider does
+    /// not answer, `XPL-602` if it refuses the request or the answer is not an explanation.
+    fn explain(
+        &self,
+        settings: &ExplainAi,
+        request: &AiRequest<'_>,
+    ) -> Result<AiAnswer, CodedError>;
+
+    /// The same, and `on_text` is called with the text so far whenever the provider sends a part
+    /// of it, so that a screen can show the explanation while it is written. A provider that
+    /// does not send parts calls it once with the whole text. The answer is complete only if the
+    /// provider said so (`cut_off` is false); a part is never an answer.
+    ///
+    /// # Errors
+    /// The same as `explain`; `XPL-601` also if the provider is silent for the whole wait.
+    fn explain_in_parts(
+        &self,
+        settings: &ExplainAi,
+        request: &AiRequest<'_>,
+        on_text: &mut dyn FnMut(&str),
+    ) -> Result<AiAnswer, CodedError> {
+        let answer = self.explain(settings, request)?;
+        on_text(&answer.text);
+        Ok(answer)
+    }
+}

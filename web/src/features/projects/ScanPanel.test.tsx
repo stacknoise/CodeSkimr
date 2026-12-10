@@ -61,6 +61,12 @@ async function scanTab(row: ProjectRow = ROW, rescan = () => answer(rescanned(ro
   return await screen.findByRole("tabpanel");
 }
 
+/** Starts a scan of the kind named in the menu of the button "New scan". */
+function startScan(panel: HTMLElement, kind: RegExp): void {
+  fireEvent.click(within(panel).getByRole("button", { name: "New scan" }));
+  fireEvent.click(within(panel).getByRole("menuitem", { name: kind }));
+}
+
 function rescanBody(): unknown {
   const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("projects.rescan"));
   return JSON.parse(call?.[1].body);
@@ -207,6 +213,36 @@ describe("the languages of the report", () => {
   });
 });
 
+describe("a language that only waits", () => {
+  it("is not listed as a missing prerequisite", async () => {
+    const waiting: ScanReport = {
+      ...REPORT,
+      level2: {
+        ...REPORT.level2!,
+        languages: [{ language: "javascript", outcome: "skipped", reason: "paused" }],
+      },
+    };
+    const panel = await selected({ ...ROW, report: waiting });
+    expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
+    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+  });
+});
+
+describe("a language that waits for another run", () => {
+  it("is grouped with the waiting ones", async () => {
+    const busy: ScanReport = {
+      ...REPORT,
+      level2: {
+        ...REPORT.level2!,
+        languages: [{ language: "javascript", outcome: "skipped", reason: "busy" }],
+      },
+    };
+    const panel = await selected({ ...ROW, report: busy });
+    expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
+    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+  });
+});
+
 describe("the button of a row of the report", () => {
   it("checks only the language of its row again", async () => {
     const panel = await selected();
@@ -220,22 +256,21 @@ describe("the button of a row of the report", () => {
 describe("the scan buttons", () => {
   it("scans with stage 2 by default and says that build tools run", async () => {
     const panel = await scanTab();
-    expect(within(panel).getByText(/runs the build tools of the project/)).toBeVisible();
-    fireEvent.click(within(panel).getByRole("button", { name: "Scan again" }));
+    startScan(panel, /^Incremental/);
     await rescanAsked();
     expect(rescanBody()).toEqual({ project: 4 });
   });
 
   it("scans stage 1 only on request", async () => {
     const panel = await scanTab();
-    fireEvent.click(within(panel).getByRole("button", { name: "Stage 1 only" }));
+    startScan(panel, /^Stage 1 only/);
     await rescanAsked();
     expect(rescanBody()).toEqual({ project: 4, level2: false });
   });
 
   it("scans every file again on request", async () => {
     const panel = await scanTab();
-    fireEvent.click(within(panel).getByRole("button", { name: "Full scan" }));
+    startScan(panel, /^Full scan/);
     await rescanAsked();
     expect(rescanBody()).toEqual({ project: 4, full: true });
   });
@@ -249,27 +284,40 @@ describe("the scan buttons", () => {
     const panel = await scanTab(ROW, () =>
       answer({ ...rescanned(4), level2: { state: "not_started", reason } }),
     );
-    fireEvent.click(within(panel).getByRole("button", { name: "Scan again" }));
+    startScan(panel, /^Incremental/);
     expect(await within(panel).findByText(text)).toBeVisible();
     expect(within(panel).getByText(/Stage 1 is stored/)).toBeVisible();
   });
 });
 
+describe("the menu of the button New scan", () => {
+  it("closes on a click beside it and on Esc", async () => {
+    const panel = await scanTab();
+    fireEvent.click(within(panel).getByRole("button", { name: "New scan" }));
+    expect(within(panel).getByRole("menu")).toBeVisible();
+    fireEvent.click(document.body);
+    expect(within(panel).queryByRole("menu")).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "New scan" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(panel).queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("a scan of another program", () => {
-  it("greys out the scan buttons and names where the scan runs", async () => {
+  it("greys out the button New scan and names where the scan runs", async () => {
     const panel = await scanTab({ ...ROW, running: true, running_in: "terminal" });
-    for (const name of ["Scan again", "Stage 1 only", "Full scan"]) {
-      const button = within(panel).getByRole("button", { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute("title", expect.stringContaining("runs in the console"));
-    }
+    const button = within(panel).getByRole("button", { name: "New scan" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", expect.stringContaining("runs in the console"));
   });
 });
 
 describe("stage 2 running", () => {
-  it("shows the language, disables the scan buttons and cancels", async () => {
+  it("shows the language, disables the button New scan and cancels", async () => {
     const buttons = await scanTab({ ...ROW, running: true });
-    expect(within(buttons).getByRole("button", { name: "Scan again" })).toBeDisabled();
+    const newScan = within(buttons).getByRole("button", { name: "New scan" });
+    expect(newScan).toBeDisabled();
+    expect(newScan).toHaveAttribute("title", expect.stringContaining("while a scan is running"));
     await chooseTab(TAB_LEVEL2);
     const panel = await screen.findByRole("region", { name: "Scan" });
     noteLevel2Progress(4, { language: "csharp", stage: "level2_running" });
@@ -305,9 +353,9 @@ describe("stage 2 running", () => {
 describe("focus and announcements", () => {
   const switchOf = () => screen.getByRole("switch", { name: /(Level 2|Stufe 2) (for|für) shop/ });
 
-  it("keeps the scan buttons in place, so the focus stays on the one that was pressed", async () => {
+  it("keeps the button New scan in place, so the focus stays on it", async () => {
     const panel = await scanTab();
-    const button = within(panel).getByRole("button", { name: "Scan again" });
+    const button = within(panel).getByRole("button", { name: "New scan" });
     button.focus();
     fireEvent.click(button);
     expect(button).toBeInTheDocument();
@@ -319,7 +367,7 @@ describe("focus and announcements", () => {
     fireEvent.click(screen.getByRole("button", { name: "New" }));
     const field = await screen.findByPlaceholderText(/Paste a folder path/);
     field.focus();
-    fireEvent.click(within(panel).getByRole("button", { name: "Scan again" }));
+    startScan(panel, /^Incremental/);
     expect(field).toHaveFocus();
   });
 

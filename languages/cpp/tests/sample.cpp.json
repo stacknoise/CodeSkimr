@@ -25,8 +25,8 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
         0,
@@ -38,12 +38,12 @@
       "decisions": 1,
       "loc": 1,
       "operands": [
-        0,
-        0
+        2,
+        4
       ],
       "operators": [
-        0,
-        0
+        4,
+        4
       ],
       "symbol": "sample::shop::Order::total"
     },
@@ -64,12 +64,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample::shop::Order::self"
     },
@@ -77,12 +77,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        2,
+        3
       ],
       "operators": [
-        0,
-        0
+        3,
+        3
       ],
       "symbol": "sample::shop::Order::operator=="
     },
@@ -117,12 +117,12 @@
       "decisions": 1,
       "loc": 3,
       "operands": [
-        0,
-        0
+        2,
+        3
       ],
       "operators": [
-        0,
-        0
+        3,
+        3
       ],
       "symbol": "sample::shop::Order::add"
     },
@@ -130,12 +130,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        2
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "sample::shop::Order::make"
     },
@@ -150,12 +150,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "sample::shop::Box::get"
     },
@@ -183,12 +183,12 @@
       "decisions": 1,
       "loc": 3,
       "operands": [
-        0,
-        0
+        3,
+        3
       ],
       "operators": [
-        0,
-        0
+        5,
+        6
       ],
       "symbol": "sample::shop::price"
     },
@@ -196,12 +196,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        2
       ],
       "operators": [
-        0,
-        0
+        2,
+        2
       ],
       "symbol": "sample::shop::twice"
     },
@@ -243,6 +243,111 @@
   "loc": 34,
   "references": [
     {
+      "at": "5:24",
+      "from": "sample::shop::Order::Order",
+      "kind": "read",
+      "receiver": null,
+      "target": "id"
+    },
+    {
+      "at": "6:31",
+      "from": "sample::shop::Order::total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id_"
+    },
+    {
+      "at": "6:41",
+      "from": "sample::shop::Order::total",
+      "kind": "read",
+      "receiver": null,
+      "target": "id_"
+    },
+    {
+      "at": "9:4",
+      "from": "sample::shop::Order::self",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "10:26",
+      "from": "sample::shop::Order::operator==",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "10:51",
+      "from": "sample::shop::Order::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "id_"
+    },
+    {
+      "at": "10:58",
+      "from": "sample::shop::Order::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "o"
+    },
+    {
+      "at": "10:60",
+      "from": "sample::shop::Order::operator==",
+      "kind": "read",
+      "receiver": null,
+      "target": "id_"
+    },
+    {
+      "at": "11:34",
+      "from": "sample::shop::Order::tm",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "21:11",
+      "from": "sample::shop::Order::add",
+      "kind": "read",
+      "receiver": null,
+      "target": "x"
+    },
+    {
+      "at": "21:20",
+      "from": "sample::shop::Order::add",
+      "kind": "write",
+      "receiver": null,
+      "target": "x"
+    },
+    {
+      "at": "24:0",
+      "from": "sample::shop::Order::make",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "26:35",
+      "from": "sample::shop::Box",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "28:22",
+      "from": "sample::shop::Box::get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "28:28",
+      "from": "sample::shop::Box::get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
       "at": "28:47",
       "from": "sample::shop::Box::get",
       "kind": "call",
@@ -250,11 +355,53 @@
       "target": "T"
     },
     {
+      "at": "34:16",
+      "from": "sample::shop::price",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "35:17",
+      "from": "sample::shop::price",
+      "kind": "read",
+      "receiver": null,
+      "target": "o"
+    },
+    {
       "at": "35:19",
       "from": "sample::shop::price",
       "kind": "call",
       "receiver": null,
       "target": "total"
+    },
+    {
+      "at": "39:0",
+      "from": "sample::shop::twice",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "39:8",
+      "from": "sample::shop::twice",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "39:22",
+      "from": "sample::shop::twice",
+      "kind": "read",
+      "receiver": null,
+      "target": "v"
+    },
+    {
+      "at": "39:26",
+      "from": "sample::shop::twice",
+      "kind": "read",
+      "receiver": null,
+      "target": "v"
     }
   ],
   "symbols": [
@@ -286,7 +433,7 @@
       "signature": null,
       "span": "3:0-14:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -296,7 +443,7 @@
       "signature": "Order(int id) : id_(id)",
       "span": "5:4-5:30",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -306,7 +453,7 @@
       "signature": "int total() const",
       "span": "6:4-6:51",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -316,7 +463,7 @@
       "signature": "~Order()",
       "span": "8:4-8:15",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -326,7 +473,7 @@
       "signature": "Order* self()",
       "span": "9:4-9:34",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -336,7 +483,7 @@
       "signature": "bool operator==(const Order& o) const",
       "span": "10:4-10:66",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -346,7 +493,17 @@
       "signature": "void tm(T v)",
       "span": "11:26-11:41",
       "static": false,
-      "visibility": null
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample::shop::Order::id_",
+      "parent": "sample::shop::Order",
+      "signature": null,
+      "span": "13:4-13:12",
+      "static": false,
+      "visibility": "private"
     },
     {
       "doc": null,
@@ -356,7 +513,17 @@
       "signature": null,
       "span": "16:0-16:22",
       "static": false,
-      "visibility": null
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample::shop::Item::n",
+      "parent": "sample::shop::Item",
+      "signature": null,
+      "span": "16:14-16:20",
+      "static": false,
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -366,7 +533,27 @@
       "signature": null,
       "span": "18:0-18:24",
       "static": false,
-      "visibility": null
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample::shop::Kind::A",
+      "parent": "sample::shop::Kind",
+      "signature": null,
+      "span": "18:18-18:19",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample::shop::Kind::B",
+      "parent": "sample::shop::Kind",
+      "signature": null,
+      "span": "18:21-18:22",
+      "static": false,
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -376,7 +563,7 @@
       "signature": "void Order::add(int x)",
       "span": "20:0-22:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -386,7 +573,7 @@
       "signature": "Order* Order::make()",
       "span": "24:0-24:40",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -396,7 +583,7 @@
       "signature": null,
       "span": "26:22-26:45",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -406,7 +593,7 @@
       "signature": "T Box<T>::get()",
       "span": "28:22-28:53",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -416,7 +603,7 @@
       "signature": null,
       "span": "30:0-30:33",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -426,7 +613,7 @@
       "signature": "void Other::add(int x)",
       "span": "32:0-32:25",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -436,7 +623,7 @@
       "signature": "int price(const Order& o)",
       "span": "34:0-36:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -446,7 +633,7 @@
       "signature": "T twice(T v)",
       "span": "39:0-39:30",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -456,7 +643,7 @@
       "signature": null,
       "span": "43:0-43:26",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -476,7 +663,7 @@
       "signature": null,
       "span": "49:0-49:26",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
@@ -486,7 +673,7 @@
       "signature": "void Twin::go()",
       "span": "53:0-53:18",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     }
   ]
 }

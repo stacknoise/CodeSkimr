@@ -44,10 +44,17 @@ mod embedded_ui;
 mod export;
 mod file_opener;
 mod folder_dialog;
+mod fresh_layers;
 mod fresh_limits;
 #[cfg(test)]
 mod incremental_tests;
 mod installation_token;
+mod instruction_service;
+mod instructions_cli;
+#[cfg(test)]
+mod instructions_cli_tests;
+#[cfg(test)]
+mod instructions_http_tests;
 mod job_mirror;
 #[cfg(test)]
 mod job_scan_tests;
@@ -88,6 +95,8 @@ mod query_cli_compare_tests;
 #[cfg(test)]
 mod query_cli_find_tests;
 #[cfg(test)]
+mod query_cli_symbols_tests;
+#[cfg(test)]
 mod query_cli_tests;
 mod redact;
 mod refresh;
@@ -111,6 +120,7 @@ mod shared_keystore;
 mod source_arg;
 mod start;
 mod starting_folders;
+mod sweep_jobs;
 #[cfg(test)]
 mod tool_check_tests;
 mod tray;

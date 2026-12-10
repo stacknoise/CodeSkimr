@@ -5,10 +5,10 @@ import { ColumnWidths, ResizableTh } from "./ResizableHead";
 
 const IDS = ["one", "two", "three"] as const;
 
-function Sample(props: { name: string }) {
-  const columns = createTableColumns(props.name, IDS);
+function Sample(props: { name: string; action?: boolean | number }) {
+  const columns = createTableColumns(props.name, IDS, props.action);
   return (
-    <table data-testid="table" style={columns.style()}>
+    <table data-testid="table" {...columns.attrs()}>
       <ColumnWidths columns={columns} />
       <thead>
         <tr>
@@ -33,6 +33,15 @@ describe("resizable table", () => {
     render(() => <Sample name="first" />);
     expect(screen.getAllByRole("separator")).toHaveLength(IDS.length);
     expect(screen.getByTestId("table").style.tableLayout).toBe("");
+    expect(screen.getByTestId("table").style.width).toBe("max-content");
+    expect(screen.getByTestId("table")).not.toHaveAttribute("data-fixed");
+  });
+
+  it("marks the table once its widths are fixed, and names every head in its tooltip", () => {
+    render(() => <Sample name="marked" />);
+    expect(screen.getByText("two").closest("th")).toHaveAttribute("title", "two");
+    fireEvent.keyDown(grip("two"), { key: "ArrowRight" });
+    expect(screen.getByTestId("table")).toHaveAttribute("data-fixed");
   });
 
   it("fixes the widths of all columns at the first change and widens the one that moved", () => {
@@ -40,26 +49,52 @@ describe("resizable table", () => {
     fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
     const table = screen.getByTestId("table");
     expect(table.style.tableLayout).toBe("fixed");
-    expect(table.querySelectorAll("col")).toHaveLength(IDS.length);
-    expect((table.querySelectorAll("col")[IDS.length - 1] as HTMLElement).style.width).toBe("");
+    expect(table.querySelectorAll("col")).toHaveLength(IDS.length + 1);
+    expect((table.querySelectorAll("col")[IDS.length] as HTMLElement).style.width).toBe("");
     const before = Number(grip("three").getAttribute("aria-valuenow"));
     fireEvent.keyDown(grip("three"), { key: "ArrowRight", shiftKey: true });
     expect(Number(grip("three").getAttribute("aria-valuenow"))).toBeGreaterThan(before);
     expect(Number(grip("one").getAttribute("aria-valuenow"))).toBeGreaterThan(0);
   });
 
-  it("lets the last column take the rest of the width and still widen the table", () => {
+  it("leaves the rest of the width to an empty column behind the last one and still widens the table", () => {
     render(() => <Sample name="last" />);
     fireEvent.keyDown(grip("one"), { key: "ArrowRight" });
     const table = screen.getByTestId("table");
     expect(table.style.width).toBe("100%");
     const cols = table.querySelectorAll("col");
     expect(cols[0]?.style.width).not.toBe("");
-    expect(cols[IDS.length - 1]?.style.width).toBe("");
+    expect(cols[IDS.length - 1]?.style.width).not.toBe("");
+    expect(cols[IDS.length]?.style.width).toBe("");
     const minWidth = () => Number.parseInt(table.style.minWidth, 10);
     const before = minWidth();
     fireEvent.keyDown(grip("three"), { key: "ArrowRight", shiftKey: true });
     expect(minWidth()).toBeGreaterThan(before);
+  });
+
+  it("changes the column of the handle and no other", () => {
+    render(() => <Sample name="only" />);
+    fireEvent.keyDown(grip("one"), { key: "ArrowRight" });
+    const widths = () =>
+      Array.from(screen.getByTestId("table").querySelectorAll("col")).map((col) => col.style.width);
+    const before = widths();
+    fireEvent.keyDown(grip("two"), { key: "ArrowRight", shiftKey: true });
+    const after = widths();
+    expect(after[1]).not.toBe(before[1]);
+    expect([after[0], after[2], after[3]]).toEqual([before[0], before[2], before[3]]);
+    fireEvent.keyDown(grip("two"), { key: "ArrowLeft", shiftKey: true });
+    expect(widths()).toEqual(before);
+  });
+
+  it("gives every column its width when buttons follow, the last handle included", () => {
+    render(() => <Sample name="action" action={200} />);
+    fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
+    const cols = screen.getByTestId("table").querySelectorAll("col");
+    expect(cols).toHaveLength(IDS.length + 1);
+    expect(cols[IDS.length - 1]?.style.width).not.toBe("");
+    expect(cols[IDS.length]?.style.width).toBe("");
+    const minWidth = Number.parseInt(screen.getByTestId("table").style.minWidth, 10);
+    expect(minWidth).toBeGreaterThanOrEqual(200);
   });
 
   it("never goes below the minimum, remembers the widths and goes back on a double click", () => {

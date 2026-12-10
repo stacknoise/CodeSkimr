@@ -1,37 +1,23 @@
 import { createSignal } from "solid-js";
-import { ME_KEY } from "./consts";
+import { runCommand } from "../../shared/api/commands";
+import { COMMAND } from "./consts";
 
-function stored(): string | null {
-  try {
-    return window.localStorage.getItem(ME_KEY);
-  } catch {
-    return null;
-  }
-}
+const [name, setName] = createSignal<string | null>(null);
 
-const [name, setName] = createSignal<string | null>(stored());
-
-/** The name the server gave as author of the last annotation made in this browser; the server has
- * no command that says who the caller is, so "Mine" on the board is read from it. `null` until
- * the user made one. */
+/** The name under which the person at this computer writes, as `auth.me` answered (issue 515);
+ * "Mine" on the board is read from it. `null` until the server has answered. */
 export const myName = name;
 
-/** Remembers the author of an annotation that this browser just made. */
-export function rememberAuthor(author: string): void {
-  setName(author);
+/** Asks the server who the user is. A failed call leaves the name as it was: "Mine" stays off. */
+export async function loadMe(): Promise<void> {
   try {
-    window.localStorage.setItem(ME_KEY, author);
+    setName((await runCommand<{ name: string }>(COMMAND.me)).name);
   } catch {
-    // Without storage the name is kept until the page is closed.
+    // The filter stays off; the board works without it.
   }
 }
 
 /** Forgets the name; for tests. */
 export function forgetMe(): void {
   setName(null);
-  try {
-    window.localStorage.removeItem(ME_KEY);
-  } catch {
-    // Nothing was stored.
-  }
 }

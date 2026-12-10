@@ -85,7 +85,7 @@ for (const theme of THEMES) {
         }),
       );
       await showTab(page, "Scan");
-      const scanAgain = page.getByRole("button", { name: "Scan again" }).first();
+      const scanAgain = page.getByRole("button", { name: "New scan" });
       // The watcher of the server tells the progress like that of a scan of the app; the report is
       // repeated, as the server does, until the page shows it.
       await expect(async () => {

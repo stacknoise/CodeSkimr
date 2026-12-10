@@ -25,6 +25,8 @@ separator = "."
 file_in_names = false
 # The grammar reads `@Slot () -> Unit` as an annotation with arguments: the annotation name of a function type is blanked out before parsing (ADR 0137).
 blank = { function_type_annotation = true }
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "class _ {\n", after = "\n}" }]
 comment_nodes = ["line_comment", "multiline_comment"]
 manifest_files = [
     "build.gradle.kts",
@@ -121,3 +123,8 @@ decoration_kinds = ["annotation"]
 words = ["Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate"]
 # Only the name of an annotation counts, not its arguments (`@Import(Test.class)` is no test).
 ignore_arguments = true
+
+# The pattern rules judge this language: it delivers inheritance, implementation and type-use
+# edges (ADR 0185).
+[patterns]
+judged = true

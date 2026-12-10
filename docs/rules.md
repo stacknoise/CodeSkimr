@@ -1,6 +1,6 @@
 # Architecture rules (ADR 0104 to 0107)
 
-The project file `.codeskimr.toml` may hold the table `rules` besides the layers. The rules read the certain references of the newest scan (not those of kind `test`, not those that match several symbols), so they see the state of the last scan.
+The project file `.codeskimr.toml` may hold the table `rules` besides the layers. The rules read the certain references of the newest snapshot (not those of kind `test`, not those that match several symbols), so they see the state of the last snapshot.
 
 ```toml
 [rules]
@@ -20,7 +20,7 @@ A prefix equals a name or lies above it up to a separator (`.` or `::`), the sam
 
 A violation is the symbol that refers and the symbol it must not reach, with every place of the reference. Its identity is the rule and the two names, never the line.
 
-On the screen both names are buttons that show the symbol in the explorer (a type or member where the quick search would show it, a namespace as its row of the tree); a ring has a button "Show in the explorer" for the end of its weakest edge. `rules.show` names the symbols (`from_symbol`, `to_symbol`: id and kind) of the newest scan; a name that scan does not know is shown as a button that is off, with the reason.
+On the screen both names are buttons that show the symbol in the explorer (a type or member where the quick search would show it, a namespace as its row of the tree); a ring has a button "Show in the explorer" for the end of its weakest edge. `rules.show` names the symbols (`from_symbol`, `to_symbol`: id and kind) of the newest snapshot; a name that scan does not know is shown as a button that is off, with the reason.
 
 ## What the rules did not check (ADR 0140)
 
@@ -29,6 +29,8 @@ Only certain references count. A reference whose target the resolver is not sure
 - `checked`: the certain references the rules judged;
 - `uncertain`: the references left out because they are `probable` (not those of kind `test`);
 - `possible`: how many pairs of symbols among them would break a layer, `forbid` or `public_api` rule if they were certain.
+
+- `narrowed` (ADR 0148): how many places name several candidate targets of which at least one is allowed by the rule. A name that fits a type of the own layer as well (a method of a protocol or interface that the caller declares) is most likely fine, so it is counted here and not as possible. This can hide a real violation whose call goes to the forbidden class while the name also fits an allowed one; the number makes that visible. Only a place whose every candidate breaks the rule is a possible violation.
 
 The rules that have such pairs are listed again apart (`possible`, with the places), never counted as violations, never held and never part of the exit code. They are a hint where to look: level 2 (`docs/level2-import.md`) makes the references sure. The cycle rule has no possible list. `codeskimr rules` prints the counts in one line under the heading.
 
@@ -46,7 +48,7 @@ A violation is one ring, not one reference. It shows the way round the ring (`A 
 
 `codeskimr_application::rules::Baseline` is the content of `.codeskimr-baseline.toml` (`held_on` and one entry with `rule`, `from` and `to` per held violation). A violation with an entry is an old burden; one without is new. Entries whose violation is gone are reported as resolved. The file is meant to be committed.
 
-**Holding the state** replaces the whole file with every violation of the newest scan, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Hold state" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
+**Holding the state** replaces the whole file with every violation of the newest snapshot, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Hold state" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
 
 ## The layers
 

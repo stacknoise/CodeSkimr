@@ -52,8 +52,7 @@
 }
 
 .filter:focus-visible,
-.symbol:focus-visible,
-.status:focus-visible {
+.symbol:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
 }
@@ -125,14 +124,16 @@
     margin: var(--space-4) 0;
 }
 
+.more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    margin-top: var(--space-12);
+}
+
 .status {
     display: block;
     margin-top: var(--space-8);
-    font: 11px var(--font-sans);
-    color: var(--ink-2);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
 }
 
 .none,
@@ -145,34 +146,6 @@
 .done {
     color: var(--muted);
     font-size: 11px;
-}
-
-.views {
-    display: flex;
-    gap: var(--space-6);
-}
-
-.view {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    padding: 3px var(--space-10);
-    background: var(--surface);
-    color: var(--muted);
-    font: 12px var(--font-mono);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.view.on {
-    border-color: var(--accent);
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-weight: 600;
-}
-
-.view:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
 }
 
 .notes {

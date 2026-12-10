@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroUsize;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -10,7 +11,7 @@ use std::time::Instant;
 use codeskimr_domain::{
     CommitHash, ContentHash, FileId, FolderPath, LanguageId, Metric, Project, Reference,
     RelativePath, ScanMode, Scope, Snapshot, SnapshotId, SnapshotStats, SourceFile, Symbol,
-    SymbolCounts, SymbolOrigin, Timestamp,
+    SymbolCounts, SymbolId, SymbolOrigin, Timestamp,
 };
 
 use codeskimr_codes::{Coded, ErrorCode};
@@ -19,9 +20,9 @@ use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
 use super::workspace::Workspace;
 use crate::consts::{
-    DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP, LOG_FILE_SKIPPED,
-    LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_RULES_SEPARATOR,
-    NAMING_STARTING_FOLDER, NONE_DONE,
+    AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
+    LOG_FILE_SKIPPED, LOG_SCAN_WARNING, LOG_VERIFIED_DISCARDED, MIN_WORKERS, NAMING_MODULE_CONFIGS,
+    NAMING_RULES_SEPARATOR, NAMING_STARTING_FOLDER, NONE_DONE, PER_MILLE_BASE,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -30,6 +31,7 @@ use crate::ports::{
     FileFacts, LeftOut, MetricsCalculator, PathsReport, PendingReference, PreviousState,
     ProjectRepository, Reach, ReferenceResolver, ScanWarning, SkippedFile, SnapshotData,
     SnapshotStore, SourceProvider, StartingFolders, StoredNames, SymbolFingerprints, SymbolHash,
+    WarningDetail,
 };
 use crate::selection::Selection;
 use crate::stage::StageKind;
@@ -81,6 +83,9 @@ pub struct ScanRun {
     /// nothing is analysed, resolved, measured or written, and the snapshot is confirmed as it is
     /// (ADR 0093). Set by the discover stage.
     pub confirms: Option<SnapshotId>,
+    /// Whether the naming rules of this scan differ from those of the newest snapshot: the
+    /// names then change with no file changed, so the scan writes a snapshot (ADR 0093).
+    pub naming_changed: bool,
     /// The files this scan left out for good, with the hash they had (issue #684). The discover
     /// stage puts in those of the previous snapshot that a scan of some paths does not look at,
     /// the analyze stage adds its own.
@@ -222,6 +227,7 @@ impl Stage for FetchStage {
             began: None,
             files_changed: None,
             confirms: None,
+            naming_changed: false,
             skipped: Vec::new(),
         })
         .inspect(|_| ctx.progress(1, 1))
@@ -276,13 +282,84 @@ impl DiscoverStage {
             ]
             .concat();
         }
-        if run.mode == ScanMode::Incremental {
-            let kept = self.projects.latest_naming_rules(run.project.id)?;
-            if kept.unwrap_or_default() != run.naming_rules {
-                run.mode = ScanMode::Full;
-            }
+        run.naming_rules = self.with_module_configs(run.naming_rules.clone(), &run.root);
+        let kept = self.projects.latest_naming_rules(run.project.id)?;
+        run.naming_changed = kept.unwrap_or_default() != run.naming_rules;
+        if run.naming_changed && run.mode == ScanMode::Incremental {
+            run.mode = ScanMode::Full;
         }
         Ok(run)
+    }
+}
+
+impl DiscoverStage {
+    /// The naming rules with the state of the configuration files that decide what an import
+    /// names: after one of them changed, the files must be analysed again (ADR 0146).
+    fn with_module_configs(&self, rules: String, root: &FolderPath) -> String {
+        let state = self.analyzer.module_config_state(Path::new(root.as_str()));
+        if state.is_empty() {
+            return rules;
+        }
+        [
+            rules.as_str(),
+            NAMING_RULES_SEPARATOR,
+            NAMING_MODULE_CONFIGS,
+            &state,
+        ]
+        .concat()
+    }
+
+    /// What an import names depends on the files that exist: if one came or went in a language
+    /// whose imports name files, the files of such languages whose imports could name it are
+    /// analysed again, because they may name something else now (ADR 0146, addendum); the other
+    /// files are not. The languages count together: `./util` in a `.tsx` file names `util.ts`.
+    fn analyse_again_if_imports_move(
+        &self,
+        root: &FolderPath,
+        files: &mut [DiscoveredFile],
+        previous: &PreviousState,
+    ) {
+        let moved = self.moved_files(files, previous);
+        if moved.is_empty() {
+            return;
+        }
+        let importers: HashSet<LanguageId> = files
+            .iter()
+            .map(|file| file.language.clone())
+            .filter(|language| self.analyzer.resolves_imports_by_file(language))
+            .collect();
+        for language in importers {
+            let candidates: Vec<RelativePath> = files
+                .iter()
+                .filter(|file| file.language == language && !file.changed)
+                .map(|file| file.path.clone())
+                .collect();
+            let naming: HashSet<RelativePath> = self
+                .analyzer
+                .files_naming_moved(Path::new(root.as_str()), &language, &moved, &candidates)
+                .into_iter()
+                .collect();
+            for file in files.iter_mut().filter(|file| file.language == language) {
+                file.changed |= naming.contains(&file.path);
+            }
+        }
+    }
+
+    /// The files that came or went since the last scan, of the languages whose imports name
+    /// files (ADR 0146).
+    fn moved_files(&self, files: &[DiscoveredFile], previous: &PreviousState) -> Vec<RelativePath> {
+        let now: HashSet<&RelativePath> = files.iter().map(|file| &file.path).collect();
+        let before: HashSet<&RelativePath> = previous.files.iter().map(|file| &file.path).collect();
+        let came = files.iter().map(|file| (&file.path, &file.language));
+        let went = previous
+            .files
+            .iter()
+            .map(|file| (&file.path, &file.language));
+        came.filter(|(path, _)| !before.contains(path))
+            .chain(went.filter(|(path, _)| !now.contains(path)))
+            .filter(|(_, language)| self.analyzer.resolves_imports_by_file(language))
+            .map(|(path, _)| path.clone())
+            .collect()
     }
 }
 
@@ -306,13 +383,12 @@ impl Stage for DiscoverStage {
         let mut files =
             self.discovery
                 .discover_scoped(&run.root, &state.files, &scope, ctx.cancel_token())?;
+        if run.mode == ScanMode::Incremental {
+            self.analyse_again_if_imports_move(&run.root, &mut files, &state);
+        }
         run.paths_report = report_paths(run.mode, &files, &state.files, &run.paths);
         run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths);
-        if run.mode == ScanMode::Incremental {
-            limit_to_paths(&mut files, &state.files, &run.paths);
-            run.confirms = unchanged_snapshot(&files, &state, &run.paths);
-            run.skipped = not_looked_at(&mut state.skipped, &run.paths);
-        }
+        find_confirmed(&mut run, &mut files, &mut state);
         if run.confirms.is_some() {
             let looked_at = looked_at(&files, &run.paths);
             ctx.progress(looked_at, looked_at);
@@ -334,6 +410,29 @@ impl Stage for DiscoverStage {
             carried,
         })
     }
+}
+
+/// Narrows an incremental scan to its paths and sets the snapshot the scan confirms, if the
+/// scan found nothing changed.
+fn find_confirmed(run: &mut ScanRun, files: &mut Vec<DiscoveredFile>, state: &mut PreviousState) {
+    if run.mode == ScanMode::Incremental {
+        limit_to_paths(files, &state.files, &run.paths);
+    }
+    if confirms_when_unchanged(run, state) {
+        run.confirms = unchanged_snapshot(files, state, &run.paths);
+    }
+    if run.mode == ScanMode::Incremental {
+        run.skipped = not_looked_at(&mut state.skipped, &run.paths);
+    }
+}
+
+/// Whether a scan that finds no file changed confirms the newest snapshot instead of writing one.
+/// An incremental scan does. A full scan does too, unless the snapshot was written by another
+/// program version, without the names as written or under other naming rules: the scan then
+/// writes it anew, because the result can differ with no file changed (ADR 0093, addendum 2026-12-02).
+fn confirms_when_unchanged(run: &ScanRun, state: &PreviousState) -> bool {
+    run.mode == ScanMode::Incremental
+        || (state.names_stored && state.by_this_version && !run.naming_changed)
 }
 
 /// How many files this scan changed against the newest snapshot: those that are new, whose content
@@ -524,6 +623,10 @@ impl Stage for AnalyzeStage {
         let for_good = skipped_for_good(&out.run.paths_report.left_out, &files);
         let carried = out.run.skipped.iter().map(still_left_out);
         out.run.paths_report.left_out.extend(carried);
+        out.run
+            .paths_report
+            .left_out
+            .extend(self.config_problems(&out.run));
         out.run.skipped.extend(for_good);
         Ok(out)
     }
@@ -647,6 +750,20 @@ fn count_u64<T>(items: &[T]) -> u64 {
 }
 
 impl AnalyzeStage {
+    /// The configuration files of imports that could not be read, as entries of the list of files
+    /// left out: their aliases are ignored. Each stays as the previous scan saw it (ADR 0146).
+    fn config_problems(&self, run: &ScanRun) -> Vec<LeftOut> {
+        self.analyzer
+            .module_config_problems(Path::new(run.root.as_str()))
+            .into_iter()
+            .map(|path| LeftOut {
+                path,
+                code: ErrorCode::TsconfigUnreadable,
+                kept: true,
+            })
+            .collect()
+    }
+
     /// Decides what the snapshot shows of the files that were left out, and fails the scan if it
     /// would show no file at all: a project in which nothing can be analysed (every file in an
     /// encoding that is not read, say) must not look like a scan that worked.
@@ -964,6 +1081,7 @@ impl ResolveStage {
         let mut reach = Reach {
             test_files: self.test_files(files.iter().copied()),
             families: self.families(files.iter().copied()),
+            global_files: self.global_files(files.iter().copied()),
             ..Reach::default()
         };
         workspace.reach(files.iter().copied(), &mut reach);
@@ -974,6 +1092,14 @@ impl ResolveStage {
     fn families<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashMap<FileId, String> {
         files
             .map(|file| (file.id, self.analyzer.language_family(&file.language)))
+            .collect()
+    }
+
+    /// Ids of the files among `files` whose language sees its top-level names everywhere.
+    fn global_files<'a>(&self, files: impl Iterator<Item = &'a SourceFile>) -> HashSet<FileId> {
+        files
+            .filter(|file| self.analyzer.names_are_global(&file.language))
+            .map(|file| file.id)
             .collect()
     }
 
@@ -1091,9 +1217,43 @@ fn log_warnings(warnings: &[ScanWarning]) {
 fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     let ambiguous = input.carried.ambiguous_places(&input.references);
     let mut warnings = warnings_of(ambiguous, input.given_up);
+    add_ambiguity_detail(&mut warnings, input);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
     warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
+}
+
+/// Gives the warning `RES-301` its share of all places and its most ambiguous names (ADR 0163).
+/// The names come from the symbols of the files this scan analysed and from the kept ones. The
+/// detail is given only if the scan read every ambiguous place of the snapshot.
+fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
+    let Some(warning) = warnings
+        .iter_mut()
+        .find(|warning| warning.code == ErrorCode::AmbiguousReference)
+    else {
+        return;
+    };
+    let names: HashMap<SymbolId, &str> = input
+        .symbols
+        .iter()
+        .chain(&input.carried.symbols)
+        .map(|symbol| (symbol.id, symbol.name.as_str()))
+        .collect();
+    let profile = input.carried.ambiguity(
+        &input.references,
+        |id| names.get(&id).map(|name| (*name).to_owned()),
+        AMBIGUOUS_NAMES_LISTED,
+    );
+    // An incremental scan that keeps the count of untouched files does not read their references
+    // (ADR 0086): it can neither name the places nor give their share, so it gives the count only.
+    if !input.carried.read_every_reference() || profile.places != warning.count {
+        return;
+    }
+    let share = profile.places.saturating_mul(PER_MILLE_BASE) / profile.total.max(1);
+    warning.detail = Some(WarningDetail {
+        share_per_mille: u32::try_from(share).unwrap_or(u32::MAX),
+        names: profile.names,
+    });
 }
 
 /// The warning for the files of the snapshot that the parser read with syntax errors (`PRS-103`),
@@ -1107,6 +1267,7 @@ fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<S
     (count > 0).then(|| ScanWarning {
         code: ErrorCode::FileSyntaxErrors,
         count: u64::try_from(count).unwrap_or(u64::MAX),
+        detail: None,
     })
 }
 
@@ -1122,7 +1283,11 @@ fn warnings_of(ambiguous: u64, given_up: u64) -> Vec<ScanWarning> {
     found
         .into_iter()
         .filter(|(_, count)| *count > 0)
-        .map(|(code, count)| ScanWarning { code, count })
+        .map(|(code, count)| ScanWarning {
+            code,
+            count,
+            detail: None,
+        })
         .collect()
 }
 
@@ -1145,6 +1310,7 @@ fn left_out_warnings(left_out: &[LeftOut]) -> Vec<ScanWarning> {
             None => warnings.push(ScanWarning {
                 code: left.code,
                 count: LEFT_OUT_STEP,
+                detail: None,
             }),
         }
     }
@@ -1228,6 +1394,7 @@ impl PersistStage {
             at: self.clock.now(),
             commit: input.run.commit,
             began: input.run.began,
+            mode: input.run.mode,
         };
         let confirmed = self
             .store

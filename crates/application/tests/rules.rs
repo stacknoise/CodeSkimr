@@ -268,9 +268,12 @@ fn namespaces(names: &[&str], edges: &[(usize, usize, u32)]) -> NamespaceGraph {
     NamespaceGraph {
         namespaces: names
             .iter()
-            .map(|name| NamespaceNode {
-                name: QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
-                types: 1,
+            .map(|name| {
+                NamespaceNode::counted(
+                    QualifiedName::new(*name).unwrap_or_else(|e| unreachable!("{e:?}")),
+                    1,
+                    1,
+                )
             })
             .collect(),
         edges: edges
@@ -482,8 +485,120 @@ fn uncertain_references_are_counted_and_the_ones_that_would_break_a_rule_are_lis
 }
 
 #[test]
+fn each_rule_counts_the_references_it_is_about_certain_and_uncertain() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/D.cs",
+            2,
+            "Shop.Reports.D.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place("Data/X.cs", 8, "Shop.Data.X.Run", "Shop.Other.Thing"),
+    ];
+    let covered = evaluate_covered(
+        &rules(&format!("{CYCLES}\n{PROJECT}")),
+        &[],
+        &store,
+        SNAPSHOT,
+    )
+    .unwrap();
+    let share = |id: &str| {
+        let found = covered.by_rule.iter().find(|rule| rule.id == id);
+        found.map(|rule| (rule.checked, rule.uncertain)).unwrap()
+    };
+    // The forbid rule is about what Shop.Reports refers to, the public API about what leaves
+    // Shop.Data's neighbours, the cycle rule about everything.
+    let forbid = share("forbid:Shop.Reports>Shop.Checkout");
+    assert!(forbid.0 > 0);
+    assert_eq!(forbid.1, 1);
+    assert_eq!(share("public_api:Shop.Data").1, 1);
+    let cycles = share("cycles");
+    assert_eq!(
+        cycles,
+        (covered.coverage.checked, covered.coverage.uncertain)
+    );
+}
+
+#[test]
 fn without_uncertain_references_the_coverage_has_nothing_left_out() {
     let covered = evaluate_covered(&rules(PROJECT), &[], &references(), SNAPSHOT).unwrap();
     assert_eq!(covered.coverage.uncertain, 0);
     assert_eq!(covered.possible.len(), 0);
+}
+
+#[test]
+fn a_name_with_an_allowed_candidate_is_narrowed_and_not_a_possible_violation() {
+    let mut store = references();
+    // One occurrence, two candidates: one breaks the rule, one does not (a name that also fits
+    // a type of the own module).
+    store.2 = vec![
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            4,
+            "Shop.Reports.E.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        // Another occurrence where every candidate breaks the rule.
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/E.cs",
+            9,
+            "Shop.Reports.E.Run",
+            "Shop.Checkout.Order.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.uncertain, 4);
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 2);
+    let places: usize = covered.possible[0]
+        .violations
+        .iter()
+        .map(|found| found.places.len())
+        .sum();
+    assert_eq!(places, 2);
+}
+
+#[test]
+fn two_places_at_the_same_range_with_different_callers_are_judged_apart() {
+    let mut store = references();
+    store.2 = vec![
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.F.Run",
+            "Shop.Reports.Own.Total",
+        ),
+        place(
+            "Reports/F.cs",
+            4,
+            "Shop.Reports.G.Run",
+            "Shop.Checkout.Cart.Total",
+        ),
+    ];
+    let covered = evaluate_covered(&rules(PROJECT), &[], &store, SNAPSHOT).unwrap();
+    assert_eq!(covered.coverage.narrowed, 1);
+    assert_eq!(covered.coverage.possible, 1);
+    assert_eq!(
+        covered.possible[0].violations[0].from.as_str(),
+        "Shop.Reports.G.Run"
+    );
 }

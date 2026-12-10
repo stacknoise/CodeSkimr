@@ -71,6 +71,29 @@ pub struct RollForwardSpec {
     /// What each policy of the file means. A policy that is not listed limits nothing: it is not
     /// guessed.
     pub values: BTreeMap<String, Ceiling>,
+    /// Where the same file says whether a prerelease tool is allowed, if it can (`allowPrerelease`
+    /// of `global.json`, ADR 0177).
+    pub prerelease: Option<PrereleaseSpec>,
+}
+
+/// The key of a project file that allows or forbids prerelease versions of a tool.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrereleaseSpec {
+    /// The keys down to the flag (a JSON or TOML boolean) in the same file.
+    pub path: Vec<String>,
+    /// What counts if the file holds no flag.
+    pub default: bool,
+}
+
+impl PrereleaseSpec {
+    /// Whether a prerelease tool is allowed, given the flag a file holds (or none).
+    #[must_use]
+    pub const fn allows(&self, flag: Option<bool>) -> bool {
+        match flag {
+            Some(flag) => flag,
+            None => self.default,
+        }
+    }
 }
 
 impl RollForwardSpec {

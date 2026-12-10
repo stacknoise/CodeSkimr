@@ -1,0 +1,123 @@
+# Lesson "Template Method" (ADR 0152). Words: locales/*/patterns.ftl, keys patterns-template-method-*.
+id = "template-method"
+category = "behavior"
+
+[diagram]
+nodes = [
+  { id = "client", x = 47, y = 26, w = 76, title = "Caller", sub = "render()", dashed = true },
+  { id = "base", x = 223, y = 26, w = 144, title = "Report", sub = "render(): fixed order" },
+  { id = "sales", x = 222, y = 166, w = 96, title = "SalesReport", sub = "body()" },
+  { id = "stock", x = 437, y = 166, w = 96, title = "StockReport", sub = "body()", dashed = true },
+]
+edges = [
+  { id = "calls", path = "M123 46H221" },
+  { id = "is1", path = "M270 166V68" },
+  { id = "is2", path = "M470 166L360 68" },
+]
+
+[[steps]]
+nodes = ["client"]
+edges = []
+show = "before"
+lines = { rust = [1, 5], typescript = [1, 5], python = [1, 4] }
+
+[[steps]]
+nodes = ["base"]
+edges = []
+lines = { rust = [1, 6], typescript = [1, 6], python = [1, 5] }
+
+[[steps]]
+nodes = ["sales", "base"]
+edges = ["is1"]
+lines = { rust = [8, 12], typescript = [8, 10], python = [7, 9] }
+
+[[steps]]
+nodes = ["client", "base"]
+edges = ["calls"]
+lines = { rust = [14, 16], typescript = [12, 14], python = [11, 12] }
+
+[[steps]]
+nodes = ["client", "base", "sales", "stock"]
+edges = ["calls", "is1", "is2"]
+lines = { rust = [1, 16], typescript = [1, 14], python = [1, 12] }
+
+[code.rust]
+before = '''fn print_sales() {
+    println!("header");
+    println!("sales: 42");
+    println!("footer");
+}'''
+after = '''pub trait Report {
+    fn body(&self) -> String;
+    fn render(&self) -> String {
+        format!("header\n{}\nfooter", self.body())
+    }
+}
+
+pub struct SalesReport;
+
+impl Report for SalesReport {
+    fn body(&self) -> String { "sales: 42".to_string() }
+}
+
+pub fn print(report: &dyn Report) {
+    println!("{}", report.render());
+}'''
+
+[code.typescript]
+before = '''function printSales(): void {
+  console.log("header");
+  console.log("sales: 42");
+  console.log("footer");
+}'''
+after = '''abstract class Report {
+  abstract body(): string;
+  render(): string {
+    return `header\n${this.body()}\nfooter`;
+  }
+}
+
+class SalesReport extends Report {
+  body(): string { return "sales: 42"; }
+}
+
+function print(report: Report): void {
+  console.log(report.render());
+}'''
+
+[code.python]
+before = '''def print_sales():
+    print("header")
+    print("sales: 42")
+    print("footer")'''
+after = '''class Report(ABC):
+    @abstractmethod
+    def body(self) -> str: ...
+    def render(self) -> str:
+        return f"header\n{self.body()}\nfooter"
+
+class SalesReport(Report):
+    def body(self) -> str:
+        return "sales: 42"
+
+def print_report(report: Report) -> None:
+    print(report.render())'''
+
+[tryout]
+event = "render()"
+parts = [
+  { id = "header", name = "Header", on = true, log = "header" },
+  { id = "sales", name = "SalesReport body", on = true, log = "sales: 42" },
+  { id = "stock", name = "StockReport body", on = false, log = "stock: 7" },
+  { id = "footer", name = "Footer", on = true, log = "footer" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0152). Not measured on the corpus yet (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "override_family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Template", "*Report"]
+member_hints = ["body", "do*", "step*", "hook*"]
+measured = false
+hint_required = true

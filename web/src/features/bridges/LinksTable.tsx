@@ -4,12 +4,12 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { createTableColumns } from "../../shared/table/columns";
 import { createSorting } from "../../shared/table/createSorting";
-import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHeads } from "../../shared/table/SortHeads";
+import { SortedTable } from "../../shared/table/SortedTable";
 import { splitName } from "../change/names";
 import { languageName } from "../projects/format";
 import { openInExplorer } from "../usages/usages";
-import { LINK_COLUMNS, LINKS_TABLE_KEY } from "./consts";
+import { LinkButton } from "../../shared/ui/Button";
+import { LINK_COLUMNS, LINKS_TABLE_KEY, SORT_KEY } from "./consts";
 import type { LinkedSymbol, RuleOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 
@@ -61,8 +61,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
   const project = () => activeProject();
   return (
     <>
-      <button
-        type="button"
+      <LinkButton
         class={styles.link}
         disabled={props.running || project() === null}
         title={
@@ -80,7 +79,7 @@ function Jump(props: { symbol: LinkedSymbol; language: string | null; running: b
         }
       >
         {splitName(props.symbol.qualified_name).short}
-      </button>
+      </LinkButton>
       <Show when={props.language}>
         {(language) => <span class={styles.language}>{languageName(language())}</span>}
       </Show>
@@ -121,27 +120,22 @@ function LinkRow(props: { row: Row; running: boolean }) {
 /** The links of all rules as a table: sortable, with handles for the widths of the columns. */
 export function LinksTable(props: { rules: readonly RuleOut[]; running: boolean }) {
   const rows = () => rowsOf(props.rules);
-  const sorting = createSorting(rows, valueOf);
+  const sorting = createSorting(rows, valueOf, SORT_KEY);
   const total = () => props.rules.reduce((sum, rule) => sum + rule.links, 0);
   return (
     <div class={styles.card}>
       <div class={styles.wrap}>
-        <table class={styles.table} style={columns.style()}>
-          <ColumnWidths columns={columns} />
-          <thead>
-            <SortHeads
-              columns={columns}
-              heads={LINK_COLUMNS}
-              sort={sorting.sort()}
-              onSort={sorting.setSort}
-            />
-          </thead>
-          <tbody>
-            <For each={sorting.sorted()}>
-              {(row) => <LinkRow row={row} running={props.running} />}
-            </For>
-          </tbody>
-        </table>
+        <SortedTable
+          class={styles.table}
+          columns={columns}
+          heads={LINK_COLUMNS}
+          sort={sorting.sort()}
+          onSort={sorting.setSort}
+        >
+          <For each={sorting.sorted()}>
+            {(row) => <LinkRow row={row} running={props.running} />}
+          </For>
+        </SortedTable>
       </div>
       <div class={styles.foot}>
         {t(I18N_KEYS.BRIDGES_LINKS_FOOT, { shown: rows().length, total: total() })}

@@ -14,6 +14,8 @@ use codeskimr_mcp::ContextArgs;
 use common::{FakeAnnotations, FakeIndex, FakeUsages, PROJECT, SCANNED_AT, tools, tools_annotated};
 use std::sync::Arc;
 
+const CLIENT: &str = "test-agent";
+
 #[cfg(test)]
 fn owner() -> Principal {
     Principal::local_owner()
@@ -24,6 +26,7 @@ fn context(symbol: &str, budget: Option<&str>) -> ContextArgs {
     ContextArgs {
         symbol: symbol.to_owned(),
         budget: budget.map(str::to_owned),
+        include_unreviewed: None,
         project: None,
     }
 }
@@ -64,7 +67,7 @@ fn one_answer_holds_the_symbol_its_callers_dependencies_files_and_notes() {
         alerts: Vec::new(),
     };
     let answer = tools_annotated(notes)
-        .get_context(&owner(), &context("App.Domain.Order", None))
+        .get_context(&owner(), &context("App.Domain.Order", None), CLIENT)
         .unwrap();
     assert_eq!(answer["snapshot"]["id"], 10);
     assert_eq!(answer["budget"], "medium");
@@ -99,7 +102,7 @@ fn assert_callers_and_notes(answer: &serde_json::Value) {
 #[test]
 fn the_budget_cuts_every_list_and_a_notice_says_so() {
     let short = tools()
-        .get_context(&owner(), &context("1", Some("short")))
+        .get_context(&owner(), &context("1", Some("short")), CLIENT)
         .unwrap();
     assert_eq!(short["budget"], "short");
     assert_eq!(short["callers"]["items"].as_array().unwrap().len(), 1);
@@ -110,7 +113,7 @@ fn the_budget_cuts_every_list_and_a_notice_says_so() {
     );
     assert!(short["symbol"].get("doc").is_none());
     let long = tools()
-        .get_context(&owner(), &context("1", Some("long")))
+        .get_context(&owner(), &context("1", Some("long")), CLIENT)
         .unwrap();
     assert_eq!(long["callers"]["items"].as_array().unwrap().len(), 3);
     assert_eq!(long["notice"], serde_json::Value::Null);
@@ -124,7 +127,7 @@ fn only_direct_callers_without_tests_are_asked_for() {
         fail: false,
     };
     common::tools_using(index, Arc::clone(&usages))
-        .get_context(&owner(), &context("1", None))
+        .get_context(&owner(), &context("1", None), CLIENT)
         .unwrap();
     let asked = usages.asked.lock().unwrap();
     assert_eq!(asked.len(), 1);
@@ -135,18 +138,22 @@ fn only_direct_callers_without_tests_are_asked_for() {
 #[test]
 fn a_wrong_budget_a_missing_symbol_and_a_missing_right_fail_with_their_codes() {
     let bad = tools()
-        .get_context(&owner(), &context("1", Some("huge")))
+        .get_context(&owner(), &context("1", Some("huge")), CLIENT)
         .unwrap_err();
     assert_eq!(bad.code(), ErrorCode::ToolArgumentsInvalid);
     let missing = tools()
-        .get_context(&owner(), &context("999", None))
+        .get_context(&owner(), &context("999", None), CLIENT)
         .unwrap_err();
     assert_eq!(missing.code(), ErrorCode::SymbolNotFound);
     let nobody = Principal::limited(PermissionSet::none());
     let denied = tools()
-        .get_context(&nobody, &context("1", None))
+        .get_context(&nobody, &context("1", None), CLIENT)
         .unwrap_err();
     assert_eq!(denied.code(), ErrorCode::PermissionDenied);
     let reader = Principal::limited(PermissionSet::none().with(Permission::Read));
-    assert!(tools().get_context(&reader, &context("1", None)).is_ok());
+    assert!(
+        tools()
+            .get_context(&reader, &context("1", None), CLIENT)
+            .is_ok()
+    );
 }

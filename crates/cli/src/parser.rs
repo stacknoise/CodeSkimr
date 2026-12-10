@@ -7,28 +7,31 @@ use std::path::PathBuf;
 use clap::error::ErrorKind;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
-    CLI_ABOUT, CLI_ARG_BRANCH, CLI_ARG_CONFIG, CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR,
-    CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML, CLI_ARG_INCLUDE_KNOWN, CLI_ARG_JSON, CLI_ARG_LANGUAGES,
-    CLI_ARG_NO_BROWSER, CLI_ARG_PATHS, CLI_ARG_PRINT_URL, CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL,
-    CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH,
-    CLI_CMD_CHECK, CLI_CMD_EXPORT, CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
+    CLI_ABOUT, CLI_ARG_BRANCH, CLI_ARG_CHECK_FORMAT, CLI_ARG_CHECK_MARKDOWN, CLI_ARG_CONFIG,
+    CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML, CLI_ARG_INCLUDE_KNOWN,
+    CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS, CLI_ARG_PRINT_URL,
+    CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE,
+    CLI_ARG_STRICT, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK, CLI_CMD_EXPORT,
+    CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
 };
 use codeskimr_i18n::Messages;
 
 use crate::args::{
-    Action, CheckArgs, ExportArgs, GlobalOptions, Invocation, McpArgs, OpenArgs, Parsed, ScanArgs,
-    ServeArgs, StartArgs,
+    Action, CheckArgs, CheckFormat, ExportArgs, GlobalOptions, Invocation, McpArgs, OpenArgs,
+    Parsed, ScanArgs, ServeArgs, StartArgs,
 };
 use crate::codes;
 use crate::consent;
 use crate::consts::{
     ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR, ARG_EXPORT_PROJECT,
-    ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_NAME, ARG_NO_BROWSER, ARG_PATHS,
-    ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME,
-    COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL,
-    COMMAND_EXPORT, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
-    COMMAND_SERVE, OVERRIDE_SEPARATOR, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE,
-    VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
+    ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_MARKDOWN, ARG_NAME,
+    ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_STRICT,
+    ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_ALERTS,
+    COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL, COMMAND_EXPORT,
+    COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE,
+    COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF, OVERRIDE_SEPARATOR, VALUE_BRANCH,
+    VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME,
+    VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -82,6 +85,7 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
         .subcommand(consent::command(&say)?)
         .subcommand(notes::annotations_command(&say)?)
         .subcommand(notes::alerts_command(&say)?)
+        .subcommand(notes::instructions_command(&say)?)
         .subcommands(query::commands(&say)?)
         .subcommand(
             Command::new(COMMAND_MCP)
@@ -153,36 +157,69 @@ fn scan_command(messages: &Messages, language: &str) -> Result<Command, CliError
         ))
 }
 
-fn check_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
+/// The three ways to ask for a format of `check`: `--format`, `--json` and `--markdown`.
+fn check_format_args(
+    command: Command,
+    messages: &Messages,
+    language: &str,
+) -> Result<Command, CliError> {
     let say = |key: &str| text(messages, language, key);
-    Ok(Command::new(COMMAND_CHECK)
-        .about(say(CLI_CMD_CHECK)?)
-        .arg(
-            Arg::new(ARG_PATHS)
-                .value_name(VALUE_PATH)
-                .value_parser(clap::value_parser!(PathBuf))
-                .num_args(0..)
-                .help(say(CLI_ARG_PATHS)?),
-        )
+    Ok(command
         .arg(
             Arg::new(ARG_JSON)
                 .long(ARG_JSON)
                 .action(ArgAction::SetTrue)
+                .conflicts_with_all([ARG_FORMAT, ARG_MARKDOWN])
                 .help(say(CLI_ARG_JSON)?),
         )
         .arg(
-            Arg::new(ARG_UPDATE_BASELINE)
-                .long(ARG_UPDATE_BASELINE)
+            Arg::new(ARG_MARKDOWN)
+                .long(ARG_MARKDOWN)
                 .action(ArgAction::SetTrue)
-                .conflicts_with_all([ARG_PATHS, ARG_INCLUDE_KNOWN])
-                .help(say(CLI_ARG_UPDATE_BASELINE)?),
+                .conflicts_with(ARG_FORMAT)
+                .help(say(CLI_ARG_CHECK_MARKDOWN)?),
         )
         .arg(
-            Arg::new(ARG_INCLUDE_KNOWN)
-                .long(ARG_INCLUDE_KNOWN)
-                .action(ArgAction::SetTrue)
-                .help(say(CLI_ARG_INCLUDE_KNOWN)?),
+            Arg::new(ARG_FORMAT)
+                .long(ARG_FORMAT)
+                .value_name(VALUE_FORMAT)
+                .value_parser(clap::builder::PossibleValuesParser::new(CHECK_FORMATS))
+                .help(say(CLI_ARG_CHECK_FORMAT)?),
         ))
+}
+
+fn check_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
+    let say = |key: &str| text(messages, language, key);
+    Ok(
+        check_format_args(Command::new(COMMAND_CHECK), messages, language)?
+            .about(say(CLI_CMD_CHECK)?)
+            .arg(
+                Arg::new(ARG_PATHS)
+                    .value_name(VALUE_PATH)
+                    .value_parser(clap::value_parser!(PathBuf))
+                    .num_args(0..)
+                    .help(say(CLI_ARG_PATHS)?),
+            )
+            .arg(
+                Arg::new(ARG_UPDATE_BASELINE)
+                    .long(ARG_UPDATE_BASELINE)
+                    .action(ArgAction::SetTrue)
+                    .conflicts_with_all([ARG_PATHS, ARG_INCLUDE_KNOWN])
+                    .help(say(CLI_ARG_UPDATE_BASELINE)?),
+            )
+            .arg(
+                Arg::new(ARG_INCLUDE_KNOWN)
+                    .long(ARG_INCLUDE_KNOWN)
+                    .action(ArgAction::SetTrue)
+                    .help(say(CLI_ARG_INCLUDE_KNOWN)?),
+            )
+            .arg(
+                Arg::new(ARG_STRICT)
+                    .long(ARG_STRICT)
+                    .action(ArgAction::SetTrue)
+                    .help(say(CLI_ARG_STRICT)?),
+            ),
+    )
 }
 
 fn export_command(messages: &Messages, language: &str) -> Result<Command, CliError> {
@@ -232,6 +269,9 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
             Action::Annotations(Box::new(notes::annotations_action(notes)?))
         }
         Some((COMMAND_ALERTS, notes)) => Action::Alerts(Box::new(notes::alerts_action(notes)?)),
+        Some((COMMAND_INSTRUCTIONS, notes)) => {
+            Action::Instructions(Box::new(notes::instructions_action(notes)?))
+        }
         Some((COMMAND_MCP, mcp)) => Action::Mcp(McpArgs {
             project: mcp.get_one::<PathBuf>(ARG_PROJECT).cloned(),
         }),
@@ -272,6 +312,22 @@ fn scan_args(scan: &ArgMatches) -> ScanArgs {
     }
 }
 
+/// The format that `--json`, `--markdown` or `--format` ask for; text if none does.
+fn check_format(check: &ArgMatches) -> CheckFormat {
+    if check.get_flag(ARG_JSON) {
+        return CheckFormat::Json;
+    }
+    if check.get_flag(ARG_MARKDOWN) {
+        return CheckFormat::Markdown;
+    }
+    match check.get_one::<String>(ARG_FORMAT).map(String::as_str) {
+        Some(FORMAT_JSON) => CheckFormat::Json,
+        Some(FORMAT_MARKDOWN) => CheckFormat::Markdown,
+        Some(FORMAT_SARIF) => CheckFormat::Sarif,
+        _ => CheckFormat::Text,
+    }
+}
+
 fn check_args(check: &ArgMatches) -> CheckArgs {
     CheckArgs {
         paths: check
@@ -280,9 +336,10 @@ fn check_args(check: &ArgMatches) -> CheckArgs {
             .flatten()
             .cloned()
             .collect(),
-        json: check.get_flag(ARG_JSON),
+        format: check_format(check),
         update_baseline: check.get_flag(ARG_UPDATE_BASELINE),
         include_known: check.get_flag(ARG_INCLUDE_KNOWN),
+        strict: check.get_flag(ARG_STRICT),
     }
 }
 

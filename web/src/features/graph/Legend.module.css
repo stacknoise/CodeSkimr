@@ -31,6 +31,16 @@
     border-color: var(--bad);
 }
 
+.probable {
+    border-top-style: dashed;
+    border-color: var(--warn);
+}
+
+.weak {
+    border-top-width: 1px;
+    border-color: var(--faint);
+}
+
 .cycle {
     border-color: var(--bad);
 }

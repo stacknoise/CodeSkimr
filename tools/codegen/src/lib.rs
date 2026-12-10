@@ -7,6 +7,7 @@
 pub mod consts;
 pub mod ftl;
 pub mod i18n;
+pub mod lessons;
 pub mod registry;
 pub mod render_md;
 pub mod render_rust;
@@ -57,7 +58,8 @@ pub fn checked_in_outputs(
     registry: &Registry,
     catalog: &i18n::Catalog,
     design: &tokens::Tokens,
-) -> [Output; 6] {
+    lessons: &[lessons::Lesson],
+) -> [Output; 8] {
     [
         (consts::TS_PATH, render_ts::render(registry)),
         (consts::DOCS_PATH, render_md::render(registry)),
@@ -65,5 +67,7 @@ pub fn checked_in_outputs(
         (consts::TOKENS_CSS_PATH, tokens::render_css(design)),
         (consts::TOKENS_TS_PATH, tokens::render_ts(design)),
         (consts::THEME_INIT_PATH, tokens::render_init(design)),
+        (consts::LESSONS_TS_PATH, lessons::render_ts(lessons)),
+        (consts::PATTERN_TABLE_PATH, lessons::render_rust(lessons)),
     ]
 }

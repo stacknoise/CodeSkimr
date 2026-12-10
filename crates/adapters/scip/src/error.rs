@@ -2,6 +2,11 @@
 
 use codeskimr_codes::{Coded, ErrorCode};
 
+use crate::consts::{
+    COUNT_SEPARATOR, COUNTED_LABEL, COUNTS_CLOSE, COUNTS_JOINER, COUNTS_OPEN, LEFT_OUT_LABEL,
+    MAPPED_LABEL, MATCHED_LABEL,
+};
+
 /// What is wrong with the bytes of an index. The detail is for the log; the user sees one code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Corruption {
@@ -49,11 +54,22 @@ pub enum ScipError {
         limit: u64,
     },
     /// Too few occurrences map onto project symbols (or no document matches a project file).
-    #[error("{}", ErrorCode::ScipMappingTooLow.description())]
+    #[error("{}", mapping_detail(*mapped, *total, *others, *matched))]
     MappingTooLow {
         /// Occurrences that were mapped.
         mapped: u64,
         /// Occurrences that were counted, mapped or not.
+        total: u64,
+        /// Occurrences left out of the share: libraries, skipped folders and ignored ones.
+        others: u64,
+        /// Documents of the index that matched a file of the snapshot.
+        matched: u64,
+    },
+    /// The index holds fewer uses of project symbols than `level2.min_project_uses`: too little
+    /// material for a verdict, which is no failure of the index (ADR 0170).
+    #[error("{}", ErrorCode::ScipTooLittleMaterial.description())]
+    TooLittleMaterial {
+        /// Uses of project symbols that the index holds, mapped or not.
         total: u64,
     },
     /// The index wants more symbols created than `level2.max_created_symbols` allows.
@@ -72,12 +88,32 @@ pub enum ScipError {
     },
 }
 
+/// The text of `RES-302` for the log: the description and the counts behind the share.
+fn mapping_detail(mapped: u64, total: u64, others: u64, matched: u64) -> String {
+    let counts = [
+        (MAPPED_LABEL, mapped),
+        (COUNTED_LABEL, total),
+        (LEFT_OUT_LABEL, others),
+        (MATCHED_LABEL, matched),
+    ]
+    .map(|(label, count)| [label, COUNT_SEPARATOR, &count.to_string()].concat())
+    .join(COUNTS_JOINER);
+    [
+        ErrorCode::ScipMappingTooLow.description(),
+        COUNTS_OPEN,
+        &counts,
+        COUNTS_CLOSE,
+    ]
+    .concat()
+}
+
 impl Coded for ScipError {
     fn code(&self) -> ErrorCode {
         match self {
             Self::Corrupt(_) | Self::Unreadable(_) => ErrorCode::ScipIndexInvalid,
             Self::TooLarge { .. } | Self::TooManyReferences { .. } => ErrorCode::ScipIndexTooLarge,
             Self::MappingTooLow { .. } => ErrorCode::ScipMappingTooLow,
+            Self::TooLittleMaterial { .. } => ErrorCode::ScipTooLittleMaterial,
             Self::TooManyCreatedSymbols { .. } => ErrorCode::ScipTooManyCreatedSymbols,
         }
     }

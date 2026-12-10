@@ -2,6 +2,8 @@
 
 Status: proposed
 
+Narrowed by ADR 0145: the remark that suggesting layers stays ruled out no longer holds for a suggestion from the measured dependencies that the user confirms; `layers.set` takes an optional `may_use` per layer for it.
+
 ## Context
 
 ADR 0031 made the project file the only source of layers and ruled out any detection: "A guess would be wrong for some project and silently so". Without `[[layers]]` the explorer puts every type under "(no layer)", and the dependency map is empty. In the first test of the preview release the owner met exactly this: the user has to know the file format and the namespaces before the screens show anything. Wish of the owner (2026-11-16): the UI shows the detected namespaces, the user builds layers from them, and the result is written to the configuration.

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusSymbol } from "../../shared/navigation/navigation";
+import { focusSymbol, requestFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
 import { useClipboard } from "../../tests/clipboard";
 import { ICON_PATHS } from "../../shared/ui/consts";
@@ -95,17 +95,45 @@ describe("the source column", () => {
   });
 
   it("says when the declaration was cut", async () => {
-    renderWith(() => answer({ ...TYPE_SOURCE, truncated: true }));
+    renderWith(() => answer({ ...TYPE_SOURCE, last_line: 10, truncated: true }));
     await openOrder();
     expect(await screen.findByText("Shows the first 4 lines of the declaration.")).toBeTruthy();
+    expect(await screen.findByText(/4 of 8 lines shown/)).toBeTruthy();
+  });
+
+  it("says when the highlighter gave up on a declaration that is too long (#1386)", async () => {
+    renderWith(() => answer({ ...TYPE_SOURCE, colours_gave_up: true }));
+    await openOrder();
+    expect(
+      await screen.findByText("Too long for syntax colours: the code is shown without colours."),
+    ).toBeTruthy();
   });
 
   it("says when the file got shorter than the scan saw", async () => {
     renderWith(() => answer({ ...TYPE_SOURCE, lines: [] }));
     await openOrder();
     expect(
-      await screen.findByText("The file is shorter than at the last scan. Scan the project again."),
+      await screen.findByText(
+        "The file is shorter than at the last snapshot. Scan the project again.",
+      ),
     ).toBeTruthy();
+  });
+});
+
+describe("the line a jump asked for", () => {
+  it("is marked in the code of the symbol that was opened", async () => {
+    requestFocus({ type: 7, member: null, kind: null, line: 5 });
+    renderWith(() => answer(TYPE_SOURCE));
+    await screen.findByText("src/Order.cs");
+    const band = document.querySelector<HTMLElement>("div.mark");
+    expect(band?.style.getPropertyValue("--mark-index")).toBe("2");
+  });
+
+  it("is not marked when the line lies outside the shown lines", async () => {
+    requestFocus({ type: 7, member: null, kind: null, line: 99 });
+    renderWith(() => answer(TYPE_SOURCE));
+    await screen.findByText("src/Order.cs");
+    expect(document.querySelector("div.mark")).toBeNull();
   });
 });
 

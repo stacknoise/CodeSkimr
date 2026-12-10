@@ -5,7 +5,7 @@ const SOURCE =
   "namespace Scan;\n\npublic class Meter\n{\n    public int Count() { return 1; }\n}\n";
 
 test.describe("the tab Scan and the performance targets", () => {
-  test("shows the scan that just ran, the budgets from the server and the languages", async ({
+  test("shows the scan that just ran, the budgets from the server and the languages under Parse", async ({
     page,
     harness,
   }) => {
@@ -21,9 +21,12 @@ test.describe("the tab Scan and the performance targets", () => {
       "aria-valuenow",
       "100",
     );
-    await expect(page.getByText("Pipeline")).toBeVisible();
+    // The pipeline sits under the percentage; it is folded once the scan is over.
+    await page.getByRole("group", { name: "Pipeline" }).locator("summary").click();
     await expect(page.getByText("Parse", { exact: true })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "C#" })).toBeVisible();
+    // The parse time of each language is a sub-step of "Parse"; the section "Performance" is gone.
+    await expect(page.getByText("C#", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Performance" })).toHaveCount(0);
 
     // The performance targets are an entry of the status bar and belong to the whole program.
     await page.getByRole("button", { name: /^Performance/ }).click();

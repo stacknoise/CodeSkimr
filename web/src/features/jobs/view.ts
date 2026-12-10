@@ -1,5 +1,6 @@
 import { codeText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { reasonKey } from "../../shared/project/report";
 import { projects } from "../projects/projects";
 import { SCAN_MODE } from "../projects/consts";
 import { JOB_STATUS, ORIGIN_BROWSER, STAGE_TEXT, STAGES } from "../scan/consts";
@@ -38,7 +39,10 @@ function stageName(stage: string): string {
 export function detailOf(job: JobInfo): string {
   const project = t(I18N_KEYS.JOBS_PROJECT, { project: projectName(job) });
   const parts: string[] = [project];
-  if (job.code !== null) {
+  const skipped = reasonKey(job.skip);
+  if (skipped !== null) {
+    parts.push(t(skipped));
+  } else if (job.code !== null) {
     parts.push(`${job.code} ${codeText(job.code)}`.trim());
   } else if (isOpen(job) && job.stage !== null) {
     parts.push(stageName(job.stage));

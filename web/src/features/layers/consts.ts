@@ -2,8 +2,24 @@
 export const COMMAND = {
   get: "layers.get",
   set: "layers.set",
+  suggest: "layers.suggest",
 } as const;
 
+/** Ids of the columns of the table of a suggestion; the widths are kept under `SUGGEST_TABLE_KEY`. */
+export const SUGGEST_COLUMN = {
+  layer: "layer",
+  namespaces: "namespaces",
+  mayUse: "mayUse",
+  certainty: "certainty",
+} as const;
+/** The name under which the column widths of that table are stored. */
+export const SUGGEST_TABLE_KEY = "layers-suggest";
+/** Id of the title of the window, for `aria-labelledby`. */
+export const SUGGEST_TITLE_ID = "layers-suggest-title";
+/** Separates the names in a cell of that table. */
+export const SUGGEST_LIST_SEPARATOR = ", ";
+/** The path whose extension tells the colours of the text for the project file. */
+export const SUGGEST_TOML_PATH = ".codeskimr.toml";
 /** Where a qualified name is split into segments: `::` of Rust paths or `.` of namespaces. */
 export const SEPARATOR = /::|\./g;
 /** What follows a prefix when a name lies below it. */

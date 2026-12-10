@@ -148,7 +148,9 @@ describe("the files with syntax errors", () => {
     expect((off as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "B" }).closest("td")?.title).toBe("Shop.B");
     fireEvent.click(screen.getByRole("button", { name: "B" }));
-    await waitFor(() => expect(pendingFocus()).toEqual({ type: 11, member: null, kind: null }));
+    await waitFor(() =>
+      expect(pendingFocus()).toEqual({ type: 11, member: null, kind: null, line: 4 }),
+    );
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("explorer.locate"))).toBe(
       false,
     );
@@ -169,7 +171,7 @@ describe("the files with syntax errors", () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     expect(screen.queryByText("tests/fixtures/broken.rs")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Hide files in test folders \(1\)/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Hide files in test folders \(1\)/ }));
     await screen.findByText("Files with syntax errors · 4");
     expect(screen.getByText("tests/fixtures/broken.rs")).toBeTruthy();
   });

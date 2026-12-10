@@ -59,3 +59,28 @@ file = "src/not_cloud/zexcel_template_get_types.prog.abap"
 kind = "call"
 target = "get_file_path"
 line = 36
+
+# Types, base classes and function modules (ADR 0178): the names a pack reports before resolving.
+[[references]]
+file = "src/zcl_excel_rows.clas.abap"
+kind = "type_use"
+target = "zcl_excel_row"
+line = 18
+
+[[references]]
+file = "src/zcl_excel_rows.clas.abap"
+kind = "call"
+target = "get_row_index"
+line = 68
+
+[[references]]
+file = "src/zcl_excel_reader_huge_file.clas.abap"
+kind = "inherit"
+target = "zcl_excel_reader_2007"
+line = 3
+
+[[references]]
+file = "src/not_cloud/zcl_excel_converter.clas.abap"
+kind = "call"
+target = "ddif_fieldinfo_get"
+line = 271

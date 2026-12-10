@@ -1,0 +1,629 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 65,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample"
+    },
+    {
+      "decisions": null,
+      "loc": 20,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter.Counter"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter.zero"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter._internal"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.make"
+    },
+    {
+      "decisions": 3,
+      "loc": 5,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.inc"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.twice"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.=="
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter._hidden"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Walker"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Walker.walk"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Color"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Color.paint"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.StringX"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Id"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Id.twice"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Pair"
+    },
+    {
+      "decisions": null,
+      "loc": 10,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.MyApp"
+    },
+    {
+      "decisions": 2,
+      "loc": 8,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.MyApp.build"
+    },
+    {
+      "decisions": 3,
+      "loc": 8,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.describe"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.main"
+    }
+  ],
+  "loc": 65,
+  "references": [
+    {
+      "at": "19:28",
+      "from": "sample.Counter.make",
+      "kind": "call",
+      "receiver": null,
+      "target": "Counter"
+    },
+    {
+      "at": "60:13",
+      "from": "sample.MyApp.build",
+      "kind": "call",
+      "receiver": null,
+      "target": "Text"
+    },
+    {
+      "at": "62:19",
+      "from": "sample.MyApp.build",
+      "kind": "call",
+      "receiver": null,
+      "target": "SizedBox"
+    },
+    {
+      "at": "77:18",
+      "from": "sample.main",
+      "kind": "call",
+      "receiver": null,
+      "target": "make"
+    },
+    {
+      "at": "78:4",
+      "from": "sample.main",
+      "kind": "call",
+      "receiver": null,
+      "target": "inc"
+    },
+    {
+      "at": "79:2",
+      "from": "sample.main",
+      "kind": "call",
+      "receiver": null,
+      "target": "print"
+    },
+    {
+      "at": "79:16",
+      "from": "sample.main",
+      "kind": "call",
+      "receiver": null,
+      "target": "twice"
+    },
+    {
+      "at": "80:14",
+      "from": "sample.main",
+      "kind": "call",
+      "receiver": null,
+      "target": "Counter"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-82:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "sample.Callback",
+      "parent": "sample",
+      "signature": null,
+      "span": "2:0-2:38",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "sample.LegacyCallback",
+      "parent": "sample",
+      "signature": null,
+      "span": "3:0-3:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.maxItems",
+      "parent": "sample",
+      "signature": "maxItems = 10",
+      "span": "5:10-5:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.defaultName",
+      "parent": "sample",
+      "signature": "defaultName = 'x'",
+      "span": "6:6-6:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample._counter",
+      "parent": "sample",
+      "signature": null,
+      "span": "7:4-7:16",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Counter",
+      "parent": "sample",
+      "signature": null,
+      "span": "10:0-33:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.Counter.limit",
+      "parent": "sample.Counter",
+      "signature": "limit = 5",
+      "span": "11:19-11:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter._count",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "12:12-12:18",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.name",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "13:9-13:19",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.created",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "14:13-14:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter.Counter",
+      "parent": "sample.Counter",
+      "signature": "Counter(this._count)",
+      "span": "16:2-16:22",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter.zero",
+      "parent": "sample.Counter",
+      "signature": "const Counter.zero() : _count = 0",
+      "span": "17:2-17:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter._internal",
+      "parent": "sample.Counter",
+      "signature": "Counter._internal(int c) : _count = c",
+      "span": "18:2-18:39",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter.make",
+      "parent": "sample.Counter",
+      "signature": "factory Counter.make()",
+      "span": "19:2-19:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.Counter.count",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "21:2-21:26",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.inc",
+      "parent": "sample.Counter",
+      "signature": "void inc()",
+      "span": "24:2-28:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.twice",
+      "parent": "sample.Counter",
+      "signature": "static int twice(int x)",
+      "span": "30:2-30:35",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.==",
+      "parent": "sample.Counter",
+      "signature": "bool operator ==(Object other)",
+      "span": "31:2-31:41",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter._hidden",
+      "parent": "sample.Counter",
+      "signature": "void _hidden()",
+      "span": "32:2-32:16",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "trait",
+      "name": "sample.Walker",
+      "parent": "sample",
+      "signature": null,
+      "span": "35:0-37:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Walker.walk",
+      "parent": "sample.Walker",
+      "signature": "void walk()",
+      "span": "36:2-36:16",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum",
+      "name": "sample.Color",
+      "parent": "sample",
+      "signature": null,
+      "span": "39:0-44:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Color.red",
+      "parent": "sample.Color",
+      "signature": null,
+      "span": "40:2-40:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Color.green",
+      "parent": "sample.Color",
+      "signature": null,
+      "span": "41:2-41:7",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Color.paint",
+      "parent": "sample.Color",
+      "signature": "void paint()",
+      "span": "43:2-43:17",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.StringX",
+      "parent": "sample",
+      "signature": null,
+      "span": "46:0-48:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.StringX.len",
+      "parent": "sample.StringX",
+      "signature": null,
+      "span": "47:2-47:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Id",
+      "parent": "sample",
+      "signature": null,
+      "span": "50:0-52:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Id.twice",
+      "parent": "sample.Id",
+      "signature": "int twice()",
+      "span": "51:2-51:27",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Pair",
+      "parent": "sample",
+      "signature": null,
+      "span": "54:0-54:34",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.MyApp",
+      "parent": "sample",
+      "signature": null,
+      "span": "56:0-65:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.MyApp.build",
+      "parent": "sample.MyApp",
+      "signature": "@override Widget build(BuildContext context)",
+      "span": "57:2-64:3",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample.describe",
+      "parent": "sample",
+      "signature": "String describe(int x)",
+      "span": "67:0-74:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample.main",
+      "parent": "sample",
+      "signature": "void main()",
+      "span": "76:0-81:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

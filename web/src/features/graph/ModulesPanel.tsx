@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { currentLanguage, t, type MessageKey } from "../../shared/i18n/i18n";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
@@ -9,7 +9,8 @@ import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { count } from "../projects/format";
-import { panelStyle } from "../../shared/layout/panelStyle";
+import { SidePanel } from "../../shared/layout/SidePanel";
+import { BareButton } from "../../shared/ui/Button";
 import { modulesPanelWidth } from "./layout";
 import {
   CYCLE_JOIN,
@@ -24,8 +25,10 @@ import {
   STABILITY_DIGITS,
   STABILITY_ONE,
   type ModuleColumn,
+  SCROLL_NEAREST,
 } from "./consts";
 import { EdgePlaces } from "./ModulePlaces";
+import { ambiguousShorts, QualifiedName, shortLabel } from "./QualifiedName";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
 import { sortCycles, sortEdges, sortRisks, sortRows, sortViolations } from "./order";
 import styles from "./ModulesPanel.module.css";
@@ -69,19 +72,30 @@ function Badges(props: { row: ModuleRow }) {
   );
 }
 
-function Row(props: { row: ModuleRow; selected: boolean; onSelect: (name: string) => void }) {
+function Row(props: {
+  row: ModuleRow;
+  selected: boolean;
+  unclear: boolean;
+  onSelect: (name: string) => void;
+}) {
   const language = () => currentLanguage();
+  let line: HTMLTableRowElement | undefined;
+  // A module picked on the map is marked here; the table scrolls to it when it lies out of sight.
+  createEffect(() => {
+    if (props.selected) {
+      line?.scrollIntoView?.(SCROLL_NEAREST);
+    }
+  });
   return (
-    <tr class={cx(props.selected && styles.on)}>
+    <tr ref={line} class={cx(props.selected && styles.on)}>
       <td>
-        <button
-          type="button"
+        <BareButton
           class={styles.name}
           aria-pressed={props.selected}
           onClick={() => props.onSelect(props.row.name)}
         >
-          {props.row.name}
-        </button>
+          <QualifiedName name={props.row.name} withPath={props.unclear} />
+        </BareButton>
         <div class={styles.badges}>
           <Badges row={props.row} />
         </div>
@@ -149,14 +163,20 @@ function Table(props: {
   onSelect: (name: string) => void;
 }) {
   const language = () => currentLanguage();
+  const unclear = () => ambiguousShorts(props.rows.map((row) => row.name));
   return (
-    <table class={styles.table} style={columns.style()}>
+    <table class={styles.table} {...columns.attrs()}>
       <ColumnWidths columns={columns} />
       <Heads />
       <tbody>
         <For each={sortRows(props.rows, language(), sort())}>
           {(row) => (
-            <Row row={row} selected={row.name === props.selected} onSelect={props.onSelect} />
+            <Row
+              row={row}
+              selected={row.name === props.selected}
+              unclear={unclear().has(row.name)}
+              onSelect={props.onSelect}
+            />
           )}
         </For>
       </tbody>
@@ -167,13 +187,13 @@ function Table(props: {
 function Cycle(props: { project: number; cycle: ModuleCycle }) {
   return (
     <div class={styles.item}>
-      <div class={styles.mono}>{props.cycle.modules.join(CYCLE_JOIN)}</div>
+      <div class={styles.mono}>{props.cycle.modules.map(shortLabel).join(CYCLE_JOIN)}</div>
       <For each={sortEdges(props.cycle.edges, currentLanguage())}>
         {(edge) => (
           <div class={styles.detail}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_EDGE, {
-              from: edge.from,
-              to: edge.to,
+              from: shortLabel(edge.from),
+              to: shortLabel(edge.to),
               count: edge.count,
             })}
           </div>
@@ -183,8 +203,8 @@ function Cycle(props: { project: number; cycle: ModuleCycle }) {
         {(edge) => (
           <div class={styles.resolve}>
             {t(I18N_KEYS.GRAPH_MODULES_CYCLE_RESOLVE, {
-              from: edge.from,
-              to: edge.to,
+              from: shortLabel(edge.from),
+              to: shortLabel(edge.to),
               count: edge.count,
             })}
             <EdgePlaces project={props.project} edge={edge} />
@@ -220,8 +240,8 @@ function Violations(props: { project: number; info: ModulesInfo }) {
           {(found) => (
             <div class={styles.item}>
               {t(I18N_KEYS.GRAPH_MODULES_VIOLATION, {
-                from: found.edge.from,
-                to: found.edge.to,
+                from: shortLabel(found.edge.from),
+                to: shortLabel(found.edge.to),
                 fromLayer: found.from_layer,
                 toLayer: found.to_layer,
                 count: found.edge.count,
@@ -245,10 +265,10 @@ function Risks(props: { info: ModulesInfo }) {
           {(risk) => (
             <div class={styles.risk} role={NOTE_ROLE}>
               {t(I18N_KEYS.GRAPH_MODULES_RISK, {
-                module: risk.module,
+                module: shortLabel(risk.module),
+                other: shortLabel(risk.depends_on),
                 stability: stabilityText(risk.stability, language()),
                 incoming: risk.incoming,
-                other: risk.depends_on,
                 otherStability: stabilityText(risk.depends_on_stability, language()),
               })}
             </div>
@@ -269,11 +289,7 @@ export function ModulesPanel(props: {
   onSelect: (name: string) => void;
 }) {
   return (
-    <aside
-      class={styles.panel}
-      style={panelStyle(modulesPanelWidth)}
-      aria-label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}
-    >
+    <SidePanel pane={modulesPanelWidth} label={t(I18N_KEYS.GRAPH_MODULES_TABLE_TITLE)}>
       <Table rows={props.info.modules} selected={props.selected} onSelect={props.onSelect} />
       <Show when={props.info.modules_more > 0}>
         <p class={styles.explain}>
@@ -283,6 +299,6 @@ export function ModulesPanel(props: {
       <Cycles project={props.project} info={props.info} />
       <Violations project={props.project} info={props.info} />
       <Risks info={props.info} />
-    </aside>
+    </SidePanel>
   );
 }

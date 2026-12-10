@@ -1,0 +1,438 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 61,
+      "operands": null,
+      "operators": null,
+      "symbol": "cognitive"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "cognitive.straight"
+    },
+    {
+      "decisions": 3,
+      "loc": 10,
+      "operands": [
+        5,
+        11
+      ],
+      "operators": [
+        6,
+        9
+      ],
+      "symbol": "cognitive.nested"
+    },
+    {
+      "decisions": 2,
+      "loc": 9,
+      "operands": [
+        4,
+        7
+      ],
+      "operators": [
+        3,
+        7
+      ],
+      "symbol": "cognitive.chain"
+    },
+    {
+      "decisions": 3,
+      "loc": 3,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "cognitive.runs"
+    },
+    {
+      "decisions": 2,
+      "loc": 10,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        3,
+        6
+      ],
+      "symbol": "cognitive.branches"
+    },
+    {
+      "decisions": 2,
+      "loc": 7,
+      "operands": [
+        6,
+        9
+      ],
+      "operators": [
+        7,
+        7
+      ],
+      "symbol": "cognitive.jumps"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "cognitive.varargs"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "cognitive.pointer"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "cognitive.none"
+    },
+    {
+      "decisions": 2,
+      "loc": 10,
+      "operands": [
+        4,
+        9
+      ],
+      "operators": [
+        7,
+        7
+      ],
+      "symbol": "cognitive.loopy"
+    }
+  ],
+  "loc": 61,
+  "references": [
+    {
+      "at": "4:11",
+      "from": "cognitive.straight",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "8:8",
+      "from": "cognitive.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "9:24",
+      "from": "cognitive.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "9:28",
+      "from": "cognitive.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "9:31",
+      "from": "cognitive.nested",
+      "kind": "write",
+      "receiver": null,
+      "target": "i"
+    },
+    {
+      "at": "10:16",
+      "from": "cognitive.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "10:20",
+      "from": "cognitive.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "19:8",
+      "from": "cognitive.chain",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "21:15",
+      "from": "cognitive.chain",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "29:11",
+      "from": "cognitive.runs",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "29:16",
+      "from": "cognitive.runs",
+      "kind": "read",
+      "receiver": null,
+      "target": "b"
+    },
+    {
+      "at": "29:21",
+      "from": "cognitive.runs",
+      "kind": "read",
+      "receiver": null,
+      "target": "c"
+    },
+    {
+      "at": "29:26",
+      "from": "cognitive.runs",
+      "kind": "read",
+      "receiver": null,
+      "target": "d"
+    },
+    {
+      "at": "33:12",
+      "from": "cognitive.branches",
+      "kind": "read",
+      "receiver": null,
+      "target": "k"
+    },
+    {
+      "at": "46:4",
+      "from": "cognitive.jumps",
+      "kind": "write",
+      "receiver": null,
+      "target": "r"
+    },
+    {
+      "at": "46:9",
+      "from": "cognitive.jumps",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "47:8",
+      "from": "cognitive.jumps",
+      "kind": "read",
+      "receiver": null,
+      "target": "r"
+    },
+    {
+      "at": "48:11",
+      "from": "cognitive.jumps",
+      "kind": "read",
+      "receiver": null,
+      "target": "r"
+    },
+    {
+      "at": "52:11",
+      "from": "cognitive.varargs",
+      "kind": "read",
+      "receiver": null,
+      "target": "fmt"
+    },
+    {
+      "at": "56:11",
+      "from": "cognitive.pointer",
+      "kind": "read",
+      "receiver": null,
+      "target": "p"
+    },
+    {
+      "at": "56:15",
+      "from": "cognitive.pointer",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "65:11",
+      "from": "cognitive.loopy",
+      "kind": "read",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "67:12",
+      "from": "cognitive.loopy",
+      "kind": "write",
+      "receiver": null,
+      "target": "s"
+    },
+    {
+      "at": "68:17",
+      "from": "cognitive.loopy",
+      "kind": "read",
+      "receiver": null,
+      "target": "s"
+    },
+    {
+      "at": "69:8",
+      "from": "cognitive.loopy",
+      "kind": "write",
+      "receiver": null,
+      "target": "n"
+    },
+    {
+      "at": "71:11",
+      "from": "cognitive.loopy",
+      "kind": "read",
+      "receiver": null,
+      "target": "s"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "cognitive",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-73:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.straight",
+      "parent": "cognitive",
+      "signature": "int straight(int a)",
+      "span": "3:0-5:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.nested",
+      "parent": "cognitive",
+      "signature": "int nested(int a, int b)",
+      "span": "7:0-16:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.chain",
+      "parent": "cognitive",
+      "signature": "int chain(int a)",
+      "span": "18:0-26:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.runs",
+      "parent": "cognitive",
+      "signature": "int runs(int a, int b, int c, int d)",
+      "span": "28:0-30:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.branches",
+      "parent": "cognitive",
+      "signature": "int branches(int k)",
+      "span": "32:0-41:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.jumps",
+      "parent": "cognitive",
+      "signature": "int jumps(int n)",
+      "span": "43:0-49:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.varargs",
+      "parent": "cognitive",
+      "signature": "int varargs(const char *fmt, ...)",
+      "span": "51:0-53:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.pointer",
+      "parent": "cognitive",
+      "signature": "int *pointer(int *p, int n)",
+      "span": "55:0-57:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.none",
+      "parent": "cognitive",
+      "signature": "int none(void)",
+      "span": "59:0-61:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "cognitive.loopy",
+      "parent": "cognitive",
+      "signature": "static int loopy(int n)",
+      "span": "63:0-72:1",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}

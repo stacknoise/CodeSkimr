@@ -79,6 +79,22 @@ impl Baseline {
         toml::to_string(self).map_err(|_| CodedError::new(ErrorCode::ConfigParseFailed))
     }
 
+    /// This state without the entries in `remove`; the day it was held stays (ADR 0176). Entries
+    /// are never added, so this cannot hide a violation.
+    #[must_use]
+    pub fn without(&self, remove: &[BaselineEntry]) -> Self {
+        let remove: BTreeSet<&BaselineEntry> = remove.iter().collect();
+        Self {
+            held_on: self.held_on.clone(),
+            entries: self
+                .entries
+                .iter()
+                .filter(|entry| !remove.contains(entry))
+                .cloned()
+                .collect(),
+        }
+    }
+
     /// Marks the violations of `outcomes` that this state holds as old, and lists the held
     /// entries that no violation matches any more.
     #[must_use]

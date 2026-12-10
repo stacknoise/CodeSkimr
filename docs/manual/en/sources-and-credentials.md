@@ -2,9 +2,9 @@
 
 ## Sources
 
-| Source | How |
-|---|---|
-| Folder | an absolute path; scanned in place. A watch mode exists (`codeskimr scan <folder> --watch`). |
+| Source         | How                                                                                                                                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Folder         | an absolute path; scanned in place. A watch mode exists (`codeskimr scan <folder> --watch`).                                                                                                                                                                                                                         |
 | Git repository | an address (`https://…`, `ssh://…`, `git@host:org/repo`, or ending in `.git`) and a branch (default `main`). CodeSkimr makes a shallow clone (depth 1) of that one branch into its own cache folder `git/` in the data folder and scans it. A second scan updates the copy; if the update fails, the old copy stays. |
 
 A Git source cannot be watched (`CLI-102`).
@@ -12,6 +12,12 @@ A Git source cannot be watched (`CLI-102`).
 ## Secrets never go into an address
 
 An address with a user name and password, a token, a query or a fragment (for example `https://user:token@host/repo` or `…?token=abc`) is **refused with `PRJ-101`**, with a second line that names the reason. The database would store it and the program would print it. A bare SSH user name (`git@host:org/repo`) is fine. Cache folders are named by a hash, so the address does not appear in a path or an error either.
+
+In short: folders and public repositories need nothing. For a private repository you store credentials in the key store of your system, never in the address.
+
+### Example
+
+You enter `https://git.example.com/team/shop.git` and the scan fails with a login error. Instead of writing `https://name:token@…` into the address, you create a credential, for instance `work-git`, with user name and token. It lives in the key store of your system, and the project names only the credential.
 
 ## Credentials
 
@@ -76,15 +82,15 @@ A second secret exists: the **installation token** (`csk_` and 64 hex digits). I
 
 ## Problems
 
-| Code | What happened | What to do |
-|---|---|---|
-| `SRC-401` | the remote wants a login and none is available | create a credential ([see above](#credentials)) and pass `--credential`, or check the system's Git credential helper |
-| `SEC-201` | the named credential is not in the keystore | create it with `credential set` or `credential login` |
-| `SEC-202` | the keystore entry is damaged | `credential delete` it and create it again |
-| `NET-601` | the browser sign-in did not finish | run `credential login` again and approve in time |
-| `CLI-103` | no secret could be read, or it was empty | pipe the secret in or type it at the prompt |
+| Code      | What happened                                                                                              | What to do                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SRC-401` | the remote wants a login and none is available                                                             | create a credential ([see above](#credentials)) and pass `--credential`, or check the system's Git credential helper                                                                          |
+| `SEC-201` | the named credential is not in the keystore                                                                | create it with `credential set` or `credential login`                                                                                                                                         |
+| `SEC-202` | the keystore entry is damaged                                                                              | `credential delete` it and create it again                                                                                                                                                    |
+| `NET-601` | the browser sign-in did not finish                                                                         | run `credential login` again and approve in time                                                                                                                                              |
+| `CLI-103` | no secret could be read, or it was empty                                                                   | pipe the secret in or type it at the prompt                                                                                                                                                   |
 | `SEC-401` | the remote rejected the credential (GitHub also answers an invalid token for a hidden repository this way) | check user name and secret and the rights of the token; tokens expire (GitLab OAuth tokens after two hours; a token from `credential login` is renewed automatically, otherwise log in again) |
-| `SEC-402` | the keystore denied access | allow access in the system prompt |
-| `SEC-601` | no keystore available | on Linux start a Secret Service (for example GNOME Keyring); `serve` needs it |
-| `SRC-202` | the branch does not exist on the remote | check the name with `--branch` |
-| `SRC-601` | network or remote error | try again later; check the connection |
+| `SEC-402` | the keystore denied access                                                                                 | allow access in the system prompt                                                                                                                                                             |
+| `SEC-601` | no keystore available                                                                                      | on Linux start a Secret Service (for example GNOME Keyring); `serve` needs it                                                                                                                 |
+| `SRC-202` | the branch does not exist on the remote                                                                    | check the name with `--branch`                                                                                                                                                                |
+| `SRC-601` | network or remote error                                                                                    | try again later; check the connection                                                                                                                                                         |

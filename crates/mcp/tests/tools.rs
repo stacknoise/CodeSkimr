@@ -199,6 +199,20 @@ fn get_architecture_lists_layers_and_dependencies() {
 }
 
 #[test]
+fn get_architecture_names_probable_dependencies_apart_from_the_certain_ones() {
+    let answer = tools()
+        .get_architecture(&owner(), &ArchitectureArgs { project: Some(1) })
+        .unwrap();
+    assert_eq!(count(&answer, "probable_dependencies"), 1);
+    let probable = &answer["probable_dependencies"][0];
+    assert_eq!(probable["from"], "Application");
+    assert_eq!(probable["to"], "Infrastructure");
+    assert_eq!(probable["places"], 4);
+    // The pair that has a certain edge already is not named again.
+    assert_eq!(count(&answer, "dependencies"), 2);
+}
+
+#[test]
 fn get_architecture_names_the_allowed_directions_and_the_conventions() {
     let answer = tools()
         .get_architecture(&owner(), &ArchitectureArgs { project: Some(1) })
@@ -225,11 +239,7 @@ fn a_principal_without_read_permission_gets_no_answer_from_any_tool() {
         tools.find_usages(&nobody, &usages_of("1")),
         tools.impact_of_change(&nobody, &impact_of("1")),
     ];
-    for result in errors {
-        let error = result.unwrap_err();
-        assert_eq!(error.code(), ErrorCode::PermissionDenied);
-        assert!(error.report().params.is_empty());
-    }
+    common::assert_all_denied(errors);
 }
 
 #[test]

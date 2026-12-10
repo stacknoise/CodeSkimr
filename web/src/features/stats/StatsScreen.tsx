@@ -12,7 +12,12 @@ import { count } from "../projects/format";
 import { SOURCE_KIND } from "../projects/consts";
 import { projectBusy } from "../projects/busy";
 import { projects, refreshProjects } from "../projects/projects";
+import { BareButton } from "../../shared/ui/Button";
 import { Histogram, Hotspots } from "./Charts";
+import { CodeMapView } from "./CodeMapView";
+import { codeMap } from "./codeMap";
+import { HotspotsView } from "./HotspotsView";
+import { hotspots, hotWindow } from "./hotspots";
 import {
   COUNTER_TONE,
   KEY,
@@ -30,6 +35,7 @@ import { RankingTable } from "./RankingTable";
 import { SidePanel } from "./SidePanel";
 import {
   currentRow,
+  applyStatsAddress,
   enterProject,
   loadStats,
   moveSelection,
@@ -44,16 +50,19 @@ import {
   statsKinds,
   statsLanguage,
   statsOrder,
+  statsAddress,
   statsOverview,
   statsRanking,
   statsSort,
   statsTab,
+  statsHideLeftOut,
   statsTests,
 } from "./stats";
 import { keepFailure } from "./keep";
-import { LeftOutList } from "./LeftOut";
-import type { RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
+import { LeftOutRows } from "./LeftOut";
+import type { Overview, RankingAnswer, RankingName, Row, Tab, UnusedCounts } from "./types";
 import { HatchPattern } from "./UsageBar";
+import { readStatsAddress, writeStatsAddress } from "./address";
 import styles from "./StatsScreen.module.css";
 
 const TAB_IDS = TABS.map((tab) => tab.id);
@@ -73,8 +82,7 @@ function Tabs() {
     >
       <For each={TABS}>
         {(tab) => (
-          <button
-            type="button"
+          <BareButton
             id={`${TAB_ID_PREFIX}${tab.id}`}
             role={ROLE.tab}
             class={cx(styles.tab, statsTab() === tab.id && styles.on)}
@@ -87,7 +95,7 @@ function Tabs() {
             <Show when={tab.id === TAB.unused && unused() !== null}>
               <span class={styles.counter}>{count(unused() ?? 0, currentLanguage())}</span>
             </Show>
-          </button>
+          </BareButton>
         )}
       </For>
     </div>
@@ -171,40 +179,95 @@ function KeepFailure() {
   );
 }
 
+/** The notes below the table of the unused symbols about the ones the exception list leaves out. */
+function LeftOutNotes(props: { shown: number; total: number }) {
+  return (
+    <Show when={props.total > 0}>
+      <p class={styles.shown}>{t(I18N_KEYS.STATS_LEFT_OUT_NOTE, { count: props.total })}</p>
+      <Show when={props.shown > 0 && props.total > props.shown}>
+        <p class={styles.shown}>
+          {t(I18N_KEYS.STATS_ROWS_SHOWN, { shown: props.shown, total: props.total })}
+        </p>
+      </Show>
+    </Show>
+  );
+}
+
+/** What is written below the table: how many rows are shown, the note on a partial sort and the
+ * notes on the left-out symbols. */
+function TableFooter(props: { answer: RankingAnswer; leftOutShown: number }) {
+  const leftOutTotal = () => props.answer.unused?.left_out ?? props.answer.left_out.length;
+  return (
+    <>
+      <p class={styles.shown}>
+        {t(I18N_KEYS.STATS_ROWS_SHOWN, {
+          shown: props.answer.rows.length,
+          total: props.answer.total,
+        })}
+      </p>
+      <Show when={statsSort() !== null && props.answer.total > props.answer.rows.length}>
+        <p class={styles.shown} role="status">
+          {t(I18N_KEYS.STATS_SORTED_PARTIAL, {
+            shown: props.answer.rows.length,
+            total: props.answer.total,
+          })}
+        </p>
+      </Show>
+      <LeftOutNotes shown={props.leftOutShown} total={leftOutTotal()} />
+    </>
+  );
+}
+
+/** What the table says when it has no row: nothing found, and how many symbols the exception list
+ * leaves out of that. */
+function EmptyTable(props: { answer: RankingAnswer }) {
+  return (
+    <>
+      <p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>
+      <LeftOutNotes
+        shown={0}
+        total={props.answer.unused?.left_out ?? props.answer.left_out.length}
+      />
+    </>
+  );
+}
+
 function TableCard(props: {
   ranking: RankingName;
   answer: RankingAnswer;
   project: number;
   editable: boolean;
 }) {
+  /** The symbols the exception list leaves out stand on top, unless the switch hides them. */
+  const leftOut = () =>
+    props.ranking === TAB.unused && !statsHideLeftOut() ? props.answer.left_out : [];
   return (
     <div class={styles.tableCard}>
       <Show
-        when={props.answer.rows.length > 0}
-        fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_EMPTY)}</p>}
+        when={props.answer.rows.length > 0 || leftOut().length > 0}
+        fallback={<EmptyTable answer={props.answer} />}
       >
         <RankingTable
           ranking={props.ranking}
           rows={props.answer.rows}
           selected={selectedRow()}
           keep={{ project: props.project, editable: props.editable }}
+          leading={
+            <LeftOutRows
+              items={leftOut()}
+              target={{
+                project: props.project,
+                editable: props.editable,
+                selected: selectedRow(),
+                onSelect: selectRow,
+                onOpen: (item) => openRow(props.project, item.row),
+              }}
+            />
+          }
           onSelect={(row) => selectRow(row.id)}
           onOpen={(row) => openRow(props.project, row)}
         />
-        <p class={styles.shown}>
-          {t(I18N_KEYS.STATS_ROWS_SHOWN, {
-            shown: props.answer.rows.length,
-            total: props.answer.total,
-          })}
-        </p>
-        <Show when={statsSort() !== null && props.answer.total > props.answer.rows.length}>
-          <p class={styles.shown} role="status">
-            {t(I18N_KEYS.STATS_SORTED_PARTIAL, {
-              shown: props.answer.rows.length,
-              total: props.answer.total,
-            })}
-          </p>
-        </Show>
+        <TableFooter answer={props.answer} leftOutShown={leftOut().length} />
       </Show>
     </div>
   );
@@ -246,14 +309,6 @@ function RankingView(props: { ranking: RankingName; answer: RankingAnswer; proje
           onUsages={openRowUsages}
         />
       </div>
-      <Show when={props.ranking === TAB.unused && props.answer.left_out.length > 0}>
-        <LeftOutList
-          items={props.answer.left_out}
-          total={props.answer.unused?.left_out ?? props.answer.left_out.length}
-          project={props.project}
-          editable={editable()}
-        />
-      </Show>
     </>
   );
 }
@@ -266,7 +321,7 @@ function useRankingKeys(project: () => number | null) {
     if (event.defaultPrevented || modified || isTyping(event.target)) {
       return;
     }
-    if (statsTab() === TAB.overview) {
+    if (statsTab() === TAB.overview || statsTab() === TAB.hotspots || statsTab() === TAB.codeMap) {
       return;
     }
     if (event.key === KEY.up || event.key === KEY.down) {
@@ -295,6 +350,7 @@ function useLoading(project: () => number | null) {
     statsLanguage(),
     statsOrder(),
     statsAssessment(),
+    hotWindow(),
   ];
   createEffect(
     on(wanted, () => {
@@ -345,47 +401,63 @@ function Head(props: { name: string | undefined }) {
     <div class={styles.head}>
       <h1>{t(I18N_KEYS.STATS_TITLE)}</h1>
       <span class={styles.meta}>{props.name}</span>
-      <button
-        type="button"
+      <BareButton
         class={cx(styles.toggle, statsTests() && styles.toggleOn)}
         aria-pressed={statsTests()}
         onClick={() => setStatsTests(!statsTests())}
       >
         {t(I18N_KEYS.STATS_TESTS_TOGGLE)}
-      </button>
+      </BareButton>
     </div>
   );
 }
+
+/** The ranking tabs: the table of the symbols, once a scan exists. */
+function RankingBody(props: { project: number; tab: RankingName; answer: RankingAnswer }) {
+  return (
+    <Show
+      when={props.answer.snapshot !== null}
+      fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
+    >
+      <RankingView ranking={props.tab} answer={props.answer} project={props.project} />
+    </Show>
+  );
+}
+
+/** The overview: the cards, once a scan exists. */
+function OverviewBody(props: { project: number; data: Overview }) {
+  return (
+    <Show
+      when={props.data.snapshot !== null}
+      fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
+    >
+      <OverviewView
+        data={props.data}
+        onShowAll={showTab}
+        onOpen={(row) => openRow(props.project, row)}
+      />
+    </Show>
+  );
+}
+
+/** The tabs that have a view of their own, not a ranking. */
+const OWN_TABS: readonly Tab[] = [TAB.overview, TAB.hotspots, TAB.codeMap];
 
 function Body(props: { project: number; tab: Tab }) {
   return (
     <Switch>
       <Match when={props.tab === TAB.overview && statsOverview()}>
-        {(data) => (
-          <Show
-            when={data().snapshot !== null}
-            fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
-          >
-            <OverviewView
-              data={data()}
-              onShowAll={showTab}
-              onOpen={(row) => openRow(props.project, row)}
-            />
-          </Show>
-        )}
+        {(data) => <OverviewBody project={props.project} data={data()} />}
       </Match>
-      <Match when={props.tab !== TAB.overview && statsRanking()}>
+      <Match when={props.tab === TAB.codeMap && codeMap()}>
+        {(answer) => <CodeMapView answer={answer()} />}
+      </Match>
+      <Match when={props.tab === TAB.hotspots && hotspots()}>
+        {(answer) => <HotspotsView project={props.project} answer={answer()} />}
+      </Match>
+      <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (
-          <Show
-            when={answer().snapshot !== null}
-            fallback={<p class={styles.empty}>{t(I18N_KEYS.STATS_NO_SCAN)}</p>}
-          >
-            <RankingView
-              ranking={props.tab as RankingName}
-              answer={answer()}
-              project={props.project}
-            />
-          </Show>
+          <RankingBody project={props.project} tab={props.tab as RankingName} answer={answer()} />
         )}
       </Match>
     </Switch>
@@ -395,6 +467,8 @@ function Body(props: { project: number; tab: Tab }) {
 /** The statistics of the open project (ADR 0081): an overview of cards, and one tab per ranking.
  * Every row leads into the explorer. */
 export function StatsScreen() {
+  applyStatsAddress(readStatsAddress());
+  createEffect(() => writeStatsAddress(statsAddress()));
   onMount(() => void refreshProjects());
   const project = createMemo(() => activeProject());
   const name = () => projects().find((row) => row.id === project())?.name;

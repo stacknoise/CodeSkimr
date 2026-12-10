@@ -7,6 +7,6 @@
  (#match? @name "^[A-Z]"))
 ((jsx_self_closing_element name: (identifier) @name) @reference.read
  (#match? @name "^[A-Z]"))
-(jsx_opening_element name: (member_expression property: (property_identifier) @name)) @reference.read
-(jsx_self_closing_element name: (member_expression property: (property_identifier) @name)) @reference.read
-(jsx_expression [(identifier) @name (member_expression property: (property_identifier) @name)]) @reference.read
+(jsx_opening_element name: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.read
+(jsx_self_closing_element name: (member_expression property: [(property_identifier) (private_property_identifier)] @name)) @reference.read
+(jsx_expression [(identifier) @name (member_expression property: [(property_identifier) (private_property_identifier)] @name)]) @reference.read

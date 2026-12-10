@@ -186,8 +186,35 @@
 ; computed, compared or returned still counts.
 ((string) @literal_exempt (#any-of? @literal_exempt "\"\"" "''"))
 ((template_string) @literal_exempt (#eq? @literal_exempt "``"))
-; A template of substitutions alone (`${a}${b}`) holds no text: it only joins the values.
-((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\})+`$"))
+; A template whose fixed parts hold no letter (`${a}${b}`, `${a} ${b}`, `${x}%`, `${a}-${b}`) holds
+; no text: it only joins the values (ADR 0135, addendum 2026-12-04).
+((template_string) @literal_exempt (#match? @literal_exempt "^`(\\$\\{[^}`]*\\}|[^`$\\\\\\p{L}])*`$"))
+; A string key of an object literal names the property; the value is what counts (ADR 0149).
+(object (pair key: (string) @literal_exempt))
+; The first string argument of a call is no literal when the project lists the call in
+; `conventions.exempt_calls` (ADR 0149); the callee is the last name of the call.
+(call_expression
+  function: [(identifier) @literal_callee (member_expression property: (property_identifier) @literal_callee)]
+  arguments: (arguments . [(string) (template_string)] @literal_first_arg))
+; A tagged `html` or `svg` template is exempt when it holds only markup and no text of its own (ADR 0149):
+; tags with names and with the attributes class, id, role, aria-*, data-*, viewBox and d (numbers
+; other than 0 and 1 in a value still count), substitutions, and text without a letter (of any script) or a
+; digit other than 0 (punctuation, symbols, spaces). A template with a sentence, a title or a
+; size stays a literal.
+(call_expression
+  function: (identifier) @_tag
+  arguments: (template_string) @literal_exempt
+  (#any-of? @_tag "html" "svg")
+  (#match? @literal_exempt "^`(?:</?[A-Za-z][A-Za-z0-9-]*(?:\\s+(?:[@.?]?[A-Za-z][A-Za-z0-9:_-]*(?:=\\$\\{[^}`]*\\})?|(?:class|id|role|aria-[a-z]+|data-[a-z-]+|viewBox|d)=\"(?:[^\"0-9$]|\\$\\{[^}`]*\\}|[01][^\"0-9$])*[01]?\"))*\\s*/?>|\\$\\{[^}`]*\\}|[^<>`$\\p{L}1-9])*`$"))
+; The text a `typeof` is compared with names a type (ADR 0149).
+(binary_expression
+  left: (unary_expression operator: "typeof")
+  operator: ["===" "!==" "==" "!="]
+  right: (string) @literal_exempt)
+(binary_expression
+  left: (string) @literal_exempt
+  operator: ["===" "!==" "==" "!="]
+  right: (unary_expression operator: "typeof"))
 (throw_statement (new_expression arguments: (arguments [(string) (template_string)] @literal_exempt)))
 (call_expression function: (super) arguments: (arguments [(string) (template_string)] @literal_exempt))
 (call_expression
@@ -197,15 +224,44 @@
 
 ; Plain statements of a constructor (ADR 0135): a body that holds nothing else only hands its
 ; parameters on, so a list of them is dependency injection and the constructors of several classes
-; look alike. Plain are `this.x = y` (also `= a.b`) and the call of the parent constructor; a body
+; look alike. Plain are `this.x = y` (also `= a.b` and a fixed start value: a literal or an empty array or object) and the call of the parent constructor; a body
 ; without statements (parameter properties) has none to name.
 (method_definition name: (property_identifier) @_ctor body: (statement_block (_) @step)
   (#eq? @_ctor "constructor") (#not-match? @step "^(//|/\\*)"))
 (method_definition name: (property_identifier) @_ctor
   body: (statement_block (expression_statement
     (assignment_expression left: (member_expression object: (this)) right: [(identifier) (member_expression)
+            (number) (string) (true) (false) (null) (array "[" . "]") (object "{" . "}")
             (binary_expression left: (identifier) operator: ["??" "||"] right: (new_expression))])) @step_plain)
   (#eq? @_ctor "constructor"))
 (method_definition name: (property_identifier) @_ctor
   body: (statement_block (expression_statement (call_expression function: (super))) @step_plain)
   (#eq? @_ctor "constructor"))
+
+; Plain mappings (ADR 0160): a function, arrow function or method whose body is one object literal
+; (`return { ... }` or `=> ({ ... })`), every member of which only copies a name, a field chain (up to
+; three deep), a fixed value, a spread of such a name, or the result of a method call on a name with
+; names as arguments (`row.get(0)`). It builds a value and decides nothing. Every statement of the body
+; is a step, and so is every member of the object; the plain ones are marked. A statement before the
+; `return`, a call outside the object or a member that works is not plain. The checks leave a plain
+; mapping out of `CHK-102` (never out of the other rules). Constructors have their own rule above.
+([(function_declaration body: (statement_block (_) @step)) (function_expression body: (statement_block (_) @step)) (arrow_function body: (statement_block (_) @step))] (#not-match? @step "^(//|/\\*)"))
+(method_definition name: (_) @_n body: (statement_block (_) @step) (#not-eq? @_n "constructor") (#not-match? @step "^(//|/\\*)"))
+([(function_declaration body: (statement_block (return_statement (object)) @step_plain)) (function_expression body: (statement_block (return_statement (object)) @step_plain)) (arrow_function body: (statement_block (return_statement (object)) @step_plain))])
+(method_definition name: (_) @_n body: (statement_block (return_statement (object)) @step_plain) (#not-eq? @_n "constructor"))
+(arrow_function body: (parenthesized_expression (object) @step @step_plain))
+([(function_declaration body: (statement_block (return_statement (object (_) @step)))) (function_expression body: (statement_block (return_statement (object (_) @step)))) (arrow_function body: (statement_block (return_statement (object (_) @step))))] (#not-match? @step "^(//|/\\*)"))
+((arrow_function body: (parenthesized_expression (object (_) @step))) (#not-match? @step "^(//|/\\*)"))
+((method_definition name: (_) @_n body: (statement_block (return_statement (object (_) @step)))) (#not-match? @step "^(//|/\\*)") (#not-eq? @_n "constructor"))
+([(function_declaration body: (statement_block (return_statement (object (shorthand_property_identifier) @step @step_plain)))) (function_expression body: (statement_block (return_statement (object (shorthand_property_identifier) @step @step_plain)))) (arrow_function body: (statement_block (return_statement (object (shorthand_property_identifier) @step @step_plain))))])
+((arrow_function body: (parenthesized_expression (object (shorthand_property_identifier) @step @step_plain))))
+((method_definition name: (_) @_n body: (statement_block (return_statement (object (shorthand_property_identifier) @step @step_plain)))) (#not-eq? @_n "constructor"))
+([(function_declaration body: (statement_block (return_statement (object (pair value: [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (function_expression body: (statement_block (return_statement (object (pair value: [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (arrow_function body: (statement_block (return_statement (object (pair value: [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain))))])
+((arrow_function body: (parenthesized_expression (object (pair value: [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain))))
+((method_definition name: (_) @_n body: (statement_block (return_statement (object (pair value: [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (#not-eq? @_n "constructor"))
+([(function_declaration body: (statement_block (return_statement (object (pair value: (call_expression function: (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])]) arguments: (arguments) @_args)) @step_plain)))) (function_expression body: (statement_block (return_statement (object (pair value: (call_expression function: (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])]) arguments: (arguments) @_args)) @step_plain)))) (arrow_function body: (statement_block (return_statement (object (pair value: (call_expression function: (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])]) arguments: (arguments) @_args)) @step_plain))))] (#match? @_args "^\\([\\w.,\\s]*\\)$"))
+((arrow_function body: (parenthesized_expression (object (pair value: (call_expression function: (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])]) arguments: (arguments) @_args)) @step_plain))) (#match? @_args "^\\([\\w.,\\s]*\\)$"))
+((method_definition name: (_) @_n body: (statement_block (return_statement (object (pair value: (call_expression function: (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])]) arguments: (arguments) @_args)) @step_plain)))) (#match? @_args "^\\([\\w.,\\s]*\\)$") (#not-eq? @_n "constructor"))
+([(function_declaration body: (statement_block (return_statement (object (spread_element [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (function_expression body: (statement_block (return_statement (object (spread_element [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (arrow_function body: (statement_block (return_statement (object (spread_element [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain))))])
+((arrow_function body: (parenthesized_expression (object (spread_element [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain))))
+((method_definition name: (_) @_n body: (statement_block (return_statement (object (spread_element [(identifier) (this) (number) (string) (true) (false) (null) (undefined) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this) (member_expression object: [(identifier) (this)])])])]) @step_plain)))) (#not-eq? @_n "constructor"))

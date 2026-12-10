@@ -4,6 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { SCROLL_KEY_ATTRIBUTE } from "../../shared/navigation/consts";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { KindBadge } from "../explorer/KindBadge";
@@ -11,6 +12,7 @@ import {
   CAUSE,
   ROLE,
   ROW_ID_PREFIX,
+  SCROLL_KEY,
   SCROLL_NEAREST,
   SYMBOL_COLUMNS,
   SYMBOL_TABLE_KEY,
@@ -191,10 +193,10 @@ function moveSelection(event: KeyboardEvent, rows: readonly ImpactRow[]): void {
  * still open. It is one grid: the arrow keys move the selection (blueprint 15.4). */
 export function SymbolTable(props: { rows: readonly ImpactRow[] }) {
   return (
-    <div class={cx(parts.wrap, styles.scroll)}>
+    <div class={cx(parts.wrap, styles.scroll)} {...{ [SCROLL_KEY_ATTRIBUTE]: SCROLL_KEY.symbols }}>
       <table
         class={cx(parts.table, styles.table)}
-        style={columns.style()}
+        {...columns.attrs()}
         role={ROLE.grid}
         tabindex={0}
         aria-label={t(I18N_KEYS.CHANGE_VIEW_TABLE_LABEL)}

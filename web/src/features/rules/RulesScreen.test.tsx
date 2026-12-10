@@ -22,6 +22,8 @@ function violation(index: number, old: boolean): ViolationOut {
   return {
     from: `Shop.Reports.Job${index}.Run`,
     to: "Shop.Checkout.Cart.Total",
+    from_layer: null,
+    to_layer: null,
     old,
     places: [
       { path: `Reports/Job${index}.cs`, line: 18, column: 5 },
@@ -48,6 +50,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
     violations: [
       {
         from: "Shop.Data",
+        from_layer: null,
+        to_layer: null,
         to: "Shop.Api",
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
@@ -137,11 +141,58 @@ describe("RulesScreen", () => {
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
   });
 
+  it("shows how many references each rule judged and how many it left out as presumed", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.coverage")
+          ? answer({
+              rules: [
+                { id: "forbid:Shop.Reports>Shop.Checkout", checked: 30, uncertain: 10 },
+                { id: "public_api:Shop.Data", checked: 8, uncertain: 0 },
+              ],
+            })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    expect(await screen.findByText("30 judged, 10 presumed")).toBeInTheDocument();
+    expect(screen.getByText("all 8 judged")).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /Certain references: / })[0]).toBeInTheDocument();
+  });
+
+  it("puts the card on how sure the result is below the rules", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("stats.overview")
+          ? answer({ snapshot: 3, references: { certain: 30, probable: 10 } })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    const rule = await screen.findByText("Only through the public interface");
+    const card = await screen.findByRole("region", { name: "How sure is this result?" });
+    expect(rule.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("opens an explanation with all places under a violation and closes it again", async () => {
+    serve();
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job1.Run");
+    const toggle = screen.getAllByRole("button", { name: "Explain this violation" })[0]!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Why is this a violation?")).toBeInTheDocument();
+    expect(screen.getByText("Reports/Job1.cs:40:9")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide the explanation" }));
+    expect(screen.queryByText("Why is this a violation?")).not.toBeInTheDocument();
+  });
+
   it("opens the referring symbol in the explorer and switches off a name the scan does not know", async () => {
     serve();
     render(() => <RulesScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Shop.Reports.Job1.Run" }));
-    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null });
+    expect(pendingFocus()).toEqual({ type: 101, member: null, kind: null, line: 18 });
     const gone = screen.getAllByRole("button", { name: "Shop.Checkout.Cart.Total" })[0];
     expect(gone).toBeDisabled();
     expect(gone).toHaveAttribute("title", expect.stringContaining("Scan again"));
@@ -170,6 +221,20 @@ describe("RulesScreen", () => {
     expect(await screen.findByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getAllByText("new rule kind")).toHaveLength(2);
+  });
+
+  it("explains a layer violation with the layers of both ends", async () => {
+    const [layers, ...others] = ANSWER.rules;
+    const broken = { ...violation(9, false), from_layer: "Data", to_layer: "Api" };
+    serve({ rules: [{ ...layers!, new: 1, violations: [broken] }, ...others] });
+    render(() => <RulesScreen />);
+    await screen.findByText("Shop.Reports.Job9.Run");
+    fireEvent.click(screen.getAllByRole("button", { name: "Explain this violation" })[0]!);
+    expect(
+      screen.getByText(
+        "The layer Data may use nothing. Shop.Checkout.Cart.Total sits in the layer Api.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("holds the state with the button, shows what was written and reads the rules again", async () => {

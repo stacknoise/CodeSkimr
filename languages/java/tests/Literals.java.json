@@ -2,21 +2,21 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 43,
+      "loc": 47,
       "operands": null,
       "operators": null,
       "symbol": "Literals.java"
     },
     {
       "decisions": null,
-      "loc": 43,
+      "loc": 47,
       "operands": null,
       "operators": null,
       "symbol": "demo"
     },
     {
       "decisions": null,
-      "loc": 41,
+      "loc": 45,
       "operands": null,
       "operators": null,
       "symbol": "demo.Literals"
@@ -75,6 +75,19 @@
     },
     {
       "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "demo.Literals.blank"
+    },
+    {
+      "decisions": 0,
       "loc": 5,
       "operands": [
         6,
@@ -126,7 +139,7 @@
       "symbol": "demo.Literals.viaField"
     }
   ],
-  "loc": 43,
+  "loc": 47,
   "references": [
     {
       "at": "2:17",
@@ -164,98 +177,112 @@
       "target": "String"
     },
     {
-      "at": "37:5",
+      "at": "31:11",
+      "from": "demo.Literals.blank",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "32:8",
+      "from": "demo.Literals.blank",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "42:5",
       "from": "demo.Literals.flags",
       "kind": "type_use",
       "receiver": null,
       "target": "SuppressWarnings"
     },
     {
-      "at": "38:25",
+      "at": "43:25",
       "from": "demo.Literals.flags",
       "kind": "type_use",
       "receiver": null,
       "target": "Object"
     },
     {
-      "at": "38:39",
+      "at": "43:39",
       "from": "demo.Literals.flags",
       "kind": "type_use",
       "receiver": null,
       "target": "List"
     },
     {
-      "at": "38:44",
+      "at": "43:44",
       "from": "demo.Literals.flags",
       "kind": "type_use",
       "receiver": null,
       "target": "String"
     },
     {
-      "at": "39:55",
+      "at": "44:55",
       "from": "demo.Literals.flags",
       "kind": "call",
       "receiver": "typed List",
       "target": "contains"
     },
     {
-      "at": "42:5",
+      "at": "47:5",
       "from": "demo.Literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "Deprecated"
     },
     {
-      "at": "43:5",
+      "at": "48:5",
       "from": "demo.Literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "Timeout"
     },
     {
-      "at": "44:27",
+      "at": "49:27",
       "from": "demo.Literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "SuppressWarnings"
     },
     {
-      "at": "44:56",
+      "at": "49:56",
       "from": "demo.Literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "String"
     },
     {
-      "at": "45:8",
+      "at": "50:8",
       "from": "demo.Literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "Runnable"
     },
     {
-      "at": "45:30",
+      "at": "50:30",
       "from": "demo.Literals.annotated",
       "kind": "read",
       "receiver": null,
       "target": "System"
     },
     {
-      "at": "45:41",
+      "at": "50:41",
       "from": "demo.Literals.annotated",
       "kind": "call",
       "receiver": "unknown",
       "target": "println"
     },
     {
-      "at": "46:13",
+      "at": "51:13",
       "from": "demo.Literals.annotated",
       "kind": "call",
       "receiver": "typed Runnable",
       "target": "run"
     },
     {
-      "at": "50:15",
+      "at": "55:15",
       "from": "demo.Literals.viaField",
       "kind": "read",
       "receiver": null,
@@ -269,7 +296,7 @@
       "name": "Literals.java",
       "parent": null,
       "signature": null,
-      "span": "0:0-53:0",
+      "span": "0:0-58:0",
       "static": false,
       "visibility": null
     },
@@ -279,7 +306,7 @@
       "name": "demo",
       "parent": "Literals.java",
       "signature": null,
-      "span": "0:0-53:0",
+      "span": "0:0-58:0",
       "static": false,
       "visibility": null
     },
@@ -289,7 +316,7 @@
       "name": "demo.Literals",
       "parent": "demo",
       "signature": null,
-      "span": "4:0-52:1",
+      "span": "4:0-57:1",
       "static": false,
       "visibility": "public"
     },
@@ -346,10 +373,20 @@
     {
       "doc": null,
       "kind": "method",
+      "name": "demo.Literals.blank",
+      "parent": "demo.Literals",
+      "signature": "public String blank()",
+      "span": "31:4-34:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
       "name": "demo.Literals.local",
       "parent": "demo.Literals",
       "signature": "public int local()",
-      "span": "31:4-35:5",
+      "span": "36:4-40:5",
       "static": false,
       "visibility": "public"
     },
@@ -359,7 +396,7 @@
       "name": "demo.Literals.flags",
       "parent": "demo.Literals",
       "signature": "@SuppressWarnings(\"unchecked\") public boolean flags(Object value, List<String> names)",
-      "span": "37:4-40:5",
+      "span": "42:4-45:5",
       "static": false,
       "visibility": "public"
     },
@@ -369,7 +406,7 @@
       "name": "demo.Literals.annotated",
       "parent": "demo.Literals",
       "signature": "@Deprecated(since = \"1.0\" + \"x\", forRemoval = true) @Timeout(unit = 60 * 1000) public void annotated(@SuppressWarnings({\"a\", \"b\"}) String arg)",
-      "span": "42:4-47:5",
+      "span": "47:4-52:5",
       "static": false,
       "visibility": "public"
     },
@@ -379,7 +416,7 @@
       "name": "demo.Literals.viaField",
       "parent": "demo.Literals",
       "signature": "public int viaField()",
-      "span": "49:4-51:5",
+      "span": "54:4-56:5",
       "static": false,
       "visibility": "public"
     }

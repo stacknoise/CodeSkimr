@@ -77,6 +77,17 @@
     overflow-wrap: anywhere;
 }
 
+.share {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.shareText {
+    font-size: 12px;
+    color: var(--muted);
+}
+
 .badges {
     display: flex;
     gap: var(--space-6);
@@ -163,27 +174,6 @@
     overflow-wrap: anywhere;
 }
 
-.link {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.link:hover:not(:disabled) {
-    text-decoration: underline;
-}
-
-.link:disabled {
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
 .arrow,
 .count,
 .places {
@@ -194,17 +184,6 @@
     margin-left: auto;
     color: var(--muted);
     font-size: 12px;
-}
-
-.show {
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
 }
 
 .more {
@@ -229,31 +208,11 @@
     gap: var(--space-8) var(--space-16);
 }
 
-.hold {
-    margin-top: var(--space-4);
-}
-
 .actions {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-8);
-}
-
-.primary {
-    margin-top: var(--space-4);
-    padding: var(--space-4) var(--space-12);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-button);
-    background: var(--accent);
-    color: var(--accent-fg);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.primary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 
 .menuHost {
@@ -270,7 +229,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-popup);
 }
 
 .menuItem {
@@ -308,20 +267,74 @@
     gap: var(--space-4);
 }
 
-.iconButton {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-button);
+.toggle {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
     background: transparent;
-    color: var(--ink-2);
+    color: var(--muted);
+    align-self: center;
     cursor: pointer;
 }
 
-.iconButton:hover,
-.iconButton:focus-visible {
-    border-color: var(--line);
+.toggle::before {
+    content: "";
+    display: block;
+    width: 0;
+    height: 0;
+    margin: auto;
+    border: 4px solid transparent;
+    border-left: 6px solid currentColor;
+    border-right: 0;
+}
+
+.toggle.open::before {
+    border: 4px solid transparent;
+    border-top: 6px solid currentColor;
+    border-bottom: 0;
+}
+
+.toggle:hover {
+    color: var(--accent);
+}
+
+.toggle:focus-visible {
+    outline: 2px solid var(--accent);
+}
+
+.explain {
+    flex-basis: 100%;
+    margin: var(--space-4) 0 var(--space-4) 30px;
+    padding: var(--space-8) var(--space-12);
     background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+}
+
+.explainTitle {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.explainText {
+    margin: var(--space-4) 0 var(--space-8);
+}
+
+.explainPlaces {
+    max-height: 160px;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
+/* Long qualified names wrap inside the link button. */
+.link {
+    overflow-wrap: anywhere;
 }

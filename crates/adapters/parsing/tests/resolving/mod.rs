@@ -1,0 +1,35 @@
+//! Analysis and resolution together, for the integration tests that check what a resolver finds.
+
+use codeskimr_application::cancel::CancelToken;
+use codeskimr_application::ids::IdSequence;
+use codeskimr_application::ports::{FileFacts, Reach, ReferenceResolver};
+use codeskimr_application::resolve::ScopedResolver;
+use codeskimr_domain::{FolderPath, Reference};
+
+/// Analyzes the `files` below `root` as `language` with the packs of the repository and resolves
+/// their references together; returns the facts of every file and the resolved references.
+pub fn resolve_files(
+    root: &str,
+    language: &str,
+    files: &[&str],
+) -> (Vec<FileFacts>, Vec<Reference>) {
+    let analyzer = super::common::repository_analyzer();
+    let root = FolderPath::new(root).expect("root");
+    let ids = IdSequence::starting_at(1);
+    let facts: Vec<FileFacts> = files
+        .iter()
+        .map(|file| super::common::analyze_file(&analyzer, &ids, &root, file, language))
+        .collect();
+    let symbols: Vec<_> = facts.iter().flat_map(|f| f.symbols.clone()).collect();
+    let pending: Vec<_> = facts.iter().flat_map(|f| f.pending.clone()).collect();
+    let found = ScopedResolver::default()
+        .resolve(
+            &symbols,
+            &pending,
+            &Reach::default(),
+            (&ids, &CancelToken::new()),
+        )
+        .expect("resolves")
+        .references;
+    (facts, found)
+}

@@ -7,7 +7,9 @@ use serde_json::Value;
 
 use super::{SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::SyntaxErrorsArgs;
-use crate::consts::{PROBLEM_MISSING, PROBLEM_UNEXPECTED, READ_TOOL_PERMISSION};
+use crate::consts::{
+    COLUMN_OFFSET, LINE_OFFSET, PROBLEM_MISSING, PROBLEM_UNEXPECTED, READ_TOOL_PERMISSION,
+};
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -96,8 +98,8 @@ fn problem(found: &SyntaxProblem) -> Problem {
             SyntaxProblemKind::Unexpected => PROBLEM_UNEXPECTED,
             SyntaxProblemKind::Missing => PROBLEM_MISSING,
         },
-        line: found.line.saturating_add(1),
-        column: found.column.saturating_add(1),
+        line: found.line.saturating_add(LINE_OFFSET),
+        column: found.column.saturating_add(COLUMN_OFFSET),
         detail: found.detail.clone(),
         snippet: found.snippet.clone(),
     }
