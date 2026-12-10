@@ -176,4 +176,30 @@ mod tests {
         let module = at(&found, "zcl_child.clas.abap", 20, ReferenceKind::Call);
         assert_eq!(module, set(&["z_send_it:Certain"]));
     }
+
+    #[test]
+    fn a_creation_is_a_certain_call_of_the_constructor_of_its_class() {
+        let found = resolved();
+        // `NEW zcl_other( )` and `CREATE OBJECT go_third TYPE zcl_other` (ADR 0206)
+        for line in [7, 8] {
+            let created = at(&found, "zsend.prog.abap", line, ReferenceKind::Call);
+            assert_eq!(created, set(&["zcl_other=>constructor:Certain"]), "{line}");
+        }
+    }
+
+    #[test]
+    fn events_and_handlers_are_found() {
+        let found = resolved();
+        // `RAISE EVENT clicked` in the class that declares the event.
+        let raised = at(&found, "zcl_other.clas.abap", 14, ReferenceKind::Call);
+        assert_eq!(raised, set(&["zcl_other=>clicked:Certain"]));
+        // `METHODS on_click FOR EVENT clicked OF zcl_other`
+        let handled = at(&found, "zsend.prog.abap", 13, ReferenceKind::Read);
+        assert_eq!(handled, set(&["zcl_other=>clicked:Certain"]));
+        // `SET HANDLER go_other->fire` and `SET HANDLER zcl_other=>get_title`
+        let first = at(&found, "zsend.prog.abap", 9, ReferenceKind::Call);
+        assert_eq!(first, set(&["zcl_other=>fire:Certain"]));
+        let second = at(&found, "zsend.prog.abap", 10, ReferenceKind::Call);
+        assert_eq!(second, set(&["zcl_other=>get_title:Certain"]));
+    }
 }

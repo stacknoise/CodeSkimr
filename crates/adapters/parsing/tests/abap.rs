@@ -268,6 +268,24 @@ mod tests {
         assert_eq!(reads(&facts), ["gv_x"]);
     }
 
+    /// A creation calls the `constructor` of the class named in it (ADR 0206); the receiver is the
+    /// class, so the call finds the constructor of that class and no other.
+    #[test]
+    fn a_creation_is_a_call_of_the_constructor_of_its_class() {
+        let facts = analyze(
+            "CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    DATA(lo) = NEW zcl_other( ).\n    CREATE OBJECT lo2 TYPE zcl_third.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        let constructors: Vec<String> = facts
+            .pending
+            .iter()
+            .filter(|reference| reference.target.as_str() == "constructor")
+            .map(|reference| format!("{:?}", reference.receiver))
+            .collect();
+        assert_eq!(constructors.len(), 2, "{constructors:?}");
+        assert!(constructors[0].contains("zcl_other"), "{constructors:?}");
+        assert!(constructors[1].contains("zcl_third"), "{constructors:?}");
+    }
+
     #[test]
     fn a_member_of_a_structure_of_another_class_is_a_read_of_both() {
         let facts = analyze(
