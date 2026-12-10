@@ -1227,6 +1227,8 @@ export const I18N_KEYS = {
   CONVENTIONS_COL_PATH: "conventions-col-path",
   CONVENTIONS_COL_LINE: "conventions-col-line",
   CONVENTIONS_COL_SYMBOL: "conventions-col-symbol",
+  CONVENTIONS_COL_OWNER: "conventions-col-owner",
+  CONVENTIONS_COL_OWNER_HINT: "conventions-col-owner-hint",
   CONVENTIONS_COL_MEASURE: "conventions-col-measure",
   CONVENTIONS_COL_MEASURE_HINT: "conventions-col-measure-hint",
   CONVENTIONS_OPEN: "conventions-open",

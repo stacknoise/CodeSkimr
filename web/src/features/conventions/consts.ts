@@ -29,6 +29,7 @@ export const COLUMN = {
   path: "path",
   line: "line",
   symbol: "symbol",
+  owner: "owner",
   measure: "measure",
 } as const;
 export type Column = (typeof COLUMN)[keyof typeof COLUMN];
@@ -36,6 +37,7 @@ export type Column = (typeof COLUMN)[keyof typeof COLUMN];
 export const COLUMNS: readonly Column[] = [
   COLUMN.rule,
   COLUMN.symbol,
+  COLUMN.owner,
   COLUMN.path,
   COLUMN.line,
   COLUMN.measure,
