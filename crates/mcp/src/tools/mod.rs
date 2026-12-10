@@ -22,6 +22,7 @@ mod similar;
 mod snapshots;
 mod symbol;
 mod syntax_errors;
+mod tests;
 mod unused;
 mod usages;
 
@@ -42,6 +43,7 @@ use codeskimr_application::ports::{
     UsageIndex,
 };
 use codeskimr_application::rules::RulesChecks;
+use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -126,6 +128,8 @@ pub struct Ports {
     pub instructions: Arc<InstructionService>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
+    /// Which tests reach a symbol and which code no test reaches, for `find_tests` (ADR 0218).
+    pub test_reach: Arc<TestReach>,
     /// The architecture rules of a project with their violations, for `check_rules`.
     pub rules: Arc<dyn RulesChecks>,
     /// The bridges of a project, for the usages across languages (ADR 0126).
@@ -161,6 +165,7 @@ pub struct Tools {
     instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
+    test_reach: Arc<TestReach>,
     rules: Arc<dyn RulesChecks>,
     bridges: Arc<dyn BridgeLinks>,
     compare: Arc<dyn ScanDiffs>,
@@ -217,6 +222,7 @@ impl Tools {
             instructions: ports.instructions,
             reports: ports.reports,
             unused: ports.unused,
+            test_reach: ports.test_reach,
             rules: ports.rules,
             bridges: ports.bridges,
             compare: ports.compare,
@@ -400,6 +406,10 @@ impl Tools {
 
     pub(crate) fn unused_symbols(&self) -> &dyn UnusedSymbols {
         self.unused.as_ref()
+    }
+
+    pub(crate) fn test_reach(&self) -> &TestReach {
+        self.test_reach.as_ref()
     }
 
     pub(crate) fn annotation_store(&self) -> &dyn AnnotationStore {

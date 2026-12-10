@@ -111,7 +111,8 @@ pub trait TestReachIndex: Send + Sync {
     ) -> Result<UntestedPage, CodedError>;
 
     /// The tests that reach `symbol`, the nearest first, at most `limit` of them, and how many
-    /// there are. With `only_checked` only ways of certain references count.
+    /// there are; `ask` is (`only_checked`, `limit`). With `only_checked` only ways of certain
+    /// references count.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
@@ -119,8 +120,7 @@ pub trait TestReachIndex: Send + Sync {
         &self,
         snapshot: SnapshotId,
         symbol: SymbolId,
-        only_checked: bool,
-        limit: usize,
+        ask: (bool, usize),
         setup: StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<TestHit>), CodedError>;
 }

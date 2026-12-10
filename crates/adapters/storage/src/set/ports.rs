@@ -244,7 +244,7 @@ impl CodeStatistics for SqliteStore {
 impl TestReachIndex for SqliteStore {
     forward! { TestReachIndex via of_snapshot:
         fn untested(&self, snapshot: SnapshotId, query: &UntestedQuery, setup: StatisticsSetup<'_>) -> Result<UntestedPage, CodedError>;
-        fn tests_for(&self, snapshot: SnapshotId, symbol: SymbolId, only_checked: bool, limit: usize, setup: StatisticsSetup<'_>) -> Result<(usize, Vec<TestHit>), CodedError>;
+        fn tests_for(&self, snapshot: SnapshotId, symbol: SymbolId, ask: (bool, usize), setup: StatisticsSetup<'_>) -> Result<(usize, Vec<TestHit>), CodedError>;
     }
 }
 

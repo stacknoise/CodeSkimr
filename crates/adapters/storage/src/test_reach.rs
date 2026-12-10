@@ -310,13 +310,12 @@ impl TestReachIndex for ProjectDb {
         &self,
         snapshot: SnapshotId,
         symbol: SymbolId,
-        only_checked: bool,
-        limit: usize,
+        ask: (bool, usize),
         setup: StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<TestHit>), CodedError> {
         Ok(
             self.answer_statistics(snapshot, setup.test_names, Reader::Apart, |conn| {
-                tests_for(conn, snapshot, symbol, (only_checked, limit))
+                tests_for(conn, snapshot, symbol, ask)
             })?,
         )
     }

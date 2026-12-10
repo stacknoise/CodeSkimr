@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn the_tests_that_reach_a_symbol_come_with_distance_and_first_step() {
         let (total, hits) = store()
-            .tests_for(SNAPSHOT, SymbolId::new(26), false, 10, setup(&names()))
+            .tests_for(SNAPSHOT, SymbolId::new(26), (false, 10), setup(&names()))
             .unwrap();
         assert_eq!(total, 1);
         let hit = &hits[0];
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn a_symbol_no_test_reaches_has_no_hit() {
         let (total, hits) = store()
-            .tests_for(SNAPSHOT, SymbolId::new(23), false, 10, setup(&names()))
+            .tests_for(SNAPSHOT, SymbolId::new(23), (false, 10), setup(&names()))
             .unwrap();
         assert_eq!((total, hits.len()), (0, 0));
     }
@@ -170,12 +170,12 @@ mod tests {
     fn a_probable_way_is_an_assumed_hit_and_none_when_only_checked() {
         let store = store();
         let (_, assumed) = store
-            .tests_for(SNAPSHOT, SymbolId::new(21), false, 10, setup(&names()))
+            .tests_for(SNAPSHOT, SymbolId::new(21), (false, 10), setup(&names()))
             .unwrap();
         assert_eq!(assumed.len(), 1);
         assert!(!assumed[0].checked);
         let (_, checked) = store
-            .tests_for(SNAPSHOT, SymbolId::new(21), true, 10, setup(&names()))
+            .tests_for(SNAPSHOT, SymbolId::new(21), (true, 10), setup(&names()))
             .unwrap();
         assert!(checked.is_empty());
     }

@@ -249,6 +249,31 @@ pub struct UnusedArgs {
     pub offset: Option<u32>,
 }
 
+/// Arguments of `find_tests`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct TestsArgs {
+    /// A symbol id (digits, as a string or a number) or a qualified name such as `Namespace.Type.member`: the tests that reach it. Left out: the code that no test reaches.
+    #[serde(default, deserialize_with = "symbol_text_opt")]
+    #[schemars(with = "Option<SymbolRef>")]
+    pub symbol: Option<String>,
+    /// Without `symbol`: `needs_test` (the default: not reached or only indirectly), `not_reached`, `indirect` or `all`.
+    pub filter: Option<String>,
+    /// Without `symbol`: only symbols with this visibility, such as `public`.
+    pub visibility: Option<String>,
+    /// Id of a language pack, such as `csharp`: only symbols of this language (without `symbol`).
+    pub language: Option<String>,
+    /// Count only ways of certain references; `false` if left out.
+    pub only_checked: Option<bool>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of results; the configured default if left out, never more than the configured maximum.
+    pub limit: Option<u32>,
+    /// How many symbols are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
+    pub offset: Option<u32>,
+}
+
 /// Arguments of `find_syntax_errors`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

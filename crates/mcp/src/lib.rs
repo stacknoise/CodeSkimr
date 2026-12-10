@@ -20,7 +20,8 @@ pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
     PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, ScopeArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs,
+    WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};
