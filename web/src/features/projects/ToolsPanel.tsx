@@ -83,7 +83,7 @@ function Findings(props: { row: ProjectRow }) {
 /** When the tools were checked last, so that a new check shows even if nothing changed. */
 function CheckedAt(props: { row: ProjectRow }) {
   const at = () => toolsOf(props.row)?.checked_at ?? null;
-  const now = useNow();
+  const now = useNow(() => toolsChecking().has(props.row.id));
   return (
     <Show when={at()}>
       {(seconds) => (

@@ -12,14 +12,15 @@ export function useSizeReport(
 ): void {
   onMount(() => {
     const element = area();
+    if (!element) {
+      return;
+    }
     const observer =
       typeof ResizeObserver === "undefined"
         ? null
-        : new ResizeObserver(() => onSize(sizeOf(element!)));
-    if (element) {
-      observer?.observe(element);
-      onSize(sizeOf(element));
-    }
+        : new ResizeObserver(() => onSize(sizeOf(element)));
+    observer?.observe(element);
+    onSize(sizeOf(element));
     onCleanup(() => observer?.disconnect());
   });
 }

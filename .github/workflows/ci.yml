@@ -221,6 +221,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: cargo build
         run: cargo build --workspace --release --locked
+      # Blueprint 16.1/16.2 (review finding P-3): the size of the program against `budgets.binary_size_mb`.
+      # Warning only for now: the program with the UI inside is larger than the budget (the manual images are
+      # about 20 MiB of it), see the issue linked in docs/benchmarks.md. Remove `warn` when that is solved.
+      - name: Binary size against the budget
+        if: runner.os == 'Linux'
+        run: tools/ci/check_binary_size.sh warn
       # Issue #197: the credential store against the real Keychain and Credential Manager.
       - name: Credential store against the real keystore
         if: runner.os != 'Linux'
