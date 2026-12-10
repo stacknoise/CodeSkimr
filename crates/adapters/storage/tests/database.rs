@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 47));
+    assert_eq!((mode.as_str(), version), ("wal", 48));
 }
 
 #[test]
@@ -703,7 +703,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";

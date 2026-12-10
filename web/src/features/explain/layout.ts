@@ -361,11 +361,32 @@ function moved(placement: Placement): Placement {
   };
 }
 
+/** Gives an edge that passes several rows one lane for all of them: the outermost of the lanes it
+ * has, on the side it passes, so that it runs straight down and does not step sideways in every
+ * row (the outermost lane of a row is clear of the boxes of every row it passes). */
+function straightened(
+  edges: readonly FlowEdge[],
+  boxes: readonly Box[],
+  vias: ReadonlyMap<number, Point[]>,
+): Map<number, Point[]> {
+  return new Map(
+    [...vias].map(([index, points]) => {
+      const from = boxes[edges[index]?.from ?? 0];
+      const left = from !== undefined && (points[0]?.x ?? 0) < from.x + from.width / HALF;
+      const xs = points.map((point) => point.x);
+      const x = left ? Math.min(...xs) : Math.max(...xs);
+      return [index, points.map((point) => ({ ...point, x }))];
+    }),
+  );
+}
+
 /** Lays the graph out top-down (ADR 0158): rows by the longest way from the start, the boxes of a
  * row side by side, edges as curves that go round the boxes of the rows they pass, `back` edges
  * round the right side. */
 export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[]): Picture {
-  const { boxes, vias } = moved(place(nodes, layersOf(nodes.length, edges), edges));
+  const placed = moved(place(nodes, layersOf(nodes.length, edges), edges));
+  const boxes = placed.boxes;
+  const vias = straightened(edges, boxes, placed.vias);
   const right = Math.max(
     0,
     ...boxes.map((box) => box.x + box.width),

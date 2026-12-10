@@ -17,7 +17,9 @@ pub const PROJECT_BY_SOURCE: &str =
 pub const PROJECT_UPSERT: &str = "INSERT INTO projects (id, name, source_kind, location, branch, credential) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
     ON CONFLICT (id) DO UPDATE SET name = excluded.name, source_kind = excluded.source_kind, \
-    location = excluded.location, branch = excluded.branch, credential = excluded.credential";
+    location = excluded.location, branch = excluded.branch, credential = excluded.credential, \
+    source_generation = source_generation + CASE WHEN source_kind != excluded.source_kind \
+    OR location != excluded.location OR branch != excluded.branch THEN 1 ELSE 0 END";
 /// Whether a project exists: id.
 pub const PROJECT_EXISTS: &str = "SELECT COUNT(*) FROM projects WHERE id = ?1";
 /// Removes the layers of a project (their namespaces go with them): project id.
@@ -662,32 +664,36 @@ pub const MEMBER_ROWS: &str = "SELECT s.id, s.name, s.kind, s.visibility, s.sign
     FROM symbols s WHERE s.snapshot_id = ?1 AND s.parent_id = ?2 ORDER BY s.start_line, s.start_column, s.id";
 
 /// The consent of a project: project id; yields enabled and confirmed, where confirmed holds only
-/// while the project still has the source it had at the confirmation.
+/// while the project still has the source it had at the confirmation, and no other source in
+/// between (the counter, ADR 0203).
 pub const CONSENT_BY_PROJECT: &str = "SELECT c.enabled, \
     c.confirmed AND c.source_kind = p.source_kind AND c.location = p.location AND c.branch = p.branch \
+    AND c.source_generation = p.source_generation \
     FROM level2_consent c JOIN projects p ON p.id = c.project_id WHERE c.project_id = ?1";
 /// Replaces the consent of a project and binds it to the current source: project id, enabled,
 /// confirmed. Inserts nothing for a project that does not exist.
 pub const CONSENT_UPSERT: &str = "INSERT INTO level2_consent \
-    (project_id, enabled, confirmed, source_kind, location, branch) \
-    SELECT id, ?2, ?3, source_kind, location, branch FROM projects WHERE id = ?1 \
+    (project_id, enabled, confirmed, source_kind, location, branch, source_generation) \
+    SELECT id, ?2, ?3, source_kind, location, branch, source_generation FROM projects WHERE id = ?1 \
     ON CONFLICT (project_id) DO UPDATE SET enabled = excluded.enabled, \
     confirmed = excluded.confirmed, source_kind = excluded.source_kind, \
-    location = excluded.location, branch = excluded.branch";
+    location = excluded.location, branch = excluded.branch, \
+    source_generation = excluded.source_generation";
 /// The container choice of a project: project id; yields engine and root release, only while the
 /// project still has the source it had when the owner wrote the choice.
 pub const CONTAINER_BY_PROJECT: &str = "SELECT c.engine, c.root_release \
     FROM level2_container c JOIN projects p ON p.id = c.project_id \
     WHERE c.project_id = ?1 AND c.source_kind = p.source_kind AND c.location = p.location \
-    AND c.branch = p.branch";
+    AND c.branch = p.branch AND c.source_generation = p.source_generation";
 /// Replaces the container choice of a project and binds it to the current source: project id,
 /// engine, root release. Inserts nothing for a project that does not exist.
 pub const CONTAINER_UPSERT: &str = "INSERT INTO level2_container \
-    (project_id, engine, root_release, source_kind, location, branch) \
-    SELECT id, ?2, ?3, source_kind, location, branch FROM projects WHERE id = ?1 \
+    (project_id, engine, root_release, source_kind, location, branch, source_generation) \
+    SELECT id, ?2, ?3, source_kind, location, branch, source_generation FROM projects WHERE id = ?1 \
     ON CONFLICT (project_id) DO UPDATE SET engine = excluded.engine, \
     root_release = excluded.root_release, source_kind = excluded.source_kind, \
-    location = excluded.location, branch = excluded.branch";
+    location = excluded.location, branch = excluded.branch, \
+    source_generation = excluded.source_generation";
 /// Removes the container choice of a project: project id.
 pub const CONTAINER_DELETE: &str = "DELETE FROM level2_container WHERE project_id = ?1";
 /// The languages a project leaves out: project id.
