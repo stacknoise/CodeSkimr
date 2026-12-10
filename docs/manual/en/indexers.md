@@ -90,7 +90,7 @@ Running an indexer runs the build tools of your project, which is project code. 
 
 - **Switch on** asks the program to open a console window that runs `codeskimr level2 confirm` for this project (Windows and macOS). **You still type the name of the project in that window: the browser never gives the consent.** The window says that it was opened by the page in your browser; if you did not click, close it. The screen waits and shows the new state when you have confirmed.
 - On Linux, in a remote session, or if the window cannot be opened, the screen shows the command to copy into a terminal.
-- **Switch off** takes the confirmation back at once, without a terminal. Results that level 2 already checked stay until the next scan, which then runs level 1 only.
+- **Switching off** uses the same switch: it asks once, then takes the confirmation back at once, without a terminal. Results that level 2 already checked stay until the next scan, which then runs level 1 only.
 - If step 1 is missing, the screen says so and shows the two lines for `config.toml` in the data folder. CodeSkimr never changes that file itself.
 - After a window was opened there is a pause of `level2.confirm_window_cooldown_seconds` (default 30) before another one opens (`API-504`). During that time the switch is greyed out and its tooltip names the wait.
 - Only the switch switches on; there is no second "Switch on" button. The screen asks for the state every `ui.level2_poll_seconds` (2) for at most `ui.level2_poll_max_seconds` (300).
@@ -166,6 +166,8 @@ Level 2 can run in a container instead of on your machine. The global setting `l
 
 - `codeskimr level2 container <project> docker|podman|none` chooses the engine for the project, or forgets the choice with `none`. Without a choice no container run starts.
 - `codeskimr level2 container-root <project>` releases a daemon that runs as root (the usual Docker Engine). It needs a terminal, prints a warning and starts only if you type the name of the project. `--withdraw` takes the release back at once. Rootless Docker, rootless Podman and Docker Desktop need no release.
+
+**Why the engine, the root daemon and the confirmation can only be changed in the console.** Level 2 starts programs on your computer, with your rights; the choice of the engine and above all the release of a root daemon decide what runs and with which rights. A web page, including the one of CodeSkimr, cannot tell safely whether you click or whether another program or a foreign page in the browser clicks in your name. That is why the browser never gives these decisions: they are made in a terminal, where you run a command on purpose and, for the release, type the name of the project yourself. In the projects view, the **Copy command** button puts the matching command on your clipboard; for the engine, type `docker`, `podman` or `none` after it. Switching off is harmless (it only takes something back) and therefore also works in the browser.
 
 The choice and the release are bound to the source, location and branch of the project and end when the project is pointed elsewhere. A pack that needs hosts (to fetch packages, for example) gets no direct network connection: the container sits in an internal network without a route out, and a small proxy container, started for the run only, forwards connections to the hosts the pack names and to no others. A refused target is written to the log. Without hosts the container has no network at all. See `docs/cli.md` and `docs/level2-container.md`.
 

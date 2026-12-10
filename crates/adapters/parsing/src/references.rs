@@ -81,6 +81,7 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     file_bound: bool,
+    implied: bool,
     not_reference: Option<Node<'t>>,
     module: Option<Node<'t>>,
     arguments: Option<Node<'t>>,
@@ -106,6 +107,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
+                Some(Capture::Implied) => roles.implied = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
                 Some(Capture::Module) => roles.module = Some(node),
                 Some(Capture::Arguments) => roles.arguments = Some(node),
@@ -183,7 +185,10 @@ impl<'t> Facts<'t> {
                 kind,
                 name: node,
                 bound: roles.file_bound,
-                text: None,
+                text: roles
+                    .implied
+                    .then(|| ctx.pack.implied_name.clone())
+                    .flatten(),
                 module,
                 arguments: argument_count(roles.arguments),
             });

@@ -287,6 +287,10 @@ pub const STATE_ARGS: &[&str] = &[
     "--format",
     "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
 ];
+/// How often the state of an ended container is read before it counts as missing.
+pub const STATE_ATTEMPTS: u32 = 20;
+/// Pause between two reads of the state, in milliseconds.
+pub const STATE_RETRY_MILLIS: u64 = 250;
 /// Containers of a run, by label, ids only.
 pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
 /// Volumes of a run, by label, names only.

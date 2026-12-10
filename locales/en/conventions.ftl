@@ -27,7 +27,7 @@ conventions-clean = No findings in { $count ->
 }.
 conventions-col-rule = Rule
 conventions-col-path = Path
-conventions-col-line = Line
+conventions-col-line = Line in file
 conventions-col-symbol = Function
 conventions-col-measure = Measured
 conventions-col-measure-hint = The measure and what the rule allows

@@ -146,6 +146,9 @@ mod snapshots;
 mod snapshots_tests;
 mod source;
 mod stats;
+mod stats_sort;
+#[cfg(test)]
+mod stats_sort_tests;
 #[cfg(test)]
 mod stats_tests;
 mod status;
