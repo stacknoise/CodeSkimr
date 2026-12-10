@@ -194,4 +194,35 @@ mod tests {
             .collect();
         assert_eq!(writes, ["--allow-fs-write={output}"]);
     }
+
+    const DIGEST: &str =
+        "img@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+
+    #[test]
+    fn only_the_abap_pack_switches_the_network_off() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        for pack in packs.iter().filter(|pack| pack.indexer().is_some()) {
+            let id = pack.id().to_string();
+            let off = pack.indexer().expect("indexer").network_off;
+            assert_eq!(off, id == "abap", "{id}");
+        }
+    }
+
+    #[test]
+    fn the_network_key_takes_off_and_refuses_everything_else_and_off_with_hosts() {
+        let head = "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{output}\"]\n";
+        let container = format!("[indexer.container]\nimage = \"{DIGEST}\"\n");
+        let hosts = format!("{container}allowed_hosts = [\"example.org\"]\n");
+        let cases = [
+            (format!("{head}network = \"off\"\n{TOOL}"), true),
+            (format!("{head}network = \"off\"\n{TOOL}{container}"), true),
+            (format!("{head}network = \"on\"\n{TOOL}"), false),
+            (format!("{head}network = \"off\"\n{TOOL}{hosts}"), false),
+        ];
+        for (text, valid) in cases {
+            let root = pack_with(&text);
+            assert_eq!(LanguagePacks::load(&root).is_ok(), valid, "{text}");
+            fs::remove_dir_all(root).ok();
+        }
+    }
 }

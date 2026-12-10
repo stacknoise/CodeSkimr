@@ -95,6 +95,9 @@ pub struct IndexerSpec {
     pub library_root: String,
     /// How to run it in a container; `None`: the language has no container run.
     pub container: Option<ContainerPlan>,
+    /// The pack says the indexer needs no network (`network = "off"`, ADR 0180). Only a container
+    /// run enforces it (no network at all); a native run cannot, and the confirmation text of level 2 says that native indexers are not sandboxed.
+    pub network_off: bool,
 }
 
 /// How the indexer runs in a container, from `[indexer.container]` of the language pack
