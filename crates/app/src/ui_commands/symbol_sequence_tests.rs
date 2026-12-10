@@ -17,7 +17,7 @@ fn sequence(fixture: &Fixture, project: u64, symbol: &Value) -> Result<Value, &'
 }
 
 /// The id of the member `name` of the type `owner`.
-fn member_of(fixture: &Fixture, project: u64, owner: &str, name: &str) -> Value {
+pub(super) fn member_of(fixture: &Fixture, project: u64, owner: &str, name: &str) -> Value {
     let outline = fixture
         .call("explorer.outline", json!({ "project": project }))
         .unwrap();

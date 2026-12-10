@@ -1124,6 +1124,8 @@ export const I18N_KEYS = {
   COMMAND_EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION: "command-explain-ai-cache-clear-description",
   COMMAND_SYMBOLS_SEQUENCE_TITLE: "command-symbols-sequence-title",
   COMMAND_SYMBOLS_SEQUENCE_DESCRIPTION: "command-symbols-sequence-description",
+  COMMAND_SYMBOLS_PATH_TITLE: "command-symbols-path-title",
+  COMMAND_SYMBOLS_PATH_DESCRIPTION: "command-symbols-path-description",
   COMPARE_DIRECT_ONLY_NOTE: "compare-direct-only-note",
   COMPARE_SCANS_HEAD: "compare-scans-head",
   COMPARE_SCANS_NONE: "compare-scans-none",

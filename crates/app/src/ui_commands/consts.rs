@@ -1273,3 +1273,9 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
+/// Id of the command that finds the shortest call path between two symbols (ADR 0217).
+pub const SYMBOLS_PATH: &str = "symbols.path";
+/// Title key of `symbols.path`.
+pub const SYMBOLS_PATH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_TITLE;
+/// Description key of `symbols.path`.
+pub const SYMBOLS_PATH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_DESCRIPTION;
