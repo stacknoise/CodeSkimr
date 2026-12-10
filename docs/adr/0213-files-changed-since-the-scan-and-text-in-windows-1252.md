@@ -29,6 +29,6 @@ Status: proposed (card to Anton, 10 December 2026). Label `blueprint-change`. Fi
 ## Consequences
 
 - Legacy files appear with symbols and usages and a visible warning.
-- The first scan after the update reads previously left-out files, so it is a full scan for projects that have some (their hash/language entry no longer matches the snapshot logic); no other project is affected.
+- Files that earlier scans left out with `PRS-101` are read again by the first scan after the update: a snapshot written by another program version is not confirmed as unchanged (ADR 0093, addendum of 2 December 2026).
 - New error code `PRS-105` in `errors/error-codes.toml`, text in `locales/*/errors.ftl`; `docs/error-codes.md` regenerated.
 - Manual: the page about scans names the warning and the chip (no internals); `docs/source-adapter.md` and `docs/explain.md` describe the one reader.
