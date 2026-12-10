@@ -61,7 +61,7 @@ Der Reiter „Scan“ eines Projekts zeigt die Stufe jeder Sprache, die in einem
 
 Viele Bildschirme halten ihren Zustand in der Adresse, sodass der Zurück-Knopf des Browsers eine Seite so wiederbringt, wie Sie sie verlassen haben: Reiter, Filter, Suche und Sortierung von Statistik, Konventionen und Änderung, der Reiter der Brücken und die Seiten eines Vergleichs. Ein Klick in der Seitenleiste startet eine Seite mit ihren Standardwerten. Nach einem neuen Scan gilt ein alter Zustand nicht mehr.
 
-**Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an.
+**Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an. Spalten mit Knöpfen tragen in jeder Tabelle den Kopf „Aktionen“.
 
 ## Sprache des Programms
 
