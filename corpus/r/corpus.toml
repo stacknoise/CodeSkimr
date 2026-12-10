@@ -1,7 +1,7 @@
 # Public R reference of CI (blueprint 17.2, ADR 0209). Updating the commit is a deliberate
 # change with new expected values. The product owner has no R project at hand, so ADR 0011
 # allows a well-known permissively licensed one: `r-lib/cli` (MIT), the sources in `R/`
-# (75 files).
+# (74 files).
 
 [project]
 repository = "https://github.com/r-lib/cli"
