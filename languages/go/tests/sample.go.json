@@ -209,14 +209,14 @@
       "at": "19:4",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "id"
     },
     {
       "at": "19:14",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "id"
     },
     {
@@ -230,28 +230,28 @@
       "at": "20:16",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "ID"
     },
     {
       "at": "20:20",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "id"
     },
     {
       "at": "22:13",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "i"
     },
     {
       "at": "22:20",
       "from": "shop.NewOrder",
       "kind": "write",
-      "receiver": null,
+      "receiver": "free",
       "target": "i"
     },
     {
@@ -272,49 +272,49 @@
       "at": "29:1",
       "from": "shop.Order.Add",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "println"
     },
     {
       "at": "29:9",
       "from": "shop.Order.Add",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "NewOrder"
     },
     {
       "at": "29:21",
       "from": "shop.Order.Add",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Total"
     },
     {
       "at": "31:6",
       "from": "shop.Order.Add",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "x"
     },
     {
       "at": "32:2",
       "from": "shop.Order.Add",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "o"
     },
     {
       "at": "32:4",
       "from": "shop.Order.Add",
       "kind": "write",
-      "receiver": null,
+      "receiver": "free",
       "target": "Total"
     },
     {
       "at": "32:13",
       "from": "shop.Order.Add",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "x"
     },
     {
@@ -377,7 +377,7 @@
       "at": "44:46",
       "from": "shop.Box.Get",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "zero"
     },
     {

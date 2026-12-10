@@ -12,6 +12,8 @@ tier = "full"
 extensions = ["go"]
 separator = "."
 file_in_names = false
+# A name without receiver is never a field or method of the enclosing type (Go always writes `r.name`).
+bare_names_reach_members = false
 doc_before_declaration = []
 doc_wrappers = ["type_declaration", "const_declaration"]
 doc_prefixes = ["//"]
