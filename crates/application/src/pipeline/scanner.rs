@@ -20,13 +20,8 @@ use crate::access;
 use crate::alerts::AlertStep;
 use crate::cancel::CancelToken;
 use crate::consts::{
-<<<<<<< HEAD
-    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED,
-    LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED, SCAN_LOCK_POLL,
-=======
     LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_DRIFT_NOT_STORED, LOG_IDS_NOT_CAUGHT_UP,
-    LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN,
->>>>>>> origin/main
+    LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED, SCAN_LOCK_POLL,
 };
 use crate::drift::DriftStep;
 use crate::error::CodedError;
