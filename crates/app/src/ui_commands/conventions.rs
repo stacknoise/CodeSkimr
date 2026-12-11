@@ -25,9 +25,10 @@ use super::consts::{
     CONVENTIONS_CHECK, CONVENTIONS_CHECK_DESCRIPTION, CONVENTIONS_CHECK_TITLE,
     CONVENTIONS_FINDINGS, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF,
 };
-use super::rules_symbols::resolve;
+use super::rules::SymbolRef;
 use crate::check::{FolderCheck, check_folder};
 use crate::locations::Locations;
+use codeskimr_application::locate::locate;
 
 /// The input of `conventions.check`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -207,7 +208,7 @@ fn attach_symbols(index: &dyn CodeIndex, snapshot: Option<SnapshotId>, answer: &
             .get(CONVENTIONS_SYMBOL)
             .and_then(Value::as_str)
             .zip(snapshot)
-            .and_then(|(name, snapshot)| resolve(index, snapshot, name));
+            .and_then(|(name, snapshot)| locate(index, snapshot, name).map(SymbolRef::from));
         finding[CONVENTIONS_SYMBOL_REF] = found.map_or(Value::Null, |found| json!(found));
     }
 }
