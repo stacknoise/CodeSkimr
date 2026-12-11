@@ -191,13 +191,18 @@ test("a project keeps the number of scans it was set to, at once, and the next s
   await addTwiceScanned(page, harness, "keepone");
   const rows = snapshotRows(page);
   await expect(rows).toHaveCount(2);
-  const card = page.getByRole("region", { name: "Kept snapshots" });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const card = dialog.getByRole("region", { name: "Kept snapshots" });
   const kept = card.getByRole("group", { name: "Keep this many snapshots" });
   await kept.getByRole("spinbutton").fill("1");
   await kept.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
-  await expect(rows).toHaveCount(2);
   await expect(card.getByText(/Number of this project/)).toBeVisible();
+  // The warning stays on the tab when the window is closed.
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByText("1 older snapshot is deleted by the next scan.")).toBeVisible();
+  await expect(rows).toHaveCount(2);
   await startScan(page);
   // The scan found nothing changed, and it still deleted the first snapshot: what is left is the
   // newest one (1 file changed), confirmed by that scan.
@@ -282,7 +287,7 @@ inEachTheme(
     await shot(page, SHOTS, `impact-many-${theme}`, info);
 
     // The filter row narrows the list; the keyboard reaches it and the count says how many pass.
-    const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+    const search = page.getByRole("searchbox", { name: "Search by path" });
     await search.focus();
     await page.keyboard.type("Item00");
     const all = (await counts(page)).listed;
@@ -329,8 +334,8 @@ inEachTheme(
     await search.fill("Item00");
     await expect.poll(async () => (await counts(page)).shown).toBe(named);
     const compareTable = page.getByRole("table", { name: "The symbols of the difference" });
-    await compareTable.getByRole("button", { name: "Path" }).click();
-    await expect(compareTable.getByRole("columnheader", { name: /Path/ })).toHaveAttribute(
+    await compareTable.getByRole("button", { name: "File" }).click();
+    await expect(compareTable.getByRole("columnheader", { name: /File/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );
@@ -418,7 +423,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   await page.setViewportSize({ width: 1440, height: 900 });
   const grid = await openManyChange(page, harness, "changeback");
 
-  const search = page.getByRole("searchbox", { name: "Search by qualified name" });
+  const search = page.getByRole("searchbox", { name: "Search by path" });
   await search.fill("Item0");
   await grid.getByRole("button", { name: "Symbol" }).click();
   await expect(grid.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
@@ -450,9 +455,7 @@ test("Back from another screen finds the filter, the sort, the row and the scrol
   expect(page.url()).not.toContain("q=Item0");
   await page.goBack();
 
-  await expect(page.getByRole("searchbox", { name: "Search by qualified name" })).toHaveValue(
-    "Item0",
-  );
+  await expect(page.getByRole("searchbox", { name: "Search by path" })).toHaveValue("Item0");
   const back = page.getByRole("grid", { name: "Symbols the change touches" });
   await expect(back.getByRole("columnheader", { name: /Symbol/ })).toHaveAttribute(
     "aria-sort",

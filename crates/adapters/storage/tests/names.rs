@@ -23,6 +23,7 @@ fn name(
     receiver: Option<Receiver>,
 ) -> PendingReference {
     PendingReference {
+        arguments: None,
         from: SymbolId::new(from),
         file: FileId::new(file),
         span: span(line),

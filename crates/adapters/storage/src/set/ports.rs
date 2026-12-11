@@ -3,19 +3,21 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::drift::{DriftFigures, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeOutline, CodeSpan,
-    CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed, ConsentGrant,
-    ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
-    Decision, DependencyPage, DependencyQuery, FileHit, FreeSpace, ImpactPage, InstructionCreation,
-    InstructionStore, LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference,
-    PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
-    RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
-    Replacement, ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore,
-    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows,
+    CodeOutline, CodeSpan, CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed,
+    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot,
+    DatabaseSizes, Decision, DependencyPage, DependencyQuery, FileEdge, FileHistory, FileHit,
+    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
+    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
+    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
+    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
     UnusedCounts, UsageIndex, UsagePage,
@@ -204,6 +206,8 @@ impl ReferencePlaces for SqliteStore {
         fn for_each_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn for_each_uncertain_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
+        fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
+        fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError>;
     }
 }
 
@@ -262,6 +266,19 @@ impl ScopeStore for SqliteStore {
     }
 }
 
+impl CodeMapRead for SqliteStore {
+    forward! { CodeMapRead via of_project:
+        fn code_map(&self, project: ProjectId, limit: u32) -> Result<CodeMapRows, CodedError>;
+    }
+}
+
+impl FileHistory for SqliteStore {
+    forward! { FileHistory via of_project:
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
+    }
+}
+
 impl RetentionStore for SqliteStore {
     forward! { RetentionStore via of_project:
         fn project_retention(&self, project: ProjectId) -> Result<Option<u32>, CodedError>;
@@ -275,6 +292,13 @@ impl ToolReportStore for SqliteStore {
     forward! { ToolReportStore via of_project:
         fn load(&self, project: ProjectId) -> Result<Option<ToolReport>, CodedError>;
         fn replace(&self, project: ProjectId, report: &ToolReport) -> Result<(), CodedError>;
+    }
+}
+
+impl DriftStore for SqliteStore {
+    forward! { DriftStore via of_snapshot:
+        fn stored_digest(&self, snapshot: SnapshotId) -> Result<Option<String>, CodedError>;
+        fn record_drift(&self, snapshot: SnapshotId, figures: &DriftFigures) -> Result<(), CodedError>;
     }
 }
 

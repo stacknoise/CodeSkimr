@@ -71,14 +71,19 @@ function pauseTitle(project: number): string | undefined {
 
 function press(project: number): void {
   const view = level2Of(project);
-  if (isInactive(view) || pauseSeconds(project) > 0) {
+  if (isInactive(view)) {
     return;
   }
   if (isChecked(view)) {
     askRevoke(project);
-  } else {
+  } else if (pauseSeconds(project) === 0) {
     void switchOn(project);
   }
+}
+
+/** The pause of the server refuses a new window only, so it holds back switching on, never off. */
+function paused(view: Level2View, project: number): boolean {
+  return !isChecked(view) && pauseSeconds(project) > 0;
 }
 
 /** The switch of one project in the table: a button with the role `switch`, so that the keyboard
@@ -92,13 +97,15 @@ export function Level2Switch(props: { row: ProjectRow }) {
         id={`${LEVEL2_SWITCH_ID_PREFIX}${props.row.id}`}
         class={styles.switch}
         aria-checked={isChecked(view())}
-        aria-disabled={isInactive(view()) || pauseSeconds(props.row.id) > 0}
+        aria-disabled={isInactive(view()) || paused(view(), props.row.id)}
         aria-busy={view().phase === LEVEL2_PHASE.opening}
         aria-label={t(I18N_KEYS.PROJECTS_LEVEL2_SWITCH_LABEL, { name: props.row.name })}
         title={
           noLanguage(view())
             ? t(I18N_KEYS.PROJECTS_LEVEL2_NO_LANGUAGE_HINT)
-            : pauseTitle(props.row.id)
+            : paused(view(), props.row.id)
+              ? pauseTitle(props.row.id)
+              : undefined
         }
         onClick={() => press(props.row.id)}
         onKeyDown={(event) => escapeWaiting(props.row.id, event)}

@@ -9,11 +9,22 @@ import { requestFocus, type Focus } from "../../shared/navigation/navigation";
 import { refreshProjects } from "../projects/projects";
 import { KEY, LEVEL } from "./consts";
 import {
+  clearOtherViewParts,
+  hasGraphAddress,
+  readGraphAddress,
+  readMapLook,
+  writeGraphAddress,
+} from "./address";
+import {
+  applyGraphAddress,
+  graphAddress,
   graphData,
   graphDepth,
   graphFocus,
   graphLevel,
+  graphView,
   graphNamespace,
+  filesWanted,
   loadGraph,
   resetGraph,
   setGraphFocus,
@@ -22,20 +33,26 @@ import {
   wantedLayer,
   wantLayer,
 } from "./graph";
+import { useMapMemory } from "./mapMemory";
+import { usePlacesMemory } from "./placesMemory";
 import type { Size, View } from "./types";
 import { fit } from "./viewport";
 
 /** The state of the screen: selection, filters, view and the drawn data. */
 export function useMapState() {
   const [selected, setSelected] = createSignal<string | null>(null);
-  const [weak, setWeak] = createSignal(true);
-  const [violationsOnly, setViolationsOnly] = createSignal(false);
+  const look = readMapLook();
+  const [weak, setWeak] = createSignal(look.weak);
+  const [violationsOnly, setViolationsOnly] = createSignal(look.violationsOnly);
   // No violation is derived on the namespace level, so the filter only acts on the layer level.
   const filtering = () => violationsOnly() && graphLevel() === LEVEL.layers;
   const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
   const [size, setSize] = createSignal<Size>({ width: 0, height: 0 });
   const project = createMemo(() => activeProject());
-  const data = () => (graphData() && graphData()!.boxes.length > 0 ? graphData() : null);
+  const data = () => {
+    const loaded = graphData();
+    return loaded && loaded.boxes.length > 0 ? loaded : null;
+  };
   const fitView = () => {
     const current = data();
     if (current) {
@@ -47,6 +64,7 @@ export function useMapState() {
     setSelected,
     weak,
     setWeak,
+    violationsOnly,
     setViolationsOnly,
     filtering,
     view,
@@ -73,22 +91,39 @@ function useSummary(project: () => number | null): void {
   });
 }
 
-/** Loads the graph for the project and keeps the view and the selection in step with it. */
-export function useGraphLoading(state: MapState): void {
-  const { project, setSelected, size, fitView } = state;
-  onMount(() => void refreshProjects());
-  onCleanup(() => wantLayer(null));
+/** Forgets the map when the project changes. When the page opens, the question of the address (if it
+ * has one) is put back after that, so that the way back finds the page as it was (ADR 0157). */
+function useProjectReset(state: MapState): void {
+  const { project, setSelected } = state;
+  let starting = true;
   createEffect(
     on(project, (id) => {
       resetGraph();
+      if (starting && hasGraphAddress()) {
+        // Coming back to the page (or opening a link): the address holds the question (ADR 0157).
+        applyGraphAddress(readGraphAddress());
+      }
+      starting = false;
       setSelected(null);
       if (id !== null) {
         void loadGraph(id);
       }
     }),
   );
+}
+
+/** Loads the graph for the project and keeps the view and the selection in step with it. */
+export function useGraphLoading(state: MapState): void {
+  const { project, setSelected, size, fitView } = state;
+  onMount(() => void refreshProjects());
+  onCleanup(() => wantLayer(null));
+  useProjectReset(state);
+  createEffect(() => writeGraphAddress(graphAddress()));
+  createEffect(on(graphView, clearOtherViewParts, { defer: true }));
   createEffect(on([() => graphData()?.snapshot, size], fitView));
   useSummary(project);
+  useMapMemory(state);
+  usePlacesMemory();
   // On the type and namespace levels the one in the middle is selected,
   // so the panel shows what surrounds it.
   createEffect(on(graphData, (loaded) => loaded?.focus && setSelected(loaded.focus.name)));
@@ -102,7 +137,7 @@ export function useGraphLoading(state: MapState): void {
   });
   createEffect(
     on(
-      [graphLevel, graphDepth, graphFocus, graphNamespace],
+      [graphLevel, graphDepth, graphFocus, graphNamespace, filesWanted],
       () => {
         const id = project();
         if (id !== null) {

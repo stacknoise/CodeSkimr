@@ -1,0 +1,423 @@
+.pane {
+    flex: 1 1 600px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-16);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+
+.wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    padding: 0 var(--space-16) var(--space-16);
+}
+
+.explain {
+    margin: var(--space-16);
+    color: var(--muted);
+}
+
+.grid {
+    --char-w: 7.3px;
+    --band-w: 30px;
+    --name-w: calc(var(--name-chars) * var(--char-w) + var(--space-16));
+    --path-w: calc(var(--path-chars) * var(--char-w) + var(--space-16));
+    --cell: calc(34px * var(--zoom, 1));
+    border-collapse: separate;
+    border-spacing: 2px;
+    width: max-content;
+    margin-right: auto;
+    font-size: 12.5px;
+}
+
+/* The heads stay where they are while the grid scrolls: the column heads at the top, the layer band, the
+ name and the path at the left, the corner in both (ADR 0198). */
+.corner {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    background: var(--surface);
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+
+.columnHead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+    height: calc(var(--head-chars) * var(--char-w) + var(--space-16));
+    width: var(--cell);
+    padding: 0;
+    vertical-align: bottom;
+    font: 500 12px var(--font-mono);
+    color: var(--ink-2);
+}
+
+.columnHead button {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+}
+
+.rowHead {
+    position: sticky;
+    left: var(--band-w);
+    z-index: 2;
+    background: var(--surface);
+    width: var(--name-w);
+    min-width: var(--name-w);
+    max-width: var(--name-w);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    font: 500 12px var(--font-mono);
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+
+.pathHead {
+    position: sticky;
+    left: calc(var(--band-w) + var(--name-w));
+    z-index: 2;
+    background: var(--surface);
+    width: var(--path-w);
+    min-width: var(--path-w);
+    max-width: var(--path-w);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 var(--space-8);
+    text-align: left;
+    font: 400 11px var(--font-mono);
+    color: var(--muted);
+    white-space: nowrap;
+    border-right: 1px solid var(--line);
+}
+
+.indent {
+    padding-left: var(--space-16);
+}
+
+.openHead {
+    background: var(--accent-bg);
+}
+
+.headName {
+    all: unset;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.headName:hover,
+.headName:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.folderName {
+    font-weight: 600;
+}
+
+.count {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.crossRow > .slot,
+.crossRow > .rowHead,
+.crossRow > .pathHead {
+    background: var(--accent-bg);
+}
+
+.crossColumn {
+    background: var(--accent-bg);
+}
+
+.layer {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    width: var(--band-w);
+    color: var(--muted);
+    font-weight: 500;
+    border-right: 3px solid var(--accent-bg);
+    padding-right: var(--space-6);
+}
+
+.layer span {
+    display: inline-block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.markedHead {
+    color: var(--accent);
+}
+
+.dim {
+    opacity: 0.35;
+}
+
+.slot {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    text-align: center;
+    border: 1px solid var(--line-soft);
+}
+
+.diagonal {
+    background: var(--line-soft);
+}
+
+.cell {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font: 600 12px var(--font-mono);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) calc(var(--share) * 100%), var(--accent-bg));
+}
+
+.strong {
+    color: var(--surface);
+}
+
+.violation {
+    background: var(--bad);
+    color: var(--surface);
+}
+
+.cycle {
+    outline: 2px solid var(--warn);
+    outline-offset: -2px;
+}
+
+.cell:focus-visible,
+.picked {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+}
+
+.legend {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8) var(--space-16);
+    padding: var(--space-8) var(--space-16);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.legend h3 {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-2);
+}
+
+.how {
+    flex-basis: 100%;
+    min-width: 0;
+}
+
+.legend p {
+    margin: var(--space-4) 0 0;
+    overflow-wrap: anywhere;
+}
+
+.ramp {
+    width: 80px;
+    height: 10px;
+    border-radius: var(--radius-badge);
+    background: linear-gradient(to right, var(--accent-bg), var(--accent));
+}
+
+.keyViolation::before,
+.keyCycle::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: var(--space-6);
+    vertical-align: middle;
+    border-radius: 2px;
+}
+
+.keyViolation::before {
+    background: var(--bad);
+}
+
+.keyCycle::before {
+    outline: 2px solid var(--warn);
+    outline-offset: -2px;
+}
+
+.summary {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) 0;
+    color: var(--muted);
+}
+
+.more {
+    margin: 0;
+    padding: var(--space-8) var(--space-16);
+    color: var(--muted);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+
+.violations {
+    padding: var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.violations h3 {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.violationRow {
+    all: unset;
+    cursor: pointer;
+    font: 500 12.5px var(--font-mono);
+}
+
+.violationRow:hover,
+.violationRow:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.collapse {
+    all: unset;
+    cursor: pointer;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.collapse:hover,
+.collapse:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-16) 0;
+}
+
+.overview {
+    position: absolute;
+    right: var(--space-24);
+    bottom: var(--space-24);
+    z-index: 5;
+    padding: var(--space-6);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-popup);
+    cursor: pointer;
+}
+
+.overview svg {
+    display: block;
+}
+
+.overviewCell {
+    fill: var(--accent);
+    opacity: 0.7;
+}
+
+.overviewBad {
+    fill: var(--bad);
+}
+
+.overviewView {
+    fill: var(--accent);
+    fill-opacity: 0.12;
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.overviewMark {
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.focusLine {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-16) 0;
+    color: var(--ink-2);
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+}
+
+.openRow > .slot,
+.openColumn {
+    background: var(--accent-bg);
+}
+
+.inner {
+    color: var(--bad);
+    font-weight: 600;
+}
+
+/* The icon buttons of the corner that open or close all folders. */
+.cornerTools {
+    display: inline-flex;
+    gap: var(--space-4);
+    margin-left: var(--space-8);
+    vertical-align: middle;
+}

@@ -1,6 +1,6 @@
 # 0028 – Frontend: framework, editor link, theme build and how the UI gets the token
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

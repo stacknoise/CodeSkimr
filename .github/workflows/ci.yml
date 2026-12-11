@@ -43,7 +43,7 @@ jobs:
       pull-requests: read
     steps:
       # Conventional Commits, because the squash-merged PR title becomes the commit (CLAUDE.md rule 3).
-      - uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
         with:
           types: |
             feat
@@ -123,12 +123,19 @@ jobs:
           cache-dependency-path: web/package-lock.json
       # ADR 0180: the real abaplint of the version the ABAP pack names, run through the real script and
       # the permission model of Node.js. CODESKIMR_REAL_ABAPLINT turns the tests on, so a missing Node.js
-      # fails here instead of being skipped. Installed with --ignore-scripts, as the install hint says.
+      # fails here instead of being skipped. Installed with --ignore-scripts, as the install hint says, but
+      # from the lock file tools/abaplint-scip/package-lock.json, so the integrity values are checked (issue
+      # #1359). The nested layout keeps the packages below @abaplint/core, as a global install does. The
+      # version in package.json must stay equal to `min_version` of the ABAP pack.
       - name: abaplint script and permission model against real Node.js
         run: |
-          npm install --global --ignore-scripts --prefix "$RUNNER_TEMP/abaplint" @abaplint/core@2.120.132
+          pinned=$(grep -A3 'program = "abaplint"' languages/abap/language.toml | sed -n 's/^min_version = "\(.*\)"/\1/p')
+          grep -q "\"@abaplint/core\": \"$pinned\"" tools/abaplint-scip/package.json
+          mkdir "$RUNNER_TEMP/abaplint"
+          cp tools/abaplint-scip/package.json tools/abaplint-scip/package-lock.json "$RUNNER_TEMP/abaplint/"
+          npm ci --ignore-scripts --install-strategy=nested --prefix "$RUNNER_TEMP/abaplint"
           node --test tools/abaplint-scip/abaplint-scip.test.cjs
-          CODESKIMR_REAL_ABAPLINT="$RUNNER_TEMP/abaplint/lib/node_modules" cargo test -p codeskimr_indexer --test permission --locked
+          CODESKIMR_REAL_ABAPLINT="$RUNNER_TEMP/abaplint/node_modules" cargo test -p codeskimr_indexer --test permission --locked
       # The unit tests and the type check of the UI (ADR 0028).
       - name: UI type check and unit tests
         run: |
@@ -155,7 +162,7 @@ jobs:
           tool: cargo-audit,cargo-deny,cargo-machete
       # S-03: a known vulnerability blocks the merge; so do unmaintained and unsound crates. A yanked
       # crate only warns (ADR 0165): the daily run (deps-daily.yml) reports it as an issue.
-      # The time-limited exceptions (ADR 0069, 0073) live in tools/ci/audit.sh, for all three lock files.
+      # The time-limited exceptions (ADR 0069) live in tools/ci/audit.sh, for all three lock files.
       - name: cargo audit (all lock files)
         run: tools/ci/audit.sh
       - name: cargo deny
@@ -257,6 +264,13 @@ jobs:
           ./target/release/codeskimr --set "ui.dir='$UI_DIR'" export "$PROJECT" --html "$CODESKIMR_EXPORT_FILE"
           cd web
           npx playwright test --config playwright.export.config.ts
+      # ADR 0222: the program may grow by at most `growth_percent` over the reference size. Only the program with
+      # the UI inside means something, so it is built again now that web/dist exists (the build script embeds it).
+      - name: Binary size against the reference
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p codeskimr
+          tools/ci/check_binary_size.sh
 
   # ADR 0033: the level 2 runner kills a process group on Unix and a job object on Windows. The test job
   # runs on Linux only, so the tests of the runner (timeout, cancel, child processes, limits) run on
@@ -312,12 +326,24 @@ jobs:
           root="$(mktemp -d)"
           mkdir -p "$root/bin"
           cp /bin/busybox "$root/bin/busybox"
-          for applet in sh cat ls mkdir touch sleep; do ln -s busybox "$root/bin/$applet"; done
+          for applet in sh cat ls mkdir touch sleep nc nslookup head printf; do ln -s busybox "$root/bin/$applet"; done
           tar -C "$root" -c . | "$ENGINE" import - codeskimr-test:ci
+      # The real proxy, built from this commit (issue #1441): the stand-in indexer tests run against it.
+      - name: Build the proxy image
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --release --locked -p codeskimr_egress --target x86_64-unknown-linux-musl
+          root="$(mktemp -d)"
+          cp target/x86_64-unknown-linux-musl/release/codeskimr-egress-proxy "$root/"
+          cp containers/egress/Dockerfile "$root/Dockerfile"
+          "$ENGINE" build -t codeskimr-egress:ci "$root"
       - name: Engine tests against ${{ matrix.engine }}
         env:
           CODESKIMR_TEST_ENGINE: ${{ matrix.engine }}
           CODESKIMR_TEST_IMAGE: codeskimr-test:ci
+          CODESKIMR_TEST_PROXY_IMAGE: codeskimr-egress:ci
         run: cargo test -p codeskimr_container --test engine --locked -- --ignored
 
   architecture:
@@ -329,6 +355,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # R-04: crate dependency direction (4.2) and module cycles inside each crate.
       - name: Unit tests of the check
         run: python3 -m unittest discover -s tools/ci
@@ -343,6 +370,11 @@ jobs:
       # Blueprint 12.4: every use of expose_secret and expose_user in product code is on the approved list.
       - name: Approved uses of expose_secret and expose_user
         run: python3 tools/ci/check_expose_secret.py
+      # R-01, R-02 and the literal rule on the whole repository with CodeSkimr's own check (ADR 0216):
+      # a finding that the baseline does not know fails the job, a warning counts as an error. The
+      # data folder lies in the temporary folder of the runner, nothing is written to the checkout.
+      - name: Code rules of CodeSkimr (check --strict)
+        run: cargo run --locked -p codeskimr -- check --strict --data-dir "$RUNNER_TEMP/codeskimr-check"
 
   duplicates:
     name: duplicates

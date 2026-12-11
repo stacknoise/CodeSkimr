@@ -193,6 +193,14 @@ fn unknown_keys_are_cfg_103_with_their_path() {
 }
 
 #[test]
+fn a_retired_key_is_ignored_instead_of_stopping_the_start() {
+    let user_file = user("[budgets]\nbinary_size_mb = 60\ncold_start_ms = 250\n");
+    let flag = ConfigLayer::from_overrides([("budgets.binary_size_mb", "60")]).expect("flag");
+    let config = Config::resolve(&[user_file, flag]).expect("the old key is ignored");
+    assert_eq!(config.budgets.cold_start_ms, 250);
+}
+
+#[test]
 fn wrong_types_are_cfg_101() {
     let error = Config::resolve(&[user("[watcher]\ndebounce_ms = \"fast\"\n")]).expect_err("type");
     assert_eq!(error.code(), ErrorCode::ConfigInvalidValue);
@@ -891,6 +899,24 @@ fn a_project_file_cannot_change_the_editor_or_the_ui() {
     );
     let from_user = Config::resolve(&[user("[ui]\ndir = \"/tmp/elsewhere\"\n")]).expect("valid");
     assert_eq!(from_user.ui.dir, "/tmp/elsewhere");
+}
+
+#[test]
+fn a_project_file_cannot_switch_on_the_ai_explanation_but_the_user_file_can() {
+    let text = "[explain.ai]\nenabled = true\nprovider = \"local\"\nlocal_endpoint = \"http://127.0.0.1:1\"\nmax_chars = 999999\n[explain.flow]\nmax_nodes = 7\n";
+    let from_project = Config::resolve(&[project(text)]).expect("the table is dropped");
+    let defaults = Config::defaults().expect("defaults");
+    assert_eq!(from_project.explain.ai, defaults.explain.ai);
+    assert!(!from_project.explain.ai.enabled);
+    assert_eq!(from_project.explain.flow.max_nodes, 7);
+    let from_user =
+        Config::resolve(&[user("[explain.ai]\nenabled = true\nprovider = \"local\"\n")])
+            .expect("valid");
+    assert!(from_user.explain.ai.enabled);
+    assert_eq!(
+        from_user.explain.ai.provider,
+        codeskimr_application::config::AiProvider::Local
+    );
 }
 
 #[test]

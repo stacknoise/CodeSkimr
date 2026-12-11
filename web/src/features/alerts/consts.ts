@@ -78,8 +78,6 @@ export const MAX_PAGES = 100;
 /** Rows of the call that only wants the number of open alerts. */
 export const COUNT_ONLY_LIMIT = 1;
 
-/** Keys of the drawer and of the tab list. */
-export const KEY = { close: "Escape" } as const;
 export const TAB_STOP = { reachable: 0, skipped: -1 } as const;
 /** The mark of the button that dismisses one alert, and the badge of a count above the limit. */
 export const CLOSE_MARK = "✕";

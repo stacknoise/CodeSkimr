@@ -13,23 +13,28 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     ContainerEngine, ContainerPlan, CopyIn, CopyOut, EngineFailure, EngineKind, IndexArtifact,
     IndexJob, IndexRunner, IndexerSpec, IndexerStatus, PLACEHOLDER_OUTPUT, PLACEHOLDER_PROJECT,
-    ToolIssue, ToolProblem,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, ToolIssue, ToolProblem,
 };
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
-    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, HOST_INDEX_FILE, LEFTOVER_CODE,
-    LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, OUTPUT_DIR_PREFIX,
-    PROJECT_DIR, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES, TEMP_DIR,
-    VOLUME_SUFFIX, WORK_DIR,
+    CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
+    HOST_INDEX_FILE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
+    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START,
+    PROJECT_DIR, PROXY_ENV_NAMES, PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT,
+    RUN_ID_RANDOM_BYTES, RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX,
+    WORK_DIR,
 };
+use crate::egress::{self, Egress};
 use crate::engine::Engine;
-use crate::error::{ContainerRunError, Failure};
+use crate::error::{ContainerRunError, Failure, failure_text};
 use crate::files::project_files;
 use crate::image::ImageRef;
 use crate::info::classify_info;
+use crate::lock::{RunLock, forget, is_dead};
 use crate::provider::{EngineProvider, FixedEngine};
+use crate::verify::confirm;
 
 /// Runs indexers in containers through a [`ContainerEngine`]. The temporary folder of every index
 /// lives inside `data_dir` and is removed when the returned [`IndexArtifact`] is dropped.
@@ -72,33 +77,77 @@ impl ContainerIndexRunner {
             program: program.to_owned(),
             issue: ToolIssue::NotRunnable { output },
         };
+        if let Some(output) = Self::refusal(engine, plan, root_released) {
+            return vec![unrunnable(output)];
+        }
+        let mut images = vec![plan.image.as_str()];
+        if !plan.allowed_hosts.is_empty() {
+            images.push(EGRESS_PROXY_IMAGE);
+        }
+        let mut problems = Vec::new();
+        for image in images {
+            match engine.has_image(image) {
+                Ok(true) => {}
+                Ok(false) => problems.push(ToolProblem {
+                    program: image.to_owned(),
+                    issue: ToolIssue::Missing,
+                }),
+                Err(failure) => problems.push(unrunnable(failure_text(&failure))),
+            }
+        }
+        problems
+    }
+
+    /// Why the engine cannot run the plan at all (a bad image name, a remote or root daemon, an
+    /// engine that does not answer), if it cannot.
+    fn refusal(
+        engine: &dyn ContainerEngine,
+        plan: &ContainerPlan,
+        root_released: bool,
+    ) -> Option<String> {
         if ImageRef::parse(&plan.image).is_err() {
-            return vec![unrunnable(BAD_IMAGE_TEXT.to_owned())];
+            return Some(BAD_IMAGE_TEXT.to_owned());
         }
         match engine.is_local() {
             Ok(true) => {}
-            Ok(false) => return vec![unrunnable(REMOTE_DAEMON_TEXT.to_owned())],
-            Err(failure) => return vec![unrunnable(failure_text(&failure))],
+            Ok(false) => return Some(REMOTE_DAEMON_TEXT.to_owned()),
+            Err(failure) => return Some(failure_text(&failure)),
         }
         let info = match engine.info() {
             Ok(info) => info,
-            Err(failure) => return vec![unrunnable(failure_text(&failure))],
+            Err(failure) => return Some(failure_text(&failure)),
         };
         match classify_info(Self::kind_of(engine), &info) {
-            Err(error) => return vec![unrunnable(error.to_string())],
-            Ok(daemon) if !daemon.may_run(root_released) => {
-                return vec![unrunnable(ROOT_DAEMON_TEXT.to_owned())];
-            }
-            Ok(_) => {}
+            Err(error) => Some(error.to_string()),
+            Ok(daemon) if !daemon.may_run(root_released) => Some(ROOT_DAEMON_TEXT.to_owned()),
+            Ok(_) => None,
         }
-        match engine.has_image(&plan.image) {
-            Ok(true) => Vec::new(),
-            Ok(false) => vec![ToolProblem {
-                program: plan.image.clone(),
-                issue: ToolIssue::Missing,
-            }],
-            Err(failure) => vec![unrunnable(failure_text(&failure))],
+    }
+
+    /// Runs the job in the engine that was checked: the lock and the id of the run, the guard that
+    /// cleans up, the egress proxy if hosts are allowed, and the container.
+    fn run_planned(
+        &self,
+        engine: &dyn ContainerEngine,
+        (job, plan): (&IndexJob<'_>, &ContainerPlan),
+        cancel: &CancelToken,
+    ) -> Result<IndexArtifact, ContainerRunError> {
+        let run_id = Self::next_run_id(&self.data_dir)?;
+        // Held until the run is removed (it is dropped after `_cleanup`): it tells other
+        // processes that this run is alive.
+        let _lock = self.start_run(engine, &run_id)?;
+        let _cleanup = Cleanup {
+            engine,
+            run_id: &run_id,
+        };
+        let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
+        let egress = start_egress(engine, plan, &run_id, &prefix, cancel)?;
+        let spec = container_spec(job, plan, &run_id, egress.as_ref())?;
+        let result = self.run_container(engine, job, &spec, cancel);
+        if let Some(egress) = &egress {
+            egress::report_refused(engine, &run_id, egress);
         }
+        result
     }
 
     fn execute(
@@ -106,12 +155,7 @@ impl ContainerIndexRunner {
         job: &IndexJob<'_>,
         cancel: &CancelToken,
     ) -> Result<IndexArtifact, ContainerRunError> {
-        let Some(plan) = job.spec.container.as_ref() else {
-            return Err(ContainerRunError::Unavailable(vec![ToolProblem {
-                program: job.spec.name.clone(),
-                issue: ToolIssue::Missing,
-            }]));
-        };
+        let plan = plan_of(job)?;
         // The engine and the release of a root daemon are the owner's choice for this project.
         let choice = job
             .permit
@@ -134,21 +178,30 @@ impl ContainerIndexRunner {
         if !problems.is_empty() {
             return Err(ContainerRunError::Unavailable(problems));
         }
-        let run_id = Self::next_run_id()?;
-        let _cleanup = Cleanup {
-            engine,
-            run_id: &run_id,
-        };
-        let spec = container_spec(job, plan, &run_id)?;
-        self.run_container(engine, job, &spec, cancel)
+        self.run_planned(engine, (job, plan), cancel)
     }
 
-    /// A new id of 128 random bits in hexadecimal: no other process, and no run left behind by
-    /// an earlier crash, can have the same name.
-    fn next_run_id() -> Result<String, ContainerRunError> {
+    /// Takes the lock of the run, then removes what dead runs of earlier processes left.
+    fn start_run(
+        &self,
+        engine: &dyn ContainerEngine,
+        run_id: &str,
+    ) -> Result<RunLock, ContainerRunError> {
+        let lock = RunLock::acquire(&self.data_dir, run_id)
+            .map_err(|_| failed(Failure::Io(RUN_LOCK_TEXT.to_owned())))?;
+        sweep_dead_runs(engine, &self.data_dir, run_id);
+        Ok(lock)
+    }
+
+    /// A new id of 128 bits in hexadecimal: the first 32 bits name the data folder of this program
+    /// (so a program with another data folder on the same engine never takes the run for a
+    /// leftover of its own), the other 96 are random, so no other process, and no run left behind
+    /// by an earlier crash, can have the same name.
+    fn next_run_id(data_dir: &std::path::Path) -> Result<String, ContainerRunError> {
         let mut bytes = [u8::default(); RUN_ID_RANDOM_BYTES];
         getrandom::fill(&mut bytes).map_err(|error| failed(Failure::Io(error.to_string())))?;
-        Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
+        let random = u128::from_be_bytes(bytes) & RUN_ID_RANDOM_MASK;
+        Ok(format!("{}{random:024x}", owner_tag(data_dir)))
     }
 
     /// Makes the volume and the container and copies the project in.
@@ -167,6 +220,7 @@ impl ContainerIndexRunner {
         engine
             .create(&args)
             .map_err(|failure| engine_failed(&failure))?;
+        confirm(engine, spec)?;
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         let copy = CopyIn {
@@ -260,22 +314,114 @@ impl Drop for Cleanup<'_> {
     }
 }
 
+/// The name of a data folder in the first 32 bits of a run id (FNV-1a over its path, in hex). It
+/// separates the programs that share one engine; it is no secret and no protection.
+#[must_use]
+pub fn owner_tag(data_dir: &std::path::Path) -> String {
+    let hash = data_dir
+        .to_string_lossy()
+        .bytes()
+        .fold(OWNER_HASH_START, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(OWNER_HASH_PRIME)
+        });
+    format!("{hash:08x}")
+}
+
+/// The container plan of the pack, or the answer that the language has none.
+fn plan_of<'a>(job: &'a IndexJob<'_>) -> Result<&'a ContainerPlan, ContainerRunError> {
+    job.spec.container.as_ref().ok_or_else(|| {
+        ContainerRunError::Unavailable(vec![ToolProblem {
+            program: job.spec.name.clone(),
+            issue: ToolIssue::Missing,
+        }])
+    })
+}
+
+/// Removes what runs of earlier processes left in the engine (rule 16 of ADR 0138): objects with
+/// the run label whose run no longer holds its lock. A run of another process that is alive, and
+/// this run, are never touched. A failure is only logged; the run goes on.
+fn sweep_dead_runs(engine: &dyn ContainerEngine, data_dir: &std::path::Path, own: &str) {
+    let Ok(ids) = engine.leftover_runs() else {
+        return;
+    };
+    let tag = owner_tag(data_dir);
+    // Only runs that this data folder made: a run of another program on the same engine has no
+    // lock file here and would look dead.
+    for id in ids
+        .iter()
+        .filter(|id| id.as_str() != own && id.starts_with(&tag))
+    {
+        if is_dead(data_dir, id) {
+            let removed = engine.remove_run(id);
+            if removed {
+                forget(data_dir, id);
+            }
+            tracing::info!({ LOG_RUN } = %id, { LOG_CODE } = SWEPT_CODE, removed);
+        }
+    }
+}
+
+/// Starts the internal network and the proxy if the pack names hosts; without hosts the container
+/// has no network at all.
+fn start_egress(
+    engine: &dyn ContainerEngine,
+    plan: &ContainerPlan,
+    run_id: &str,
+    prefix: &str,
+    cancel: &CancelToken,
+) -> Result<Option<Egress>, ContainerRunError> {
+    if plan.allowed_hosts.is_empty() {
+        return Ok(None);
+    }
+    egress::start(engine, run_id, prefix, &plan.allowed_hosts, cancel).map(Some)
+}
+
+/// The environment of the indexer: the variables of the pack with the address of the proxy put
+/// in, and the proxy variables for tools that read them.
+fn container_env(plan: &ContainerPlan, egress: Option<&Egress>) -> Vec<(String, String)> {
+    let Some(egress) = egress else {
+        return plan.env.clone();
+    };
+    let host = egress.proxy.to_string();
+    let port = EGRESS_PORT.to_string();
+    let mut env: Vec<(String, String)> = plan
+        .env
+        .iter()
+        .map(|(name, value)| {
+            let value = value
+                .replace(PLACEHOLDER_PROXY_HOST, &host)
+                .replace(PLACEHOLDER_PROXY_PORT, &port);
+            (name.clone(), value)
+        })
+        .collect();
+    let url = format!("{PROXY_URL_SCHEME}{}", egress.address());
+    env.extend(
+        PROXY_ENV_NAMES
+            .iter()
+            .map(|name| ((*name).to_owned(), url.clone())),
+    );
+    env
+}
+
 fn container_spec(
     job: &IndexJob<'_>,
     plan: &ContainerPlan,
     run_id: &str,
+    egress: Option<&Egress>,
 ) -> Result<ContainerSpec, ContainerRunError> {
     let image =
         ImageRef::parse(&plan.image).map_err(|_| ContainerRunError::Unavailable(Vec::new()))?;
     let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
     let megabytes = job.limits.max_memory_bytes / BYTES_PER_MB;
-    let mut env = plan.env.clone();
+    let mut env = container_env(plan, egress);
     env.extend(job.spec.env.iter().cloned());
     Ok(ContainerSpec {
         run_id: run_id.to_owned(),
         name: format!("{prefix}{CONTAINER_SUFFIX}"),
         image,
-        network: Network::None,
+        network: egress.map_or(Network::None, |e| Network::Internal(e.network.clone())),
+        ip: None,
+        dns: egress.map(|_| NO_ROUTE_DNS),
         memory_mb: u32::try_from(megabytes).unwrap_or(u32::MAX).max(1),
         cpus: CONTAINER_CPUS,
         pids: CONTAINER_PIDS,
@@ -333,15 +479,6 @@ fn started_failed(failure: EngineFailure) -> ContainerRunError {
         EngineFailure::TimedOut => ContainerRunError::Timeout,
         EngineFailure::Cancelled => ContainerRunError::Cancelled,
         other => engine_failed(&other),
-    }
-}
-
-fn failure_text(failure: &EngineFailure) -> String {
-    match failure {
-        EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
-        EngineFailure::TimedOut | EngineFailure::Cancelled | EngineFailure::TooLarge => {
-            String::new()
-        }
     }
 }
 

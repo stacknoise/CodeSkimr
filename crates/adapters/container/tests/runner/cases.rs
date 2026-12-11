@@ -33,6 +33,14 @@ enum Behaviour {
     Fail(EngineFailure),
 }
 
+/// What goes wrong with the internal network and the proxy.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EgressFault {
+    None,
+    NoNetwork,
+    ProxyDown,
+}
+
 /// Where the daemon of the fake runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Place {
@@ -53,6 +61,15 @@ struct FakeEngine {
     copied: Mutex<Vec<String>>,
     calls: Mutex<Vec<String>>,
     created: Mutex<Vec<String>>,
+    all_created: Mutex<Vec<Vec<String>>>,
+    /// What goes wrong with the network and the proxy, if anything.
+    egress: EgressFault,
+    /// What the proxy container wrote.
+    proxy_log: String,
+    /// Runs of other processes that the engine still has objects of.
+    others: Vec<String>,
+    /// What `inspect` says instead of what the arguments of `create` asked for.
+    inspect_says: Mutex<Option<String>>,
 }
 
 impl FakeEngine {
@@ -72,7 +89,50 @@ impl FakeEngine {
             copied: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             created: Mutex::new(Vec::new()),
+            all_created: Mutex::new(Vec::new()),
+            egress: EgressFault::None,
+            proxy_log: "listening\n".to_owned(),
+            others: Vec::new(),
+            inspect_says: Mutex::new(None),
         }
+    }
+
+    /// What a real engine would report for the container `name`: made from the arguments of the
+    /// `create` that named it.
+    fn described(&self, name: &str) -> String {
+        let all = self.all_created.lock().unwrap();
+        let args = all
+            .iter()
+            .find(|args| args.iter().any(|arg| arg == &format!("--name={name}")))
+            .cloned()
+            .unwrap_or_default();
+        let value = |key: &str| {
+            args.iter()
+                .find_map(|arg| arg.strip_prefix(key))
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let has = |flag: &str| args.iter().any(|arg| arg == flag);
+        let volume = value("--volume=");
+        let binds = if volume.is_empty() {
+            vec![]
+        } else {
+            vec![volume]
+        };
+        serde_json::json!({
+            "Config": {"User": value("--user=")},
+            "HostConfig": {
+                "ReadonlyRootfs": has("--read-only"),
+                "Privileged": false,
+                "CapDrop": if has("--cap-drop=all") { vec!["ALL"] } else { vec![] },
+                "CapAdd": null,
+                "SecurityOpt": if has("--security-opt=no-new-privileges") { vec!["no-new-privileges"] } else { vec![] },
+                "NetworkMode": value("--network="),
+                "Binds": binds,
+                "Devices": [],
+            }
+        })
+        .to_string()
     }
 
     fn note(&self, call: &str) {
@@ -104,6 +164,12 @@ impl ContainerEngine for FakeEngine {
         Ok(self.image_present)
     }
 
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure> {
+        self.note("inspect");
+        let said = self.inspect_says.lock().unwrap().clone();
+        Ok(said.unwrap_or_else(|| self.described(name)))
+    }
+
     fn create_volume(&self, _name: &str, _run_id: &str) -> Result<(), EngineFailure> {
         self.note("create_volume");
         if self.volume_exists {
@@ -112,9 +178,39 @@ impl ContainerEngine for FakeEngine {
         Ok(())
     }
 
+    fn create_network(&self, name: &str, _run_id: &str, subnet: &str) -> Result<(), EngineFailure> {
+        self.note(&format!("create_network {name} {subnet}"));
+        if self.egress == EgressFault::NoNetwork {
+            Err(EngineFailure::Failed("no network".to_owned()))
+        } else {
+            Ok(())
+        }
+    }
+
+    fn attach_outside(&self, name: &str) -> Result<(), EngineFailure> {
+        self.note(&format!("attach_outside {name}"));
+        Ok(())
+    }
+
+    fn start_background(&self, name: &str) -> Result<(), EngineFailure> {
+        self.note(&format!("start_background {name}"));
+        Ok(())
+    }
+
+    fn is_running(&self, _name: &str) -> Result<bool, EngineFailure> {
+        self.note("is_running");
+        Ok(self.egress != EgressFault::ProxyDown)
+    }
+
+    fn logs(&self, _name: &str) -> Result<String, EngineFailure> {
+        self.note("logs");
+        Ok(self.proxy_log.clone())
+    }
+
     fn create(&self, args: &[String]) -> Result<(), EngineFailure> {
         self.note("create");
         *self.created.lock().unwrap() = args.to_vec();
+        self.all_created.lock().unwrap().push(args.to_vec());
         Ok(())
     }
 
@@ -149,8 +245,13 @@ impl ContainerEngine for FakeEngine {
             .map_err(|e| EngineFailure::Failed(e.to_string()))
     }
 
-    fn remove_run(&self, _run_id: &str) -> bool {
-        self.note("remove_run");
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure> {
+        self.note("leftover_runs");
+        Ok(self.others.clone())
+    }
+
+    fn remove_run(&self, run_id: &str) -> bool {
+        self.note(&format!("remove_run {run_id}"));
         !self.leftover
     }
 }
@@ -325,7 +426,7 @@ fn a_run_copies_the_project_in_and_the_index_out_and_removes_everything() {
     let artifact = fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
     assert_eq!(std::fs::read(artifact.path()).unwrap().len(), 8);
     let calls = engine.calls();
-    assert_eq!(calls.last().unwrap(), "remove_run");
+    assert!(calls.last().unwrap().starts_with("remove_run"));
     for call in [
         "create_volume",
         "create",
@@ -359,6 +460,56 @@ fn a_missing_image_starts_nothing() {
         ErrorCode::IndexerUnavailable
     );
     assert!(!missing.calls().contains(&"create".to_owned()));
+}
+
+#[test]
+fn a_container_that_the_engine_made_differently_is_never_started() {
+    let fixture = Fixture::new();
+    let mut weaker = FakeEngine::new();
+    // The engine reports a root file system that is not read only and a root user.
+    weaker.inspect_says = Mutex::new(Some(
+        r#"{"Config":{"User":"0"},"HostConfig":{"ReadonlyRootfs":false}}"#.to_owned(),
+    ));
+    let weaker = Arc::new(weaker);
+    let runner = fixture.runner(&weaker);
+    assert_eq!(
+        code_of(fixture.run(&runner, &spec(), &CancelToken::new())),
+        ErrorCode::IndexerFailed
+    );
+    let calls = weaker.calls();
+    assert!(calls.contains(&"inspect".to_owned()));
+    assert!(!calls.iter().any(|call| call.starts_with("start")));
+}
+
+#[test]
+fn leftovers_of_a_dead_run_are_removed_and_a_run_that_is_alive_is_not_touched() {
+    let fixture = Fixture::new();
+    let tag = codeskimr_container::owner_tag(fixture.data.path());
+    let dead = format!("{tag}000000000000000000000001");
+    let alive = format!("{tag}000000000000000000000002");
+    // A run that another program made on the same engine (another data folder) has no lock file
+    // here and looks dead, but it is not ours and stays.
+    let foreign = "ffffffff0000000000000000000000f1".to_owned();
+    // The other process that is alive holds the lock of its run; the dead one left no lock.
+    let folder = fixture.data.path().join("container-runs");
+    std::fs::create_dir_all(&folder).unwrap();
+    let held = std::fs::File::create(folder.join(format!("{alive}.lock"))).unwrap();
+    fs4::FileExt::try_lock(&held).unwrap();
+    let mut engine = FakeEngine::new();
+    engine.others = vec![dead.clone(), alive.clone(), foreign.clone()];
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
+    let calls = engine.calls();
+    assert!(calls.contains(&format!("remove_run {dead}")), "{calls:?}");
+    assert!(!calls.contains(&format!("remove_run {alive}")), "{calls:?}");
+    assert!(
+        !calls.contains(&format!("remove_run {foreign}")),
+        "{calls:?}"
+    );
+    // The lock of the run itself is gone with the run.
+    assert!(folder.join(format!("{alive}.lock")).exists());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 }
 
 #[test]
@@ -505,7 +656,7 @@ fn every_way_a_run_can_end_early_is_an_error_and_cleans_up() {
         let runner = fixture.runner(&engine);
         let result = fixture.run(&runner, &spec(), &CancelToken::new());
         assert_eq!(code_of(result), expected);
-        assert_eq!(engine.calls().last().unwrap(), "remove_run");
+        assert!(engine.calls().last().unwrap().starts_with("remove_run"));
         assert!(!engine.calls().contains(&"copy_out".to_owned()));
     }
 }
@@ -561,15 +712,12 @@ fn consent_withdrawn_while_the_project_is_copied_stops_the_run_before_the_contai
     let error = code_of(fixture.run(&runner, &spec(), &CancelToken::new()));
     assert_eq!(error, ErrorCode::IndexerNotConfirmed);
     assert!(!engine.calls().contains(&"start".to_owned()));
-    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+    assert!(engine.calls().last().unwrap().starts_with("remove_run"));
 }
 
 #[test]
 fn only_the_regular_files_of_the_project_get_in_and_never_secrets_or_version_control() {
-    let fixture = Fixture::new();
-    let engine = Arc::new(FakeEngine::new());
-    let runner = fixture.runner(&engine);
-    fixture.run(&runner, &spec(), &CancelToken::new()).unwrap();
+    let engine = succeeds_with(&spec());
     assert_eq!(*engine.copied.lock().unwrap(), ["pom.xml", "src/A.java"]);
 }
 
@@ -580,7 +728,7 @@ fn an_existing_volume_is_refused_and_cleaned_up() {
     let (engine, code) = ends_with(engine);
     assert_eq!(code, ErrorCode::IndexerFailed);
     assert!(!engine.calls().contains(&"start".to_owned()));
-    assert_eq!(engine.calls().last().unwrap(), "remove_run");
+    assert!(engine.calls().last().unwrap().starts_with("remove_run"));
 }
 
 #[test]
@@ -594,4 +742,159 @@ fn run_ids_are_random_and_a_leftover_after_the_clean_up_does_not_hide_the_result
     let first = engine.created.lock().unwrap().join(" ");
     assert!(fixture.run(&runner, &spec(), &CancelToken::new()).is_ok());
     assert_ne!(first, engine.created.lock().unwrap().join(" "));
+}
+
+const PROXY_DIGEST_MARK: &str = "codeskimr-egress@sha256:";
+
+/// A plan with hosts, as the pack of a language with a restore names them.
+fn filtered_spec() -> IndexerSpec {
+    let mut filtered = spec();
+    filtered.container = Some(ContainerPlan {
+        image: format!("ghcr.io/scip-code/scip-java@sha256:{DIGEST}"),
+        env: vec![(
+            "JAVA_TOOL_OPTIONS".to_owned(),
+            "-Dhttps.proxyHost={proxy_host} -Dhttps.proxyPort={proxy_port}".to_owned(),
+        )],
+        allowed_hosts: vec![
+            "repo.maven.apache.org".to_owned(),
+            "plugins.gradle.org".to_owned(),
+        ],
+    });
+    filtered
+}
+
+#[test]
+fn a_run_with_hosts_gets_an_internal_network_a_proxy_and_no_other_way_out() {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture
+        .run(&runner, &filtered_spec(), &CancelToken::new())
+        .unwrap();
+    let calls = engine.calls();
+    let position = |start: &str| calls.iter().position(|c| c.starts_with(start)).unwrap();
+    // The network exists before the proxy, the proxy runs before the project is copied in.
+    assert!(position("create_network") < position("attach_outside"));
+    assert!(position("attach_outside") < position("start_background"));
+    assert!(position("start_background") < position("copy_in"));
+    assert!(calls.last().unwrap().starts_with("remove_run"));
+    assert_proxy_and_indexer_arguments(&engine);
+}
+
+/// The arguments of the two containers: both only in the internal network, the proxy on a fixed
+/// address, the indexer with no way to look up names and the proxy named in its environment.
+fn assert_proxy_and_indexer_arguments(engine: &FakeEngine) {
+    let calls = engine.calls();
+    let created = engine.all_created.lock().unwrap().clone();
+    assert_eq!(created.len(), 2);
+    let (proxy, indexer) = (created[0].join(" "), created[1].join(" "));
+    let network = calls
+        .iter()
+        .find_map(|c| c.strip_prefix("create_network "))
+        .unwrap()
+        .split(' ')
+        .next()
+        .unwrap()
+        .to_owned();
+    for args in [&proxy, &indexer] {
+        assert!(args.contains(&format!("--network={network}")), "{args}");
+        assert!(!args.contains("--network=none"));
+    }
+    // The proxy listens on its own fixed address, the indexer has no route for names.
+    assert!(proxy.contains(PROXY_DIGEST_MARK));
+    assert!(proxy.contains("--ip=10."));
+    assert!(proxy.contains("--allow repo.maven.apache.org,plugins.gradle.org"));
+    assert!(indexer.contains("--dns=192.0.2.1"));
+    assert!(!indexer.contains("--ip="));
+    let address = proxy
+        .split("--listen ")
+        .nth(1)
+        .unwrap()
+        .split(' ')
+        .next()
+        .unwrap();
+    assert!(indexer.contains(&format!("--env=HTTPS_PROXY=http://{address}")));
+    let host = address.split(':').next().unwrap();
+    assert!(indexer.contains(&format!("-Dhttps.proxyHost={host} -Dhttps.proxyPort=3128")));
+}
+
+/// Runs `spec` once against a fake that works and returns the fake.
+fn succeeds_with(spec: &IndexerSpec) -> Arc<FakeEngine> {
+    let fixture = Fixture::new();
+    let engine = Arc::new(FakeEngine::new());
+    let runner = fixture.runner(&engine);
+    fixture.run(&runner, spec, &CancelToken::new()).unwrap();
+    engine
+}
+
+/// Runs the filtered `spec` against a fake with `fault`; returns the fake and the code.
+fn fails_with(fault: EgressFault) -> (Arc<FakeEngine>, ErrorCode) {
+    let mut engine = FakeEngine::new();
+    engine.egress = fault;
+    let fixture = Fixture::new();
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    let result = fixture.run(&runner, &filtered_spec(), &CancelToken::new());
+    (engine, code_of(result))
+}
+
+#[test]
+fn a_run_without_hosts_has_no_network_and_no_proxy() {
+    let calls = succeeds_with(&spec()).calls();
+    assert!(!calls.iter().any(|c| c.starts_with("create_network")));
+    assert!(!calls.iter().any(|c| c.starts_with("start_background")));
+}
+
+#[test]
+fn a_missing_proxy_image_starts_nothing_and_names_the_image() {
+    let fixture = Fixture::new();
+    let mut engine = FakeEngine::new();
+    engine.image_present = false;
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    let status = runner.check(&filtered_spec());
+    let IndexerStatus::Unavailable { problems, .. } = status else {
+        panic!("the check should fail");
+    };
+    let programs: Vec<&str> = problems.iter().map(|p| p.program.as_str()).collect();
+    assert!(programs.iter().any(|p| p.contains("scip-java")));
+    assert!(programs.iter().any(|p| p.contains("codeskimr-egress")));
+}
+
+#[test]
+fn a_proxy_that_does_not_run_stops_the_run_before_the_project_is_copied() {
+    let (engine, code) = fails_with(EgressFault::ProxyDown);
+    assert_eq!(code, ErrorCode::IndexerFailed);
+    let calls = engine.calls();
+    assert!(!calls.iter().any(|c| c.starts_with("copy_in")));
+    assert!(calls.last().unwrap().starts_with("remove_run"));
+}
+
+#[test]
+fn a_network_that_cannot_be_made_stops_the_run_without_a_direct_connection() {
+    let (engine, code) = fails_with(EgressFault::NoNetwork);
+    assert_eq!(code, ErrorCode::IndexerFailed);
+    let calls = engine.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|c| c.starts_with("create_network"))
+            .count(),
+        4
+    );
+    assert!(!calls.contains(&"create".to_owned()));
+    assert!(calls.last().unwrap().starts_with("remove_run"));
+}
+
+#[test]
+fn the_refused_targets_of_the_proxy_are_read_after_the_run() {
+    let fixture = Fixture::new();
+    let mut engine = FakeEngine::new();
+    engine.proxy_log = "listening\nrefused evil.example:443\n".to_owned();
+    let engine = Arc::new(engine);
+    let runner = fixture.runner(&engine);
+    fixture
+        .run(&runner, &filtered_spec(), &CancelToken::new())
+        .unwrap();
+    assert!(engine.calls().contains(&"logs".to_owned()));
 }

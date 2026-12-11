@@ -10,7 +10,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_domain::{
     FileId, Fingerprint, Fingerprints, LanguageId, MetricKind, QualifiedName, ReferenceKind,
-    RelativePath, ScanMode, SymbolId, SymbolKind,
+    RelativePath, ScanMode, SnapshotId, SymbolId, SymbolKind,
 };
 use codeskimr_storage::{ProjectDb, StoreOptions};
 use common::{PROJECT, TempDb, code_of, data, file, header, metric, project, reference, symbol};
@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 41));
+    assert_eq!((mode.as_str(), version), ("wal", 50));
 }
 
 #[test]
@@ -139,6 +139,7 @@ fn scan_with_every_table(snapshot: u64, base: u64) -> SnapshotData {
     scan.parse_micros = vec![(LanguageId::new("csharp").unwrap(), base)];
     add_notes_of_the_scan(&mut scan, base);
     scan.pending = vec![PendingReference {
+        arguments: None,
         from: SymbolId::new(base + 2),
         file: FileId::new(base),
         span: common::span(2),
@@ -195,6 +196,111 @@ fn pruned_snapshots_leave_no_rows_behind() {
     ] {
         assert_eq!(rows_of(&conn, table), expected, "table {table}");
     }
+}
+
+#[test]
+fn the_key_figures_of_every_scan_stay_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(rows_of(&conn, "snapshots"), 1);
+    let points: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, files FROM trend_points ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        points.iter().map(|point| point.0).collect::<Vec<_>>(),
+        [10, 20],
+        "one point per scan, also for the snapshot that the sweep deleted"
+    );
+}
+
+#[test]
+fn the_history_of_a_file_stays_after_the_sweep_deleted_its_snapshot() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let rows: Vec<(i64, i64)> = conn
+        .prepare("SELECT snapshot_id, baseline FROM file_trend ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        rows.first(),
+        Some(&(10, 1)),
+        "the first sighting is the baseline"
+    );
+    assert!(
+        rows.iter().skip(1).all(|row| row.1 == 0),
+        "later rows are changes, not baselines"
+    );
+}
+
+#[test]
+fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
+    use codeskimr_application::ports::FileHistory;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let times: Vec<i64> = conn
+        .prepare("SELECT created FROM trend_points ORDER BY id")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(times.len(), 2);
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         SELECT project_id, path, 20, ?1, 'other', loc, 9, 0 FROM file_trend ORDER BY id LIMIT 1",
+        [times[1]],
+    )
+    .unwrap();
+    let project = codeskimr_domain::ProjectId::new(1);
+    let all = store.hotspots(project, 30, 10).unwrap();
+    assert_eq!(all.scans, 2);
+    assert_eq!(all.files.len(), 1);
+    assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    let newest = store.hotspots(project, 1, 10).unwrap();
+    assert_eq!(newest.scans, 1);
+    assert_eq!(
+        newest.files[0].complexity_before.is_some(),
+        times[0] < times[1]
+    );
+    let series = store.file_series(project, &all.files[0].path, 30).unwrap();
+    assert_eq!(series.len(), 2);
+    assert!(series[1].changed || times[0] == times[1]);
+}
+
+#[test]
+fn the_code_map_lists_the_files_of_the_newest_snapshot_largest_first() {
+    use codeskimr_application::ports::CodeMapRead;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let project = codeskimr_domain::ProjectId::new(1);
+    let map = store.code_map(project, 10).unwrap();
+    assert_eq!(u32::try_from(map.files.len()).unwrap(), map.total);
+    assert!(map.files.windows(2).all(|pair| pair[0].loc >= pair[1].loc));
+    assert_eq!(map.others_loc, 0);
+    assert!(map.snapshot.is_some());
+    let cut = store.code_map(project, 0).unwrap();
+    assert_eq!(cut.files.len(), 0);
+    assert_eq!(cut.total, map.total);
 }
 
 /// Deletes the snapshots that the retention hid (ADR 0179), as the sweep after a scan does.
@@ -597,7 +703,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -620,17 +726,17 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages; DROP TABLE level2_container;
+         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
          DROP TABLE annotation_baseline; DROP TABLE annotation;
-         DROP TABLE snapshot_warnings;
-         DROP TABLE layer_uses;
+         DROP TABLE snapshot_warnings; DROP TABLE layer_uses;
          ALTER TABLE layers DROP COLUMN restricted;
-         DROP VIEW symbols;
+         DROP VIEW symbols; DROP TABLE member_links;
          ALTER TABLE symbol_rows DROP COLUMN content_hash;
          ALTER TABLE symbol_rows DROP COLUMN origin;
+         ALTER TABLE files DROP COLUMN legacy_text;
          PRAGMA user_version = 11;
          INSERT INTO projects (id, name, source_kind, location, branch)
            VALUES (1, 'old', 'folder', '/work/app', '');
@@ -1038,4 +1144,126 @@ fn the_approver_column_is_added_and_a_stored_instruction_has_none() {
         )
         .unwrap();
     assert_eq!((body.as_str(), approver, recorded), ("b", None, 0));
+}
+
+/// The drift columns of a point: layers new and old, rings, digest.
+#[cfg(test)]
+type DriftColumns = (Option<i64>, Option<i64>, Option<i64>, Option<String>);
+
+#[cfg(test)]
+fn drift_row(conn: &Connection, snapshot: i64) -> Vec<DriftColumns> {
+    conn.prepare(
+        "SELECT layer_violations_new, layer_violations_old, module_cycles, rules_digest \
+         FROM trend_points WHERE snapshot_id = ?1 ORDER BY id",
+    )
+    .unwrap()
+    .query_map([snapshot], |row| {
+        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+    })
+    .unwrap()
+    .collect::<Result<_, _>>()
+    .unwrap()
+}
+
+#[cfg(test)]
+fn figures() -> codeskimr_application::drift::DriftFigures {
+    codeskimr_application::drift::DriftFigures {
+        layer_violations_new: Some(5),
+        layer_violations_old: Some(7),
+        module_cycles: None,
+        rules_digest: Some("abc".to_owned()),
+    }
+}
+
+#[test]
+#[cfg(test)]
+fn the_drift_figures_go_into_the_point_of_the_scan_and_a_gap_stays_a_gap() {
+    use codeskimr_application::drift::DriftStore;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(
+        drift_row(&conn, 10),
+        [(None, None, None, None)],
+        "no figures before the step"
+    );
+    assert_eq!(store.stored_digest(SnapshotId::new(10)).unwrap(), None);
+    store.record_drift(SnapshotId::new(10), &figures()).unwrap();
+    assert_eq!(
+        drift_row(&conn, 10),
+        [(Some(5), Some(7), None, Some("abc".to_owned()))]
+    );
+    assert_eq!(
+        drift_row(&conn, 20),
+        [(None, None, None, None)],
+        "the other scan is untouched"
+    );
+    assert_eq!(
+        store.stored_digest(SnapshotId::new(10)).unwrap().as_deref(),
+        Some("abc")
+    );
+}
+
+#[test]
+#[cfg(test)]
+fn the_drift_figures_stay_after_the_sweep_deleted_the_snapshot() {
+    use codeskimr_application::drift::DriftStore;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(1)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    store.record_drift(SnapshotId::new(10), &figures()).unwrap();
+    sweep(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(rows_of(&conn, "snapshots"), 1);
+    assert_eq!(
+        drift_row(&conn, 10).len(),
+        1,
+        "the point of the deleted snapshot stays"
+    );
+    assert_eq!(drift_row(&conn, 10)[0].0, Some(5));
+}
+
+#[test]
+#[cfg(test)]
+fn a_scan_that_found_nothing_changed_copies_the_drift_figures() {
+    use codeskimr_application::drift::DriftStore;
+    use codeskimr_application::ports::Confirmation;
+    use codeskimr_domain::Timestamp;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    store.record_drift(SnapshotId::new(20), &figures()).unwrap();
+    store
+        .confirm(&Confirmation {
+            project: PROJECT,
+            snapshot: SnapshotId::new(20),
+            at: Timestamp(9_000),
+            commit: None,
+            began: None,
+            mode: ScanMode::Incremental,
+        })
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    let rows = drift_row(&conn, 20);
+    assert_eq!(rows.len(), 2, "one point per scan");
+    assert_eq!(
+        rows[0], rows[1],
+        "the copy carries the figures and the digest"
+    );
+    // The newest point of the snapshot is the one that a later run of the step writes into.
+    store
+        .record_drift(
+            SnapshotId::new(20),
+            &codeskimr_application::drift::DriftFigures {
+                module_cycles: Some(2),
+                ..figures()
+            },
+        )
+        .unwrap();
+    let rows = drift_row(&conn, 20);
+    assert_eq!((rows[0].2, rows[1].2), (None, Some(2)));
 }

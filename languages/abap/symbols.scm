@@ -33,3 +33,57 @@
   (declaration_entry name: (identifier) @name . (identifier) @_of
     (#match? @name "^(?i)end$")
     (#match? @_of "^(?i)of$")) @symbol.constant @group.close)
+
+; Attributes of a class or an interface: `DATA` and `CLASS-DATA` in the definition (a variable in a
+; method is no symbol) are fields, `TYPES` are type aliases (ADR 0204). Structures are grouped like
+; the constants (ADR 0129): `BEGIN OF s` is the symbol `s` and opens a group, `END OF s` closes it.
+(class_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @name . (identifier) @_second
+    (#not-match? @_second "^(?i)of$")) @symbol.field))
+(class_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @_begin . (identifier) @_of . (identifier) @name
+    (#match? @_begin "^(?i)begin$")
+    (#match? @_of "^(?i)of$")) @symbol.field @group.open))
+(class_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @name . (identifier) @_of
+    (#match? @name "^(?i)end$")
+    (#match? @_of "^(?i)of$")) @symbol.field @group.close))
+(class_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @name . (identifier) @_second
+    (#not-match? @_second "^(?i)of$")) @symbol.type_alias))
+(class_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @_begin . (identifier) @_of . (identifier) @name
+    (#match? @_begin "^(?i)begin$")
+    (#match? @_of "^(?i)of$")) @symbol.type_alias @group.open))
+(class_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @name . (identifier) @_of
+    (#match? @name "^(?i)end$")
+    (#match? @_of "^(?i)of$")) @symbol.type_alias @group.close))
+(interface_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @name . (identifier) @_second
+    (#not-match? @_second "^(?i)of$")) @symbol.field))
+(interface_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @_begin . (identifier) @_of . (identifier) @name
+    (#match? @_begin "^(?i)begin$")
+    (#match? @_of "^(?i)of$")) @symbol.field @group.open))
+(interface_definition (data_declaration ["data" "class-data"]
+  (declaration_entry name: (identifier) @name . (identifier) @_of
+    (#match? @name "^(?i)end$")
+    (#match? @_of "^(?i)of$")) @symbol.field @group.close))
+(interface_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @name . (identifier) @_second
+    (#not-match? @_second "^(?i)of$")) @symbol.type_alias))
+(interface_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @_begin . (identifier) @_of . (identifier) @name
+    (#match? @_begin "^(?i)begin$")
+    (#match? @_of "^(?i)of$")) @symbol.type_alias @group.open))
+(interface_definition (data_declaration "types"
+  (declaration_entry name: (identifier) @name . (identifier) @_of
+    (#match? @name "^(?i)end$")
+    (#match? @_of "^(?i)of$")) @symbol.type_alias @group.close))
+
+; Events of a class or an interface (`EVENTS clicked`, ADR 0206): a statement of the definition.
+(class_definition (statement . (identifier) @_events . (identifier) @name
+  (#match? @_events "^(?i)events$")) @symbol.event)
+(interface_definition (statement . (identifier) @_events . (identifier) @name
+  (#match? @_events "^(?i)events$")) @symbol.event)

@@ -134,7 +134,7 @@ cli-arg-level2-project = Id of the project, or the folder or Git URL it was scan
 cli-arg-level2-from-ui = Set by the page in the browser: the window was opened for it
 cli-level2-from-ui-notice = This window was opened by the CodeSkimr page in your browser. If you did not click it, close it.
 cli-level2-from-ui-wait = Press Enter to close this window.
-cli-level2-warning = Level 2 starts the build tools of this project (the compiler, the package manager and the indexer of the language) on this computer. They run the project's own code and scripts with your rights: they can read and change files of your user account and use the network. The indexers are not sandboxed. The confirmation is bound to the source, the location and the branch of the project, not to a commit: whatever the branch contains later is run under it. Only confirm for code you trust.
+cli-level2-warning = Level 2 starts the build tools of this project (the compiler, the package manager and the indexer of the language) on this computer. They run the project's own code and scripts with your rights: they can read and change files of your user account and use the network. The indexers are not sandboxed. The confirmation is bound to the source, the location and the branch of the project, not to a commit: whatever the branch contains later is run under it. A change of the source ends the confirmation, also if it is changed back later. Only confirm for code you trust.
 cli-level2-target = Project: { $project }
     Location: { $place }
 cli-level2-target-branch = Branch: { $branch }
@@ -164,6 +164,10 @@ cli-scan-warning-files-left-out = { $count ->
 cli-scan-warning-syntax-errors = { $count ->
     [one] Warning PRS-103: the parser read one file with syntax errors. Symbols and usages after the error may be missing.
    *[other] Warning PRS-103: the parser read { $count } files with syntax errors. Symbols and usages after the error may be missing.
+}
+cli-scan-warning-legacy-text = { $count ->
+    [one] Warning PRS-105: one file is neither UTF-8 nor UTF-16 and was read as Windows-1252.
+   *[other] Warning PRS-105: { $count } files are neither UTF-8 nor UTF-16 and were read as Windows-1252.
 }
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): missing in the result
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous snapshot saw it
@@ -528,3 +532,4 @@ cli-explain-way-no = false
 cli-explain-way-case = case
 cli-explain-way-handler = handler
 cli-explain-way-back = back
+cli-compare-symbols-stale = The file of { $side } changed since the last scan; the lines may not fit the symbol any more.

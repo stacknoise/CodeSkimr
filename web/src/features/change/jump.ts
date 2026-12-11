@@ -6,7 +6,7 @@ import { requestFocus } from "../../shared/navigation/navigation";
 import { NAMESPACE_KIND } from "../annotations/consts";
 import { failed, type Failure } from "../explorer/failure";
 import { openInExplorer } from "../usages/usages";
-import { COMMAND } from "./consts";
+import { COMMAND, STATUS } from "./consts";
 
 /** The symbol of the newest scan that `explorer.locate` found. */
 interface Located {
@@ -46,6 +46,14 @@ export async function showSymbolInExplorer(
   } catch (error) {
     setFailure(failed(error));
   }
+}
+
+/** The line of a usage that a jump may hand to the code view, `undefined` for none. The line comes
+ * from the compared (older) snapshot while the explorer shows the newest one: only if the holder
+ * was not touched by the change (`not_touched`) does its code, and so the line in it, still stand
+ * (issue #1431). A holder that was changed, moved or removed jumps without a line. */
+export function lineToMark(usage: { line: number; status: string }): number | undefined {
+  return usage.status === STATUS.notTouched ? usage.line : undefined;
 }
 
 /** Shows a symbol of a compared scan in the explorer. The ids of a scan do not hold in the newest

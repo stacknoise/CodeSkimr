@@ -1,9 +1,17 @@
 CLASS zcl_other DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
     CLASS-METHODS get_title.
+    METHODS constructor.
+    EVENTS clicked.
+    METHODS fire.
 ENDCLASS.
 
 CLASS zcl_other IMPLEMENTATION.
   METHOD get_title.
+  ENDMETHOD.
+  METHOD constructor.
+  ENDMETHOD.
+  METHOD fire.
+    RAISE EVENT clicked.
   ENDMETHOD.
 ENDCLASS.

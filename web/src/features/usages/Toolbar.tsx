@@ -21,6 +21,7 @@ import { NO_HIT } from "./consts";
 import { CertaintyFilter } from "../../shared/certainty/CertaintyFilter";
 import type { CertaintyCounts } from "../../shared/certainty/filter";
 import styles from "./Toolbar.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 function Directions() {
   return (
@@ -72,14 +73,9 @@ export function Toolbar(props: { onBack: () => void; counts: CertaintyCounts }) 
           </Select>
         </label>
       </Show>
-      <label class={styles.field}>
-        <input
-          type="checkbox"
-          checked={testsShown()}
-          onChange={(event) => setTestsShown(event.currentTarget.checked)}
-        />
+      <ToggleSwitch class={styles.field} checked={testsShown()} onChange={setTestsShown}>
         {t(I18N_KEYS.USAGES_SHOW_TESTS)}
-      </label>
+      </ToggleSwitch>
       <span class={styles.hint}>{t(I18N_KEYS.USAGES_HINT_OPEN)}</span>
     </div>
   );

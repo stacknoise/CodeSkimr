@@ -139,7 +139,7 @@ describe("the table of convention rules", () => {
     serveRules();
     render(() => <RulesTable project={7} />);
     const layers = await screen.findByRole("row", { name: /CHK-103/ });
-    expect(within(layers).getByRole("switch")).toBeDisabled();
+    expect(within(layers).getByRole("switch")).toHaveAttribute("aria-disabled", "true");
     expect(within(layers).getByRole("switch")).toHaveAttribute(
       "title",
       expect.stringContaining("Layers"),

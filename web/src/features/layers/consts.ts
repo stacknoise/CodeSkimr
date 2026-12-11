@@ -20,9 +20,6 @@ export const SUGGEST_TITLE_ID = "layers-suggest-title";
 export const SUGGEST_LIST_SEPARATOR = ", ";
 /** The path whose extension tells the colours of the text for the project file. */
 export const SUGGEST_TOML_PATH = ".codeskimr.toml";
-/** The key that closes the window. */
-export const SUGGEST_CLOSE_KEY = "Escape";
-
 /** Where a qualified name is split into segments: `::` of Rust paths or `.` of namespaces. */
 export const SEPARATOR = /::|\./g;
 /** What follows a prefix when a name lies below it. */

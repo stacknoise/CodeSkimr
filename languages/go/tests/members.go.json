@@ -1,0 +1,530 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 37,
+      "operands": null,
+      "operators": null,
+      "symbol": "members.go"
+    },
+    {
+      "decisions": null,
+      "loc": 37,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Base"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Named"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Named.Name"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Named.price"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Item"
+    },
+    {
+      "decisions": 0,
+      "loc": 6,
+      "operands": [
+        8,
+        13
+      ],
+      "operators": [
+        5,
+        10
+      ],
+      "symbol": "shop.Item.Name"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "shop.helper"
+    }
+  ],
+  "loc": 37,
+  "references": [
+    {
+      "at": "8:4",
+      "from": "shop.Base.ID",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "9:6",
+      "from": "shop.Base.name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "10:6",
+      "from": "shop.Base",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "15:5",
+      "from": "shop.Named",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Stringer"
+    },
+    {
+      "at": "15:5",
+      "from": "shop.Named",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Stringer"
+    },
+    {
+      "at": "17:8",
+      "from": "shop.Named.Name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "18:9",
+      "from": "shop.Named.price",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "18:14",
+      "from": "shop.Named.price",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "23:1",
+      "from": "shop.Item.Base",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "24:2",
+      "from": "shop.Item.Other",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Other"
+    },
+    {
+      "at": "25:1",
+      "from": "shop.Item.Named",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Named"
+    },
+    {
+      "at": "26:8",
+      "from": "shop.Item.Tags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "31:9",
+      "from": "shop.Alias",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "32:7",
+      "from": "shop.local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "42:9",
+      "from": "shop.Item.Name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Item"
+    },
+    {
+      "at": "42:22",
+      "from": "shop.Item.Name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "43:10",
+      "from": "shop.Item.Name",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Base"
+    },
+    {
+      "at": "43:19",
+      "from": "shop.Item.Name",
+      "kind": "read",
+      "receiver": "typed Item",
+      "target": "Base"
+    },
+    {
+      "at": "44:6",
+      "from": "shop.Item.Name",
+      "kind": "write",
+      "receiver": "typed Base",
+      "target": "ID"
+    },
+    {
+      "at": "45:3",
+      "from": "shop.Item.Name",
+      "kind": "write",
+      "receiver": "typed Item",
+      "target": "name"
+    },
+    {
+      "at": "45:10",
+      "from": "shop.Item.Name",
+      "kind": "read",
+      "receiver": "free",
+      "target": "fmt"
+    },
+    {
+      "at": "45:14",
+      "from": "shop.Item.Name",
+      "kind": "call",
+      "receiver": "named fmt",
+      "target": "Sprint"
+    },
+    {
+      "at": "45:21",
+      "from": "shop.Item.Name",
+      "kind": "read",
+      "receiver": "free",
+      "target": "Limit"
+    },
+    {
+      "at": "45:33",
+      "from": "shop.Item.Name",
+      "kind": "read",
+      "receiver": "typed Base",
+      "target": "ID"
+    },
+    {
+      "at": "46:10",
+      "from": "shop.Item.Name",
+      "kind": "read",
+      "receiver": "typed Item",
+      "target": "name"
+    },
+    {
+      "at": "49:14",
+      "from": "shop.helper",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "any"
+    },
+    {
+      "at": "49:21",
+      "from": "shop.helper",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "49:24",
+      "from": "shop.helper",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "members.go",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-55:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": "Package shop holds orders.",
+      "kind": "namespace",
+      "name": "shop",
+      "parent": "members.go",
+      "signature": null,
+      "span": "1:0-55:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": "Base is embedded.",
+      "kind": "struct",
+      "name": "shop.Base",
+      "parent": "shop",
+      "signature": null,
+      "span": "6:5-11:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "ID is the key.",
+      "kind": "field",
+      "name": "shop.Base.ID",
+      "parent": "shop.Base",
+      "signature": null,
+      "span": "8:1-8:7",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Base.name",
+      "parent": "shop.Base",
+      "signature": null,
+      "span": "9:1-9:12",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Base.X",
+      "parent": "shop.Base",
+      "signature": null,
+      "span": "10:1-10:2",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Base.Y",
+      "parent": "shop.Base",
+      "signature": null,
+      "span": "10:4-10:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Named says its name.",
+      "kind": "interface",
+      "name": "shop.Named",
+      "parent": "shop",
+      "signature": null,
+      "span": "14:5-19:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Name returns the name.",
+      "kind": "method",
+      "name": "shop.Named.Name",
+      "parent": "shop.Named",
+      "signature": "Name() string",
+      "span": "17:1-17:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.Named.price",
+      "parent": "shop.Named",
+      "signature": "price(n int) float64",
+      "span": "18:1-18:21",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": "Item is a thing.",
+      "kind": "struct",
+      "name": "shop.Item",
+      "parent": "shop",
+      "signature": null,
+      "span": "22:5-27:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Item.Base",
+      "parent": "shop.Item",
+      "signature": null,
+      "span": "23:1-23:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Item.Other",
+      "parent": "shop.Item",
+      "signature": null,
+      "span": "24:1-24:7",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Item.Named",
+      "parent": "shop.Item",
+      "signature": null,
+      "span": "25:1-25:6",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Item.Tags",
+      "parent": "shop.Item",
+      "signature": null,
+      "span": "26:1-26:12",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Alias is a group member.",
+      "kind": "type_alias",
+      "name": "shop.Alias",
+      "parent": "shop",
+      "signature": null,
+      "span": "31:1-31:13",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "shop.local",
+      "parent": "shop",
+      "signature": null,
+      "span": "32:1-32:10",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": "Limit is the maximum.",
+      "kind": "constant",
+      "name": "shop.Limit",
+      "parent": "shop",
+      "signature": "Limit = 10",
+      "span": "37:1-37:11",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "shop.a",
+      "parent": "shop",
+      "signature": "a",
+      "span": "38:1-38:2",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "shop.b",
+      "parent": "shop",
+      "signature": "b",
+      "span": "38:4-38:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": "Name returns the item name.",
+      "kind": "method",
+      "name": "shop.Item.Name",
+      "parent": "shop.Item",
+      "signature": "func (i *Item) Name() string",
+      "span": "42:0-47:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "shop.helper",
+      "parent": "shop",
+      "signature": "func helper[T any](x T) T",
+      "span": "49:0-49:38",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "shop.First",
+      "parent": "shop",
+      "signature": "First",
+      "span": "52:1-52:6",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "shop.Second",
+      "parent": "shop",
+      "signature": "Second",
+      "span": "52:8-52:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "shop.Third",
+      "parent": "shop",
+      "signature": "Third",
+      "span": "53:1-53:6",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

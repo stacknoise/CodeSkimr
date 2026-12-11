@@ -327,7 +327,7 @@ id = "PRJ-302"
 name = "snapshot_in_progress"
 severity = "error"
 retryable = false
-description = "A scan for this project is already running."
+description = "A scan for this project is already running, in this or in another program."
 since = "0.1.0"
 
 [[codes]]
@@ -459,6 +459,14 @@ description = "A tsconfig.json that decides what the imports of TypeScript files
 since = "1.1.0"
 
 [[codes]]
+id = "PRS-105"
+name = "file_read_as_windows_1252"
+severity = "warning"
+retryable = false
+description = "A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text."
+since = "1.1.0"
+
+[[codes]]
 id = "PRS-201"
 name = "language_pack_missing"
 severity = "error"
@@ -487,7 +495,7 @@ id = "RES-101"
 name = "scip_index_invalid"
 severity = "error"
 retryable = false
-description = "A SCIP index cannot be read, is corrupt or names a path outside the project; level 1 references stay."
+description = "A SCIP index cannot be read, is corrupt or names a file outside the project; level 1 references stay."
 since = "0.1.0"
 
 [[codes]]
@@ -842,7 +850,7 @@ id = "MCP-201"
 name = "project_not_registered"
 severity = "error"
 retryable = false
-description = "The requested path is not inside a registered project."
+description = "The requested project is not registered."
 since = "0.1.0"
 
 [[codes]]
@@ -1244,4 +1252,76 @@ name = "file_changed_since_scan"
 severity = "error"
 retryable = true
 description = "The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-401"
+name = "ai_explanation_switched_off"
+severity = "error"
+retryable = false
+description = "The AI explanation is switched off in the settings, so no source text is sent (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-403"
+name = "code_holds_a_secret"
+severity = "error"
+retryable = false
+description = "The source text of the symbol looks like it holds a secret (a key, a token, a password), so it is never sent to an AI provider (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-402"
+name = "ai_provider_not_set_up"
+severity = "error"
+retryable = false
+description = "The AI explanation is on, but no provider is chosen, or the provider needs an API key that is not stored yet (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-404"
+name = "ai_preview_not_confirmed"
+severity = "error"
+retryable = false
+description = "The text was asked to be sent without the preview that names it, or the text changed since the preview, so nothing was sent (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-502"
+name = "symbol_too_long_to_send"
+severity = "error"
+retryable = false
+description = "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-601"
+name = "ai_provider_unreachable"
+severity = "error"
+retryable = true
+description = "The AI provider did not answer: the connection failed or timed out (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-602"
+name = "ai_provider_refused"
+severity = "error"
+retryable = false
+description = "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-603"
+name = "ai_answer_cut_off"
+severity = "error"
+retryable = false
+description = "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-604"
+name = "ai_too_many_requests"
+severity = "error"
+retryable = true
+description = "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199)."
 since = "1.1.0"

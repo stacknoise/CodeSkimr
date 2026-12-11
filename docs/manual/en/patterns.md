@@ -1,29 +1,78 @@
 # Design patterns
 
-The screen **Design patterns** (lower part of the left bar, above the log) explains the common design patterns, one lesson per pattern. It needs no project and no scan; lessons, diagrams and the try-out work without a connection to the server; only the colours of the code need it, and without it the code is shown uncoloured.
+Two screens deal with design patterns: the catalogue **Design patterns** with one lesson per pattern, and the screen **Patterns in the project**, which shows where patterns occur in your own code.
 
 ## A lesson
 
-Choose a pattern in the list. Every lesson has five steps: the starting point, the interface, the wiring, the call and the consequences. The row of steps at the top moves along them; so do the buttons **Back** and **Next** and the arrow keys when a step has the focus.
+The screen **Design patterns** explains the common design patterns, one lesson per pattern. It needs no project and no scan. Lessons, diagrams and the try-out work without a connection to the server; only the colours of the code need it.
 
-Each step shows three things:
+### How to open
+
+Choose **Design patterns** in the lower part of the left bar, above the log. Then choose a pattern in the list.
+
+### Layout
+
+Every one of the 16 patterns has a lesson with five steps: the starting point, the interface, the wiring, the call and the consequences. Each step shows three things:
 
 - the text of the step, with the diagram below it, in which the boxes and arrows of the step are drawn in the accent colour;
-- the code of the example, in Rust, TypeScript or Python, with the lines of the step marked and coloured with the syntax of the language;
-- the switch **Without pattern / With pattern**, which shows the example before the pattern and after it. Nothing is marked in the view that the step is not about.
+- the code of the example, in Rust, TypeScript or Python, with the lines of the step marked;
+- the switch **Without pattern / With pattern**, which shows the example before the pattern and after it.
 
-## Try it
+### Controls
 
-Under the steps the part **Try it** lists the parts of the example as switches. Switch parts on and off and press **Run example**. Nothing is run: the lesson only shows, line by line, what the example would do, and names a part that is off as skipped. Changing a switch clears the last result.
+- The row of steps at the top moves along the steps; so do the buttons **Back** and **Next** and the arrow keys when a step has the focus.
+- The switch **Without pattern / With pattern** changes the view of the example. Nothing is marked in the view that the step is not about.
+- Under the steps the part **Try it** lists the parts of the example as switches. Switch parts on and off and press **Run example**. Nothing is run: the lesson only shows, line by line, what the example would do, and names a part that is off as skipped. Changing a switch clears the last result.
 
-## What the lessons are not
+### What you can read
+
+| Question                              | Answer                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Which problem does the pattern solve? | The step "Starting point" shows the code without the pattern and what is difficult about it.                         |
+| What does the solution look like?     | The steps "Interface" and "Wiring" show in the diagram and in the code which parts exist and how they are connected. |
+| How is it used?                       | The step "Call" shows how the code uses the pattern.                                                                 |
+| When does it fit, when not?           | The step "Consequences" names the benefits and the price of the pattern.                                             |
+
+### Example
+
+You read the lesson **Observer**. In the step "Starting point" a sender calls every receiver by hand. In the step "Wiring" the diagram shows that the sender now knows only a list of observers. Under **Try it** you switch one observer off and run the example: the lesson names it as skipped, and the others are notified.
+
+### Limits
 
 A pattern is a way to solve a recurring problem, not a quality mark; the lessons say when a pattern fits and when it does not. The examples are small and invented and are not taken from your project.
 
 ## Patterns in the project
 
-The screen **Patterns in the project** has its own item in the upper part of the left bar. It needs an open project; without one the item is greyed out and says why in its tooltip, and a project that was not scanned yet shows a note instead of the list. It lists the places in the newest snapshot where the structure looks like a pattern: the pattern, the symbol, its path, its role (for example base, variant, holder, wrapper) and the certainty. The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern. A click on a row shows the roles of the whole place in the side column at the right; a click on the name of a symbol opens it in the explorer.
+The screen **Patterns in the project** lists the places in the newest snapshot where the structure looks like a pattern.
 
-A pattern whose rule has not been measured on public projects yet (all patterns but decorator and factory method for now) is never shown as certain: its places are **probable** and carry the mark **experimental**. The certainty **certain** means that the structure and a name hint (such as `Observer` or `Factory`) agree; **probable** means that only the structure matches. This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.
+### How to open
 
-The same list is available in the console as `codeskimr patterns` and for agents as the MCP tool `find_patterns`.
+Choose **Patterns in the project** in the upper part of the left bar. It needs an open project: without one the item is greyed out and says why in its tooltip. A project that was not scanned yet shows a note instead of the list.
+
+### Layout
+
+The table shows for each place the pattern, the symbol, its file, its role (for example base, variant, holder, wrapper) and the certainty. A column at the right shows the roles of the selected place.
+
+### Controls
+
+- The pattern filter narrows the list, and the count button beside a pattern in the catalogue opens the screen for that pattern.
+- A click on a row shows the roles of the whole place in the column at the right.
+- A click on the name of a symbol opens it in the explorer.
+- The same list is available in the console as `codeskimr patterns` and for agents as the MCP tool `find_patterns`.
+
+### What you can read
+
+| Question                              | Answer                                                                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                   |
+| Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                |
+| How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                   |
+| Why is a finding "experimental"?      | The rule of the pattern has not been measured on public projects yet (all patterns but decorator and factory method for now). Such places are never certain, but **probable** with the mark **experimental**. |
+
+### Example
+
+You filter for **Decorator**. A row shows a class with the role "wrapper" and the certainty **certain**, because its name ends in `Decorator`. A click on the row shows the roles of the whole place at the right, a click on the name opens the class in the explorer.
+
+### Limits
+
+This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.

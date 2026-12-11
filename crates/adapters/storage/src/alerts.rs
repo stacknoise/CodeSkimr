@@ -6,10 +6,10 @@ use codeskimr_domain::{
     AcceptedLoss, Alert, AlertChange, AlertId, AlertKind, AlertSighting, AnnotationId, CommitHash,
     ContentHash, Loc, ProjectId, QualifiedName, SnapshotId, SymbolBaseline, Timestamp,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, Row, params};
 
 use crate::baselines;
-use crate::codec::{Cols, column_int, id_from, label_from, small_from};
+use crate::codec::{Cols, column_int, find_by_id, id_from, label_from, small_from};
 use crate::consts::{CHANGE_SEPARATOR, SECONDS_PER_DAY};
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -113,14 +113,9 @@ fn join_changes(changes: &[AlertChange]) -> String {
 }
 
 fn find(conn: &Connection, id: AlertId) -> StorageResult<Alert> {
-    conn.query_row(
-        sql::ALERT_BY_ID,
-        params![column_int(id.get())?],
-        AlertRow::read,
-    )
-    .optional()?
-    .ok_or(StorageError::AlertNotFound)?
-    .into_alert()
+    find_by_id(conn, sql::ALERT_BY_ID, id.get(), AlertRow::read)?
+        .ok_or(StorageError::AlertNotFound)?
+        .into_alert()
 }
 
 /// Counts the open alert of the annotation once more (or only updates it if the raise says it is not

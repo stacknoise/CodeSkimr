@@ -3,14 +3,16 @@
 ; into `implement` when the name resolves to an interface.
 
 ; Calls. `new Foo()` is reported as a type use of Foo (the `type:` field below).
-(invocation_expression function: (identifier) @name) @reference.call
-(invocation_expression function: (generic_name . (identifier) @name)) @reference.call
-(invocation_expression function: (member_access_expression name: (identifier) @name)) @reference.call
+(invocation_expression function: (identifier) @name arguments: (argument_list) @arguments) @reference.call
+(invocation_expression function: (generic_name . (identifier) @name) arguments: (argument_list) @arguments) @reference.call
+(invocation_expression function: (member_access_expression name: (identifier) @name) arguments: (argument_list) @arguments) @reference.call
 (invocation_expression
-  function: (member_access_expression name: (generic_name . (identifier) @name))) @reference.call
+  function: (member_access_expression name: (generic_name . (identifier) @name))
+  arguments: (argument_list) @arguments) @reference.call
 (invocation_expression
   function: (conditional_access_expression
-    (member_binding_expression name: (identifier) @name))) @reference.call
+    (member_binding_expression name: (identifier) @name))
+  arguments: (argument_list) @arguments) @reference.call
 
 ; Inheritance
 (base_list (identifier) @name) @reference.inherit

@@ -1,0 +1,71 @@
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.choice {
+    display: flex;
+    gap: var(--space-8);
+    align-items: flex-start;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: var(--space-12);
+}
+
+.chosen {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+}
+
+.field {
+    display: grid;
+    /* A label never wraps; the column fits the longest one ("Gespeicherte Erklärungen"). */
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-8);
+    align-items: center;
+}
+
+.field > span:first-child {
+    white-space: nowrap;
+}
+
+.short {
+    flex: 0 0 8rem;
+    width: 8rem;
+}
+
+.row {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.input {
+    height: 36px;
+    flex: 1 1 200px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0 var(--space-12);
+    font: 13px var(--font-mono);
+}
+
+.privacy {
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--radius-card);
+    background: var(--warn-bg);
+    color: var(--warn);
+}
+
+.error {
+    margin: 0;
+    color: var(--bad);
+}

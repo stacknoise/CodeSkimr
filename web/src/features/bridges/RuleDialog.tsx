@@ -1,9 +1,7 @@
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { LANGUAGE_NAMES } from "../projects/consts";
 import { languageName } from "../projects/format";
@@ -12,7 +10,6 @@ import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { bridgesData, inputFor, previewBridges, saveFailed, saveRuleList } from "./bridges";
 import {
-  CLOSE_KEY,
   DEFAULT_KIND,
   DIALOG_TITLE_ID,
   GLOB_ROWS,
@@ -304,9 +301,10 @@ export function RuleDialog(props: { project: number; target: BridgeDialog }) {
     return ruleValid(draft.rule(), others) && !accepted ? changed(all(), at, draft.rule()) : null;
   });
   const preview = usePreview(props.project, rules, () => draft.rule().name);
-  useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && closeDialog());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => closeDialog(),
+    () => dialog,
+  );
   return (
     <Portal>
       <div class={styles.scrim} onClick={closeDialog} />

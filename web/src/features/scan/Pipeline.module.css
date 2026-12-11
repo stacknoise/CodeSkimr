@@ -127,9 +127,15 @@
 /* The indent on the left marks the languages as sub-steps of the stage above. */
 .subRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 80px;
+    grid-template-columns: minmax(0, 1fr) 72px 120px;
     gap: var(--space-12);
     font-size: 12.5px;
+    padding: var(--space-4) 0 var(--space-4) var(--space-12);
+}
+
+.subHead {
+    font-size: 12px;
+    font-weight: 500;
     padding: var(--space-4) 0 var(--space-4) var(--space-12);
 }
 
@@ -137,4 +143,11 @@
     font-size: 12px;
     color: var(--muted);
     padding: var(--space-4) 0 var(--space-4) var(--space-12);
+}
+
+/* Compute time over all cores: a muted figure, left-aligned like every table value. */
+.subTime {
+    text-align: left;
+    font: 12px var(--font-mono);
+    color: var(--muted);
 }

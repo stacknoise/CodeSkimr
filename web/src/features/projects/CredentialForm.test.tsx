@@ -25,7 +25,7 @@ const SCANNED = () =>
 /** Shows the screen and pastes `path` as the source of a new project. */
 async function pasteSource(path: string): Promise<HTMLElement> {
   render(() => <ProjectsScreen />);
-  const field = await screen.findByPlaceholderText(/Paste a folder path/);
+  const field = await screen.findByPlaceholderText(/Paste a folder/);
   fireEvent.input(field, { target: { value: path } });
   return field;
 }
@@ -91,7 +91,7 @@ describe("the login of a Git project", () => {
   it("shows branch and login only for a Git source", async () => {
     serve({ "projects.list": () => answer([]), "credentials.list": () => answer([]) });
     render(() => <ProjectsScreen />);
-    await screen.findByPlaceholderText(/Paste a folder path/);
+    await screen.findByPlaceholderText(/Paste a folder/);
     expect(screen.queryByLabelText("Login")).toBeNull();
     expect(screen.queryByLabelText("Branch")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Git" }));

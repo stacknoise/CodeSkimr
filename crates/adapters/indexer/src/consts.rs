@@ -159,22 +159,29 @@ pub const FILES_FILE_NAME: &str = "files.txt";
 /// Separator of the lines of the list of files.
 pub const LINE_END: &str = "\n";
 /// The scripts that are part of the program, by the name a pack gives them (ADR 0180).
-pub const SCRIPTS: &[(&str, &str)] = &[(
-    "abaplint-scip",
-    include_str!("../../../../tools/abaplint-scip/abaplint-scip.cjs"),
-)];
+pub const SCRIPTS: &[(&str, &str)] = &[
+    (
+        "abaplint-scip",
+        include_str!("../../../../tools/abaplint-scip/abaplint-scip.cjs"),
+    ),
+    (
+        "scip-php-run",
+        include_str!("../../../../tools/scip-php-run/run.php"),
+    ),
+];
 
 /// The separator of a project-relative path, which is `/` on every system.
 pub const PATH_SEPARATOR: char = '/';
 
 /// The start of an argument that grants a right of the permission model of Node.js.
 pub const PERMISSION_GRANT_PREFIX: &str = "--allow-";
+/// What separates the name of a grant from its value (`--allow-fs-read=<path>`).
+pub const PERMISSION_GRANT_ASSIGN: char = '=';
 /// Characters that Node.js reads in a granted path as the end of the path (`,`) or as a pattern
 /// (`*`); a path that holds one cannot be granted exactly.
 pub const PERMISSION_LIST_MARKS: &[char] = &[',', '*'];
 /// What an error says when a granted path holds one of them.
-pub const PERMISSION_PATH_REFUSED: &str =
-    "a path of the permission grant holds a comma or an asterisk";
+pub const PERMISSION_PATH_REFUSED: &str = "a permission grant is not in the form --allow-name=value or its path holds a comma or an asterisk";
 
 /// The prefix that `canonicalize` puts before a path on Windows.
 pub const VERBATIM_PREFIX: &str = r"\\?\";

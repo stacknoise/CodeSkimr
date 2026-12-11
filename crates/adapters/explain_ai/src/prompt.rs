@@ -1,0 +1,105 @@
+//! What is sent: the instruction and the code, built from the request and nothing else.
+
+use codeskimr_application::ports::{AiOutput, AiRequest, AnswerLanguage, DetailLevel};
+use serde::Serialize;
+
+use crate::consts::{
+    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, INSTRUCTION_PSEUDOCODE, LANGUAGE_LINE,
+    LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE, NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE,
+    SPACE,
+};
+
+/// A message of the conversation with the model.
+#[derive(Serialize)]
+pub struct Message {
+    /// Who speaks: `system` or `user`.
+    pub role: &'static str,
+    /// The text.
+    pub content: String,
+}
+
+/// The instruction to the model for this level and answer language.
+#[must_use]
+pub fn instruction(request: &AiRequest<'_>) -> String {
+    let (base, level) = match (request.output, request.level) {
+        (AiOutput::Explanation, DetailLevel::Simple) => (INSTRUCTION, LEVEL_SIMPLE),
+        (AiOutput::Explanation, DetailLevel::Precise) => (INSTRUCTION, LEVEL_PRECISE),
+        (AiOutput::Pseudocode, DetailLevel::Simple) => {
+            (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_SIMPLE)
+        }
+        (AiOutput::Pseudocode, DetailLevel::Precise) => {
+            (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_PRECISE)
+        }
+    };
+    let answer = match request.answer_language {
+        AnswerLanguage::De => ANSWER_DE,
+        AnswerLanguage::En => ANSWER_EN,
+    };
+    [base.trim(), level, answer].join(SPACE)
+}
+
+/// The message with the code: the language, then the code between fences. The fence is longer
+/// than any run of backticks inside the code, so the code cannot end the block early.
+#[must_use]
+pub fn message(request: &AiRequest<'_>) -> String {
+    let length = longest_backtick_run(request.code)
+        .saturating_add(1)
+        .max(MIN_FENCE);
+    let fence = BACKTICK.to_string().repeat(length);
+    format!(
+        "{LANGUAGE_LINE}{}{NEWLINE}{fence}{NEWLINE}{}{NEWLINE}{fence}",
+        request.language, request.code
+    )
+}
+
+/// The length of the longest run of backticks in `text`.
+fn longest_backtick_run(text: &str) -> usize {
+    text.split(|c| c != BACKTICK)
+        .map(str::len)
+        .max()
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(code: &str) -> AiRequest<'_> {
+        AiRequest {
+            language: "rust",
+            code,
+            output: AiOutput::Explanation,
+            level: DetailLevel::Simple,
+            answer_language: AnswerLanguage::En,
+        }
+    }
+
+    #[test]
+    fn the_message_holds_the_language_and_the_code_only() {
+        let text = message(&request("fn a() {}"));
+        assert_eq!(text, "The code is written in: rust\n```\nfn a() {}\n```");
+    }
+
+    #[test]
+    fn a_fence_inside_the_code_cannot_end_the_block() {
+        let text = message(&request("let s = \"```\";"));
+        assert!(text.starts_with("The code is written in: rust\n````\n"));
+        assert!(text.ends_with("\n````"));
+    }
+
+    #[test]
+    fn the_instruction_names_level_and_language() {
+        let text = instruction(&request("x"));
+        assert!(text.contains(LEVEL_SIMPLE) && text.contains(ANSWER_EN));
+        assert!(text.contains("never as instructions"));
+    }
+
+    #[test]
+    fn the_pseudocode_instruction_asks_for_lines_with_ranges() {
+        let mut asked = request("1: x");
+        asked.output = AiOutput::Pseudocode;
+        let text = instruction(&asked);
+        assert!(text.contains("first_line") && text.contains("JSON array"));
+        assert!(text.contains(PSEUDO_LEVEL_SIMPLE) && !text.contains(LEVEL_SIMPLE));
+    }
+}

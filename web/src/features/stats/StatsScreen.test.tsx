@@ -113,7 +113,7 @@ const LEFT_OUT_RULE = { symbols: ["*.Migrate"], reason: "called by the migration
 
 /** Clears the switch that hides the symbols the exception list leaves out (it is on at first). */
 async function showLeftOut(): Promise<void> {
-  fireEvent.click(await screen.findByRole("checkbox", { name: "Hide left-out symbols" }));
+  fireEvent.click(await screen.findByRole("switch", { name: "Hide left-out symbols" }));
 }
 
 /** A ranking with one unused symbol and `Migrate` left out by the exception list. */
@@ -434,31 +434,30 @@ describe("StatsScreen: rankings", () => {
     expect(screen.getByText(/^1 symbol does not appear in the number above/)).toBeInTheDocument();
   });
 
-  it("sorts the rows by a press on a head, keeps the rank of the answer and the arrow keys follow", async () => {
+  it("asks the server for the sort of a head, so the sort reaches all rows (ADR 0205)", async () => {
     served();
     const table = await showRanking("Most used");
-    const names = () =>
-      within(table)
-        .getAllByRole("row")
-        .slice(1)
-        .map((r) => r.textContent ?? "");
-    expect(names()[0]).toContain("Cart");
+    expect(inputs("stats.ranking").at(-1)).toMatchObject({ sort: null });
     fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+    await waitFor(() =>
+      expect(inputs("stats.ranking").at(-1)).toMatchObject({
+        sort: { column: "name", descending: false },
+      }),
+    );
     fireEvent.click(within(table).getByRole("button", { name: /^Name/ }));
-    expect(names()[0]).toContain("Order");
-    expect(within(within(table).getAllByRole("row")[1]!).getAllByRole("cell")[0]!.textContent).toBe(
-      "2",
+    await waitFor(() =>
+      expect(inputs("stats.ranking").at(-1)).toMatchObject({
+        sort: { column: "name", descending: true },
+      }),
     );
   });
 
-  it("says that sorting only reaches the rows shown when the answer was cut", async () => {
-    served({ ...RANKING, total: 500 });
+  it("shows the rows in the order the server answered and does not sort them again", async () => {
+    served({ ...RANKING, rows: [...RANKING.rows].reverse(), total: 500 });
     const table = await showRanking("Most used");
+    const first = within(table).getAllByRole("row")[1]!.textContent ?? "";
+    expect(first).toContain(RANKING.rows[RANKING.rows.length - 1]!.name);
     expect(screen.queryByText(/Sorted only within/)).toBeNull();
-    fireEvent.click(within(table).getByRole("button", { name: "Name" }));
-    expect(
-      screen.getByText("Sorted only within the 2 rows shown, not within all 500."),
-    ).toBeTruthy();
   });
 
   it("opens a symbol in the explorer from its name", async () => {
@@ -542,7 +541,7 @@ describe("StatsScreen: rankings", () => {
   it("keeps the left-out rows on top of the table and the switch is on at first", async () => {
     served(withLeftOut());
     await showRanking("No usage found");
-    const box = await screen.findByRole("checkbox", { name: "Hide left-out symbols" });
+    const box = await screen.findByRole("switch", { name: "Hide left-out symbols" });
     expect(box).toBeChecked();
     fireEvent.click(box);
     const rows = await screen.findAllByRole("row");

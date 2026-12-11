@@ -37,8 +37,10 @@ import { SEVERITIES, SEVERITY_LABEL } from "./severity";
 import type { RuleSetting, RuleSettingsOut, Severity } from "./types";
 import { sortOfRules, sortRulesBy } from "./view";
 import styles from "./ConventionsScreen.module.css";
+import { ActionHead } from "../../shared/table/ActionHead";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
-const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS);
+const columns = createTableColumns(RULES_TABLE_KEY, RULE_COLUMNS, true);
 
 /** The value of a rule in a column, for sorting. */
 function valueOf(rule: RuleSetting, column: string): string | number | null {
@@ -88,7 +90,7 @@ function Heads() {
             />
           )}
         </For>
-        <th aria-hidden="true" />
+        <ActionHead />
       </tr>
     </thead>
   );
@@ -124,14 +126,11 @@ function Limit(props: { rule: RuleSetting }) {
 /** The switch of a rule: it writes at once, and is off for a rule that follows the layers. */
 function SwitchCell(props: { project: number; rule: RuleSetting; locked: MessageKey | null }) {
   return (
-    <input
-      type="checkbox"
-      role="switch"
-      class={styles.switch}
+    <ToggleSwitch
       checked={props.rule.enabled}
       disabled={props.locked !== null}
       title={props.locked === null ? undefined : t(props.locked)}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: nameOf(props.rule) })}
+      label={t(I18N_KEYS.CONVENTIONS_RULES_SWITCH, { code: nameOf(props.rule) })}
       onChange={() =>
         void saveRuleChanges(props.project, [{ id: props.rule.id, enabled: !props.rule.enabled }])
       }

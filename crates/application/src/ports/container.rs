@@ -107,11 +107,52 @@ pub trait ContainerEngine: Send + Sync {
     /// Also if the volume cannot be created.
     fn create_volume(&self, name: &str, run_id: &str) -> Result<(), EngineFailure>;
 
+    /// Creates the internal network `name` for the run `run_id` (it carries the run label), with
+    /// the address range `subnet` (CIDR). The network has no route out: neither to the internet
+    /// nor to the host (`--internal`).
+    ///
+    /// # Errors
+    /// [`EngineFailure::Failed`] if a network of that name exists, the range is taken or the
+    /// network cannot be created.
+    fn create_network(&self, name: &str, run_id: &str, subnet: &str) -> Result<(), EngineFailure>;
+
+    /// Attaches the created container `name` to the normal network of the engine as well, so it
+    /// has a way out. Only the egress proxy gets one.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the container cannot be attached.
+    fn attach_outside(&self, name: &str) -> Result<(), EngineFailure>;
+
+    /// Starts the container `name` and returns at once, without waiting for its end.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if it cannot be started.
+    fn start_background(&self, name: &str) -> Result<(), EngineFailure>;
+
+    /// Whether the container `name` is running now.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn is_running(&self, name: &str) -> Result<bool, EngineFailure>;
+
+    /// What the container `name` wrote to its standard output and error, cut to a short size.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn logs(&self, name: &str) -> Result<String, EngineFailure>;
+
     /// Creates a container from the arguments of `create` (made by the container crate).
     ///
     /// # Errors
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
+
+    /// What the engine reports about the created container `name`, as JSON (`inspect`). The
+    /// caller checks that the hardening it asked for is really there before the container starts.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure>;
 
     /// Puts the run folder into the container `name`: the `files` (relative to `root`) below
     /// `<work>/project` with the same relative paths, and an empty folder `<work>/output` for the
@@ -148,7 +189,15 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the file does not exist or the copy fails.
     fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
 
-    /// Kills and removes every container and volume with the label of the run `run_id`; best
+    /// The ids of all runs that have a container, network or volume with the label `codeskimr.run`
+    /// (whoever made it): leftovers of a crash, and runs of other processes that are still
+    /// alive. The caller must tell the two apart before it removes anything.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure>;
+
+    /// Kills and removes every container, network and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.
     fn remove_run(&self, run_id: &str) -> bool;
 }

@@ -22,6 +22,7 @@
 
 mod analyzer;
 mod annotation_macro;
+mod argument_range;
 mod blanking;
 mod captures;
 mod conditional_directives;
@@ -39,6 +40,7 @@ mod function_export_macro;
 mod function_type_annotation;
 mod grammar;
 mod highlight;
+mod import_filter;
 mod indexer;
 mod lines;
 mod location;
@@ -64,6 +66,7 @@ mod visibility;
 mod workspace;
 
 pub use analyzer::TreeSitterAnalyzer;
+pub use consts::MANIFEST_FILE;
 pub use digest::Blake3Digest;
 pub use error::ParsingError;
 pub use flow::TreeSitterFlowReader;

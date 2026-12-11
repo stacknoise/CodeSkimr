@@ -6,17 +6,17 @@ use codeskimr_domain::{ReferenceKind, SymbolKind};
 use tree_sitter::Query;
 
 use crate::consts::{
-    COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE, COMMENT_CAPTURE,
-    CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE,
-    FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE,
-    HELPER_CAPTURE_PREFIX, LIFT_CAPTURE, LITERAL_CALLEE_CAPTURE, LITERAL_CAPTURE,
-    LITERAL_EXEMPT_CAPTURE, LITERAL_FIRST_ARG_CAPTURE, LOCAL_CAPTURE, MODIFIER_CAPTURE,
-    MODULE_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE, NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE,
-    OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE, RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE,
-    RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE,
-    RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
-    SIGNATURE_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX,
-    VISIBILITY_CAPTURE,
+    ARGUMENTS_CAPTURE, COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE,
+    COMMENT_CAPTURE, CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE,
+    DECLARED_TYPE_CAPTURE, DOC_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE,
+    GROUP_OPEN_CAPTURE, HELPER_CAPTURE_PREFIX, IMPLIED_CAPTURE, LIFT_CAPTURE,
+    LITERAL_CALLEE_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LITERAL_FIRST_ARG_CAPTURE,
+    LOCAL_CAPTURE, MODIFIER_CAPTURE, MODULE_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE,
+    NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE,
+    RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE, RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE,
+    RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE, RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX,
+    SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, SPREAD_CAPTURE, STATIC_CAPTURE,
+    STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -83,8 +83,14 @@ pub enum Capture {
     FileBound,
     /// Marker: the name is no occurrence, whatever other patterns say.
     NotReference,
+    /// Marker: the occurrence calls the member that the pack names `implied_name` (ADR 0206).
+    Implied,
     /// The text of the module an import comes from (ADR 0146).
     Module,
+    /// The node that holds the arguments of a call; its named children are counted (ADR 0191).
+    Arguments,
+    /// A spread in the arguments of a call: their number is not known (ADR 0191).
+    Spread,
     /// A node that only a predicate looks at (`_keyword` in `(#match? @_keyword ...)`); it has no
     /// meaning for the adapter (ADR 0113).
     Helper,
@@ -111,13 +117,6 @@ impl Capture {
             DOC_CAPTURE => Some(Self::Doc),
             SIGNATURE_CAPTURE => Some(Self::Signature),
             SCOPE_END_CAPTURE => Some(Self::ScopeEnd),
-            RECEIVER_CAPTURE => Some(Self::Receiver(ReceiverRole::Name)),
-            RECEIVER_TYPE_CAPTURE => Some(Self::Receiver(ReceiverRole::Type)),
-            RECEIVER_MEMBER_CAPTURE => Some(Self::Receiver(ReceiverRole::Member)),
-            RECEIVER_OWN_CAPTURE => Some(Self::Receiver(ReceiverRole::Own)),
-            RECEIVER_BASE_CAPTURE => Some(Self::Receiver(ReceiverRole::Base)),
-            RECEIVER_ROOT_CAPTURE => Some(Self::Receiver(ReceiverRole::Root)),
-            RECEIVER_OTHER_CAPTURE => Some(Self::Receiver(ReceiverRole::Other)),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),
             DECLARED_TYPE_CAPTURE => Some(Self::DeclaredType),
@@ -129,9 +128,26 @@ impl Capture {
             GROUP_CLOSE_CAPTURE => Some(Self::GroupClose),
             FILE_BOUND_CAPTURE => Some(Self::FileBound),
             NOT_REFERENCE_CAPTURE => Some(Self::NotReference),
+            IMPLIED_CAPTURE => Some(Self::Implied),
             MODULE_CAPTURE => Some(Self::Module),
-            _ => None,
+            ARGUMENTS_CAPTURE => Some(Self::Arguments),
+            SPREAD_CAPTURE => Some(Self::Spread),
+            _ => receiver_role(name).map(Self::Receiver),
         }
+    }
+}
+
+/// The role of a receiver capture.
+fn receiver_role(name: &str) -> Option<ReceiverRole> {
+    match name {
+        RECEIVER_CAPTURE => Some(ReceiverRole::Name),
+        RECEIVER_TYPE_CAPTURE => Some(ReceiverRole::Type),
+        RECEIVER_MEMBER_CAPTURE => Some(ReceiverRole::Member),
+        RECEIVER_OWN_CAPTURE => Some(ReceiverRole::Own),
+        RECEIVER_BASE_CAPTURE => Some(ReceiverRole::Base),
+        RECEIVER_ROOT_CAPTURE => Some(ReceiverRole::Root),
+        RECEIVER_OTHER_CAPTURE => Some(ReceiverRole::Other),
+        _ => None,
     }
 }
 

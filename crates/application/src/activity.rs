@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobKind, JobRef, JobStatus, LanguageId, ProjectId, ScanOrigin, SnapshotId};
+use codeskimr_domain::{
+    JobKind, JobRef, JobStatus, LanguageId, ProjectId, ScanOrigin, SkipReason, SnapshotId,
+};
 
 use crate::cancel::CancelToken;
 use crate::consts::{JOB_PROGRESS_INTERVAL_MS, JOB_QUICK_MS, JOBS_ENDED_KEEP};
@@ -30,6 +32,8 @@ pub struct ActivityRow {
     pub stage: Option<StageKind>,
     /// The language a stage 2 run works on.
     pub language: Option<LanguageId>,
+    /// All languages that the indexer run of a stage 2 row covers (one run, one row).
+    pub languages: Vec<LanguageId>,
     /// Units done.
     pub done: u32,
     /// Units in total; zero while that is not known.
@@ -44,6 +48,8 @@ pub struct ActivityRow {
     pub snapshot: Option<SnapshotId>,
     /// Whether the job can be asked to stop.
     pub cancelable: bool,
+    /// Why a stage 2 run that was refused as a whole did not start.
+    pub skip: Option<SkipReason>,
 }
 
 #[derive(Debug, Clone)]
@@ -118,21 +124,7 @@ impl Activity {
             state.next += 1;
             let id = state.next;
             let now = (self.clock)();
-            let row = ActivityRow {
-                id,
-                kind,
-                project,
-                status: JobStatus::Running,
-                stage: None,
-                language: None,
-                done: 0,
-                total: 0,
-                started_ms: now,
-                ended_ms: None,
-                code: None,
-                snapshot: None,
-                cancelable: token.is_some(),
-            };
+            let row = running_row((id, kind, project), now, token.is_some());
             let event = changed(&row);
             if let (JobKind::Scan, Some(token)) = (kind, &token) {
                 state.scan_tokens.insert(project.get(), token.clone());
@@ -318,17 +310,11 @@ impl Activity {
                 }
             }
             Event::ScanStopped(stopped) => self.scan_stopped(stopped),
-            Event::Level2Progressed(progress) => self.level2_progressed(progress),
-            Event::Level2Finished(done) => {
-                if let Some(id) = self.open_of(JobKind::Level2, done.project) {
-                    let status = if done.failed > 0 && done.checked == 0 {
-                        JobStatus::Failed
-                    } else {
-                        JobStatus::Finished
-                    };
-                    self.close(id, status, None, Some(done.snapshot));
-                }
+            Event::Level2Started(started) => {
+                self.level2_row(started.project);
             }
+            Event::Level2Progressed(progress) => self.level2_progressed(progress),
+            Event::Level2Finished(done) => self.level2_finished(done),
             _ => {}
         }
     }
@@ -346,21 +332,56 @@ impl Activity {
         }
     }
 
-    fn level2_progressed(&self, progress: &crate::events::Level2Progressed) {
-        let id = self.open_of(JobKind::Level2, progress.project).or_else(|| {
-            let token = self
-                .lock()
-                .scan_tokens
-                .get(&progress.project.get())
-                .cloned();
-            let handle = self.begin(JobKind::Level2, progress.project, token);
+    /// The open stage 2 row of `project`; one is opened if there is none, with the token of the
+    /// scan that the run follows.
+    fn level2_row(&self, project: ProjectId) -> u64 {
+        self.open_of(JobKind::Level2, project).unwrap_or_else(|| {
+            let token = self.lock().scan_tokens.get(&project.get()).cloned();
+            let handle = self.begin(JobKind::Level2, project, token);
             let id = handle.id;
             handle.leave_open();
-            Some(id)
-        });
-        if let Some(id) = id {
-            self.update(id, |row| row.language = Some(progress.language.clone()));
+            id
+        })
+    }
+
+    /// One run of an indexer is one row: a run for other languages than those of the open row
+    /// ends that row (the indexer before it finished) and opens the next.
+    /// The groups are compared as lists: the pass builds the group of a run in the same order for
+    /// every message of that run, so equal runs compare equal.
+    fn level2_progressed(&self, progress: &crate::events::Level2Progressed) {
+        let mut id = self.level2_row(progress.project);
+        let known = self.languages_of(id);
+        if !known.is_empty() && known != progress.group {
+            self.close(id, JobStatus::Finished, None, None);
+            id = self.level2_row(progress.project);
         }
+        self.update(id, |row| {
+            row.language = Some(progress.language.clone());
+            row.languages.clone_from(&progress.group);
+        });
+    }
+
+    fn languages_of(&self, id: u64) -> Vec<LanguageId> {
+        self.lock()
+            .slots
+            .get(&id)
+            .map(|slot| slot.row.languages.clone())
+            .unwrap_or_default()
+    }
+
+    /// Closes the row of a run that ended. A run that was refused as a whole has no row yet: it
+    /// gets one that is closed at once, so the panel says that stage 2 did not run, and why.
+    fn level2_finished(&self, done: &crate::events::Level2Finished) {
+        let status = if done.failed > 0 && done.checked == 0 {
+            JobStatus::Failed
+        } else if done.checked == 0 {
+            JobStatus::Skipped
+        } else {
+            JobStatus::Finished
+        };
+        let id = self.level2_row(done.project);
+        self.update(id, |row| row.skip = done.reason);
+        self.close(id, status, None, Some(done.snapshot));
     }
 }
 
@@ -381,10 +402,37 @@ fn forget_oldest(state: &mut State) {
     }
 }
 
+/// The row of a job that has just started.
+fn running_row(
+    (id, kind, project): (u64, JobKind, ProjectId),
+    now: i64,
+    cancelable: bool,
+) -> ActivityRow {
+    ActivityRow {
+        id,
+        kind,
+        project,
+        status: JobStatus::Running,
+        stage: None,
+        language: None,
+        languages: Vec::new(),
+        done: 0,
+        total: 0,
+        started_ms: now,
+        ended_ms: None,
+        code: None,
+        snapshot: None,
+        cancelable,
+        skip: None,
+    }
+}
+
 /// A statistics query or an export that ended well, and fast: nothing to look at afterwards.
 fn is_quick(row: &ActivityRow) -> bool {
-    matches!(row.kind, JobKind::Stats | JobKind::Export | JobKind::Rules)
-        && row.status == JobStatus::Finished
+    matches!(
+        row.kind,
+        JobKind::Stats | JobKind::Export | JobKind::Rules | JobKind::Sweep
+    ) && row.status == JobStatus::Finished
         && row
             .ended_ms
             .is_some_and(|ended| ended - row.started_ms < JOB_QUICK_MS)
@@ -460,7 +508,7 @@ impl Drop for JobHandle {
 mod tests {
     use std::cell::Cell;
 
-    use codeskimr_domain::{Level2Stage, ScanMode, Snapshot, SnapshotStats, Timestamp};
+    use codeskimr_domain::{Level2Stage, ScanMode, SkipReason, Snapshot, SnapshotStats, Timestamp};
 
     use super::*;
     use crate::events::{
@@ -579,15 +627,46 @@ mod tests {
         assert_eq!(rows[1].status, JobStatus::Finished);
     }
 
+    fn progressed_for(language: &str, group: &[&str]) -> Event {
+        Event::Level2Progressed(Level2Progressed {
+            project: project(),
+            language: LanguageId::new(language).unwrap(),
+            group: group
+                .iter()
+                .map(|id| LanguageId::new(*id).unwrap())
+                .collect(),
+            stage: Level2Stage::Running,
+        })
+    }
+
+    #[test]
+    fn every_indexer_run_is_its_own_stage_2_row_with_all_its_languages() {
+        let (activity, bus) = list();
+        let shared = ["typescript", "javascript", "tsx"];
+        bus.publish(&progressed_for("rust", &["rust"]));
+        bus.publish(&progressed_for("typescript", &shared));
+        bus.publish(&progressed_for("typescript", &shared));
+        let rows = activity.list();
+        let level2: Vec<&ActivityRow> = rows
+            .iter()
+            .filter(|row| row.kind == JobKind::Level2)
+            .collect();
+        assert_eq!(level2.len(), 2, "one row for each run");
+        let ids = |row: &ActivityRow| -> Vec<String> {
+            row.languages.iter().map(ToString::to_string).collect()
+        };
+        let (first, second) = (level2[1], level2[0]);
+        assert_eq!(first.status, JobStatus::Finished);
+        assert_eq!(ids(first), vec!["rust"]);
+        assert_eq!(second.status, JobStatus::Running);
+        assert_eq!(ids(second), shared);
+    }
+
     #[test]
     fn stage_2_gets_a_row_when_it_reports_and_closes_it_when_it_ends() {
         let (activity, bus) = list();
         let scan = activity.begin(JobKind::Scan, project(), Some(CancelToken::new()));
-        bus.publish(&Event::Level2Progressed(Level2Progressed {
-            project: project(),
-            language: LanguageId::new("rust").unwrap(),
-            stage: Level2Stage::Running,
-        }));
+        bus.publish(&level2_progressed());
         let rows = activity.list();
         let level2 = rows.iter().find(|row| row.kind == JobKind::Level2).unwrap();
         assert_eq!(level2.status, JobStatus::Running);
@@ -606,11 +685,61 @@ mod tests {
             checked: 1,
             skipped: 0,
             failed: 0,
+            reason: None,
         }));
         drop(scan);
         let rows = activity.list();
         let level2 = rows.iter().find(|row| row.kind == JobKind::Level2).unwrap();
         assert_eq!(level2.status, JobStatus::Finished);
+    }
+
+    fn finished(checked: u32, skipped: u32, reason: Option<SkipReason>) -> Event {
+        Event::Level2Finished(Level2Finished {
+            project: project(),
+            snapshot: SnapshotId::new(2),
+            checked,
+            skipped,
+            failed: 0,
+            reason,
+        })
+    }
+
+    #[test]
+    fn stage_2_shows_as_running_from_its_start_before_it_names_a_language() {
+        let (activity, bus) = list();
+        bus.publish(&Event::Level2Started(crate::events::Level2Started {
+            project: project(),
+        }));
+        let rows = activity.list();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].kind, JobKind::Level2);
+        assert_eq!(rows[0].status, JobStatus::Running);
+        assert_eq!(rows[0].language, None);
+        bus.publish(&finished(1, 0, None));
+        assert_eq!(activity.list()[0].status, JobStatus::Finished);
+    }
+
+    #[test]
+    fn a_refused_stage_2_run_shows_as_skipped_with_its_reason() {
+        let (activity, bus) = list();
+        bus.publish(&finished(0, 2, Some(SkipReason::Paused)));
+        let rows = activity.list();
+        assert_eq!(rows.len(), 1, "a run that never started still has a row");
+        assert_eq!(rows[0].kind, JobKind::Level2);
+        assert_eq!(rows[0].status, JobStatus::Skipped);
+        assert_eq!(rows[0].skip, Some(SkipReason::Paused));
+        assert!(rows[0].ended_ms.is_some());
+        assert!(!rows[0].cancelable);
+    }
+
+    #[test]
+    fn a_started_run_that_checked_nothing_ends_as_skipped() {
+        let (activity, bus) = list();
+        bus.publish(&Event::Level2Started(crate::events::Level2Started {
+            project: project(),
+        }));
+        bus.publish(&finished(0, 1, None));
+        assert_eq!(activity.list()[0].status, JobStatus::Skipped);
     }
 
     #[test]
@@ -754,11 +883,7 @@ mod tests {
     }
 
     fn level2_progressed() -> Event {
-        Event::Level2Progressed(Level2Progressed {
-            project: project(),
-            language: LanguageId::new("rust").unwrap(),
-            stage: Level2Stage::Running,
-        })
+        progressed_for("rust", &["rust"])
     }
 
     #[test]

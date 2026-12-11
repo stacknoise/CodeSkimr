@@ -1,13 +1,12 @@
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { createMemo, createResource, createSignal, For, type Resource, Show } from "solid-js";
 import { errorText, currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { Code } from "../../shared/code/Code";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
 import type { SortState } from "../../shared/table/sort";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Modal } from "../../shared/ui/Modal";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Pill } from "../../shared/ui/Pill";
@@ -15,7 +14,6 @@ import { TONE } from "../../shared/ui/consts";
 import { failed } from "../explorer/failure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
-  SUGGEST_CLOSE_KEY,
   SUGGEST_COLUMN,
   SUGGEST_LIST_SEPARATOR,
   SUGGEST_TABLE_KEY,
@@ -174,15 +172,7 @@ function Body(props: { found: Resource<Suggestion>; ready: () => Suggestion | un
       </Show>
       <Show when={props.found.error}>
         {(error) => (
-          <NoticeBox
-            alert
-            text={
-              failed(error()).code === null
-                ? t(I18N_KEYS.LAYERS_SUGGEST_FAILED)
-                : errorText(failed(error()).code!)
-            }
-            code={failed(error()).code}
-          />
+          <NoticeBox alert text={failureText(failed(error()).code)} code={failed(error()).code} />
         )}
       </Show>
       <Show when={props.ready()}>
@@ -199,15 +189,21 @@ function Body(props: { found: Resource<Suggestion>; ready: () => Suggestion | un
   );
 }
 
+/** The text of a failed suggestion: the one of its error code, a general one without a code. */
+function failureText(code: ErrorCode | null): string {
+  return code === null ? t(I18N_KEYS.LAYERS_SUGGEST_FAILED) : errorText(code);
+}
+
 /** The window "Suggest layers" (mock 64 A, ADR 0145): the layers that the measured dependencies
  * suggest, the text for the project file and the buttons that take it over. Nothing is stored
  * before one of them is pressed. */
 export function SuggestDialog(props: { project: number }) {
   let dialog: HTMLDivElement | undefined;
   const [found] = createResource(() => props.project, loadSuggestion);
-  useLayer(() => true);
-  useKeydown((event) => event.key === SUGGEST_CLOSE_KEY && closeSuggest());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => closeSuggest(),
+    () => dialog,
+  );
   const ready = () => (found.error || found.loading ? undefined : found.latest);
   return (
     <Modal

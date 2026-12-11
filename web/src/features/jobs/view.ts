@@ -1,12 +1,19 @@
 import { codeText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { reasonKey } from "../../shared/project/report";
 import { projects } from "../projects/projects";
 import { SCAN_MODE } from "../projects/consts";
 import { JOB_STATUS, ORIGIN_BROWSER, STAGE_TEXT, STAGES } from "../scan/consts";
 import type { JobInfo } from "../scan/jobs";
 import { isOpen } from "../scan/jobs";
 import { originText } from "../scan/jobsView";
-import { KIND, KIND_TEXT, META_SEPARATOR, SPAN, SPAN_DECIMALS } from "./consts";
+import { KIND, KIND_TEXT, LANGUAGE_SEPARATOR, META_SEPARATOR, SPAN, SPAN_DECIMALS } from "./consts";
+
+/** The languages of a stage 2 run, one indexer run for all of them, as one text. */
+function languagesOf(job: JobInfo): string {
+  const all = job.languages ?? [];
+  return all.length > 0 ? all.join(LANGUAGE_SEPARATOR) : (job.language ?? "");
+}
 
 /** The words for what a job does: a scan says whether it is full, stage 2 says its language. */
 export function titleOf(job: JobInfo): string {
@@ -17,8 +24,9 @@ export function titleOf(job: JobInfo): string {
         : I18N_KEYS.JOBS_KIND_SCAN_FULL,
     );
   }
-  if (job.kind === KIND.level2 && job.language !== null) {
-    return t(I18N_KEYS.JOBS_KIND_LEVEL2_LANGUAGE, { language: job.language });
+  const languages = languagesOf(job);
+  if (job.kind === KIND.level2 && languages !== "") {
+    return t(I18N_KEYS.JOBS_KIND_LEVEL2_LANGUAGE, { language: languages });
   }
   const key = KIND_TEXT[job.kind];
   return key === undefined ? job.kind : t(key);
@@ -38,7 +46,10 @@ function stageName(stage: string): string {
 export function detailOf(job: JobInfo): string {
   const project = t(I18N_KEYS.JOBS_PROJECT, { project: projectName(job) });
   const parts: string[] = [project];
-  if (job.code !== null) {
+  const skipped = reasonKey(job.skip);
+  if (skipped !== null) {
+    parts.push(t(skipped));
+  } else if (job.code !== null) {
     parts.push(`${job.code} ${codeText(job.code)}`.trim());
   } else if (isOpen(job) && job.stage !== null) {
     parts.push(stageName(job.stage));

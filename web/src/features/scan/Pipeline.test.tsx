@@ -82,8 +82,10 @@ describe("Pipeline parse times of the languages", () => {
 
   it("lists them as sub-steps of Parse, slowest first, once the stage is over", () => {
     render(() => <Pipeline run={fold(over)} languages={languages} />);
-    const list = screen.getByRole("list", { name: "Parse time per language (last full scan)" });
-    expect(list.textContent).toMatch(/Python.*3\.40 s.*Rust.*1\.20 s/);
+    const list = screen.getByRole("list", {
+      name: "Share of the parse time per language (last full scan)",
+    });
+    expect(list.textContent).toMatch(/Python.*73\.9%.*3\.40 s.*Rust.*26\.1%.*1\.20 s/);
     expect(list.textContent).not.toMatch(/Go/);
   });
 
@@ -94,6 +96,6 @@ describe("Pipeline parse times of the languages", () => {
         languages={languages}
       />
     ));
-    expect(screen.queryByRole("list", { name: /Parse time per language/ })).toBeNull();
+    expect(screen.queryByRole("list", { name: /Share of the parse time per language/ })).toBeNull();
   });
 });

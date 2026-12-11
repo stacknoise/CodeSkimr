@@ -309,39 +309,57 @@ impl DiscoverStage {
         .concat()
     }
 
-    /// What an import names depends on the files that exist: if one came or went in such a
-    /// language, all files of it are analysed again, because they may name something else now.
+    /// What an import names depends on the files that exist: if one came or went in a language
+    /// whose imports name files, the files of such languages whose imports could name it are
+    /// analysed again, because they may name something else now (ADR 0146, addendum); the other
+    /// files are not. The languages count together: `./util` in a `.tsx` file names `util.ts`.
     fn analyse_again_if_imports_move(
         &self,
+        root: &FolderPath,
         files: &mut [DiscoveredFile],
         previous: &PreviousState,
     ) {
-        if self.import_targets_moved(files, previous) {
-            for file in files {
-                file.changed |= self.analyzer.resolves_imports_by_file(&file.language);
+        let moved = self.moved_files(files, previous);
+        if moved.is_empty() {
+            return;
+        }
+        let importers: HashSet<LanguageId> = files
+            .iter()
+            .map(|file| file.language.clone())
+            .filter(|language| self.analyzer.resolves_imports_by_file(language))
+            .collect();
+        for language in importers {
+            let candidates: Vec<RelativePath> = files
+                .iter()
+                .filter(|file| file.language == language && !file.changed)
+                .map(|file| file.path.clone())
+                .collect();
+            let naming: HashSet<RelativePath> = self
+                .analyzer
+                .files_naming_moved(Path::new(root.as_str()), &language, &moved, &candidates)
+                .into_iter()
+                .collect();
+            for file in files.iter_mut().filter(|file| file.language == language) {
+                file.changed |= naming.contains(&file.path);
             }
         }
     }
 
-    /// Whether a file came or went in a language whose imports name files (ADR 0146); the scan
-    /// then analyses all files of the language again.
-    fn import_targets_moved(&self, files: &[DiscoveredFile], previous: &PreviousState) -> bool {
-        let now: HashMap<&RelativePath, &LanguageId> = files
-            .iter()
-            .map(|file| (&file.path, &file.language))
-            .collect();
-        let before: HashMap<&RelativePath, &LanguageId> = previous
+    /// The files that came or went since the last scan, of the languages whose imports name
+    /// files (ADR 0146).
+    fn moved_files(&self, files: &[DiscoveredFile], previous: &PreviousState) -> Vec<RelativePath> {
+        let now: HashSet<&RelativePath> = files.iter().map(|file| &file.path).collect();
+        let before: HashSet<&RelativePath> = previous.files.iter().map(|file| &file.path).collect();
+        let came = files.iter().map(|file| (&file.path, &file.language));
+        let went = previous
             .files
             .iter()
-            .map(|file| (&file.path, &file.language))
-            .collect();
-        let moved = |from: &HashMap<&RelativePath, &LanguageId>,
-                     other: &HashMap<&RelativePath, &LanguageId>| {
-            from.iter().any(|(path, language)| {
-                !other.contains_key(path) && self.analyzer.resolves_imports_by_file(language)
-            })
-        };
-        moved(&now, &before) || moved(&before, &now)
+            .map(|file| (&file.path, &file.language));
+        came.filter(|(path, _)| !before.contains(path))
+            .chain(went.filter(|(path, _)| !now.contains(path)))
+            .filter(|(_, language)| self.analyzer.resolves_imports_by_file(language))
+            .map(|(path, _)| path.clone())
+            .collect()
     }
 }
 
@@ -366,7 +384,7 @@ impl Stage for DiscoverStage {
             self.discovery
                 .discover_scoped(&run.root, &state.files, &scope, ctx.cancel_token())?;
         if run.mode == ScanMode::Incremental {
-            self.analyse_again_if_imports_move(&mut files, &state);
+            self.analyse_again_if_imports_move(&run.root, &mut files, &state);
         }
         run.paths_report = report_paths(run.mode, &files, &state.files, &run.paths);
         run.files_changed = changed_files(&files, &state, &scope, run.mode, &run.paths);
@@ -1202,6 +1220,7 @@ fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     add_ambiguity_detail(&mut warnings, input);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
     warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
+    warnings.extend(legacy_text_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
 }
 
@@ -1238,18 +1257,40 @@ fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
     });
 }
 
-/// The warning for the files of the snapshot that the parser read with syntax errors (`PRS-103`),
-/// changed and kept ones, or none if there are no such files.
-fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+/// The warning `code` for the files of the snapshot that `wanted` picks, changed and kept ones, or
+/// none if there are no such files.
+fn file_warning(
+    code: ErrorCode,
+    (changed, kept): (&[SourceFile], &[SourceFile]),
+    wanted: fn(&SourceFile) -> bool,
+) -> Option<ScanWarning> {
     let count = changed
         .iter()
         .chain(kept)
-        .filter(|file| file.has_syntax_errors())
+        .filter(|file| wanted(file))
         .count();
     (count > 0).then(|| ScanWarning {
-        code: ErrorCode::FileSyntaxErrors,
+        code,
         count: u64::try_from(count).unwrap_or(u64::MAX),
         detail: None,
+    })
+}
+
+/// The warning for the files that the parser read with syntax errors (`PRS-103`).
+fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let files = (changed, kept);
+    file_warning(
+        ErrorCode::FileSyntaxErrors,
+        files,
+        SourceFile::has_syntax_errors,
+    )
+}
+
+/// The warning for the files that were read as Windows-1252 (`PRS-105`, ADR 0214).
+fn legacy_text_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let files = (changed, kept);
+    file_warning(ErrorCode::FileReadAsWindows1252, files, |file| {
+        file.legacy_text
     })
 }
 

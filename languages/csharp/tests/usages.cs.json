@@ -446,18 +446,18 @@
       "target": "Svc"
     },
     {
-      "at": "51:20",
-      "from": "Demo.Client.Go",
-      "kind": "call",
-      "receiver": "named Svc",
-      "target": "Load"
-    },
-    {
       "at": "51:25",
       "from": "Demo.Client.Go",
       "kind": "type_use",
       "receiver": null,
       "target": "ITwo"
+    },
+    {
+      "at": "51:20",
+      "from": "Demo.Client.Go",
+      "kind": "call",
+      "receiver": "named Svc",
+      "target": "Load"
     },
     {
       "at": "52:10",

@@ -24,8 +24,13 @@ group_separator = "-"
 global_names = true
 # `!io_row`, `VALUE(result)` and `CALL FUNCTION 'NAME'` carry marks that are no part of the name.
 name_escape = "!"
-# A bare name that is a constant of the same file is a read (ADR 0129).
-file_bound_kinds = ["constant"]
+# `NEW zcl_x( )` and `CREATE OBJECT o TYPE zcl_x` call the method `constructor` of the class, which the code does not write (ADR 0206).
+implied_name = "constructor"
+# A bare name that is a constant or an attribute of the same file is a read (ADR 0129, ADR 0204).
+file_bound_kinds = ["constant", "field"]
+# A program or an include is called by the name of its file: `SUBMIT zprog`, `INCLUDE zinc`. The file
+# holds a symbol of that name, which the statement reaches (ADR 0206).
+file_symbols = { ".prog.abap" = "function" }
 comment_nodes = ["star_comment", "line_comment"]
 # A callable has a body if it holds a statement or a declaration.
 body_nodes = ["statement", "data_declaration", "inline_data_statement"]
@@ -49,7 +54,7 @@ ignore_case = true
 name = "abaplint"
 install_hint = "npm install --global --ignore-scripts @abaplint/core@2.120.132 (needs Node.js 22.13 or newer)"
 script = "abaplint-scip"
-# What each argument allows (node reads nothing else and writes only the index): --permission turns the permission model on; the five --allow-fs-* grants are read access to the project folder, the copy of the script, the list of files and the folder of the package (a folder with all below it ends in the separator) and write access to the index file only; no child process, no worker and no addon is granted. Then the script and its own arguments. A granted path with a comma or an asterisk stops the run (the runner checks it).
+# What each argument allows (node reads nothing else and writes only the index): --permission turns the permission model on; the five --allow-fs-* grants are read access to the project folder, the copy of the script, the list of files and the folder of the package (a folder with all below it ends in the separator) and write access to the index file only; no child process, no worker and no addon is granted. Then the script and its own arguments. A granted path with a comma or an asterisk stops the run (the runner checks it); every --allow-* argument must have the form --allow-name=value.
 args = ["--permission", "--allow-fs-read={project}{sep}", "--allow-fs-read={script}", "--allow-fs-read={files}", "--allow-fs-read={package}{sep}", "--allow-fs-write={output}", "{script}", "--project", "{project}", "--files", "{files}", "--output", "{output}"]
 memory_env = { NODE_OPTIONS = "--max-old-space-size={heap_mb}" }
 

@@ -73,6 +73,16 @@ mod tests {
     const HEX: &str = "ad989c1152c1e7ff0d307f1bbed4ecda03604ca3e60a044297eac10a66c1c51b";
 
     #[test]
+    fn the_image_of_the_egress_proxy_is_named_by_a_digest() {
+        let image = ImageRef::parse(crate::consts::EGRESS_PROXY_IMAGE).unwrap();
+        assert!(
+            image
+                .as_str()
+                .starts_with("ghcr.io/stacknoise/codeskimr-egress@sha256:")
+        );
+    }
+
+    #[test]
     fn a_digest_reference_is_accepted() {
         let text = format!("ghcr.io/scip-code/scip-java@sha256:{HEX}");
         assert_eq!(ImageRef::parse(&text).unwrap().as_str(), text);

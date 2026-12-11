@@ -35,6 +35,9 @@ const INSIDE: &str = "CanaryInside6b1d";
 /// The value of a key in a configuration file of the project: `find_constants` lists the key
 /// names, never their values.
 const KEY_VALUE_CANARY: &str = "CanaryKeyValue6b1d";
+/// The API key of the AI explanation (ADR 0187): stored as the user would store it, and never to
+/// be found in an answer, an error or a file.
+pub(crate) const AI_KEY_CANARY: &str = "sk-ant-CANARY5e91b3d70c84a2f6e1";
 const COMMANDS: &str = "/api/v1/commands";
 
 /// Everything one run of the server leaves behind for the checks.
@@ -101,6 +104,9 @@ pub(crate) fn run(
     let id = CredentialId::new("work").unwrap();
     let canary = codeskimr_secrets::credential("anton", CREDENTIAL_CANARY).unwrap();
     secrets.store(&id, &canary).unwrap();
+    let ai_id = CredentialId::new(codeskimr_explain_ai::ANTHROPIC_CREDENTIAL).unwrap();
+    let ai_key = codeskimr_secrets::credential("api-key", AI_KEY_CANARY).unwrap();
+    secrets.store(&ai_id, &ai_key).unwrap();
     installation_token::load_or_create(&*secrets).unwrap();
     let token = installation_token::stored_token(&*secrets);
     let parts = server_parts(&locations, &config, &secrets);
@@ -215,8 +221,35 @@ fn more_traffic(url: &str, token: &str) -> Vec<String> {
     let call = json!({ "name": "get_architecture", "arguments": { "project": 99 } });
     answers.push(mcp(url, Some(token), 2, "tools/call", &call));
     answers.extend(log_traffic(url, token));
+    answers.extend(ai_traffic(url, token));
     answers.push(mcp(url, Some("csk_wrong"), 3, "tools/list", &json!({})));
     answers.push(mcp(url, None, 4, "tools/list", &json!({})));
+    answers
+}
+
+/// The calls of the AI explanation (ADR 0187): the status, a key that is sent without the proof of
+/// the UI, a malformed key, and a send. None of the answers may hold the stored key or the one that
+/// was sent.
+fn ai_traffic(url: &str, token: &str) -> Vec<String> {
+    let calls = [
+        ("explain_ai.status", json!({})),
+        ("explain_ai.key_set", json!({ "key": AI_KEY_CANARY })),
+        ("explain_ai.key_set", json!({ "key": [AI_KEY_CANARY] })),
+        ("explain_ai.key_delete", json!({})),
+        (
+            "explain_ai.save",
+            json!({ "enabled": true, "provider": "local", "local_endpoint": AI_KEY_CANARY }),
+        ),
+        (
+            "symbols.explain_ai",
+            json!({ "project": 1, "symbol": 1, "send": true, "confirm": AI_KEY_CANARY }),
+        ),
+    ];
+    let mut answers: Vec<String> = calls
+        .iter()
+        .map(|(id, input)| command(url, Some(token), id, input))
+        .collect();
+    answers.push(command(url, None, "explain_ai.status", &json!({})));
     answers
 }
 
@@ -294,6 +327,7 @@ fn no_canary_leaves_the_running_app() {
     for (n, answer) in outcome.answers.iter().enumerate() {
         for (kind, secret) in [
             CREDENTIAL_CANARY,
+            AI_KEY_CANARY,
             FILE_CANARY,
             KEY_VALUE_CANARY,
             outcome.token.as_str(),
@@ -306,7 +340,7 @@ fn no_canary_leaves_the_running_app() {
     }
     // The database and every other file of the data folder.
     for (path, bytes) in files(folders.data.path()) {
-        for (kind, secret) in [CREDENTIAL_CANARY, outcome.token.as_str()]
+        for (kind, secret) in [CREDENTIAL_CANARY, AI_KEY_CANARY, outcome.token.as_str()]
             .into_iter()
             .enumerate()
         {

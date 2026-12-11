@@ -18,7 +18,7 @@ use super::{RunPermit, ToolVersion};
 
 pub use crate::consts::{
     PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
-    PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
+    PLACEHOLDER_PROXY_HOST, PLACEHOLDER_PROXY_PORT, PLACEHOLDER_SCRIPT, PLACEHOLDER_SEPARATOR,
 };
 
 /// One program the user has to install: the indexer itself or a tool of the language's toolchain.

@@ -15,6 +15,7 @@ fn line(language: &str, outcome: LanguageOutcome) -> LanguageLine {
     LanguageLine {
         language: LanguageId::new(language).unwrap(),
         outcome,
+        at: None,
     }
 }
 
@@ -99,6 +100,23 @@ fn a_level_2_scan_is_stored_with_every_outcome_and_read_back_in_the_order_of_the
         lines[2].outcome,
         LanguageOutcome::Skipped(SkipReason::NotConfirmed)
     );
+}
+
+#[test]
+fn the_time_of_the_run_is_kept_for_each_language_line() {
+    let store = store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut lines = mixed();
+    lines[0].at = Some(Timestamp(15));
+    store
+        .store_report(&write(
+            last(10, ScanLevel::Two, ScanOrigin::Browser),
+            Some(second_pass(20, ScanOrigin::Browser, lines)),
+        ))
+        .unwrap();
+    let stored = store.report(PROJECT).unwrap().unwrap().level2.unwrap();
+    let times: Vec<Option<Timestamp>> = stored.languages.iter().map(|l| l.at).collect();
+    assert_eq!(times, [Some(Timestamp(15)), None, None]);
 }
 
 #[test]

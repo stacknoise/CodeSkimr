@@ -21,8 +21,8 @@ use crate::consts::{
 use crate::error::ParsingError;
 use crate::grammar;
 use crate::manifest::{
-    Blanking, DocBlock, DocSummary, EntryPointRules, NameCase, NamespaceSource, PackManifest,
-    QueriesFrom, TestCodeRules, Tier, ValueNames,
+    ArgumentRules, Blanking, DocBlock, DocSummary, EntryPointRules, NameCase, NamespaceSource,
+    PackManifest, QueriesFrom, TestCodeRules, Tier, ValueNames,
 };
 use crate::modules::ModulePaths;
 use crate::visibility::Visibilities;
@@ -48,6 +48,8 @@ pub struct LanguagePack {
     pub(crate) name_case: NameCase,
     /// Whether a name without receiver inside a function can mean a member of its type (ADR 0053).
     pub(crate) bare_names_reach_members: bool,
+    /// The member that an occurrence marked `@implied` calls (ADR 0206).
+    pub(crate) implied_name: Option<String>,
     /// The escape mark of declared names; marks around names are taken off if set (ADR 0178).
     pub(crate) name_escape: Option<char>,
     /// What is blanked out of the source before parsing (ADR 0094, ADR 0137).
@@ -60,17 +62,19 @@ pub struct LanguagePack {
     pub(crate) module_paths: Option<ModulePaths>,
     /// Which functions and methods the runtime or a framework calls by name (ADR 0151).
     pub(crate) entry_points: Option<EntryPointRules>,
+    /// How the parameters of a callable give the number of arguments of a call (ADR 0191).
+    pub(crate) arguments: Option<ArgumentRules>,
     /// Joins group and member names, and the parts of a qualified name in the code (ADR 0129).
     pub(crate) group_separator: Option<String>,
     /// Kinds whose bare names in the same file are reads (ADR 0129).
-    pub(crate) file_bound_kinds: HashSet<SymbolKind>,
+    pub(crate) kind_rules: KindRules,
     pub(crate) comment_nodes: HashSet<String>,
     /// Node kinds whose start and end the content hash marks (blocks without delimiting tokens).
     pub(crate) block_nodes: HashSet<String>,
     pub(crate) doc_prefixes: Vec<String>,
     pub(crate) doc_before_declaration: Option<HashSet<String>>,
+    pub(crate) doc_wrappers: HashSet<String>,
     pub(crate) static_keywords: HashSet<String>,
-    pub(crate) modifier_kinds: HashMap<String, SymbolKind>,
     /// Kind a declaration gets inside a parent: (parent kind, kind) to kind.
     kinds_by_parent: HashMap<(SymbolKind, SymbolKind), SymbolKind>,
     pub(crate) doc_summary: Option<DocSummary>,
@@ -79,9 +83,41 @@ pub struct LanguagePack {
     pub(crate) identifier_nodes: HashSet<String>,
     pub(crate) literal_nodes: HashSet<String>,
     pub(crate) visibility: Visibilities,
+    pub(crate) queries: Queries,
+}
+
+/// The compiled queries of a pack.
+pub(crate) struct Queries {
     pub(crate) symbols: Vocabulary,
     pub(crate) references: Option<Vocabulary>,
     pub(crate) metrics: Option<MetricsQuery>,
+}
+
+/// The kinds that keywords and file names give, read from the labels of the manifest.
+pub(crate) struct KindRules {
+    /// Kinds whose bare names in the same file are reads.
+    pub(crate) file_bound: HashSet<SymbolKind>,
+    /// Modifier keyword to the kind a declaration with it gets.
+    pub(crate) modifiers: HashMap<String, SymbolKind>,
+    /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
+    pub(crate) files: Vec<(String, SymbolKind)>,
+}
+
+impl KindRules {
+    fn read(manifest: &PackManifest) -> Result<Self, String> {
+        Ok(Self {
+            file_bound: file_bound_kinds(&manifest.file_bound_kinds)?,
+            modifiers: modifier_kinds(manifest.modifier_kinds.clone())?,
+            files: file_symbols(manifest.file_symbols.clone())?,
+        })
+    }
+}
+
+/// The compiled parts of a pack that its manifest does not give (see [`LanguagePack::assemble`]).
+struct Built<'a> {
+    language: Language,
+    queries: Queries,
+    folder: &'a str,
 }
 
 impl LanguagePack {
@@ -112,75 +148,91 @@ impl LanguagePack {
             text(SYMBOLS_QUERY_FILE)?.ok_or_else(|| invalid(SYMBOLS_QUERY_FILE.to_owned()))?;
         let references = text(REFERENCES_QUERY_FILE)?;
         let metrics = text(METRICS_QUERY_FILE)?;
-        // Compiling a query of a full-tier pack takes long, so the three compile side by side.
+        let sources = (symbols, references, metrics);
+        let queries = Self::compile_queries(&language, sources, &folder)?;
+        Self::assemble(
+            manifest,
+            Built {
+                language,
+                queries,
+                folder: &folder,
+            },
+        )
+    }
+
+    /// Compiles the queries of a pack. Compiling a query of a full-tier pack takes long, so the
+    /// three compile side by side.
+    fn compile_queries(
+        language: &Language,
+        (symbols, references, metrics): (String, Option<String>, Option<String>),
+        folder: &str,
+    ) -> Result<Queries, ParsingError> {
         let (symbols, references, metrics) = thread::scope(|scope| {
-            let symbols = compiling(scope, &folder, || compile(&language, &symbols, &folder));
-            let references = compiling(scope, &folder, || {
+            let symbols = compiling(scope, folder, || compile(language, &symbols, folder));
+            let references = compiling(scope, folder, || {
                 references
-                    .map(|source| compile(&language, &source, &folder))
+                    .map(|source| compile(language, &source, folder))
                     .transpose()
             });
-            let metrics = compiling(scope, &folder, || {
+            let metrics = compiling(scope, folder, || {
                 metrics
-                    .map(|source| load_metrics(&language, &source, &folder))
+                    .map(|source| load_metrics(language, &source, folder))
                     .transpose()
             });
             (
-                joined(symbols, &folder),
-                joined(references, &folder),
-                joined(metrics, &folder),
+                joined(symbols, folder),
+                joined(references, folder),
+                joined(metrics, folder),
             )
         });
         // The first failure in the order of the files is reported, whichever thread was first.
-        let (symbols, references, metrics) = (symbols?, references?, metrics?);
-        Self::assemble(manifest, language, (symbols, references, metrics), &folder)
+        Ok(Queries {
+            symbols: symbols?,
+            references: references?,
+            metrics: metrics?,
+        })
     }
 
-    fn assemble(
-        manifest: PackManifest,
-        language: Language,
-        (symbols, references, metrics): (Vocabulary, Option<Vocabulary>, Option<MetricsQuery>),
-        folder: &str,
-    ) -> Result<Self, ParsingError> {
-        let invalid = |reason: String| ParsingError::invalid(folder, reason);
+    fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
+        let invalid = |reason: String| ParsingError::invalid(built.folder, reason);
         Ok(Self {
+            kind_rules: KindRules::read(&manifest).map_err(invalid)?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
             family: manifest.family.unwrap_or_else(|| manifest.id.clone()),
-            id: pack_id(&manifest.id, folder)?,
+            id: pack_id(&manifest.id, built.folder)?,
             tier: manifest.tier,
             extensions: manifest.extensions,
             project_files: manifest.manifest_files,
             test_files: test_files(&manifest.test_patterns).map_err(invalid)?,
             test_patterns: manifest.test_patterns,
-            language,
+            language: built.language,
             separator: manifest.separator,
             file_in_names: manifest.file_in_names,
             namespace: manifest.namespace,
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,
             name_escape: manifest.name_escape,
+            implied_name: manifest.implied_name.clone(),
             blank: manifest.blank,
             test_code: manifest.test_code,
             value_names: manifest.value_names,
             module_paths: manifest.module_paths,
             entry_points: manifest.entry_points,
+            arguments: manifest.arguments,
             group_separator: manifest.group_separator,
-            file_bound_kinds: file_bound_kinds(&manifest.file_bound_kinds).map_err(invalid)?,
             comment_nodes: manifest.comment_nodes.into_iter().collect(),
             block_nodes: manifest.block_nodes.into_iter().collect(),
             doc_prefixes: manifest.doc_prefixes,
             doc_before_declaration: manifest.doc_before_declaration.map(into_set),
+            doc_wrappers: into_set(manifest.doc_wrappers),
             static_keywords: manifest.static_keywords.into_iter().collect(),
-            modifier_kinds: modifier_kinds(manifest.modifier_kinds).map_err(invalid)?,
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,
             body_nodes: manifest.body_nodes.into_iter().collect(),
             identifier_nodes: manifest.identifier_nodes.into_iter().collect(),
             literal_nodes: manifest.literal_nodes.into_iter().collect(),
-            symbols,
-            references,
-            metrics,
+            queries: built.queries,
         })
     }
 
@@ -247,6 +299,13 @@ fn modifier_kinds(labels: HashMap<String, String>) -> Result<HashMap<String, Sym
             ))
         })
         .collect()
+}
+
+/// The file symbols, the longest suffix first so that the most specific one wins.
+fn file_symbols(labels: HashMap<String, String>) -> Result<Vec<(String, SymbolKind)>, String> {
+    let mut kinds: Vec<(String, SymbolKind)> = modifier_kinds(labels)?.into_iter().collect();
+    kinds.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
+    Ok(kinds)
 }
 
 fn file_bound_kinds(labels: &[String]) -> Result<HashSet<SymbolKind>, String> {

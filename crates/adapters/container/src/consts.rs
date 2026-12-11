@@ -257,9 +257,18 @@ pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 pub const COPY_LIMIT_FILES: usize = 500_000;
 /// Separator of the relative paths that the scan uses.
 pub const RELATIVE_SEPARATOR: &str = "/";
-/// Bytes of the random part of a run id (128 bit).
+/// Bytes of the random part of a run id (128 bit; 96 of them are used).
 pub const RUN_ID_RANDOM_BYTES: usize = 16;
+/// Keeps the low 96 bits of the random number: the first 32 bits of an id name the data folder.
+pub const RUN_ID_RANDOM_MASK: u128 = (1 << 96) - 1;
+/// Start value of the 32-bit FNV-1a hash that names a data folder.
+pub const OWNER_HASH_START: u32 = 0x811c_9dc5;
+/// Prime of the 32-bit FNV-1a hash.
+pub const OWNER_HASH_PRIME: u32 = 0x0100_0193;
 
+/// Ends the options of an engine call: what follows is a name, never an option, also when a
+/// name starts with a dash (ADR 0138, review of #1375).
+pub const OPTION_END: &str = "--";
 /// `info` with the whole answer as JSON.
 pub const INFO_ARGS: &[&str] = &["info", "--format", "{{json .}}"];
 /// Subcommands and options of the engine CLI.
@@ -278,6 +287,10 @@ pub const STATE_ARGS: &[&str] = &[
     "--format",
     "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
 ];
+/// How often the state of an ended container is read before it counts as missing.
+pub const STATE_ATTEMPTS: u32 = 20;
+/// Pause between two reads of the state, in milliseconds.
+pub const STATE_RETRY_MILLIS: u64 = 250;
 /// Containers of a run, by label, ids only.
 pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
 /// Volumes of a run, by label, names only.
@@ -368,3 +381,214 @@ pub const PRIVATE_DIR_MODE: u32 = 0o700;
 
 /// The characters that pad a numeric field of a tar header.
 pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
+
+// ---- The egress proxy and the internal network of a run (ADR 0138, amendment of 2026-12-04) ----
+
+/// The image of the egress proxy, pinned by digest (`codeskimr_egress`, published from this
+/// repository by the workflow `egress-image`). The digest is the one of the run of that workflow
+/// on 2026-12-07 (commit 3f6c5b327e35, with a provenance attestation, `gh attestation verify`).
+pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:c523c4d84b4652f33ba13970a0b2331eb9de5221be06e0bbb643e1367a6038fd";
+/// Option of the proxy: where it listens.
+pub const EGRESS_LISTEN_OPTION: &str = "--listen";
+/// Option of the proxy: the hosts it lets through.
+pub const EGRESS_ALLOW_OPTION: &str = "--allow";
+/// Separates the hosts in the value of `--allow`.
+pub const EGRESS_HOST_SEPARATOR: &str = ",";
+/// The port the proxy listens on in the internal network.
+pub const EGRESS_PORT: u16 = 3128;
+/// Ending of the name of the proxy container of a run.
+pub const PROXY_SUFFIX: &str = "egress";
+/// Ending of the name of the internal network of a run.
+pub const NETWORK_SUFFIX: &str = "net";
+/// Memory of the proxy container in megabytes.
+pub const PROXY_MEMORY_MB: u32 = 128;
+/// Processors of the proxy container.
+pub const PROXY_CPUS: u32 = 1;
+/// Processes of the proxy container (one connection takes two threads, 64 connections).
+pub const PROXY_PIDS: u32 = 256;
+/// The user of the proxy container, not root.
+pub const PROXY_USER: &str = "10002:10002";
+/// The folder of the proxy that is a memory file system.
+pub const PROXY_WORKDIR: &str = "/tmp";
+/// The address that the indexer container gets as its DNS server: a documentation range
+/// (RFC 5737) without a route, so no name outside the network can be looked up through it. The
+/// proxy is named by its address and looks up the names itself.
+pub const NO_ROUTE_DNS: std::net::Ipv4Addr = std::net::Ipv4Addr::new(192, 0, 2, 1);
+/// Most tries to find a free address range for the network of a run.
+pub const SUBNET_TRIES: usize = 4;
+/// First octet of the address range of the network of a run.
+pub const SUBNET_FIRST_OCTET: u8 = 10;
+/// The second octet is at least this, to stay clear of ranges that tools use often.
+pub const SUBNET_SECOND_OCTET_MIN: u8 = 128;
+/// Prefix length of the address range: 14 addresses, enough for the two containers.
+pub const SUBNET_PREFIX: u8 = 28;
+/// The host number of the proxy in its range (the engine keeps number 1 for the gateway).
+pub const PROXY_HOST_NUMBER: u8 = 2;
+/// How long to wait between two looks whether the proxy listens, in milliseconds.
+pub const PROXY_POLL_MILLIS: u64 = 100;
+/// How many looks at most (together about 10 seconds).
+pub const PROXY_POLL_TRIES: u32 = 100;
+/// What a run says when the proxy does not run after its start.
+pub const PROXY_DOWN_TEXT: &str = "the egress proxy did not start";
+/// The network the engine uses for containers that need a way out, as `docker network connect`
+/// and `podman network connect` name it.
+pub const DOCKER_OUTSIDE_NETWORK: &str = "bridge";
+/// The same for Podman.
+pub const PODMAN_OUTSIDE_NETWORK: &str = "podman";
+/// Create an internal network with the run label.
+pub const NETWORK_CREATE_ARGS: &[&str] = &["network", "create", "--internal"];
+/// Option for the address range of a network.
+pub const SUBNET_OPTION: &str = "--subnet=";
+/// Inspect a network, to see whether it exists.
+pub const NETWORK_INSPECT_ARGS: &[&str] = &["network", "inspect", "--format", "{{.Name}}"];
+/// Networks of a run, by label, names only.
+pub const LIST_NETWORKS_ARGS: &[&str] = &["network", "ls", "--quiet", "--filter"];
+/// Remove networks.
+pub const REMOVE_NETWORKS_ARGS: &[&str] = &["network", "rm", "--force"];
+/// Attach a container to a network.
+pub const NETWORK_CONNECT_ARGS: &[&str] = &["network", "connect"];
+/// Start a container and return at once.
+pub const START_BACKGROUND_ARGS: &[&str] = &["start"];
+/// Whether a container runs.
+pub const RUNNING_ARGS: &[&str] = &["inspect", "--format", "{{.State.Running}}"];
+/// The output of a container.
+pub const LOGS_ARGS: &[&str] = &["logs", "--tail", "200"];
+/// What `inspect` prints for a running container.
+pub const TRUE_TEXT: &str = "true";
+/// What the log of the proxy starts a line with for a refused target.
+pub const REFUSED_LINE_START: &str = "refused ";
+/// Log field that carries the refused targets.
+pub const LOG_REFUSED_TARGETS: &str = "refused";
+/// What the log says about the targets the proxy refused during a run.
+pub const REFUSED_CODE: &str = "container-egress-refused";
+/// Why creating a network fails when one of that name exists.
+pub const NETWORK_EXISTS_TEXT: &str = "a network of that name exists";
+/// Option for a fixed address in the network.
+pub const IP_OPTION: &str = "--ip=";
+/// Option for the DNS server of a container.
+pub const DNS_OPTION: &str = "--dns=";
+/// The variables that name the proxy for tools that read the environment.
+pub const PROXY_ENV_NAMES: &[&str] = &["HTTPS_PROXY", "https_proxy"];
+/// The start of the address of the proxy in those variables (the proxy takes `CONNECT` only).
+pub const PROXY_URL_SCHEME: &str = "http://";
+/// Separates an address from its port.
+pub const HOST_PORT_SEPARATOR: char = ':';
+/// What a run says when no address range for the internal network could be taken.
+pub const NO_SUBNET_TEXT: &str = "no free address range for the internal network";
+/// Random bytes that choose the address range of a network (second and third octet).
+pub const SUBNET_RANDOM_BYTES: usize = 2;
+/// Separates an address from its prefix length.
+pub const SUBNET_SEPARATOR: char = '/';
+/// The engines start the line that says what failed with this word.
+pub const ERROR_LINE_START: &str = "Error";
+/// Texts of the reason that a removal of a run did not succeed (for the tests of the engines).
+pub const STEP_LISTING_FAILED: &str = "listing failed: ";
+/// A removal call ended with an error: the call, the exit code and the message follow.
+pub const STEP_ENDED: &str = "removal ended with an error: ";
+/// A removal call could not be run.
+pub const STEP_FAILED: &str = "removal could not be run: ";
+/// Something with the label of the run is still listed after the removal.
+pub const STEP_LEFT: &str = "left after the removal: ";
+/// Separates the parts of such a reason.
+pub const STEP_JOIN: &str = " ";
+
+/// Keys and values of `inspect` that the check of a created container reads (see `verify`).
+pub const VERIFY_HOST_CONFIG: &str = "HostConfig";
+/// The `Config` section of `inspect`.
+pub const VERIFY_CONFIG: &str = "Config";
+/// The user of the container.
+pub const VERIFY_USER: &str = "User";
+/// Whether the root file system is read only.
+pub const VERIFY_READONLY_ROOT: &str = "ReadonlyRootfs";
+/// Whether the container is privileged.
+pub const VERIFY_PRIVILEGED: &str = "Privileged";
+/// The security options.
+pub const VERIFY_SECURITY_OPT: &str = "SecurityOpt";
+/// The start of the option that stops the gain of privileges.
+pub const VERIFY_NO_NEW_PRIVILEGES: &str = "no-new-privileges";
+/// A word of a security option that switches a protection off.
+pub const VERIFY_UNCONFINED: &str = "unconfined";
+/// Capabilities that were taken away.
+pub const VERIFY_CAP_DROP: &str = "CapDrop";
+/// Capabilities that were added.
+pub const VERIFY_CAP_ADD: &str = "CapAdd";
+/// The entry of `CapDrop` for all capabilities.
+pub const VERIFY_CAP_DROP_ALL: &str = "all";
+/// The capabilities that Podman lists in `CapDrop` for `--cap-drop=all` instead of the word `all`:
+/// its default set. A list that holds all of them leaves the container with none.
+pub const VERIFY_PODMAN_DEFAULT_CAPS: &[&str] = &[
+    "CAP_CHOWN",
+    "CAP_DAC_OVERRIDE",
+    "CAP_FOWNER",
+    "CAP_FSETID",
+    "CAP_KILL",
+    "CAP_NET_BIND_SERVICE",
+    "CAP_SETFCAP",
+    "CAP_SETGID",
+    "CAP_SETPCAP",
+    "CAP_SETUID",
+    "CAP_SYS_CHROOT",
+];
+/// The network of the container.
+pub const VERIFY_NETWORK_MODE: &str = "NetworkMode";
+/// The network mode that gives the container the network of the host.
+pub const VERIFY_NETWORK_HOST: &str = "host";
+/// The network mode of no network.
+pub const VERIFY_NETWORK_NONE: &str = "none";
+/// The start of a mode that joins another container (`container:<id>`).
+pub const VERIFY_NETWORK_JOINED: &str = "container:";
+/// The start of a namespace mode that is the one of the host.
+pub const VERIFY_HOST_NAMESPACE: &str = "host";
+/// The network section of `inspect`, and its list of networks.
+pub const VERIFY_NETWORK_SETTINGS: &str = "NetworkSettings";
+/// The networks the container is in, by name.
+pub const VERIFY_NETWORKS: &str = "Networks";
+/// The mounts of the container.
+pub const VERIFY_BINDS: &str = "Binds";
+/// Separates source and target of a mount.
+pub const VERIFY_BIND_SEPARATOR: char = ':';
+/// The devices that were passed in.
+pub const VERIFY_DEVICES: &str = "Devices";
+/// The namespace modes of the container.
+pub const VERIFY_NAMESPACE_KEYS: &[&str] = &["PidMode", "IpcMode", "UsernsMode", "UTSMode"];
+/// What the failures of the check say.
+pub const VERIFY_NOT_JSON: &str = "the engine did not describe the container as JSON";
+/// A field is missing or not of the expected type.
+pub const VERIFY_MISSING: &str = "the engine did not say how the container is set up";
+/// The root file system is not read only.
+pub const VERIFY_BAD_ROOT: &str = "the root file system of the container is not read only";
+/// The container is privileged or can gain privileges.
+pub const VERIFY_BAD_PRIVILEGE: &str = "the container is privileged or can gain privileges";
+/// Capabilities are left or were added.
+pub const VERIFY_BAD_CAPABILITIES: &str = "the container has capabilities";
+/// The user is not the one that was asked for.
+pub const VERIFY_BAD_USER: &str = "the container does not run as the user that was asked for";
+/// The network is not the one that was asked for.
+pub const VERIFY_BAD_NETWORK: &str = "the container has another network than asked for";
+/// A mount other than the volume of the run.
+pub const VERIFY_BAD_BIND: &str = "the container mounts more than the volume of the run";
+/// A device is passed in.
+pub const VERIFY_BAD_DEVICE: &str = "the container has a device of the host";
+/// A namespace of the host is shared.
+pub const VERIFY_BAD_NAMESPACE: &str = "the container shares a namespace with the host";
+/// Reads everything about a container as JSON.
+pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+
+/// Containers with the run label, any value, by name.
+pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =
+    &["ps", "--all", "--format", "{{.Names}}", "--filter"];
+/// Networks with the run label, any value, by name.
+pub const LIST_NETWORK_NAMES_ARGS: &[&str] =
+    &["network", "ls", "--format", "{{.Name}}", "--filter"];
+/// Volumes with the run label, any value, by name.
+pub const LIST_VOLUME_NAMES_ARGS: &[&str] = &["volume", "ls", "--format", "{{.Name}}", "--filter"];
+/// Characters of the id of a run: 128 bits in hexadecimal.
+pub const RUN_ID_HEX_CHARS: usize = 32;
+/// The folder (in the data folder) with the lock files of the runs that are alive.
+pub const RUN_LOCK_DIR: &str = "container-runs";
+/// The ending of the lock file of a run.
+pub const RUN_LOCK_SUFFIX: &str = ".lock";
+/// What a run says when its lock file cannot be taken.
+pub const RUN_LOCK_TEXT: &str = "the lock of the run could not be taken";
+/// What the log says about a leftover of an earlier process that was removed.
+pub const SWEPT_CODE: &str = "container-run-swept";

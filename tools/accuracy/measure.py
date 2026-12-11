@@ -9,7 +9,7 @@ every symbol is used, and compares line by line with the references CodeSkimr st
 
 Reference tools (`truth_<language>.*`): python = Jedi, typescript = the TypeScript language
 service, rust = rust-analyzer over LSP `textDocument/references`, java = javac (`TruthJava.java`, the
-compiler's own attribution through `com.sun.source`). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
+compiler's own attribution through `com.sun.source`), go = `go/types` (`truth_go_refs`, the compiler's own attribution). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
 tool usages we found / tool usages. A symbol counts as correct if both are 1 (exact).
 """
 import argparse, hashlib, json, os, random, shutil, sqlite3, subprocess, sys, tempfile, tomllib
@@ -40,8 +40,10 @@ def filtered_copy(src, project, dst):
 
 
 def scan(codeskimr, languages, source, data):
-    subprocess.run([codeskimr, "--data-dir", str(data), "--languages", str(languages), "scan", str(source), "--json"],
-                   check=True, capture_output=True)
+    done = subprocess.run([codeskimr, "--data-dir", str(data), "--languages", str(languages), "scan", str(source), "--json"],
+                          capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"the scan failed (exit {done.returncode}): {codeskimr}\n{done.stderr[-3000:]}{done.stdout[-1000:]}")
     dbs = list(data.rglob("*.db")) + list(data.rglob("*.sqlite*"))
     if not dbs:
         sys.exit("no database found under " + str(data))
@@ -230,6 +232,7 @@ def truth(lang, source, workspace, targets):
     `source` is the filtered copy that was scanned, `workspace` the full checkout (Rust needs its Cargo files)."""
     here = Path(__file__).parent
     cwd = None
+    env = None
     stdin = json.dumps(targets)
     if lang == "python":
         cmd = [sys.executable, str(here / "truth_python.py"), str(source)]
@@ -241,6 +244,11 @@ def truth(lang, source, workspace, targets):
         classpath, generated = java_inputs(workspace, source.parent)
         cmd = ["java", str(here / "TruthJava.java"), str(source), classpath, str(generated)]
         stdin = "".join(f"{t['file']}\t{t['line']}\t{t['name']}\t{JAVA_CATEGORIES[t['kind']]}\n" for t in targets)
+    elif lang == "go":
+        # `go run .` inside the tool's module; the project is type-checked from its own go.mod (dependencies from the module cache).
+        cmd = ["go", "run", ".", str(Path(workspace).resolve()), str(source)]
+        cwd = here / "truth_go_refs"
+        env = {**os.environ, "GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly"}  # the tool's own module is pinned by go.sum
     elif lang == "csharp":
         project = str(here / "truth_csharp")
         # Run in the throw-away folder of the measurement, never in the foreign checkout: the dotnet host reads a
@@ -252,7 +260,7 @@ def truth(lang, source, workspace, targets):
         stdin = json.dumps([{**t, "category": JAVA_CATEGORIES_CSHARP[t["kind"]]} for t in targets])
     else:
         sys.exit(f"no reference tool for {lang} yet")
-    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd)
+    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd, env=env)
     return [{(f, l) for f, l in result} for result in json.loads(done.stdout)]
 
 
@@ -295,7 +303,9 @@ def measure(opt):
     Returns (picked, targets, sets, symbols, used, kinds, import_stats, run_report)."""
     project = tomllib.loads((ROOT / "corpus" / opt.language / "corpus.toml").read_text())["project"]
     src = checkout(opt.language, project)
-    with tempfile.TemporaryDirectory() as tmp:
+    # The database is closed before the folder goes (Windows cannot delete an open file); a file that a process of the scan
+    # still holds is not worth failing the measurement for.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         (tmp / "src").mkdir()
         filtered_copy(src, project, tmp / "src")
@@ -321,6 +331,7 @@ def measure(opt):
             rng = random.Random(opt.seed)
             picked = [i for _, i in rng.sample(pool, min(opt.samples, len(pool)))]
         targets = [{"file": files[symbols[i][1]].replace("\\", "/"), "line": symbols[i][5] + 1, "column": symbols[i][6], "end_line": symbols[i][7] + 1, "origin": symbols[i][8], "name": symbols[i][3], "kind": symbols[i][2]} for i in picked]
+        db.close()
         sets = truth(opt.language, tmp / "src", Path(opt.workspace) if opt.workspace else src, targets)
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report
 
@@ -381,4 +392,5 @@ def main():
         print(summary)
 
 
-main()
+if __name__ == "__main__":
+    main()

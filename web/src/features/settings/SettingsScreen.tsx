@@ -27,6 +27,7 @@ import { effectiveSearch, setEffectiveSearch } from "./effective";
 import { settingsTab, showSettingsTab } from "./tab";
 import { IndexerMemoryPanel } from "./IndexerMemoryPanel";
 import { IndexersPanel } from "./IndexersPanel";
+import { AiPanel } from "./AiPanel";
 import { McpPanel } from "../mcplog/McpPanel";
 import { LogPanel } from "./LogPanel";
 import { ThemeCard } from "./ThemeCard";
@@ -36,6 +37,7 @@ import { navigate } from "../../app/router";
 import { statusInfo } from "../status/status";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The theme cards and the follow-system switch. */
 function ThemePanel() {
@@ -51,20 +53,17 @@ function ThemePanel() {
           )}
         </For>
       </div>
-      <label class={styles.check} for={FOLLOW_SYSTEM_ID}>
-        <input
-          id={FOLLOW_SYSTEM_ID}
-          type="checkbox"
-          checked={following()}
-          onChange={(event) =>
-            event.currentTarget.checked ? followSystem() : selectTheme(activeTheme())
-          }
-        />
+      <ToggleSwitch
+        id={FOLLOW_SYSTEM_ID}
+        class={styles.check}
+        checked={following()}
+        onChange={(on) => (on ? followSystem() : selectTheme(activeTheme()))}
+      >
         <span>
           {t(I18N_KEYS.SETTINGS_THEME_FOLLOW_SYSTEM)}{" "}
           <span class={styles.muted}>{t(I18N_KEYS.SETTINGS_THEME_FOLLOW_SYSTEM_NOTE)}</span>
         </span>
-      </label>
+      </ToggleSwitch>
     </section>
   );
 }
@@ -186,6 +185,9 @@ function TabPage() {
       <Match when={settingsTab() === SETTINGS_TAB.access}>
         <CredentialsPanel />
         <Show when={uiConfig()}>{(config) => <EditorPanel config={config()} />}</Show>
+      </Match>
+      <Match when={settingsTab() === SETTINGS_TAB.ai}>
+        <AiPanel />
       </Match>
       <Match when={settingsTab() === SETTINGS_TAB.mcp}>
         <McpPanel />

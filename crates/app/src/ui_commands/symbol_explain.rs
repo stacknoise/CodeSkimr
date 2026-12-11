@@ -4,7 +4,6 @@
 //! therefore needs `read_source`. Only the mode `flow` exists so far; `pseudo` and `ai` follow
 //! with their own packages.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -13,19 +12,19 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    ContentHash, FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId,
-    ProjectSource, QualifiedName, SymbolId,
+    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
+    QualifiedName, SymbolId,
 };
-use codeskimr_source::hash_file;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
     EDGE_BACK, EDGE_CASE, EDGE_HANDLER, EDGE_NEXT, EDGE_NO, EDGE_YES, EXPLAIN_FILE_MAX_LINES,
-    LINE_JOIN, LINE_OFFSET, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP, NODE_RETURN,
-    NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES, SYMBOLS_EXPLAIN,
-    SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
+    LINE_JOIN, LINE_OFFSET, MODE_CODE, MODE_FLOW, NODE_DECISION, NODE_END, NODE_GUARD, NODE_LOOP,
+    NODE_RETURN, NODE_START, NODE_STEP, NODE_THROW, SOURCE_MAX_BYTES, SOURCE_MAX_LINES,
+    SYMBOLS_EXPLAIN, SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
+use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
 
 /// The views of the tab "Explanation" (ADR 0158).
@@ -34,18 +33,24 @@ use super::source::{TokenOut, token_outs};
 pub enum ExplainMode {
     /// The flow diagram.
     Flow,
+    /// The code alone, with an empty flow graph: for the views that need no flow diagram (the AI
+    /// explanation), so that a language without a `flow.scm` can have them too.
+    Code,
 }
 
 impl ExplainMode {
     /// The mode with this label, `None` for one that does not exist (yet).
     pub(crate) fn from_label(label: &str) -> Option<Self> {
-        [Self::Flow].into_iter().find(|mode| mode.label() == label)
+        [Self::Flow, Self::Code]
+            .into_iter()
+            .find(|mode| mode.label() == label)
     }
 
     /// The word the answer names the mode by.
     const fn label(self) -> &'static str {
         match self {
             Self::Flow => MODE_FLOW,
+            Self::Code => MODE_CODE,
         }
     }
 }
@@ -79,6 +84,11 @@ pub struct NodeOut {
     pub first_line: Option<u32>,
     /// Last line of the node in the file, counted from 1.
     pub last_line: Option<u32>,
+    /// First line of the whole block that a decision, a loop or a guard heads, counted from 1;
+    /// none for the other nodes.
+    pub block_first_line: Option<u32>,
+    /// Last line of that block, counted from 1.
+    pub block_last_line: Option<u32>,
 }
 
 /// An edge of the flow graph.
@@ -135,6 +145,34 @@ pub struct ExplainOut {
     pub flow: FlowOut,
 }
 
+/// A symbol with a body and the lines of the file it lies in.
+pub(super) struct SymbolCode {
+    /// The symbol.
+    pub(super) detail: SymbolDetail,
+    /// First and last line of the symbol, counted from 0.
+    pub(super) span: (u32, u32),
+    /// The lines of the whole file.
+    pub(super) file: Vec<String>,
+    /// Whether the file changed since the newest scan.
+    pub(super) stale: Option<bool>,
+}
+
+impl SymbolCode {
+    /// The lines of the symbol alone.
+    pub(super) fn lines(&self) -> &[String] {
+        let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
+        let to = usize::try_from(self.span.1).map_or(usize::MAX, |last| last.saturating_add(1));
+        self.file
+            .get(from..to.min(self.file.len()))
+            .unwrap_or_default()
+    }
+
+    /// The lines of the symbol alone, joined into one text.
+    pub(super) fn text(&self) -> String {
+        self.lines().join(LINE_JOIN)
+    }
+}
+
 /// What the command reads.
 pub struct SymbolExplainPorts {
     pub(super) explorer: Arc<ExplorerPorts>,
@@ -174,18 +212,6 @@ fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
     }
 }
 
-/// Whether the file now differs from the one the scan read: `None` if the scan holds no hash of it
-/// or the file cannot be hashed. The path was read through the guard of `SourceText` just before.
-fn changed_since_scan(
-    root: &FolderPath,
-    detail: &SymbolDetail,
-    stored: Option<ContentHash>,
-) -> Option<bool> {
-    let file = Path::new(root.as_str()).join(detail.path.as_str());
-    let (_, now) = hash_file(&file).ok()?;
-    stored.map(|hash| hash != now)
-}
-
 /// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
 /// symbol, or the language is not covered.
 fn unreadable(stale: Option<bool>) -> CodedError {
@@ -203,6 +229,38 @@ impl SymbolExplain {
         principal: Principal,
         input: &ExplainInput,
     ) -> Result<ExplainOut, CodedError> {
+        let code = self.read_symbol(principal, input)?;
+        let (first, last) = code.span;
+        let graph = match input.mode {
+            ExplainMode::Code => None,
+            ExplainMode::Flow => {
+                let items = self
+                    .ports
+                    .flow
+                    .read(
+                        &code.detail.language,
+                        &code.file.join(LINE_JOIN),
+                        first..=last,
+                    )
+                    .ok_or_else(|| unreadable(code.stale))?;
+                Some(FlowGraph::build(&items))
+            }
+        };
+        Ok(self.assemble(
+            (input.mode, &code.detail),
+            code.span,
+            &code.file,
+            (graph.as_ref(), code.stale),
+        ))
+    }
+
+    /// The symbol that the input names and the lines of its file, as the files lie now. It needs
+    /// `read_source`; the AI explanation reads its text the same way.
+    pub(super) fn read_symbol(
+        &self,
+        principal: Principal,
+        input: &ExplainInput,
+    ) -> Result<SymbolCode, CodedError> {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
@@ -225,16 +283,15 @@ impl SymbolExplain {
         }
         let stale = changed_since_scan(
             root,
-            &detail,
+            &detail.path,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
-        let items = self
-            .ports
-            .flow
-            .read(&detail.language, &file.lines.join(LINE_JOIN), first..=last)
-            .ok_or_else(|| unreadable(stale))?;
-        let graph = FlowGraph::build(&items);
-        Ok(self.assemble(&detail, (first, last), &file.lines, (&graph, stale)))
+        Ok(SymbolCode {
+            detail,
+            span: (first, last),
+            file: file.lines,
+            stale,
+        })
     }
 
     /// The symbol that the input names.
@@ -262,18 +319,12 @@ impl SymbolExplain {
     /// Puts the answer together from the lines of the whole file.
     fn assemble(
         &self,
-        detail: &SymbolDetail,
+        (mode, detail): (ExplainMode, &SymbolDetail),
         (first, last): (u32, u32),
         file: &[String],
-        (graph, stale): (&FlowGraph, Option<bool>),
+        (graph, stale): (Option<&FlowGraph>, Option<bool>),
     ) -> ExplainOut {
-        let from = usize::try_from(first).unwrap_or(usize::MAX);
-        let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
-        let all = file.get(from..to.min(file.len())).unwrap_or_default();
-        let shown = all
-            .len()
-            .min(usize::try_from(SOURCE_MAX_LINES).unwrap_or(usize::MAX));
-        let lines = all.iter().take(shown).cloned().collect::<Vec<_>>();
+        let (lines, truncated) = shown_lines(file, (first, last));
         let tokens = token_outs(
             &self
                 .ports
@@ -283,7 +334,7 @@ impl SymbolExplain {
             &lines,
         );
         ExplainOut {
-            mode: ExplainMode::Flow.label(),
+            mode: mode.label(),
             symbol: detail.symbol.id.get(),
             name: detail.symbol.qualified_name.to_string(),
             kind: detail.symbol.kind.label(),
@@ -292,12 +343,30 @@ impl SymbolExplain {
             path: detail.path.to_string(),
             first_line: first + LINE_OFFSET,
             last_line: last + LINE_OFFSET,
-            truncated: shown < all.len(),
+            truncated,
             lines,
             tokens,
-            flow: flow_out(graph, self.ports.max_nodes),
+            flow: graph.map_or_else(
+                || FlowOut {
+                    nodes: Vec::new(),
+                    edges: Vec::new(),
+                    max_nodes: self.ports.max_nodes,
+                },
+                |graph| flow_out(graph, self.ports.max_nodes),
+            ),
         }
     }
+}
+
+/// The lines of the symbol from the file, at most `SOURCE_MAX_LINES`, and whether more were cut.
+fn shown_lines(file: &[String], (first, last): (u32, u32)) -> (Vec<String>, bool) {
+    let from = usize::try_from(first).unwrap_or(usize::MAX);
+    let to = usize::try_from(last).map_or(usize::MAX, |last| last.saturating_add(1));
+    let all = file.get(from..to.min(file.len())).unwrap_or_default();
+    let shown = all
+        .len()
+        .min(usize::try_from(SOURCE_MAX_LINES).unwrap_or(usize::MAX));
+    (all.iter().take(shown).cloned().collect(), shown < all.len())
 }
 
 fn flow_out(graph: &FlowGraph, max_nodes: u32) -> FlowOut {
@@ -309,6 +378,8 @@ fn flow_out(graph: &FlowGraph, max_nodes: u32) -> FlowOut {
                 kind: node_label(node.kind),
                 first_line: node.lines.map(|range| range.first + LINE_OFFSET),
                 last_line: node.lines.map(|range| range.last + LINE_OFFSET),
+                block_first_line: node.block.map(|range| range.first + LINE_OFFSET),
+                block_last_line: node.block.map(|range| range.last + LINE_OFFSET),
             })
             .collect(),
         edges: graph

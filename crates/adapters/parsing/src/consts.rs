@@ -129,6 +129,9 @@ pub const GROUP_OPEN_CAPTURE: &str = "group.open";
 pub const GROUP_CLOSE_CAPTURE: &str = "group.close";
 /// Marker of an occurrence that counts only where the name is declared in the same file (ADR 0129).
 pub const FILE_BOUND_CAPTURE: &str = "file_bound";
+/// Marker of an occurrence whose name is not written in the code: the call of the member that the
+/// key `implied_name` of the pack names (ADR 0206).
+pub const IMPLIED_CAPTURE: &str = "implied";
 /// Marker of a name that is no occurrence although another pattern reports it, as the name of a
 /// macro (`name!(..)`) among the tokens of a macro call; the query cannot exclude it itself.
 pub const NOT_REFERENCE_CAPTURE: &str = "not_reference";
@@ -172,14 +175,6 @@ pub const PACKAGE_SCOPE: &str = "::";
 pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
 /// What replaces such a character in a part of a package name.
 pub const PACKAGE_REPLACEMENT: char = '_';
-/// Byte order mark of UTF-8 files.
-pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-/// Byte order mark of little-endian UTF-16 files.
-pub const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
-/// Byte order mark of big-endian UTF-16 files.
-pub const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
-/// Bytes per UTF-16 code unit.
-pub const UTF16_UNIT_BYTES: usize = 2;
 
 /// Grammar name of Rust in `language.toml`.
 pub const GRAMMAR_RUST: &str = "rust";
@@ -203,8 +198,7 @@ pub const GRAMMAR_XML: &str = "xml";
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_ABAP: &str = "abap";
-/// Grammar name of Go in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of Go in `language.toml` (always built in, ADR 0207).
 pub const GRAMMAR_GO: &str = "go";
 /// Grammar name of C in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_C: &str = "c";
@@ -213,12 +207,17 @@ pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_RUBY: &str = "ruby";
-/// Grammar name of PHP in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of PHP in `language.toml` (always built in, ADR 0210).
 pub const GRAMMAR_PHP: &str = "php";
 /// Grammar name of Dart in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_DART: &str = "dart";
+/// Grammar name of R in `language.toml` (basic tier).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_R: &str = "r";
+/// Grammar name of Swift in `language.toml` (basic tier, ADR 0208).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_SWIFT: &str = "swift";
 
 /// Start of the reason when the `id` of a pack differs from its folder name.
 pub const ID_MISMATCH: &str = "id differs from the folder name: ";
@@ -518,10 +517,16 @@ pub const MODULE_BASE_URL_KEY: &str = "baseUrl";
 pub const MODULE_EXTENDS_KEY: &str = "extends";
 /// The character of an alias that stands for any text.
 pub const MODULE_WILDCARD: char = '*';
+/// Capture of the node that holds the arguments of a call (ADR 0191).
+pub const ARGUMENTS_CAPTURE: &str = "arguments";
+/// Capture inside a call that makes its number of arguments unknown: a spread (ADR 0191).
+pub const SPREAD_CAPTURE: &str = "spread";
 /// Capture of the module an import comes from: its text without the quotes (ADR 0146).
 pub const MODULE_CAPTURE: &str = "module";
 /// The folder of the importing file and the one above it, as an import writes them.
 pub const MODULE_DOT: &str = ".";
+/// The dot of a dotted module name, as a character.
+pub const MODULE_DOT_CHAR: char = '.';
 /// The folder above, as an import writes it.
 pub const MODULE_PARENT: &str = "..";
 /// What a relative import starts with.
@@ -592,3 +597,14 @@ pub const FLOW_THROW_CAPTURE: &str = "throw";
 pub const FLOW_BREAK_CAPTURE: &str = "break";
 /// Capture: a `continue`.
 pub const FLOW_CONTINUE_CAPTURE: &str = "continue";
+/// Capture of `flow.scm`: a statement that always stands as a step of its own.
+pub const FLOW_ALONE_CAPTURE: &str = "alone";
+/// Capture of `flow.scm`: a statement that holds a body under a head, such as `using` or `lock`.
+pub const FLOW_SCOPE_CAPTURE: &str = "scope";
+/// Capture of `flow.scm`: the body of a scope statement.
+pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
+
+/// The largest file that the look for imports of a file that came or went reads (ADR 0146,
+/// addendum); a larger one counts as importing it. The scan leaves out such a file anyway
+/// (`scan.max_source_mb`), so reading it would only cost time.
+pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;

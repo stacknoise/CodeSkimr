@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../../shared/i18n/i18n";
-import { answer, serve, useServerSession } from "../../tests/commands";
+import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ToolsInfo } from "../projects/types";
 import { IndexersPanel } from "./IndexersPanel";
 
@@ -50,6 +50,34 @@ useServerSession();
 beforeEach(() => setLanguage("en"));
 
 describe("the indexers of this computer", () => {
+  it("shows the box with a running check before the first answer", async () => {
+    let finish: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    fetchMock.mockImplementation(() => gate.then(() => answer(LISTING)));
+    render(() => <IndexersPanel />);
+    const panel = await screen.findByRole("region", { name: /Indexers for exact usages/ });
+    expect(panel).toHaveTextContent("Tool");
+    expect(within(panel).getByRole("status")).toHaveTextContent("Checking");
+    finish();
+    await screen.findByText("scip-python");
+    expect(within(panel).queryByRole("status")).toBeNull();
+  });
+
+  it("keeps the rows and shows the spinner while it checks again", async () => {
+    let finish: () => void = () => undefined;
+    serve({ "tools.indexers": () => answer(LISTING) });
+    render(() => <IndexersPanel />);
+    const panel = await screen.findByRole("region", { name: /Indexers for exact usages/ });
+    await screen.findByText("scip-python");
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    fetchMock.mockImplementation(() => gate.then(() => answer(LISTING)));
+    fireEvent.click(await within(panel).findByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(within(panel).getByRole("status")).toHaveTextContent("Checking"));
+    expect(panel).toHaveTextContent("scip-python");
+    finish();
+    await waitFor(() => expect(within(panel).queryByRole("status")).toBeNull());
+  });
+
   it("shows state, version, path and the error line of an indexer that does not start", async () => {
     serve({ "tools.indexers": () => answer(LISTING) });
     render(() => <IndexersPanel />);

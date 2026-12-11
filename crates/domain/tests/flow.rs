@@ -15,6 +15,7 @@ fn step(line: u32) -> FlowItem {
 fn branch(line: u32, then: Vec<FlowItem>, otherwise: Vec<FlowItem>) -> FlowItem {
     FlowItem::Branch {
         condition: lines(line, line),
+        span: lines(line, line + 9),
         then,
         otherwise,
     }
@@ -23,6 +24,7 @@ fn branch(line: u32, then: Vec<FlowItem>, otherwise: Vec<FlowItem>) -> FlowItem 
 fn repeat(line: u32, body: Vec<FlowItem>) -> FlowItem {
     FlowItem::Loop {
         head: lines(line, line),
+        span: lines(line, line + 9),
         body,
     }
 }
@@ -30,6 +32,7 @@ fn repeat(line: u32, body: Vec<FlowItem>) -> FlowItem {
 fn switch(line: u32, cases: Vec<Vec<FlowItem>>, has_default: bool) -> FlowItem {
     FlowItem::Switch {
         head: lines(line, line),
+        span: lines(line, line + 9),
         cases: cases.into_iter().map(|items| FlowCase { items }).collect(),
         has_default,
     }
@@ -143,13 +146,18 @@ fn a_switch_without_default_may_match_no_case() {
     assert_eq!(edge(&graph, 2, 4), Some(FlowEdgeKind::Next));
 }
 
-#[test]
-fn a_try_leads_to_its_handler_and_both_run_into_finally() {
-    let graph = FlowGraph::build(&[FlowItem::Try {
+fn try_lines_one_to_seven(finally: Vec<FlowItem>) -> FlowGraph {
+    FlowGraph::build(&[FlowItem::Try {
+        span: lines(1, 7),
         body: vec![step(2)],
         handlers: vec![vec![step(4)]],
-        finally: vec![step(6)],
-    }]);
+        finally,
+    }])
+}
+
+#[test]
+fn a_try_leads_to_its_handler_and_both_run_into_finally() {
+    let graph = try_lines_one_to_seven(vec![step(6)]);
     // 0 start, 1 guard, 2 body, 3 handler, 4 finally, 5 end
     assert_eq!(edge(&graph, 1, 2), Some(FlowEdgeKind::Next));
     assert_eq!(edge(&graph, 1, 3), Some(FlowEdgeKind::Handler));
@@ -185,4 +193,46 @@ fn break_and_continue_outside_of_a_loop_end_the_way_without_an_edge() {
     assert_eq!(graph.edges, Vec::new());
     let graph = FlowGraph::build(&[FlowItem::Continue]);
     assert_eq!(graph.edges, Vec::new());
+}
+
+#[test]
+fn a_block_node_carries_the_whole_block_and_a_step_none() {
+    let graph = FlowGraph::build(&[repeat(1, vec![step(2)]), step(12)]);
+    // 0 start, 1 loop, 2 step in the body, 3 step after, 4 end
+    assert_eq!(graph.nodes[1].lines, Some(lines(1, 1)));
+    assert_eq!(graph.nodes[1].block, Some(lines(1, 10)));
+    assert_eq!(graph.nodes[2].block, None);
+    assert_eq!(graph.nodes[0].block, None);
+}
+
+#[test]
+fn a_try_guard_carries_the_whole_statement() {
+    let graph = try_lines_one_to_seven(Vec::new());
+    assert_eq!(graph.nodes[1].block, Some(lines(1, 7)));
+}
+
+#[test]
+fn a_scope_is_a_step_of_its_own_that_marks_its_block_and_does_not_merge_its_body() {
+    let scope = FlowItem::Scope {
+        head: lines(4, 4),
+        span: lines(4, 9),
+        body: vec![step(6), step(7)],
+    };
+    let graph = FlowGraph::build(&[step(2), step(3), scope, step(10)]);
+    let nodes: Vec<_> = graph.nodes.iter().map(|n| (n.lines, n.block)).collect();
+    assert_eq!(nodes[1], (Some(lines(2, 3)), None));
+    assert_eq!(nodes[2], (Some(lines(4, 4)), Some(lines(4, 9))));
+    assert_eq!(nodes[3], (Some(lines(6, 7)), None));
+    assert_eq!(nodes[4], (Some(lines(10, 10)), None));
+    assert_eq!(edge(&graph, 2, 3), Some(FlowEdgeKind::Next));
+}
+
+#[test]
+fn an_alone_statement_is_not_merged_with_the_steps_around_it() {
+    let graph = FlowGraph::build(&[step(1), FlowItem::Alone(lines(2, 2)), step(3), step(4)]);
+    let nodes: Vec<_> = graph.nodes.iter().map(|n| n.lines).collect();
+    assert_eq!(
+        nodes[1..4],
+        [Some(lines(1, 1)), Some(lines(2, 2)), Some(lines(3, 4))]
+    );
 }

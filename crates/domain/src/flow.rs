@@ -52,6 +52,8 @@ pub enum FlowItem {
     Branch {
         /// The condition.
         condition: LineRange,
+        /// All lines of the statement, with both ways.
+        span: LineRange,
         /// The statements run when it holds.
         then: Vec<FlowItem>,
         /// The statements run when it does not hold.
@@ -61,6 +63,8 @@ pub enum FlowItem {
     Loop {
         /// The head of the loop.
         head: LineRange,
+        /// All lines of the loop.
+        span: LineRange,
         /// The statements of the body.
         body: Vec<FlowItem>,
     },
@@ -68,6 +72,8 @@ pub enum FlowItem {
     Switch {
         /// The line with the value that is switched on.
         head: LineRange,
+        /// All lines of the `switch`.
+        span: LineRange,
         /// The cases in the order written.
         cases: Vec<FlowCase>,
         /// Whether a case catches every other value; without one the value may match none.
@@ -77,12 +83,27 @@ pub enum FlowItem {
     /// `return` or `throw` inside the body goes straight to the end and does not run through the
     /// `finally` part.
     Try {
+        /// All lines of the statement, with its handlers.
+        span: LineRange,
         /// The guarded statements.
         body: Vec<FlowItem>,
         /// The statements of each handler.
         handlers: Vec<Vec<FlowItem>>,
         /// The statements run in every case; empty if there is no such part.
         finally: Vec<FlowItem>,
+    },
+    /// A statement that continues with the next one but is never merged with its neighbours,
+    /// such as a `using` declaration.
+    Alone(LineRange),
+    /// A statement that runs its body inside a scope, such as `using`, `lock` or `with`; the body
+    /// follows the head one by one.
+    Scope {
+        /// The head, with what the scope is opened on.
+        head: LineRange,
+        /// All lines of the statement, with its closing line.
+        span: LineRange,
+        /// The statements of the body.
+        body: Vec<FlowItem>,
     },
     /// A return from the callable.
     Return(LineRange),
@@ -144,6 +165,9 @@ pub struct FlowNode {
     pub kind: FlowKind,
     /// The lines it stands for; `None` for the start and the end.
     pub lines: Option<LineRange>,
+    /// All lines of the block that a decision, a loop or a guard heads, with its closing line;
+    /// `None` for the other nodes.
+    pub block: Option<LineRange>,
 }
 
 /// A directed edge of the graph.
@@ -217,7 +241,11 @@ struct Builder {
 
 impl Builder {
     fn node(&mut self, kind: FlowKind, lines: Option<LineRange>) -> FlowNodeId {
-        self.nodes.push(FlowNode { kind, lines });
+        self.nodes.push(FlowNode {
+            kind,
+            lines,
+            block: None,
+        });
         FlowNodeId(self.nodes.len().saturating_sub(1))
     }
 
@@ -234,6 +262,21 @@ impl Builder {
         let id = self.node(kind, Some(lines));
         for exit in open {
             self.connect(exit, id);
+        }
+        id
+    }
+
+    /// Like [`Self::enter`] for the head of a block that spans `span`.
+    fn enter_block(
+        &mut self,
+        open: &[Exit],
+        kind: FlowKind,
+        lines: LineRange,
+        span: LineRange,
+    ) -> FlowNodeId {
+        let id = self.enter(open, kind, lines);
+        if let Some(node) = self.nodes.get_mut(id.0) {
+            node.block = Some(span);
         }
         id
     }
@@ -261,26 +304,33 @@ impl Builder {
 
     fn item(&mut self, item: &FlowItem, open: Vec<Exit>) -> Vec<Exit> {
         match item {
-            FlowItem::Step(lines) => {
+            FlowItem::Step(lines) | FlowItem::Alone(lines) => {
                 let id = self.enter(&open, FlowKind::Step, *lines);
                 vec![Exit::new(id, FlowEdgeKind::Next)]
             }
             FlowItem::Branch {
                 condition,
+                span,
                 then,
                 otherwise,
-            } => self.branch(*condition, then, otherwise, &open),
-            FlowItem::Loop { head, body } => self.looping(*head, body, &open),
+            } => self.branch((*condition, *span), then, otherwise, &open),
+            FlowItem::Loop { head, span, body } => self.looping((*head, *span), body, &open),
             FlowItem::Switch {
                 head,
+                span,
                 cases,
                 has_default,
-            } => self.switching(*head, cases, *has_default, &open),
+            } => self.switching((*head, *span), cases, *has_default, &open),
             FlowItem::Try {
+                span,
                 body,
                 handlers,
                 finally,
-            } => self.guarded(body, handlers, finally, &open),
+            } => self.guarded(*span, (body, handlers, finally), &open),
+            FlowItem::Scope { head, span, body } => {
+                let id = self.enter_block(&open, FlowKind::Step, *head, *span);
+                self.items(body, vec![Exit::new(id, FlowEdgeKind::Next)])
+            }
             FlowItem::Return(lines) => self.leave(FlowKind::Return, *lines, &open),
             FlowItem::Throw(lines) => self.leave(FlowKind::Throw, *lines, &open),
             FlowItem::Break => self.jump(open, false),
@@ -296,19 +346,24 @@ impl Builder {
 
     fn branch(
         &mut self,
-        condition: LineRange,
+        (condition, span): (LineRange, LineRange),
         then: &[FlowItem],
         otherwise: &[FlowItem],
         open: &[Exit],
     ) -> Vec<Exit> {
-        let decision = self.enter(open, FlowKind::Decision, condition);
+        let decision = self.enter_block(open, FlowKind::Decision, condition, span);
         let mut after = self.items(then, vec![Exit::new(decision, FlowEdgeKind::Yes)]);
         after.extend(self.items(otherwise, vec![Exit::new(decision, FlowEdgeKind::No)]));
         after
     }
 
-    fn looping(&mut self, head: LineRange, body: &[FlowItem], open: &[Exit]) -> Vec<Exit> {
-        let id = self.enter(open, FlowKind::Loop, head);
+    fn looping(
+        &mut self,
+        (head, span): (LineRange, LineRange),
+        body: &[FlowItem],
+        open: &[Exit],
+    ) -> Vec<Exit> {
+        let id = self.enter_block(open, FlowKind::Loop, head, span);
         self.frames.push(Frame {
             head: Some(id),
             breaks: Vec::new(),
@@ -329,12 +384,12 @@ impl Builder {
 
     fn switching(
         &mut self,
-        head: LineRange,
+        (head, span): (LineRange, LineRange),
         cases: &[FlowCase],
         has_default: bool,
         open: &[Exit],
     ) -> Vec<Exit> {
-        let id = self.enter(open, FlowKind::Decision, head);
+        let id = self.enter_block(open, FlowKind::Decision, head, span);
         self.frames.push(Frame::default());
         let mut after = Vec::new();
         for case in cases {
@@ -350,13 +405,12 @@ impl Builder {
 
     fn guarded(
         &mut self,
-        body: &[FlowItem],
-        handlers: &[Vec<FlowItem>],
-        finally: &[FlowItem],
+        span: LineRange,
+        (body, handlers, finally): (&[FlowItem], &[Vec<FlowItem>], &[FlowItem]),
         open: &[Exit],
     ) -> Vec<Exit> {
         let lines = covering(body, handlers).unwrap_or_default();
-        let guard = self.enter(open, FlowKind::Guard, lines);
+        let guard = self.enter_block(open, FlowKind::Guard, lines, span);
         let mut after = self.items(body, vec![Exit::new(guard, FlowEdgeKind::Next)]);
         for handler in handlers {
             after.extend(self.items(handler, vec![Exit::new(guard, FlowEdgeKind::Handler)]));
@@ -414,9 +468,11 @@ impl FlowItem {
     fn lines(&self) -> Option<LineRange> {
         match self {
             Self::Step(lines)
+            | Self::Alone(lines)
             | Self::Return(lines)
             | Self::Throw(lines)
             | Self::Loop { head: lines, .. }
+            | Self::Scope { head: lines, .. }
             | Self::Switch { head: lines, .. }
             | Self::Branch {
                 condition: lines, ..

@@ -1,0 +1,222 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "Arguments.java"
+    },
+    {
+      "decisions": null,
+      "loc": 15,
+      "operands": null,
+      "operators": null,
+      "symbol": "counting"
+    },
+    {
+      "decisions": null,
+      "loc": 14,
+      "operands": null,
+      "operators": null,
+      "symbol": "counting.Arguments"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "counting.Arguments.plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "counting.Arguments.many"
+    },
+    {
+      "decisions": 1,
+      "loc": 9,
+      "operands": [
+        10,
+        22
+      ],
+      "operators": [
+        6,
+        14
+      ],
+      "symbol": "counting.Arguments.run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "counting.Arguments.value"
+    }
+  ],
+  "loc": 15,
+  "references": [
+    {
+      "at": "7:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "8:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "9:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "many"
+    },
+    {
+      "at": "10:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "10:19",
+      "from": "counting.Arguments.run",
+      "kind": "read",
+      "receiver": "typed int[]",
+      "target": "length"
+    },
+    {
+      "at": "11:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "11:14",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "value"
+    },
+    {
+      "at": "12:13",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": "own",
+      "target": "plain"
+    },
+    {
+      "at": "13:8",
+      "from": "counting.Arguments.run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Runnable"
+    },
+    {
+      "at": "13:27",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Arguments.java",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-18:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "counting",
+      "parent": "Arguments.java",
+      "signature": null,
+      "span": "0:0-18:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "counting.Arguments",
+      "parent": "counting",
+      "signature": null,
+      "span": "2:0-17:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.plain",
+      "parent": "counting.Arguments",
+      "signature": "void plain(int a)",
+      "span": "3:4-3:25",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.many",
+      "parent": "counting.Arguments",
+      "signature": "void many(int... rest)",
+      "span": "4:4-4:30",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.run",
+      "parent": "counting.Arguments",
+      "signature": "void run(int[] list)",
+      "span": "6:4-14:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.value",
+      "parent": "counting.Arguments",
+      "signature": "int value(int a, int b)",
+      "span": "16:4-16:45",
+      "static": false,
+      "visibility": "internal"
+    }
+  ]
+}

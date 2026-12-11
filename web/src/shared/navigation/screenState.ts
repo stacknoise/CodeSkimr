@@ -36,9 +36,9 @@ export function readQuery(): URLSearchParams {
   return new URLSearchParams(window.location.search);
 }
 
-/** Changes parts of the query of the address without a new entry of the history; a value of `null`
- * or an empty text removes the part, so the address of the defaults stays short. */
-export function writeQuery(parts: Record<string, string | null>): void {
+/** The address that the current one gets when parts of its query change; a value of `null` or an
+ * empty text removes the part, so the address of the defaults stays short. */
+function addressWith(parts: Record<string, string | null>): string {
   const query = readQuery();
   for (const [name, value] of Object.entries(parts)) {
     if (value === null || value === "") {
@@ -48,8 +48,22 @@ export function writeQuery(parts: Record<string, string | null>): void {
     }
   }
   const text = query.toString();
-  const address = window.location.pathname + (text === "" ? "" : QUERY_START + text);
-  tryReplace(window.history.state, address);
+  return window.location.pathname + (text === "" ? "" : QUERY_START + text) + window.location.hash;
+}
+
+/** Changes parts of the query of the address without a new entry of the history. */
+export function writeQuery(parts: Record<string, string | null>): void {
+  tryReplace(window.history.state, addressWith(parts));
+}
+
+/** Like `writeQuery`, but as a new entry of the history, so that the back button returns to the
+ * earlier choice (a change of the view of a screen, ADR 0157). */
+export function pushQuery(parts: Record<string, string | null>): void {
+  try {
+    window.history.pushState(null, document.title, addressWith(parts));
+  } catch {
+    // The choice then does not enter the history; the screen works as before.
+  }
 }
 
 /** Keeps the view state of a screen in the current entry of the history. */

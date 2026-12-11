@@ -346,6 +346,10 @@ fn render_lesson(out: &mut String, l: &Lesson) {
     }
     render_diagram(out, &base, &l.diagram);
     render_steps(out, &base, &l.steps);
+    render_code_and_tryout(out, &base, l);
+}
+
+fn render_code_and_tryout(out: &mut String, base: &str, l: &Lesson) {
     out.push_str("    code: {\n");
     for lang in LESSON_LANGUAGES {
         let Some(c) = l.code.get(lang) else { continue };

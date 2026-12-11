@@ -144,7 +144,7 @@ patterns-places-count = { $count ->
 }
 patterns-places-column-pattern = Pattern
 patterns-places-column-symbol = Symbol
-patterns-places-column-path = Path
+patterns-places-column-path = File
 patterns-places-column-role = Role
 patterns-places-column-certainty = Certainty
 patterns-places-filter = Pattern

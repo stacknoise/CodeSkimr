@@ -41,7 +41,8 @@ export const layersProject = createMemo(() => activeProject());
 
 /** Whether the draft differs from what the project has. */
 export function layersChanged(): boolean {
-  return data() !== null && !sameLayers(draft(), data()!.layers);
+  const loaded = data();
+  return loaded !== null && !sameLayers(draft(), loaded.layers);
 }
 
 /** Whether the draft can be saved now. */

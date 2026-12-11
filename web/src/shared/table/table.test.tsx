@@ -33,6 +33,7 @@ describe("resizable table", () => {
     render(() => <Sample name="first" />);
     expect(screen.getAllByRole("separator")).toHaveLength(IDS.length);
     expect(screen.getByTestId("table").style.tableLayout).toBe("");
+    expect(screen.getByTestId("table").style.width).toBe("max-content");
     expect(screen.getByTestId("table")).not.toHaveAttribute("data-fixed");
   });
 

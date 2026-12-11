@@ -30,7 +30,7 @@ app-action-copy-name = Namen kopieren
 app-resize-width = Breite ändern (ziehen oder Pfeiltasten)
 app-resize-height = Höhe ändern (ziehen oder Pfeiltasten)
 table-col-resize = Breite der Spalte { $name } ändern (ziehen oder Pfeiltasten)
-table-col-fit-tip = Pos1: alle Spalten dieser Tabelle auf die Ausgangsbreiten. Doppelklick: diese Spalte auf ihren längsten Inhalt
+table-col-fit-tip = Pos1: alle Spalten dieser Tabelle auf die Ausgangsbreiten. Doppelklick oder Eingabetaste: diese Spalte auf ihren längsten Inhalt
 table-col-reset-tip = Pos1 oder Doppelklick: alle Spalten dieser Tabelle auf die Ausgangsbreiten
 app-error-title = Etwas ist schiefgelaufen
 app-error-copy = Details kopieren
@@ -39,3 +39,6 @@ app-error-retry = Erneut versuchen
 app-error-details = Details zum Kopieren
 
 loading-slow = Lädt noch. Ein großes Projekt braucht einen Moment, weil CodeSkimr zuerst eine Übersicht aufbaut.
+
+# Head of every column of buttons in a table.
+table-column-actions = Aktionen

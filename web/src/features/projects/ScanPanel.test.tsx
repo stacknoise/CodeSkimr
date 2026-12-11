@@ -224,7 +224,9 @@ describe("a language that only waits", () => {
     };
     const panel = await selected({ ...ROW, report: waiting });
     expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
-    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+    expect(
+      within(panel).getByText(/1 language: stage 1 is done, stage 2 not started again/),
+    ).toBeVisible();
   });
 });
 
@@ -239,7 +241,9 @@ describe("a language that waits for another run", () => {
     };
     const panel = await selected({ ...ROW, report: busy });
     expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
-    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+    expect(
+      within(panel).getByText(/1 language: stage 1 is done, stage 2 not started again/),
+    ).toBeVisible();
   });
 });
 
@@ -365,7 +369,7 @@ describe("focus and announcements", () => {
   it("leaves the focus alone where a person is typing elsewhere", async () => {
     const panel = await scanTab();
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     field.focus();
     startScan(panel, /^Incremental/);
     expect(field).toHaveFocus();
@@ -385,7 +389,7 @@ describe("focus and announcements", () => {
     noteLevel2Progress(4, { language: "csharp", stage: "level2_running" });
     await within(panel).findByRole("button", { name: "Cancel stage 2" });
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    const field = await screen.findByPlaceholderText(/Paste a folder path/);
+    const field = await screen.findByPlaceholderText(/Paste a folder/);
     field.focus();
     noteLevel2Finished(4, { checked: 1, skipped: 0, failed: 0 });
     await waitFor(() =>

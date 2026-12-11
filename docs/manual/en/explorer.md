@@ -2,6 +2,17 @@
 
 The explorer shows the active project ([Projects and scan](projects-and-scan.md)) from its newest snapshot.
 
+## An example: from the name to the impact
+
+You want to know what happens if you change `OrderService.Submit`.
+
+1. Type `Submit` in the quick search (`Ctrl+K`) and press `Enter`. The Explorer jumps to `OrderService.Submit`; the tree on the left shows layer and namespace, the column on the right signature, documentation and lines.
+2. In the source column choose **Explanation**: the flow diagram shows the branches. **Sequence** shows whom the method calls.
+3. Press `U`: [Usages](usages.md) lists all places that call `Submit`.
+4. With **Check a rename** you see what a rename would hit, without changing anything.
+
+The sections below describe each of these steps.
+
 ## Tree
 
 ![The explorer: tree, details and source](../../screenshots/visual/explorer-petrol.png)
@@ -18,13 +29,21 @@ The tree is virtual: it stays fast with hundreds of thousands of entries.
 
 For the selected type: breadcrumb, name with kind and visibility, documentation, ten metric tiles and a table of members (chips All, Properties, Methods, "public only").
 
-The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (`metrics.*` in `config/default.toml`). **The number is always shown next to the colour**; the tooltip of a column names the limits.
+The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (group `metrics.*`, see [Parameters](parameters.md)). **The number is always shown next to the colour**; the tooltip of a column names the limits.
 
-Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private.
+Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private, and Swift. In Swift the keywords `open`, `public`, `package`, `internal`, `fileprivate` and `private` give the visibility (a declaration without keyword is `internal`; the cases of an enum have none). In Swift an `extension` is no entry of its own: its members appear below the type they extend, as `Type.member`. In R a function is a name that is assigned a function (`f <- function(...)`); R6, reference and S4 classes with their methods are found where the code names them in the call, other values are no symbols.
 
 ## Source column
 
-The right column shows file, position and code of the selected member (or of the type). The code is read from the project folder **as it is now**, not from the scan: if you edited the file since, lines can be shifted until the next scan. Only a project that is a folder on your machine has source text; for a Git project the column says so. A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`; a declaration is always shown whole (only a safety cap of 100,000 lines cuts it, with a note). Paths outside the project folder are refused, also through links. When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it, and the code shows that line on a coloured band in the middle of the column.
+The right column shows file, position and code of the selected member (or of the type).
+
+- The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
+- Only a project that is a folder on your machine has source text. For a Git project the column says so.
+- A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
+- A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
+- When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it. The code shows that line on a coloured band in the middle of the column.
+
+![The explorer after a jump from the hit list: the line of the hit is on a coloured band](../../screenshots/explorer-line/line-band-petrol.png)
 
 Reading source text needs the installation token. The browser has it after `codeskimr open`; nothing for you to do.
 
@@ -40,39 +59,162 @@ Reading source text needs the installation token. The browser has it after `code
 
 ## Explanation of a function
 
+The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs. The diagram shows the structure of the code, branches and loops, not what it means for the business.
+
 ![The tab "Explanation" with the flow diagram next to the code](../../screenshots/explain/explain-flow-petrol.png)
 
-For a selected function, method or constructor the source column has a switch **Source | Explanation** (ADR 0158). Types and other symbols show the source only. The tab **Explanation** shows the code with line numbers next to a **flow diagram** of how it runs: a box for the start, every step, every decision (`true` and `false` ways, by whether the condition holds as written in the box), every loop (an arrow back to its head), a `try` with its error way, and the end. The diagram is drawn from the syntax tree on your machine, offline and at once. It shows the structure of the code, branches and loops, not what it means for the business.
+### How to open
 
-The flow diagram is available for C#, TypeScript, TSX, JavaScript, Rust and Java. The words on the lines (`true`, `false`) stand beside the curve, on the side it leans to. The handle between the two columns changes their width; the width is remembered.
+Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
-Boxes and lines are linked: a click on a box marks its lines in the code, a click on a line marks its box, and with the keyboard `Enter` on a box does the same. The chosen tab stays when you select another method.
+- For a selected function, method or constructor the source column has a switch **Source | Explanation**.
+- For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
+- The chosen tab stays when you select another method.
 
-Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again); the function has more nodes than the setting `explain.flow.max_nodes` allows, in which case the inner branches are folded into dashed boxes ("3 steps folded") that open on a click, and the note says so; or the code is longer than the lines shown. A language without a flow description shows the error text instead.
+### Layout
+
+The diagram has a box for:
+
+- the start and every step,
+- every decision, with the `true` and `false` ways, by whether the condition holds as written in the box,
+- every loop (an arrow back to its head),
+- a `try` with its error way,
+- the end.
+
+How it is drawn:
+
+- The diagram is drawn from the syntax tree on your machine, offline and at once. It is available for C#, TypeScript, TSX, JavaScript, Rust and Java.
+- The words on the lines (`true`, `false`) stand beside the first vertical stretch of the line.
+- The lines run straight and at right angles: vertically out of the box, sideways only in the gap between two rows, and the way back of a loop around the right side.
+- Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again). The function has more nodes than the setting `explain.flow.max_nodes` allows: then the inner branches are folded into dashed boxes ("3 steps folded") that open on a click. Or the code is longer than the lines shown.
+- A language without a flow description has no flow diagram: the entry is greyed out in the dialog "Choose view". If the AI explanation is set up, it opens at once and works from the source of the method; otherwise a note and the source stand there.
+
+### Controls
+
+- The handle between the two columns changes their width; the width is remembered.
+- Boxes and lines are linked: a click on a box marks its lines in the code (for a branch, loop, `switch` or `try` the whole block, with a bar on its head), a click on a line marks its box, and with the keyboard `Enter` on a box does the same.
+- **Choose view…** opens a dialog for the way the code is explained. The view you choose is remembered in this browser.
+- On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
 
 ![The dialog "Choose view"](../../screenshots/explain/explain-choose-petrol.png)
 
-**Choose view…** opens a dialog for the way the code is explained. The flow diagram is the default. Pseudocode (local) and an AI explanation are listed but greyed out, with the reason as tooltip, until they exist; the AI explanation would need its own setting and a provider and would send the code of the method away. The view you choose is remembered in this browser. The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
+In the dialog "Choose view":
 
-On the console, `codeskimr explain <symbol>` prints the same flow as an outline, one line per node with its kind, its lines and its ways out (`true 3, false 7`); `--json` gives the REST command `symbols.explain`. There is no MCP tool for it.
+- The flow diagram is the default.
+- The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …".
+- The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
+
+### What you can read
+
+| Question                                | Answer                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------- |
+| How many paths go through the function? | Every decision splits the path; many branches in a row explain a high complexity. |
+| What happens on an error?               | The error path of a `try` stands as its own strand.                               |
+| Where is work done in a loop?           | The arrow back shows which steps repeat.                                          |
+| Where are the early exits?              | An arrow that runs straight to the end is an early return.                        |
+
+### Example
+
+The method `Submit` first shows a decision "order == null" with `true` straight to the end, then a loop over the items with a second decision inside. You read: there is an early exit, a loop, and the check can fail only in the loop. A press on the box of the check marks its lines in the code.
+
+## Sequence diagram
+
+The sequence diagram draws who calls whom: one column per class, one arrow per call, numbered in the order of the source text (not of a run).
+
+![The sequence diagram of a method with a frame and the selected call](../../screenshots/sequence/sequence-petrol.png)
+
+### How to open
+
+For a selected function, method or constructor, the switch next to **Source | Explanation** also offers **Sequence**.
+
+### Layout
+
+- Calls of the called methods follow one step deeper, up to the chosen **Depth** (3 by default, at most 6).
+- A call the program is sure about is a solid arrow, followed by a dashed arrow back when the called method has done its work. Calls inside one class and presumed calls have no arrow back.
+- A call that could go to several symbols is a dashed arrow with the chip **Presumed**. It is not followed further, and its panel lists the possible targets.
+- Calls inside a loop or a branch of the code stand in a frame named **loop**, **if** or **else**. The frames need the right to read source and are left out for a method whose code cannot be read.
+- At most 200 calls are drawn; the line over the picture says how many were cut.
+
+### Controls
+
+- **Show** limits the picture to checked calls only.
+- **Copy as Mermaid** puts the diagram on the clipboard as text.
+- A click on an arrow shows the call in the panel, with a jump to the code. A click on a symbol of the call jumps to it in the explorer.
+- **Back** next to **Show** leads back to the symbol you came from, over as many jumps as you made. It is greyed out while there is none.
+
+### What you can read
+
+| Question                        | Answer                                                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Who takes part in this method?  | The columns are the classes it touches.                                                                                       |
+| In what order does it happen?   | The numbers on the arrows follow the source.                                                                                  |
+| How deep does the method reach? | The depth shows how far calls continue; a long staircase to the lower right is a long call chain.                             |
+| What is uncertain?              | A dashed arrow with **Presumed** names several possible targets; set **Show** to verified calls to see only the certain part. |
+| What repeats or is conditional? | The frames **loop**, **if**, **else**.                                                                                        |
+
+### Example
+
+`OrderService.Submit` calls `Validate` (same class), then `PaymentGateway.Charge`, then `Mailer.Send`. You see that `Charge` has a return arrow and `Send` sits in an **if** frame: a mail goes out only under a condition. Depth 3 additionally shows that `Charge` calls a bank interface.
 
 ## Compare two symbols
 
+The page **Compare symbols** shows two symbols next to each other: their key figures, their similarity and their code with the differences.
+
 ![The page "Compare symbols" with two functions side by side](../../screenshots/symbol-compare/ui-compare-petrol.png)
 
-**Compare…** in the header of a symbol compares it with another one (ADR 0154). The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side. The page **Compare symbols** shows both sides next to each other:
+### How to open
 
-- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table. Next to it a card shows the **similarity** in percent, measured like the duplicate rule of the convention check (a pattern of code that occurs several times counts as often as it occurs, ADR 0168; two identical functions stay at 100 %); it is given only for two symbols whose fingerprints are stored.
-- **Code.** The bar over the code switches between **Side by side** and **Mark differences**. It counts the lines that are only left, only right or changed, has the checkbox **Ignore white space** and the buttons **Previous** and **Next** to step along the differences (greyed out, with the reason as tooltip, when there are none). The divider between the sides is dragged or moved with the arrow keys. The strip at the right edge has one button per run of different rows ("Difference 2 of 5"); a click jumps to it. A side longer than `compare.max_lines` (2000 by default) is shown without marks.
-- **Names and sides.** A name in a head jumps to the explorer. **Swap sides**, **Choose another symbol** and **Close** are in the header. The sides, **Ignore white space** and the view are in the address of the page: a link or a reload brings the comparison back. After a new scan a comparison of symbols is dropped, because the symbols may have changed; a comparison of places stays.
+- **Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
+- From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right.
+- On the console, `codeskimr compare-symbols <a> <b>` prints the same.
+- If the file of a side changed since the last scan, a note above the figures says so, because the lines may not fit the symbol any more; the console prints the same note.
 
-From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right. The sides are places with a file and lines here, not symbols, so the title reads `file:line`; there are no key figures and no similarity for places.
+### Layout
+
+- **Key figures.** A table with lines, complexity, maintainability, coupling and more: one column for each side and the **difference** (right minus left). It sorts and its columns can be dragged like every table.
+- **Similarity.** Next to it a card shows the similarity in percent, measured like the duplicate rule of the convention check (a pattern of code that occurs several times counts as often as it occurs; two identical functions stay at 100 %). It is given only for two symbols whose fingerprints are stored.
+- **Code.** The bar over the code switches between **Side by side** and **Mark differences**.
+- For places from the convention check the sides are places with a file and lines, not symbols, so the title reads `file:line`; there are no key figures and no similarity for places.
 
 ![The finding of duplicated code with the button "Compare"](../../screenshots/symbol-compare/ui-compare-from-check-petrol.png)
 
 ![The comparison of two places, title with file and line](../../screenshots/symbol-compare/ui-compare-place-petrol.png)
 
-On the console, `codeskimr compare-symbols <a> <b>` prints the same: the counts, one line per side with its figures, the similarity and the rows in two columns marked ` `, `-`, `+` or `~`. A side is an id, a qualified name or a place `path:first-last`, which is what a finding of the convention check names. Comparing a symbol with itself is `CMP-401`, lines that the file does not have are `CMP-402`. Reading the code needs the right to read source, which the console has.
+### Controls
+
+**Differences in the code**
+
+- The bar counts the lines that are only left, only right or changed, and has the checkbox **Ignore white space**.
+- The buttons **Previous** and **Next** step along the differences (greyed out, with the reason as tooltip, when there are none).
+- The divider between the sides is dragged or moved with the arrow keys.
+- The strip at the right edge has one button per run of different rows ("Difference 2 of 5"); a click jumps to it.
+- A side longer than `compare.max_lines` (2000 by default) is shown without marks.
+
+**Names and sides**
+
+- A name in a head jumps to the explorer.
+- **Swap sides**, **Choose another symbol** and **Close** are in the header.
+- The sides, **Ignore white space** and the view are in the address of the page: a link or a reload brings the comparison back.
+- After a new scan a comparison of symbols is dropped, because the symbols may have changed; a comparison of places stays.
+
+**On the console.** `codeskimr compare-symbols <a> <b>` prints the counts, one line per side with its figures, the similarity and the rows in two columns marked ` `, `-`, `+` or `~`.
+
+- A side is an id, a qualified name or a place `path:first-last`, which is what a finding of the convention check names.
+- Comparing a symbol with itself is `CMP-401`, lines that the file does not have are `CMP-402`.
+- Reading the code needs the right to read source, which the console has.
+
+### What you can read
+
+| Question                                   | Answer                                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Which symbol is the heavier one?           | The column **Difference** of the key figures: a positive value means the right side has more (right minus left). |
+| How similar are the two?                   | The card **Similarity** in percent; two identical functions stay at 100 %.                                       |
+| Where exactly do they differ?              | **Mark differences** shows rows that are only left, only right or changed; the strip at the edge jumps there.    |
+| Is a finding of duplicated code justified? | The comparison of copy and original shows how much is really the same.                                           |
+
+### Example
+
+You compare `OrderService.Submit` with `LegacyOrderService.Submit`. The card names a similarity of 92 %, the difference in complexity is +6 on the right side, and the strip shows 3 differences. A click on "Difference 2 of 5" jumps to the first block where only the right side has an extra check. You know: the two are almost the same function, and the difference lies in that one check.
 
 ## Footer
 
@@ -84,4 +226,58 @@ The explorer can open a member in your editor through a link. The template is `e
 
 ## Check a rename
 
-"Check a rename…" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows the places in the code that would change (declarations and direct usages, each with the line of code it stands on, sure, probable or preliminary, counted by file and layer), symbols that already have the new name (with a note if the signature is the same, which clashes, or different, which may be an overload), and lines of the project folder that hold the old name as text (documentation, configuration, strings, `nameof`, comments), which no index can attribute. A public symbol is marked: callers outside the project are not seen. The text search needs the right to read source and a project that is a folder on your machine. "Copy list" and "Copy as JSON" take the answer away; `Esc` closes the dialog. CodeSkimr never says whether the code compiles after the rename; the compiler does. The same answer comes from the tool `preview_rename` and the command `codeskimr preview-rename` (ADR 0110).
+"Check a rename…" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows three things:
+
+- **Places in the code that would change:** declarations and direct usages, each with the line of code it stands on, sure, probable or preliminary, counted by file and layer.
+- **Symbols that already have the new name:** with a note if the signature is the same (they clash) or different (it may be an overload).
+- **Lines of the project folder that hold the old name as text:** documentation, configuration, strings, `nameof`, comments, which no index can attribute.
+
+Good to know:
+
+- A public symbol is marked: callers outside the project are not seen.
+- The text search needs the right to read source and a project that is a folder on your machine.
+- "Copy list" and "Copy as JSON" take the answer away; `Esc` closes the dialog.
+- CodeSkimr never says whether the code compiles after the rename; the compiler does.
+- The same answer comes from the tool `preview_rename` and the command `codeskimr preview-rename`.
+
+### AI explanation
+
+The AI explanation is an extra and off by default. On the tab **AI explanation** of the settings you switch it on and choose a provider: **Anthropic Claude** with your API key (it lives in the key store of the system, never in a file, and is never shown again) or a **local model** such as Ollama, whose address must point to this computer (`127.0.0.1`, `::1` or `localhost`). The setting holds for all projects. The field **Wait (seconds)** says how long CodeSkimr waits for the answer (60 by default, 5 to 3600); a large local model may need more.
+
+![The tab "AI explanation" of the settings](../../screenshots/explain-ai/settings-petrol.png)
+
+Once it is set up, the view "AI explanation" shows the code next to the explanation.
+
+**What is sent**
+
+- Opening it sends nothing: the view first says how many lines and characters would go to whom.
+- Only the button **Send** sends the text of that one method and the name of the language. File names, paths, the project name and other files never go along.
+- Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent.
+
+**While the AI works**
+
+- **Simple** and **Precise** choose the level of detail.
+- The view counts the seconds, shows the text as the AI writes it and says after how many seconds without data the program gives up. The time before the first word counts too, so a large local model needs a longer wait.
+- If you leave the method and come back, the request goes on (and shows in the panel Background processes). The view shows the counter again and, as soon as the answer is there, the answer. The button "Send" waits meanwhile, so the same request is never started twice.
+
+**Output: explanation or pseudocode**
+
+- The dropdown **Output** chooses what the AI writes: an **Explanation** in words or **Pseudocode**, the flow of the method in short lines. A change reads the preview again; nothing is sent until you press **Send**.
+- For the pseudocode the AI gets the code with line numbers and says for every line of pseudocode which lines of code it describes. A click on a line of pseudocode marks those lines of code, a click on a line of code marks the matching line of pseudocode.
+- If the AI names lines that are not part of the method, that line of pseudocode has no link (greyed out, the tooltip says why). Code outside the method is never marked.
+
+| Question | Answer |
+|---|---|
+| Where are the line numbers? | To the left of the code; the same numbers go to the AI. |
+| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method. |
+| Is the pseudocode exact? | It comes from the AI and may contain mistakes; check it against the code. |
+
+**Kept explanations**
+
+- An explanation that is kept shows at once. **Explain again** asks the AI once more.
+- An explanation is kept on this computer for as long as the text of the method, the provider, the model, the level, the language and the output stay the same. Asking again for such a method shows the kept one (chip "Kept explanation, nothing was sent") and sends nothing.
+- The settings tab shows how many are kept and has the button **Forget them**.
+
+Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.
+
+![The view "AI explanation" with the explanation next to the code](../../screenshots/explain-ai/answer-petrol.png)

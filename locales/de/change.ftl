@@ -40,7 +40,7 @@ change-view-col-state = Zustand
 change-view-col-owner = Pfad
 change-view-col-file = Datei
 change-view-col-code = Code
-change-view-col-path = Pfad
+change-view-col-path = Datei
 
 change-view-kind-removed = entfernt
 change-view-kind-added = neu
@@ -128,8 +128,8 @@ change-view-list-label = Die Symbole des Unterschieds
 change-view-compare-note = Zwei Snapshots desselben Projekts. „Auswirkung“ zeigt die betroffenen Stellen.
 
 change-view-filter-bar-label = Symbole filtern
-change-view-filter-query-label = Nach qualifiziertem Namen suchen
-change-view-filter-query-placeholder = Nach Namen suchen
+change-view-filter-query-label = Nach Pfad suchen
+change-view-filter-query-placeholder = Symbol oder Pfad suchen
 change-view-filter-cause-label = Art der Änderung
 change-view-filter-cause-all = Alle Änderungen
 change-view-filter-cause-added = Neu

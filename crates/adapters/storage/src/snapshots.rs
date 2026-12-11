@@ -138,6 +138,7 @@ fn confirm(
         ],
     )?;
     crate::scan_log::record_confirmed(conn, scan)?;
+    crate::trend::record_confirmed(conn, scan)?;
     // A lower number of kept scans (ADR 0133) also takes effect when the scan found nothing to
     // write: the snapshots beyond it go now, not only with the next scan that changes something.
     expire(conn, column_int(scan.project.get())?, keep)?;
@@ -182,6 +183,7 @@ pub(crate) fn write_snapshot(
     timed(PersistStep::Prune, clock, || expire(conn, project, keep))?;
     record_scan(conn, data)?;
     crate::scan_log::record_written(conn, data, &clock.times())?;
+    crate::trend::record_written(conn, header.id)?;
     Ok(Snapshot {
         stats,
         ..header.clone()
@@ -557,6 +559,7 @@ fn insert_file(conn: &Connection, snapshot: i64, file: &SourceFile) -> StorageRe
         file.content_hash.as_str(),
         i64::from(file.loc.0),
         file.has_syntax_errors(),
+        file.legacy_text,
     ])?;
     syntax_problems::insert(conn, snapshot, file)
 }

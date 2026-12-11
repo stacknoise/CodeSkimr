@@ -12,7 +12,7 @@ mod switch_items;
 mod tests {
     use codeskimr_domain::FlowItem;
 
-    use super::support::{at, else_if_items, read_as, step};
+    use super::support::{at, branch_over, else_if_items, loop_over, read_as, step};
     use super::switch_items::default_switch;
 
     const FILE: &str = "order.py";
@@ -48,15 +48,8 @@ mod tests {
     fn a_function_reads_as_steps_a_loop_a_branch_and_a_return() {
         let wanted = vec![
             step(1),
-            FlowItem::Loop {
-                head: at(3, 3),
-                body: vec![step(4)],
-            },
-            FlowItem::Branch {
-                condition: at(5, 5),
-                then: vec![step(6)],
-                otherwise: Vec::new(),
-            },
+            loop_over(3, 4, vec![step(4)]),
+            branch_over(5, 6, vec![step(6)]),
             FlowItem::Return(at(7, 7)),
         ];
         assert_eq!(read_as(FILE, TOTAL, 0, 7), Some(wanted));
@@ -64,13 +57,15 @@ mod tests {
 
     #[test]
     fn a_loop_a_match_a_try_and_a_raise_read_as_their_kinds() {
-        let switch = default_switch(9);
+        let switch = default_switch(9, 9);
         let wanted = vec![
             FlowItem::Loop {
                 head: at(1, 1),
+                span: at(1, 9),
                 body: vec![switch],
             },
             FlowItem::Try {
+                span: at(10, 15),
                 body: vec![step(11)],
                 handlers: vec![vec![step(13)]],
                 finally: vec![step(15)],
@@ -89,7 +84,7 @@ mod tests {
         two()
     else:
         other()";
-        assert_eq!(read_as(FILE, text, 0, 6), Some(else_if_items(1)));
+        assert_eq!(read_as(FILE, text, 0, 6), Some(else_if_items(1, 6, 4)));
     }
 
     #[test]
@@ -101,11 +96,13 @@ mod tests {
         two()";
         let inner = FlowItem::Branch {
             condition: at(3, 3),
+            span: at(3, 4),
             then: vec![step(4)],
             otherwise: Vec::new(),
         };
         let wanted = vec![FlowItem::Branch {
             condition: at(1, 1),
+            span: at(1, 4),
             then: vec![step(2)],
             otherwise: vec![inner],
         }];
@@ -124,8 +121,13 @@ mod tests {
     else:
         more()";
         let wanted = vec![
-            step(2),
+            FlowItem::Scope {
+                head: at(1, 1),
+                span: at(1, 2),
+                body: vec![step(2)],
+            },
             FlowItem::Try {
+                span: at(3, 8),
                 body: vec![step(4), step(8)],
                 handlers: vec![vec![step(6)]],
                 finally: Vec::new(),

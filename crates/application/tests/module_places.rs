@@ -54,7 +54,11 @@ fn store() -> Result<Store, ModelError> {
     let mut graph = NamespaceGraph::default();
     for name in ["App.Web.Views", "App.Web.Api", "App.Domain.Model"] {
         let name = QualifiedName::new(name)?;
-        graph.namespaces.push(NamespaceNode { name, types: 1 });
+        graph.namespaces.push(NamespaceNode {
+            name,
+            types: 1,
+            files: 1,
+        });
     }
     let places = vec![
         place(

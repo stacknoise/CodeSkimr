@@ -25,6 +25,7 @@ export const ICON_PATHS = {
   projects: ["M3 7h6l2 2h10v10H3z"],
   explorer: ["M4 5h7M8 10h8M8 15h8M4 20h7M4 5v15"],
   collapse: ["M7 15l5-5 5 5", "M7 9l5-5 5 5"],
+  expand: ["M7 9l5 5 5-5", "M7 15l5 5 5-5"],
   locate: ["M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", "M12 2v4M12 18v4M2 12h4M18 12h4"],
   refresh: ["M20 11a8 8 0 1 0-2.3 5.7", "M20 4v7h-7"],
   graph: [
@@ -98,6 +99,10 @@ export const CLASS_SEPARATOR = " ";
 
 /** A space between two inline elements (the JSX text `{" "}`) or two joined words. */
 export const TEXT_SPACE = " ";
+/** What stands between the name of a greyed-out choice and its reason. */
+export const REASON_JOIN = ": ";
+/** What stands between the reasons of several greyed-out choices. */
+export const REASON_LINES = "\n";
 
 /** The start and end of a reference to an SVG element by id (`url(#id)`). */
 export const URL_REF = { open: "url(#", close: ")" } as const;
@@ -166,3 +171,5 @@ export const ARIA_ROLE = {
 /** The role of a row of related buttons. */
 export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
+
+export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";

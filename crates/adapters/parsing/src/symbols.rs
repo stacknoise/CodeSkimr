@@ -7,7 +7,7 @@ use std::path::Path;
 
 use codeskimr_application::ids::IdSequence;
 use codeskimr_domain::{
-    FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
+    CallForm, FileId, QualifiedName, RelativePath, Span, Symbol, SymbolId, SymbolKind, SymbolName,
     SymbolOrigin, Visibility,
 };
 use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
@@ -211,7 +211,10 @@ impl<'t> Parts<'t> {
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
+            | Capture::Implied
             | Capture::Module
+            | Capture::Arguments
+            | Capture::Spread
             | Capture::Helper => {}
         }
     }
@@ -240,7 +243,7 @@ impl<'t> Parts<'t> {
 }
 
 fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> {
-    let vocabulary = &ctx.pack.symbols;
+    let vocabulary = &ctx.pack.queries.symbols;
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&vocabulary.query, root, ctx.source.as_bytes());
     let mut found = Vec::new();
@@ -358,8 +361,29 @@ fn end_stretched_scopes(found: &mut [Declaration<'_>]) {
 }
 
 /// The run of comments directly before `node`, in source order; nodes of the `skipped` kinds
-/// (attributes) between the comments and the declaration do not break the run.
+/// (attributes) between the comments and the declaration do not break the run. A declaration that
+/// is the only one inside a wrapper node (`doc_wrappers`) and has no comments of its own takes the
+/// comments before the wrapper.
 fn comments_before<'t>(
+    pack: &LanguagePack,
+    node: Node<'t>,
+    skipped: &HashSet<String>,
+) -> Vec<Node<'t>> {
+    let own = comment_run(pack, node, skipped);
+    if !own.is_empty() {
+        return own;
+    }
+    match node.parent() {
+        Some(wrapper)
+            if pack.doc_wrappers.contains(wrapper.kind()) && wrapper.named_child_count() == 1 =>
+        {
+            comment_run(pack, wrapper, skipped)
+        }
+        _ => own,
+    }
+}
+
+fn comment_run<'t>(
     pack: &LanguagePack,
     node: Node<'t>,
     skipped: &HashSet<String>,
@@ -369,6 +393,9 @@ fn comments_before<'t>(
     while let Some(sibling) = previous {
         let kind = sibling.kind();
         if pack.comment_nodes.contains(kind) {
+            if trails_a_node(pack, sibling) {
+                break;
+            }
             comments.push(sibling);
         } else if !skipped.contains(kind) {
             break;
@@ -377,6 +404,15 @@ fn comments_before<'t>(
     }
     comments.reverse();
     comments
+}
+
+/// Whether a comment stands on the line where the node before it ends (`Name string // the name`):
+/// it belongs to that node, not to the declaration after it.
+fn trails_a_node(pack: &LanguagePack, comment: Node<'_>) -> bool {
+    comment.prev_sibling().is_some_and(|before| {
+        !pack.comment_nodes.contains(before.kind())
+            && before.end_position().row == comment.start_position().row
+    })
 }
 
 impl<'t> Declaration<'t> {
@@ -458,6 +494,7 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
         stack: Vec::new(),
     };
     builder.add_module(root)?;
+    builder.add_file_symbol(root)?;
     for declaration in collect(ctx, root) {
         builder.add_declaration(&declaration)?;
     }
@@ -508,6 +545,48 @@ impl Builder<'_, '_> {
                 is_test: false,
             },
         )
+    }
+
+    /// The symbol that the file itself is, if its name ends with a suffix of the pack (ADR 0206): a
+    /// child of the module that no declaration of the file nests in.
+    fn add_file_symbol(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
+        let ctx = self.ctx;
+        let file = ctx
+            .path
+            .as_str()
+            .rsplit(PATH_SEPARATOR)
+            .next()
+            .unwrap_or_default();
+        let folded = ctx.pack.fold_name(file);
+        let Some((stem, kind)) = ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
+            folded
+                .strip_suffix(suffix.as_str())
+                .filter(|stem| !stem.is_empty())
+                .map(|stem| (stem.to_owned(), *kind))
+        }) else {
+            return Ok(());
+        };
+        let qualified = ctx
+            .package
+            .map_or_else(|| stem.clone(), |package| in_package(package, &stem));
+        self.push(
+            (qualified, String::new()),
+            NewSymbol {
+                kind,
+                name: stem,
+                span: span_of(root)?,
+                range: 0..root.end_byte(),
+                name_start: 0,
+                visibility: None,
+                is_static: false,
+                signature: None,
+                doc: None,
+                has_body: false,
+                is_test: false,
+            },
+        )?;
+        self.stack.pop();
+        Ok(())
     }
 
     fn add_declaration(&mut self, declaration: &Declaration<'_>) -> Result<(), ParsingError> {
@@ -636,6 +715,14 @@ impl Builder<'_, '_> {
         found
     }
 
+    /// Whether the new symbol is test code and whether it is an entry point of its pack.
+    fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
+        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry =
+            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        (is_test, is_entry)
+    }
+
     /// Adds a symbol with its qualified name and the prefix the names of its children start with.
     fn push(
         &mut self,
@@ -644,14 +731,16 @@ impl Builder<'_, '_> {
     ) -> Result<(), ParsingError> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
-        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
-        let is_entry =
-            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        let (is_test, is_entry) = self.marks_of(&new);
+        let (min_arguments, max_arguments, form) = callable_facts(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
         self.symbols.push(Symbol {
             is_test,
             is_entry,
+            min_arguments,
+            max_arguments,
+            form,
             id,
             file: self.ctx.file,
             kind: new.kind,
@@ -679,6 +768,39 @@ impl Builder<'_, '_> {
         self.ranges.push(new.range);
         self.name_starts.push(new.name_start);
         Ok(())
+    }
+}
+
+/// The range of arguments of a callable, if the pack reads one (ADR 0191).
+fn argument_range_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> (Option<u16>, Option<u16>) {
+    let rules = ctx.pack.arguments.as_ref();
+    match (rules, new.signature.as_deref()) {
+        (Some(rules), Some(signature)) if new.kind.is_callable() => {
+            rules.range(&new.name, signature)
+        }
+        _ => (None, None),
+    }
+}
+
+/// The range of arguments and the form of a callable, as its pack reads them (ADR 0191).
+fn callable_facts(
+    ctx: &SymbolContext<'_>,
+    new: &NewSymbol,
+) -> (Option<u16>, Option<u16>, CallForm) {
+    let (fewest, most) = argument_range_of(ctx, new);
+    (fewest, most, form_of(ctx, new))
+}
+
+/// How a call reaches the callable: an extension method by the receiver marker of the pack
+/// (ADR 0191), else as a member.
+fn form_of(ctx: &SymbolContext<'_>, new: &NewSymbol) -> CallForm {
+    match (ctx.pack.arguments.as_ref(), new.signature.as_deref()) {
+        (Some(rules), Some(signature))
+            if new.kind.is_callable() && rules.is_extension(&new.name, signature) =>
+        {
+            CallForm::Extension
+        }
+        _ => CallForm::Member,
     }
 }
 
@@ -825,7 +947,7 @@ fn kind_of(
 ) -> SymbolKind {
     let kind = words
         .iter()
-        .find_map(|word| pack.modifier_kinds.get(*word))
+        .find_map(|word| pack.kind_rules.modifiers.get(*word))
         .copied()
         .unwrap_or(declaration.kind);
     pack.kind_in(parent, kind)

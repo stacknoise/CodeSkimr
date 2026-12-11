@@ -18,6 +18,8 @@ function valueOf(finding: Finding, column: string): string | number {
       return finding.line;
     case COLUMN.symbol:
       return splitName(finding.symbol).short;
+    case COLUMN.owner:
+      return splitName(finding.symbol).owner;
     case COLUMN.measure:
       return measureOf(finding);
     default:

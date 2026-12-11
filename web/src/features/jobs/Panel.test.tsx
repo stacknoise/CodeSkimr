@@ -78,6 +78,15 @@ describe("the words of a job", () => {
     expect(titleOf({ ...RUNNING, kind: "level2", mode: null, language: "rust" })).toBe(
       "Level 2 check (rust)",
     );
+    expect(
+      titleOf({
+        ...RUNNING,
+        kind: "level2",
+        mode: null,
+        language: null,
+        languages: ["typescript", "javascript", "tsx"],
+      }),
+    ).toBe("Level 2 check (typescript/javascript/tsx)");
     expect(titleOf(DONE)).toBe("Load statistics");
     expect(titleOf({ ...DONE, kind: "other" })).toBe("other");
   });
@@ -86,6 +95,19 @@ describe("the words of a job", () => {
     expect(detailOf(RUNNING)).toContain("Project 1");
     expect(detailOf(RUNNING)).toContain("in the console");
     expect(detailOf(FAILED)).toContain("JOB-102");
+  });
+
+  it("names a skipped stage 2 run and why it did not start, and a sweep by its kind", () => {
+    const skipped: JobInfo = {
+      ...DONE,
+      kind: "level2",
+      origin: "browser",
+      status: "skipped",
+      skip: "paused",
+    };
+    expect(titleOf(skipped)).toBe("Level 2 check");
+    expect(detailOf(skipped)).toContain("pause after the last run");
+    expect(titleOf({ ...DONE, kind: "sweep" })).toBe("Delete old snapshots");
   });
 
   it("writes lengths of time in the largest unit", () => {

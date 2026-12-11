@@ -6,7 +6,7 @@ use std::time::Duration;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     AlertTrigger, FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource,
-    ScanMode, ScanOrigin, Snapshot,
+    ScanMode, ScanOrigin, SkipReason, Snapshot,
 };
 
 use super::flow::{Chain, Halt, Pipeline, Single, StageContext};
@@ -20,16 +20,20 @@ use crate::access;
 use crate::alerts::AlertStep;
 use crate::cancel::CancelToken;
 use crate::consts::{
-    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED,
+    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_DRIFT_NOT_STORED, LOG_IDS_NOT_CAUGHT_UP,
+    LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN,
 };
+use crate::drift::DriftStep;
 use crate::error::CodedError;
-use crate::events::{Event, EventBus, Level2Finished, ScanStopped, SnapshotCreated, StopReason};
+use crate::events::{
+    Event, EventBus, Level2Finished, Level2Started, ScanStopped, SnapshotCreated, StopReason,
+};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
 use crate::level2::{LanguageReport, Level2Outcome, Level2Pass, Skipped};
 use crate::ports::{
     Clock, FileAnalyzer, FileDiscovery, LanguageLine, LanguageOutcome, MemoryLimit, MemoryWatch,
     MetricsCalculator, ProjectRepository, ProjectScanner, ReferenceResolver, Rescanned,
-    ScanWarning, SnapshotStore, SourceProvider, StartingFolders,
+    ScanLockGuard, ScanLocks, ScanWarning, SnapshotStore, SourceProvider, StartingFolders,
 };
 
 /// Everything the scanner needs from the adapters, wired by the composition root.
@@ -87,10 +91,12 @@ pub struct Scanner {
     level2: Option<Level2Pass>,
     alerts: Option<AlertStep>,
     reports: Option<ReportStep>,
+    drift: Option<DriftStep>,
     analyzer: Arc<dyn FileAnalyzer>,
     ids: Arc<ProjectIds>,
     store: Arc<dyn SnapshotStore>,
     memory: Option<MemoryLimit>,
+    locks: Option<Arc<dyn ScanLocks>>,
 }
 
 /// The six stages in order, wired with the ports of the scanner.
@@ -141,9 +147,20 @@ impl Scanner {
             level2: None,
             alerts: None,
             reports: None,
+            drift: None,
             ids: Arc::clone(ids),
             memory: None,
+            locks: None,
         }
+    }
+
+    /// Lets one program at a time scan a project: a scan or a second pass takes the lock of its
+    /// project first and holds it to its end. Without locks the scanner trusts its caller to
+    /// never run two scans of a project at once.
+    #[must_use]
+    pub fn with_locks(mut self, locks: Arc<dyn ScanLocks>) -> Self {
+        self.locks = Some(locks);
+        self
     }
 
     /// Limits the memory a scan may add (`scan.max_memory_mb`, ADR 0087) and the memory of the
@@ -159,6 +176,14 @@ impl Scanner {
     #[must_use]
     pub fn with_level2(mut self, pass: Level2Pass) -> Self {
         self.level2 = Some(pass);
+        self
+    }
+
+    /// Adds the drift step: after each scan the layer violations and the cycles are counted next
+    /// to the key figures of the scan (ADR 0219). A failure of it never undoes the snapshot.
+    #[must_use]
+    pub fn with_drift(mut self, step: DriftStep) -> Self {
+        self.drift = Some(step);
         self
     }
 
@@ -194,9 +219,12 @@ impl Scanner {
         // A clock of the whole analyzer: scans that run at the same time can count each other's
         // loads, so the value can be a little too long (see `FileAnalyzer::pack_load_time`).
         let loading_before = self.analyzer.pack_load_time();
-        if let Err(denied) = access::require(principal, Permission::Scan) {
-            return JobResult::Failed(job.fail(denied.code()));
-        }
+        // Nothing is published when the caller is denied or the lock is taken: the scan that holds
+        // it is not this one.
+        let _lock = match self.admit(*principal, project_id) {
+            Ok(lock) => lock,
+            Err(cause) => return JobResult::Failed(job.fail(cause.code())),
+        };
         let (project, sequence) = match self.load(project_id) {
             Ok(loaded) => loaded,
             Err(cause) => return self.fail(job.fail(cause.code()), project_id),
@@ -204,10 +232,7 @@ impl Scanner {
         let pipeline = pipeline_of(&self.ports, &sequence);
         let trigger = trigger_of(&project.source, job.trigger());
         let ctx = StageContext::new(project_id, job.token(), &self.events);
-        let watch = self
-            .memory
-            .as_ref()
-            .map(|limit| limit.watch(job.token().clone()));
+        let watch = self.watch_memory(&job);
         let outcome = pipeline.run(
             ScanRequest {
                 project,
@@ -227,6 +252,30 @@ impl Scanner {
             }
             Err(Halt::Failed(error)) => self.fail(job.fail(error.code()), project_id),
         }
+    }
+
+    /// Checks the permission to scan, then takes the scan lock of `project`.
+    fn admit(
+        &self,
+        principal: Principal,
+        project: ProjectId,
+    ) -> Result<Option<ScanLockGuard>, CodedError> {
+        access::require(&principal, Permission::Scan)?;
+        self.lock(project)
+    }
+
+    /// Starts to watch the memory of the scan of `job`, if a limit is set.
+    fn watch_memory(&self, job: &Job<Running>) -> Option<MemoryWatch> {
+        let limit = self.memory.as_ref()?;
+        Some(limit.watch(job.token().clone()))
+    }
+
+    /// The scan lock of `project`; `None` for a scanner without locks.
+    fn lock(&self, project: ProjectId) -> Result<Option<ScanLockGuard>, CodedError> {
+        self.locks
+            .as_ref()
+            .map(|locks| locks.try_lock(project))
+            .transpose()
     }
 
     /// The project of a job and the id sequence of its file, moved up to the file.
@@ -260,6 +309,7 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
+        self.record_drift(&snapshot, persisted.unchanged);
         let mut warnings = persisted.warnings;
         warnings.extend(self.store_report(&snapshot, job.origin(), level2.as_deref(), false));
         JobResult::Finished(job.finish(
@@ -314,6 +364,16 @@ impl Scanner {
         let Some(pass) = &self.level2 else {
             return Vec::new();
         };
+        let project = run.snapshot.project;
+        let _lock = match self.lock(project) {
+            Ok(lock) => lock,
+            Err(cause) => {
+                tracing::warn!(event = LOG_SCAN_LOCK_TAKEN, code = cause.code().id());
+                return Vec::new();
+            }
+        };
+        self.events
+            .publish(&Event::Level2Started(Level2Started { project }));
         if let Err(cause) = self.catch_up(project_of_snapshot(run.snapshot.id)) {
             tracing::warn!(event = LOG_IDS_NOT_CAUGHT_UP, code = cause.code().id());
         }
@@ -333,7 +393,7 @@ impl Scanner {
             Some(&done.reports),
             run.only.is_some(),
         );
-        self.finished_level2(run.snapshot, tally(&done.reports));
+        self.finished_level2(run.snapshot, tally(&done.reports), None);
         done.reports
     }
 
@@ -356,6 +416,7 @@ impl Scanner {
             .map(|language| LanguageLine {
                 language: language.clone(),
                 outcome,
+                at: None,
             })
             .collect();
         let count = u32::try_from(lines.len()).unwrap_or(u32::MAX);
@@ -366,16 +427,26 @@ impl Scanner {
             tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
         }
         let counts = if failed { (0, 0, count) } else { (0, count, 0) };
-        self.finished_level2(snapshot, counts);
+        let reason = match outcome {
+            LanguageOutcome::Skipped(reason) => Some(reason),
+            _ => None,
+        };
+        self.finished_level2(snapshot, counts, reason);
     }
 
-    fn finished_level2(&self, snapshot: &Snapshot, (checked, skipped, failed): (u32, u32, u32)) {
+    fn finished_level2(
+        &self,
+        snapshot: &Snapshot,
+        (checked, skipped, failed): (u32, u32, u32),
+        reason: Option<SkipReason>,
+    ) {
         self.events.publish(&Event::Level2Finished(Level2Finished {
             project: snapshot.project,
             snapshot: snapshot.id,
             checked,
             skipped,
             failed,
+            reason,
         }));
     }
 
@@ -395,6 +466,21 @@ impl Scanner {
             count: 1,
             detail: None,
         })
+    }
+
+    /// Counts the drift figures of the final snapshot of a scan (ADR 0219). A failure is logged and
+    /// goes no further: the snapshot is written and the point of the scan has its other figures.
+    fn record_drift(&self, snapshot: &Snapshot, unchanged: bool) {
+        let Some(step) = &self.drift else {
+            return;
+        };
+        let done = self
+            .projects
+            .project(snapshot.project)
+            .and_then(|project| step.run(&project, snapshot, unchanged));
+        if let Err(error) = done {
+            tracing::warn!(event = LOG_DRIFT_NOT_STORED, code = error.code().id());
+        }
     }
 
     /// Runs the alert step on the snapshot that was just stored. A failure is logged and goes no

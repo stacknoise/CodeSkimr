@@ -10,6 +10,7 @@ fn graph(names: &[&str], edges: &[(usize, usize, u32)]) -> Result<NamespaceGraph
         namespaces.push(NamespaceNode {
             name: QualifiedName::new(*name)?,
             types: 1,
+            files: 1,
         });
     }
     let edges = edges

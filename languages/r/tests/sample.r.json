@@ -1,0 +1,440 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 41,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample"
+    },
+    {
+      "decisions": 2,
+      "loc": 7,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::add"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::add::helper"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::scale"
+    },
+    {
+      "decisions": 3,
+      "loc": 6,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::print.counter"
+    },
+    {
+      "decisions": null,
+      "loc": 13,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample::Counter"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::Counter::add"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::Counter::reset"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::Counter::secret"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample::Account"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::Account::deposit"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample::Point"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::area"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample::Point::area"
+    }
+  ],
+  "loc": 41,
+  "references": [
+    {
+      "at": "1:0",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "library"
+    },
+    {
+      "at": "10:4",
+      "from": "sample::add",
+      "kind": "call",
+      "receiver": null,
+      "target": "helper"
+    },
+    {
+      "at": "17:12",
+      "from": "sample::print.counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "seq_len"
+    },
+    {
+      "at": "17:24",
+      "from": "sample::print.counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "cat"
+    },
+    {
+      "at": "20:2",
+      "from": "sample::print.counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "invisible"
+    },
+    {
+      "at": "23:11",
+      "from": "sample::Counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "R6Class"
+    },
+    {
+      "at": "24:11",
+      "from": "sample::Counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "list"
+    },
+    {
+      "at": "28:6",
+      "from": "sample::Counter::add",
+      "kind": "call",
+      "receiver": null,
+      "target": "invisible"
+    },
+    {
+      "at": "32:12",
+      "from": "sample::Counter",
+      "kind": "call",
+      "receiver": null,
+      "target": "list"
+    },
+    {
+      "at": "37:11",
+      "from": "sample::Account",
+      "kind": "call",
+      "receiver": null,
+      "target": "setRefClass"
+    },
+    {
+      "at": "38:11",
+      "from": "sample::Account",
+      "kind": "call",
+      "receiver": null,
+      "target": "list"
+    },
+    {
+      "at": "39:12",
+      "from": "sample::Account",
+      "kind": "call",
+      "receiver": null,
+      "target": "list"
+    },
+    {
+      "at": "44:0",
+      "from": "sample::Point",
+      "kind": "call",
+      "receiver": null,
+      "target": "setClass"
+    },
+    {
+      "at": "44:18",
+      "from": "sample::Point",
+      "kind": "call",
+      "receiver": null,
+      "target": "representation"
+    },
+    {
+      "at": "45:0",
+      "from": "sample::area",
+      "kind": "call",
+      "receiver": null,
+      "target": "setGeneric"
+    },
+    {
+      "at": "45:35",
+      "from": "sample::area",
+      "kind": "call",
+      "receiver": null,
+      "target": "standardGeneric"
+    },
+    {
+      "at": "46:0",
+      "from": "sample::Point::area",
+      "kind": "call",
+      "receiver": null,
+      "target": "setMethod"
+    },
+    {
+      "at": "48:16",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "filter"
+    },
+    {
+      "at": "49:4",
+      "from": "sample",
+      "kind": "call",
+      "receiver": null,
+      "target": "update"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-50:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample::add",
+      "parent": "sample",
+      "signature": "add <-",
+      "span": "5:0-12:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample::add::helper",
+      "parent": "sample::add",
+      "signature": "helper <-",
+      "span": "9:4-9:31",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample::scale",
+      "parent": "sample",
+      "signature": "scale =",
+      "span": "14:0-14:18",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample::print.counter",
+      "parent": "sample",
+      "signature": "print.counter <-",
+      "span": "16:0-21:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample::Counter",
+      "parent": "sample",
+      "signature": null,
+      "span": "23:0-35:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample::Counter::add",
+      "parent": "sample::Counter",
+      "signature": "add =",
+      "span": "26:4-29:5",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample::Counter::reset",
+      "parent": "sample::Counter",
+      "signature": "reset =",
+      "span": "30:4-30:34",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample::Counter::secret",
+      "parent": "sample::Counter",
+      "signature": "secret =",
+      "span": "33:4-33:25",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample::Account",
+      "parent": "sample",
+      "signature": null,
+      "span": "37:0-42:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample::Account::deposit",
+      "parent": "sample::Account",
+      "signature": "deposit =",
+      "span": "40:4-40:49",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample::Point",
+      "parent": "sample",
+      "signature": null,
+      "span": "44:0-44:48",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample::area",
+      "parent": "sample",
+      "signature": "setGeneric",
+      "span": "45:0-45:59",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample::Point::area",
+      "parent": "sample::Point",
+      "signature": "setMethod",
+      "span": "46:0-46:45",
+      "static": false,
+      "visibility": null
+    }
+  ]
+}

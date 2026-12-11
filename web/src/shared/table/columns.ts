@@ -7,6 +7,7 @@ import {
   COLUMN_MAX_PX,
   COLUMN_MIN_PX,
   COLUMN_SELECTOR,
+  CONTENT_WIDTH,
   FIXED_ATTRIBUTE,
   FIXED_LAYOUT,
   FULL_WIDTH,
@@ -72,12 +73,14 @@ function actionWidth(actionColumn: boolean | number): number {
   return actionColumn ? ACTION_COLUMN_PX : 0;
 }
 
-/** The `style` of a table: nothing while it sizes itself, then fixed layout, the width of its box
- * and the widths of its columns as the least it may get (a wider table scrolls). */
+/** The `style` of a table: while it sizes itself it is as wide as its longest contents, so every
+ * column gets the width of its longest cell and none is stretched (a column of one icon button is
+ * as wide as the button). Then fixed layout, the width of its box and the widths of its columns as
+ * the least it may get (a wider table scrolls). */
 function tableStyle(fixed: boolean, total: number): JSX.CSSProperties {
   return fixed
     ? { "table-layout": FIXED_LAYOUT, width: FULL_WIDTH, "min-width": `${total}${PIXEL_UNIT}` }
-    : {};
+    : { width: CONTENT_WIDTH };
 }
 
 /** The column widths of one table. A table sizes itself until the user changes a column; then the

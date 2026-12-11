@@ -43,6 +43,15 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0039_snapshot_expired.sql"),
     include_str!("../migrations/0040_statistics_languages.sql"),
     include_str!("../migrations/0041_level2_container.sql"),
+    include_str!("../migrations/0042_trend_points.sql"),
+    include_str!("../migrations/0043_file_trend.sql"),
+    include_str!("../migrations/0044_pending_arguments.sql"),
+    include_str!("../migrations/0045_extension_methods.sql"),
+    include_str!("../migrations/0046_member_links.sql"),
+    include_str!("../migrations/0047_source_generation.sql"),
+    include_str!("../migrations/0048_level2_language_time.sql"),
+    include_str!("../migrations/0049_drift_figures.sql"),
+    include_str!("../migrations/0050_file_legacy_text.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -192,6 +201,15 @@ pub const HEX_RADIX: u32 = 16;
 pub const HEX_DIGIT_MASK: u32 = 0xF;
 /// The character that starts an escape in JSON text.
 pub const JSON_ESCAPE: char = '\\';
+/// Kinds of members that are written apart from their type and found again by their name (a method
+/// of an `impl` or a local class in another file).
+pub const APART_MEMBER_KINDS: &[codeskimr_domain::SymbolKind] = &[
+    codeskimr_domain::SymbolKind::Method,
+    codeskimr_domain::SymbolKind::Property,
+];
+/// The longest separator between the name of a type and of its member (`::`, `=>`, `.`), in
+/// characters.
+pub const MEMBER_SEPARATOR_MAX: usize = 2;
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
     codeskimr_domain::SymbolKind::Namespace,

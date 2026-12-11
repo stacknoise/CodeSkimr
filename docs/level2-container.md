@@ -153,8 +153,7 @@ earlier processes by label at start (rule 16 of the ADR amendment).
 - A language whose pack has no `[indexer.container]` plan is `Unavailable` under the container
   runtime, so level 1 stays. No pack names a container image yet; that needs the published images
   (digest) and is the next step.
-- The container still has no network (`--network=none`); the egress proxy and the internal network
-  come in step 3 with their own security review.
+- A container whose pack names no hosts has no network (`--network=none`); with hosts it gets the internal network and the proxy of step 3b.
 
 ## The egress proxy program (step 3a)
 
@@ -184,3 +183,27 @@ It depends on no other crate of the workspace (the only dependency is `thiserror
   (private, loopback, link-local, carrier-grade and IPv6 forms; wrong methods and ports; early data;
   huge head; normalising of the name). The tests of the stand-in indexer against a real engine
   (rules 6, 14 and 17) come with the runner integration (step 3b) and must pass before the first container run (issue #1413); the image comes with step 3c.
+
+## The internal network and the proxy container (step 3b)
+
+A pack that names `allowed_hosts` in `[indexer.container]` gets a filtered network; a pack without hosts keeps `--network=none`. The runner (`egress.rs`) does, before the project is copied in:
+
+1. `create_network`: an internal network (`--internal`, label `codeskimr.run=<id>`, name `codeskimr-<id>-net`) in a random range `10.<128..255>.<0..255>.0/28`. A range that is taken is tried again, at most four times; no network means no run (fail closed, never a direct connection).
+2. The proxy container (image `EGRESS_PROXY_IMAGE`, pinned by digest, `--pull=never`) is created with the same hardened argument list as the indexer (no capabilities, read-only root, not root, memory, CPU and process limits, no mount, no published port), attached to the internal network at the fixed address `.2`, then `attach_outside` puts it in the normal network of the engine (`bridge` for Docker, `podman` for Podman), then `start_background`. The proxy listens only on that internal address (rule 13); the proxy writes the line `listening` once it listens, and the runner waits for that line (at most about ten seconds, ending at once on cancel) before it copies the project.
+3. The indexer container is in the internal network only. Its DNS server is an address without a route (`192.0.2.1`), so no name outside the network can be looked up (rule 14: Docker uses `--dns` as the upstream of its built-in DNS, which is then unreachable); the proxy is named by its address and looks up the names itself. The environment gets `HTTPS_PROXY` and `https_proxy` and the pack can use `{proxy_host}` and `{proxy_port}` in its `env` values (for example `JAVA_TOOL_OPTIONS`). A tool that ignores them has no route and fails.
+4. After the run the log of the proxy is read; the targets it refused (`refused <host>:<port>`) go to the log as one line with the code `container-egress-refused`, so the user sees which host a build wanted that is not on the list.
+5. `remove_run` removes containers first, then the networks and volumes with the label of the run, and checks by listing that nothing is left.
+
+The check (`check`) also needs the proxy image locally when the pack names hosts; if it is missing it is named in the report like the indexer image, with the command to pull it.
+
+Tests: `tests/runner` (fake engine) pins the order of the calls, the arguments of both containers (network, address, DNS, proxy variables), that no hosts means no network and no proxy, and that a proxy or network failure stops the run before the project is copied in. `tests/engine` has the lifecycle of network, address, second network and removal against a real engine (CI, Docker and Podman). The first part of the tests of the stand-in indexer is `tests/engine/egress.rs` (issue #1441, CI jobs `container engine (docker|podman)`, which build the proxy from the commit): in the internal network the stand-in has no DNS and no route to an address outside, and the proxy refuses a name outside the list, the listed name on port 80, IPv4 and IPv6 loopback, 169.254.169.254, the gateway of the engine, `host.docker.internal`, its own address and plain HTTP. Still open before the gate of the ADR is lifted: the rebinding fixture, a DNS TXT query, the proxy as seen from outside the normal network, and the positive case (a listed name on port 443 is reached), which needs a fixture server.
+
+Not yet: no language pack names a container image yet (issue #1413 lists what must be done before one does).
+
+## The image of the proxy (step 3c)
+
+`containers/egress/Dockerfile` is the whole image: `FROM scratch`, the statically linked program (`x86_64-unknown-linux-musl`) and a numeric user that is not root. There is no shell, no package manager and no certificate store, because the proxy only forwards the bytes of a TLS connection. The workflow `egress-image` builds the program, builds the image and smoke-tests it (starts without a list: refused; a host that is not on the list gets `403` and one `refused` line in the log). A pull request that touches `crates/egress` or `containers/egress` runs it without publishing.
+
+Publishing is a manual start of the workflow with `publish` set (`workflow_dispatch`). It pushes `ghcr.io/stacknoise/codeskimr-egress:sha-<commit>` and prints the digest in the summary of the run. The tag only helps to find the image; CodeSkimr never uses it. The digest goes into `EGRESS_PROXY_IMAGE` in `crates/adapters/container/src/consts.rs` by a pull request of its own that the security review reads (the image is the third-party-like component of the amendment, point 8). The package must be set to public in the package settings so that a user can pull it without a login; the user pulls it with the command that the tool check shows (ADR 0033, decision 1). Only `linux/amd64` is built so far; an `arm64` image (Apple Silicon, Windows on Arm) is a follow-up before macOS is supported.
+
+The first image was published on 2026-12-07 (run of `egress-image` on main, commit `3f6c5b327e35`); its digest is the one in `EGRESS_PROXY_IMAGE`. Check it with `gh attestation verify oci://ghcr.io/stacknoise/codeskimr-egress@<digest> --repo stacknoise/CodeSkimr`. A new image needs a new run and a pull request that changes the digest, with the security review.

@@ -2,6 +2,14 @@
 //! the server (blueprint 10.1). The scan runs on the thread of the call; the server runs every
 //! command on its blocking pool, and progress reaches the UI through the event bus.
 
+/// Registers commands that are built from one shared `Arc`, one entry per command (the commands
+/// of one area share the ports, the context or the picker they work on).
+macro_rules! add_shared {
+    ($registry:expr, $field:ident: $shared:expr, [$($command:ident),+ $(,)?]) => {
+        $(add($registry, $command { $field: Arc::clone(&$shared) })?;)+
+    };
+}
+
 mod alerts;
 mod annotation_wire;
 mod annotations;
@@ -36,6 +44,12 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
+mod explain_ai_cache;
+mod explain_ai_inflight;
+mod explain_ai_pseudocode;
+mod explain_ai_settings;
+#[cfg(test)]
+mod explain_ai_settings_tests;
 mod explorer;
 #[cfg(test)]
 mod explorer_tests;
@@ -43,6 +57,7 @@ mod export;
 #[cfg(test)]
 mod export_tests;
 mod graph;
+mod graph_files;
 mod graph_focus;
 mod graph_module_places;
 mod graph_modules;
@@ -83,6 +98,9 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
+mod code_map;
+mod freshness;
+mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -138,6 +156,9 @@ mod snapshots;
 mod snapshots_tests;
 mod source;
 mod stats;
+mod stats_sort;
+#[cfg(test)]
+mod stats_sort_tests;
 #[cfg(test)]
 mod stats_tests;
 mod status;
@@ -146,8 +167,14 @@ mod symbol_compare;
 #[cfg(test)]
 mod symbol_compare_tests;
 mod symbol_explain;
+mod symbol_explain_ai;
+#[cfg(test)]
+mod symbol_explain_ai_tests;
 #[cfg(test)]
 mod symbol_explain_tests;
+mod symbol_sequence;
+#[cfg(test)]
+mod symbol_sequence_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
@@ -176,6 +203,7 @@ use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
+use codeskimr_explain_ai::AiProviders;
 use codeskimr_i18n::Messages;
 use codeskimr_parsing::{
     Blake3Digest, LanguagePacks, PackPatternLanguages, TreeSitterFlowReader, TreeSitterHighlighter,
@@ -212,6 +240,7 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
+use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_storage::SqliteStore;
@@ -226,12 +255,20 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
+use explain_ai_cache::AiCache;
+use explain_ai_inflight::AiInflight;
+use explain_ai_settings::{
+    AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
+    ExplainAiSave, ExplainAiStatus,
+};
 use explorer::{ExplorerOutline, ExplorerPorts};
 pub(crate) use export::{ExportInput, HtmlExport};
 use graph::{GraphLayers, GraphPorts};
+use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
+use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -293,6 +330,8 @@ pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
+use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
 use ui_settings::{GetUiSettings, SetIndexerMemory, SetSettingValue};
@@ -547,6 +586,7 @@ fn register_views(
     (global, locations): (&GlobalOptions, &Locations),
 ) -> Result<(), CodedError> {
     let activity = &job_list(context);
+    crate::sweep_jobs::show_sweeps(catalog, activity.clone());
     register_search(registry, catalog)?;
     register_usages(registry, catalog, config.mcp.max_depth)?;
     add(
@@ -567,8 +607,7 @@ fn register_views(
         (config.metrics.clone(), config.scan.excluded_folders.clone()),
         (locations, activity),
     )?;
-    register_symbol_compare(registry, catalog, config, locations)?;
-    register_symbol_explain(registry, catalog, config, locations)?;
+    register_symbol_tools(registry, (catalog, context), (config, locations), activity)?;
     register_preferences(registry, locations)?;
     register_ui_settings(registry, (locations, global))?;
     register_log(registry, locations)?;
@@ -577,6 +616,23 @@ fn register_views(
     add(
         registry,
         export_command(catalog, config, locations).shown_in(activity.clone()),
+    )
+}
+
+/// Registers the commands that compare and explain a symbol (with or without the AI).
+fn register_symbol_tools(
+    registry: &mut Registry,
+    (catalog, context): (&Arc<SqliteStore>, &Context),
+    (config, locations): (&Config, &Locations),
+    activity: &Activity,
+) -> Result<(), CodedError> {
+    register_symbol_compare(registry, catalog, config, locations)?;
+    register_symbol_explain(registry, catalog, config, locations)?;
+    register_symbol_explain_ai(
+        registry,
+        catalog,
+        (config, locations),
+        (&context.secrets, activity),
     )
 }
 
@@ -591,13 +647,8 @@ fn register_exports(
         messages: Messages::load().map_err(CodedError::caused_by)?,
         preferences: PreferencesFile::in_dir(&locations.data_dir),
     });
-    add(
-        registry,
-        ConventionsMarkdown {
-            ports: Arc::clone(&export),
-        },
-    )?;
-    add(registry, ConventionsSarif { ports: export })
+    add_shared!(registry, ports: export, [ConventionsMarkdown, ConventionsSarif]);
+    Ok(())
 }
 
 /// Registers the check of the conventions of a project.
@@ -613,52 +664,11 @@ fn register_conventions(
         locations: locations.clone(),
         running: Runs::default(),
     });
-    add(
-        registry,
-        ConventionsCheck {
-            ports: Arc::clone(&ports),
-        },
-    )?;
+    add_shared!(registry, ports: ports, [ConventionsCheck]);
     register_exports(registry, &ports, locations)?;
-    add(
-        registry,
-        ConventionsRules {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ConventionsSet {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    register_baseline(registry, &ports)?;
+    add_shared!(registry, ports: ports, [ConventionsRules, ConventionsSet]);
+    add_shared!(registry, ports: ports, [ConventionsBaseline, ConventionsBaselineEntries, ConventionsBaselineEdit]);
     add(registry, ConventionsPreview { ports })
-}
-
-/// Registers the commands of the baseline of known findings (ADR 0142, ADR 0176).
-fn register_baseline(
-    registry: &mut Registry,
-    ports: &Arc<ConventionsPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        ConventionsBaseline {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        ConventionsBaselineEntries {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        ConventionsBaselineEdit {
-            ports: Arc::clone(ports),
-        },
-    )
 }
 
 /// The list of the jobs of this process: it follows the events of the scans and shows them.
@@ -744,36 +754,14 @@ fn register_compare(
         projects: catalog.clone(),
         comparer: Arc::new(scan_compare::comparer(catalog, config)),
     });
-    add(
-        registry,
-        ScansCompare {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ScansImpact {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ScansMetrics {
-            ports: Arc::clone(&ports),
-        },
-    )?;
+    add_shared!(registry, ports: ports, [ScansCompare, ScansImpact, ScansMetrics]);
     let markdown = Arc::new(MarkdownPorts {
         compare: ports,
         messages: Messages::load().map_err(CodedError::caused_by)?,
         preferences: PreferencesFile::in_dir(&locations.data_dir),
     });
-    add(
-        registry,
-        ScansImpactMarkdown {
-            ports: Arc::clone(&markdown),
-        },
-    )?;
-    add(registry, ScansMetricsMarkdown { ports: markdown })
+    add_shared!(registry, ports: markdown, [ScansImpactMarkdown, ScansMetricsMarkdown]);
+    Ok(())
 }
 
 /// Registers the two commands of the level 2 switch (ADR 0071). Neither is an MCP tool.
@@ -782,12 +770,7 @@ fn register_level2(
     catalog: &Arc<SqliteStore>,
     desk: &Arc<ConfirmationDesk>,
 ) -> Result<(), CodedError> {
-    add(
-        registry,
-        Level2StatusCommand {
-            desk: Arc::clone(desk),
-        },
-    )?;
+    add_shared!(registry, desk: desk, [Level2StatusCommand]);
     add(
         registry,
         Level2Revoke {
@@ -1060,9 +1043,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<CancelScan>()?;
     expose_credentials(api)?;
     expose_index_views(api)?;
-    api.expose::<GraphLayers>()?;
-    api.expose::<GraphModules>()?;
-    api.expose::<GraphModulePlaces>()?;
+    expose_graph(api)?;
     expose_project_file(api)?;
     api.expose::<StatusInfo>()?;
     api.expose::<AuthMe>()?;
@@ -1076,10 +1057,21 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_annotations(api)
 }
 
+/// Makes the layers and the module map reachable over REST.
+fn expose_graph(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<GraphLayers>()?;
+    api.expose::<GraphModules>()?;
+    api.expose::<GraphFiles>()?;
+    api.expose::<GraphModulePlaces>()
+}
+
 /// Makes the statistics and the comparison of scans reachable over REST.
 fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
+    api.expose::<StatsHotspots>()?;
+    api.expose::<StatsHotspotSeries>()?;
+    api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1114,11 +1106,18 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ExplorerSource>()?;
     api.expose::<SymbolCompare>()?;
     api.expose::<SymbolExplain>()?;
+    api.expose::<SymbolExplainAi>()?;
+    api.expose::<ExplainAiStatus>()?;
+    api.expose::<ExplainAiSave>()?;
+    api.expose::<ExplainAiKeySet>()?;
+    api.expose::<ExplainAiKeyDelete>()?;
+    api.expose::<ExplainAiCacheClear>()?;
     api.expose::<CodeHighlight>()?;
     api.expose::<SearchQuery>()?;
     api.expose::<SearchConstants>()?;
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
+    api.expose::<SymbolSequence>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())
@@ -1227,12 +1226,11 @@ fn register_projects(
     register_scans(registry, catalog, context)
 }
 
-/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
-/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
-pub(crate) fn register_scope(
+/// The command that finds the design patterns and the one that previews a list setting.
+fn register_pattern_tools(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
-    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+    locations: &Locations,
 ) -> Result<(), CodedError> {
     add(
         registry,
@@ -1246,7 +1244,17 @@ pub(crate) fn register_scope(
         SettingsListPreview {
             projects: catalog.clone(),
         },
-    )?;
+    )
+}
+
+/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
+/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
+pub(crate) fn register_scope(
+    registry: &mut Registry,
+    catalog: &Arc<SqliteStore>,
+    (config, locations, global): (&Config, &Locations, &GlobalOptions),
+) -> Result<(), CodedError> {
+    register_pattern_tools(registry, catalog, locations)?;
     add(
         registry,
         ScopeGet {
@@ -1278,12 +1286,7 @@ fn register_scans(
     catalog: &Arc<SqliteStore>,
     context: &Arc<Context>,
 ) -> Result<(), CodedError> {
-    add(
-        registry,
-        AddProject {
-            context: Arc::clone(context),
-        },
-    )?;
+    add_shared!(registry, context: context, [AddProject]);
     add(
         registry,
         RescanProject {
@@ -1291,24 +1294,15 @@ fn register_scans(
             context: Arc::clone(context),
         },
     )?;
-    add(
-        registry,
-        CancelScan {
-            context: Arc::clone(context),
-        },
-    )
+    add_shared!(registry, context: context, [CancelScan]);
+    Ok(())
 }
 
 /// The two commands of the "Browse" button, on the dialog of the operating system.
 fn register_folder_dialog(registry: &mut Registry) -> Result<(), CodedError> {
     let picker: Arc<dyn FolderPicker> = Arc::new(SystemPicker::default());
-    add(
-        registry,
-        FolderDialogInfo {
-            picker: Arc::clone(&picker),
-        },
-    )?;
-    add(registry, PickFolder { picker })
+    add_shared!(registry, picker: picker, [FolderDialogInfo, PickFolder]);
+    Ok(())
 }
 
 fn register_credentials(
@@ -1322,18 +1316,7 @@ fn register_credentials(
         secrets: Arc::clone(secrets),
     };
     add(registry, list)?;
-    add(
-        registry,
-        SetCredential {
-            secrets: Arc::clone(secrets),
-        },
-    )?;
-    add(
-        registry,
-        DeleteCredential {
-            secrets: Arc::clone(secrets),
-        },
-    )?;
+    add_shared!(registry, secrets: secrets, [SetCredential, DeleteCredential]);
     add(
         registry,
         StartLogin {
@@ -1362,13 +1345,8 @@ fn register_lookup(
     around: (&Locations, &Arc<Secrets>),
 ) -> Result<(), CodedError> {
     let tools = LookupTools::new(store, config, around);
-    add(
-        registry,
-        SearchConstants {
-            tools: Arc::clone(&tools),
-        },
-    )?;
-    add(registry, SearchSimilar { tools })
+    add_shared!(registry, tools: tools, [SearchConstants, SearchSimilar]);
+    Ok(())
 }
 
 fn register_search(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
@@ -1386,13 +1364,8 @@ fn register_usages(
     max_depth: u32,
 ) -> Result<(), CodedError> {
     let ports = usages_ports(store, max_depth);
-    add(
-        registry,
-        UsagesQuery {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(registry, UsagesCode { ports })
+    add_shared!(registry, ports: ports, [UsagesQuery, SymbolSequence, UsagesCode]);
+    Ok(())
 }
 
 /// The command that opens the project file with the program of the system (ADR 0111).
@@ -1409,88 +1382,13 @@ fn register_project_file_open(
     )
 }
 
-/// The commands that change the rules of the project file (ADR 0112).
-fn register_rules_edit(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        RulesSet {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        RulesPreview {
-            ports: Arc::clone(ports),
-        },
-    )
-}
-
-/// The commands that change the bridge rules of the project file (ADR 0126).
-fn register_bridges_edit(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        BridgesSet {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        BridgesPreview {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        BridgesSuggest {
-            ports: Arc::clone(ports),
-        },
-    )
-}
-
-/// Registers the commands of the entries of the held state of the rules (ADR 0176).
-// codeskimr: allow CHK-102 lists the commands of one area, one entry per command
-fn register_held_state(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        RulesBaselineEntries {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        RulesBaselineEdit {
-            ports: Arc::clone(ports),
-        },
-    )
-}
-
 /// The commands of the project file, see [`expose_project_file`].
 fn register_project_file(
     registry: &mut Registry,
     ports: &Arc<ExplorerPorts>,
     activity: &Activity,
 ) -> Result<(), CodedError> {
-    add(
-        registry,
-        LayersGet {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        LayersSet {
-            ports: Arc::clone(ports),
-        },
-    )?;
+    add_shared!(registry, ports: ports, [LayersGet, LayersSet]);
     add(
         registry,
         RulesShow {
@@ -1498,55 +1396,21 @@ fn register_project_file(
             activity: Some(activity.clone()),
         },
     )?;
-    register_rules_state(registry, ports)?;
-    register_held_state(registry, ports)?;
-    add(
+    add_shared!(
         registry,
-        BridgesShow {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    register_bridges_edit(registry, ports)?;
+        ports: ports,
+        [
+            RulesBaselineEntries,
+            RulesBaselineEdit,
+            BridgesShow,
+            BridgesSet,
+            BridgesPreview,
+            BridgesSuggest,
+        ]
+    );
     register_project_file_open(registry, ports)?;
-    register_unused_marks(registry, ports)
-}
-
-/// The commands that count what the rules judge and hold the state of the rules.
-fn register_rules_state(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        RulesCoverage {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        RulesHold {
-            ports: Arc::clone(ports),
-        },
-    )
-}
-
-/// The commands that keep an unused symbol out of the lists or lift that again.
-fn register_unused_marks(
-    registry: &mut Registry,
-    ports: &Arc<ExplorerPorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        UnusedKeep {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        UnusedLift {
-            ports: Arc::clone(ports),
-        },
-    )
+    add_shared!(registry, ports: ports, [UnusedKeep, UnusedLift]);
+    Ok(())
 }
 
 fn register_graph(
@@ -1555,25 +1419,8 @@ fn register_graph(
     look: Graph,
 ) -> Result<(), CodedError> {
     let ports = graph_ports(store, look);
-    add(
-        registry,
-        GraphLayers {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        GraphModules {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        LayersSuggest {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(registry, GraphModulePlaces { ports })
+    add_shared!(registry, ports: ports, [GraphLayers, GraphModules, LayersSuggest, GraphFiles, GraphModulePlaces]);
+    Ok(())
 }
 
 fn register_explorer(
@@ -1583,33 +1430,11 @@ fn register_explorer(
     (locations, activity): (&Locations, &Activity),
 ) -> Result<(), CodedError> {
     let ports = explorer_ports(store, settings, locations);
-    add(
-        registry,
-        ExplorerOutline {
-            ports: Arc::clone(&ports),
-        },
-    )?;
+    add_shared!(registry, ports: ports, [ExplorerOutline]);
     register_project_file(registry, &ports, activity)?;
-    register_rules_edit(registry, &ports)?;
-    add(
-        registry,
-        ExplorerSource {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        CodeHighlight {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(
-        registry,
-        ExplorerLocate {
-            ports: Arc::clone(&ports),
-        },
-    )?;
-    add(registry, ExplorerSymbol { ports })
+    add_shared!(registry, ports: ports, [RulesSet, RulesPreview, RulesCoverage, RulesHold]);
+    add_shared!(registry, ports: ports, [ExplorerSource, CodeHighlight, ExplorerLocate, ExplorerSymbol]);
+    Ok(())
 }
 
 /// What the comparison of two symbols reads (ADR 0154); the command and the console share it.
@@ -1710,6 +1535,51 @@ fn register_symbol_explain(
     )
 }
 
+/// The command that explains a symbol with an AI provider (ADR 0187).
+// codeskimr: allow CHK-102 registers the one command of its area, as the sibling for another command does
+fn register_symbol_explain_ai(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+    (secrets, activity): (&Arc<Secrets>, &Activity),
+) -> Result<(), CodedError> {
+    let cache = Arc::new(AiCache::in_dir(&locations.data_dir));
+    add(
+        registry,
+        SymbolExplainAi {
+            ports: Arc::new(SymbolExplainAiPorts {
+                cache: Arc::clone(&cache),
+                inflight: Arc::new(AiInflight::default()),
+                activity: Some(activity.clone()),
+                explain: symbol_explain_ports(store, config, locations),
+                provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
+                settings: {
+                    let file =
+                        AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone());
+                    Arc::new(move || file.current())
+                },
+                digest: Arc::new(Blake3Digest),
+            }),
+        },
+    )?;
+    register_explain_ai_settings(registry, (config, locations), (secrets, cache))
+}
+
+/// The commands of the screen that sets up the AI explanation (ADR 0187).
+fn register_explain_ai_settings(
+    registry: &mut Registry,
+    (config, locations): (&Config, &Locations),
+    (secrets, cache): (&Arc<Secrets>, Arc<AiCache>),
+) -> Result<(), CodedError> {
+    let setup = Arc::new(AiSetup {
+        file: AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone()),
+        secrets: Arc::clone(secrets),
+        cache,
+    });
+    add_shared!(registry, setup: setup, [ExplainAiStatus, ExplainAiSave, ExplainAiKeySet, ExplainAiKeyDelete, ExplainAiCacheClear]);
+    Ok(())
+}
+
 fn register_stats(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
@@ -1731,7 +1601,24 @@ fn register_stats(
             activity: Some(activity.clone()),
         },
     )?;
-    add(registry, StatsRanking { ports })
+    add(registry, StatsRanking { ports })?;
+    register_hotspots(registry, store, config)
+}
+
+/// The commands of the hotspots, the series of a file and the code map.
+fn register_hotspots(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    config: &Config,
+) -> Result<(), CodedError> {
+    let hotspots = Arc::new(HotspotPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        code_map: store.clone(),
+        thresholds: config.metrics.clone(),
+    });
+    add_shared!(registry, ports: hotspots, [StatsHotspots, StatsHotspotSeries, StatsCodeMap]);
+    Ok(())
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

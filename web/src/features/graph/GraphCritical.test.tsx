@@ -7,6 +7,7 @@ import { setHighlightCritical, setOnlyCriticalAndNeighbours } from "../annotatio
 import { forgetAnnotations } from "../annotations/store";
 import { LEVEL } from "./consts";
 import { resetGraph, setGraphFocus, setGraphLevel } from "./graph";
+import { openDisplay } from "../../tests/display";
 import { GraphScreen } from "./GraphScreen";
 
 const SIZE = { width: 160, height: 44, order: 0, layer: null, types: null, symbol: 1, rank: 0 };
@@ -52,7 +53,8 @@ useServerSession();
 /** Opens the screen and moves its map to the type level, as the button "Type focus" does. */
 async function renderTypes() {
   render(() => <GraphScreen />);
-  await screen.findByText("all connections weak");
+  await openDisplay();
+  await screen.findByRole("switch", { name: "all connections weak" });
   setGraphFocus(1);
   setGraphLevel(LEVEL.types);
 }
@@ -90,7 +92,7 @@ describe("the dependency map with critical symbols", () => {
   it("stops marking when the switch Highlight critical is off", async () => {
     await renderTypes();
     await waitFor(() => expect(within(boxOf("Order")).getByText("Critical")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Highlight critical"));
+    fireEvent.click(screen.getByRole("switch", { name: "Highlight critical" }));
     await waitFor(() => expect(within(boxOf("Order")).queryByText("Critical")).toBeNull());
     expect(boxOf("Order").className).not.toMatch(/critical/);
   });
@@ -98,7 +100,7 @@ describe("the dependency map with critical symbols", () => {
   it("shows only the critical symbols and their neighbours when asked", async () => {
     await renderTypes();
     await waitFor(() => expect(within(boxOf("Order")).getByText("Critical")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("only critical and their neighbours"));
+    fireEvent.click(screen.getByRole("switch", { name: "only critical and their neighbours" }));
     await waitFor(() => expect(screen.queryByText("Far", { selector: "span" })).toBeNull());
     expect(boxOf("Tax")).toBeTruthy();
     expect(boxOf("Price")).toBeTruthy();
@@ -106,14 +108,20 @@ describe("the dependency map with critical symbols", () => {
 
   it("has the switches on the type level only, not on the layer level", async () => {
     render(() => <GraphScreen />);
-    await screen.findByText("all connections weak");
+    await openDisplay();
+    await screen.findByRole("switch", { name: "all connections weak" });
     expect(screen.queryByLabelText("Highlight critical")).toBeNull();
   });
 
-  it("keeps the map and has no switches on a server without annotations", async () => {
+  it("keeps the map and greys the switches out on a server without annotations", async () => {
     serve({ "projects.list": () => answer([]), "graph.layers": () => answer(TYPES) });
     await renderTypes();
     await screen.findByText("Order", { selector: "span" });
-    await waitFor(() => expect(screen.queryByLabelText("Highlight critical")).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Highlight critical" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      ),
+    );
   });
 });

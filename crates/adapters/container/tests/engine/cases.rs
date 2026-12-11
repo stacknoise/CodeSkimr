@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailure, EngineKind};
-use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
+use codeskimr_container::{CliEngine, Daemon, Engine, Expected, check_container, classify_info};
 use codeskimr_domain::RelativePath;
 
-fn image() -> String {
+pub(super) fn image() -> String {
     std::env::var("CODESKIMR_TEST_IMAGE").expect("CODESKIMR_TEST_IMAGE names the image")
 }
 
@@ -26,7 +26,7 @@ fn info_engine() -> Engine {
     }
 }
 
-fn engine(scratch: &Path) -> CliEngine {
+pub(super) fn engine(scratch: &Path) -> CliEngine {
     let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let path = std::env::var_os("PATH").unwrap();
     CliEngine::new(kind(), &path, scratch, scratch.to_path_buf(), &source).unwrap()
@@ -86,6 +86,55 @@ fn the_engine_reports_itself_and_the_image() {
     assert!(engine.is_local().unwrap());
     assert!(engine.has_image(&image()).unwrap());
     assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_confirms_the_hardening_that_was_asked_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "inspectcase1";
+    let _ = engine.remove_run_checked(run);
+    let volume = format!("codeskimr-{run}-work");
+    engine.create_volume(&volume, run).unwrap();
+    engine.create(&create_args(run, &["sleep", "1"])).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    let json = engine.inspect(&name).unwrap();
+    let expected = Expected {
+        network: None,
+        volume: Some(&volume),
+        user: "10001:10001",
+    };
+    let result = check_container(&json, &expected);
+    // Another network or user than asked for is found in the same answer.
+    let other = Expected {
+        network: Some("codeskimr-other-net"),
+        ..expected
+    };
+    let found = check_container(&json, &other);
+    let _ = engine.remove_run_checked(run);
+    assert_eq!(result, Ok(()), "{json}");
+    assert!(found.is_err(), "{json}");
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_lists_the_runs_that_have_objects_with_the_run_label() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "0123456789abcdef0123456789abca11";
+    let _ = engine.remove_run_checked(run);
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    engine
+        .create_network(&format!("codeskimr-{run}-net"), run, "10.251.77.0/28")
+        .unwrap();
+    let listed = engine.leftover_runs().unwrap();
+    let removed = engine.remove_run_checked(run);
+    assert!(listed.contains(&run.to_owned()), "{listed:?}");
+    assert_eq!(removed, Ok(()));
+    assert!(!engine.leftover_runs().unwrap().contains(&run.to_owned()));
 }
 
 fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {
@@ -212,4 +261,96 @@ fn a_run_with_a_lot_of_output_is_still_waited_for() {
         "the container had ended when the call returned"
     );
     assert!(engine.remove_run(run));
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn an_internal_network_with_a_container_that_also_has_a_way_out_is_removed_with_the_run() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "netcase1";
+    let network = format!("codeskimr-{run}-net");
+    engine
+        .create_network(&network, run, "10.250.77.0/28")
+        .unwrap();
+    // A second network of that name is refused, not taken over.
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.78.0/28")
+            .is_err()
+    );
+    let mut args = create_args(run, &["sh", "-c", "echo listening >&2; sleep 30"]);
+    // No volume here, so the work folder of the arguments does not exist (Podman does not make it).
+    args.retain(|arg| {
+        !arg.starts_with("--network=")
+            && !arg.starts_with("--volume=")
+            && !arg.starts_with("--workdir=")
+    });
+    args.insert(1, format!("--network={network}"));
+    args.insert(2, "--ip=10.250.77.2".to_owned());
+    engine.create(&args).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    engine.attach_outside(&name).unwrap();
+    engine.start_background(&name).unwrap();
+    assert!(engine.is_running(&name).unwrap());
+    // The proxy writes to its standard error: `logs` has to return it, or the runner never sees
+    // the line `listening`.
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(
+        engine
+            .logs(&name)
+            .unwrap()
+            .lines()
+            .any(|line| line == "listening")
+    );
+    removed(&engine, run);
+    assert!(
+        engine
+            .create_network(&network, run, "10.250.77.0/28")
+            .is_ok()
+    );
+    assert!(engine.remove_run(run));
+}
+
+/// Removes the run and fails with the reason and what the engine still lists.
+fn removed(engine: &CliEngine, run: &str) {
+    if let Err(why) = engine.remove_run_checked(run) {
+        panic!("{why}\n{}", what_is_left());
+    }
+}
+
+/// The calls whose answers show what the engine still holds of the run of the network test.
+fn calls_that_show_what_is_left() -> Vec<Vec<&'static str>> {
+    let label = "label=codeskimr.run=netcase1";
+    vec![
+        vec!["ps", "--all", "--format", "{{.ID}} {{.Names}} {{.Labels}}"],
+        vec!["network", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["volume", "ls", "--format", "{{.Name}} {{.Labels}}"],
+        vec!["network", "ls", "--quiet", "--filter", label],
+        vec!["network", "rm", "--force", "codeskimr-netcase1-net"],
+        vec!["volume", "ls", "--quiet", "--filter", label],
+        vec!["ps", "--all", "--quiet", "--filter", label],
+    ]
+}
+
+/// What the engine still lists after a clean-up that did not succeed, for the message of a failure.
+fn what_is_left() -> String {
+    let program = match kind() {
+        EngineKind::Podman => "podman",
+        EngineKind::Docker => "docker",
+    };
+    let mut text = String::new();
+    for args in calls_that_show_what_is_left() {
+        let out = std::process::Command::new(program).args(&args).output();
+        let shown = out.map_or_else(
+            |error| error.to_string(),
+            |done| {
+                let text =
+                    String::from_utf8_lossy(&[done.stdout, done.stderr].concat()).into_owned();
+                format!("[{:?}] {text}", done.status.code())
+            },
+        );
+        text = [text, format!("{args:?}: {shown}\n")].concat();
+    }
+    text
 }

@@ -29,6 +29,9 @@ pub fn symbol(id: u64, name: &str) -> Option<Symbol> {
     Some(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(id % FILES + 1),
         kind: SymbolKind::Function,
@@ -53,6 +56,7 @@ fn file(snapshot: u64, id: u64) -> Option<SourceFile> {
         content_hash: ContentHash::new(format!("hash{id}")).ok()?,
         loc: Loc(250),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     })
 }
 

@@ -2,13 +2,10 @@ import { createEffect, createSignal, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
 import { Modal } from "../../shared/ui/Modal";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import {
-  CLOSE_KEY,
   LIMIT_DIALOG_TITLE_ID,
   LIMIT_MIN,
   LIMIT_STEP,
@@ -228,9 +225,10 @@ export function RuleLimitDialog(props: {
   const [busy, setBusy] = createSignal(false);
   const value = () => parsed(text(), props.rule);
   const preview = usePreview(props.project, props.rule, value);
-  useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && props.onClose());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => props.onClose(),
+    () => dialog,
+  );
   clearRuleSaveFailure();
   const write = (change: Write) => writeRule(props, setBusy, change);
   return (

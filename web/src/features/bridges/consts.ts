@@ -41,8 +41,6 @@ export const GLOB_JOIN = ", ";
 export const NO_LANGUAGE = "";
 /** The id of the title of the dialog, for `aria-labelledby`. */
 export const DIALOG_TITLE_ID = "bridge-dialog-title";
-/** The key that closes the dialog. */
-export const CLOSE_KEY = "Escape";
 /** How many lines the fields for the globs of a side show. */
 export const GLOB_ROWS = 2;
 

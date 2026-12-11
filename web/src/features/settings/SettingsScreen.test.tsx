@@ -49,7 +49,7 @@ describe("SettingsScreen", () => {
   it("goes back to the system setting", () => {
     localStorage.setItem("codeskimr.theme", "hell");
     render(() => <SettingsScreen />);
-    const box = screen.getByRole("checkbox");
+    const box = screen.getByRole("switch");
     fireEvent.click(box);
     expect(localStorage.getItem("codeskimr.theme")).toBeNull();
   });
@@ -65,13 +65,14 @@ describe("SettingsScreen", () => {
 describe("the tabs of the settings screen", () => {
   useServerSession();
 
-  it("shows seven tabs and the appearance first", () => {
+  it("shows eight tabs and the appearance first", () => {
     render(() => <SettingsScreen />);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(names).toEqual([
       "Appearance",
       "Analysis",
       "Access",
+      "AI explanation",
       "MCP",
       "Parameters",
       "Info",

@@ -54,6 +54,9 @@ mod tests {
             self.symbols.push(Symbol {
                 is_test: false,
                 is_entry: false,
+                min_arguments: None,
+                max_arguments: None,
+                form: codeskimr_domain::CallForm::Member,
                 id,
                 file: FileId::new(file),
                 kind,
@@ -79,6 +82,7 @@ mod tests {
     ) -> PendingReference {
         let position = Position { line: 1, column: 1 };
         PendingReference {
+            arguments: None,
             from,
             file: FileId::new(file),
             span: Span::new(position, position).expect("span"),
@@ -414,6 +418,103 @@ mod tests {
             (found[0].to, found[0].kind),
             (shop.printer, ReferenceKind::TypeUse)
         );
+    }
+
+    /// The targets of a read of `Crumb` from `Order.Save` when the project also declares one
+    /// symbol of that name for each of `kinds`.
+    fn read_of_crumb(kinds: &[SymbolKind]) -> (Vec<SymbolId>, Vec<SymbolId>) {
+        let mut shop = shop();
+        let declared: Vec<SymbolId> = kinds
+            .iter()
+            .map(|kind| shop.table.add(*kind, "Shop.Crumb", None, 1))
+            .collect();
+        let found = resolve(
+            &shop.table,
+            &[occurrence(shop.save, 2, ReferenceKind::Read, "Crumb")],
+        );
+        (declared, targets(&found))
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_prefers_a_function_to_an_interface_of_the_same_name() {
+        // `<Crumb />` with `function Crumb` and `interface Crumb` (issue #611, point 2): an
+        // interface has no value, so the function is the target.
+        let (declared, found) = read_of_crumb(&[SymbolKind::Interface, SymbolKind::Function]);
+        assert_eq!(found, [declared[1]]);
+    }
+
+    #[test]
+    fn a_name_in_a_value_position_still_reaches_a_type_that_has_no_value_if_nothing_else_is_there()
+    {
+        for kind in [
+            SymbolKind::Interface,
+            SymbolKind::Trait,
+            SymbolKind::TypeAlias,
+        ] {
+            let (declared, found) = read_of_crumb(&[kind]);
+            assert_eq!(found, declared);
+        }
+    }
+
+    #[test]
+    fn a_class_and_a_function_of_the_same_name_keep_their_order_in_a_value_position() {
+        let (declared, found) = read_of_crumb(&[SymbolKind::Function, SymbolKind::Class]);
+        assert_eq!(found, [declared[1]]);
+    }
+
+    /// The targets of a call of `Add` with `given` arguments (`None`: not counted) from
+    /// `Order.Save`, when the project has overloads `Add` with the argument ranges `ranges`.
+    fn call_of_add(
+        ranges: &[(Option<u16>, Option<u16>)],
+        given: Option<u16>,
+    ) -> (Vec<SymbolId>, Vec<Reference>) {
+        let mut shop = shop();
+        let overloads: Vec<SymbolId> = ranges
+            .iter()
+            .map(|(fewest, most)| {
+                let id = shop
+                    .table
+                    .add(SymbolKind::Method, "Shop.Order.Add", Some(shop.order), 2);
+                let symbol = shop.table.symbols.last_mut().expect("added");
+                symbol.min_arguments = *fewest;
+                symbol.max_arguments = *most;
+                id
+            })
+            .collect();
+        let mut call = occurrence(shop.save, 2, ReferenceKind::Call, "Add");
+        call.arguments = given;
+        (overloads, resolve(&shop.table, &[call]))
+    }
+
+    #[test]
+    fn a_call_reaches_only_the_overloads_that_take_its_number_of_arguments() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2)), (Some(1), Some(3))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1], overloads[2]]);
+    }
+
+    #[test]
+    fn one_fitting_overload_is_the_certain_target() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(2));
+        assert_eq!(targets(&found), [overloads[1]]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_call_that_no_overload_takes_keeps_all_of_them() {
+        let ranges = [(Some(1), Some(1)), (Some(2), Some(2))];
+        let (overloads, found) = call_of_add(&ranges, Some(5));
+        assert_eq!(targets(&found), overloads);
+    }
+
+    #[test]
+    fn an_uncounted_call_and_an_overload_without_a_range_are_never_ruled_out() {
+        let ranges = [(Some(1), Some(1)), (None, None)];
+        let (overloads, found) = call_of_add(&ranges, None);
+        assert_eq!(targets(&found), overloads);
+        let (overloads, found) = call_of_add(&ranges, Some(4));
+        assert_eq!(targets(&found), [overloads[1]]);
     }
 
     #[test]

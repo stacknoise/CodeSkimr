@@ -300,8 +300,6 @@ pub struct Budgets {
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
     pub memory_1m_loc_mb: u32,
-    /// Binary size, in megabytes.
-    pub binary_size_mb: u32,
     /// Regression against the stored baseline that fails the benchmark, in percent.
     pub regression_tolerance_percent: u32,
 }
@@ -614,11 +612,13 @@ pub struct Export {
 }
 
 /// The explanation of code in the Explorer (ADR 0158).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
     /// The flow diagram.
     pub flow: ExplainFlow,
+    /// The explanation by an AI provider (ADR 0187).
+    pub ai: ExplainAi,
 }
 
 /// The flow diagram of a symbol (ADR 0158).
@@ -629,6 +629,8 @@ pub struct ExplainFlow {
     /// folded.
     pub max_nodes: u32,
 }
+
+pub use crate::ports::{AiProvider, ExplainAi};
 
 /// The comparison of two scans and the change view (ADR 0097).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -679,6 +681,8 @@ pub struct Graph {
     pub risk_max: u32,
     /// Most modules the module map draws and lists.
     pub max_modules: u32,
+    /// Most files the file level of the matrix and the bundled view draws (ADR 0193).
+    pub max_files: u32,
     /// Most places of one dependency between modules that are listed.
     pub max_places: u32,
     /// Most layers that a suggestion from the dependencies proposes (ADR 0145).

@@ -127,6 +127,28 @@ fn open_plain(path: &Path) -> std::io::Result<File> {
     options.open(path)
 }
 
+fn too_large() -> CodedError {
+    CodedError::new(ErrorCode::InstructionTextTooLarge)
+}
+
+/// The bytes of the file `full`, which must lie inside `root` and hold at most `limit` bytes.
+fn read_inside(root: &Path, full: &Path, limit: u64) -> Result<Vec<u8>, CodedError> {
+    let inside = fs::canonicalize(full)
+        .and_then(|found| fs::canonicalize(root).map(|base| found.starts_with(base)))
+        .map_err(|_| refused())?;
+    if !inside {
+        return Err(refused());
+    }
+    let mut bytes = Vec::new();
+    open_plain(full)
+        .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
+        .map_err(|_| refused())?;
+    if bytes.len() as u64 > limit {
+        return Err(too_large());
+    }
+    Ok(bytes)
+}
+
 /// Reads the file at the relative `path` below `root` for an import.
 ///
 /// # Errors
@@ -144,23 +166,10 @@ pub(super) fn read_import(
     }
     let (full, size) = walk(root, &parts)?;
     let limit = u64::try_from(max).unwrap_or(u64::MAX);
-    let too_large = || CodedError::new(ErrorCode::InstructionTextTooLarge);
     if size > limit {
         return Err(too_large());
     }
-    let inside = fs::canonicalize(&full)
-        .and_then(|found| fs::canonicalize(root).map(|base| found.starts_with(base)))
-        .map_err(|_| refused())?;
-    if !inside {
-        return Err(refused());
-    }
-    let mut bytes = Vec::new();
-    open_plain(&full)
-        .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
-        .map_err(|_| refused())?;
-    if bytes.len() as u64 > limit {
-        return Err(too_large());
-    }
+    let bytes = read_inside(root, &full, limit)?;
     let hash = blake3::hash(&bytes).to_hex().to_string();
     let text = String::from_utf8(bytes).map_err(|_| refused())?;
     let shown = parts

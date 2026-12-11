@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { Show } from "solid-js";
 import { Icon } from "../../shared/ui/Icon";
 import { t } from "../../shared/i18n/i18n";
@@ -32,7 +33,7 @@ export function RenameField(props: { id: number; name: string }) {
           aria-label={t(I18N_KEYS.PROJECTS_RENAME_FIELD, { name: props.name })}
           value={renamingProject()?.text ?? ""}
           onInput={(event) => typeRename(event.currentTarget.value)}
-          onKeyDown={(event) => event.key === "Escape" && cancelRename()}
+          onKeyDown={(event) => event.key === ESCAPE_KEY && cancelRename()}
           ref={(input) => queueMicrotask(() => input.focus())}
           spellcheck={false}
           autocomplete="off"

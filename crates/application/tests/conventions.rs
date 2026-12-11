@@ -89,6 +89,9 @@ mod tests {
         Ok(Symbol {
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
             id: request.ids.symbol(),
             file: file.id,
             kind: if constructor {
@@ -175,6 +178,7 @@ mod tests {
                 snapshot: request.snapshot,
                 language: request.file.language.clone(),
                 syntax_problems: Vec::new(),
+                legacy_text: false,
             };
             let symbols = symbols_of(body, request, &file)?;
             Ok(FileFacts {

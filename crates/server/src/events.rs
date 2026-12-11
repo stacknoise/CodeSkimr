@@ -13,7 +13,8 @@ use axum::response::{IntoResponse, Response};
 use codeskimr_application::access;
 use codeskimr_application::events::{
     AlertsChanged, Event, EventBus, FilesChanged, JobChanged, JobProgressed, Level2Finished,
-    Level2Progressed, ScanProgressed, ScanStopped, SnapshotCreated, StopReason, Subscription,
+    Level2Progressed, Level2Started, ScanProgressed, ScanStopped, SnapshotCreated, StopReason,
+    Subscription,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_codes::ErrorCode;
@@ -101,6 +102,11 @@ pub enum WireEvent {
         /// Number of open alerts of the project now.
         open: u32,
     },
+    /// A level 2 run started (ADR 0123).
+    Level2Started {
+        /// Project whose run it is.
+        project: u64,
+    },
     /// A level 2 run works on a language (ADR 0072). Ids and labels only.
     Level2Progressed {
         /// Project whose run it is.
@@ -121,7 +127,7 @@ pub enum WireEvent {
         project: u64,
         /// The channel that started it: `browser`, `terminal`, `watch` or `mcp`.
         origin: &'static str,
-        /// `waiting`, `running`, `finished`, `failed`, `cancelled` or `lost`.
+        /// `waiting`, `running`, `finished`, `failed`, `cancelled`, `skipped` or `lost`.
         status: &'static str,
         /// The code of the failure, if it failed.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -151,6 +157,9 @@ pub enum WireEvent {
         skipped: u32,
         /// Languages whose run failed.
         failed: u32,
+        /// Why the run did not start, if it was refused as a whole.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<&'static str>,
     },
 }
 
@@ -159,23 +168,7 @@ impl WireEvent {
     #[must_use]
     pub fn of(event: &Event) -> Self {
         match event {
-            Event::ScanProgressed(ScanProgressed {
-                project,
-                stage,
-                done,
-                total,
-                elapsed_ms,
-                step,
-            }) => Self::ScanProgressed {
-                project: project.get(),
-                stage: stage.label(),
-                done: *done,
-                total: *total,
-                elapsed_ms: *elapsed_ms,
-                step: step.map(PersistStep::label),
-                step_number: step.map_or(0, PersistStep::number),
-                steps: step.map_or(0, |_| PersistStep::count()),
-            },
+            Event::ScanProgressed(progressed) => Self::scan_progressed(progressed),
             Event::SnapshotCreated(created) => Self::snapshot_created(created),
             Event::FilesChanged(FilesChanged {
                 project,
@@ -191,10 +184,32 @@ impl WireEvent {
                 project: project.get(),
                 open: *open,
             },
+            Event::Level2Started(started) => Self::level2_started(*started),
             Event::Level2Progressed(progress) => Self::level2_progressed(progress),
             Event::Level2Finished(done) => Self::level2_finished(done),
             Event::JobChanged(changed) => Self::job_changed(changed),
             Event::JobProgressed(progressed) => Self::job_progressed(progressed),
+        }
+    }
+
+    fn scan_progressed(progressed: &ScanProgressed) -> Self {
+        let ScanProgressed {
+            project,
+            stage,
+            done,
+            total,
+            elapsed_ms,
+            step,
+        } = progressed;
+        Self::ScanProgressed {
+            project: project.get(),
+            stage: stage.label(),
+            done: *done,
+            total: *total,
+            elapsed_ms: *elapsed_ms,
+            step: step.map(PersistStep::label),
+            step_number: step.map_or(0, PersistStep::number),
+            steps: step.map_or(0, |_| PersistStep::count()),
         }
     }
 
@@ -218,6 +233,12 @@ impl WireEvent {
         }
     }
 
+    fn level2_started(started: Level2Started) -> Self {
+        Self::Level2Started {
+            project: started.project.get(),
+        }
+    }
+
     fn level2_progressed(progress: &Level2Progressed) -> Self {
         Self::Level2Progressed {
             project: progress.project.get(),
@@ -233,6 +254,7 @@ impl WireEvent {
             checked: done.checked,
             skipped: done.skipped,
             failed: done.failed,
+            reason: done.reason.map(codeskimr_domain::SkipReason::label),
         }
     }
 

@@ -198,7 +198,6 @@ function ProjectView(props: { project: number }) {
   return (
     <>
       <LoadFailure failure={layersFailure()} fallback={I18N_KEYS.LAYERS_LOAD_FAILED} />
-      <JudgedOn project={props.project} />
       <Show when={layersData()}>
         {(data) => (
           <Show when={blocked(data())} fallback={<Editor data={data()} project={props.project} />}>
@@ -206,6 +205,7 @@ function ProjectView(props: { project: number }) {
           </Show>
         )}
       </Show>
+      <JudgedOn project={props.project} />
     </>
   );
 }

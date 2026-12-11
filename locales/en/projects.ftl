@@ -32,7 +32,7 @@ projects-column-status = Status
 projects-column-actions = Actions
 projects-hint-keys = Enter opens · R shows the scan · N new project
 
-projects-source-placeholder = Paste a folder path or Git URL – or drop a folder here
+projects-source-placeholder = Paste a folder or Git URL – or drop a folder here
 projects-source-folder = Folder
 projects-source-git = Git
 projects-status-current = current
@@ -47,7 +47,7 @@ projects-scan-incremental = incremental
 projects-scan-seconds = { $seconds } s
 projects-scan-time = { $mode } · { $seconds }
 projects-adding = Scanning …
-projects-drop-without-path = The browser does not reveal the path of a dropped folder. Paste the path into the field instead.
+projects-drop-without-path = The browser does not reveal where a dropped folder lives. Paste the folder into the field as text instead.
 projects-load-failed = The project list could not be loaded.
 projects-open = Open { $name }
 projects-list-label = Projects
@@ -125,7 +125,6 @@ projects-level2-explain-no-language = Level 2 is not possible for this project: 
 projects-level2-explain-unknown = The state of level 2 could not be read.
 projects-level2-check-again = Read the state again
 projects-level2-switch-on = Switch on
-projects-level2-switch-off = Switch off
 projects-level2-container-title = Container
 projects-level2-container-engine = Engine
 projects-level2-container-engine-none = not chosen
@@ -134,9 +133,8 @@ projects-level2-container-engine-podman = Podman
 projects-level2-container-root = Root daemon
 projects-level2-container-root-released = released
 projects-level2-container-root-refused = not released
-projects-level2-container-change = Change
-projects-level2-container-engine-tip = Only the owner chooses this, in a terminal: codeskimr level2 container { $id } docker, podman or none
-projects-level2-container-root-tip = Only the owner releases this, in a terminal, after typing the project name: codeskimr level2 container-root { $id }
+projects-level2-container-copy = Copy command
+projects-level2-container-hint = Changes are made in the console only, because a web page must never decide what runs with your rights. The button copies the command; for the engine, type docker, podman or none after it.
 projects-level2-opening = Opening the console window …
 projects-level2-waiting-title = Finish the confirmation in the console window
 projects-level2-waiting-text = A window was opened at { $time }. Read the warning there and type the project name to confirm. This page asks again and shows the result here. If you did not click, close that window.
@@ -160,7 +158,7 @@ projects-level2-rescan = Scan again
 projects-level2-retry-wait = Wait { $seconds } seconds, then switch on again.
 projects-credential-settings = Manage logins in the settings
 projects-field-source-kind = Source
-projects-source-placeholder-folder = Paste a folder path – or drop a folder here
+projects-source-placeholder-folder = Paste a folder – or drop a folder here
 projects-source-placeholder-git = Paste the address of a Git repository
 projects-report-origin-terminal = terminal
 projects-report-origin-browser = browser
@@ -187,15 +185,15 @@ projects-report-group-failed-count = { $count ->
     [one] 1 language needs attention
    *[other] { $count } languages need attention
   }
-projects-report-group-skipped = Skipped
+projects-report-group-skipped = Stage 2 skipped
 projects-report-group-skipped-count = { $count ->
-    [one] 1 language, a requirement is missing
-   *[other] { $count } languages, a requirement is missing
+    [one] 1 language: stage 1 is done, a requirement for stage 2 is missing
+   *[other] { $count } languages: stage 1 is done, a requirement for stage 2 is missing
   }
-projects-report-group-waiting = Waiting
+projects-report-group-waiting = Stage 2 waiting
 projects-report-group-waiting-count = { $count ->
-    [one] 1 language, not started again
-   *[other] { $count } languages, not started again
+    [one] 1 language: stage 1 is done, stage 2 not started again
+   *[other] { $count } languages: stage 1 is done, stage 2 not started again
   }
 projects-report-group-checked = Checked
 projects-report-group-checked-count = { $count ->
@@ -219,6 +217,7 @@ projects-report-chip-failed-workspaces =
        *[other] { $count } workspaces not run through
     }
 projects-report-chip-stale = { $language } · { $files } files · { $stale } outdated
+projects-report-chip-older = result from { $time }, older than the last scan
 projects-report-todo = What to do: { $text }
 projects-report-action-rescan = Check again
 projects-report-action-tools = Go to Tools
@@ -271,7 +270,7 @@ projects-browse = Browse …
 projects-browse-waiting-title = Folder dialog open
 projects-browse-waiting-text = Choose a folder in the window of the operating system. The window may be behind this one. This page waits until you choose or cancel.
 projects-browse-give-up = Stop waiting
-projects-browse-done = Folder taken over. Check the path and click "Add and scan".
+projects-browse-done = Folder taken over. Check the folder and click "Add and scan".
 
 projects-new-short = New
 projects-filter-label = Filter projects
@@ -305,7 +304,7 @@ projects-db-state-removing = being removed
 projects-db-state-unreadable = File not readable
 projects-db-size = Size { $size }
 projects-db-unavailable = Not available yet.
-projects-db-copy = Copy path
+projects-db-copy = Copy location
 projects-db-copied = Copied
 projects-source-line = { $parts }
 projects-scan-start-hint = Start a scan with “Scan again”; its progress shows up here.
@@ -419,8 +418,9 @@ projects-db-about-search-index = The names of the symbols, prepared for the sear
 projects-db-about-metric-rows = Measured values per symbol, such as lines and complexity.
 projects-db-about-symbol-statistics = One row per type and callable for the statistics: usage counts, measured values, test flag and sort position.
 projects-db-about-usage-counts = How often each symbol is used directly, counted after a scan.
+projects-db-about-member-links = The class of methods that are written in another file than their class, per scan; it depends on the files of the scan.
 projects-db-about-coupling-rows = Coupling values per symbol (incoming, outgoing, instability); they depend on references across files and so belong to one scan.
-projects-db-about-files = The files of each scan with path, language and content hash.
+projects-db-about-files = The files of each scan with file name, language and content hash.
 projects-db-about-type-summary = A prepared summary of each type for the diagram and the detail view.
 projects-db-about-file-syntax-problems = Files with syntax errors and what the problem is.
 projects-db-about-statistics-facets = Counts per group for the filters of the statistics.
@@ -439,6 +439,8 @@ projects-db-about-layer-uses = Which layers a layer may use.
 projects-db-about-layers = The layers of the project as the rules file sets them.
 projects-db-about-level2-consent = Whether the use of level 2 (checking with language tools) was allowed.
 projects-db-about-level2-container = Which container engine runs level 2 for the project, and whether a daemon that runs as root was released.
+projects-db-about-trend-points = The key figures of every scan (size, complexity, coupling, syntax problems), kept after the snapshots are deleted, for the trend view. Numbers only.
+projects-db-about-file-trend = The history of single files across the scans (changed content, complexity, lines), kept after the snapshots are deleted, for the hotspot view. File names and numbers only.
 projects-db-about-level2-languages = The languages that level 2 checked in the last scan.
 projects-db-about-level2-reports = What level 2 reported in the last scan.
 projects-db-about-parse-times = Times the scan measured for reading files.

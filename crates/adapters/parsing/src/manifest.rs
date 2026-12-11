@@ -69,8 +69,13 @@ impl Tier {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NameRule {
-    /// The name starts with this text.
+    /// The name starts with this text; without it any name fits.
+    #[serde(default)]
     pub prefix: String,
+    /// The name starts with a capital letter (Go: an exported name); without it the first letter
+    /// does not matter.
+    #[serde(default)]
+    pub capitalised: bool,
     /// The name also ends with this text; without it the end does not matter.
     #[serde(default)]
     pub suffix: Option<String>,
@@ -213,6 +218,24 @@ pub struct EntryPointRules {
     /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
     #[serde(default)]
     pub prefixes: Vec<String>,
+}
+
+/// How a pack reads the parameter list of a callable for the number of arguments a call can pass
+/// (ADR 0191). Each entry is a text that the parameter, as written in the signature, starts with
+/// (`variadic`, `receiver`) or contains (`defaults`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentRules {
+    /// A parameter that takes any number of arguments (`params `, `vararg `, `...`).
+    #[serde(default)]
+    pub variadic: Vec<String>,
+    /// A parameter that has a default value (` = `): a call may leave it out.
+    #[serde(default)]
+    pub defaults: Vec<String>,
+    /// A parameter that stands for the receiver of an extension method (`this `): the call writes
+    /// it in front of the dot, so it is not counted.
+    #[serde(default)]
+    pub receiver: Vec<String>,
 }
 
 /// The source preparations of a pack (`blank = { ... }` in `language.toml`): each one replaces a
@@ -365,6 +388,10 @@ pub struct PackManifest {
     /// read names as they stand.
     #[serde(default)]
     pub name_escape: Option<char>,
+    /// The name of the member that a creation expression calls although the code does not write
+    /// it (ABAP `constructor`): an occurrence marked `@implied` is a call of it (ADR 0206).
+    #[serde(default)]
+    pub implied_name: Option<String>,
     /// Joins the name of a group and the name of a member (`c_style-width`): declarations written
     /// between a `@group.open` and a `@group.close` get the names of the open groups in front of
     /// their own, and a name in the code followed by this separator and another name is read as
@@ -404,6 +431,10 @@ pub struct PackManifest {
     /// A query with a quantified comment in front of a declaration is slow, this is not.
     #[serde(default)]
     pub doc_before_declaration: Option<Vec<String>>,
+    /// Node kinds that wrap a single declaration (`type_declaration` of Go): the comments before
+    /// the wrapper document its only declaration, unless the declaration has comments of its own.
+    #[serde(default)]
+    pub doc_wrappers: Vec<String>,
     /// Documentation text between these tags is the doc of the symbol; without them the whole
     /// comment is.
     #[serde(default)]
@@ -412,6 +443,11 @@ pub struct PackManifest {
     /// comments are documentation.
     #[serde(default)]
     pub doc_block: Option<DocBlock>,
+    /// File name suffix to symbol kind label: a file whose name ends with the suffix holds a symbol of
+    /// that kind named after the file without the suffix, such as an ABAP program or include that
+    /// other files call by the name of the file (ADR 0206).
+    #[serde(default)]
+    pub file_symbols: HashMap<String, String>,
     /// Modifier keyword to symbol kind label; a declaration with the keyword gets that kind.
     #[serde(default)]
     pub modifier_kinds: HashMap<String, String>,
@@ -461,6 +497,10 @@ pub struct PackManifest {
     /// the language has none.
     #[serde(default)]
     pub entry_points: Option<EntryPointRules>,
+    /// How the parameters of a callable give the number of arguments of a call (ADR 0191); without
+    /// it a pack counts nothing and no overload is ruled out.
+    #[serde(default)]
+    pub arguments: Option<ArgumentRules>,
 }
 
 impl PackManifest {

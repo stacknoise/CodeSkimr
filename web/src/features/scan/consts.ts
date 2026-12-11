@@ -76,6 +76,7 @@ export const JOB_STATUS = {
   failed: "failed",
   cancelled: "cancelled",
   lost: "lost",
+  skipped: "skipped",
 } as const;
 
 /** What a state of a job is called. */
@@ -86,6 +87,7 @@ export const JOB_STATUS_TEXT: Record<string, MessageKey> = {
   failed: I18N_KEYS.SCAN_JOBS_STATUS_FAILED,
   cancelled: I18N_KEYS.SCAN_JOBS_STATUS_CANCELLED,
   lost: I18N_KEYS.SCAN_JOBS_STATUS_LOST,
+  skipped: I18N_KEYS.SCAN_JOBS_STATUS_SKIPPED,
 };
 
 /** The columns of the table of the jobs by id, with their head texts, and the key the widths are
@@ -156,8 +158,6 @@ export const BUDGET_ROWS = [
 
 /** The command that cancels a running scan, and the key that triggers it. */
 export const CANCEL_COMMAND = "projects.cancel";
-export const CANCEL_KEY = "Escape";
-
 /** The route of the event stream. */
 export const EVENTS_PATH = "/api/v1/events";
 /** Schemes of the stream for a page loaded over `http:` and over `https:`. */
@@ -292,9 +292,6 @@ export const FACT_SEPARATOR = " · ";
 /** How many snapshots the comparison of two takes. */
 export const COMPARE_PICKS = 2;
 
-/** The id of the menu of the button "New scan" and its closing key. */
-export const NEW_SCAN_CLOSE_KEY = "Escape";
-
 /** How the day and the time of a scan are written in the list of the last scans. */
 export const HISTORY_MOMENT: Intl.DateTimeFormatOptions = {
   dateStyle: "short",
@@ -352,3 +349,5 @@ export const COMMAND_RETENTION_SET_RECENT = "retention.set_recent";
 export const MENU_ITEM_ROLE = "menuitem";
 /** The kind of popup that the button "New scan" opens. */
 export const MENU_POPUP = "menu";
+/** The id of the head of the settings dialog, which names the dialog. */
+export const SETTINGS_DIALOG_TITLE_ID = "scan-settings-title";

@@ -1,0 +1,31 @@
+# R language pack, basic tier (ADR 0209): functions, classes, methods, spans, lines, CC.
+# R has no declarations; a function is a value that a name is assigned to. Mapping:
+#   `name <- function(...)`, `name = function(...)`, `name <<- function(...)`, `name <- \(x) ...`
+#     (also written in a function) -> function
+#   `Name <- R6Class("Name", ...)`, `Name <- setRefClass(...)`, `Name <- setClass(...)` and the
+#     same calls without assignment (`setClass("Name", ...)`) -> class
+#   the functions in `public`, `private` and `active` of an R6 class and in `methods` of a
+#     reference class -> method of that class
+#   `setGeneric("name", ...)` -> function, `setMethod("name", "Class", ...)` -> method of `Class`
+#     (`Class` is the owner if it is declared in the same file)
+# An S3 method (`print.foo <- function(x)`) is a function with that name. A name in backticks or
+# quotes on the left of an assignment is left out. Values (`x <- 3`) are no symbols. R knows no
+# visibility keywords, so symbols carry none. The separator is `::`, because a dot is part of
+# names (`print.foo`).
+id = "r"
+grammar = "r"
+tier = "basic"
+extensions = ["r", "R"]
+# The function is the child of the assignment (and the argument list that of an S4 call).
+body_nodes = ["function_definition", "arguments"]
+separator = "::"
+comment_nodes = ["comment"]
+manifest_files = ["DESCRIPTION", "renv.lock"]
+test_patterns = ["tests/**/*.R", "tests/**/*.r", "**/test-*.R", "**/test_*.R"]
+# Syntax fingerprints: all names alike, literals by kind only.
+identifier_nodes = ["identifier"]
+literal_nodes = ["integer", "float", "complex", "string", "true", "false", "null", "na", "inf", "nan"]
+
+[visibility]
+default = "public"
+unrated_kinds = ["function", "method", "class"]

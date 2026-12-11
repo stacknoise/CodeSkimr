@@ -20,6 +20,9 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
+pub const ROOT_MODULE_NAME: &str = "(root)";
+
 /// Start of the neutral names that a suggestion gives to layers (ADR 0145): `layer-1`, `layer-2` ...
 pub const LAYER_NAME_PREFIX: &str = "layer-";
 
@@ -261,6 +264,8 @@ pub const PERMISSION_RUN_INDEXER: &str = "run_indexer";
 pub const PERMISSION_REVOKE_INDEXER: &str = "revoke_indexer";
 /// Label of `Permission::OpenConfirmation`.
 pub const PERMISSION_OPEN_CONFIRMATION: &str = "open_confirmation";
+/// Label of `Permission::ExplainAi`.
+pub const PERMISSION_EXPLAIN_AI: &str = "explain_ai";
 
 /// Whole percent of a share of 1.0, for integer percent arithmetic.
 pub const PERCENT_BASE: usize = 100;
@@ -482,6 +487,8 @@ pub const JOB_FAILED: &str = "failed";
 pub const JOB_CANCELLED: &str = "cancelled";
 /// Label of `JobStatus::Lost`.
 pub const JOB_LOST: &str = "lost";
+/// Label of `JobStatus::Skipped`.
+pub const JOB_SKIPPED: &str = "skipped";
 
 /// Label of `JobKind::Scan`.
 pub const JOB_KIND_SCAN: &str = "scan";
@@ -495,6 +502,10 @@ pub const JOB_KIND_EXPORT: &str = "export";
 pub const JOB_KIND_RULES: &str = "rules";
 /// Label of `JobKind::Compact`.
 pub const JOB_KIND_COMPACT: &str = "compact";
+/// Label of `JobKind::Sweep`.
+pub const JOB_KIND_SWEEP: &str = "sweep";
+/// Label of `JobKind::AiExplain`.
+pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).
@@ -591,3 +602,27 @@ pub const PATTERN_PLACE_LIMIT: usize = 10_000;
 pub const LINE_OFFSET: u32 = 1;
 /// Offset between a zero-based column of the index and the one-based column people read.
 pub const COLUMN_OFFSET: u32 = 1;
+
+/// Byte order mark of UTF-8.
+pub(crate) const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+/// Byte order mark of UTF-16, little endian.
+pub(crate) const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
+/// Byte order mark of UTF-16, big endian.
+pub(crate) const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
+/// Bytes of a UTF-16 unit.
+pub(crate) const UTF16_UNIT_BYTES: usize = 2;
+/// The first byte of Windows-1252 that differs from Latin-1.
+pub(crate) const WINDOWS_1252_FIRST: u8 = 0x80;
+/// The last byte of Windows-1252 that differs from Latin-1.
+pub(crate) const WINDOWS_1252_LAST: u8 = 0x9F;
+/// A byte that no text file holds.
+pub(crate) const NUL: u8 = 0;
+
+/// The characters of the bytes 0x80 to 0x9F in Windows-1252. Bytes it leaves undefined map to the
+/// control character of the same value, as browsers do.
+pub(crate) const WINDOWS_1252_HIGH: [char; 32] = [
+    '\u{20AC}', '\u{0081}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}',
+    '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{008D}', '\u{017D}', '\u{008F}',
+    '\u{0090}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
+    '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
+];

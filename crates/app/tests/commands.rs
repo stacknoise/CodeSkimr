@@ -294,12 +294,13 @@ fn help_is_shown_in_the_chosen_language() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("Ordner oder eine Git-URL"));
 }
 
-/// A C# class whose text is Windows-1252: the `ü` is the single byte `0xFC`, which is not UTF-8.
+/// A C# class that no encoding reads: a byte that is not UTF-8 and a NUL byte, so that neither
+/// UTF-8, UTF-16 nor the Windows-1252 fallback (ADR 0214) takes it.
 #[cfg(test)]
-fn windows_1252_class(name: &str) -> Vec<u8> {
+fn unreadable_class(name: &str) -> Vec<u8> {
     let mut bytes =
         format!("namespace Demo.Core;\n\npublic class {name}\n{{\n    // M").into_bytes();
-    bytes.push(0xFC);
+    bytes.extend_from_slice(&[0xFC, 0x00]);
     bytes.extend_from_slice(b"ller\n}\n");
     bytes
 }
@@ -309,7 +310,7 @@ fn a_file_in_another_encoding_is_left_out_and_named_and_the_scan_finishes() {
     let workspace = Workspace::new();
     fs::write(
         workspace.project().join("src/Legacy.cs"),
-        windows_1252_class("Legacy"),
+        unreadable_class("Legacy"),
     )
     .unwrap();
     let summary = json_of(&workspace.scan(&[]));
@@ -336,7 +337,7 @@ fn a_project_in_which_no_file_can_be_analysed_fails_instead_of_an_empty_result()
     let workspace = Workspace::new();
     fs::write(
         workspace.project().join("src/Calculator.cs"),
-        windows_1252_class("Calculator"),
+        unreadable_class("Calculator"),
     )
     .unwrap();
     let output = workspace.scan(&[]);
@@ -369,7 +370,7 @@ fn an_incremental_scan_leaves_no_rest_of_a_file_that_turned_unreadable_text() {
     let mut session = initialized(&workspace);
     fs::write(
         workspace.project().join("src/Calculator.cs"),
-        windows_1252_class("Calculator"),
+        unreadable_class("Calculator"),
     )
     .unwrap();
     // The real parser and the real database: the store checks the integrity of what it writes.
@@ -418,6 +419,77 @@ fn mcp_rescan_works_after_another_process_scanned_into_the_same_database() {
         answer["snapshot"]["id"].as_u64() != second["snapshot"].as_u64(),
         "{answer}"
     );
+}
+
+/// A scan of a project that another program is scanning is refused with `PRJ-302`, and it goes
+/// through once the other one has let go: nobody gets a failure of the database.
+#[test]
+fn a_scan_of_a_project_another_program_scans_is_refused_until_it_has_ended() {
+    let workspace = Workspace::new();
+    json_of(&workspace.scan(&[]));
+    // The first scan left the lock file of its project, the only one in the folder.
+    let lock = fs::read_dir(workspace.root.path().join("data/scan-locks"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .next()
+        .unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&lock)
+        .unwrap();
+    fs4::FileExt::try_lock(&held).unwrap();
+    let refused = workspace.scan(&[]);
+    assert!(!refused.status.success());
+    let message = stderr(&refused);
+    assert!(
+        message.contains("PRJ-302") && !message.contains("STO-601"),
+        "{message}"
+    );
+    fs4::FileExt::unlock(&held).unwrap();
+    assert_eq!(json_of(&workspace.scan(&[]))["files"], 1);
+}
+
+/// Several programs that scan the same project at the very same moment: each one ends with a
+/// snapshot or with `PRJ-302`, never with `STO-601`.
+#[test]
+fn programs_that_scan_the_same_project_together_never_fail_with_a_database_error() {
+    let workspace = Workspace::new();
+    json_of(&workspace.scan(&[]));
+    for round in 0..3 {
+        fs::write(
+            workspace.project().join(format!("src/Added{round}.cs")),
+            format!("namespace Demo.Core;\n\npublic class Added{round}\n{{\n}}\n"),
+        )
+        .unwrap();
+        let children: Vec<_> = (0..3)
+            .map(|_| {
+                workspace
+                    .command()
+                    .args(["scan", "--json"])
+                    .arg(workspace.project())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap()
+            })
+            .collect();
+        let outputs: Vec<Output> = children
+            .into_iter()
+            .map(|child| child.wait_with_output().unwrap())
+            .collect();
+        for output in &outputs {
+            let message = stderr(output);
+            assert!(!message.contains("STO-601"), "{message}");
+            assert!(
+                output.status.success() || message.contains("PRJ-302"),
+                "{message}"
+            );
+        }
+        assert!(outputs.iter().any(|output| output.status.success()));
+    }
 }
 
 /// Starts `command` and forwards every line of its output that is JSON, as it arrives.

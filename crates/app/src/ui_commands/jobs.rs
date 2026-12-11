@@ -25,7 +25,7 @@ use crate::job_mirror::now_ms;
 pub struct JobWire {
     /// `r<n>` for a row of the register, `s<n>` for a job of this process.
     pub id: String,
-    /// What the job does: `scan`, `level2`, `stats` or `export`.
+    /// What the job does: `scan`, `level2`, `stats`, `export`, `rules`, `compact` or `sweep`.
     pub kind: &'static str,
     /// The project the job works on.
     pub project: u64,
@@ -39,6 +39,9 @@ pub struct JobWire {
     pub stage: Option<&'static str>,
     /// The language a stage 2 run works on.
     pub language: Option<String>,
+    /// Every language of the indexer run of a stage 2 job, the shared run of TypeScript,
+    /// JavaScript and TSX for example; empty for other jobs.
+    pub languages: Vec<String>,
     /// Units the stage has finished.
     pub done: u32,
     /// Units the stage has in total; zero if that is not known.
@@ -57,6 +60,8 @@ pub struct JobWire {
     pub snapshot: Option<u64>,
     /// Whether the job can be asked to stop.
     pub cancelable: bool,
+    /// Why a stage 2 run did not start (`paused`, `busy`, `not_confirmed` …).
+    pub skip: Option<&'static str>,
 }
 
 /// The answer of `jobs.list`.
@@ -81,6 +86,7 @@ fn wire(row: &JobRow) -> JobWire {
             .stage
             .map(codeskimr_application::stage::StageKind::label),
         language: None,
+        languages: Vec::new(),
         done: row.progress.done,
         total: row.progress.total,
         stage_elapsed_ms: row.progress.stage_elapsed_ms,
@@ -94,6 +100,7 @@ fn wire(row: &JobRow) -> JobWire {
         cancelable: row.status.is_running()
             && row.origin != ScanOrigin::Mcp
             && row.kind != JobKind::Compact,
+        skip: None,
     }
 }
 
@@ -108,7 +115,14 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         stage: row
             .stage
             .map(codeskimr_application::stage::StageKind::label),
-        language: row.language.as_ref().map(ToString::to_string),
+        // A run that covers several languages names none of them alone, so that a retry or a
+        // failure shows all of them.
+        language: row
+            .language
+            .as_ref()
+            .filter(|_| row.languages.len() <= 1)
+            .map(ToString::to_string),
+        languages: row.languages.iter().map(ToString::to_string).collect(),
         done: row.done,
         total: row.total,
         stage_elapsed_ms: 0,
@@ -118,6 +132,7 @@ fn wire_activity(row: &ActivityRow, now: i64) -> JobWire {
         code: row.code.map(ErrorCode::id),
         snapshot: row.snapshot.map(codeskimr_domain::SnapshotId::get),
         cancelable: row.cancelable && row.status.is_open(),
+        skip: row.skip.map(codeskimr_domain::SkipReason::label),
     }
 }
 

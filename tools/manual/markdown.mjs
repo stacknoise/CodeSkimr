@@ -1,5 +1,5 @@
 // Small Markdown converter for the manual (ADR 0127). It knows exactly what the chapters use:
-// headings, paragraphs, flat lists, tables, fenced code, block quotes, `code`, **bold**, *italic*,
+// headings, paragraphs, flat lists, tables, fenced code, block quotes, `code`, **bold**, *italic* and _italic_,
 // links and images. Everything else is written out as plain text, and every text is escaped, so a
 // chapter can never put markup or script into the page.
 
@@ -24,6 +24,7 @@ const INLINE = [
   [/\[([^\]]+)\]\(([^)\s]+)\)/, (m, o) => o.link(inline(m[1], o), m[2])],
   [/\*\*([^*]+)\*\*/, (m, o) => `<strong>${inline(m[1], o)}</strong>`],
   [/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/, (m, o) => `${escapeHtml(m[1])}<em>${inline(m[2], o)}</em>`],
+  [/(^|[^_\w])_([^_\s][^_]*)_(?!\w)/, (m, o) => `${escapeHtml(m[1])}<em>${inline(m[2], o)}</em>`],
 ];
 
 /** The inline markup of one line as HTML; `options.link` and `options.image` build the elements. */
@@ -162,4 +163,15 @@ export function convert(markdown, options) {
     }
   }
   return blocks.join("\n");
+}
+
+/** The lines of a chapter text outside fenced code: `{ line, number }` with the number counted from 1. */
+export function proseLines(text) {
+  let fenced = false;
+  const found = [];
+  text.split("\n").forEach((line, index) => {
+    if (line.trimStart().startsWith("```")) fenced = !fenced;
+    if (!fenced) found.push({ line, number: index + 1 });
+  });
+  return found;
 }

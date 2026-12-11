@@ -26,9 +26,10 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     OVERVIEW_STEPS, OVERVIEW_SUMMARY_DONE, OVERVIEW_TOP_DONE, OVERVIEW_UNUSED_DONE, STATS_LIMIT,
     STATS_LIMIT_MAX, STATS_OVERVIEW, STATS_OVERVIEW_DESCRIPTION, STATS_OVERVIEW_TITLE,
-    STATS_RANKING, STATS_RANKING_DESCRIPTION, STATS_RANKING_TITLE, STATS_TOP,
+    STATS_RANKING, STATS_RANKING_DESCRIPTION, STATS_RANKING_TITLE, STATS_SORT_READ_ALL, STATS_TOP,
 };
 use super::rating;
+use super::stats_sort::{SortInput, cut_sorted};
 use super::tracked::Tracked;
 use crate::unused_symbols::rules_of;
 use codeskimr_application::unused::{self as judging, Judged, Judgement};
@@ -189,6 +190,10 @@ pub struct RankingInput {
     /// Most rows of the answer; the default if left out, and never more than the maximum.
     #[serde(default)]
     pub limit: Option<u32>,
+    /// The column the rows are sorted by before the cut to `limit` (ADR 0205); the order of
+    /// the ranking if left out.
+    #[serde(default)]
+    pub sort: Option<SortInput>,
 }
 
 /// One symbol of a ranking.
@@ -574,6 +579,15 @@ fn query_of(input: &RankingInput) -> Result<RankingQuery, CodedError> {
     })
 }
 
+/// How many rows the ranking reads: all of them if the rows are sorted before the cut.
+fn read_limit_of(input: &RankingInput) -> usize {
+    if input.sort.is_some() {
+        STATS_SORT_READ_ALL
+    } else {
+        limit_of(input)
+    }
+}
+
 fn limit_of(input: &RankingInput) -> usize {
     let limit = input.limit.unwrap_or(STATS_LIMIT).min(STATS_LIMIT_MAX);
     usize::try_from(limit).unwrap_or(usize::MAX)
@@ -601,7 +615,7 @@ impl StatsRanking {
                 assessment: input.assessment.map(Assessment::from),
                 reason: input.reason.map(UnusedReason::from),
             };
-            return Ok(ports.judged_ranking(&judged, &rules, wanted, limit_of(input)));
+            return Ok(ports.judged_ranking(&judged, &rules, wanted, read_limit_of(input)));
         }
         let counts = ports
             .statistics
@@ -610,7 +624,7 @@ impl StatsRanking {
             snapshot,
             query,
             input.assessment.map(Assessment::from),
-            limit_of(input),
+            read_limit_of(input),
         )?;
         Ok(RankingOut {
             snapshot: None,
@@ -647,7 +661,7 @@ impl Command for StatsRanking {
         } else {
             let ranked = self
                 .ports
-                .ranked(&snapshot, &query, None, limit_of(&input))?;
+                .ranked(&snapshot, &query, None, read_limit_of(&input))?;
             RankingOut {
                 snapshot: None,
                 rows: self.ports.rows(&ranked.rows, query.include_tests),
@@ -657,6 +671,9 @@ impl Command for StatsRanking {
             }
         };
         out.snapshot = Some(snapshot.id.get());
+        if let Some(sort) = input.sort {
+            cut_sorted(&mut out, sort, limit_of(&input));
+        }
         Ok(out)
     }
 }

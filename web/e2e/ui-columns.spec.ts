@@ -2,7 +2,8 @@
 // Runs after the other screens on purpose: the worker shares one server (see projects.spec.ts).
 // `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/columns/.
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { longSumSource, openAndCheck } from "./conventions-page";
 import {
   addScannedProject,
   columnGrip,
@@ -27,8 +28,13 @@ const grip = (page: Page, name: string) => columnGrip(page, name);
 const drag = (page: Page, name: string, dx: number) => dragColumn(page, grip(page, name), dx);
 
 /** Opens the member table of the class Calculator in the explorer of a new project. */
-async function openMembers(page: Page, harness: Harness, name: string): Promise<void> {
-  const row = await addScannedProject(page, harness, name, SOURCE);
+async function openMembers(
+  page: Page,
+  harness: Harness,
+  name: string,
+  source: string = SOURCE,
+): Promise<void> {
+  const row = await addScannedProject(page, harness, name, source);
   await row.click();
   await openInExplorer(page);
   await page.getByText("Demo", { exact: true }).click();
@@ -100,4 +106,86 @@ test("a handle moves only the column left of it, to the right and to the left", 
   await openHits(page);
   await onlyOwnColumnMoves(page, "Place");
   await onlyOwnColumnMoves(page, "Certainty");
+});
+
+test("Enter on the handle of the hit list fits its column to the longest code line", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const long = `return c.Add(1, 2) + ${Array.from({ length: 12 }, (_, i) => 1000 + i).join(" + ")};`;
+  const source = SOURCE.replace("return c.Add(1, 2);", long);
+  await openMembers(page, harness as Harness, "columnsfit", source);
+  await openHits(page);
+  const handle = grip(page, "Code");
+  const before = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  const after = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => (cell as HTMLElement).offsetWidth);
+  expect(after).toBeGreaterThan(before);
+  // The long line shows whole now: the cell of the column in the first row does not cut it.
+  const index = await handle
+    .locator("xpath=..")
+    .evaluate((cell) => Array.from(cell.parentElement?.children ?? []).indexOf(cell));
+  const cell = page
+    .locator("[data-hit-row]")
+    .first()
+    .locator(`xpath=./*[${index + 1}]`);
+  const sizes = await cell.evaluate((el) => ({ content: el.scrollWidth, box: el.clientWidth }));
+  // The cell was found (a wrong locator would measure nothing) and shows its content whole.
+  expect(sizes.content).toBeGreaterThan(100);
+  expect(sizes.content - sizes.box).toBeLessThanOrEqual(1);
+});
+
+/** The note of an entry that is far longer than the 28rem a cell may start with. */
+const LONG_NOTE = "Known and accepted until the module is rewritten, ".repeat(6);
+/** The place of the note among the cells of an entry row. */
+const NOTE_CELL = 4;
+/** How far a width may differ between two measurements (rounding of the layout). */
+const WIDTH_TOLERANCE_PX = 1;
+
+/** The widths of the entries table, of its box and of the cell with the icon button of the first row. */
+async function entryWidths(table: Locator) {
+  return table.evaluate((el) => {
+    const cell = (el.querySelector("tbody button") as HTMLElement).parentElement as HTMLElement;
+    return {
+      table: el.getBoundingClientRect().width,
+      box: (el.parentElement as HTMLElement).clientWidth,
+      cell: cell.getBoundingClientRect().width,
+    };
+  });
+}
+
+test("a long reason keeps the table in its box and the icon column at its width", async ({
+  page,
+  harness,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openAndCheck(page, harness as Harness, "columnscap", ["hell", longSumSource(50)]);
+  await page.getByRole("button", { name: /Update baseline/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Update baseline" });
+  await dialog.getByRole("button", { name: "Write baseline" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: /View entries/ }).click();
+  const entries = page.getByRole("dialog", { name: "View and edit the baseline" });
+  const table = entries.getByRole("table");
+  await entries.getByRole("button", { name: "Remove entry" }).first().waitFor();
+  const before = await entryWidths(table);
+  // The note of a new entry is empty and has no size to click, so the event goes to it directly.
+  const note = entries.locator("tbody tr").first().locator("td").nth(NOTE_CELL).locator("span");
+  await note.dispatchEvent("dblclick");
+  const field = entries.getByRole("textbox").first();
+  await field.fill(LONG_NOTE);
+  await field.press("Enter");
+  await expect(entries.getByText(LONG_NOTE.trim())).toBeVisible();
+  const after = await entryWidths(table);
+  expect(after.table).toBeGreaterThan(0);
+  // The table stays inside its box: the long reason wraps or is cut, it does not push the table out.
+  expect(after.table).toBeLessThanOrEqual(after.box + WIDTH_TOLERANCE_PX);
+  // The icon column does not grow with the reason: the free room goes to the text, not to the column of the button.
+  expect(after.cell).toBeLessThanOrEqual(before.cell + WIDTH_TOLERANCE_PX);
 });

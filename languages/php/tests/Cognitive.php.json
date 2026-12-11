@@ -1,0 +1,117 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 21,
+      "operands": null,
+      "operators": null,
+      "symbol": "Cognitive.php"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "straight"
+    },
+    {
+      "decisions": 4,
+      "loc": 12,
+      "operands": [
+        8,
+        12
+      ],
+      "operators": [
+        4,
+        8
+      ],
+      "symbol": "nested"
+    },
+    {
+      "decisions": 4,
+      "loc": 4,
+      "operands": [
+        4,
+        9
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "chain"
+    },
+    {
+      "decisions": 2,
+      "loc": 3,
+      "operands": [
+        4,
+        8
+      ],
+      "operators": [
+        3,
+        7
+      ],
+      "symbol": "elseIfTwoWords"
+    }
+  ],
+  "loc": 21,
+  "references": [],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Cognitive.php",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-24:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "straight",
+      "parent": "Cognitive.php",
+      "signature": "function straight()",
+      "span": "1:0-1:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "nested",
+      "parent": "Cognitive.php",
+      "signature": "function nested($a, $b, $xs)",
+      "span": "3:0-14:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "chain",
+      "parent": "Cognitive.php",
+      "signature": "function chain($a, $b, $c)",
+      "span": "16:0-19:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "elseIfTwoWords",
+      "parent": "Cognitive.php",
+      "signature": "function elseIfTwoWords($a)",
+      "span": "21:0-23:1",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

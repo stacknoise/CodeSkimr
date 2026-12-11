@@ -182,6 +182,39 @@ mod tests {
         );
     }
 
+    /// Two modules that declare `load` and a third that imports one of them (ADR 0202).
+    fn write_python_decoys(root: &Path) {
+        write(root, "src/app/__init__.py", "");
+        write(root, "src/app/a.py", "def load():\n    return 1\n");
+        write(root, "src/app/b.py", "def load():\n    return 2\n");
+        write(
+            root,
+            "src/app/main.py",
+            "from .a import load\nfrom os import path\n\n\ndef run():\n    return load()\n",
+        );
+    }
+
+    #[test]
+    fn a_python_import_names_the_file_and_makes_the_name_certain() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write_python_decoys(root);
+        let uses = resolved_uses(
+            root,
+            "python",
+            &["src/app/a.py", "src/app/b.py", "src/app/main.py"],
+            &[ReferenceKind::Import, ReferenceKind::Call],
+        );
+        assert_eq!(
+            uses,
+            [
+                ("src.app.a".to_owned(), Confidence::Certain),
+                ("src.app.a.load".to_owned(), Confidence::Certain),
+            ]
+        );
+        assert!(imported(root, "src/app/main.py", "python").contains(&"path".to_owned()));
+    }
+
     #[test]
     fn a_default_and_a_namespace_import_name_the_file_too() {
         let folder = tempfile::tempdir().expect("folder");
@@ -318,6 +351,88 @@ mod tests {
                 .module_config_state(root),
             "without the exclusion it does"
         );
+    }
+
+    use codeskimr_domain::{LanguageId, RelativePath};
+
+    fn path(text: &str) -> RelativePath {
+        RelativePath::new(text).expect("path")
+    }
+
+    /// The files of `candidates` whose imports could name the `moved` file.
+    fn naming(root: &Path, moved: &str, candidates: &[&str]) -> Vec<String> {
+        let language = LanguageId::new("typescript").expect("language");
+        let candidates: Vec<RelativePath> = candidates.iter().map(|file| path(file)).collect();
+        repository_analyzer()
+            .files_naming_moved(root, &language, &[path(moved)], &candidates)
+            .iter()
+            .map(|file| file.as_str().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn only_files_that_mention_the_new_file_are_analysed_again() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.ts", r#"import { x } from "./Settings";"#);
+        write(root, "src/b.ts", r#"import { y } from "./other";"#);
+        write(root, "src/c.ts", r#"import { z } from "./foo.service";"#);
+        let files = ["src/a.ts", "src/b.ts", "src/c.ts"];
+        assert_eq!(naming(root, "src/settings.ts", &files), ["src/a.ts"]);
+        assert_eq!(naming(root, "src/foo.service.ts", &files), ["src/c.ts"]);
+        assert_eq!(
+            naming(root, "src/settings.d.ts", &files),
+            ["src/a.ts"],
+            "a declaration file is named without `.d`"
+        );
+    }
+
+    #[test]
+    fn an_index_file_that_comes_or_goes_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/ui/sub/a.ts", r#"import { x } from "..";"#);
+        write(root, "src/b.ts", "const b = 1;");
+        let files = ["src/ui/sub/a.ts", "src/b.ts"];
+        assert_eq!(naming(root, "src/ui/index.ts", &files), files);
+    }
+
+    #[test]
+    fn a_file_of_a_kind_the_pack_does_not_know_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/a.ts", "const a = 1;");
+        assert_eq!(naming(root, "src/data.json", &["src/a.ts"]), ["src/a.ts"]);
+    }
+
+    #[test]
+    fn an_alias_without_a_star_counts_as_a_word_of_every_moved_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(
+            root,
+            "tsconfig.json",
+            r#"{ "compilerOptions": { "paths": { "tool": ["lib/impl.ts"] } } }"#,
+        );
+        write(root, "src/a.ts", r#"import { x } from "tool";"#);
+        write(root, "src/b.ts", r#"import { y } from "./other";"#);
+        assert_eq!(
+            naming(root, "lib/impl.ts", &["src/a.ts", "src/b.ts"]),
+            ["src/a.ts"]
+        );
+    }
+
+    #[test]
+    fn an_alias_whose_target_hides_the_file_name_names_every_file() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(
+            root,
+            "tsconfig.json",
+            r#"{ "compilerOptions": { "paths": { "@x/*": ["x/*/main.ts"] } } }"#,
+        );
+        write(root, "src/a.ts", "const a = 1;");
+        assert_eq!(naming(root, "x/foo/main.ts", &["src/a.ts"]), ["src/a.ts"]);
     }
 
     /// The naming rules of a folder with only the TypeScript manifest, whose `index` is `index`.
