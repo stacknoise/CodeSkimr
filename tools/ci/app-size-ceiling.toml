@@ -33,7 +33,6 @@ known_files = [
     "credentials_tests.rs",
     "database_sizes.rs",
     "database_sizes_tests.rs",
-    "explain_ai_cache.rs",
     "explain_ai_inflight.rs",
     "explain_ai_pseudocode.rs",
     "explain_ai_settings.rs",

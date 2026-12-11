@@ -1008,3 +1008,6 @@ pub const PATH_VARIABLE: &str = "PATH";
 pub const ENGINE_NAME_DOCKER: &str = "docker";
 /// The name of Podman in the lines of `codeskimr level2 container`.
 pub const ENGINE_NAME_PODMAN: &str = "podman";
+
+/// File in the data folder that held the kept answers of the AI explanation before ADR 0212.
+pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
