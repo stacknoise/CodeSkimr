@@ -348,21 +348,22 @@ mod tests {
         }
     }
 
+    fn checked_files(files: u64) -> Level2Outcome {
+        Level2Outcome::Checked {
+            files,
+            stale: 0,
+            mapped: 0,
+            dropped: 0,
+            outside_scan: 0,
+            failed_workspaces: 0,
+        }
+    }
+
     #[test]
     fn a_run_for_one_language_replaces_only_its_line() {
         let seeded = Arc::new(Keep(Mutex::default(), vec![held("c"), held("java")]));
         let step = ReportStep::new(seeded.clone(), Arc::new(Noon));
-        let checked = report(
-            "c",
-            Level2Outcome::Checked {
-                files: 3,
-                stale: 0,
-                mapped: 0,
-                dropped: 0,
-                outside_scan: 0,
-                failed_workspaces: 0,
-            },
-        );
+        let checked = report("c", checked_files(3));
         step.store(
             &snapshot(),
             ScanOrigin::Browser,
