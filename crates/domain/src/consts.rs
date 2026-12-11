@@ -657,3 +657,5 @@ pub const KEY_MARK: char = ':';
 pub const NUMBER_STARTS: [char; 3] = ['-', '+', '.'];
 /// Separates groups of digits in a number (`1_000`).
 pub const DIGIT_SEPARATOR: char = '_';
+/// No tail after a value, and no text left when digit separators are removed.
+pub const NO_TAIL: &str = "";

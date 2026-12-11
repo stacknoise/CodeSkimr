@@ -8,8 +8,8 @@
 
 use crate::consts::{
     CONST_ASSERTION, DIGIT_SEPARATOR, GROUP_CLOSERS, GROUP_OPENERS, INITIALIZER_MARK, KEY_MARK,
-    LIST_CLOSE, LIST_OPEN, NUMBER_STARTS, OBJECT_CLOSE, OBJECT_OPEN, PART_SEPARATOR, STATEMENT_END,
-    TEXT_QUOTES, TRUTH_WORDS,
+    LIST_CLOSE, LIST_OPEN, NO_TAIL, NUMBER_STARTS, OBJECT_CLOSE, OBJECT_OPEN, PART_SEPARATOR,
+    STATEMENT_END, TEXT_QUOTES, TRUTH_WORDS,
 };
 use crate::symbol::SymbolKind;
 
@@ -27,7 +27,7 @@ enum ValueKind {
 /// The names of the top-level keys of the text between the braces of an object. A part without a
 /// colon is a shorthand and names itself.
 fn object_keys(inner: &str) -> Vec<String> {
-    let (mut parts, mut depth, mut quote) = (vec![String::new()], 0_usize, None);
+    let (mut parts, mut depth, mut quote) = (vec![String::new()], usize::default(), None);
     for c in inner.chars() {
         match quote {
             Some(open) if c == open => quote = None,
@@ -61,7 +61,7 @@ fn split(signature: &str) -> Option<(&str, &str, &str)> {
         .trim_end();
     let (value, tail) = initializer
         .strip_suffix(CONST_ASSERTION)
-        .map_or((initializer, ""), |value| (value, CONST_ASSERTION));
+        .map_or((initializer, NO_TAIL), |value| (value, CONST_ASSERTION));
     Some((declared.trim_end(), value.trim(), tail))
 }
 
@@ -86,7 +86,10 @@ fn is_number(value: &str) -> bool {
         .chars()
         .next()
         .is_some_and(|first| first.is_ascii_digit() || NUMBER_STARTS.contains(&first))
-        && value.replace(DIGIT_SEPARATOR, "").parse::<f64>().is_ok()
+        && value
+            .replace(DIGIT_SEPARATOR, NO_TAIL)
+            .parse::<f64>()
+            .is_ok()
 }
 
 fn kind_of(value: &str) -> Option<ValueKind> {
