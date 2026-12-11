@@ -3,9 +3,8 @@
 
 use std::collections::HashMap;
 
-use codeskimr_application::ports::{CodeIndex, SymbolKey};
-use codeskimr_codes::Coded;
-use codeskimr_domain::{QualifiedName, SnapshotId};
+use codeskimr_application::{locate, ports::CodeIndex};
+use codeskimr_domain::SnapshotId;
 
 use super::rules::{RuleOut, SymbolRef};
 
@@ -17,15 +16,10 @@ pub(super) fn resolve(
     snapshot: SnapshotId,
     name: &str,
 ) -> Option<SymbolRef> {
-    let key = SymbolKey::Qualified(QualifiedName::new(name).ok()?);
-    let found = index
-        .symbol(snapshot, &key)
-        .inspect_err(|error| tracing::warn!(code = error.code().id()))
-        .ok()
-        .flatten()?;
+    let found = locate::locate(index, snapshot, name)?;
     Some(SymbolRef {
-        id: found.symbol.id.get(),
-        kind: found.symbol.kind.label(),
+        id: found.id.get(),
+        kind: found.kind.label(),
     })
 }
 

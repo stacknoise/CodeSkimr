@@ -41,6 +41,8 @@ export interface UsageOut {
   from: HolderOut;
   path: string;
   line: number;
+  /** How far below the first line of the holder the usage lies, in the older scan. */
+  line_in_holder?: number | null;
   column: number;
   kind: string;
   confidence: string;
