@@ -1,3 +1,4 @@
+import { byWeight } from "./weight";
 import { createMemo, For, Show } from "solid-js";
 import { moduleLabel } from "../../shared/i18n/moduleName";
 import { onEnter } from "../../shared/keys/keydown";
@@ -219,7 +220,7 @@ function Edges(props: {
   return (
     <svg class={styles.edges} width={props.data.width} height={props.data.height} aria-hidden>
       <ArrowHeads />
-      <For each={props.data.links}>
+      <For each={byWeight(props.data.links)}>
         {(link) => (
           <Edge
             link={link}

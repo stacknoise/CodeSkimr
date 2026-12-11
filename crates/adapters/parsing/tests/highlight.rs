@@ -379,3 +379,19 @@ fn a_piece_that_runs_out_of_time_gives_up_without_colours() {
     assert!(hurried.gave_up, "no time, yet it did not give up");
     assert_eq!(hurried.spans, Vec::new());
 }
+
+#[test]
+fn a_substitution_in_a_template_string_is_coloured_as_code() {
+    let code = ["const t = tag`a ${count(1)} b ${ok ? \"x\" : name} c`;"];
+    for path in ["a.ts", "a.tsx", "a.js"] {
+        let spans = run(path, &code);
+        let strings = texts(&code, &spans, TokenClass::String);
+        assert_eq!(
+            strings,
+            ["`a ", " b ", "\"x\"", " c`"],
+            "{path}: only the literal parts and real strings are strings"
+        );
+        assert_eq!(texts(&code, &spans, TokenClass::Function), ["tag", "count"]);
+        assert_eq!(texts(&code, &spans, TokenClass::Number), ["1"]);
+    }
+}

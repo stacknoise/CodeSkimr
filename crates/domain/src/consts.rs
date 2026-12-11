@@ -419,6 +419,8 @@ pub const REASON_INTERNAL: &str = "internal";
 pub const REASON_PUBLIC: &str = "public";
 /// Label of `UnusedReason::Approximate`.
 pub const REASON_APPROXIMATE: &str = "approximate";
+/// Label of `UnusedReason::TestedOnly`.
+pub const REASON_TESTED_ONLY: &str = "tested_only";
 /// Label of `Assessment::Likely`.
 pub const ASSESSMENT_LIKELY: &str = "likely";
 /// Label of `Assessment::Public`.
@@ -626,3 +628,7 @@ pub(crate) const WINDOWS_1252_HIGH: [char; 32] = [
     '\u{0090}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
 ];
+
+/// Most classes an interface may match by the names of its methods before it counts as too
+/// common to tell any of them from the others (ADR 0226).
+pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;

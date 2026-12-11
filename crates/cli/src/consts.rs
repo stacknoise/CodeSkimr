@@ -558,7 +558,13 @@ pub const ARG_REASON: &str = "reason";
 /// Placeholder shown for the reason.
 pub const VALUE_REASON: &str = "REASON";
 /// The reasons the command line accepts.
-pub const REASONS: [&str; 4] = ["private", "internal", "public", "approximate"];
+pub const REASONS: [&str; 5] = [
+    "private",
+    "internal",
+    "public",
+    "approximate",
+    "tested_only",
+];
 /// The groups of kinds `unused` accepts.
 pub const UNUSED_KINDS: [&str; 3] = ["all", "types", "functions"];
 /// Argument id of the search text of `symbols`.

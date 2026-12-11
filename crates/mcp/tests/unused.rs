@@ -126,6 +126,16 @@ fn the_reason_cuts_the_list_like_the_assessment_and_is_checked() {
 }
 
 #[test]
+fn the_reason_tested_only_is_a_known_choice() {
+    let tested = UnusedArgs {
+        reason: Some("tested_only".to_owned()),
+        ..args()
+    };
+    let answer = tools().find_unused(&owner(), &tested).unwrap();
+    assert_eq!(answer["total"], 0);
+}
+
+#[test]
 fn a_broken_exception_list_fails_the_tool_with_its_code() {
     let asked = UnusedArgs {
         language: Some(BROKEN_LIST.to_owned()),

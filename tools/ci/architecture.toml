@@ -30,9 +30,11 @@ codeskimr_egress = []
 codeskimr_container = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_egress"]
 codeskimr_secrets = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
 codeskimr_explain_ai = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
-codeskimr_server = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
-codeskimr_cli = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
-codeskimr_mcp = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
+# The commands of the pages (ADR 0213): reads ports, knows no adapter, and is used by the driving crates and the root.
+codeskimr_screens = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
+codeskimr_server = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens"]
+codeskimr_cli = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens"]
+codeskimr_mcp = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens"]
 
 # The composition root may use every workspace crate.
 [wildcard]

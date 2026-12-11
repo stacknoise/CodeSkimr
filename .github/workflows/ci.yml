@@ -1,5 +1,5 @@
 # CI pipeline (blueprint 17.3). Every job name below is a required check in the ruleset, except
-# `container engine (docker)` and `container engine (podman)` (issue #1378, not required yet):
+# `container engine (docker)`, `container engine (podman)` (issue #1378) and `accuracy tools` (issue #1627), not required yet:
 # pr-title, fmt, clippy, test, deps, build (ubuntu-latest), build (windows-latest),
 # build (macos-latest), architecture, duplicates, literals, codegen, bench, e2e.
 # Never rename a job without telling the product owner; the ruleset matches by name.
@@ -346,6 +346,34 @@ jobs:
           CODESKIMR_TEST_PROXY_IMAGE: codeskimr-egress:ci
         run: cargo test -p codeskimr_container --test engine --locked -- --ignored
 
+  # Issue #1627: the measuring tools under tools/accuracy are not part of the Cargo workspace, so nothing
+  # else builds them. Not a required check (the ruleset is the product owner's). No secrets, read-only token.
+  accuracy-tools:
+    name: accuracy tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/accuracy/import_scip
+      # The Go tools use the Go that is installed on the runner (GOTOOLCHAIN=local: no toolchain download); their go.mod files pin the libraries.
+      - name: Build and vet the Go tools
+        run: |
+          for tool in truth_go truth_go_refs; do
+            (cd "tools/accuracy/$tool" && GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -o /dev/null . && GOTOOLCHAIN=local GOFLAGS=-mod=readonly go vet ./...)
+          done
+      - name: Check the SCIP import tool
+        run: cargo check --locked --manifest-path tools/accuracy/import_scip/Cargo.toml
+      - name: Compile the Python scripts and run their self-test
+        run: |
+          python3 -m py_compile tools/accuracy/*.py
+          python3 -m unittest discover -s tools/accuracy -p "test_*.py"
+
   architecture:
     name: architecture
     runs-on: ubuntu-latest
@@ -363,6 +391,9 @@ jobs:
         run: python3 -m unittest discover -s tools/release
       - name: Crate dependency direction and module cycles
         run: python3 tools/ci/check_architecture.py
+      # ADR 0213: the composition root holds no page logic and may not grow back.
+      - name: Size of the composition root
+        run: python3 tools/ci/check_app_size.py
       # Windows and macOS see two paths, or two folders, that differ only in case as one entry (the
       # UI build broke on Preview.tsx and preview.ts), so the repository must not contain such a pair.
       - name: No paths that differ only in case

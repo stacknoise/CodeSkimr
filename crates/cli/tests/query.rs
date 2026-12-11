@@ -172,6 +172,22 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
 }
 
 #[test]
+fn unused_accepts_the_reason_tested_only() {
+    assert_eq!(
+        action(&["codeskimr", "unused", "--reason", "tested_only"]),
+        QueryAction::Unused(UnusedQuery {
+            kind: None,
+            language: None,
+            assessment: None,
+            reason: Some("tested_only".to_owned()),
+            include_tests: false,
+            limit: None,
+            target: QueryTarget::default(),
+        })
+    );
+}
+
+#[test]
 fn the_text_of_unused_names_the_reason_and_lists_what_the_exception_list_left_out() {
     let messages = Messages::load().unwrap();
     let answer = json!({
