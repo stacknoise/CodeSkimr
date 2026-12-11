@@ -30,7 +30,7 @@ mod ui;
 
 pub use assets::EmbeddedFile;
 pub use commands::{CommandApi, CommandInfo};
-pub use consts::{LAUNCH_CODE_PATH, TOKEN_PREFIX};
+pub use consts::TOKEN_PREFIX;
 pub use error::{ErrorBody, status_of};
 pub use events::WireEvent;
 pub use server::{BoundServer, Server, ensure_loopback};

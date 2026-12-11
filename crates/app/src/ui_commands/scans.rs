@@ -10,8 +10,8 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
-    ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
-    MetricsWanted, ScanDiffs, change_filter, metrics_request,
+    CompareInput, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
+    MetricsWanted, ScanDiffs, change_filter, change_sort, metrics_request,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
@@ -37,35 +37,6 @@ use super::retention::RetentionPorts;
 pub struct ListInput {
     /// Id of the project.
     pub project: u64,
-}
-
-/// The input of `scans.compare` and `scans.impact`. Without `base` and `target` the newest scan is
-/// compared with the one before it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct CompareInput {
-    /// Id of the project.
-    pub project: u64,
-    /// Snapshot id of the older scan; the scan before the target if left out.
-    #[serde(default)]
-    pub base: Option<u64>,
-    /// Snapshot id of the newer scan; the newest scan if left out.
-    #[serde(default)]
-    pub target: Option<u64>,
-    /// Text that the qualified name contains, ignoring case (#826).
-    #[serde(default)]
-    pub name: Option<String>,
-    /// `added`, `changed`, `removed` or `moved`: only the symbols to which this happened.
-    #[serde(default)]
-    pub cause: Option<String>,
-    /// Only symbols of this kind, such as `method` or `class`.
-    #[serde(default)]
-    pub kind: Option<String>,
-    /// Only symbols that are visible everywhere.
-    #[serde(default)]
-    pub public_only: bool,
-    /// Only symbols with places that no change touches; counts in the usages of `scans.impact`.
-    #[serde(default)]
-    pub only_open: bool,
 }
 
 /// What the command reads.
@@ -134,6 +105,11 @@ fn answer(
             only_open: input.only_open,
         })?,
         window: None,
+        sort: input
+            .sort
+            .as_ref()
+            .map(|sort| change_sort(&sort.column, sort.descending))
+            .transpose()?,
     })?;
     Ok(ComparisonAnswer::new(&comparison, None))
 }
@@ -173,21 +149,7 @@ impl<const IMPACT: bool> Command for ScansDiff<IMPACT> {
     }
 }
 
-/// The descriptor of a read-only command of the comparison.
-pub(super) const fn diff_descriptor(
-    id: &'static str,
-    title_key: &'static str,
-    description_key: &'static str,
-) -> CommandDescriptor {
-    CommandDescriptor {
-        id: CommandId::new(id),
-        title_key,
-        description_key,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    }
-}
+pub(super) use codeskimr_screens::diff_descriptor;
 
 /// The input of `scans.metrics`: the scans as for `scans.compare` and what to look at (ADR 0114).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

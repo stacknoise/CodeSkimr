@@ -77,6 +77,12 @@ pub struct IndexerSpec {
     /// Folders of the project that the indexer or its build tool writes into (`obj`, `bin`); the
     /// scan summary names them (ADR 0164). Empty: it writes nowhere into the project.
     pub writes_folders: Vec<String>,
+    /// Files that the indexer writes into the folder of the run for its own use and removes at the
+    /// end (`tsconfig.json` of `--infer-tsconfig`). A run that did not end normally leaves them
+    /// behind, and they would count as part of the project (the state of the `tsconfig.json`
+    /// files is part of the naming rules of a scan, ADR 0146), so the runner removes a file of
+    /// this list that was not there before the run. Empty: the indexer leaves no such file.
+    pub scratch_files: Vec<String>,
     /// How the user installs the indexer, shown when it is missing.
     pub install_hint: String,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),
@@ -95,6 +101,11 @@ pub struct IndexerSpec {
     pub library_root: String,
     /// How to run it in a container; `None`: the language has no container run.
     pub container: Option<ContainerPlan>,
+    /// The pack says the indexer needs no network (`network = "off"`, ADR 0180). Only a container
+    /// run enforces it (no network at all); a native run cannot, and the confirmation text of
+    /// level 2 says that native indexers are not sandboxed. Today no run reads it (ABAP runs
+    /// natively only); the container run will use no network at all for it (issue #1357).
+    pub network_off: bool,
 }
 
 /// How the indexer runs in a container, from `[indexer.container]` of the language pack

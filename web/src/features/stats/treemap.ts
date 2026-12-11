@@ -1,4 +1,14 @@
-import { CODE_MAP, CODE_MAP_BANDS, NAME_CUT, NOT_FOUND, PATH_SEPARATOR } from "./consts";
+import {
+  CODE_MAP,
+  CODE_MAP_BANDS,
+  MAP_ROOT,
+  MAP_TOP_GROUP,
+  NAME_CUT,
+  NOT_FOUND,
+  PARENT_STEP,
+  REST_FIELD,
+  PATH_SEPARATOR,
+} from "./consts";
 import type { MapFile } from "./types";
 
 /** A place in the picture. */
@@ -94,54 +104,206 @@ export function squarify<Item>(
   return out;
 }
 
-/** A folder group of the map with its files. */
+/** A folder of the map with its files and the complexity of its files, weighted by their lines. */
 export interface Group {
   name: string;
   loc: number;
+  complexity: number;
   files: MapFile[];
 }
 
-/** The group of a file with the lines of all its files. */
-export function groupsOf(files: readonly MapFile[]): Group[] {
+/** Several small areas that are drawn as one: how many, their lines, their highest complexity. */
+export interface Rest {
+  count: number;
+  loc: number;
+  complexity: number;
+}
+
+/** What the map shows in an area: a file, or the bundle of the small ones. */
+export type Tile = MapFile | Rest;
+
+/** Whether a tile is the bundle of small areas. */
+export function isRest(tile: Tile | Group): tile is Rest {
+  return REST_FIELD in tile;
+}
+
+/** The groups of files that `keyOf` names, in the order of their first file. */
+function collect(files: readonly MapFile[], keyOf: (file: MapFile) => string): Group[] {
   const byName = new Map<string, Group>();
+  const weights = new Map<string, number>();
   for (const file of files) {
-    const group = byName.get(file.group) ?? { name: file.group, loc: 0, files: [] };
+    const name = keyOf(file);
+    const group = byName.get(name) ?? { name, loc: 0, complexity: 0, files: [] };
     group.loc += file.loc;
     group.files.push(file);
-    byName.set(file.group, group);
+    weights.set(name, (weights.get(name) ?? 0) + file.loc * file.complexity);
+    byName.set(name, group);
+  }
+  for (const group of byName.values()) {
+    group.complexity = group.loc > 0 ? Math.round((weights.get(group.name) ?? 0) / group.loc) : 0;
   }
   return [...byName.values()];
 }
 
-/** A group with its frame and the places of its files inside. */
+/** The group of a file with the lines of all its files. */
+export function groupsOf(files: readonly MapFile[]): Group[] {
+  return collect(files, (file) => file.group);
+}
+
+/** The part of a path below a folder. */
+function below(path: string, folder: string): string {
+  return folder === MAP_TOP_GROUP ? path : path.slice(folder.length + PATH_SEPARATOR.length);
+}
+
+/** The files of a folder, at any depth; the root folder holds all of them. */
+export function filesIn(files: readonly MapFile[], folder: string): MapFile[] {
+  if (folder === MAP_ROOT) {
+    return [...files];
+  }
+  return files.filter(
+    (file) => file.group === folder || file.path.startsWith(`${folder}${PATH_SEPARATOR}`),
+  );
+}
+
+/** The folders shown inside a folder: its subfolders, and the files lying directly in it as a
+ * group of the folder's own name. The root shows the groups of the files. */
+export function folderGroups(files: readonly MapFile[], folder: string): Group[] {
+  if (folder === MAP_ROOT) {
+    return groupsOf(files);
+  }
+  return collect(filesIn(files, folder), (file) => {
+    const rest = below(file.path, folder);
+    const cut = rest.indexOf(PATH_SEPARATOR);
+    if (cut === NOT_FOUND) {
+      return folder;
+    }
+    const sub = rest.slice(0, cut);
+    return folder === MAP_TOP_GROUP ? sub : `${folder}${PATH_SEPARATOR}${sub}`;
+  });
+}
+
+/** Whether a folder shows something of its own: more than one group, or files lying directly in it. */
+function branches(files: readonly MapFile[], folder: string): boolean {
+  const groups = folderGroups(files, folder);
+  return groups.length !== 1 || groups[0]?.name === folder;
+}
+
+/** The folder to show when `folder` is opened: a folder with nothing but one subfolder is passed. */
+export function enterFolder(files: readonly MapFile[], folder: string): string {
+  let at = folder;
+  while (at !== MAP_ROOT && !branches(files, at)) {
+    at = folderGroups(files, at)[0]?.name ?? MAP_ROOT;
+  }
+  return at;
+}
+
+/** All folders on the way to a folder, the root first. */
+function prefixes(folder: string): string[] {
+  const parts = folder === MAP_ROOT ? [] : folder.split(PATH_SEPARATOR);
+  return [MAP_ROOT, ...parts.map((_, index) => parts.slice(0, index + 1).join(PATH_SEPARATOR))];
+}
+
+/** Whether the overview shows folders below `prefix`, so that `prefix` itself is no step of its own. */
+function insideGroup(files: readonly MapFile[], prefix: string): boolean {
+  return groupsOf(files).some((group) => group.name.startsWith(`${prefix}${PATH_SEPARATOR}`));
+}
+
+/** The way from the root to a folder, without the folders that only lead to one subfolder and
+ * without the folders that the overview cuts into groups. */
+export function crumbsOf(files: readonly MapFile[], folder: string): string[] {
+  return prefixes(folder).filter(
+    (prefix) =>
+      prefix === MAP_ROOT ||
+      prefix === folder ||
+      (branches(files, prefix) && !insideGroup(files, prefix)),
+  );
+}
+
+/** The folder one step up from a folder (the root stays the root). */
+export function parentFolder(files: readonly MapFile[], folder: string): string {
+  const trail = crumbsOf(files, folder);
+  return trail[trail.length - PARENT_STEP] ?? MAP_ROOT;
+}
+
+/** The area of a bundle of tiles. */
+function restOf(tiles: readonly { loc: number; complexity: number }[]): Rest {
+  return {
+    count: tiles.length,
+    loc: tiles.reduce((sum, tile) => sum + tile.loc, 0),
+    complexity: Math.max(...tiles.map((tile) => tile.complexity)),
+  };
+}
+
+/** Whether an area is too small to stand alone in the picture. */
+function tooSmall(rect: Rect, width: number, height: number): boolean {
+  return rect.width < width || rect.height < height;
+}
+
+/** Lays items in a frame; the areas that are too small are bundled into one, which is laid again
+ * with the rest, so that no area is drawn that nobody could read or hit. */
+function layoutBundled<Item extends { loc: number; complexity: number }>(
+  items: readonly Item[],
+  frame: Rect,
+  least: { width: number; height: number },
+): Placed<Item | Rest>[] {
+  const sized = (list: readonly (Item | Rest)[]) => list.map((item) => ({ item, size: item.loc }));
+  const first = squarify(sized(items), frame);
+  const small = first.filter((entry) => tooSmall(entry.rect, least.width, least.height));
+  if (small.length <= 1) {
+    return first;
+  }
+  const kept = first.filter((entry) => !small.includes(entry)).map((entry) => entry.item);
+  return squarify(sized([...kept, restOf(small.map((entry) => entry.item))]), frame);
+}
+
+/** A folder with its frame and the places of its files inside; `head` is the height of its heading. */
 export interface PlacedGroup {
   group: Group;
   frame: Rect;
-  files: Placed<MapFile>[];
+  head: number;
+  files: Placed<Tile>[];
 }
 
-/** The layout of the whole map: the groups side by side, inside each the files below its header. */
-export function layoutMap(files: readonly MapFile[], width: number, height: number): PlacedGroup[] {
+/** The height of the heading of a frame: none if the frame is too small to show a name. */
+function headOf(frame: Rect): number {
+  return frame.width >= CODE_MAP.minGroupWidth && frame.height >= CODE_MAP.minGroupHeight
+    ? CODE_MAP.groupHeader
+    : 0;
+}
+
+/** The layout of the folder view: the folders side by side, inside each the files below its heading. */
+export function layoutFolder(
+  files: readonly MapFile[],
+  folder: string,
+  width: number,
+  height: number,
+): PlacedGroup[] {
   const groups = squarify(
-    groupsOf(files).map((group) => ({ item: group, size: group.loc })),
+    folderGroups(files, folder).map((group) => ({ item: group, size: group.loc })),
     { x: 0, y: 0, width, height },
   );
   return groups.map(({ item, rect }) => {
+    const head = headOf(rect);
+    const top = head > 0 ? head : CODE_MAP.groupGap;
     const inner: Rect = {
       x: rect.x + CODE_MAP.groupGap,
-      y: rect.y + CODE_MAP.groupHeader,
+      y: rect.y + top,
       width: Math.max(0, rect.width - CODE_MAP.groupInset),
-      height: Math.max(0, rect.height - CODE_MAP.groupHeader - CODE_MAP.groupGap),
+      height: Math.max(0, rect.height - top - CODE_MAP.groupGap),
     };
-    return {
-      group: item,
-      frame: rect,
-      files: squarify(
-        item.files.map((file) => ({ item: file, size: file.loc })),
-        inner,
-      ),
-    };
+    const least = { width: CODE_MAP.minTileWidth, height: CODE_MAP.minTileHeight };
+    return { group: item, frame: rect, head, files: layoutBundled(item.files, inner, least) };
   });
+}
+
+/** The layout of the overview: one area for every folder, or for the bundle of the small ones. */
+export function layoutOverview(
+  files: readonly MapFile[],
+  width: number,
+  height: number,
+): Placed<Group | Rest>[] {
+  const least = { width: CODE_MAP.minFolderWidth, height: CODE_MAP.minFolderHeight };
+  return layoutBundled(groupsOf(files), { x: 0, y: 0, width, height }, least);
 }
 
 /** The band of the colour of a complexity: 0 is the easiest, the last is far above the limit. */
@@ -150,12 +312,23 @@ export function bandOf(complexity: number, limit: number): number {
   return found === NOT_FOUND ? CODE_MAP_BANDS.length : found;
 }
 
+/** The first of the texts that fits into `width`, else the last one cut with an ellipsis (if
+ * `cut`), else nothing. A text that is a number is never cut: it is shown whole or not at all. */
+export function fitText(texts: readonly string[], width: number, cut: boolean): string | null {
+  const room = Math.floor((width - CODE_MAP.textPadding) / CODE_MAP.charWidth);
+  const whole = texts.find((text) => text.length <= room);
+  if (whole !== undefined || !cut) {
+    return whole ?? null;
+  }
+  const last = texts[texts.length - 1] ?? "";
+  return room > 1 ? `${last.slice(0, room - 1)}${NAME_CUT}` : null;
+}
+
 /** Whether an area has room for its name, and the name cut to what fits. */
 export function nameFor(file: MapFile, rect: Rect): string | null {
   if (rect.width < CODE_MAP.minNameWidth || rect.height < CODE_MAP.minNameHeight) {
     return null;
   }
   const name = file.path.split(PATH_SEPARATOR).pop() ?? file.path;
-  const room = Math.floor((rect.width - CODE_MAP.textPadding) / CODE_MAP.charWidth);
-  return name.length <= room ? name : `${name.slice(0, Math.max(1, room - 1))}${NAME_CUT}`;
+  return fitText([name], rect.width, true);
 }

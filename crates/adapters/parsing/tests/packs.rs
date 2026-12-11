@@ -280,6 +280,7 @@ mod tests {
         let expected = [
             "csharp",
             "java",
+            "javascript",
             "kotlin",
             "python",
             "rust",
@@ -287,5 +288,14 @@ mod tests {
             "typescript",
         ];
         assert_eq!(judged.into_iter().collect::<Vec<_>>(), expected);
+    }
+
+    #[test]
+    fn only_the_packs_of_structurally_typed_languages_say_so() {
+        use codeskimr_application::ports::PatternLanguages;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages");
+        let structural = codeskimr_parsing::PackPatternLanguages::new(&root).structural();
+        let expected = ["python", "tsx", "typescript"];
+        assert_eq!(structural.into_iter().collect::<Vec<_>>(), expected);
     }
 }

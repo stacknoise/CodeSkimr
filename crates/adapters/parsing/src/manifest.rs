@@ -6,10 +6,11 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::consts::{MANIFEST_FILE, TIER_BASIC, TIER_FULL};
+use crate::consts::{TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
 use crate::modules::ModulePaths;
+use codeskimr_shared::MANIFEST_FILE;
 
 /// How the names of a language are compared (ADR 0113).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -42,6 +43,11 @@ pub struct PatternFacts {
     /// the answer names the language.
     #[serde(default)]
     pub judged: bool,
+    /// Whether the language types its values by the shape of their members (Python `Protocol`,
+    /// TypeScript interfaces): a class that has the methods of an interface implements it without
+    /// naming it (ADR 0227).
+    #[serde(default)]
+    pub structural: bool,
 }
 
 /// How much a language pack delivers (blueprint 8.2).
@@ -218,6 +224,15 @@ pub struct EntryPointRules {
     /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
     #[serde(default)]
     pub prefixes: Vec<String>,
+    /// Whether only methods count (default `false`): a framework hook such as `render` is called
+    /// on a member of a class, and a free function of the same name is not one (ADR 0226).
+    #[serde(default)]
+    pub members_only: bool,
+    /// Modifier keywords that make a method or property an entry point (`override` in
+    /// TypeScript): a member that says it replaces one of a base type is called through that
+    /// member, also when the base type stands outside the project (ADR 0226).
+    #[serde(default)]
+    pub modifiers: Vec<String>,
 }
 
 /// How a pack reads the parameter list of a callable for the number of arguments a call can pass

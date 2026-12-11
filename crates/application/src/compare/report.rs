@@ -5,9 +5,10 @@ use std::collections::HashMap;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationId, ChangeFilter, ImpactSubject, LayerName, Matched, ProjectId, QualifiedName,
-    Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
+    AnnotationId, ChangeFilter, ChangeSort, ImpactSubject, LayerName, Matched, ProjectId,
+    QualifiedName, Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
 };
+use serde::Deserialize;
 
 use crate::bridge_uses::BridgeNeighbour;
 use crate::error::CodedError;
@@ -79,6 +80,9 @@ pub struct ComparisonRequest {
     pub filter: ChangeFilter,
     /// Which part of the lists to list; `None` lists the first ones, as `compare.*` says.
     pub window: Option<ListWindow>,
+    /// How the lists are sorted before they are cut (ADR 0205); `None` keeps the order of file,
+    /// name and id.
+    pub sort: Option<ChangeSort>,
 }
 
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,
@@ -118,6 +122,19 @@ pub fn change_filter(wanted: FilterWanted<'_>) -> Result<ChangeFilter, CodedErro
     })
 }
 
+/// The sort of a request as the caller named it: a column of the lists and the direction.
+///
+/// # Errors
+/// `API-101` for a column that is not known.
+pub fn change_sort(column: &str, descending: bool) -> Result<ChangeSort, CodedError> {
+    Ok(ChangeSort {
+        column: column
+            .parse()
+            .map_err(|_| CodedError::new(ErrorCode::RequestInvalid))?,
+        descending,
+    })
+}
+
 /// Whether a usage sits in a symbol that the comparison changes, moves or removes itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UsageStatus {
@@ -138,6 +155,10 @@ pub struct ImpactUsage {
     pub reference: Reference,
     /// Adapted or not touched.
     pub status: UsageStatus,
+    /// How many lines the usage lies below the first line of the symbol that holds it, in the
+    /// base scan; `None` if the holder could not be read. The code of a holder that no change
+    /// touched is the same in the newest scan, but it may stand on another line there.
+    pub line_in_holder: Option<u32>,
 }
 
 /// A symbol of another language that uses a symbol of the base scan over a bridge rule (ADR 0126).
@@ -290,4 +311,48 @@ impl ScanComparison {
                     || impact.symbols.items.iter().any(|one| one.usages.is_cut())
             })
     }
+}
+
+/// The input of `scans.compare` and `scans.impact`. Without `base` and `target` the newest scan is
+/// compared with the one before it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CompareInput {
+    /// Id of the project.
+    pub project: u64,
+    /// Snapshot id of the older scan; the scan before the target if left out.
+    #[serde(default)]
+    pub base: Option<u64>,
+    /// Snapshot id of the newer scan; the newest scan if left out.
+    #[serde(default)]
+    pub target: Option<u64>,
+    /// Text that the qualified name contains, ignoring case (#826).
+    #[serde(default)]
+    pub name: Option<String>,
+    /// `added`, `changed`, `removed` or `moved`: only the symbols to which this happened.
+    #[serde(default)]
+    pub cause: Option<String>,
+    /// Only symbols of this kind, such as `method` or `class`.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Only symbols that are visible everywhere.
+    #[serde(default)]
+    pub public_only: bool,
+    /// Only symbols with places that no change touches; counts in the usages of `scans.impact`.
+    #[serde(default)]
+    pub only_open: bool,
+    /// How the lists are sorted before they are cut to the window (ADR 0205); the order of file,
+    /// name and id if left out.
+    #[serde(default)]
+    pub sort: Option<CompareSort>,
+}
+
+/// The sort of `scans.compare` and `scans.impact`: a column and the direction.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CompareSort {
+    /// `change`, `symbol`, `owner`, `code`, `path`, `visibility`, `usages` or `state`; another
+    /// word is `API-101`.
+    pub column: String,
+    /// Largest value (or last text) first.
+    #[serde(default)]
+    pub descending: bool,
 }

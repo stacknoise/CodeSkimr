@@ -59,7 +59,7 @@ fn an_observer_and_a_decorator_are_found_with_their_roles() {
         "{answer}"
     );
     assert!(
-        decorator.iter().all(|place| place["experimental"] == false),
+        decorator.iter().all(|place| place["experimental"] == true),
         "{answer}"
     );
     assert_eq!(answer["truncated"], false, "{answer}");

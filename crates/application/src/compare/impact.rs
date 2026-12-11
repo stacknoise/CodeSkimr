@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
-    Comparison, Direction, ImpactSubject, Matched, SnapshotId, SymbolId, UsageQuery,
+    ChangeColumn, ChangeSort, Comparison, Direction, ImpactSubject, Matched, SnapshotId, SortKey,
+    SymbolId, UsageQuery, sort_keyed, sorted_subjects,
 };
 
 use super::report::{
@@ -12,7 +13,7 @@ use super::report::{
 use crate::bridge_uses::{BridgeNeighbour, neighbours};
 use crate::bridges::BridgeView;
 use crate::error::CodedError;
-use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
+use crate::ports::{CodeIndex, SymbolKey, UsageEntry, UsageIndex};
 
 /// Only the references that point at the symbol itself are known and listed.
 const DIRECT: u32 = 1;
@@ -29,16 +30,59 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
         path: entry.path,
         reference: entry.reference,
         status,
+        line_in_holder: None,
     }
 }
 
-/// The direct usages of one subject in `base`, as adapted or not touched.
-fn usages_of(
+/// Reads how far below the start of its holder each usage lies. A holder is read once.
+fn place_in_holders(index: &dyn CodeIndex, base: SnapshotId, items: &mut [ImpactUsage]) {
+    let mut starts: HashMap<SymbolId, Option<u32>> = HashMap::new();
+    for usage in items {
+        let start = *starts.entry(usage.from.id).or_insert_with(|| {
+            index
+                .symbol(base, &SymbolKey::Id(usage.from.id))
+                .ok()
+                .flatten()
+                .map(|detail| detail.symbol.span.start().line)
+        });
+        usage.line_in_holder =
+            start.and_then(|first| usage.reference.span.start().line.checked_sub(first));
+    }
+}
+
+/// The qualified names of the symbols that use `moved_to` in `target`: a usage of the old symbol
+/// whose holder is among them has found the symbol in its new home (ADR 0225).
+fn holders_in_target(
     usages: &dyn UsageIndex,
-    base: SnapshotId,
+    target: SnapshotId,
+    moved_to: SymbolId,
+) -> Result<HashSet<String>, CodedError> {
+    let query = UsageQuery {
+        symbol: moved_to,
+        direction: Direction::Incoming,
+        depth: DIRECT,
+        include_tests: true,
+    };
+    let page = usages.usages(target, &query, u32::MAX)?;
+    Ok(page
+        .entries
+        .into_iter()
+        .map(|entry| entry.from.qualified_name.as_str().to_owned())
+        .collect())
+}
+
+/// The direct usages of one subject in `base`, as adapted or not touched. For a symbol that moved
+/// by name and shape, a usage whose holder uses the symbol in `target` too is adapted.
+fn usages_of(
+    (usages, index): (&dyn UsageIndex, &dyn CodeIndex),
+    (base, target): (SnapshotId, SnapshotId),
     (subject, touched): (&ImpactSubject, &HashSet<SymbolId>),
     max_usages: u32,
 ) -> Result<Listed<ImpactUsage>, CodedError> {
+    let still_used = match &subject.moved_to {
+        Some(moved_to) => holders_in_target(usages, target, moved_to.id)?,
+        None => HashSet::new(),
+    };
     let query = UsageQuery {
         symbol: subject.symbol.id,
         direction: Direction::Incoming,
@@ -46,13 +90,22 @@ fn usages_of(
         include_tests: true,
     };
     let page = usages.usages(base, &query, max_usages)?;
+    let mut items: Vec<ImpactUsage> = page
+        .entries
+        .into_iter()
+        .map(|entry| {
+            let found = still_used.contains(entry.from.qualified_name.as_str());
+            let mut usage = dress(entry, touched);
+            if found {
+                usage.status = UsageStatus::Adapted;
+            }
+            usage
+        })
+        .collect();
+    place_in_holders(index, base, &mut items);
     Ok(Listed {
         total: page.total,
-        items: page
-            .entries
-            .into_iter()
-            .map(|entry| dress(entry, touched))
-            .collect(),
+        items,
     })
 }
 
@@ -127,42 +180,116 @@ fn content_counts(
     Ok(counts)
 }
 
+/// The usages and the bridge places of one subject.
+fn places_of(
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
+    (base, target): (SnapshotId, SnapshotId),
+    (subject, touched, limit): (&ImpactSubject, &HashSet<SymbolId>, u32),
+) -> Result<(Listed<ImpactUsage>, Listed<BridgedUsage>), CodedError> {
+    let listed = usages_of((usages, index), (base, target), (subject, touched), limit)?;
+    let bridged = bridged_of((index, view), base, (subject, touched), limit)?;
+    Ok((listed, bridged))
+}
+
+/// The usages of one subject in `base`, as adapted or not touched, with those over a bridge rule;
+/// `None` for a symbol without a place on the checklist if `only_open` asks for those alone.
+fn impact_of(
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
+    (base, target): (SnapshotId, SnapshotId),
+    (subject, touched): (ImpactSubject, &HashSet<SymbolId>),
+    ask: &ImpactAsk<'_>,
+) -> Result<Option<SymbolImpact>, CodedError> {
+    let places = (&subject, touched, ask.window.usages);
+    let (listed, bridged) = places_of((usages, index, view), (base, target), places)?;
+    if ask.only_open && !has_open_place(&listed, &bridged) {
+        return Ok(None);
+    }
+    Ok(Some(SymbolImpact {
+        subject,
+        usages: listed,
+        bridged,
+    }))
+}
+
+/// What the read of the impact is asked for beyond the filter.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ImpactAsk<'a> {
+    /// The part of the list to return.
+    pub window: &'a ListWindow,
+    /// Keep only symbols with a place on the checklist.
+    pub only_open: bool,
+    /// How the symbols are sorted before the cut (ADR 0205).
+    pub sort: Option<ChangeSort>,
+}
+
+/// The sort key of an impact that needs the usages: the number the column shows.
+fn usage_key(impact: &SymbolImpact, column: ChangeColumn) -> SortKey {
+    SortKey::Number(match column {
+        ChangeColumn::Usages => impact.usages.total,
+        _ => impact.not_touched(),
+    })
+}
+
+/// The symbols of the impact sorted by a column of usages, and the window of them.
+fn window_by_usages(
+    symbols: Vec<SymbolImpact>,
+    (sort, window): (ChangeSort, &ListWindow),
+) -> Vec<SymbolImpact> {
+    sort_keyed(symbols, sort.descending, |item| {
+        Some(usage_key(item, sort.column))
+    })
+    .into_iter()
+    .skip(window.offset)
+    .take(window.limit)
+    .collect()
+}
+
+/// The subjects in the order the sort asks for, if it does not need the usages.
+fn ordered_subjects(kept: &Comparison, sort: Option<ChangeSort>) -> Vec<ImpactSubject> {
+    let subjects = kept.impact_subjects();
+    match sort {
+        Some(one) if !one.column.needs_usages() => sorted_subjects(subjects, one),
+        _ => subjects,
+    }
+}
+
 /// The direct usages of the symbols whose usages a change can break, read in `base`. The symbols
 /// are those of `kept`, the part of `whole` that the filter kept; `whole` tells which usages count
-/// as adapted. With `only_open` a symbol without a place on the checklist is left out and the
-/// total counts only the symbols that stay, so every symbol is read before the cut. Without it only
-/// the symbols that are listed are read.
+/// as adapted. With `only_open`, or a sort by a column of usages, every symbol is read before the
+/// cut (a symbol without a place on the checklist is left out with `only_open` and the total
+/// counts only the symbols that stay). Without them only the symbols that are listed are read.
 ///
 /// # Errors
 /// A coded failure of the `STO` group.
 pub(super) fn read(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
-    base: SnapshotId,
+    (base, target): (SnapshotId, SnapshotId),
     (whole, kept): (&Comparison, &Comparison),
-    (window, only_open): (&ListWindow, bool),
+    ask: ImpactAsk<'_>,
 ) -> Result<Impact, CodedError> {
+    let (window, only_open, sort) = (ask.window, ask.only_open, ask.sort);
+    let (ports, snapshots) = ((usages, index, view), (base, target));
     let touched = whole.touched_in_base();
+    let by_usages = sort.is_some_and(|one| one.column.needs_usages());
+    let subjects = ordered_subjects(kept, sort);
     let mut total = 0;
     let mut symbols = Vec::new();
-    for subject in kept.impact_subjects() {
-        let listing = total >= window.offset && symbols.len() < window.limit;
+    for subject in subjects {
+        let listing = by_usages || (total >= window.offset && symbols.len() < window.limit);
         if !listing && !only_open {
             total += 1;
             continue;
         }
-        let listed = usages_of(usages, base, (&subject, &touched), window.usages)?;
-        let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
-        if only_open && !has_open_place(&listed, &bridged) {
+        let Some(item) = impact_of(ports, snapshots, (subject, &touched), &ask)? else {
             continue;
-        }
+        };
         total += 1;
         if listing {
-            symbols.push(SymbolImpact {
-                subject,
-                usages: listed,
-                bridged,
-            });
+            symbols.push(item);
         }
+    }
+    if let Some(one) = sort.filter(|_| by_usages) {
+        symbols = window_by_usages(symbols, (one, window));
     }
     Ok(Impact {
         symbols: Listed {

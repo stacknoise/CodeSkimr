@@ -8,31 +8,35 @@ codeskimr_codegen = []
 # Benchmark harness in tools/bench (WP-27); measures the domain crate in its benchmarks only.
 codeskimr_bench = ["codeskimr_domain"]  # dev-dependency of the benchmarks only (ADR 0014)
 codeskimr_codes = ["codeskimr_codegen"]
-codeskimr_domain = ["codeskimr_codes"]
-codeskimr_application = ["codeskimr_domain", "codeskimr_codes"]
-codeskimr_parsing = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_grammar_abap"]
-codeskimr_storage = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
+# Technical constants that several crates share (ADR 0224): a leaf, depends on no workspace crate.
+codeskimr_shared = []
+codeskimr_domain = ["codeskimr_codes", "codeskimr_shared"]
+codeskimr_application = ["codeskimr_domain", "codeskimr_codes", "codeskimr_shared"]
+codeskimr_parsing = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_grammar_abap", "codeskimr_shared"]
+codeskimr_storage = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_shared"]
 # Opens files without following links or waiting on pipes (issue #324); depends on no workspace crate.
 codeskimr_fsguard = []
 # Vendored C grammar of ABAP (ADR 0113); depends on no workspace crate.
 codeskimr_grammar_abap = []
-codeskimr_source = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_fsguard"]
+codeskimr_source = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_fsguard", "codeskimr_shared"]
 # Build script embeds the Fluent files with the generator (WP-16).
-codeskimr_i18n = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_codegen"]
+codeskimr_i18n = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_codegen", "codeskimr_shared"]
 # Level 2 import of SCIP indexes (ADR 0033): the mapping is pure over domain types; the importer
 # implements the application port and reads the lines of files through the `SourceText` port.
-codeskimr_scip = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_fsguard"]
+codeskimr_scip = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_fsguard", "codeskimr_shared"]
 # Starts the indexers of level 2 (ADR 0033): runs processes under limits, no other adapter.
-codeskimr_indexer = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
+codeskimr_indexer = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_shared"]
 # Container backend of level 2 (ADR 0138): argument lists, engine check, egress rules and the runner behind the IndexRunner port; no other adapter.
 # The egress proxy of level 2 (ADR 0138): rules and program; depends on no workspace crate.
 codeskimr_egress = []
-codeskimr_container = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_egress"]
-codeskimr_secrets = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
-codeskimr_explain_ai = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes"]
-codeskimr_server = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
-codeskimr_cli = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
-codeskimr_mcp = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n"]
+codeskimr_container = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_egress", "codeskimr_shared"]
+codeskimr_secrets = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_shared"]
+codeskimr_explain_ai = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_shared"]
+# The commands of the pages (ADR 0213): reads ports, knows no adapter, and is used by the driving crates and the root.
+codeskimr_screens = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_shared"]
+codeskimr_server = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens", "codeskimr_shared"]
+codeskimr_cli = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens", "codeskimr_shared"]
+codeskimr_mcp = ["codeskimr_application", "codeskimr_domain", "codeskimr_codes", "codeskimr_i18n", "codeskimr_screens", "codeskimr_shared"]
 
 # The composition root may use every workspace crate.
 [wildcard]

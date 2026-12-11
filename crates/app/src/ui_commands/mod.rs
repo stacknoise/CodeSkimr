@@ -44,7 +44,6 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
-mod explain_ai_cache;
 mod explain_ai_inflight;
 mod explain_ai_pseudocode;
 mod explain_ai_settings;
@@ -98,9 +97,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
-mod code_map;
 mod freshness;
-mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -199,7 +196,7 @@ use codeskimr_application::config::{Config, Graph, MetricThresholds};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
-use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
+use codeskimr_application::ports::{ExplainAnswerStore, IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
@@ -240,9 +237,13 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
-use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
+use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::explain_cache::AiCache;
+
+use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -255,7 +256,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use explain_ai_cache::AiCache;
 use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
@@ -268,7 +268,6 @@ use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
-use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -1070,7 +1069,9 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
+    api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
+    crate::screens_wiring::expose(api)?;
     api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
@@ -1543,7 +1544,9 @@ fn register_symbol_explain_ai(
     (config, locations): (&Config, &Locations),
     (secrets, activity): (&Arc<Secrets>, &Activity),
 ) -> Result<(), CodedError> {
-    let cache = Arc::new(AiCache::in_dir(&locations.data_dir));
+    let answers: Arc<dyn ExplainAnswerStore> = store.clone();
+    crate::explain_legacy::remove_old_cache_file(&locations.data_dir);
+    let cache = Arc::new(AiCache::new(answers));
     add(
         registry,
         SymbolExplainAi {
@@ -1602,23 +1605,7 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    register_hotspots(registry, store, config)
-}
-
-/// The commands of the hotspots, the series of a file and the code map.
-fn register_hotspots(
-    registry: &mut Registry,
-    store: &Arc<SqliteStore>,
-    config: &Config,
-) -> Result<(), CodedError> {
-    let hotspots = Arc::new(HotspotPorts {
-        projects: store.clone(),
-        history: store.clone(),
-        code_map: store.clone(),
-        thresholds: config.metrics.clone(),
-    });
-    add_shared!(registry, ports: hotspots, [StatsHotspots, StatsHotspotSeries, StatsCodeMap]);
-    Ok(())
+    crate::screens_wiring::register(registry, store, config)
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

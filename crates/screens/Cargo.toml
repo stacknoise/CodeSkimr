@@ -1,0 +1,19 @@
+[package]
+name = "codeskimr_screens"
+description = "The commands of the pages of the UI: use cases that read ports, no adapter (ADR 0213)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+codeskimr_application = { path = "../application" }
+codeskimr_domain = { path = "../domain" }
+codeskimr_codes = { path = "../codes" }
+serde.workspace = true
+tracing.workspace = true

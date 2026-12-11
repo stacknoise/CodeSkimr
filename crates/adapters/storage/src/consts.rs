@@ -1,5 +1,7 @@
 //! Fixed values of the storage adapter. SQL statements live in `sql`.
 
+use codeskimr_application::ports::ReachFilter;
+
 /// Schema migrations in order; the position plus one is the schema version.
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial.sql"),
@@ -52,6 +54,8 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0048_level2_language_time.sql"),
     include_str!("../migrations/0049_drift_figures.sql"),
     include_str!("../migrations/0050_file_legacy_text.sql"),
+    include_str!("../migrations/0051_symbol_test_reach.sql"),
+    include_str!("../migrations/0052_explain_answers.sql"),
     include_str!("../migrations/0053_scan_report_changed_at.sql"),
 ];
 
@@ -309,6 +313,7 @@ pub const STATISTICS_TABLES: &[&str] = &[
     "statistics_complexity",
     "statistics_languages",
     "snapshot_statistics",
+    "symbol_test_reach",
 ];
 /// How a table is created in the schema of the file, and how it is created as a temporary one.
 pub const CREATE_TABLE_PREFIX: &str = "CREATE TABLE ";
@@ -366,6 +371,10 @@ pub const LOAD_CACHE_SIZE_KIB: i64 = -1_048_576;
 pub const SORT_CACHE_SIZE_KIB: i64 = -2_000;
 /// Log event: the cache size of the write connection could not be set back.
 pub const LOG_CACHE_NOT_RESTORED: &str = "cache_size_not_restored";
+/// Log event: a snapshot is too large for the count of the reach of the tests.
+pub const LOG_REACH_SKIPPED: &str = "reach_skipped";
+/// Log event: the count of the reach of the tests failed; the statistics go on without it.
+pub const LOG_REACH_NOT_COUNTED: &str = "reach_not_counted";
 /// Log event: the time of the commit could not be stored with the scan (the snapshot is stored).
 pub const LOG_COMMIT_TIME_NOT_STORED: &str = "commit_time_not_stored";
 
@@ -387,3 +396,46 @@ pub const DISOWNED_CHUNK: usize = 10_000;
 pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
 /// The value of `level2_container.engine` for Podman.
 pub const CONTAINER_ENGINE_PODMAN: &str = "podman";
+
+/// How many steps the walk from the tests goes at most (ADR 0218).
+pub const TESTS_MAX_DEPTH: u32 = 8;
+/// The most references of a snapshot the count of the reach of the tests walks (ADR 0218): the
+/// walk holds them all in memory, so a larger snapshot is not counted and the screen says so.
+pub const TESTS_MAX_REFERENCES: i64 = 4_000_000;
+
+/// The number of the sort by file in the statement of the reach list (`reach_order!`).
+pub const REACH_ORDER_PATH: i64 = 2;
+/// The number of the sort by visibility in that statement.
+pub const REACH_ORDER_VISIBILITY: i64 = 3;
+/// The number of the sort by usages in that statement.
+pub const REACH_ORDER_USAGES: i64 = 4;
+/// The number of the sort by state in that statement.
+pub const REACH_ORDER_STATE: i64 = 5;
+/// The filters of the reach list in the order of their numbers in that statement (`reach_filter`).
+pub const REACH_FILTERS: [ReachFilter; 4] = [
+    ReachFilter::All,
+    ReachFilter::NotReached,
+    ReachFilter::IndirectOnly,
+    ReachFilter::NeedsTest,
+];
+/// The third, fourth and fifth column of a row.
+pub const COLUMN_THIRD: usize = 2;
+/// The fourth column of a row.
+pub const COLUMN_FOURTH: usize = 3;
+/// The fifth column of a row.
+pub const COLUMN_FIFTH: usize = 4;
+/// Label of the output `explanation` in a kept answer.
+pub const ANSWER_OUTPUT_EXPLANATION: &str = "explanation";
+/// Label of the output `pseudocode` in a kept answer.
+pub const ANSWER_OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// Label of the level `simple` in a kept answer.
+pub const ANSWER_LEVEL_SIMPLE: &str = "simple";
+/// Label of the level `precise` in a kept answer.
+pub const ANSWER_LEVEL_PRECISE: &str = "precise";
+/// Label of the answer language German in a kept answer.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// Label of the answer language English in a kept answer.
+pub const ANSWER_LANGUAGE_EN: &str = "en";
+
+/// The pragma that overwrites deleted content with zeros.
+pub const PRAGMA_SECURE_DELETE: &str = "secure_delete";

@@ -10,18 +10,21 @@ mod context;
 mod conventions;
 mod dependencies;
 mod diff;
+mod drift;
 mod instructions;
 mod modules;
 mod patterns;
 mod project;
 mod rename;
 mod rescan;
+mod resources;
 mod rules;
 mod search;
 mod similar;
 mod snapshots;
 mod symbol;
 mod syntax_errors;
+mod tests;
 mod unused;
 mod usages;
 
@@ -33,6 +36,7 @@ use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
@@ -42,6 +46,7 @@ use codeskimr_application::ports::{
     UsageIndex,
 };
 use codeskimr_application::rules::RulesChecks;
+use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -54,6 +59,7 @@ use serde_json::Value;
 use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
+pub use resources::ResourceProject;
 
 /// Which snapshot an answer is based on and how old it is.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -126,6 +132,8 @@ pub struct Ports {
     pub instructions: Arc<InstructionService>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
+    /// Which tests reach a symbol and which code no test reaches, for `find_tests` (ADR 0218).
+    pub test_reach: Arc<TestReach>,
     /// The architecture rules of a project with their violations, for `check_rules`.
     pub rules: Arc<dyn RulesChecks>,
     /// The bridges of a project, for the usages across languages (ADR 0126).
@@ -138,6 +146,8 @@ pub struct Ports {
     pub text: Arc<dyn SourceText>,
     /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
     pub pattern_languages: Arc<dyn PatternLanguages>,
+    /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
+    pub drift: Arc<dyn DriftHistory>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -161,12 +171,14 @@ pub struct Tools {
     instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
+    test_reach: Arc<TestReach>,
     rules: Arc<dyn RulesChecks>,
     bridges: Arc<dyn BridgeLinks>,
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
     pattern_languages: Arc<dyn PatternLanguages>,
+    drift: Arc<dyn DriftHistory>,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -217,12 +229,14 @@ impl Tools {
             instructions: ports.instructions,
             reports: ports.reports,
             unused: ports.unused,
+            test_reach: ports.test_reach,
             rules: ports.rules,
             bridges: ports.bridges,
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
             pattern_languages: ports.pattern_languages,
+            drift: ports.drift,
             limits,
             risks,
             default_project,
@@ -400,6 +414,10 @@ impl Tools {
 
     pub(crate) fn unused_symbols(&self) -> &dyn UnusedSymbols {
         self.unused.as_ref()
+    }
+
+    pub(crate) fn test_reach(&self) -> &TestReach {
+        self.test_reach.as_ref()
     }
 
     pub(crate) fn annotation_store(&self) -> &dyn AnnotationStore {

@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 51));
+    assert_eq!((mode.as_str(), version), ("wal", 53));
 }
 
 #[test]
@@ -273,13 +273,16 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     let all = store.hotspots(project, 30, 10).unwrap();
     assert_eq!(all.scans, 2);
     assert_eq!(all.files.len(), 1);
+    assert_eq!(all.total, 1);
     assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    assert_eq!(
+        all.files[0].complexity_before,
+        Some(2),
+        "a file younger than the window is compared with its first record"
+    );
     let newest = store.hotspots(project, 1, 10).unwrap();
     assert_eq!(newest.scans, 1);
-    assert_eq!(
-        newest.files[0].complexity_before.is_some(),
-        times[0] < times[1]
-    );
+    assert!(newest.files[0].complexity_before.is_some());
     let series = store.file_series(project, &all.files[0].path, 30).unwrap();
     assert_eq!(series.len(), 2);
     assert!(series[1].changed || times[0] == times[1]);
@@ -721,12 +724,12 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;
          DROP TABLE statistics_facets;
-         DROP TABLE statistics_complexity; DROP TABLE statistics_languages;
+         DROP TABLE statistics_complexity; DROP TABLE statistics_languages; DROP TABLE symbol_test_reach;
          DROP INDEX references_verified;
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
+         DROP TABLE explain_answers; DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;
@@ -1266,4 +1269,36 @@ fn a_scan_that_found_nothing_changed_copies_the_drift_figures() {
         .unwrap();
     let rows = drift_row(&conn, 20);
     assert_eq!((rows[0].2, rows[1].2), (None, Some(2)));
+}
+
+#[test]
+#[cfg(test)]
+fn the_drift_points_list_every_scan_oldest_first_with_their_gaps() {
+    use codeskimr_application::drift::{DriftHistory, DriftStore};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    store.record_drift(SnapshotId::new(20), &figures()).unwrap();
+    let points = store.drift_points(PROJECT).unwrap();
+    assert_eq!(points.len(), 2, "one point per scan");
+    assert!(points[0].created <= points[1].created);
+    assert_eq!(
+        points[0].layer_violations_new, None,
+        "a scan before the step is a gap"
+    );
+    assert_eq!(points[1].layer_violations_new, Some(5));
+    assert_eq!(points[1].layer_violations_old, Some(7));
+    assert_eq!(points[1].module_cycles, None);
+    assert_eq!(points[1].rules_digest.as_deref(), Some("abc"));
+}
+
+#[test]
+#[cfg(test)]
+fn the_drift_points_of_an_unknown_project_are_an_error() {
+    use codeskimr_application::drift::DriftHistory;
+    use codeskimr_domain::ProjectId;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    assert!(store.drift_points(ProjectId::new(77)).is_err());
 }

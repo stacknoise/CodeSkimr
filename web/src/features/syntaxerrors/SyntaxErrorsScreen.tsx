@@ -13,7 +13,7 @@ import { JumpMissing } from "../change/JumpMissing";
 import { splitName } from "../change/names";
 import { clearJump, showSymbolInExplorer } from "../change/jump";
 import { openPlaceInEditor } from "../explorer/editor";
-import { failed } from "../explorer/failure";
+import { ListFailure } from "../explorer/ListFailure";
 import { count, languageName } from "../projects/format";
 import { projects } from "../projects/projects";
 import type { ProjectRow } from "../projects/types";
@@ -250,22 +250,6 @@ function TestsToggle(props: { hidden: boolean; tests: number; onChange: (on: boo
   );
 }
 
-/** A list that could not be read, said with its code. */
-function ListFailure(props: { error: unknown }) {
-  const problem = () => failed(props.error);
-  return (
-    <NoticeBox
-      alert
-      text={
-        problem().code === null
-          ? t(I18N_KEYS.SCAN_SYNTAX_FAILED)
-          : errorText(problem().code as ErrorCode)
-      }
-      code={problem().code}
-    />
-  );
-}
-
 /** The list of the files the newest scan of the project read with syntax errors (`PRS-103`,
  * ADR 0122); a list that could not be read is said with its code. */
 function List(props: { row: ProjectRow }) {
@@ -276,7 +260,9 @@ function List(props: { row: ProjectRow }) {
   const files = () => (hideTests() ? all().filter((file) => !file.test) : all());
   return (
     <>
-      <Show when={answer.error}>{(error) => <ListFailure error={error()} />}</Show>
+      <Show when={answer.error}>
+        {(error) => <ListFailure error={error()} general={I18N_KEYS.SCAN_SYNTAX_FAILED} />}
+      </Show>
       <Show when={!answer.loading && !answer.error && all().length === 0}>
         <p class={styles.note}>{t(I18N_KEYS.SCAN_SYNTAX_NONE)}</p>
       </Show>

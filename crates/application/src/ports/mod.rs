@@ -18,6 +18,7 @@ mod consent;
 mod container;
 mod credentials;
 mod digest;
+mod explain_answers;
 mod flow;
 mod highlight;
 mod hotspots;
@@ -43,6 +44,7 @@ mod source;
 mod states;
 mod statistics;
 mod storage;
+mod test_reach;
 mod tools;
 mod usages;
 mod version;
@@ -77,6 +79,10 @@ pub use container::{
 };
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
+pub use explain_answers::{
+    AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+    KeptAnswers,
+};
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
@@ -128,6 +134,10 @@ pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,
     ProjectRemoval, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames,
     StoredReferences, WarningDetail,
+};
+pub use test_reach::{
+    ReachColumn, ReachFilter, ReachSort, ReachTotals, TestHit, TestReachIndex, UntestedPage,
+    UntestedQuery, UntestedRow,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

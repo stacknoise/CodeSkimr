@@ -23,11 +23,11 @@ mod tests {
     };
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
-        ChangeFilter, Confidence, ContentHash, FileId, LayerEdge, LayerName, MetricFact,
-        MetricLevel, MetricValues, NamespaceGraph, Position, ProjectId, QualifiedName, Reference,
-        ReferenceId, ReferenceKind, RelativePath, ScanMode, Snapshot, SnapshotId, Span, Symbol,
-        SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Timestamp, UsageQuery,
-        Visibility,
+        ChangeColumn, ChangeFilter, ChangeSort, Confidence, ContentHash, FileId, LayerEdge,
+        LayerName, MetricFact, MetricLevel, MetricValues, NamespaceGraph, Position, ProjectId,
+        QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, ScanMode, Snapshot,
+        SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin,
+        Timestamp, UsageQuery, Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -355,6 +355,7 @@ mod tests {
             with_impact: impact,
             filter: ChangeFilter::default(),
             window: None,
+            sort: None,
         }
     }
 
@@ -545,6 +546,47 @@ mod tests {
         assert_eq!(sig.not_touched(), 2);
     }
 
+    /// A function that moved to another name is paired by name and shape (ADR 0225): the usage
+    /// whose holder uses it in the target scan too is adapted, the other one stays open.
+    #[test]
+    fn a_usage_that_finds_the_moved_symbol_in_the_target_is_adapted() {
+        let mut world = world();
+        let function = |id: u64, name: &str| SymbolFact {
+            kind: SymbolKind::Function,
+            ..fact(id, name, "void Moved()", "m")
+        };
+        world
+            .source
+            .facts
+            .get_mut(&MID)
+            .unwrap()
+            .push(function(6, "Old.Moved"));
+        world
+            .source
+            .facts
+            .get_mut(&NEW)
+            .unwrap()
+            .push(function(17, "New.Moved"));
+        world
+            .usages
+            .of
+            .insert(6, vec![(4, "src/c.cs"), (9, "src/z.cs")]);
+        world.usages.of.insert(17, vec![(4, "src/c.cs")]);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        let moved = impact
+            .symbols
+            .items
+            .iter()
+            .find(|one| one.subject.symbol.qualified_name.as_str() == "Old.Moved")
+            .expect("the move is an impact subject");
+        let status: Vec<UsageStatus> = moved.usages.items.iter().map(|u| u.status).collect();
+        assert_eq!(status, vec![UsageStatus::Adapted, UsageStatus::NotTouched]);
+        assert!(answer.moved.items.iter().any(|one| one.by_shape));
+    }
+
     /// The rule `orders` links the TypeScript callers 6 and 5 to the provider 2 (`App.Sig`).
     struct Linked;
 
@@ -602,6 +644,30 @@ mod tests {
             metrics: Vec::new(),
             same_name: 0,
         }
+    }
+
+    /// The distance below the start of the holder tells the code view where to mark, whatever line
+    /// the holder stands on in the newest scan.
+    #[test]
+    fn a_usage_knows_how_far_below_the_start_of_its_holder_it_lies() {
+        let mut world = world();
+        let mut holder = detail_of(4, "App.Caller", "src/c.cs");
+        holder.symbol.span = Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 9, column: 0 },
+        )
+        .unwrap();
+        world.index.details.insert(4, holder);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let gone = &answer.impact.unwrap().symbols.items[0];
+        let places: Vec<Option<u32>> = gone.usages.items.iter().map(|u| u.line_in_holder).collect();
+        assert_eq!(
+            places,
+            vec![Some(0), None],
+            "the holder that could not be read has none"
+        );
     }
 
     #[test]
@@ -754,6 +820,74 @@ mod tests {
         assert_eq!((impact.symbols.total, impact.symbols.items.len()), (2, 1));
         let gone = &impact.symbols.items[0];
         assert_eq!((gone.usages.total, gone.usages.items.len()), (2, 1));
+    }
+
+    fn sorted(column: ChangeColumn, descending: bool) -> ComparisonRequest {
+        ComparisonRequest {
+            sort: Some(ChangeSort { column, descending }),
+            ..ask(None, None, true)
+        }
+    }
+
+    #[test]
+    fn a_sort_reaches_the_symbols_beyond_the_cut_of_the_list() {
+        let all = comparer(&world(), LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let mut keys: Vec<String> = all
+            .changed
+            .items
+            .iter()
+            .map(|matched| matched.target.qualified_name.as_str().to_lowercase())
+            .collect();
+        keys.sort();
+        let limits = CompareLimits {
+            max_symbols: 1,
+            max_usages: 10,
+        };
+        let first = |descending| {
+            comparer(&world(), limits)
+                .compare(&sorted(ChangeColumn::Symbol, descending))
+                .unwrap()
+        };
+        let (up, down) = (first(false), first(true));
+        assert_eq!(up.changed.total, all.changed.total);
+        assert_eq!(up.changed.items.len(), 1);
+        let name = |answer: &codeskimr_application::compare::ScanComparison| {
+            answer.changed.items[0]
+                .target
+                .qualified_name
+                .as_str()
+                .to_lowercase()
+        };
+        assert_eq!(&name(&up), keys.first().unwrap());
+        assert_eq!(&name(&down), keys.last().unwrap());
+    }
+
+    #[test]
+    fn a_sort_by_the_usages_reads_every_symbol_before_the_cut() {
+        let limits = CompareLimits {
+            max_symbols: 1,
+            max_usages: 10,
+        };
+        let top = |descending| {
+            let answer = comparer(&world(), limits)
+                .compare(&sorted(ChangeColumn::Usages, descending))
+                .unwrap();
+            let impact = answer.impact.unwrap();
+            (impact.symbols.total, impact.symbols.items[0].usages.total)
+        };
+        let (total, most) = top(true);
+        let (_, least) = top(false);
+        assert_eq!(total, 2);
+        assert!(most >= least);
+    }
+
+    #[test]
+    fn an_unknown_column_of_the_sort_is_api_101() {
+        let error = codeskimr_application::compare::change_sort("nonsense", false).unwrap_err();
+        assert_eq!(error.code(), codeskimr_codes::ErrorCode::RequestInvalid);
+        assert!(codeskimr_application::compare::change_sort("owner", true).is_ok());
     }
 
     fn filtered(filter: ChangeFilter) -> ComparisonRequest {

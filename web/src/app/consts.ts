@@ -69,6 +69,14 @@ export const STATS_ROUTE: Route = {
   needsProject: true,
   scanLock: "any",
 };
+/** How the layer violations, the cycles and the coupling develop from scan to scan (ADR 0219). */
+export const DRIFT_ROUTE: Route = {
+  path: "/drift",
+  label: I18N_KEYS.NAV_DRIFT,
+  icon: "drift",
+  needsProject: true,
+  scanLock: "any",
+};
 /** What the difference between two scans of the project hits (ADR 0097). */
 export const CHANGE_ROUTE: Route = {
   path: "/change",
@@ -114,6 +122,14 @@ export const MCP_LOG_ROUTE: Route = {
   path: "/mcp-log",
   label: I18N_KEYS.NAV_MCP_LOG,
   icon: "mcp",
+};
+/** Which tests reach a symbol, and which code no test reaches (ADR 0218). */
+export const REACH_ROUTE: Route = {
+  path: "/tests",
+  label: I18N_KEYS.NAV_REACH,
+  icon: "tests",
+  needsProject: true,
+  scanLock: "first",
 };
 /** The files the newest scan read with syntax errors (`PRS-103`, ADR 0122). */
 export const SYNTAX_ROUTE: Route = {
@@ -175,12 +191,14 @@ export const PROJECT_PATHS: readonly string[] = [
   GRAPH_ROUTE.path,
   ANNOTATIONS_ROUTE.path,
   STATS_ROUTE.path,
+  DRIFT_ROUTE.path,
   CHANGE_ROUTE.path,
   LAYERS_ROUTE.path,
   RULES_ROUTE.path,
   BRIDGES_ROUTE.path,
   CONVENTIONS_ROUTE.path,
   SYNTAX_ROUTE.path,
+  REACH_ROUTE.path,
   LOOKUP_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
@@ -194,6 +212,7 @@ export const MAIN_ROUTES: Route[] = [
   EXPLORER_ROUTE,
   GRAPH_ROUTE,
   STATS_ROUTE,
+  DRIFT_ROUTE,
   CHANGE_ROUTE,
   CONVENTIONS_ROUTE,
   SYNTAX_ROUTE,
@@ -202,6 +221,7 @@ export const MAIN_ROUTES: Route[] = [
   LAYERS_ROUTE,
   RULES_ROUTE,
   BRIDGES_ROUTE,
+  REACH_ROUTE,
   PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
 ];

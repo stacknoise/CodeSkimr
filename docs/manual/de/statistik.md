@@ -69,9 +69,9 @@ Der Scan sieht keine Aufrufe über Makros oder Reflection, keine Einstiegspunkte
 - **öffentlich**: kann von außerhalb des Projekts verwendet werden.
 - **unsicher**: Die Verwendungen dieser Sprache sind eine Näherung (Python, C#, Kotlin).
 
-Konstruktoren und Member, die ein anderes Member überschreiben oder implementieren, werden gar nicht aufgeführt: Sie werden über ihren Typ oder über das Member aufgerufen, für das sie stehen, und das kann die Zahl der direkten Verwendungen nicht zeigen.
+Konstruktoren und Member, die ein anderes Member überschreiben oder implementieren, werden gar nicht aufgeführt: Sie werden über ihren Typ oder über das Member aufgerufen, für das sie stehen, und das kann die Zahl der direkten Verwendungen nicht zeigen. Das gilt auch, wenn die Basis außerhalb des Projekts liegt (`override` in TypeScript), wenn ein Member nur durch seinen Namen ein Member der Basisklasse ersetzt, und für Klassen, die alle Methoden einer Schnittstelle haben, etwa ein Python-`Protocol`. Ebenfalls nicht aufgeführt werden die Methoden, die ein Framework beim Namen aufruft, zum Beispiel `connectedCallback` und `render` bei Web Components und Lit. Dateien mit der Endung `.testing.ts` gelten als Testcode.
 
-Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
+Symbole, die nur Testcode benutzt, tragen die Begründung „nur getestet“; sie sind nicht tot, aber im Produktionscode ohne Verwendung, und lassen sich mit dem Filter „Nur getestet“ einzeln anzeigen. Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
 
 Prüfen Sie, bevor Sie löschen.
 
@@ -118,15 +118,16 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 - Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie.
 - Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`).
 - „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+- Dateien, die sich im Zeitraum nicht geändert haben, stehen nicht in der Liste und nicht im Bild.
 - Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden.
 - Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben. Bis dahin sagt der Reiter, wie viele es sind.
 
 ### Bedienung
 
-- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl.
+- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl, ebenso die Ansicht „Karte“ oder „Tabelle“, jeweils als Dropdown. Gibt es weniger Scans als gewählt, nennt der Text darüber die tatsächliche Zahl („alle 8 bisherigen Scans“).
 - „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“).
-- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat.
-- Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans als Verlauf mit Achsen: ein Punkt je Scan (Datum im Tooltip, Wert am Punkt), gefüllt, wenn sich die Datei in diesem Scan geändert hat.
+- Der Name einer Datei öffnet ihren ersten Typ im Explorer. Hat die Datei keinen Typ, ist der Name ausgegraut und der Tooltip nennt den Grund.
 
 ### Was Sie ablesen können
 
@@ -154,7 +155,9 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 ### Aufbau
 
-- Die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“).
+- Die Karte öffnet mit der Übersicht: eine Fläche je Ordner (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“), soweit Platz ist mit Name, Zeilen und Zahl der Dateien. Ihre Farbe ist die nach Zeilen gemittelte Komplexität ihrer Dateien.
+- Ein Klick auf einen Ordner zeigt seinen Inhalt: die Unterordner als Rahmen mit ihren Dateien. Eine Überschrift, die nicht passt, wird gekürzt; ein Rahmen, der für eine Überschrift zu klein ist, hat keine, sein Tooltip nennt ihn.
+- Kleine Dateien sind je Ordner zu einer schraffierten Fläche „+ n“ gebündelt; sie behält ihre Zeilen und die höchste Komplexität darunter.
 - Die Größe einer Fläche sind die Zeilen der Datei.
 - Die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen.
 - Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität.
@@ -162,7 +165,8 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 ### Bedienung
 
-- Wählen Sie eine Fläche mit einem Klick oder mit Tab und `Enter`.
+- Öffnen Sie einen Ordner mit einem Klick auf seine Fläche oder Überschrift oder mit Tab und `Enter`. Über der Karte stehen die Ordner auf dem Weg als Knöpfe, `Esc` geht einen Ordner zurück, und das Dropdown „Ordner“ springt zu jedem Ordner.
+- Wählen Sie eine Datei mit einem Klick oder mit Tab und `Enter`.
 - Die Spalte rechts zeigt Datei, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
 - Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version.
 

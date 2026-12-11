@@ -32,9 +32,9 @@ use super::consts::{
     EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE, EXPLAIN_AI_TIMEOUT_MAX_SECONDS,
     EXPLAIN_AI_TIMEOUT_MIN_SECONDS, EXPLAIN_AI_TOKENS_MAX, EXPLAIN_AI_TOKENS_MIN,
 };
-use super::explain_ai_cache::AiCache;
 use super::preferences::write_private;
 use crate::wiring::Secrets;
+use codeskimr_screens::explain_cache::AiCache;
 
 /// The description of a command that changes the setup: it needs the right `explain_ai`.
 const fn changing(
@@ -129,6 +129,11 @@ impl AiSettingsFile {
         }
     }
 
+    /// The data folder that holds the file.
+    fn data_dir(&self) -> &Path {
+        self.path.parent().unwrap_or(&self.path)
+    }
+
     /// The settings as they count now: the configuration with the stored choices over it. A file
     /// that is missing, too big, damaged or holds an unusable value counts as none.
     #[must_use]
@@ -196,6 +201,9 @@ pub struct AiStatus {
     pub max_chars: u32,
     /// Number of kept answers (ADR 0190).
     pub cached_answers: u32,
+    /// Number of project files that could not be read; their answers are not in `cached_answers`
+    /// and "forget" did not reach them (ADR 0212).
+    pub unreachable_projects: u32,
 }
 
 /// What the commands of the screen need.
@@ -210,6 +218,7 @@ impl AiSetup {
     pub(super) fn clear_cache(&self, principal: Principal) -> Result<AiStatus, CodedError> {
         access::require(&principal, Permission::ExplainAi)?;
         self.cache.clear()?;
+        crate::explain_legacy::forget_old_cache_file(self.file.data_dir())?;
         self.status()
     }
 
@@ -257,12 +266,14 @@ impl AiSetup {
                 AiProvider::Anthropic => key_stored,
                 AiProvider::Local => true,
             };
+        let kept = self.cache.len();
         Ok(AiStatus {
             choice: AiChoice::of(&current),
             key_stored,
             ready,
             max_chars: current.max_chars,
-            cached_answers: u32::try_from(self.cache.len()).unwrap_or(u32::MAX),
+            cached_answers: kept.answers,
+            unreachable_projects: kept.unreachable,
         })
     }
 }

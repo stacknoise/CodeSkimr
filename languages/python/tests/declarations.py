@@ -95,3 +95,9 @@ def property(value):
 
 def __init__():
     pass
+
+
+class Contract(Protocol):
+    """A structural contract: the kind is interface."""
+
+    def apply(self, total): ...
