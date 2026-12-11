@@ -22,9 +22,9 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::layers::write_project_file;
 use super::rules::{ShowInput, SymbolRef};
-use super::rules_symbols::resolve;
 use crate::project_file::lock_project_files;
 use crate::rules_check::{project_file_state, project_files};
+use codeskimr_application::locate::locate;
 
 /// One held violation as the dialog shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -149,7 +149,7 @@ impl RulesBaselineEntries {
 
     /// The symbol a name stands for in the newest scan, if there is a scan and it knows the name.
     fn symbol(&self, snapshot: Option<&Snapshot>, name: &str) -> Option<SymbolRef> {
-        resolve(self.ports.index.as_ref(), snapshot?.id, name)
+        locate(self.ports.index.as_ref(), snapshot?.id, name).map(SymbolRef::from)
     }
 }
 

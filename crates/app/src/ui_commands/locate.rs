@@ -64,10 +64,7 @@ impl Command for ExplorerLocate {
             locate(self.ports.index.as_ref(), snapshot.id, &request.input.name)
         });
         Ok(LocateOut {
-            symbol: found.map(|one| SymbolRef {
-                id: one.id.get(),
-                kind: one.kind.label(),
-            }),
+            symbol: found.map(SymbolRef::from),
             line: found.map(|one| one.line + LINE_OFFSET),
         })
     }
