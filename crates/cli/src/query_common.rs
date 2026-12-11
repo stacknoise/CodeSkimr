@@ -50,6 +50,16 @@ pub fn target(matches: &ArgMatches) -> QueryTarget {
     }
 }
 
+/// All values of a repeatable argument, empty if it was not given.
+pub fn texts_of(matches: &ArgMatches, id: &str) -> Vec<String> {
+    matches
+        .get_many::<String>(id)
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect()
+}
+
 /// The argument that names a symbol: its id or its qualified name.
 pub(crate) fn symbol(say: Say<'_>) -> Result<Arg, CliError> {
     Ok(Arg::new(ARG_QUERY_SYMBOL)

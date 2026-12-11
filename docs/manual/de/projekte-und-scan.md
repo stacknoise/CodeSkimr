@@ -67,7 +67,7 @@ Die Knöpfe zum Scannen stehen im Reiter „Scan“ der Projektseite. Die Taste 
 - Ist eine Namensänderung oder die Rückfrage vor dem Entfernen offen, schließt `Esc` zuerst diese.
 - Ein Scan, der in einer Konsole läuft (`codeskimr scan`, auch die Neuscans mit `--watch`), erscheint mit seinem Fortschritt auf der Seite des Projekts. **Abbrechen** beendet ihn von dort; die Konsole beendet den Scan dann an der nächsten sicheren Stelle.
 - Ein Scan, den ein Agent über MCP gestartet hat, lässt sich von der Seite aus nicht abbrechen. Die Schaltfläche ist ausgegraut und sagt warum.
-- Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`).
+- Zwei Scans desselben Projekts können nicht gleichzeitig laufen (`PRJ-302`), auch nicht, wenn der zweite in einem anderen Programm startet (zum Beispiel im Terminal, während die App scannt).
 
 Im Reiter „Scan“ sind die Abschnitte eingeklappt. Jeder einklappbare Bereich hat einen Pfeil (▶ zu, ▼ offen). Er klappt von selbst auf, solange ein Scan läuft; ein Klick klappt ihn auf oder zu, und Ihre Wahl bleibt. Die Liste „Scans anderer Programme“ (Konsole, Watch-Modus, Agent der letzten 24 Stunden) ist immer offen und sieht aus wie „Letzte Scans“.
 

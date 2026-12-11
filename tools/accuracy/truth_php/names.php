@@ -24,31 +24,22 @@ final class Collector extends NodeVisitorAbstract
     /** @var list<array{string,int,string}> */
     public array $found = [];
 
+    /** Declarations that are one named node: node class => kind. */
+    private const SIMPLE = [
+        Stmt\Interface_::class => 'interface',
+        Stmt\Trait_::class => 'trait',
+        Stmt\Enum_::class => 'enum',
+        Stmt\Function_::class => 'function',
+        Stmt\EnumCase::class => 'enum_member',
+    ];
+
     public function enterNode(Node $node)
     {
         $line = $node->getStartLine();
-        if ($node instanceof Stmt\Namespace_ && $node->name !== null) {
-            $this->add('namespace', $line, $node->name->toString());
-        } elseif ($node instanceof Stmt\Class_ && $node->name !== null) {
-            $this->add('class', $line, $node->name->toString());
-        } elseif ($node instanceof Stmt\Interface_) {
-            $this->add('interface', $line, $node->name->toString());
-        } elseif ($node instanceof Stmt\Trait_) {
-            $this->add('trait', $line, $node->name->toString());
-        } elseif ($node instanceof Stmt\Enum_) {
-            $this->add('enum', $line, $node->name->toString());
-        } elseif ($node instanceof Stmt\Function_) {
-            $this->add('function', $line, $node->name->toString());
+        if ($node instanceof Stmt\Namespace_ || $node instanceof Stmt\Class_) {
+            $this->addOptionallyNamed($node, $line);
         } elseif ($node instanceof Stmt\ClassMethod) {
-            $name = $node->name->toString();
-            $this->add(strtolower($name) === CONSTRUCTOR ? 'constructor' : 'method', $line, $name);
-            if (strtolower($name) === CONSTRUCTOR) {
-                foreach ($node->params as $param) {
-                    if ($param->flags !== 0 && $param->var instanceof Node\Expr\Variable && is_string($param->var->name)) {
-                        $this->add('property', $param->getStartLine(), $param->var->name);
-                    }
-                }
-            }
+            $this->addMethod($node, $line);
         } elseif ($node instanceof Stmt\Property) {
             foreach ($node->props as $prop) {
                 $this->add('property', $prop->getStartLine(), $prop->name->toString());
@@ -57,10 +48,36 @@ final class Collector extends NodeVisitorAbstract
             foreach ($node->consts as $const) {
                 $this->add('constant', $const->getStartLine(), $const->name->toString());
             }
-        } elseif ($node instanceof Stmt\EnumCase) {
-            $this->add('enum_member', $line, $node->name->toString());
+        } elseif (isset(self::SIMPLE[$node::class])) {
+            $this->add(self::SIMPLE[$node::class], $line, $node->name->toString());
         }
         return null;
+    }
+
+    /** Namespaces and classes: the global namespace and anonymous classes have no name. */
+    private function addOptionallyNamed(Node $node, int $line): void
+    {
+        if ($node->name === null) {
+            return;
+        }
+        $kind = $node instanceof Stmt\Namespace_ ? 'namespace' : 'class';
+        $this->add($kind, $line, $node->name->toString());
+    }
+
+    /** A method; the promoted parameters of a constructor are properties. */
+    private function addMethod(Stmt\ClassMethod $node, int $line): void
+    {
+        $name = $node->name->toString();
+        $isConstructor = strtolower($name) === CONSTRUCTOR;
+        $this->add($isConstructor ? 'constructor' : 'method', $line, $name);
+        if (!$isConstructor) {
+            return;
+        }
+        foreach ($node->params as $param) {
+            if ($param->flags !== 0 && $param->var instanceof Node\Expr\Variable && is_string($param->var->name)) {
+                $this->add('property', $param->getStartLine(), $param->var->name);
+            }
+        }
     }
 
     private function add(string $kind, int $line, string $name): void
