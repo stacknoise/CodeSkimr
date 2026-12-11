@@ -5,7 +5,12 @@
 set -euo pipefail
 image="$1"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# The container user (not root) owns the files it wrote, so the folder is emptied from inside.
+cleanup() {
+  docker run --rm --user 0 --volume "$work:/w" --entrypoint /bin/rm "$image" -rf /w/out /w/project || true
+  rm -rf "$work" || true
+}
+trap cleanup EXIT
 mkdir -p "$work/project" "$work/out"
 cat > "$work/project/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.20)
@@ -19,6 +24,7 @@ int main() { return smoke_answer() - 42; }
 CPP
 chmod -R a+rwX "$work"
 run() { docker run --rm --network none --cap-drop=all --security-opt no-new-privileges \
+  --read-only --tmpfs /tmp --env HOME=/tmp \
   --volume "$work/project:/work/project" --volume "$work/out:/work/out" --workdir /work/project "$image" "$@"; }
 run scip-clang --version
 run cmake -S . -B /work/out/build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
