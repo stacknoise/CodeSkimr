@@ -1,6 +1,6 @@
 # 0226 – Framework hooks and members that stand in for others are no unused symbols
 
-Status: proposed (feedback on `find_unused` after a check at a TypeScript and Python project, 2026-12-11; the same class of feedback came with 1.1.0-rc.9)
+Status: accepted (decision of Anton of 2026-12-11); first proposed (feedback on `find_unused` after a check at a TypeScript and Python project, 2026-12-11; the same class of feedback came with 1.1.0-rc.9)
 
 ## Context
 
