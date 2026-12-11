@@ -42,6 +42,7 @@ import {
   setHotWindow,
   sortHot,
 } from "./hotspots";
+import { YGrid } from "./YGrid";
 import { SeriesChart } from "./SeriesChart";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
@@ -102,26 +103,14 @@ function Bar() {
 function YAxis(props: { scale: HotScale }) {
   const right = HOT_CHART.width - HOT_CHART.right;
   return (
-    <For each={hotTicks(props.scale.maxY)}>
-      {(tick) => (
-        <>
-          <line
-            class={styles.grid}
-            x1={HOT_CHART.left}
-            x2={right}
-            y1={props.scale.y(tick)}
-            y2={props.scale.y(tick)}
-          />
-          <text
-            x={HOT_CHART.left - HOT_CHART.labelGap}
-            y={props.scale.y(tick)}
-            text-anchor={TEXT_ANCHOR.end}
-          >
-            {tick}
-          </text>
-        </>
-      )}
-    </For>
+    <YGrid
+      ticks={hotTicks(props.scale.maxY)}
+      y={props.scale.y}
+      left={HOT_CHART.left}
+      right={right}
+      labelX={HOT_CHART.left - HOT_CHART.labelGap}
+      class={styles.grid}
+    />
   );
 }
 

@@ -6,6 +6,7 @@ import { HOT_SERIES, ROLE, TEXT_ANCHOR } from "./consts";
 import { hotTicks, seriesDots, seriesPoints, seriesTop, seriesY } from "./hotGeometry";
 import type { SeriesDot } from "./hotGeometry";
 import type { SeriesPoint } from "./types";
+import { YGrid } from "./YGrid";
 import styles from "./HotspotsView.module.css";
 
 /** The time of a scan as date and time; `created` is in seconds. */
@@ -72,26 +73,14 @@ function SeriesAxes(props: { top: number }) {
   const right = HOT_SERIES.width - HOT_SERIES.right;
   return (
     <>
-      <For each={hotTicks(props.top)}>
-        {(tick) => (
-          <>
-            <line
-              class={styles.grid}
-              x1={HOT_SERIES.left}
-              x2={right}
-              y1={seriesY(tick, props.top)}
-              y2={seriesY(tick, props.top)}
-            />
-            <text
-              x={HOT_SERIES.left - HOT_SERIES.tickGap}
-              y={seriesY(tick, props.top)}
-              text-anchor={TEXT_ANCHOR.end}
-            >
-              {tick}
-            </text>
-          </>
-        )}
-      </For>
+      <YGrid
+        ticks={hotTicks(props.top)}
+        y={(value) => seriesY(value, props.top)}
+        left={HOT_SERIES.left}
+        right={right}
+        labelX={HOT_SERIES.left - HOT_SERIES.tickGap}
+        class={styles.grid}
+      />
       <line class={styles.axis} x1={HOT_SERIES.left} x2={right} y1={floor} y2={floor} />
     </>
   );
