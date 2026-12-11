@@ -1,6 +1,6 @@
 import { byWeight } from "../weight";
 import { moduleLabel } from "../../../shared/i18n/moduleName";
-import { For, Show, type JSX } from "solid-js";
+import { createMemo, For, Show, type JSX } from "solid-js";
 import { t } from "../../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../../shared/i18n/keys";
 import { cx } from "../../../shared/ui/cx";
@@ -288,6 +288,10 @@ function Column(props: { placed: NonNullable<Placed["column"]> }) {
 /** The picture: bands, modules, arrows, and the column of the modules without a layer. */
 export function PictureSvg(props: { state: PictureState }): JSX.Element {
   const placed = () => props.state.placed;
+  /** The arrows in the order they are drawn: the heaviest last, so it lies on top. */
+  const heaviestLast = createMemo(() =>
+    byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count }))),
+  );
   return (
     <SvgCanvas
       class={styles.svg}
@@ -298,10 +302,8 @@ export function PictureSvg(props: { state: PictureState }): JSX.Element {
       <For each={placed().bands}>{(band) => <Band placed={band} state={props.state} />}</For>
       <Show when={placed().column}>{(column) => <Column placed={column()} />}</Show>
       <For each={placed().links}>{(link) => <Loose placed={link} state={props.state} />}</For>
-      <For each={byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count })))}>
-        {(arrow) => <Arrow placed={arrow} state={props.state} />}
-      </For>
-      <For each={byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count })))}>
+      <For each={heaviestLast()}>{(arrow) => <Arrow placed={arrow} state={props.state} />}</For>
+      <For each={heaviestLast()}>
         {(arrow) => <ArrowNumber placed={arrow} state={props.state} />}
       </For>
     </SvgCanvas>

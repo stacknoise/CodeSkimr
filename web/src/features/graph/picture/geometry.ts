@@ -145,7 +145,8 @@ function gapsOf(a: number, b: number): [number, number] {
   return [Math.min(a, b), Math.max(a, b) - 1];
 }
 
-/** The first lane that no arrow with an overlapping span uses; with none free, the least used. */
+/** The first lane that no arrow with an overlapping span uses. With more crossing arrows than lanes
+ * (more than three that skip a band at once), the least used lane is shared by two. */
 function freeLane(lanes: number[], taken: Map<number, [number, number][]>, span: [number, number]) {
   const busy = (x: number) =>
     (taken.get(x) ?? []).filter(([lo, hi]) => lo <= span[1] && span[0] <= hi).length;
