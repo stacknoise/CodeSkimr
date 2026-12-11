@@ -100,7 +100,7 @@ export function reportRow(line: LanguageReport): ReportRow {
 }
 
 /** The first part of the chip: the files that level 2 checked. A run that was successful but
- * checked no file (the project files of the indexer do not cover any file of the language, for
+ * checked no file (a configuration file of the indexer probably covers none of the files of the language, for
  * example a `tsconfig.json` without `allowJs` for JavaScript) says so instead of a bare 0. */
 function chipText(language: string, files: number, stale: number): string {
   if (files === 0 && stale === 0) {

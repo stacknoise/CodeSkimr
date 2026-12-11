@@ -216,7 +216,7 @@ projects-report-chip-failed-workspaces =
         [one] 1 workspace not run through
        *[other] { $count } workspaces not run through
     }
-projects-report-chip-none = { $language } · 0 files · not covered by any project file, stays on level 1
+projects-report-chip-none = { $language } · 0 files · probably not covered by a configuration file of the tool (e.g. tsconfig.json without allowJs), stays on level 1
 projects-report-chip-stale = { $language } · { $files } files · { $stale } outdated
 projects-report-chip-older = result from { $time }, older than the last code change
 projects-report-todo = What to do: { $text }
