@@ -190,7 +190,7 @@ use codeskimr_application::config::{Config, Graph, MetricThresholds};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
-use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
+use codeskimr_application::ports::{ExplainAnswerStore, IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
@@ -1795,7 +1795,8 @@ fn register_symbol_explain_ai(
     (config, locations): (&Config, &Locations),
     (secrets, activity): (&Arc<Secrets>, &Activity),
 ) -> Result<(), CodedError> {
-    let cache = Arc::new(AiCache::in_dir(&locations.data_dir));
+    let answers: Arc<dyn ExplainAnswerStore> = store.clone();
+    let cache = Arc::new(AiCache::new(answers, &locations.data_dir));
     add(
         registry,
         SymbolExplainAi {

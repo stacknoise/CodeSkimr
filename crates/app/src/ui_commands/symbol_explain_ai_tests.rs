@@ -110,7 +110,10 @@ fn built(
             Arc::new(move || settings.clone())
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
-        cache: Arc::new(AiCache::in_dir(&fixture.locations.data_dir)),
+        cache: Arc::new(AiCache::new(
+            Arc::clone(&store) as Arc<dyn codeskimr_application::ports::ExplainAnswerStore>,
+            &fixture.locations.data_dir,
+        )),
         inflight: Arc::new(AiInflight::default()),
         activity,
     };

@@ -114,4 +114,20 @@ impl ExplainAnswerStore for ProjectDb {
         })
         .map_err(CodedError::from)
     }
+
+    fn count_all_answers(&self) -> Result<u32, CodedError> {
+        self.read(|conn| {
+            let count: i64 = conn.query_row(sql::EXPLAIN_ANSWER_COUNT_ALL, [], |row| row.get(0))?;
+            small_from(count)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn forget_all_answers(&self) -> Result<(), CodedError> {
+        self.write(|tx| {
+            tx.execute(sql::EXPLAIN_ANSWER_DELETE_ALL, [])?;
+            Ok(())
+        })
+        .map_err(CodedError::from)
+    }
 }

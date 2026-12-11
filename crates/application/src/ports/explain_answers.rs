@@ -71,4 +71,17 @@ pub trait ExplainAnswerStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError>;
+
+    /// Number of answers kept for all projects.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn count_all_answers(&self) -> Result<u32, CodedError>;
+
+    /// Forgets every answer of every project, also the index over them once there is one. A
+    /// project whose file cannot be opened is skipped, so one broken file does not keep the rest.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn forget_all_answers(&self) -> Result<(), CodedError>;
 }

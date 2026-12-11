@@ -1448,3 +1448,7 @@ pub const EXPLAIN_ANSWER_TRIM: &str = "DELETE FROM explain_answers WHERE project
 pub const EXPLAIN_ANSWER_COUNT: &str = "SELECT COUNT(*) FROM explain_answers WHERE project_id = ?1";
 /// Deletes every answer of a project: project id.
 pub const EXPLAIN_ANSWER_DELETE_PROJECT: &str = "DELETE FROM explain_answers WHERE project_id = ?1";
+/// Number of answers of the whole file.
+pub const EXPLAIN_ANSWER_COUNT_ALL: &str = "SELECT COUNT(*) FROM explain_answers";
+/// Deletes every answer of the whole file.
+pub const EXPLAIN_ANSWER_DELETE_ALL: &str = "DELETE FROM explain_answers";

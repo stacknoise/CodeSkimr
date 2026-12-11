@@ -262,7 +262,7 @@ impl AiSetup {
             key_stored,
             ready,
             max_chars: current.max_chars,
-            cached_answers: u32::try_from(self.cache.len()).unwrap_or(u32::MAX),
+            cached_answers: self.cache.len(),
         })
     }
 }

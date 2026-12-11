@@ -276,6 +276,25 @@ impl ExplainAnswerStore for SqliteStore {
     fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError> {
         ExplainAnswerStore::forget_answers(&*self.of_project(project)?, project)
     }
+
+    fn count_all_answers(&self) -> Result<u32, CodedError> {
+        let mut total = 0_u32;
+        for entry in self.entries().map_err(CodedError::from)? {
+            if let Ok(db) = self.db_any(entry.project) {
+                total = total.saturating_add(ExplainAnswerStore::count_all_answers(&*db)?);
+            }
+        }
+        Ok(total)
+    }
+
+    fn forget_all_answers(&self) -> Result<(), CodedError> {
+        for entry in self.entries().map_err(CodedError::from)? {
+            if let Ok(db) = self.db_any(entry.project) {
+                ExplainAnswerStore::forget_all_answers(&*db)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 impl ScopeStore for SqliteStore {

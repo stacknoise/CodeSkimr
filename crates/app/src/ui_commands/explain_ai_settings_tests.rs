@@ -1,11 +1,18 @@
 //! The screen that sets up the AI explanation (ADR 0187): the choices, the key and who may change them.
 
 use codeskimr_application::config::{AiProvider, Config};
-use codeskimr_application::ports::CredentialStore;
+use codeskimr_application::ports::{
+    AiAnswer, AiOutput, AnswerLanguage, AnswerToKeep, CredentialStore, DetailLevel,
+    EXPLAIN_ANSWERS_MAX_PER_PROJECT,
+};
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::CredentialId;
+use codeskimr_domain::{
+    CredentialId, FolderPath, Project, ProjectId, ProjectName, ProjectSource, Timestamp,
+};
+use codeskimr_storage::SqliteStore;
 use secrecy::SecretString;
 use serde_json::{Value, json};
+use std::num::NonZeroU32;
 
 use super::explain_ai_cache::AiCache;
 use super::explain_ai_settings::{AiChoice, AiSettingsFile, AiSetup};
@@ -14,13 +21,41 @@ use crate::principal;
 
 const KEY: &str = "sk-ant-CANARY7f3a91c2d85e4b06a1f9";
 
+const PROJECT: ProjectId = ProjectId::new(1);
+
+/// The setup over a database of `dir` that holds one project.
 fn setup(dir: &std::path::Path) -> AiSetup {
     let base = Config::defaults().unwrap().explain.ai;
+    let store = std::sync::Arc::new(SqliteStore::open(&dir.join("db"), NonZeroU32::MIN).unwrap());
+    store
+        .save_project(&Project {
+            id: PROJECT,
+            name: ProjectName::new("app").unwrap(),
+            source: ProjectSource::Folder(FolderPath::new(dir.to_str().unwrap()).unwrap()),
+            layers: Vec::new(),
+        })
+        .unwrap();
     AiSetup {
         file: AiSettingsFile::in_dir(dir, base),
         secrets: crate::memory_keystore::secrets(),
-        cache: std::sync::Arc::new(AiCache::in_dir(dir)),
+        cache: std::sync::Arc::new(AiCache::new(store, dir)),
     }
+}
+
+/// Keeps `answer` under `key` in the project.
+fn keep(setup: &AiSetup, key: &str, answer: &AiAnswer, now: i64) {
+    setup.cache.put(&AnswerToKeep {
+        answer,
+        now: Timestamp(now),
+        language: AnswerLanguage::De,
+        level: DetailLevel::Precise,
+        output: AiOutput::Pseudocode,
+        text_digest: "d",
+        path: "p",
+        qualified_name: "q",
+        key,
+        project: PROJECT,
+    });
 }
 
 fn choice(provider: AiProvider) -> AiChoice {
@@ -48,6 +83,20 @@ fn nothing_is_set_up_at_first() {
     assert!(!status.choice.enabled);
 }
 
+/// Every file below `dir`, the files of the project databases included.
+fn files_below(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(files_below(&path));
+        } else {
+            found.push(path);
+        }
+    }
+    found
+}
+
 #[test]
 fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
     let dir = tempfile::tempdir().unwrap();
@@ -59,10 +108,10 @@ fn anthropic_is_ready_only_with_a_stored_key_and_the_key_never_comes_back() {
     assert!(stored.ready && stored.key_stored);
     let text = serde_json::to_string(&stored).unwrap();
     assert!(!text.contains(KEY), "the status holds the key");
-    for entry in std::fs::read_dir(dir.path()).unwrap() {
-        let file = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+    for path in files_below(dir.path()) {
+        let file = std::fs::read(path).unwrap();
         assert!(
-            !file.contains(KEY),
+            !file.windows(KEY.len()).any(|part| part == KEY.as_bytes()),
             "a file of the data folder holds the key"
         );
     }
@@ -179,12 +228,12 @@ fn the_status_is_for_the_holder_of_the_right_only() {
 fn the_kept_answers_are_counted_and_can_be_forgotten() {
     let dir = tempfile::tempdir().unwrap();
     let setup = setup(dir.path());
-    let answer = codeskimr_application::ports::AiAnswer {
+    let answer = AiAnswer {
         text: "It adds.".to_owned(),
         model: "m".to_owned(),
         cut_off: false,
     };
-    setup.cache.put("k", &answer);
+    keep(&setup, "k", &answer, 1);
     assert_eq!(setup.status().unwrap().cached_answers, 1);
     let cleared = setup.clear_cache(principal::browser_client()).unwrap();
     assert_eq!(cleared.cached_answers, 0);
@@ -217,23 +266,33 @@ fn the_address_of_the_local_model_counts_only_while_it_is_chosen() {
 }
 
 #[test]
-fn many_big_answers_never_make_a_file_that_is_too_big_to_read_again() {
+fn the_oldest_answers_make_room_and_the_newest_is_kept() {
     let dir = tempfile::tempdir().unwrap();
     let setup = setup(dir.path());
-    // A control character takes six bytes in the file, so the answers outgrow the limit.
-    let heavy = codeskimr_application::ports::AiAnswer {
-        text: "\u{1}".repeat(19_000),
+    let answer = AiAnswer {
+        text: "text".to_owned(),
         model: "m".to_owned(),
         cut_off: false,
     };
-    for number in 0..100 {
-        setup.cache.put(&format!("key-{number}"), &heavy);
+    let total = i64::from(EXPLAIN_ANSWERS_MAX_PER_PROJECT) + 1;
+    for number in 0..total {
+        keep(&setup, &format!("key-{number}"), &answer, number);
     }
-    assert!(
-        setup.cache.get("key-99").is_some(),
-        "the newest answer is kept"
-    );
-    assert!(setup.cache.get("key-0").is_none(), "the oldest made room");
+    let newest = format!("key-{}", total - 1);
+    assert!(setup.cache.get(PROJECT, &newest).is_some());
+    assert!(setup.cache.get(PROJECT, "key-0").is_none());
+}
+
+#[test]
+fn the_file_of_the_old_storage_is_deleted_at_the_start_and_forgetting_deletes_it_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("explain-ai-cache.json");
+    std::fs::write(&old, "{\"entries\":[]}").unwrap();
+    let setup = setup(dir.path());
+    assert!(!old.exists(), "removed at the first start");
+    std::fs::write(&old, "{}").unwrap();
+    setup.clear_cache(principal::browser_client()).unwrap();
+    assert!(!old.exists(), "forgetting removes it if it is still there");
 }
 
 #[test]

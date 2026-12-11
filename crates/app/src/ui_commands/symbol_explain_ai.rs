@@ -16,11 +16,12 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiExplainer, AiOutput, AiRequest, AnswerLanguage, ContentDigest, DetailLevel,
+    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerLanguage, AnswerToKeep, ContentDigest,
+    DetailLevel,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobKind, Permission, Principal};
+use codeskimr_domain::{JobKind, Permission, Principal, ProjectId, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -143,6 +144,15 @@ pub struct AiExplainOut {
     pub cut_off: bool,
 }
 
+/// What the preview found: the answer that says what would be sent, the text, the lines of the
+/// symbol and the path of its file.
+struct Previewed {
+    out: AiExplainOut,
+    text: String,
+    span: Span,
+    path: String,
+}
+
 /// What is sent: the text, the settings that count and the lines of the symbol.
 type Sending<'a> = (&'a str, &'a ExplainAi, Span);
 
@@ -188,21 +198,26 @@ impl SymbolExplainAi {
         input: &AiExplainInput,
     ) -> Result<AiExplainOut, CodedError> {
         let settings = self.settings_in_use(principal)?;
-        let (mut out, text, span) = self.preview_of(principal, input, &settings)?;
+        let Previewed {
+            mut out,
+            text,
+            span,
+            path,
+        } = self.preview_of(principal, input, &settings)?;
         let key = self.cache_key(&out, input)?;
         out.running_since_ms = self.ports.inflight.since(&key);
         out.partial_text = self.ports.inflight.partial(&key);
         if !input.send {
-            self.keep_into(&mut out, &key, span);
+            self.keep_into(&mut out, (input.project, &key), span);
             return Ok(out);
         }
         if input.confirm.as_deref() != Some(out.digest.as_str()) {
             return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
         }
-        if !input.refresh && self.keep_into(&mut out, &key, span) {
+        if !input.refresh && self.keep_into(&mut out, (input.project, &key), span) {
             return Ok(out);
         }
-        self.send(&mut out, (&text, &settings, span), (input, &key))?;
+        self.send(&mut out, (&text, &settings, span), (input, &key, &path))?;
         Ok(out)
     }
 
@@ -226,7 +241,7 @@ impl SymbolExplainAi {
         principal: Principal,
         input: &AiExplainInput,
         settings: &ExplainAi,
-    ) -> Result<(AiExplainOut, String, Span), CodedError> {
+    ) -> Result<Previewed, CodedError> {
         let reader = SymbolExplain {
             ports: Arc::clone(&self.ports.explain),
         };
@@ -243,12 +258,18 @@ impl SymbolExplainAi {
             first: code.span.0.saturating_add(LINE_OFFSET),
             last: code.span.1.saturating_add(LINE_OFFSET),
         };
-        Ok((out, text, span))
+        let path = code.detail.path.to_string();
+        Ok(Previewed {
+            out,
+            text,
+            span,
+            path,
+        })
     }
 
     /// Puts the kept answer for `key` into `out`; `false` if none is kept.
-    fn keep_into(&self, out: &mut AiExplainOut, key: &str, span: Span) -> bool {
-        let Some(kept) = self.ports.cache.get(key) else {
+    fn keep_into(&self, out: &mut AiExplainOut, (project, key): (u64, &str), span: Span) -> bool {
+        let Some(kept) = self.ports.cache.get(ProjectId::new(project), key) else {
             return false;
         };
         if !fill_pseudocode(out, &kept.text, span) {
@@ -313,7 +334,7 @@ impl SymbolExplainAi {
         &self,
         out: &mut AiExplainOut,
         sending: Sending<'_>,
-        (input, key): (&AiExplainInput, &str),
+        (input, key, path): (&AiExplainInput, &str, &str),
     ) -> Result<(), CodedError> {
         let _guard = match self.ports.inflight.begin(key, now_ms()) {
             Ok(guard) => guard,
@@ -329,7 +350,7 @@ impl SymbolExplainAi {
             JobKind::AiExplain,
             input.project,
         );
-        job.finish(self.ask(out, sending, (input, key)))
+        job.finish(self.ask(out, sending, (input, key, path)))
     }
 
     /// The request to the provider and the keeping of its answer.
@@ -337,7 +358,7 @@ impl SymbolExplainAi {
         &self,
         out: &mut AiExplainOut,
         (text, settings, span): Sending<'_>,
-        (input, key): (&AiExplainInput, &str),
+        (input, key, path): (&AiExplainInput, &str, &str),
     ) -> Result<(), CodedError> {
         let request = AiRequest {
             language: &out.language,
@@ -362,11 +383,41 @@ impl SymbolExplainAi {
         if !fill_pseudocode(out, &answer.text, span) {
             return Err(CodedError::new(ErrorCode::AiProviderRefused));
         }
-        self.ports.cache.put(key, &answer);
+        self.keep_answer(out, (text, path), (input, key), &answer)?;
         out.sent = true;
         out.cut_off = answer.cut_off;
         out.text = Some(answer.text);
         out.model = Some(answer.model);
+        Ok(())
+    }
+}
+
+impl SymbolExplainAi {
+    /// Keeps the answer with where it belongs (ADR 0212); the digest is over the output and the
+    /// text that was sent, which tells later whether the symbol changed.
+    fn keep_answer(
+        &self,
+        out: &AiExplainOut,
+        (text, path): (&str, &str),
+        (input, key): (&AiExplainInput, &str),
+        answer: &AiAnswer,
+    ) -> Result<(), CodedError> {
+        let text_digest = self
+            .ports
+            .digest
+            .digest(&[output_label(input.output), text])?;
+        self.ports.cache.put(&AnswerToKeep {
+            project: ProjectId::new(input.project),
+            key,
+            qualified_name: &out.name,
+            path,
+            text_digest: text_digest.as_str(),
+            output: input.output,
+            level: input.level,
+            language: input.answer_language,
+            answer,
+            now: Timestamp(now_ms()),
+        });
         Ok(())
     }
 }
