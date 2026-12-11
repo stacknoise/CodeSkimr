@@ -135,3 +135,25 @@ fn the_text_of_a_forgotten_answer_is_gone_from_the_file_and_its_log() {
         "the text is still in the file"
     );
 }
+
+#[test]
+fn the_text_of_a_replaced_answer_is_gone_from_the_file_and_its_log() {
+    let dir = common::TempDb::new();
+    let store =
+        codeskimr_storage::ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
+    store
+        .save_project(&common::project(1, "/work/app", &[]))
+        .unwrap();
+    let canary = "CANARY-replaced-91d4b7";
+    let old = answer(&format!("{canary} {}", "y".repeat(3000)));
+    store.keep_answer(&keep("k", &old, 1)).unwrap();
+    assert!(
+        holds(&bytes_of_file(&dir.0), canary),
+        "the test sees the text"
+    );
+    store.keep_answer(&keep("k", &answer("new"), 2)).unwrap();
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "the old text is still in the file"
+    );
+}
