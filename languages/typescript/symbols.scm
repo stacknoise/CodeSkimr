@@ -155,7 +155,7 @@
  (comment)+ @doc
  .
  (method_definition
-  [(accessibility_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
+  [(accessibility_modifier) (override_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name
   (#not-eq? @name "constructor")) @symbol.method)
 (class_body
@@ -167,7 +167,7 @@
   (#eq? @name "constructor")) @symbol.constructor)
 (class_body
  (method_definition
-  [(accessibility_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
+  [(accessibility_modifier) (override_modifier) "static" "override" "async" "get" "set" "*"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name
   (#not-eq? @name "constructor")) @symbol.method)
 (class_body
@@ -178,12 +178,12 @@
 ((comment)* @doc
  .
  (abstract_method_signature
-  [(accessibility_modifier) "override" "get" "set"]* @modifier
+  [(accessibility_modifier) (override_modifier) "override" "get" "set"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name) @symbol.method)
 ((comment)* @doc
  .
  (public_field_definition
-  [(accessibility_modifier) "static" "readonly" "override" "abstract" "declare" "accessor"]* @modifier
+  [(accessibility_modifier) (override_modifier) "static" "readonly" "override" "abstract" "declare" "accessor"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name
   value: [(number) (string) (template_string) (true) (false) (null) (undefined) (array)
           (object) (new_expression) (call_expression) (member_expression)
@@ -193,13 +193,13 @@
 ((comment)* @doc
  .
  (public_field_definition
-  [(accessibility_modifier) "static" "readonly" "override" "abstract" "declare" "accessor"]* @modifier
+  [(accessibility_modifier) (override_modifier) "static" "readonly" "override" "abstract" "declare" "accessor"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name
   !value) @symbol.field)
 ((comment)* @doc
  .
  (public_field_definition
-  [(accessibility_modifier) "static" "override"]* @modifier
+  [(accessibility_modifier) (override_modifier) "static" "override"]* @modifier
   name: [(property_identifier) (private_property_identifier)] @name
   value: [(arrow_function) (function_expression) (generator_function)] @symbol.method))
 
@@ -238,11 +238,11 @@
    (comment)+ @doc
    .
    (method_signature
-    [(accessibility_modifier) "static" "get" "set"]* @modifier
+    [(accessibility_modifier) (override_modifier) "static" "get" "set"]* @modifier
     name: (property_identifier) @name) @symbol.method)))
 (ambient_declaration
  (class_declaration
   body: (class_body
    (method_signature
-    [(accessibility_modifier) "static" "get" "set"]* @modifier
+    [(accessibility_modifier) (override_modifier) "static" "get" "set"]* @modifier
     name: (property_identifier) @name) @symbol.method)))

@@ -74,7 +74,7 @@ mod files {
     use codeskimr_codes::Coded;
 
     use super::*;
-    use crate::ui_commands::ProjectFiles;
+    use crate::architecture_service::ProjectFiles;
 
     const FILE: &str = ".codeskimr.toml";
 

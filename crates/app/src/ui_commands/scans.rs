@@ -173,21 +173,7 @@ impl<const IMPACT: bool> Command for ScansDiff<IMPACT> {
     }
 }
 
-/// The descriptor of a read-only command of the comparison.
-pub(super) const fn diff_descriptor(
-    id: &'static str,
-    title_key: &'static str,
-    description_key: &'static str,
-) -> CommandDescriptor {
-    CommandDescriptor {
-        id: CommandId::new(id),
-        title_key,
-        description_key,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    }
-}
+pub(super) use codeskimr_screens::diff_descriptor;
 
 /// The input of `scans.metrics`: the scans as for `scans.compare` and what to look at (ADR 0114).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{FileText, ProjectFileText, ProjectRepository};
+use codeskimr_application::ports::ProjectRepository;
 use codeskimr_application::registry::Request;
 use codeskimr_application::registry::{Command, CommandDescriptor, UiProof};
 use codeskimr_domain::{ArchitectureWrite, Permission, ProjectId};
@@ -20,37 +20,7 @@ use super::consts::{
     ARCHITECTURE_SETTINGS_SET_DESCRIPTION, ARCHITECTURE_SETTINGS_SET_TITLE,
 };
 use super::instructions::descriptor;
-use super::layers::update_project_file;
-use super::unused_keep::project_file_of;
-use crate::project_file::{read_project_file, require_version, version_of};
-
-/// The project files of the folder projects, for the writing of layers and rules by agents.
-pub(crate) struct ProjectFiles {
-    projects: Arc<dyn ProjectRepository>,
-}
-
-impl ProjectFiles {
-    pub(crate) fn new(projects: Arc<dyn ProjectRepository>) -> Self {
-        Self { projects }
-    }
-}
-
-impl ProjectFileText for ProjectFiles {
-    fn read(&self, project: ProjectId) -> Result<FileText, CodedError> {
-        let text = read_project_file(&project_file_of(self.projects.as_ref(), project)?)?;
-        Ok(FileText {
-            version: version_of(&text),
-            text,
-        })
-    }
-
-    fn replace(&self, project: ProjectId, expected: &str, text: &str) -> Result<(), CodedError> {
-        update_project_file(&project_file_of(self.projects.as_ref(), project)?, |old| {
-            require_version(old, Some(expected))?;
-            Ok((text.to_owned(), ()))
-        })
-    }
-}
+use crate::architecture_service::architecture_edits;
 
 /// What the commands of the setting work through.
 pub struct ArchitecturePorts {
@@ -62,7 +32,7 @@ impl ArchitecturePorts {
     /// The ports over the catalog, which knows the projects and keeps the setting.
     pub(crate) fn over(store: &Arc<SqliteStore>) -> Arc<Self> {
         Arc::new(Self {
-            edits: crate::architecture_service::architecture_edits(store),
+            edits: architecture_edits(store),
             projects: store.clone(),
         })
     }

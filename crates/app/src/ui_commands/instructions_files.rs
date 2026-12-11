@@ -22,7 +22,7 @@ use super::consts::{
     INSTRUCTION_IMPORT_EXTENSIONS, INSTRUCTION_IMPORT_PATH_MAX,
 };
 use super::layers::write_temp;
-use super::temp_file;
+use crate::temp_file;
 
 /// The failure of every refused or failed file: `INS-104`, with no path in it.
 fn refused() -> CodedError {

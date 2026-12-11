@@ -126,6 +126,7 @@ mod start;
 mod starting_folders;
 mod store_service;
 mod sweep_jobs;
+mod temp_file;
 #[cfg(test)]
 mod tool_check_tests;
 mod tray;

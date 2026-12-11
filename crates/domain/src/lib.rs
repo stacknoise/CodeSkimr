@@ -44,6 +44,7 @@ mod signature;
 mod similar;
 mod snapshot;
 mod span;
+mod standing_in;
 mod statistics;
 mod symbol;
 mod text;
@@ -127,6 +128,7 @@ pub use snapshot::{
     CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
 };
 pub use span::{Position, Span};
+pub use standing_in::mark_standing_in;
 pub use statistics::{
     Assessment, KindGroup, Measures, Ranked, Ranking, RankingQuery, SymbolFacts, UnusedReason,
     UsageOrder, UsageSplit, UsageTally, complexity_bars, complexity_histogram, in_test_folder,

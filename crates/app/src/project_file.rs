@@ -4,12 +4,15 @@
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
-use std::io::{ErrorKind, Read};
+use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
+use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::ProjectRepository;
 use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{ProjectId, ProjectSource};
 
 use crate::consts::PROJECT_FILE_MAX_BYTES;
 
@@ -69,4 +72,57 @@ pub(crate) fn require_version(text: &str, expected: Option<&str>) -> Result<(), 
         }
         _ => Ok(()),
     }
+}
+
+/// Writes `text` to the new file `temp`, gives it the mode of the file it replaces and makes sure
+/// it is on disk.
+pub(crate) fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)?;
+    file.write_all(text.as_bytes())?;
+    if let Ok(old) = fs::metadata(path) {
+        fs::set_permissions(temp, old.permissions())?;
+    }
+    file.sync_all()
+}
+
+/// Replaces the file: the text goes to a new file beside it (created exclusively, so a link
+/// someone put there is never followed) that is renamed over it, so a reader never sees half a
+/// file. A text over the limit is refused, because the next read would refuse the file.
+pub(crate) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedError> {
+    if text.len() as u64 > PROJECT_FILE_MAX_BYTES {
+        return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+    }
+    let temp = crate::temp_file::beside(path);
+    let moved = write_temp(&temp, path, text).and_then(|()| fs::rename(&temp, path));
+    if moved.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    moved.map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
+}
+
+/// Reads the project file, lets `change` build the new text (and an answer) from it and writes
+/// that text, all under one process-wide lock (ADR 0112). A failed `change` writes nothing.
+pub(crate) fn update_project_file<T>(
+    path: &Path,
+    change: impl FnOnce(&str) -> Result<(String, T), CodedError>,
+) -> Result<T, CodedError> {
+    let _held = lock_project_files();
+    let (text, answer) = change(&read_project_file(path)?)?;
+    write_project_file(path, &text)?;
+    Ok(answer)
+}
+
+/// The project file of a folder project, asked of the catalog that knows the projects.
+pub(crate) fn project_file_of(
+    projects: &dyn ProjectRepository,
+    project: ProjectId,
+) -> Result<std::path::PathBuf, CodedError> {
+    let project = projects.project(project)?;
+    let ProjectSource::Folder(folder) = &project.source else {
+        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
+    };
+    Ok(Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE))
 }

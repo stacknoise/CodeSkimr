@@ -26,18 +26,18 @@ The points below are open. For each one the state in the code is stated, then th
 The product owner followed the recommendation on every point:
 
 1. **Drop `nucleo`.** The search meets its budget with `LIKE`; a second ranking engine adds a dependency for little gain.
-2. **Drop `utoipa` and the generated client.** The surface follows the command registry, which is already the single source; the client stays hand-written and a test that compares it with the registry is added (issue).
+2. **Drop `utoipa` and the generated client.** The surface follows the command registry, which is already the single source; the client stays hand-written and `web/src/shared/api/commandIds.test.ts` fails when the web code names a command that the registry does not have.
 3. **Build the three MCP resources** (`architecture`, `conventions`, `errors`): small, read-only, with the rights of the tools.
 4. **Build `proptest`** for the parsers: the only missing test level of 17.1, and parsers read untrusted files.
 5. **Build the coverage job** (`cargo-llvm-cov`, nightly) as a warning first; it becomes a failing check once the figure is known.
 6. **Drop `cargo-bloat`.** The size budget of the release binary already fails the release when exceeded.
 
-Blueprint 4.4, 10.3, 16.2 and 17.1 are corrected for the dropped points. Points 2 (the comparing test), 3, 4 and 5 are issues; 4 needs the label `new-dependency`.
+Blueprint 4.4, 10.3, 16.2 and 17.1 are corrected for the dropped points. Points 3, 4 and 5 are issues (point 2 is done by `commandIds.test.ts`); 4 needs the label `new-dependency`.
 
 ## Consequences
 
 - Blueprint and code agree again once the points are decided; a reader no longer finds a tool in 4.4 that the code does not use.
 - Every "build" costs one work package and, for 1, 2 and 4, a new dependency with the label `new-dependency`.
 - Every "drop" removes a promise to agents or users; point 3 is the only one visible to them.
-- Until the issues of points 2 to 5 are done, 10.4 and 17.1 name things the code does not have yet; the issues are linked from the pull request.
+- Until the issues of points 3 to 5 are done, 10.4 and 17.1 name things the code does not have yet; the issues are linked from the pull request.
 - No code, no new error code and no new key change with this ADR.

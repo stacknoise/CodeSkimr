@@ -1014,3 +1014,8 @@ pub const PATH_VARIABLE: &str = "PATH";
 pub const ENGINE_NAME_DOCKER: &str = "docker";
 /// The name of Podman in the lines of `codeskimr level2 container`.
 pub const ENGINE_NAME_PODMAN: &str = "podman";
+
+/// Ending of the file a content is written to before it replaces the real one.
+pub const TEMP_SUFFIX: &str = ".tmp";
+/// Separator in the name of that file.
+pub const TEMP_SEPARATOR: &str = ".";
