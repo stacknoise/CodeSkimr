@@ -47,27 +47,27 @@ describe("buildEntries, files and all projects", () => {
   const FILE = { path: "src/Cart.cs", loc: 232, first_type: 1, project: 1, project_name: "shop" };
 
   it("shows the files after the members, and alone for the filter f:", () => {
-    const all = buildEntries(HITS, [FILE], UI_COMMANDS, FILTER.all, "cart");
+    const all = buildEntries(HITS, [FILE], UI_COMMANDS, { filter: FILTER.all, text: "cart" });
     expect(all.map((entry) => entry.group)).toEqual(["types", "types", "members", "files"]);
-    const only = buildEntries(HITS, [FILE], UI_COMMANDS, FILTER.files, "cart");
+    const only = buildEntries(HITS, [FILE], UI_COMMANDS, { filter: FILTER.files, text: "cart" });
     expect(only.map((entry) => entry.label)).toEqual(["src/Cart.cs"]);
     expect(only[0]?.file).toEqual(FILE);
   });
 
   it("keeps symbols and files, but no commands, for all projects", () => {
-    const wide = buildEntries(HITS, [FILE], UI_COMMANDS, FILTER.projects, "scan");
+    const wide = buildEntries(HITS, [FILE], UI_COMMANDS, { filter: FILTER.projects, text: "scan" });
     expect(wide.map((entry) => entry.group)).toEqual(["types", "types", "members", "files"]);
   });
 });
 
 describe("buildEntries", () => {
   it("sorts the hits into types and members, types first", () => {
-    const entries = buildEntries(HITS, [], UI_COMMANDS, FILTER.all, "a");
+    const entries = buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.all, text: "a" });
     expect(entries.map((entry) => entry.group).slice(0, 3)).toEqual(["types", "types", "members"]);
   });
 
   it("keeps only one group for a filter", () => {
-    const members = buildEntries(HITS, [], UI_COMMANDS, FILTER.members, "a");
+    const members = buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.members, text: "a" });
     expect(members.map((entry) => entry.label)).toEqual(["Add"]);
   });
 
@@ -75,19 +75,23 @@ describe("buildEntries", () => {
     setLanguage("en");
     // The export is only offered with a scanned project, and none is open here.
     const always = UI_COMMANDS.filter((command) => command.available === undefined);
-    expect(buildEntries([], [], UI_COMMANDS, FILTER.commands, "")).toHaveLength(always.length);
-    const found = buildEntries([], [], UI_COMMANDS, FILTER.commands, "explorer");
+    expect(buildEntries([], [], UI_COMMANDS, { filter: FILTER.commands, text: "" })).toHaveLength(
+      always.length,
+    );
+    const found = buildEntries([], [], UI_COMMANDS, { filter: FILTER.commands, text: "explorer" });
     expect(found.map((entry) => entry.command?.label)).toEqual([I18N_KEYS.NAV_EXPLORER]);
   });
 
   it("shows no command for an empty text under All", () => {
-    expect(buildEntries([], [], UI_COMMANDS, FILTER.all, "")).toEqual([]);
+    expect(buildEntries([], [], UI_COMMANDS, { filter: FILTER.all, text: "" })).toEqual([]);
   });
 });
 
 describe("listRows", () => {
   it("puts a title before each group", () => {
-    const rows = listRows(buildEntries(HITS, [], UI_COMMANDS, FILTER.all, "cart"));
+    const rows = listRows(
+      buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.all, text: "cart" }),
+    );
     expect(rows.filter((row) => row.entry === null).map((row) => row.group)).toEqual([
       "types",
       "members",
@@ -113,7 +117,7 @@ describe("the keys", () => {
   });
 
   it("opens in the editor with Alt+Enter, in the map with Ctrl+Enter and only opens with a plain Enter", () => {
-    const entries = buildEntries(HITS, [], UI_COMMANDS, FILTER.all, "a");
+    const entries = buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.all, text: "a" });
     const press = (init: KeyboardEventInit) => {
       const actions = {
         close: vi.fn(),
@@ -148,7 +152,7 @@ describe("the keys", () => {
 describe("a command that is not available", () => {
   it("is not offered", () => {
     const command = { label: I18N_KEYS.NAV_PROJECTS, run: () => undefined, available: () => false };
-    expect(buildEntries([], [], [command], FILTER.commands, "")).toEqual([]);
+    expect(buildEntries([], [], [command], { filter: FILTER.commands, text: "" })).toEqual([]);
   });
 });
 
@@ -173,11 +177,16 @@ describe("explanations", () => {
   });
 
   it("lists the answers only for their own filter", () => {
-    const own = buildEntries(HITS, [], UI_COMMANDS, FILTER.explanations, "x", [ANSWER, ANSWER]);
+    const own = buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.explanations, text: "x" }, [
+      ANSWER,
+      ANSWER,
+    ]);
     expect(own.map((entry) => entry.group)).toEqual(["explanations", "explanations"]);
     expect(new Set(own.map((entry) => entry.key)).size).toBe(2);
     expect(
-      buildEntries(HITS, [], UI_COMMANDS, FILTER.all, "x", [ANSWER]).some((e) => e.answer),
+      buildEntries(HITS, [], UI_COMMANDS, { filter: FILTER.all, text: "x" }, [ANSWER]).some(
+        (e) => e.answer,
+      ),
     ).toBe(false);
   });
 

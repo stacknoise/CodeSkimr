@@ -321,8 +321,7 @@ function createEntries(parsed: () => { filter: Filter; text: string }) {
       picking() ? searchHits().filter((hit) => hit.project === activeProject()) : searchHits(),
       picking() ? [] : searchFiles(),
       picking() ? [] : UI_COMMANDS,
-      parsed().filter,
-      parsed().text,
+      parsed(),
       searchAnswers(),
     ),
   );
