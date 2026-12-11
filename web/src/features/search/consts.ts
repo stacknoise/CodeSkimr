@@ -12,6 +12,7 @@ export const FILTER = {
   commands: "commands",
   files: "files",
   projects: "projects",
+  explanations: "explanations",
 } as const;
 export type Filter = (typeof FILTER)[keyof typeof FILTER];
 
@@ -22,6 +23,7 @@ export const PREFIX_OF = {
   commands: ">",
   files: "f:",
   projects: "@",
+  explanations: "e:",
 } as const;
 export const PREFIXES: readonly { filter: Filter; prefix: string }[] = [
   { filter: FILTER.types, prefix: PREFIX_OF.types },
@@ -29,6 +31,7 @@ export const PREFIXES: readonly { filter: Filter; prefix: string }[] = [
   { filter: FILTER.commands, prefix: PREFIX_OF.commands },
   { filter: FILTER.files, prefix: PREFIX_OF.files },
   { filter: FILTER.projects, prefix: PREFIX_OF.projects },
+  { filter: FILTER.explanations, prefix: PREFIX_OF.explanations },
 ];
 
 /** The chips under the input, in the order of the mock. */
@@ -43,6 +46,11 @@ export const CHIPS: readonly { filter: Filter; label: MessageKey; prefix?: strin
     label: I18N_KEYS.PALETTE_SCOPE_ALL_PROJECTS,
     prefix: PREFIX_OF.projects,
   },
+  {
+    filter: FILTER.explanations,
+    label: I18N_KEYS.PALETTE_FILTER_EXPLANATIONS,
+    prefix: PREFIX_OF.explanations,
+  },
 ];
 
 /** The groups of the result list. */
@@ -51,6 +59,7 @@ export const GROUP = {
   members: "members",
   files: "files",
   commands: "commands",
+  explanations: "explanations",
 } as const;
 export type GroupId = (typeof GROUP)[keyof typeof GROUP];
 
@@ -60,12 +69,24 @@ export const GROUP_TITLE: Record<GroupId, MessageKey> = {
   members: I18N_KEYS.PALETTE_GROUP_MEMBERS,
   files: I18N_KEYS.PALETTE_GROUP_FILES,
   commands: I18N_KEYS.PALETTE_GROUP_COMMANDS,
+  explanations: I18N_KEYS.PALETTE_GROUP_EXPLANATIONS,
 };
 
 /** The letter of the badge of a command entry. */
 export const COMMAND_LETTER = ">";
 /** The letter of the badge of a file entry (mock 4). */
 export const FILE_LETTER = "D";
+
+/** The letter of the badge of an entry that is a kept AI explanation. */
+export const ANSWER_LETTER = "E";
+
+/** The characters between which the server puts the words it found in a snippet (U+0001 and
+ * U+0002, crates/application/src/consts.rs). The snippet is plain text, never markup. */
+export const SNIPPET_OPEN = "\u0001";
+export const SNIPPET_CLOSE = "\u0002";
+
+/** Value of `output` of an answer that is a pseudocode. */
+export const OUTPUT_PSEUDOCODE = "pseudocode";
 
 /** Keys of the overlay. */
 export const KEY = {

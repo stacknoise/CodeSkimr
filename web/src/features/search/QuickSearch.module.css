@@ -303,3 +303,10 @@
     font-weight: 600;
     color: var(--ink);
 }
+
+.context mark,
+.previewDoc mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 2px;
+}

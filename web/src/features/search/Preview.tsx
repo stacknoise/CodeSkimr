@@ -8,9 +8,10 @@ import { treeOutline } from "../explorer/explorer";
 import { KindBadge } from "../explorer/KindBadge";
 import { tilesOf } from "../explorer/metrics";
 import { TileGrid } from "../explorer/TileGrid";
-import { FILE_LETTER, PATH_SEPARATOR, PREVIEW_TILES } from "./consts";
+import { AnswerChips, Snippet } from "./Answer";
+import { ANSWER_LETTER, FILE_LETTER, PATH_SEPARATOR, PREVIEW_TILES } from "./consts";
 import { loadPreview, previewInfo } from "./previewState";
-import type { FileHit, Hit } from "./types";
+import type { AnswerHit, FileHit, Hit } from "./types";
 import styles from "./QuickSearch.module.css";
 
 /** An action of the preview: its text and its key. */
@@ -106,8 +107,42 @@ function FilePreview(props: { file: FileHit }) {
   );
 }
 
+/** The preview of a kept explanation: the symbol, the chips and the words around the match. */
+function AnswerPreview(props: { answer: AnswerHit }) {
+  return (
+    <>
+      <div class={styles.previewName}>
+        <span class={styles.letter}>{ANSWER_LETTER}</span>
+        <b>{props.answer.qualified_name}</b>
+      </div>
+      <p class={styles.previewPath}>{props.answer.path}</p>
+      <p class={styles.previewPath}>
+        <AnswerChips answer={props.answer} />
+      </p>
+      <p class={styles.previewDoc}>
+        <Snippet text={props.answer.snippet} />
+      </p>
+      <Show
+        when={props.answer.target}
+        fallback={<p class={styles.previewPath}>{t(I18N_KEYS.PALETTE_ANSWER_GONE)}</p>}
+      >
+        <ul class={styles.actions}>
+          <li class={styles.action}>
+            <span>{t(I18N_KEYS.PALETTE_ACTION_EXPLORER)}</span>
+            <kbd>{t(I18N_KEYS.PALETTE_KEY_EXPLORER)}</kbd>
+          </li>
+        </ul>
+      </Show>
+    </>
+  );
+}
+
 /** The right column: the chosen hit and what the keys do with it (mock 4). */
-export function Preview(props: { hit: Hit | null; file: FileHit | null }) {
+export function Preview(props: {
+  hit: Hit | null;
+  file: FileHit | null;
+  answer: AnswerHit | null;
+}) {
   createEffect(() => {
     const hit = props.hit;
     if (hit !== null) {
@@ -119,6 +154,7 @@ export function Preview(props: { hit: Hit | null; file: FileHit | null }) {
       <h3 class={styles.previewTitle}>{t(I18N_KEYS.PALETTE_PREVIEW)}</h3>
       <Show when={props.hit}>{(hit) => <HitPreview hit={hit()} />}</Show>
       <Show when={props.file}>{(file) => <FilePreview file={file()} />}</Show>
+      <Show when={props.answer}>{(answer) => <AnswerPreview answer={answer()} />}</Show>
     </aside>
   );
 }

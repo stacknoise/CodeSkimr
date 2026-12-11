@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { currentPath, navigate } from "../../app/router";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { activeProject, openProject } from "../../shared/project/active";
-import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { ORDER } from "../../tests/explorer";
 import { pendingFocus, requestFocus, type TypeFocus } from "../../shared/navigation/navigation";
 import { useSearchShortcut } from "./keys";
 import { QuickSearch } from "./QuickSearch";
 import { SearchField } from "./SearchField";
 import { closeSearch, openSearch } from "./search";
-import type { Hit } from "./types";
+import type { AnswerHit, Hit } from "./types";
 
 const CART: Hit = {
   id: 4,
@@ -324,13 +324,15 @@ describe("the quick search", () => {
   it("drops the answer of an earlier search that arrives late", async () => {
     openProject(1);
     let release: (value: Response) => void = () => undefined;
+    render(() => <QuickSearch />);
+    openSearch();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     fetchMock
+      .mockReset()
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (release = resolve)))
       .mockImplementationOnce(() =>
         Promise.resolve(answer({ files: [], snapshot: 1, hits: [ADD] })),
       );
-    render(() => <QuickSearch />);
-    openSearch();
     type("a");
     type("ad");
     await screen.findByRole("option", { name: /AddItem/ });
@@ -393,5 +395,70 @@ describe("the quick search", () => {
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(activeProject()).toBe(2);
     expect((pendingFocus() as TypeFocus | null)?.type).toBe(77);
+  });
+});
+
+const KEPT: AnswerHit = {
+  project: 1,
+  project_name: "shop",
+  qualified_name: "Shop.Cart.Total",
+  path: "src/Cart.cs",
+  output: "explanation",
+  language: "en",
+  snippet: "sums the \u0001prices\u0002 of <b>all</b> items",
+  outdated: true,
+  target: { id: 9, parent: 4, kind: "method" },
+};
+const AI_STATUS = { enabled: true, ready: true, cached_answers: 1 };
+
+/** Renders the search of a project with a kept explanation; `status` is the answer of the AI
+ * status, a refusal for a caller without the right. */
+function withKept(status: () => Response) {
+  openProject(1);
+  serve({
+    "explain_ai.status": status,
+    "search.query": () => answer({ files: [], snapshot: 1, hits: [], explanations: [KEPT] }),
+  });
+  render(() => <QuickSearch />);
+  openSearch();
+}
+
+describe("the filter Explanations", () => {
+  it("asks for the kept explanations in the language of the app and shows them as text", async () => {
+    withKept(() => answer(AI_STATUS));
+    type("e: prices");
+    const row = await screen.findByRole("option");
+    expect(bodyOf("search.query")).toMatchObject({
+      query: "prices",
+      explanations: true,
+      explanation_language: "en",
+    });
+    expect(within(row).getByText("Shop.Cart.Total")).toBeTruthy();
+    expect(within(row).getByText("Explanation")).toBeTruthy();
+    expect(within(row).getByText("Outdated")).toBeTruthy();
+    expect(within(row).getByText("prices").tagName).toBe("MARK");
+    expect(row.textContent).toContain("<b>all</b>");
+    expect(row.querySelector("b")).toBeNull();
+  });
+
+  it("opens the symbol of an outdated explanation in the explorer", async () => {
+    withKept(() => answer(AI_STATUS));
+    type("e: prices");
+    fireEvent.click(await screen.findByRole("option"));
+    expect(pendingFocus()).toEqual({ type: 4, member: 9, kind: "method" });
+    expect(currentPath()).toBe("/explorer");
+  });
+
+  it("does not ask for explanations in any other filter", async () => {
+    withKept(() => answer(AI_STATUS));
+    type("prices");
+    await waitFor(() => expect(bodyOf("search.query").explanations).toBe(false));
+  });
+
+  it("is greyed out with its reason for a caller without the right", async () => {
+    withKept(() => answer({ code: "AUTH-301" }, 403));
+    const chip = await screen.findByRole("button", { name: /Explanations/ });
+    await waitFor(() => expect((chip as HTMLButtonElement).disabled).toBe(true));
+    expect(chip.getAttribute("title")).toBe("Needs the right to use the AI explanation");
   });
 });

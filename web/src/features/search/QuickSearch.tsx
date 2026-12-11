@@ -14,6 +14,7 @@ import { useWindow } from "../explorer/useWindow";
 import { BareButton } from "../../shared/ui/Button";
 import { UI_COMMANDS } from "./commands";
 import {
+  ANSWER_LETTER,
   CHIPS,
   COMMAND_LETTER,
   DIALOG,
@@ -28,6 +29,7 @@ import {
   ROLE,
   TRUE,
 } from "./consts";
+import { AnswerChips, Snippet } from "./Answer";
 import { buildEntries, listRows, type Entry, type ListRow } from "./entries";
 import { nextChip, onSearchKey, type SearchKeyActions } from "./keys";
 import { parseQuery, splitMatch } from "./parse";
@@ -36,6 +38,8 @@ import {
   choose,
   chosen,
   closeSearch,
+  filterUsable,
+  openAnswer,
   openFile,
   openHit,
   pickChip,
@@ -46,6 +50,7 @@ import {
   searchMs,
   searchOpen,
   searchPick,
+  searchAnswers,
   searchEntries,
   searchFiles,
   searchScanned,
@@ -63,6 +68,8 @@ function activate(entry: Entry): void {
     openHit(entry.hit);
   } else if (entry.file) {
     openFile(entry.file);
+  } else if (entry.answer) {
+    openAnswer(entry.answer);
   } else {
     closeSearch();
     entry.command?.run();
@@ -100,7 +107,7 @@ const ACTIONS: SearchKeyActions = {
   close: closeSearch,
   choose,
   activate,
-  chip: (step) => pickChip(nextChip(searchChip(), step)),
+  chip: (step) => pickChip(nextChip(searchChip(), step, filterUsable)),
   copy: copyName,
   editor: openInEditorFrom,
   graph: showInGraphFrom,
@@ -117,6 +124,14 @@ function contextOf(entry: Entry): string {
       ? t(I18N_KEYS.PALETTE_FILE_LINES, { count: entry.file.loc })
       : "";
   return own || owner === null ? what : `${owner.project_name} · ${what}`;
+}
+
+/** The letter of the badge of an entry that is no symbol. */
+function letterOf(entry: Entry): string {
+  if (entry.answer) {
+    return ANSWER_LETTER;
+  }
+  return entry.file ? FILE_LETTER : COMMAND_LETTER;
 }
 
 function Row(props: { row: ListRow; text: string }) {
@@ -143,9 +158,7 @@ function Option(props: { entry: Entry; index: number; text: string }) {
     >
       <Show
         when={props.entry.hit}
-        fallback={
-          <span class={styles.letter}>{props.entry.file ? FILE_LETTER : COMMAND_LETTER}</span>
-        }
+        fallback={<span class={styles.letter}>{letterOf(props.entry)}</span>}
       >
         {(hit) => <KindBadge kind={hit().kind} />}
       </Show>
@@ -154,7 +167,12 @@ function Option(props: { entry: Entry; index: number; text: string }) {
         <mark>{parts().hit}</mark>
         {parts().post}
       </span>
-      <span class={styles.context}>{contextOf(props.entry)}</span>
+      <Show when={props.entry.answer}>{(answer) => <AnswerChips answer={answer()} />}</Show>
+      <span class={styles.context}>
+        <Show when={props.entry.answer} fallback={contextOf(props.entry)}>
+          {(answer) => <Snippet text={answer().snippet} />}
+        </Show>
+      </span>
     </div>
   );
 }
@@ -168,6 +186,10 @@ function Chips() {
             tabIndex={-1}
             class={cx(styles.chip, searchChip() === chip.filter && styles.on)}
             aria-pressed={searchChip() === chip.filter}
+            disabled={!filterUsable(chip.filter)}
+            title={
+              filterUsable(chip.filter) ? undefined : t(I18N_KEYS.PALETTE_EXPLANATIONS_NEEDS_RIGHT)
+            }
             onClick={() => pickChip(chip.filter)}
           >
             <Show when={chip.prefix}>
@@ -301,8 +323,14 @@ function createEntries(parsed: () => { filter: Filter; text: string }) {
       picking() ? [] : UI_COMMANDS,
       parsed().filter,
       parsed().text,
+      searchAnswers(),
     ),
   );
+}
+
+/** What the preview shows for the chosen entry. */
+function previewOf(entry: Entry | null) {
+  return { hit: entry?.hit ?? null, file: entry?.file ?? null, answer: entry?.answer ?? null };
 }
 
 function Overlay() {
@@ -336,7 +364,7 @@ function Overlay() {
             text={parsed().text}
             empty={parsed().text === "" && parsed().filter !== FILTER.commands}
           />
-          <Preview hit={current()?.hit ?? null} file={current()?.file ?? null} />
+          <Preview {...previewOf(current())} />
         </div>
         <Footer />
       </div>

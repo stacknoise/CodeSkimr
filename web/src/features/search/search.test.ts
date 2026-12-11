@@ -5,8 +5,8 @@ import { UI_COMMANDS } from "./commands";
 import { FILTER } from "./consts";
 import { buildEntries, listRows } from "./entries";
 import { moveChoice, nextChip, onSearchKey } from "./keys";
-import { parseQuery, splitMatch } from "./parse";
-import type { Hit } from "./types";
+import { parseQuery, snippetParts, splitMatch } from "./parse";
+import type { AnswerHit, Hit } from "./types";
 
 const BASE_HIT = { path: "Shop.cs", parent: null, project: 1, project_name: "shop" };
 const hit = (id: number, name: string, kind: string): Hit => ({
@@ -108,8 +108,8 @@ describe("the keys", () => {
 
   it("changes the chip with Tab and wraps around", () => {
     expect(nextChip(FILTER.all, 1)).toBe(FILTER.types);
-    expect(nextChip(FILTER.all, -1)).toBe(FILTER.projects);
-    expect(nextChip(FILTER.projects, 1)).toBe(FILTER.all);
+    expect(nextChip(FILTER.all, -1)).toBe(FILTER.explanations);
+    expect(nextChip(FILTER.explanations, 1)).toBe(FILTER.all);
   });
 
   it("opens in the editor with Alt+Enter, in the map with Ctrl+Enter and only opens with a plain Enter", () => {
@@ -149,5 +149,55 @@ describe("a command that is not available", () => {
   it("is not offered", () => {
     const command = { label: I18N_KEYS.NAV_PROJECTS, run: () => undefined, available: () => false };
     expect(buildEntries([], [], [command], FILTER.commands, "")).toEqual([]);
+  });
+});
+
+describe("explanations", () => {
+  const ANSWER: AnswerHit = {
+    project: 1,
+    project_name: "shop",
+    qualified_name: "Shop.Cart.Total",
+    path: "Shop.cs",
+    output: "pseudocode",
+    language: "de",
+    snippet: "a \u0001b\u0002 c",
+    outdated: false,
+    target: null,
+  };
+
+  it("takes the prefix e:", () => {
+    expect(parseQuery("e: Summe", FILTER.all)).toEqual({
+      filter: FILTER.explanations,
+      text: "Summe",
+    });
+  });
+
+  it("lists the answers only for their own filter", () => {
+    const own = buildEntries(HITS, [], UI_COMMANDS, FILTER.explanations, "x", [ANSWER, ANSWER]);
+    expect(own.map((entry) => entry.group)).toEqual(["explanations", "explanations"]);
+    expect(new Set(own.map((entry) => entry.key)).size).toBe(2);
+    expect(
+      buildEntries(HITS, [], UI_COMMANDS, FILTER.all, "x", [ANSWER]).some((e) => e.answer),
+    ).toBe(false);
+  });
+
+  it("cuts a snippet at the marks and never reads markup", () => {
+    expect(snippetParts("a \u0001b\u0002 <i>c</i>")).toEqual([
+      { text: "a ", found: false },
+      { text: "b", found: true },
+      { text: " <i>c</i>", found: false },
+    ]);
+    expect(snippetParts("lonely \u0002 mark")).toEqual([
+      { text: "lonely ", found: false },
+      { text: " mark", found: false },
+    ]);
+    expect(snippetParts("")).toEqual([]);
+  });
+
+  it("skips a chip that is greyed out", () => {
+    const usable = (filter: string) => filter !== FILTER.explanations;
+    expect(nextChip(FILTER.projects, 1, usable)).toBe(FILTER.all);
+    expect(nextChip(FILTER.all, -1, usable)).toBe(FILTER.projects);
+    expect(nextChip(FILTER.projects, 1)).toBe(FILTER.explanations);
   });
 });
