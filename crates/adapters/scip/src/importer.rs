@@ -6,14 +6,14 @@ use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ImportRequest, Imported, ReferenceImporter, SourceText};
-use codeskimr_domain::{FolderPath, Reference, RelativePath};
+use codeskimr_domain::{FolderPath, Reference, RelativePath, SourceFile};
 
 use crate::columns::convert_columns;
 use crate::consts::{FIRST_LINE, MAX_REFERENCES_PER_IMPORT};
 use crate::create::Creation;
 use crate::decode::read_index;
 use crate::mapping::{ImportOutcome, SnapshotView, import_with_sites};
-use crate::model::ScipIndex;
+use crate::model::{PositionEncoding, ScipIndex};
 
 /// Imports SCIP indexes. `text` gives the lines of the project files, which the conversion of
 /// UTF-16 and UTF-32 columns needs.
@@ -68,6 +68,22 @@ fn place_in_workspace(index: &mut ScipIndex, workspace: &RelativePath) {
     });
 }
 
+/// A file that was read as Windows-1252 has one byte per character, so the columns of an indexer
+/// that read it so are counts of characters of the decoded text, whatever encoding the index
+/// names (ADR 0214); the conversion then gives the bytes of the decoded text.
+fn count_characters_of_legacy_files(index: &mut ScipIndex, files: &[SourceFile]) {
+    let legacy: HashSet<&RelativePath> = files
+        .iter()
+        .filter(|file| file.legacy_text)
+        .map(|file| &file.path)
+        .collect();
+    for document in &mut index.documents {
+        if legacy.contains(&document.path) {
+            document.encoding = PositionEncoding::Utf32;
+        }
+    }
+}
+
 /// The result of the import: the references only of the files that the index covers.
 fn imported_of(outcome: ImportOutcome) -> Imported {
     let references: Vec<Reference> = outcome
@@ -93,6 +109,7 @@ impl ReferenceImporter for ScipImporter {
         if let Some(workspace) = request.workspace {
             place_in_workspace(&mut index, workspace);
         }
+        count_characters_of_legacy_files(&mut index, request.files);
         let known: HashSet<&RelativePath> = request.files.iter().map(|file| &file.path).collect();
         // Only files of the snapshot are read, and only up to the limit: the paths come from a
         // process that ran project code.
@@ -116,5 +133,62 @@ impl ReferenceImporter for ScipImporter {
         )
         .map_err(CodedError::caused_by)?;
         Ok(imported_of(outcome))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::columns::convert_columns;
+    use crate::model::{Occurrence, ScipDocument, SymbolRef};
+    use codeskimr_domain::{ContentHash, FileId, LanguageId, Loc, Position, SnapshotId, Span};
+
+    fn file(path: &str, legacy_text: bool) -> SourceFile {
+        SourceFile {
+            id: FileId::new(1),
+            snapshot: SnapshotId::new(1),
+            path: RelativePath::new(path).unwrap(),
+            language: LanguageId::new("csharp").unwrap(),
+            content_hash: ContentHash::new("h").unwrap(),
+            loc: Loc(1),
+            syntax_problems: Vec::new(),
+            legacy_text,
+        }
+    }
+
+    #[test]
+    fn the_columns_of_a_windows_1252_file_become_bytes_of_the_decoded_text() {
+        let place = |column| Position { line: 0, column };
+        let document = |path: &str| ScipDocument {
+            path: RelativePath::new(path).unwrap(),
+            encoding: PositionEncoding::Utf8,
+            occurrences: vec![Occurrence {
+                range: Span::new(place(2), place(3)).unwrap(),
+                symbol: SymbolRef(0),
+                roles: 0,
+            }],
+            infos: Vec::new(),
+            extents: std::collections::HashMap::new(),
+            local_names: std::collections::HashMap::new(),
+            facts: crate::model::TextFacts::default(),
+        };
+        let mut index = ScipIndex {
+            documents: vec![document("old.cs"), document("new.cs")],
+            ..ScipIndex::default()
+        };
+        count_characters_of_legacy_files(
+            &mut index,
+            &[file("old.cs", true), file("new.cs", false)],
+        );
+        let lines = vec!["\u{e9} x".to_owned()];
+        convert_columns(&mut index, &mut |_| Some(lines.clone()));
+        let columns: Vec<u32> = index
+            .documents
+            .iter()
+            .map(|document| document.occurrences[0].range.start().column)
+            .collect();
+        // The raw column 2 is the `x` after "é ": byte 3 of the decoded text. The UTF-8 document
+        // keeps its columns.
+        assert_eq!(columns, [3, 2]);
     }
 }

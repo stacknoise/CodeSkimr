@@ -12,3 +12,5 @@
 # The measures of `codeskimr check --strict` in CI (ADR 0216): a change here moves the bar.
 /.codeskimr.toml                       @stacknoise
 /.codeskimr-conventions-baseline.toml  @stacknoise
+# The reference size of the program (ADR 0222): a change here moves the bar.
+/tools/ci/binary-size-reference.toml   @stacknoise
