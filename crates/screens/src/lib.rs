@@ -5,6 +5,7 @@
 //! may depend on `application`, `domain`, `codes` and `i18n` only, never on `cli`, `mcp` or
 //! `server`, because they use it.
 
+pub mod architecture;
 pub mod code_map;
 pub mod consts;
 mod descriptor;
@@ -13,4 +14,4 @@ pub mod ports;
 pub mod register;
 
 pub use descriptor::diff_descriptor;
-pub use register::register_hotspots;
+pub use register::{register_architecture, register_hotspots};

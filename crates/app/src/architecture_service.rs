@@ -7,6 +7,7 @@ use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{FileText, ProjectFileText, ProjectRepository};
 use codeskimr_domain::ProjectId;
+use codeskimr_screens::architecture::ArchitecturePorts;
 use codeskimr_storage::SqliteStore;
 
 use crate::project_file::{
@@ -22,6 +23,15 @@ pub fn architecture_edits(store: &Arc<SqliteStore>) -> Arc<ArchitectureEdits> {
     SERVICES.of(store, || {
         ArchitectureEdits::new(store.clone(), Arc::new(ProjectFiles::new(store.clone())))
     })
+}
+
+/// The ports of the commands of the setting, over the catalog that knows the projects and keeps
+/// the setting.
+pub fn architecture_ports(store: &Arc<SqliteStore>) -> ArchitecturePorts {
+    ArchitecturePorts {
+        edits: architecture_edits(store),
+        projects: store.clone(),
+    }
 }
 
 /// The project files of the folder projects, for the writing of layers and rules by agents.

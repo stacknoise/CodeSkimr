@@ -1,6 +1,5 @@
-//! What agents may write into the layers and rules of a project (ADR 0188): the files that the
-//! MCP tool `edit_architecture` writes through, and the two commands of the setting. The setting
-//! can only be changed by the UI.
+//! What agents may write into the layers and rules of a project (ADR 0188): the two commands of
+//! the setting. Only a person sets it, through the UI.
 
 use std::sync::Arc;
 
@@ -8,35 +7,26 @@ use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ProjectRepository;
 use codeskimr_application::registry::Request;
-use codeskimr_application::registry::{Command, CommandDescriptor, UiProof};
+use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, UiProof};
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ArchitectureWrite, Permission, ProjectId};
-use codeskimr_storage::SqliteStore;
 use serde::{Deserialize, Serialize};
 
-use super::annotation_wire::label;
-use super::consts::{
+use crate::consts::{
     ARCHITECTURE_SCHEMA, ARCHITECTURE_SETTINGS_GET, ARCHITECTURE_SETTINGS_GET_DESCRIPTION,
     ARCHITECTURE_SETTINGS_GET_TITLE, ARCHITECTURE_SETTINGS_SET,
     ARCHITECTURE_SETTINGS_SET_DESCRIPTION, ARCHITECTURE_SETTINGS_SET_TITLE,
 };
-use super::instructions::descriptor;
-use crate::architecture_service::architecture_edits;
 
 /// What the commands of the setting work through.
 pub struct ArchitecturePorts {
-    pub(super) edits: Arc<ArchitectureEdits>,
-    pub(super) projects: Arc<dyn ProjectRepository>,
+    /// The edits of layers and rules; they keep the setting.
+    pub edits: Arc<ArchitectureEdits>,
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
 }
 
 impl ArchitecturePorts {
-    /// The ports over the catalog, which knows the projects and keeps the setting.
-    pub(crate) fn over(store: &Arc<SqliteStore>) -> Arc<Self> {
-        Arc::new(Self {
-            edits: architecture_edits(store),
-            projects: store.clone(),
-        })
-    }
-
     fn project(&self, id: u64) -> Result<ProjectId, CodedError> {
         let id = ProjectId::new(id);
         self.projects.project(id)?;
@@ -78,7 +68,10 @@ impl ArchitecturePorts {
     }
 
     fn changed(&self, input: &ArchitectureSettingIn) -> Result<ArchitectureSettingOut, CodedError> {
-        let value: ArchitectureWrite = label(&input.agent_write)?;
+        let value: ArchitectureWrite = input
+            .agent_write
+            .parse()
+            .map_err(|_| CodedError::new(ErrorCode::RequestInvalid))?;
         self.edits.set_mode(self.project(input.project)?, value)?;
         Ok(setting_out(value))
     }
@@ -98,12 +91,19 @@ const fn setting_descriptor(
     (id, title, description): (&'static str, &'static str, &'static str),
     permission: Permission,
 ) -> CommandDescriptor {
-    descriptor(id, (title, description), permission)
+    CommandDescriptor {
+        permission,
+        read_only: matches!(permission, Permission::Read),
+        shortcut: None,
+        description_key: description,
+        title_key: title,
+        id: CommandId::new(id),
+    }
 }
 
 /// Shows the setting `architecture.agent_write` of a project.
 pub struct ArchitectureSettingsGet {
-    pub(super) ports: Arc<ArchitecturePorts>,
+    pub(crate) ports: Arc<ArchitecturePorts>,
 }
 
 impl Command for ArchitectureSettingsGet {
@@ -126,7 +126,7 @@ impl Command for ArchitectureSettingsGet {
 
 /// Sets the setting `architecture.agent_write` of a project; only the UI can.
 pub struct ArchitectureSettingsSet {
-    pub(super) ports: Arc<ArchitecturePorts>,
+    pub(crate) ports: Arc<ArchitecturePorts>,
 }
 
 impl Command for ArchitectureSettingsSet {

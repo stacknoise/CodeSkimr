@@ -48,3 +48,19 @@ pub const TREND_WORSE: &str = "worse";
 pub const TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const TREND_SAME: &str = "same";
+/// Id of the command `architecture.settings_get` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_GET: &str = "architecture.settings_get";
+/// Title key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_TITLE;
+/// Description key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `architecture.settings_set` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_SET: &str = "architecture.settings_set";
+/// Title key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_TITLE;
+/// Description key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_DESCRIPTION;
+/// Version of the answers of the commands of the setting `architecture.agent_write`.
+pub const ARCHITECTURE_SCHEMA: u32 = 1;

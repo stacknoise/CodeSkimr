@@ -15,9 +15,6 @@ mod annotation_wire;
 mod annotations;
 #[cfg(test)]
 mod annotations_tests;
-mod architecture;
-#[cfg(test)]
-mod architecture_tests;
 mod bridges;
 mod bridges_edit;
 #[cfg(test)]
@@ -236,13 +233,13 @@ pub(crate) use annotations::{
     CreateInput, DeleteInput, ListInput, UpdateInput,
 };
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
-use architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
+use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_screens::ports::HotspotPorts;
@@ -834,7 +831,10 @@ fn register_notes(
     events: &EventBus,
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
-    register_architecture(registry, &ArchitecturePorts::over(catalog))?;
+    codeskimr_screens::register_architecture(
+        registry,
+        crate::architecture_service::architecture_ports(catalog),
+    )?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -846,25 +846,6 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
         projects: store.clone(),
         person: current_person(),
     })
-}
-
-/// Registers the commands of the setting that lets agents write layers and rules (ADR 0188).
-fn register_architecture(
-    registry: &mut Registry,
-    ports: &Arc<ArchitecturePorts>,
-) -> Result<(), CodedError> {
-    add(
-        registry,
-        ArchitectureSettingsGet {
-            ports: Arc::clone(ports),
-        },
-    )?;
-    add(
-        registry,
-        ArchitectureSettingsSet {
-            ports: Arc::clone(ports),
-        },
-    )
 }
 
 /// Registers the commands of the instructions for agents (ADR 0153).

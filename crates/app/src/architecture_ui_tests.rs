@@ -8,8 +8,8 @@ use codeskimr_domain::{ArchitectureWrite, ProjectId};
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
 
-use super::tests::Fixture;
 use crate::principal;
+use crate::ui_commands::tests::Fixture;
 
 const DENIED: &str = "AUTH-401";
 const NO_PROOF: &str = "API-402";

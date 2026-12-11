@@ -3,7 +3,7 @@
 # pull request; raising them needs a new ADR (CLAUDE.md rule 5).
 
 # Lines of crates/app/src/ui_commands without tests (see the script for what counts).
-ceiling = 21257
+ceiling = 21180
 
 # The files of crates/app/src/ui_commands/ that may exist. A file that moved is taken out; a new one
 # is never put in.
