@@ -1121,6 +1121,38 @@ fn compare_symbols_reads_an_id_a_qualified_name_and_a_place() {
 }
 
 #[test]
+fn path_reads_both_ends_the_depth_and_the_number_of_paths() {
+    use codeskimr_cli::PathQuery;
+    let expected = PathQuery {
+        from: "Shop.Cart.Add".to_owned(),
+        to: "7".to_owned(),
+        depth: Some(5),
+        paths: Some(2),
+        include_tests: true,
+        target: scans_target(Some("shop"), true),
+    };
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "path",
+            "--from",
+            "Shop.Cart.Add",
+            "--to",
+            "7",
+            "--depth",
+            "5",
+            "--paths",
+            "2",
+            "--include-tests",
+            "--project",
+            "shop",
+            "--json",
+        ]),
+        QueryAction::Path(expected)
+    );
+}
+
+#[test]
 fn the_text_of_patterns_lists_the_places_and_says_what_it_did_not_judge() {
     let messages = Messages::load().unwrap();
     let answer = json!({

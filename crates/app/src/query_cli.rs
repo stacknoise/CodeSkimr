@@ -22,10 +22,10 @@ use codeskimr_application::ports::{
 };
 use codeskimr_cli::{
     CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery, DriftQuery,
-    ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery,
-    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery,
-    SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown,
-    query_code_report, query_error_json, query_json, query_text,
+    ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery,
+    PatternsQuery, QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg,
+    SimilarQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown,
+    metrics_markdown, query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -36,8 +36,8 @@ use codeskimr_domain::{
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
     ConstantsArgs, ContextArgs, CouplingArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError,
-    PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools, UnusedArgs,
-    UsagesArgs,
+    PathArgs, PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools,
+    UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -369,6 +369,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         ))),
         QueryAction::Symbols(query) => tools.search_symbols(&principal, &search_args(query)),
         QueryAction::Usages(query) => tools.find_usages(&principal, &usages_args(query)),
+        QueryAction::Path(query) => tools.find_path(&principal, &path_args(query)),
         QueryAction::Impact(query) => tools.impact_of_change(&principal, &impact_args(query)),
         QueryAction::Context(query) => {
             tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
@@ -515,6 +516,17 @@ fn usages_args(query: &UsagesQuery) -> UsagesArgs {
     }
 }
 
+fn path_args(query: &PathQuery) -> PathArgs {
+    PathArgs {
+        from: query.from.clone(),
+        to: query.to.clone(),
+        depth: query.depth,
+        paths: query.paths,
+        include_tests: Some(query.include_tests),
+        project: None,
+    }
+}
+
 fn impact_args(query: &ImpactQuery) -> ImpactArgs {
     ImpactArgs {
         symbol: query.symbol.clone(),
@@ -576,15 +588,23 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
             let (worse, better) = options.side.lists();
             QueryKind::Metrics { worse, better }
         }
+        QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
+        other => plain_kind(other),
+    }
+}
+
+/// The kind of every command whose output does not depend on its options.
+const fn plain_kind(action: &QueryAction) -> QueryKind {
+    match action {
         QueryAction::Symbols(_) => QueryKind::Symbols,
         QueryAction::Usages(_) => QueryKind::Usages,
+        QueryAction::Path(_) => QueryKind::Path,
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
         QueryAction::Tests(_) => QueryKind::Tests,
         QueryAction::Patterns(_) => QueryKind::Patterns,
         QueryAction::Coupling(_) => QueryKind::Coupling,
-        QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,
         QueryAction::Modules(_) => QueryKind::Modules,

@@ -546,6 +546,17 @@ cli-explain-way-no = false
 cli-explain-way-case = case
 cli-explain-way-handler = handler
 cli-explain-way-back = back
+cli-cmd-path = Find the shortest call path from one symbol to another (the answer of find_path)
+cli-arg-path-from = The symbol the path starts at: id or qualified name
+cli-arg-path-to = The symbol the path ends at: id or qualified name
+cli-arg-path-count = How many paths to list (3 if left out, at most 5)
+cli-path-route = Path { $number }: { $length } steps, { $confidence }: { $chain } (layers: { $layers })
+cli-path-step =   { $from } -> { $to } at { $path }:{ $line } ({ $confidence }{ $alternatives ->
+    [0] {""}
+   *[other] , { $alternatives } other possible targets
+ })
+cli-path-none = No path found down to depth { $depth }. That does not mean there is none at run time (reflection, configuration and events form no edge).
+cli-path-cut = A limit stopped the search before it was done.
 cli-cmd-tests = Say which tests reach a symbol, or which code no test reaches (the answer of find_tests; reachability in the call graph, not line coverage)
 cli-arg-tests-symbol = The symbol whose tests are listed (id or qualified name); without it the code no test reaches is listed
 cli-arg-tests-filter = Which symbols the list holds: needs_test (default), not_reached, indirect or all

@@ -1119,6 +1119,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
     api.expose::<SymbolSequence>()?;
+    api.expose::<codeskimr_screens::symbol_path::SymbolPath>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())
