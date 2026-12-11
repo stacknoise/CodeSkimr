@@ -415,7 +415,8 @@ impl Scanner {
         let count = u32::try_from(lines.len()).unwrap_or(u32::MAX);
         let failed = matches!(outcome, LanguageOutcome::Failed(_));
         if let Some(step) = &self.reports
-            && let Err(code) = step.store_lines(snapshot, origin, Some(lines), (false, only.is_some()))
+            && let Err(code) =
+                step.store_lines(snapshot, origin, Some(lines), (false, only.is_some()))
         {
             tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
         }

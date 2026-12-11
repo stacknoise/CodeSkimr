@@ -363,8 +363,13 @@ mod tests {
                 failed_workspaces: 0,
             },
         );
-        step.store(&snapshot(), ScanOrigin::Browser, Some(&[checked]), (true, true))
-            .unwrap();
+        step.store(
+            &snapshot(),
+            ScanOrigin::Browser,
+            Some(&[checked]),
+            (true, true),
+        )
+        .unwrap();
         let write = seeded.0.lock().unwrap()[0].clone();
         let languages = write.level2.unwrap().languages;
         assert_eq!(languages.len(), 2);
