@@ -39,7 +39,7 @@ fn values(report: &DriftReport, figure: Figure) -> Vec<Option<u32>> {
 fn a_project_without_points_has_an_empty_report() {
     let report = report_of(&[], &ask(None, Grouping::Scan, 100));
     assert_eq!((report.scans, report.first_at), (0, None));
-    assert!(report.markers.is_empty());
+    assert_eq!(report.markers, []);
     assert!(
         report
             .rows
@@ -117,10 +117,9 @@ fn a_scan_without_a_digest_is_no_change_of_the_rules() {
     let mut unknown = point(2, Some(1), "1", "b");
     unknown.rules_digest = None;
     let points = [point(1, Some(1), "1", "a"), unknown];
-    assert!(
-        report_of(&points, &ask(None, Grouping::Scan, 3))
-            .markers
-            .is_empty()
+    assert_eq!(
+        report_of(&points, &ask(None, Grouping::Scan, 3)).markers,
+        []
     );
 }
 
