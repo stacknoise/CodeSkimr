@@ -646,6 +646,30 @@ mod tests {
         }
     }
 
+    /// The distance below the start of the holder tells the code view where to mark, whatever line
+    /// the holder stands on in the newest scan.
+    #[test]
+    fn a_usage_knows_how_far_below_the_start_of_its_holder_it_lies() {
+        let mut world = world();
+        let mut holder = detail_of(4, "App.Caller", "src/c.cs");
+        holder.symbol.span = Span::new(
+            Position { line: 0, column: 0 },
+            Position { line: 9, column: 0 },
+        )
+        .unwrap();
+        world.index.details.insert(4, holder);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let gone = &answer.impact.unwrap().symbols.items[0];
+        let places: Vec<Option<u32>> = gone.usages.items.iter().map(|u| u.line_in_holder).collect();
+        assert_eq!(
+            places,
+            vec![Some(0), None],
+            "the holder that could not be read has none"
+        );
+    }
+
     #[test]
     fn consumers_over_a_bridge_are_listed_and_counted_apart() {
         let mut world = world();

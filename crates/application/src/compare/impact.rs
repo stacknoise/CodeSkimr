@@ -13,7 +13,7 @@ use super::report::{
 use crate::bridge_uses::{BridgeNeighbour, neighbours};
 use crate::bridges::BridgeView;
 use crate::error::CodedError;
-use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
+use crate::ports::{CodeIndex, SymbolKey, UsageEntry, UsageIndex};
 
 /// Only the references that point at the symbol itself are known and listed.
 const DIRECT: u32 = 1;
@@ -30,6 +30,23 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
         path: entry.path,
         reference: entry.reference,
         status,
+        line_in_holder: None,
+    }
+}
+
+/// Reads how far below the start of its holder each usage lies. A holder is read once.
+fn place_in_holders(index: &dyn CodeIndex, base: SnapshotId, items: &mut [ImpactUsage]) {
+    let mut starts: HashMap<SymbolId, Option<u32>> = HashMap::new();
+    for usage in items {
+        let start = *starts.entry(usage.from.id).or_insert_with(|| {
+            index
+                .symbol(base, &SymbolKey::Id(usage.from.id))
+                .ok()
+                .flatten()
+                .map(|detail| detail.symbol.span.start().line)
+        });
+        usage.line_in_holder =
+            start.and_then(|first| usage.reference.span.start().line.checked_sub(first));
     }
 }
 
@@ -57,7 +74,7 @@ fn holders_in_target(
 /// The direct usages of one subject in `base`, as adapted or not touched. For a symbol that moved
 /// by name and shape, a usage whose holder uses the symbol in `target` too is adapted.
 fn usages_of(
-    usages: &dyn UsageIndex,
+    (usages, index): (&dyn UsageIndex, &dyn CodeIndex),
     (base, target): (SnapshotId, SnapshotId),
     (subject, touched): (&ImpactSubject, &HashSet<SymbolId>),
     max_usages: u32,
@@ -73,20 +90,22 @@ fn usages_of(
         include_tests: true,
     };
     let page = usages.usages(base, &query, max_usages)?;
+    let mut items: Vec<ImpactUsage> = page
+        .entries
+        .into_iter()
+        .map(|entry| {
+            let found = still_used.contains(entry.from.qualified_name.as_str());
+            let mut usage = dress(entry, touched);
+            if found {
+                usage.status = UsageStatus::Adapted;
+            }
+            usage
+        })
+        .collect();
+    place_in_holders(index, base, &mut items);
     Ok(Listed {
         total: page.total,
-        items: page
-            .entries
-            .into_iter()
-            .map(|entry| {
-                let found = still_used.contains(entry.from.qualified_name.as_str());
-                let mut usage = dress(entry, touched);
-                if found {
-                    usage.status = UsageStatus::Adapted;
-                }
-                usage
-            })
-            .collect(),
+        items,
     })
 }
 
@@ -161,6 +180,17 @@ fn content_counts(
     Ok(counts)
 }
 
+/// The usages and the bridge places of one subject.
+fn places_of(
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
+    (base, target): (SnapshotId, SnapshotId),
+    (subject, touched, limit): (&ImpactSubject, &HashSet<SymbolId>, u32),
+) -> Result<(Listed<ImpactUsage>, Listed<BridgedUsage>), CodedError> {
+    let listed = usages_of((usages, index), (base, target), (subject, touched), limit)?;
+    let bridged = bridged_of((index, view), base, (subject, touched), limit)?;
+    Ok((listed, bridged))
+}
+
 /// The usages of one subject in `base`, as adapted or not touched, with those over a bridge rule;
 /// `None` for a symbol without a place on the checklist if `only_open` asks for those alone.
 fn impact_of(
@@ -169,10 +199,9 @@ fn impact_of(
     (subject, touched): (ImpactSubject, &HashSet<SymbolId>),
     ask: &ImpactAsk<'_>,
 ) -> Result<Option<SymbolImpact>, CodedError> {
-    let (max_usages, only_open) = (ask.window.usages, ask.only_open);
-    let listed = usages_of(usages, (base, target), (&subject, touched), max_usages)?;
-    let bridged = bridged_of((index, view), base, (&subject, touched), max_usages)?;
-    if only_open && !has_open_place(&listed, &bridged) {
+    let places = (&subject, touched, ask.window.usages);
+    let (listed, bridged) = places_of((usages, index, view), (base, target), places)?;
+    if ask.only_open && !has_open_place(&listed, &bridged) {
         return Ok(None);
     }
     Ok(Some(SymbolImpact {

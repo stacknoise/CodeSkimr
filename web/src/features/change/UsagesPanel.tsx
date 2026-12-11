@@ -90,7 +90,7 @@ function Holder(props: { row: UsageLine }) {
       <ChangeName
         name={usage().from.qualified_name}
         kind={usage().from.kind}
-        line={lineToMark(usage())}
+        lineInHolder={lineToMark(usage())}
       />
       <Show when={props.row.count > 1}>
         <Pill
