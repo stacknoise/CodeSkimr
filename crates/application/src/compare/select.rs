@@ -115,9 +115,9 @@ mod tests {
     fn the_state_of_the_config_files_is_not_compared() {
         let base = Some("a;b;module_configs=1");
         let target = Some("a;b;module_configs=2");
-        assert!(parts_missing_in(base, target).is_empty());
+        assert_eq!(parts_missing_in(base, target), Vec::<&str>::new());
         assert_eq!(parts_missing_in(Some("a;b;x"), Some("a;b")), ["x"]);
-        assert!(parts_missing_in(None, target).is_empty());
+        assert_eq!(parts_missing_in(None, target), Vec::<&str>::new());
         assert_eq!(parts_missing_in(target, None), ["a", "b"]);
         // Only the state of the configuration files differs: no reason to refuse.
         assert!(same_rules(base, target).is_ok());
