@@ -109,6 +109,12 @@ describe("the source column", () => {
     ).toBeTruthy();
   });
 
+  it("says when the file changed since the scan (ADR 0214)", async () => {
+    renderWith(() => answer({ ...TYPE_SOURCE, stale: true }));
+    await openOrder();
+    expect(await screen.findByText(/The file changed since the last scan/)).toBeTruthy();
+  });
+
   it("says when the file got shorter than the scan saw", async () => {
     renderWith(() => answer({ ...TYPE_SOURCE, lines: [] }));
     await openOrder();

@@ -150,6 +150,8 @@ export interface SourceInfo {
   tokens?: SourceToken[];
   /** True when the highlighter ran out of time, so that the code is plain (#1386). */
   colours_gave_up?: boolean;
+  /** True when the file changed since the scan, so that lines and marks may not fit (ADR 0214). */
+  stale?: boolean | null;
   /** True in the HTML export, which never holds source text. */
   excluded?: boolean;
 }

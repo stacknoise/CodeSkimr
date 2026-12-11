@@ -224,7 +224,9 @@ describe("a language that only waits", () => {
     };
     const panel = await selected({ ...ROW, report: waiting });
     expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
-    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+    expect(
+      within(panel).getByText(/1 language: stage 1 is done, stage 2 not started again/),
+    ).toBeVisible();
   });
 });
 
@@ -239,7 +241,9 @@ describe("a language that waits for another run", () => {
     };
     const panel = await selected({ ...ROW, report: busy });
     expect(within(panel).queryByText(/a requirement is missing/)).toBeNull();
-    expect(within(panel).getByText(/1 language, not started again/)).toBeVisible();
+    expect(
+      within(panel).getByText(/1 language: stage 1 is done, stage 2 not started again/),
+    ).toBeVisible();
   });
 });
 

@@ -1,26 +1,23 @@
 #!/usr/bin/env bash
-# Fails when the release program is larger than the budget `budgets.binary_size_mb` of
-# config/default.toml (blueprint 16.1 and 16.2, "Binary size < 60 MB").
-# Usage: tools/ci/check_binary_size.sh [warn] [path-to-binary]   (run from the repository root, after
-# `cargo build --release`; the default path is target/release/codeskimr).
-# With `warn` an exceeded budget is reported as a warning and the exit code stays 0 (see ci.yml for
-# why the CI runs it this way for now); without it the check fails.
-# A megabyte here is 1 MiB (1048576 bytes), the unit the size of the file is reported in on all
-# systems; the size is read from the file, so the check needs no tool besides `stat`.
+# Fails when the release program has grown more than `growth_percent` over the reference size in
+# tools/ci/binary-size-reference.toml (ADR 0222, blueprint 16.1). There is no absolute size limit.
+# Usage: tools/ci/check_binary_size.sh [path-to-binary]   (run from the repository root, after
+# `npm run build` in web/ and `cargo build --release -p codeskimr`: the size only means something
+# with the UI inside; the default path is target/release/codeskimr).
 set -euo pipefail
 
-mode="fail"
-if [ "${1:-}" = "warn" ]; then
-  mode="warn"
-  shift
-fi
 binary="${1:-target/release/codeskimr}"
-config="config/default.toml"
-bytes_per_mb=1048576
+reference="tools/ci/binary-size-reference.toml"
+percent_base=100
 
-budget_mb=$(sed -n 's/^binary_size_mb *= *\([0-9][0-9]*\).*/\1/p' "${config}")
-if [ -z "${budget_mb}" ]; then
-  echo "::error::budgets.binary_size_mb not found in ${config}"
+read_key() {
+  sed -n "s/^$1 *= *\([0-9][0-9]*\).*/\1/p" "${reference}"
+}
+
+bytes=$(read_key bytes)
+growth=$(read_key growth_percent)
+if [ -z "${bytes}" ] || [ -z "${growth}" ]; then
+  echo "::error::bytes or growth_percent not found in ${reference}"
   exit 1
 fi
 if [ ! -f "${binary}" ]; then
@@ -29,14 +26,9 @@ if [ ! -f "${binary}" ]; then
 fi
 
 size=$(stat -c %s "${binary}" 2>/dev/null || stat -f %z "${binary}")
-limit=$((budget_mb * bytes_per_mb))
-echo "${binary}: ${size} bytes ($((size / bytes_per_mb)) MiB), budget ${budget_mb} MiB (${limit} bytes)"
-if [ "${size}" -ge "${limit}" ]; then
-  message="The program is ${size} bytes, the budget budgets.binary_size_mb is ${budget_mb} MiB. See docs/benchmarks.md."
-  if [ "${mode}" = "warn" ]; then
-    echo "::warning::${message}"
-    exit 0
-  fi
-  echo "::error::${message}"
+limit=$((bytes * (percent_base + growth) / percent_base))
+echo "${binary}: ${size} bytes, reference ${bytes} bytes, limit ${limit} bytes (+${growth} %)"
+if [ "${size}" -gt "${limit}" ]; then
+  echo "::error::The program is ${size} bytes, more than ${growth} % over the reference ${bytes}. If the growth is intended, set bytes in ${reference} and say why in the pull request (ADR 0222)."
   exit 1
 fi
