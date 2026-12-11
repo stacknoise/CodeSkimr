@@ -12,7 +12,10 @@ use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Resca
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{JobKind, JobStatus, Principal, ProjectId, ScanOrigin};
 
-use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, QUEUE_POLL_MAX, REGISTER_HANDLE_NAME};
+use crate::consts::{
+    IDLE_POLL, MAX_PARALLEL_SCANS, QUEUE_FIRST_TURN, QUEUE_POLL_MAX, QUEUE_SLEEP_UNIT,
+    REGISTER_HANDLE_NAME,
+};
 use crate::job_mirror::{now_ms, process_owner};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
@@ -63,7 +66,7 @@ pub struct ScanGuard {
 /// to `QUEUE_POLL_MAX`, so many waiting jobs wake rarely.
 pub fn queue_sleep(turn: u32) -> Duration {
     IDLE_POLL
-        .saturating_mul(1_u32.checked_shl(turn).unwrap_or(u32::MAX))
+        .saturating_mul(QUEUE_SLEEP_UNIT.checked_shl(turn).unwrap_or(u32::MAX))
         .min(QUEUE_POLL_MAX)
 }
 
@@ -160,7 +163,7 @@ impl RunningScans {
                 JobStatus::Waiting,
             )
         });
-        let mut turn = 0_u32;
+        let mut turn = QUEUE_FIRST_TURN;
         let guard = loop {
             if token.is_cancelled() {
                 self.leave_queue(ticket);

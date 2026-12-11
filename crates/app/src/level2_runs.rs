@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_domain::{ProjectId, SkipReason};
 
+use crate::consts::QUEUE_FIRST_TURN;
 use crate::running::queue_sleep;
 
 /// The two limits, from the user configuration.
@@ -108,7 +109,7 @@ impl Level2Runs {
             state.queue.push_back(ticket);
             ticket
         };
-        let mut turn = 0_u32;
+        let mut turn = QUEUE_FIRST_TURN;
         loop {
             {
                 let mut state = self.lock();

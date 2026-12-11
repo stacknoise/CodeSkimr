@@ -533,6 +533,10 @@ pub const CONSOLE_OUTPUT: &str = "CONOUT$";
 
 /// Pause between two looks at whether the runs have ended.
 pub const IDLE_POLL: Duration = Duration::from_millis(50);
+/// The first turn of a wait in a queue, for the growing sleep between two looks.
+pub const QUEUE_FIRST_TURN: u32 = 0;
+/// What the sleep of a queued job is multiplied with on turn 0 (it doubles with each turn).
+pub const QUEUE_SLEEP_UNIT: u32 = 1;
 /// The longest sleep between two looks of a scan or run that waits in a queue (ADR 0223).
 pub const QUEUE_POLL_MAX: Duration = Duration::from_millis(500);
 /// How long the end of the server waits for the runs it cancelled (ADR 0072).
