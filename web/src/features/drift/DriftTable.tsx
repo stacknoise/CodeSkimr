@@ -6,7 +6,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { sortedBy } from "../../shared/table/sort";
 import type { SortState } from "../../shared/table/sort";
-import { SortHead } from "../../shared/table/SortHead";
+import { SortHeads } from "../../shared/table/SortHeads";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { count } from "../projects/format";
 import { COLUMN, COLUMNS, DRIFT_TABLE_KEY, FIGURE_NAME, VERDICT_PILL } from "./consts";
@@ -75,20 +75,7 @@ export function DriftTable(props: { rows: readonly Row[] }) {
     <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.DRIFT_TABLE_LABEL)}>
       <ColumnWidths columns={columns} />
       <thead>
-        <tr>
-          <For each={COLUMNS}>
-            {(column) => (
-              <SortHead
-                columns={columns}
-                id={column.id}
-                label={t(column.label)}
-                sort={sort()}
-                numeric={column.number}
-                onSort={setSort}
-              />
-            )}
-          </For>
-        </tr>
+        <SortHeads columns={columns} heads={COLUMNS} sort={sort()} onSort={setSort} />
       </thead>
       <tbody>
         <For each={shown()}>{(row) => <DriftRow row={row} />}</For>
