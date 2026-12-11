@@ -8,6 +8,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -33,12 +34,13 @@ pub(crate) fn register(
     )
 }
 
-/// Makes `tests.untested` and `tests.for_symbol` reachable over REST.
+/// Makes `tests.untested`, `tests.for_symbol` and `stats.change_coupling` reachable over REST.
 ///
 /// # Errors
 ///
 /// A coded error if the API refuses a command.
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
+    api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
     api.expose::<TestsForSymbol>()
 }

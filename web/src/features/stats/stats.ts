@@ -17,6 +17,16 @@ import {
 } from "./hotspots";
 import { fetchCodeMap, resetCodeMap } from "./codeMap";
 import {
+  ccHidden,
+  ccMin,
+  ccWindow,
+  fetchCoupling,
+  resetCoupling,
+  setCcHidden,
+  setCcMin,
+  setCcWindow,
+} from "./coupling";
+import {
   COMMAND,
   FILTER_FIELD,
   KINDS_ALL,
@@ -191,6 +201,9 @@ function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Prom
   if (view === TAB.hotspots) {
     return fetchHotspots(project, signal, () => mine === latest);
   }
+  if (view === TAB.changeCoupling) {
+    return fetchCoupling(project, signal, () => mine === latest);
+  }
   if (view === TAB.codeMap) {
     return fetchCodeMap(project, signal, () => mine === latest);
   }
@@ -268,6 +281,9 @@ export function applyStatsAddress(from: StatsAddress): void {
   setTableSort(from.sort);
   setHotWindow(from.hotWindow);
   setHotView(from.hotView);
+  setCcWindow(from.ccWindow);
+  setCcMin(from.ccMin);
+  setCcHidden(from.ccHidden);
 }
 
 /** The question the signals hold now, for the address. */
@@ -283,6 +299,9 @@ export function statsAddress(): StatsAddress {
     sort: tableSort(),
     hotWindow: hotWindow(),
     hotView: hotView(),
+    ccWindow: ccWindow(),
+    ccMin: ccMin(),
+    ccHidden: ccHidden(),
   };
 }
 
@@ -313,6 +332,7 @@ export function resetStats(): void {
   setHideLeftOut(true);
   setTableSort(null);
   resetHotspots();
+  resetCoupling();
   resetCodeMap();
   setOverview(null);
   setRanking(null);

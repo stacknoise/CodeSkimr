@@ -655,6 +655,19 @@ pub struct PatternsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr coupling` (ADR 0220).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CouplingQuery {
+    /// Shared scans a pair needs at least.
+    pub min_shared: Option<u32>,
+    /// Only pairs without a dependency in the code.
+    pub hidden: bool,
+    /// Number of pairs.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr syntax-errors`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxErrorsQuery {
@@ -848,6 +861,8 @@ pub enum QueryAction {
     Drift(DriftQuery),
     /// Lists the design patterns that the structure of the newest scan shows.
     Patterns(PatternsQuery),
+    /// Lists the files that change in the same scans (ADR 0220).
+    Coupling(CouplingQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
     SyntaxErrors(SyntaxErrorsQuery),
     /// Lists the room the tables and indexes of the file of the project take.
@@ -886,6 +901,7 @@ impl QueryAction {
             | Self::Constants(ConstantsQuery { target, .. })
             | Self::Similar(SimilarQuery { target, .. })
             | Self::Patterns(PatternsQuery { target, .. })
+            | Self::Coupling(CouplingQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::Snapshots(SnapshotsQuery { target })
             | Self::Drift(DriftQuery { target, .. })

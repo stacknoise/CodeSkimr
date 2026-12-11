@@ -6,6 +6,7 @@ export const COMMAND = {
   ranking: "stats.ranking",
   hotspots: "stats.hotspots",
   hotspotSeries: "stats.hotspot_series",
+  changeCoupling: "stats.change_coupling",
   codeMap: "stats.code_map",
   keep: "unused.keep",
   lift: "unused.lift",
@@ -24,6 +25,7 @@ export const TAB = {
   coupling: "coupling",
   codeMap: "code_map",
   hotspots: "hotspots",
+  changeCoupling: "change_coupling",
 } as const;
 
 /** The tabs in their order, with their texts. */
@@ -36,6 +38,7 @@ export const TABS = [
   { id: TAB.coupling, label: I18N_KEYS.STATS_TAB_COUPLING },
   { id: TAB.codeMap, label: I18N_KEYS.STATS_TAB_CODE_MAP },
   { id: TAB.hotspots, label: I18N_KEYS.STATS_TAB_HOTSPOTS },
+  { id: TAB.changeCoupling, label: I18N_KEYS.STATS_TAB_CHANGE_COUPLING },
 ] as const;
 
 /** The kinds of symbols a ranking holds, as the command names them. */
@@ -284,6 +287,9 @@ export const ADDRESS = {
   leftOut: "left_out",
   window: "window",
   view: "view",
+  ccWindow: "cc_window",
+  ccMin: "cc_min",
+  ccHidden: "cc_hidden",
 } as const;
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";
@@ -436,6 +442,45 @@ export const MAP_AREA_LINES = "lines";
 export const MAP_COLOR = { complexity: "complexity", violations: "violations" } as const;
 /** What `findIndex` answers when nothing matches. */
 export const NOT_FOUND = -1;
+
+/** The windows of the change coupling in scans, and the one it starts with (ADR 0220). */
+export const CC_WINDOWS = [30, 100, 300] as const;
+export const CC_WINDOW_DEFAULT = 100;
+/** The minimum of shared scans a pair can need, and the one it starts with. */
+export const CC_MINS = [3, 5, 10, 20] as const;
+export const CC_MIN_DEFAULT = 5;
+/** Scans with more changed files than this are left out (the same as the command's default). */
+export const CC_MAX_FILES = 30;
+/** Columns of the table of the change coupling. */
+export const CC_COLUMN = {
+  a: "a",
+  b: "b",
+  shared: "shared",
+  coupling: "coupling",
+  link: "link",
+  last: "last",
+} as const;
+export const CC_COLUMNS = [
+  { id: CC_COLUMN.a, label: I18N_KEYS.STATS_CC_COL_A, number: false },
+  { id: CC_COLUMN.b, label: I18N_KEYS.STATS_CC_COL_B, number: false },
+  { id: CC_COLUMN.shared, label: I18N_KEYS.STATS_CC_COL_SHARED, number: true },
+  { id: CC_COLUMN.coupling, label: I18N_KEYS.STATS_CC_COL_COUPLING, number: true },
+  { id: CC_COLUMN.link, label: I18N_KEYS.STATS_CC_COL_LINK, number: false },
+  { id: CC_COLUMN.last, label: I18N_KEYS.STATS_CC_COL_LAST, number: true },
+] as const;
+export const CC_TABLE_KEY = "stats.change_coupling";
+/** Milliseconds in a second, for the time of a scan. */
+export const MS_PER_SECOND = 1000;
+/** The sign after a coupling in percent. */
+export const CC_PERCENT_SIGN = " %";
+/** The tone of the chip of a pair: hidden pairs stand out. */
+export const CC_TONE = { hidden: "bad", linked: "neutral" } as const;
+/** The unit of the width of the bar of a coupling. */
+export const CC_PERCENT_UNIT = "%";
+/** What stands between the two files of a pair in a title. */
+export const CC_PAIR_ARROW = " ↔ ";
+/** What stands between the two paths of the key of a pair. */
+export const CC_KEY_SEPARATOR = "\n";
 /** The key that goes one folder back on the code map. */
 export const ESCAPE_KEY = "Escape";
 /** The step from the last folder of a way to the one before it. */

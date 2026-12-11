@@ -79,6 +79,8 @@ pub enum QueryKind {
     Drift,
     /// `patterns`.
     Patterns,
+    /// `coupling`.
+    Coupling,
     /// `syntax-errors`.
     SyntaxErrors,
     /// `db-sizes`.
@@ -589,6 +591,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Snapshots => crate::snapshots_text::snapshots_lines(speak, answer),
         QueryKind::Drift => crate::drift::drift_lines(speak, answer),
         QueryKind::Patterns => crate::patterns_text::patterns_lines(speak, answer),
+        QueryKind::Coupling => crate::coupling_text::coupling_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),
         QueryKind::DbSizes => db_sizes_lines(speak, answer),
         QueryKind::Compact => compact_lines(speak, answer),
