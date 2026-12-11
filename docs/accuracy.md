@@ -230,7 +230,7 @@ Free names in Rust and TypeScript (ADR 0053, 150 symbols, seed 1, 2026-11-15; `b
 
 - Rust: set. On the corpus of `corpus/rust/corpus.toml` (7,994 references before, 7,372 after: 814 fall away, 192 are new) the references that fall away are almost all wrong ones (a parameter `branch` or a pattern variable `kind` taken for a field of that name, a function call `measure(..)` or `drop(..)` taken for a method, `Ok(())` for an enum member `Ok`); the 7 `certain` ones that fall away were all wrong. Of the 192 new references 154 are `certain` reads of a field, mostly in the struct shorthand `Self { symbols }` or `Foo { right }`, which now names the field of that struct (receiver `own` or `typed`) and is no longer hidden by a local of the same name. A line that was found before only because a local variable of the same name stood in the same line (`mode: label_from(&mode)?`) is no longer found; the field name in front of the colon is an occurrence since issue #384 (next paragraph). No test corpus has a bare enum member brought in by `use Kind::*`: that case is neither shown nor refuted (a bare name never reaches a member, so it would be lost). The one wrong `certain` use of the sample is an `override` link, as before.
 - TypeScript: not set. Precision of all references rises by 1.9 points, but recall falls by 0.6 (433 instead of 437 of 668 uses of the tool): the object shorthand `{ power }` names a property of the type the object is made for, and the pack cannot tell the type of an object literal, so the name would have to count as a bare name. Giving it an unknown receiver brings back 156 of the 1,751 lost references but un-hides every local of that name (1,769 new `probable` references). The key stays at its default for TypeScript, TSX and JavaScript until the pack can tell the two apart.
-- Go: the pack is basic tier and has no `references.scm`, there is nothing to measure.
+- Go: references are not measured against the compiler yet; the symbols are (section on Go below).
 
 After the reversal of the ambiguity rule (ADR 0033, 150 symbols, seed 1, 2026-11-13): level 1 keeps every match and marks it unchecked.
 
@@ -286,6 +286,19 @@ The 33 missing names of the stress test are the magic methods of one file (`__ca
 **Level 2 (scip-php 0.0.2, 2026-12-10).** The index of monolog (125 files, made in 1.9 s with PHP 8.3 after `composer update --no-dev`, because monolog does not commit a `composer.lock`) was imported onto the scan: 3,825 occurrences of project symbols mapped and none stayed unmapped (1,465 occurrences of library code were dropped, as always). Before the import learned that the index writes a property as `$name`, 1,195 uses of properties (31 %) did not map. After it, the scan holds 3,825 verified references (1,464 type uses, 1,160 reads, 710 calls, 331 writes, 77 inheritances, 58 implementations, among others); 292 calls and 415 reads that level 1 had guessed stay "probable" because the index says nothing about them (calls of PHP's own functions and of `vendor/` code). **No independent reference tool exists for PHP uses** (php-parser has no types), so precision and recall of the verified references are not measured against a truth: they are what scip-php says. The measuring tool `tools/accuracy/import_scip` runs on the index by hand; the real run (`level2 confirm`, then `scan`) needs PHP, scip-php on the `PATH` and a project with `vendor/`.
 
 **Not measured yet:** the share of references that level 1 finds on its own. Uses through a variable (`$x->f()`) are matched by name at level 1 and stay `probable`; no parser can settle them without types. Function and method calls to PHP's own functions and to `vendor/` code are external and stay out.
+
+## Go: symbols against the Go standard library (ADR 0207, 2026-12-10)
+
+The counts of `corpus/go` (`spf13/cobra`, 19 files) were compared with the declarations that `tools/accuracy/truth_go` lists from `go/parser` and `go/ast` (no Tree-sitter): by kind, file and name, once per declaration, package-level `var` and the name `_` are no symbols on both sides. Run it with `python3 tools/accuracy/compare_go.py --codeskimr target/debug/codeskimr`.
+
+| Project | Declarations of the independent count | Pack: precision | Pack: recall |
+|---|---|---|---|
+| cobra (the corpus) | 450 | 100 % | 100 % |
+| `net/http` of the Go standard library (stress test, not in CI) | 3,441 | 100 % | 100 % |
+| `go/types` (same) | 1,480 | 100 % | 100 % |
+| `runtime` (same) | 16,814 | 100 % | 100 % |
+
+The target of blueprint 17.2 (symbols 99 %) is reached, so `languages/go` is full tier since this switch. The first run on `net/http` found 17 symbols named `_` (blank fields and constants) that the pack had counted; they are no symbols now. **Not measured yet:** the references of level 1 against the compiler (`go/types`) and level 2 (`scip-go`, ADR 0207 package 5); until then the numbers above say nothing about uses.
 
 ## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
 
