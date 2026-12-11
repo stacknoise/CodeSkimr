@@ -163,34 +163,6 @@
       "target": "int"
     },
     {
-      "at": "7:4",
-      "from": "metrics.branches",
-      "kind": "read",
-      "receiver": "free",
-      "target": "a"
-    },
-    {
-      "at": "7:13",
-      "from": "metrics.branches",
-      "kind": "read",
-      "receiver": "free",
-      "target": "b"
-    },
-    {
-      "at": "9:11",
-      "from": "metrics.branches",
-      "kind": "read",
-      "receiver": "free",
-      "target": "a"
-    },
-    {
-      "at": "9:20",
-      "from": "metrics.branches",
-      "kind": "read",
-      "receiver": "free",
-      "target": "b"
-    },
-    {
       "at": "15:16",
       "from": "metrics.loops",
       "kind": "type_use",
@@ -212,48 +184,6 @@
       "target": "int"
     },
     {
-      "at": "19:5",
-      "from": "metrics.loops",
-      "kind": "read",
-      "receiver": "free",
-      "target": "n"
-    },
-    {
-      "at": "22:13",
-      "from": "metrics.loops",
-      "kind": "read",
-      "receiver": "free",
-      "target": "i"
-    },
-    {
-      "at": "22:17",
-      "from": "metrics.loops",
-      "kind": "read",
-      "receiver": "free",
-      "target": "n"
-    },
-    {
-      "at": "22:20",
-      "from": "metrics.loops",
-      "kind": "write",
-      "receiver": "free",
-      "target": "i"
-    },
-    {
-      "at": "24:11",
-      "from": "metrics.loops",
-      "kind": "read",
-      "receiver": "free",
-      "target": "xs"
-    },
-    {
-      "at": "26:8",
-      "from": "metrics.loops",
-      "kind": "read",
-      "receiver": "free",
-      "target": "n"
-    },
-    {
       "at": "29:13",
       "from": "metrics.cases",
       "kind": "type_use",
@@ -273,13 +203,6 @@
       "kind": "type_use",
       "receiver": null,
       "target": "int"
-    },
-    {
-      "at": "40:8",
-      "from": "metrics.cases",
-      "kind": "read",
-      "receiver": "free",
-      "target": "c"
     },
     {
       "at": "45:20",

@@ -68,3 +68,17 @@ kind = "constant"
 name = "ShellCompDirectiveError"
 visibility = "public"
 parent = "cobra"
+
+# References of a member access on a typed parameter (`cmd *cobra.Command` of another package), checked
+# against go/types (tools/accuracy/truth_go_refs, docs/accuracy.md).
+[[references]]
+file = "doc/md_docs.go"
+kind = "call"
+target = "Runnable"
+line = 71
+
+[[references]]
+file = "doc/md_docs.go"
+kind = "read"
+target = "Long"
+line = 66
