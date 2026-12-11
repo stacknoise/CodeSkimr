@@ -37,6 +37,8 @@ pub const TOOL_FIND_PATTERNS: &str = "find_patterns";
 pub const TOOL_CHECK_CONVENTIONS: &str = "check_conventions";
 /// Name of the tool that lists the dependencies of a symbol, namespace or layer.
 pub const TOOL_GET_DEPENDENCIES: &str = "get_dependencies";
+/// Name of the tool that gives the drift of the architecture over the scans (ADR 0219).
+pub const TOOL_GET_DRIFT: &str = "get_drift";
 /// Name of the tool that lists the notes, tasks and critical marks of a project or symbol.
 pub const TOOL_LIST_ANNOTATIONS: &str = "list_annotations";
 /// Name of the tool that lists the alerts of critical symbols.

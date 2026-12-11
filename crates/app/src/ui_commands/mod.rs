@@ -241,8 +241,8 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
-use codeskimr_screens::ports::HotspotPorts;
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -1073,6 +1073,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
+    api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
     api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
@@ -1607,24 +1608,11 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    register_hotspots(registry, store, config)
-}
-
-/// The commands of the hotspots, the series of a file and the code map (ADR 0213: the page lives
-/// in `codeskimr_screens`; here only its ports are built).
-fn register_hotspots(
-    registry: &mut Registry,
-    store: &Arc<SqliteStore>,
-    config: &Config,
-) -> Result<(), CodedError> {
-    codeskimr_screens::register_hotspots(
+    codeskimr_screens::register_pages(
         registry,
-        HotspotPorts {
-            projects: store.clone(),
-            history: store.clone(),
-            code_map: store.clone(),
-            thresholds: config.metrics.clone(),
-        },
+        store,
+        config.metrics.clone(),
+        Arc::new(SystemClock),
     )
 }
 

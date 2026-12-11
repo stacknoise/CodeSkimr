@@ -307,7 +307,6 @@ fn build_ports(
         &store,
         running,
     );
-    let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
         projects: store.clone(),
         usages: store.clone(),
@@ -319,7 +318,7 @@ fn build_ports(
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
-        tool_check,
+        tool_check: tool_checker(&store, (locations, runner))?,
         messages,
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
@@ -334,6 +333,7 @@ fn build_ports(
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
+        drift: store.clone(),
         index: store,
     })
 }

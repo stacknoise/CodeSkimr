@@ -8,8 +8,6 @@ pub const COMMANDS_PATH: &str = "/api/v1/commands";
 pub const COMMAND_PATH: &str = "/api/v1/commands/{id}";
 /// Route of the WebSocket that streams the domain events.
 pub const EVENTS_PATH: &str = "/api/v1/events";
-/// Route that creates (`POST`) and reports (`GET`) the one-time launch code (ADR 0030).
-pub const LAUNCH_CODE_PATH: &str = "/api/v1/session/launch-code";
 /// Route that exchanges the launch code for the installation token (ADR 0028).
 pub const EXCHANGE_PATH: &str = "/api/v1/session/exchange";
 /// Path of the MCP endpoint (streamable HTTP, blueprint 10.4).

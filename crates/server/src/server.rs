@@ -18,10 +18,12 @@ use codeskimr_domain::Principal;
 use tokio::net::TcpListener;
 use tokio::sync::{Semaphore, watch};
 
+use codeskimr_shared::LAUNCH_CODE_PATH;
+
 use crate::assets::Assets;
 use crate::commands::CommandApi;
 use crate::consts::{
-    COMMAND_PATH, COMMANDS_PATH, CONFIRM_WINDOW_PATH, EVENTS_PATH, EXCHANGE_PATH, LAUNCH_CODE_PATH,
+    COMMAND_PATH, COMMANDS_PATH, CONFIRM_WINDOW_PATH, EVENTS_PATH, EXCHANGE_PATH,
     MAX_EVENT_STREAMS, MCP_PATH, UI_CONFIG_PATH,
 };
 use crate::guard::{Guard, require_token, screen};

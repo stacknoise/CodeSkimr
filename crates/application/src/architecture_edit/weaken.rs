@@ -74,26 +74,53 @@ fn widened(old: Option<&Vec<String>>, new: Option<&Vec<String>>) -> bool {
     }
 }
 
-fn layer_changes(old: &[LayerRule], new: &[LayerRule]) -> Vec<Change> {
+/// How an item is named.
+type NameOf<T> = fn(&T) -> &str;
+/// Whether the new form of an item loosens what the old one held.
+type Loosened<T> = fn(&T, &T) -> bool;
+
+/// The differences of two lists of items that have a name: a removed item always loosens, a
+/// changed one if `loosened` says so for the old and the new form, an added one never.
+fn named_changes<T: PartialEq>(
+    item: Item,
+    (old, new): (&[T], &[T]),
+    (name, loosened): (NameOf<T>, Loosened<T>),
+) -> Vec<Change> {
     let mut found = Vec::new();
     for before in old {
-        match new.iter().find(|layer| layer.name == before.name) {
-            None => found.push(change(Item::Layer, Kind::Removed, &before.name, true)),
+        match new.iter().find(|one| name(one) == name(before)) {
+            None => found.push(change(item, Kind::Removed, name(before), true)),
             Some(after) if after != before => {
-                let shrunk = before
-                    .namespaces
-                    .iter()
-                    .any(|n| !after.namespaces.contains(n));
-                let weakens = shrunk || widened(before.may_use.as_ref(), after.may_use.as_ref());
-                found.push(change(Item::Layer, Kind::Changed, &before.name, weakens));
+                let weakens = loosened(before, after);
+                found.push(change(item, Kind::Changed, name(before), weakens));
             }
             Some(_) => {}
         }
     }
-    for after in new.iter().filter(|a| old.iter().all(|b| b.name != a.name)) {
-        found.push(change(Item::Layer, Kind::Added, &after.name, false));
+    for after in new
+        .iter()
+        .filter(|a| old.iter().all(|b| name(b) != name(a)))
+    {
+        found.push(change(item, Kind::Added, name(after), false));
     }
     found
+}
+
+fn layer_changes(old: &[LayerRule], new: &[LayerRule]) -> Vec<Change> {
+    named_changes(
+        Item::Layer,
+        (old, new),
+        (
+            |layer| layer.name.as_str(),
+            |before, after| {
+                let shrunk = before
+                    .namespaces
+                    .iter()
+                    .any(|n| !after.namespaces.contains(n));
+                shrunk || widened(before.may_use.as_ref(), after.may_use.as_ref())
+            },
+        ),
+    )
 }
 
 /// The layer that owns `name`: the first one with a namespace that holds it, as the judge decides.
@@ -172,29 +199,14 @@ fn forbid_changes(old: &[ForbidRule], new: &[ForbidRule]) -> Vec<Change> {
 }
 
 fn public_api_changes(old: &[PublicApiRule], new: &[PublicApiRule]) -> Vec<Change> {
-    let mut found = Vec::new();
-    for before in old {
-        match new.iter().find(|rule| rule.module == before.module) {
-            None => found.push(change(Item::PublicApi, Kind::Removed, &before.module, true)),
-            Some(after) if after != before => {
-                let shrunk = before.internal.iter().any(|n| !after.internal.contains(n));
-                found.push(change(
-                    Item::PublicApi,
-                    Kind::Changed,
-                    &before.module,
-                    shrunk,
-                ));
-            }
-            Some(_) => {}
-        }
-    }
-    for after in new
-        .iter()
-        .filter(|a| old.iter().all(|b| b.module != a.module))
-    {
-        found.push(change(Item::PublicApi, Kind::Added, &after.module, false));
-    }
-    found
+    named_changes(
+        Item::PublicApi,
+        (old, new),
+        (
+            |rule| rule.module.as_str(),
+            |before, after| before.internal.iter().any(|n| !after.internal.contains(n)),
+        ),
+    )
 }
 
 fn cycle_changes(old: CycleRule, new: CycleRule) -> Option<Change> {

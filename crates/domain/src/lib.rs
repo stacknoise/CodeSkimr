@@ -9,6 +9,7 @@ mod annotation;
 mod architecture_write;
 mod compare;
 mod compare_filter;
+mod compare_value;
 mod consts;
 mod coupling;
 mod error;

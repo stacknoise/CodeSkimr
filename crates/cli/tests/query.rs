@@ -326,6 +326,82 @@ fn snapshots_takes_the_project_as_its_first_argument() {
 }
 
 #[test]
+fn drift_reads_the_window_and_the_grouping_and_refuses_another_grouping() {
+    let QueryAction::Drift(query) = action(&[
+        "codeskimr",
+        "drift",
+        "shop",
+        "--window",
+        "90",
+        "--group",
+        "week",
+        "--json",
+    ]) else {
+        panic!("not a drift");
+    };
+    assert_eq!(query.window_days, Some(90));
+    assert_eq!(query.grouping.as_deref(), Some("week"));
+    assert_eq!(query.target, scans_target(Some("shop"), true));
+    let QueryAction::Drift(plain) = action(&["codeskimr", "drift"]) else {
+        panic!("not a drift");
+    };
+    assert_eq!((plain.window_days, plain.grouping), (None, None));
+    let messages = Messages::load().unwrap();
+    let wrong = parse(["codeskimr", "drift", "--group", "year"], &messages, "en");
+    assert!(wrong.is_err(), "a grouping that does not exist is refused");
+}
+
+/// A drift answer with two rows, a gap, and a marker of each kind.
+fn drift_answer() -> Value {
+    json!({
+        "schema": 1, "grouping": "scan", "scans": 5, "first_at": 1_700_000_000,
+        "series": [],
+        "markers": [
+            {"at": 1_700_000_100, "kind": "program_version", "program_version": "1.2.0"},
+            {"at": 1_700_000_200, "kind": "rules_changed", "program_version": null}
+        ],
+        "rows": [
+            {"figure": "layer_violations_new", "now": 5, "days_30": 12, "days_180": null,
+             "verdict": "better"},
+            {"figure": "module_cycles", "now": null, "days_30": null, "days_180": null,
+             "verdict": "unknown"}
+        ]
+    })
+}
+
+#[test]
+fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
+    let answer = drift_answer();
+    let messages = Messages::load().unwrap();
+    let text = query_text(&messages, "en", QueryKind::Drift, (&answer, None)).unwrap();
+    assert!(text.contains("5 scans in the window"), "{text}");
+    assert!(
+        text.contains("Layer violations (new): now 5, 30 days ago 12, 6 months ago -  better"),
+        "{text}"
+    );
+    assert!(text.contains("Cycles between modules: now -"), "{text}");
+    assert!(text.contains("new program version 1.2.0"), "{text}");
+    assert!(text.contains("layers, rules or baseline changed"), "{text}");
+    let german = query_text(&messages, "de", QueryKind::Drift, (&answer, None)).unwrap();
+    assert!(
+        german.contains("Schichtverstöße (neu): jetzt 5"),
+        "{german}"
+    );
+    assert!(german.contains("neue Programmversion 1.2.0"), "{german}");
+    let none = query_text(
+        &messages,
+        "en",
+        QueryKind::Drift,
+        (&json!({"first_at": null}), None),
+    )
+    .unwrap();
+    assert!(
+        none.starts_with("The project has no scan with figures yet."),
+        "{none}"
+    );
+}
+
+#[test]
 fn compare_and_change_read_the_two_scans() {
     let expected = CompareQuery {
         filter: ChangeFilterArgs::default(),

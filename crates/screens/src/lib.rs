@@ -9,9 +9,10 @@ pub mod architecture;
 pub mod code_map;
 pub mod consts;
 mod descriptor;
+pub mod drift;
 pub mod hotspots;
 pub mod ports;
 pub mod register;
 
 pub use descriptor::diff_descriptor;
-pub use register::{register_architecture, register_hotspots};
+pub use register::{register_architecture, register_drift, register_hotspots, register_pages};
