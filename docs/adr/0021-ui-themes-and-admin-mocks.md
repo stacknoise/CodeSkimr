@@ -1,6 +1,6 @@
 # 0021 – UI themes (Hell, Petrol, Dunkel) and mocks for the team administration
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 ## Context
 

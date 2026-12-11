@@ -80,3 +80,70 @@
 (type_assertion_expression operand: (identifier) @name) @reference.read
 ; The receiver of a member access: a variable, a package or a type
 (selector_expression operand: (identifier) @name) @reference.read
+
+; Names in more places of a value: conditions, switches, spreads, slices, conversions
+(if_statement condition: [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(for_statement [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(for_clause condition: [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(expression_switch_statement value: [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(expression_case value: (expression_list [(identifier) @name (selector_expression field: (field_identifier) @name)])) @reference.read
+(variadic_argument [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(slice_expression operand: [(identifier) @name (selector_expression field: (field_identifier) @name)]) @reference.read
+(type_conversion_expression operand: (selector_expression field: (field_identifier) @name)) @reference.read
+
+; ---------------------------------------------------------------------------------------------
+; Receivers: what the syntax says about the thing in front of the dot (blueprint 9.2, step 3).
+; Go has no `this`: the receiver of a method is a parameter with a declared type, so a member
+; access on it is typed through `@local` and `@declared_type` below. These patterns add facts to
+; the occurrences above, they do not create occurrences.
+(selector_expression
+  operand: [(identifier) @receiver (_) @receiver.other]
+  field: (field_identifier) @name)
+
+; A field named by the key of a struct literal belongs to the type of the literal.
+(composite_literal
+  type: [(type_identifier) @receiver.type (generic_type type: (type_identifier) @receiver.type)]
+  body: (literal_value (keyed_element key: (literal_element (identifier) @name))))
+
+; A field that is read through another one: `c.parent.name`
+(selector_expression operand: (selector_expression field: (field_identifier) @name)) @reference.read
+
+; ---------------------------------------------------------------------------------------------
+; Scopes: nodes in which a declared name is visible.
+[(function_declaration) (method_declaration) (func_literal) (block) (if_statement) (for_statement)
+ (expression_switch_statement) (type_switch_statement) (select_statement)] @scope
+
+; ---------------------------------------------------------------------------------------------
+; Locals and parameters hide package-level names of the same name (step 1). A declared type, or the
+; type of a composite literal, tells the type of a receiver. A type of another package is a type
+; too; its members are no project symbols.
+(function_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @local)))
+(function_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(function_declaration parameters: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+(method_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @local)))
+(method_declaration parameters: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(method_declaration parameters: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+(method_declaration receiver: (parameter_list (parameter_declaration name: (identifier) @local)))
+(method_declaration receiver: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(method_declaration receiver: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+(func_literal parameters: (parameter_list (parameter_declaration name: (identifier) @local)))
+(func_literal parameters: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(func_literal parameters: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+(function_declaration result: (parameter_list (parameter_declaration name: (identifier) @local)))
+(function_declaration result: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(function_declaration result: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+(method_declaration result: (parameter_list (parameter_declaration name: (identifier) @local)))
+(method_declaration result: (parameter_list (parameter_declaration name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(method_declaration result: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
+
+(short_var_declaration left: (expression_list (identifier) @local))
+(short_var_declaration
+  left: (expression_list . (identifier) @local)
+  right: (expression_list . [(composite_literal type: [(type_identifier) @declared_type (generic_type type: (type_identifier) @declared_type)]) (unary_expression operand: (composite_literal type: [(type_identifier) @declared_type (generic_type type: (type_identifier) @declared_type)]))]))
+(statement_list (var_declaration (var_spec name: (identifier) @local)))
+(statement_list (var_declaration (var_spec_list (var_spec name: (identifier) @local))))
+(statement_list (var_declaration (var_spec name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type])))
+(statement_list (var_declaration (var_spec_list (var_spec name: (identifier) @local type: [(type_identifier) @declared_type (pointer_type (type_identifier) @declared_type) (generic_type type: (type_identifier) @declared_type) (pointer_type (generic_type type: (type_identifier) @declared_type)) (qualified_type name: (type_identifier) @declared_type) (pointer_type (qualified_type name: (type_identifier) @declared_type)) (slice_type) @declared_type (array_type) @declared_type (map_type) @declared_type (channel_type) @declared_type (function_type) @declared_type (interface_type) @declared_type]))))
+(statement_list (var_declaration (var_spec name: (identifier) @local . value: (expression_list . (composite_literal type: [(type_identifier) @declared_type (generic_type type: (type_identifier) @declared_type)])))))
+(range_clause left: (expression_list (identifier) @local))
+(type_switch_statement alias: (expression_list (identifier) @local))
