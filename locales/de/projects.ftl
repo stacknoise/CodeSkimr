@@ -185,15 +185,15 @@ projects-report-group-failed-count = { $count ->
     [one] 1 Sprache braucht Aufmerksamkeit
    *[other] { $count } Sprachen brauchen Aufmerksamkeit
   }
-projects-report-group-skipped = Übersprungen
+projects-report-group-skipped = Stufe 2 übersprungen
 projects-report-group-skipped-count = { $count ->
-    [one] 1 Sprache, Voraussetzung fehlt
-   *[other] { $count } Sprachen, Voraussetzung fehlt
+    [one] 1 Sprache: Stufe 1 ist erfolgt, für Stufe 2 fehlt eine Voraussetzung
+   *[other] { $count } Sprachen: Stufe 1 ist erfolgt, für Stufe 2 fehlt eine Voraussetzung
   }
 projects-report-group-waiting = Wartet
 projects-report-group-waiting-count = { $count ->
-    [one] 1 Sprache, nicht erneut gestartet
-   *[other] { $count } Sprachen, nicht erneut gestartet
+    [one] 1 Sprache: Stufe 1 ist erfolgt, Stufe 2 nicht erneut gestartet
+   *[other] { $count } Sprachen: Stufe 1 ist erfolgt, Stufe 2 nicht erneut gestartet
   }
 projects-report-group-checked = Geprüft
 projects-report-group-checked-count = { $count ->
