@@ -98,9 +98,6 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
-mod drift;
-#[cfg(test)]
-mod drift_tests;
 mod freshness;
 #[cfg(test)]
 mod person_tests;
@@ -244,8 +241,8 @@ use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
-use codeskimr_screens::ports::HotspotPorts;
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -258,7 +255,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use drift::{DriftPorts, StatsDrift};
 use explain_ai_cache::AiCache;
 use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
@@ -1606,34 +1602,11 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    register_hotspots(registry, store, config)?;
-    add(
+    codeskimr_screens::register_pages(
         registry,
-        StatsDrift {
-            ports: Arc::new(DriftPorts {
-                projects: store.clone(),
-                history: store.clone(),
-                clock: Arc::new(SystemClock),
-            }),
-        },
-    )
-}
-
-/// The commands of the hotspots, the series of a file and the code map (ADR 0213: the page lives
-/// in `codeskimr_screens`; here only its ports are built).
-fn register_hotspots(
-    registry: &mut Registry,
-    store: &Arc<SqliteStore>,
-    config: &Config,
-) -> Result<(), CodedError> {
-    codeskimr_screens::register_hotspots(
-        registry,
-        HotspotPorts {
-            projects: store.clone(),
-            history: store.clone(),
-            code_map: store.clone(),
-            thresholds: config.metrics.clone(),
-        },
+        store,
+        config.metrics.clone(),
+        Arc::new(SystemClock),
     )
 }
 

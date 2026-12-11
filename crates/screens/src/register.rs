@@ -2,12 +2,16 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{Clock, CodeMapRead, FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
 
 use crate::code_map::StatsCodeMap;
+use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
-use crate::ports::HotspotPorts;
+use crate::ports::{DriftPorts, HotspotPorts};
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
 ///
@@ -29,4 +33,50 @@ pub fn register_hotspots(registry: &mut Registry, ports: HotspotPorts) -> Result
     registry
         .register(StatsCodeMap { ports })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the architecture drift (ADR 0219).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_drift(registry: &mut Registry, ports: DriftPorts) -> Result<(), CodedError> {
+    registry
+        .register(StatsDrift {
+            ports: Arc::new(ports),
+        })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the commands of all pages of this crate over one store that implements their ports.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_pages<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    thresholds: MetricThresholds,
+    clock: Arc<dyn Clock>,
+) -> Result<(), CodedError>
+where
+    S: ProjectRepository + FileHistory + CodeMapRead + DriftHistory + 'static,
+{
+    register_hotspots(
+        registry,
+        HotspotPorts {
+            projects: store.clone(),
+            history: store.clone(),
+            code_map: store.clone(),
+            thresholds,
+        },
+    )?;
+    register_drift(
+        registry,
+        DriftPorts {
+            projects: store.clone(),
+            history: store.clone(),
+            clock,
+        },
+    )
 }

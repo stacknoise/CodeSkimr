@@ -711,12 +711,6 @@ pub const STATS_RANKING: &str = "stats.ranking";
 pub const STATS_RANKING_TITLE: &str = i18n::COMMAND_STATS_RANKING_TITLE;
 /// Description key of `stats.ranking`.
 pub const STATS_RANKING_DESCRIPTION: &str = i18n::COMMAND_STATS_RANKING_DESCRIPTION;
-/// Id of the command that gives the drift of the architecture over the scans (ADR 0219).
-pub const STATS_DRIFT: &str = "stats.drift";
-/// Title key of `stats.drift`.
-pub const STATS_DRIFT_TITLE: &str = i18n::COMMAND_STATS_DRIFT_TITLE;
-/// Description key of `stats.drift`.
-pub const STATS_DRIFT_DESCRIPTION: &str = i18n::COMMAND_STATS_DRIFT_DESCRIPTION;
 /// Rows of a ranking if the caller names no limit.
 pub const STATS_LIMIT: u32 = 100;
 /// Most rows of a ranking, whatever the caller asks for.

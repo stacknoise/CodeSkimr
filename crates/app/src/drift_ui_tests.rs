@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::tests::Fixture;
+use crate::ui_commands::tests::Fixture;
 
 fn drift(fixture: &Fixture, input: Value) -> Result<Value, &'static str> {
     fixture.call("stats.drift", input)

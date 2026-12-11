@@ -5,23 +5,15 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::drift::{
-    DriftHistory, DriftReport, DriftRequest, Grouping, drift_report,
-};
+use codeskimr_application::drift::{DriftReport, DriftRequest, Grouping, drift_report};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, ProjectRepository};
-use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_domain::{Permission, ProjectId};
 use serde::Deserialize;
 
-use super::consts::{STATS_DRIFT, STATS_DRIFT_DESCRIPTION, STATS_DRIFT_TITLE};
-
-/// What the command reads.
-pub struct DriftPorts {
-    pub(super) projects: Arc<dyn ProjectRepository>,
-    pub(super) history: Arc<dyn DriftHistory>,
-    pub(super) clock: Arc<dyn Clock>,
-}
+use crate::consts::{STATS_DRIFT, STATS_DRIFT_DESCRIPTION, STATS_DRIFT_TITLE};
+use crate::diff_descriptor;
+use crate::ports::DriftPorts;
 
 /// The input of `stats.drift`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -45,14 +37,8 @@ impl Command for StatsDrift {
     type Input = DriftInput;
     type Output = DriftReport;
 
-    const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
-        id: CommandId::new(STATS_DRIFT),
-        title_key: STATS_DRIFT_TITLE,
-        description_key: STATS_DRIFT_DESCRIPTION,
-        shortcut: None,
-        read_only: true,
-        permission: Permission::Read,
-    };
+    const DESCRIPTOR: CommandDescriptor =
+        diff_descriptor(STATS_DRIFT, STATS_DRIFT_TITLE, STATS_DRIFT_DESCRIPTION);
 
     fn execute(&self, request: Request<'_, Self>) -> Result<DriftReport, CodedError> {
         access::require(request.principal, Permission::Read)?;
