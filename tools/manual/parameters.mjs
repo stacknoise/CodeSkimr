@@ -159,26 +159,28 @@ function isSettable(entry, r) {
   return kind !== "text" && (kind !== "list" || r.lists.includes(entry.key));
 }
 
+/** What the app does with a key, only when it is not the usual "changeable, from the next start"; "" otherwise. */
+function appPart(entry, r, t, untrusted) {
+  const table = entry.key.split(".")[0];
+  const s = t.sources;
+  if (r.locked.includes(entry.key)) return entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData;
+  if (entry.key === "level2.indexer_memory_mb") return t.analysis;
+  const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
+  const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
+  if ((scan || start) && isSettable(entry, r)) return scan ? s.app : "";
+  const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
+  return secure ? s.locked : s.fileOnly;
+}
+
 /**
  * Where a value can be set, only as far as it differs from the usual case: the user file, the project file,
- * the command line and the app (from the next start). Returns "" for the usual case.
+ * the command line and the app (from the next start). Returns the dash for the usual case.
  */
 function setIn(entry, r, t) {
   const table = entry.key.split(".")[0];
-  const s = t.sources;
   const untrusted = isUntrusted(entry, r, table);
   const lower = !untrusted && r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan";
-  const parts = [];
-  if (untrusted) parts.push(s.noProject);
-  if (lower) parts.push(s.lower);
-  const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
-  const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
-  if (r.locked.includes(entry.key)) parts.push(entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData);
-  else if (entry.key === "level2.indexer_memory_mb") parts.push(t.analysis);
-  else if ((scan || start) && isSettable(entry, r)) { if (scan) parts.push(s.app); } else {
-    const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
-    parts.push(secure ? s.locked : s.fileOnly);
-  }
+  const parts = [untrusted && t.sources.noProject, lower && t.sources.lower, appPart(entry, r, t, untrusted)].filter(Boolean);
   return parts.length ? parts.join("; ") : t.usual;
 }
 
