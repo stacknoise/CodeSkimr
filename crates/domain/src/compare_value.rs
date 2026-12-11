@@ -7,8 +7,9 @@
 //! judged, because a changed shape can break a use.
 
 use crate::consts::{
-    CONST_ASSERTION, GROUP_CLOSERS, GROUP_OPENERS, INITIALIZER_MARK, KEY_MARK, LIST_CLOSE,
-    LIST_OPEN, OBJECT_CLOSE, OBJECT_OPEN, PART_SEPARATOR, STATEMENT_END, TEXT_QUOTES, TRUTH_WORDS,
+    CONST_ASSERTION, DIGIT_SEPARATOR, GROUP_CLOSERS, GROUP_OPENERS, INITIALIZER_MARK, KEY_MARK,
+    LIST_CLOSE, LIST_OPEN, NUMBER_STARTS, OBJECT_CLOSE, OBJECT_OPEN, PART_SEPARATOR, STATEMENT_END,
+    TEXT_QUOTES, TRUTH_WORDS,
 };
 use crate::symbol::SymbolKind;
 
@@ -30,7 +31,6 @@ fn object_keys(inner: &str) -> Vec<String> {
     for c in inner.chars() {
         match quote {
             Some(open) if c == open => quote = None,
-            Some(_) => {}
             None if TEXT_QUOTES.contains(&c) => quote = Some(c),
             None if GROUP_OPENERS.contains(&c) => depth += 1,
             None if GROUP_CLOSERS.contains(&c) => depth = depth.saturating_sub(1),
@@ -38,7 +38,7 @@ fn object_keys(inner: &str) -> Vec<String> {
                 parts.push(String::new());
                 continue;
             }
-            None => {}
+            _ => {}
         }
         if let Some(part) = parts.last_mut() {
             part.push(c);
@@ -65,10 +65,34 @@ fn split(signature: &str) -> Option<(&str, &str, &str)> {
     Some((declared.trim_end(), value.trim(), tail))
 }
 
+/// A text is one quoted piece: the quote that opens it closes it and appears nowhere between, so
+/// `'a' + 'b'` is no text.
+fn is_text(value: &str) -> bool {
+    let (Some(first), Some(last)) = (value.chars().next(), value.chars().next_back()) else {
+        return false;
+    };
+    value.len() > 1
+        && first == last
+        && TEXT_QUOTES.contains(&first)
+        && value
+            .get(first.len_utf8()..value.len() - last.len_utf8())
+            .is_some_and(|inner| !inner.contains(first))
+}
+
+/// A number starts with a digit, a sign or a point; `inf` and `nan` read as numbers to the parser
+/// and are not.
+fn is_number(value: &str) -> bool {
+    value
+        .chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_digit() || NUMBER_STARTS.contains(&first))
+        && value.replace(DIGIT_SEPARATOR, "").parse::<f64>().is_ok()
+}
+
 fn kind_of(value: &str) -> Option<ValueKind> {
     let first = value.chars().next()?;
     let last = value.chars().next_back()?;
-    if value.len() > 1 && first == last && TEXT_QUOTES.contains(&first) {
+    if is_text(value) {
         Some(ValueKind::Text)
     } else if value.len() > 1 && first == LIST_OPEN && last == LIST_CLOSE {
         Some(ValueKind::List)
@@ -78,7 +102,7 @@ fn kind_of(value: &str) -> Option<ValueKind> {
             .map(|inner| ValueKind::Object(object_keys(inner)))
     } else if TRUTH_WORDS.contains(&value) {
         Some(ValueKind::Truth)
-    } else if value.replace('_', "").parse::<f64>().is_ok() {
+    } else if is_number(value) {
         Some(ValueKind::Number)
     } else {
         None

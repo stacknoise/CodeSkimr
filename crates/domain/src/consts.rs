@@ -653,3 +653,7 @@ pub const GROUP_CLOSERS: [char; 3] = [')', ']', '}'];
 pub const PART_SEPARATOR: char = ',';
 /// Separates a key from its value in an object.
 pub const KEY_MARK: char = ':';
+/// The characters other than digits that a number may start with.
+pub const NUMBER_STARTS: [char; 3] = ['-', '+', '.'];
+/// Separates groups of digits in a number (`1_000`).
+pub const DIGIT_SEPARATOR: char = '_';
