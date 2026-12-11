@@ -12,11 +12,7 @@ use codeskimr_domain::{ProjectId, Timestamp};
 use crate::error::CodedError;
 use crate::ports::{AiAnswer, AiOutput, AnswerLanguage, DetailLevel};
 
-/// Most characters of one kept answer; a longer one is not kept.
-pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
-
-/// Most answers kept for one project; the oldest make room.
-pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
+pub use crate::consts::{EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT};
 
 /// An answer to keep, with what the store needs to know about it.
 #[derive(Debug, Clone, Copy)]
