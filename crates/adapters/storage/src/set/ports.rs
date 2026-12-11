@@ -300,7 +300,7 @@ impl ExplainAnswerStore for SqliteStore {
     }
 
     fn forget_all_answers(&self) -> Result<u32, CodedError> {
-        let mut unreachable = 0_u32;
+        let mut unreachable = u32::MIN;
         for entry in self.entries().map_err(CodedError::from)? {
             match self.db_any(entry.project) {
                 Ok(db) => {
