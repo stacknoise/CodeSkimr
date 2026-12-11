@@ -1,0 +1,72 @@
+//! The ids, text keys and limits of the commands of the screens in this crate.
+
+use codeskimr_codes::i18n;
+
+/// Id of the command that lists the files by changes and complexity (ADR 0194).
+pub const STATS_HOTSPOTS: &str = "stats.hotspots";
+/// Title key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
+/// Description key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that gives the series of one file over the scans (ADR 0194).
+pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
+/// Title key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
+/// Description key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that gives the files of the code map (ADR 0195).
+pub const STATS_CODE_MAP: &str = "stats.code_map";
+/// Title key of `stats.code_map`.
+pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
+/// Description key of `stats.code_map`.
+pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
+/// Files of the code map if the caller names no limit, and the most it ever holds.
+pub const CODE_MAP_LIMIT: u32 = 2000;
+/// How many folders of a path make the group of a file in the code map.
+pub const CODE_MAP_GROUP_DEPTH: usize = 2;
+/// The group of a file that lies in no folder.
+pub const CODE_MAP_ROOT_GROUP: &str = ".";
+/// The separator of the parts of a path.
+pub const CODE_MAP_PATH_SEPARATOR: char = '/';
+/// Scans the hotspots count over if the caller names no window.
+pub const HOTSPOT_WINDOW: u32 = 30;
+/// Most scans of the window, whatever the caller asks for.
+pub const HOTSPOT_WINDOW_MAX: u32 = 100;
+/// Files of the hotspot view if the caller names no limit.
+pub const HOTSPOT_LIMIT: u32 = 300;
+/// Most files of the hotspot view, whatever the caller asks for.
+pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
+/// Fewer scans with a history than this give no picture, only a hint.
+pub const HOTSPOT_MIN_SCANS: u32 = 5;
+/// The whole in percent.
+pub const PERCENT: u32 = 100;
+/// A file counts as often changed from this share of the scans of the window, in percent.
+pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
+/// The complexity of a file is higher than at the start of the window.
+pub const TREND_WORSE: &str = "worse";
+/// The complexity of a file is lower than at the start of the window.
+pub const TREND_BETTER: &str = "better";
+/// The complexity of a file is the same as at the start of the window.
+pub const TREND_SAME: &str = "same";
+/// Id of the command that lists the code no test reaches (ADR 0218).
+pub const TESTS_UNTESTED: &str = "tests.untested";
+/// Title key of `tests.untested`.
+pub const TESTS_UNTESTED_TITLE: &str = i18n::COMMAND_TESTS_UNTESTED_TITLE;
+/// Description key of `tests.untested`.
+pub const TESTS_UNTESTED_DESCRIPTION: &str = i18n::COMMAND_TESTS_UNTESTED_DESCRIPTION;
+/// Id of the command that lists the tests that reach one symbol (ADR 0218).
+pub const TESTS_FOR_SYMBOL: &str = "tests.for_symbol";
+/// Title key of `tests.for_symbol`.
+pub const TESTS_FOR_SYMBOL_TITLE: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_TITLE;
+/// Description key of `tests.for_symbol`.
+pub const TESTS_FOR_SYMBOL_DESCRIPTION: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_DESCRIPTION;
+/// Rows of the list of `tests.untested` and tests of `tests.for_symbol` if the caller names no limit.
+pub const TESTS_LIMIT: u32 = 100;
+/// The most rows `tests.untested` and `tests.for_symbol` give.
+pub const TESTS_LIMIT_MAX: u32 = 1000;
+/// How near the tests reach a symbol: in a few steps (`tests.untested`).
+pub const REACH_DIRECT: &str = "direct";
+/// How near the tests reach a symbol: over many steps.
+pub const REACH_INDIRECT: &str = "indirect";
+/// How near the tests reach a symbol: not at all.
+pub const REACH_NOT_REACHED: &str = "not_reached";

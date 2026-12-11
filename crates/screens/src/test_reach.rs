@@ -3,46 +3,21 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, ProjectRepository, ReachColumn, ReachFilter, ReachSort, TestHit, UntestedPage,
-    UntestedQuery, UntestedRow,
+    ReachColumn, ReachFilter, ReachSort, TestHit, UntestedPage, UntestedQuery, UntestedRow,
 };
 use codeskimr_application::registry::{Command, Request};
-use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::{
-    LanguageId, Permission, ProjectId, ReachState, Snapshot, SymbolId, Visibility,
-};
+use codeskimr_domain::{LanguageId, ReachState, Snapshot, SymbolId, Visibility};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     REACH_DIRECT, REACH_INDIRECT, REACH_NOT_REACHED, TESTS_FOR_SYMBOL,
     TESTS_FOR_SYMBOL_DESCRIPTION, TESTS_FOR_SYMBOL_TITLE, TESTS_LIMIT, TESTS_LIMIT_MAX,
     TESTS_UNTESTED, TESTS_UNTESTED_DESCRIPTION, TESTS_UNTESTED_TITLE,
 };
-use super::scans::diff_descriptor;
-
-/// What the commands read.
-pub struct TestReachPorts {
-    pub(super) projects: Arc<dyn ProjectRepository>,
-    pub(super) index: Arc<dyn CodeIndex>,
-    pub(super) reach: Arc<TestReach>,
-}
-
-impl TestReachPorts {
-    /// The newest snapshot of a project the caller may read; `None` before the first scan.
-    fn newest(
-        &self,
-        principal: codeskimr_domain::Principal,
-        project: u64,
-    ) -> Result<Option<Snapshot>, CodedError> {
-        access::require(&principal, Permission::Read)?;
-        let id = ProjectId::new(project);
-        self.projects.project(id)?;
-        self.index.latest_snapshot(id)
-    }
-}
+use crate::diff_descriptor;
+use crate::ports::TestReachPorts;
 
 fn limit_of(limit: Option<u32>) -> usize {
     usize::try_from(limit.unwrap_or(TESTS_LIMIT).clamp(1, TESTS_LIMIT_MAX)).unwrap_or(usize::MAX)
@@ -234,7 +209,7 @@ fn untested_query(input: &UntestedInput) -> Result<UntestedQuery, CodedError> {
 
 /// Lists the code that no test reaches, or only indirectly.
 pub struct TestsUntested {
-    pub(super) ports: Arc<TestReachPorts>,
+    pub(crate) ports: Arc<TestReachPorts>,
 }
 
 impl Command for TestsUntested {
@@ -316,7 +291,7 @@ fn test_out(hit: &TestHit) -> TestOut {
 
 /// Lists the tests that reach one symbol.
 pub struct TestsForSymbol {
-    pub(super) ports: Arc<TestReachPorts>,
+    pub(crate) ports: Arc<TestReachPorts>,
 }
 
 impl Command for TestsForSymbol {

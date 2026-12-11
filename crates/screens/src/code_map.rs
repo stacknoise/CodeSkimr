@@ -7,12 +7,12 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     CODE_MAP_GROUP_DEPTH, CODE_MAP_LIMIT, CODE_MAP_PATH_SEPARATOR, CODE_MAP_ROOT_GROUP,
     STATS_CODE_MAP, STATS_CODE_MAP_DESCRIPTION, STATS_CODE_MAP_TITLE,
 };
-use super::hotspots::HotspotPorts;
-use super::scans::diff_descriptor;
+use crate::diff_descriptor;
+use crate::ports::HotspotPorts;
 
 /// The input of `stats.code_map`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -72,7 +72,7 @@ fn group_of(path: &str) -> String {
 
 /// Gives the files of the newest snapshot for the code map.
 pub struct StatsCodeMap {
-    pub(super) ports: Arc<HotspotPorts>,
+    pub(crate) ports: Arc<HotspotPorts>,
 }
 
 impl Command for StatsCodeMap {
