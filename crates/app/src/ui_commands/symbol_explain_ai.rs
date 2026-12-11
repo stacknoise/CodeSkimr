@@ -29,7 +29,6 @@ use super::consts::{
     PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
     SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
-use super::explain_ai_cache::AiCache;
 use super::explain_ai_inflight::{AiInflight, Refused};
 use super::explain_ai_pseudocode::{PseudoLine, Span, numbered, parse};
 use super::symbol_explain::{
@@ -38,6 +37,8 @@ use super::symbol_explain::{
 use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
+use codeskimr_screens::explain_cache::AiCache;
+use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
 
 /// What the command needs.
 pub struct SymbolExplainAiPorts {
@@ -418,7 +419,7 @@ impl SymbolExplainAi {
 
 /// The text that is sent for `code`: the code itself, or its lines with their numbers in the file
 /// for the pseudocode.
-pub(super) fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
+fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
     match output {
         AiOutput::Explanation => code.text(),
         AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
@@ -427,7 +428,7 @@ pub(super) fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
 
 /// The digest that is kept with an answer: over the output and the text that was sent. The same
 /// call on the symbol as it is now tells whether the answer is outdated (ADR 0212).
-pub(super) fn answer_digest(
+fn answer_digest(
     digest: &dyn ContentDigest,
     output: AiOutput,
     text: &str,
@@ -436,6 +437,43 @@ pub(super) fn answer_digest(
         .digest(&[output_label(output), text])?
         .as_str()
         .to_owned())
+}
+
+/// The symbols of the kept answers as they are now, for the search over the answers (ADR 0212).
+pub(super) struct NowOfSymbols {
+    pub(super) reader: Arc<SymbolExplainPorts>,
+    pub(super) digest: Arc<dyn ContentDigest>,
+}
+
+impl SymbolFreshness for NowOfSymbols {
+    fn now(
+        &self,
+        principal: Principal,
+        project: ProjectId,
+        qualified_name: &str,
+        output: AiOutput,
+    ) -> Option<SymbolNow> {
+        let reader = SymbolExplain {
+            ports: Arc::clone(&self.reader),
+        };
+        let input = ExplainInput {
+            project: project.get(),
+            symbol: None,
+            name: Some(qualified_name.to_owned()),
+            mode: ExplainMode::Code,
+        };
+        let code = reader.read_symbol(principal, &input).ok()?;
+        let text = sent_text(&code, output);
+        let symbol = &code.detail.symbol;
+        Some(SymbolNow {
+            digest: answer_digest(self.digest.as_ref(), output, &text).ok(),
+            target: AnswerTarget {
+                id: symbol.id.get(),
+                parent: symbol.parent.map(codeskimr_domain::SymbolId::get),
+                kind: symbol.kind.label(),
+            },
+        })
+    }
 }
 
 /// The answer that says what would be sent, before anything is.

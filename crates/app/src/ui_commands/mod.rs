@@ -44,7 +44,6 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
-mod explain_ai_cache;
 mod explain_ai_inflight;
 mod explain_ai_pseudocode;
 mod explain_ai_settings;
@@ -143,7 +142,6 @@ mod scope;
 #[cfg(test)]
 mod scope_tests;
 mod search;
-mod search_explanations;
 mod settings;
 mod settings_preview;
 #[cfg(test)]
@@ -242,6 +240,8 @@ use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::explain_cache::AiCache;
+use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_screens::ports::HotspotPorts;
 use codeskimr_storage::SqliteStore;
@@ -256,7 +256,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use explain_ai_cache::AiCache;
 use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
@@ -319,7 +318,6 @@ pub(crate) use scope::{
     SetInput as ScopeSetInput,
 };
 use search::{SearchPorts, SearchQuery};
-use search_explanations::ExplanationSearch;
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
 use snapshots::{SnapshotListPorts, SnapshotsList};
@@ -331,7 +329,7 @@ pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
-use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_explain_ai::{NowOfSymbols, SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -1361,8 +1359,10 @@ fn register_search(
         catalog: store.clone(),
         explanations: ExplanationSearch {
             answers: store.clone(),
-            reader: symbol_explain_ports(store, config, locations),
-            digest: Arc::new(Blake3Digest),
+            fresh: Arc::new(NowOfSymbols {
+                reader: symbol_explain_ports(store, config, locations),
+                digest: Arc::new(Blake3Digest),
+            }),
         },
     });
     add(registry, SearchQuery { ports })
@@ -1554,7 +1554,8 @@ fn register_symbol_explain_ai(
     (secrets, activity): (&Arc<Secrets>, &Activity),
 ) -> Result<(), CodedError> {
     let answers: Arc<dyn ExplainAnswerStore> = store.clone();
-    let cache = Arc::new(AiCache::new(answers, &locations.data_dir));
+    crate::explain_legacy::remove_old_cache_file(&locations.data_dir);
+    let cache = Arc::new(AiCache::new(answers));
     add(
         registry,
         SymbolExplainAi {

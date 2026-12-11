@@ -15,7 +15,7 @@ use super::consts::{
     SEARCH_DESCRIPTION, SEARCH_FILE_LIMIT, SEARCH_LIMIT, SEARCH_MIN_SHARE, SEARCH_QUERY,
     SEARCH_TITLE,
 };
-use super::search_explanations::{AnswerHitOut, ExplanationSearch};
+use codeskimr_screens::explain_search::{AnswerHitOut, ExplanationSearch};
 
 /// One hit of the quick search.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

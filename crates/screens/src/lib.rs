@@ -8,6 +8,8 @@
 pub mod code_map;
 pub mod consts;
 mod descriptor;
+pub mod explain_cache;
+pub mod explain_search;
 pub mod hotspots;
 pub mod ports;
 pub mod register;

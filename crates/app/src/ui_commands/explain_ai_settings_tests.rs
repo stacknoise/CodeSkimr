@@ -14,10 +14,10 @@ use secrecy::SecretString;
 use serde_json::{Value, json};
 use std::num::NonZeroU32;
 
-use super::explain_ai_cache::AiCache;
 use super::explain_ai_settings::{AiChoice, AiSettingsFile, AiSetup};
 use super::tests::Fixture;
 use crate::principal;
+use codeskimr_screens::explain_cache::AiCache;
 
 const KEY: &str = "sk-ant-CANARY7f3a91c2d85e4b06a1f9";
 
@@ -38,7 +38,7 @@ fn setup(dir: &std::path::Path) -> AiSetup {
     AiSetup {
         file: AiSettingsFile::in_dir(dir, base),
         secrets: crate::memory_keystore::secrets(),
-        cache: std::sync::Arc::new(AiCache::new(store, dir)),
+        cache: std::sync::Arc::new(AiCache::new(store)),
     }
 }
 
@@ -281,18 +281,6 @@ fn the_oldest_answers_make_room_and_the_newest_is_kept() {
     let newest = format!("key-{}", total - 1);
     assert!(setup.cache.get(PROJECT, &newest).is_some());
     assert!(setup.cache.get(PROJECT, "key-0").is_none());
-}
-
-#[test]
-fn the_file_of_the_old_storage_is_deleted_at_the_start_and_forgetting_deletes_it_too() {
-    let dir = tempfile::tempdir().unwrap();
-    let old = dir.path().join("explain-ai-cache.json");
-    std::fs::write(&old, "{\"entries\":[]}").unwrap();
-    let setup = setup(dir.path());
-    assert!(!old.exists(), "removed at the first start");
-    std::fs::write(&old, "{}").unwrap();
-    setup.clear_cache(principal::browser_client()).unwrap();
-    assert!(!old.exists(), "forgetting removes it if it is still there");
 }
 
 #[test]

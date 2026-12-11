@@ -1207,8 +1207,6 @@ pub const EXPLAIN_AI_CACHE_CLEAR_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_CACHE_CL
 /// Description key of `explain_ai.cache_clear`.
 pub const EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION: &str =
     i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION;
-/// File in the data folder that holds the kept answers of the AI explanation.
-pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
 /// Id of the command that lists the calls of a symbol in the order of the code (ADR 0197).
 pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
 /// Title key of `symbols.sequence`.
@@ -1234,8 +1232,3 @@ pub const FENCE_MARK: &str = "```";
 pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
 /// Most characters one sentence of a pseudocode answer may have.
 pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
-
-/// The label of the answer language German in a search hit.
-pub const ANSWER_LANGUAGE_DE: &str = "de";
-/// The label of the answer language English in a search hit.
-pub const ANSWER_LANGUAGE_EN: &str = "en";

@@ -703,6 +703,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
  "serde",
+ "tracing",
 ]
 
 [[package]]

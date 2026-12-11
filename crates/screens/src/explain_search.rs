@@ -8,13 +8,14 @@ use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AnswerHit, AnswerLanguage, AnswerQuery, ContentDigest, ExplainAnswerStore,
+    AiOutput, AnswerHit, AnswerLanguage, AnswerQuery, ExplainAnswerStore,
 };
 use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::Serialize;
 
-use super::symbol_explain::{ExplainInput, ExplainMode, SymbolExplain, SymbolExplainPorts};
-use super::symbol_explain_ai::{answer_digest, output_label, sent_text};
+use crate::consts::{
+    ANSWER_LANGUAGE_DE, ANSWER_LANGUAGE_EN, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
+};
 
 /// One hit of the search over the kept answers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -52,16 +53,43 @@ pub struct AnswerTarget {
     pub kind: &'static str,
 }
 
+/// What the symbol of an answer is now, as the snapshot holds it.
+pub struct SymbolNow {
+    /// The digest of what would be sent for the symbol now; `None` if it cannot be formed.
+    pub digest: Option<String>,
+    /// Where the explorer opens the symbol.
+    pub target: AnswerTarget,
+}
+
+/// Reads the symbol of an answer as it is now. The composition root implements it over the use
+/// case that reads symbol code, so this crate needs no reader of its own.
+pub trait SymbolFreshness: Send + Sync {
+    /// The symbol `qualified_name` of `project` now, with the digest of the text that `output`
+    /// sends; `None` if the symbol cannot be read (it is gone, or the caller may not read it).
+    fn now(
+        &self,
+        principal: Principal,
+        project: ProjectId,
+        qualified_name: &str,
+        output: AiOutput,
+    ) -> Option<SymbolNow>;
+}
+
 /// What the search over the kept answers reads.
 pub struct ExplanationSearch {
-    pub(super) answers: Arc<dyn ExplainAnswerStore>,
-    pub(super) reader: Arc<SymbolExplainPorts>,
-    pub(super) digest: Arc<dyn ContentDigest>,
+    /// The kept answers.
+    pub answers: Arc<dyn ExplainAnswerStore>,
+    /// The symbols as they are now.
+    pub fresh: Arc<dyn SymbolFreshness>,
 }
 
 impl ExplanationSearch {
     /// The answers of one project that hold the words, or none for a caller without the right.
-    pub(super) fn find(
+    ///
+    /// # Errors
+    ///
+    /// The failure of the store.
+    pub fn find(
         &self,
         principal: Principal,
         owner: (ProjectId, &str),
@@ -83,7 +111,9 @@ impl ExplanationSearch {
     }
 
     fn out(&self, principal: Principal, owner: (ProjectId, &str), hit: &AnswerHit) -> AnswerHitOut {
-        let (outdated, target) = self.outdated(principal, owner.0, hit);
+        let now = self
+            .fresh
+            .now(principal, owner.0, &hit.qualified_name, hit.output);
         AnswerHitOut {
             project: owner.0.get(),
             project_name: owner.1.to_owned(),
@@ -92,49 +122,27 @@ impl ExplanationSearch {
             output: output_label(hit.output),
             language: language_label(hit.language),
             snippet: hit.snippet.clone(),
-            outdated,
-            target,
+            outdated: now
+                .as_ref()
+                .and_then(|now| now.digest.as_ref())
+                .map(|digest| *digest != hit.text_digest),
+            target: now.map(|now| now.target),
         }
     }
+}
 
-    /// Whether the symbol of the hit has another text now than when the answer was asked for,
-    /// and its id now.
-    fn outdated(
-        &self,
-        principal: Principal,
-        project: ProjectId,
-        hit: &AnswerHit,
-    ) -> (Option<bool>, Option<AnswerTarget>) {
-        let reader = SymbolExplain {
-            ports: Arc::clone(&self.reader),
-        };
-        let Ok(code) = reader.read_symbol(
-            principal,
-            &ExplainInput {
-                project: project.get(),
-                symbol: None,
-                name: Some(hit.qualified_name.clone()),
-                mode: ExplainMode::Code,
-            },
-        ) else {
-            return (None, None);
-        };
-        let text = sent_text(&code, hit.output);
-        let now = answer_digest(self.digest.as_ref(), hit.output, &text).ok();
-        let symbol = &code.detail.symbol;
-        let target = AnswerTarget {
-            id: symbol.id.get(),
-            parent: symbol.parent.map(codeskimr_domain::SymbolId::get),
-            kind: symbol.kind.label(),
-        };
-        (now.map(|digest| digest != hit.text_digest), Some(target))
+/// The word that names the output of an answer.
+const fn output_label(output: AiOutput) -> &'static str {
+    match output {
+        AiOutput::Explanation => OUTPUT_EXPLANATION,
+        AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,
     }
 }
 
 /// The word that names the answer language.
 const fn language_label(language: AnswerLanguage) -> &'static str {
     match language {
-        AnswerLanguage::De => super::consts::ANSWER_LANGUAGE_DE,
-        AnswerLanguage::En => super::consts::ANSWER_LANGUAGE_EN,
+        AnswerLanguage::De => ANSWER_LANGUAGE_DE,
+        AnswerLanguage::En => ANSWER_LANGUAGE_EN,
     }
 }

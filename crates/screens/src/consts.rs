@@ -48,3 +48,12 @@ pub const TREND_WORSE: &str = "worse";
 pub const TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const TREND_SAME: &str = "same";
+
+/// The label of an answer that is an explanation, in a search hit.
+pub const OUTPUT_EXPLANATION: &str = "explanation";
+/// The label of an answer that is a pseudocode, in a search hit.
+pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// The label of the answer language German in a search hit.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// The label of the answer language English in a search hit.
+pub const ANSWER_LANGUAGE_EN: &str = "en";
