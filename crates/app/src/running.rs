@@ -27,8 +27,8 @@ pub struct RunningScans {
     register: Arc<Mutex<Option<RegisterHandle>>>,
     /// The list of the jobs of this process, when there is one (ADR 0123).
     activity: Arc<Mutex<Option<Activity>>>,
-    /// The scans that wait for their turn, oldest first (ADR 0223).
-    queue: Arc<Mutex<VecDeque<u64>>>,
+    /// The scans that wait for their turn, oldest first, as ticket and project (ADR 0223).
+    queue: Arc<Mutex<VecDeque<(u64, u64)>>>,
     /// The number of the next ticket in the queue.
     tickets: Arc<AtomicU64>,
 }
@@ -132,12 +132,12 @@ impl RunningScans {
     /// `PRJ-303` if the wait was cancelled.
     pub fn start_scan(&self, project: ProjectId) -> Result<ScanGuard, CodedError> {
         let ticket = self.tickets.fetch_add(1, Ordering::Relaxed);
-        if self.queue_lock().is_empty()
+        if !self.queued_before(project, u64::MAX)
             && let Ok(guard) = self.start(project)
         {
             return Ok(self.with_row(guard, None));
         }
-        self.queue_lock().push_back(ticket);
+        self.queue_lock().push_back((ticket, project.get()));
         let token = CancelToken::new();
         let row = self
             .activity_list()
@@ -147,7 +147,7 @@ impl RunningScans {
                 self.leave_queue(ticket);
                 return Err(CodedError::new(ErrorCode::ScanCancelled));
             }
-            if self.queue_lock().front() == Some(&ticket)
+            if !self.queued_before(project, ticket)
                 && let Ok(guard) = self.start(project)
             {
                 self.leave_queue(ticket);
@@ -173,12 +173,20 @@ impl RunningScans {
         guard
     }
 
-    fn queue_lock(&self) -> MutexGuard<'_, VecDeque<u64>> {
+    /// Whether a scan of `project` waits with an older ticket than `ticket`: the scans of one
+    /// project keep their order, a scan of a quiet project does not wait behind another one.
+    fn queued_before(&self, project: ProjectId, ticket: u64) -> bool {
+        self.queue_lock()
+            .iter()
+            .any(|(queued, of)| *of == project.get() && *queued < ticket)
+    }
+
+    fn queue_lock(&self) -> MutexGuard<'_, VecDeque<(u64, u64)>> {
         self.queue.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn leave_queue(&self, ticket: u64) {
-        self.queue_lock().retain(|queued| *queued != ticket);
+        self.queue_lock().retain(|(queued, _)| *queued != ticket);
     }
 
     /// Lets scans started with `start_scan` and `attach` show in `activity`.
@@ -501,5 +509,20 @@ mod tests {
             thread.join().unwrap();
         }
         assert_eq!(seen.try_iter().collect::<Vec<_>>(), [0, 1]);
+    }
+
+    #[test]
+    fn a_scan_of_a_quiet_project_does_not_wait_behind_a_waiting_one() {
+        let scans = RunningScans::default();
+        let busy = ProjectId::new(1);
+        let _first = scans.start_scan(busy).unwrap();
+        let waiting = scans.clone();
+        let _waiter = std::thread::spawn(move || waiting.start_scan(busy).map(drop));
+        std::thread::sleep(Duration::from_millis(150));
+        let quiet = scans.start_scan(ProjectId::new(2));
+        assert!(
+            quiet.is_ok(),
+            "project 2 starts although a scan of project 1 waits"
+        );
     }
 }
