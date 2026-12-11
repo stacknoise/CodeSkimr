@@ -159,5 +159,11 @@ inEachTheme("shows the code map of the statistics", async (page, harness, info, 
   await expect(page.getByRole("group", { name: /Code map of the files/ })).toBeVisible({
     timeout: SCAN_MS,
   });
+  // The overview shows the folders; the picture of the manual looks into the first one.
+  await page
+    .getByRole("button", { name: / lines in \d+ files?, complexity / })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: / lines, complexity \d+$/ }).first()).toBeVisible();
   await shot(page, CODE_MAP, `code-map-${theme}`, info);
 });

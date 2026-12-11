@@ -280,6 +280,11 @@ pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown p
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
 /// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
 pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
+/// Reason: `network` of an `[indexer]` is not `off`, or `off` is given together with allowed hosts.
+pub const INDEXER_BAD_NETWORK: &str =
+    "indexer network must be \"off\" and names no allowed hosts: ";
+/// The value of `network` that switches the network off.
+pub const NETWORK_OFF: &str = "off";
 /// What precedes the hexadecimal digest in an image name.
 pub const IMAGE_DIGEST_MARK: &str = "@sha256:";
 /// Length of a sha256 digest in hexadecimal characters.

@@ -15,6 +15,12 @@ namespaces = ["crates::app"]
 [[layers]]
 name = "driving adapters"
 namespaces = ["crates::server", "crates::cli", "crates::mcp"]
+may_use = ["screens", "application", "domain", "codes", "i18n"]
+
+# The commands of the pages (ADR 0213): reads ports, knows no adapter.
+[[layers]]
+name = "screens"
+namespaces = ["crates::screens"]
 may_use = ["application", "domain", "codes", "i18n"]
 
 [[layers]]
