@@ -85,11 +85,7 @@ function List() {
   return (
     <Show
       when={items().length > 0}
-      fallback={
-        <p class={styles.note}>
-          {t(EMPTY_NOTE[jobsTab()])}
-        </p>
-      }
+      fallback={<p class={styles.note}>{t(EMPTY_NOTE[jobsTab()])}</p>}
     >
       <ul class={styles.list}>
         <For each={items()}>{(job) => <JobRow job={job} />}</For>
