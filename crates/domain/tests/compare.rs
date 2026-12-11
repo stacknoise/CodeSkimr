@@ -372,8 +372,7 @@ mod tests {
             kind_of(12, SymbolKind::Interface, "c.Order", "interface Order"),
         ];
         let found = compare_symbols(&base, &target);
-        assert_eq!((found.removed.len(), found.added.len()), (1, 2));
-        assert!(found.moved.is_empty());
+        assert!(found.moved.is_empty() && (found.removed.len(), found.added.len()) == (1, 2));
     }
 
     #[test]
@@ -409,8 +408,7 @@ mod tests {
             "quantity: number",
         )];
         let found = compare_symbols(&base, &target);
-        assert_eq!((found.removed.len(), found.added.len()), (1, 1));
-        assert!(found.moved.is_empty());
+        assert!(found.moved.is_empty() && (found.removed.len(), found.added.len()) == (1, 1));
     }
 
     #[test]
@@ -547,8 +545,7 @@ mod tests {
             &[constant(1, "ALLOWED = 'a'")],
             &[constant(2, "ALLOWED = 'b'")],
         );
-        assert!(!ChangeReason::Value.can_break_usages());
-        assert!(found.impact_subjects().is_empty());
+        assert!(!ChangeReason::Value.can_break_usages() && found.impact_subjects().is_empty());
     }
 
     #[test]
