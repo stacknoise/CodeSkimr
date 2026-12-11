@@ -67,6 +67,7 @@ pub fn file(snapshot: u64, id: u64, path: &str, hash: &str) -> SourceFile {
         content_hash: ContentHash::new(hash).unwrap(),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 

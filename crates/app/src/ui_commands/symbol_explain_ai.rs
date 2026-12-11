@@ -29,7 +29,6 @@ use super::consts::{
     PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
     SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
-use super::explain_ai_cache::AiCache;
 use super::explain_ai_inflight::{AiInflight, Refused};
 use super::explain_ai_pseudocode::{PseudoLine, Span, numbered, parse};
 use super::symbol_explain::{
@@ -38,6 +37,7 @@ use super::symbol_explain::{
 use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
+use codeskimr_screens::explain_cache::AiCache;
 
 /// What the command needs.
 pub struct SymbolExplainAiPorts {

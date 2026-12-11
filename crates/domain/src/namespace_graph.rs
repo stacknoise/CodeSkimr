@@ -16,7 +16,7 @@ pub struct NamespaceNode {
     pub name: QualifiedName,
     /// Number of types that sit directly in it.
     pub types: u32,
-    /// Number of files that hold those types; 0 for a graph built without the files of the
+    /// Number of files that hold those types or free symbols (functions, constants); 0 for a graph built without the files of the
     /// symbols. A file that holds types of two namespaces counts in both.
     pub files: u32,
 }
@@ -201,6 +201,15 @@ type Types<'a> = BTreeMap<&'a str, (u32, HashSet<u64>)>;
 pub type FileOf = HashMap<SymbolId, u64>;
 type Owners<'a> = HashMap<SymbolId, &'a str>;
 
+/// Whether a symbol stands on its own in a namespace, as a type does: a free function, a constant
+/// or a type alias. A module that holds only such symbols (Python) still has files.
+const fn is_free_symbol(kind: SymbolKind) -> bool {
+    matches!(
+        kind,
+        SymbolKind::Function | SymbolKind::Constant | SymbolKind::TypeAlias
+    )
+}
+
 /// The namespace of every symbol that has one, and the number of types of every namespace.
 fn assign<'a>(
     symbols: &[(SymbolId, SymbolKind, &'a QualifiedName)],
@@ -221,11 +230,12 @@ fn assign<'a>(
         if let Some(found) = found {
             owner.insert(*id, found);
             if kind.is_type() {
-                let entry = types.entry(found).or_default();
-                entry.0 += 1;
-                if let Some(file) = files.get(id) {
-                    entry.1.insert(*file);
-                }
+                types.entry(found).or_default().0 += 1;
+            }
+            if (kind.is_type() || is_free_symbol(*kind))
+                && let Some(file) = files.get(id)
+            {
+                types.entry(found).or_default().1.insert(*file);
             }
         }
     }
@@ -409,15 +419,12 @@ mod tests {
         assert_eq!(owners.owner_of("App.Domain.Piece"), Some(1));
     }
 
-    #[test]
-    fn a_namespace_counts_the_files_that_hold_its_types() {
-        let names = [
-            (1, SymbolKind::Namespace, "App.Views"),
-            (2, SymbolKind::Class, "App.Views.Board"),
-            (3, SymbolKind::Class, "App.Views.Menu"),
-            (4, SymbolKind::Class, "App.Views.Tile"),
-            (5, SymbolKind::Method, "App.Views.Tile.Draw"),
-        ];
+    /// The graph of the given symbols (id, kind, name), their files (id, file) and references.
+    fn graph_with_files(
+        names: &[(u64, SymbolKind, &str)],
+        files: &[(u64, u64)],
+        references: &[(u64, u64)],
+    ) -> NamespaceGraph {
         let qualified: Vec<_> = names
             .iter()
             .map(|(id, kind, name)| {
@@ -428,18 +435,58 @@ mod tests {
                 )
             })
             .collect();
-        let files: FileOf = [(2, 10), (3, 10), (4, 11), (5, 12)]
-            .into_iter()
-            .map(|(id, file)| (SymbolId::new(id), file))
+        let files: FileOf = files
+            .iter()
+            .map(|(id, file)| (SymbolId::new(*id), *file))
             .collect();
-        let graph = namespace_graph_with_files(
+        namespace_graph_with_files(
             qualified.iter().map(|(id, kind, name)| (*id, *kind, name)),
             &files,
-            [],
+            references
+                .iter()
+                .map(|(from, to)| (SymbolId::new(*from), SymbolId::new(*to))),
+        )
+    }
+
+    #[test]
+    fn a_namespace_counts_the_files_that_hold_its_types() {
+        let graph = graph_with_files(
+            &[
+                (1, SymbolKind::Namespace, "App.Views"),
+                (2, SymbolKind::Class, "App.Views.Board"),
+                (3, SymbolKind::Class, "App.Views.Menu"),
+                (4, SymbolKind::Class, "App.Views.Tile"),
+                (5, SymbolKind::Method, "App.Views.Tile.Draw"),
+            ],
+            &[(2, 10), (3, 10), (4, 11), (5, 12)],
+            &[],
         );
         assert_eq!(graph.namespaces.len(), 1);
         assert_eq!(graph.namespaces[0].types, 3);
         assert_eq!(graph.namespaces[0].files, 2);
+    }
+
+    #[test]
+    fn a_namespace_of_free_functions_has_files_too() {
+        let graph = graph_with_files(
+            &[
+                (1, SymbolKind::Namespace, "app.feasibility"),
+                (2, SymbolKind::Function, "app.feasibility.check"),
+                (3, SymbolKind::Constant, "app.feasibility.LIMIT"),
+                (4, SymbolKind::Function, "app.feasibility.plan"),
+                (5, SymbolKind::Namespace, "app.caller"),
+                (6, SymbolKind::Class, "app.caller.Run"),
+            ],
+            &[(2, 7), (3, 7), (4, 8), (6, 9)],
+            &[(6, 2)],
+        );
+        let node = graph
+            .namespaces
+            .iter()
+            .find(|node| node.name.as_str() == "app.feasibility")
+            .unwrap();
+        assert_eq!(node.types, 0);
+        assert_eq!(node.files, 2);
     }
 
     #[test]

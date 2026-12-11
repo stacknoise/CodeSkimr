@@ -43,8 +43,10 @@ mod signature;
 mod similar;
 mod snapshot;
 mod span;
+mod standing_in;
 mod statistics;
 mod symbol;
+mod text;
 mod tool;
 mod type_neighbours;
 mod vocabulary;
@@ -124,12 +126,14 @@ pub use snapshot::{
     CommitHash, ScanMode, ScanOrigin, Snapshot, SnapshotId, SnapshotStats, Timestamp,
 };
 pub use span::{Position, Span};
+pub use standing_in::mark_standing_in;
 pub use statistics::{
     Assessment, KindGroup, Measures, Ranked, Ranking, RankingQuery, SymbolFacts, UnusedReason,
     UsageOrder, UsageSplit, UsageTally, complexity_bars, complexity_histogram, in_test_folder,
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
+pub use text::{DecodedText, TextEncoding, decode_source};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

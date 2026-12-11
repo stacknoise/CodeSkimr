@@ -459,6 +459,14 @@ description = "A tsconfig.json that decides what the imports of TypeScript files
 since = "1.1.0"
 
 [[codes]]
+id = "PRS-105"
+name = "file_read_as_windows_1252"
+severity = "warning"
+retryable = false
+description = "A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text."
+since = "1.1.0"
+
+[[codes]]
 id = "PRS-201"
 name = "language_pack_missing"
 severity = "error"

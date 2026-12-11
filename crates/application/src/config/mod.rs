@@ -114,6 +114,11 @@ impl Config {
 /// already holds (#54).
 fn trusted_table(layer: &ConfigLayer, merged: &Table) -> Table {
     let mut table = layer.table().clone();
+    for (outer, inner) in consts::RETIRED_KEYS {
+        if let Some(Value::Table(outer)) = table.get_mut(outer) {
+            outer.remove(inner);
+        }
+    }
     if layer.source() == LayerSource::Project {
         for name in consts::UNTRUSTED_PROJECT_TABLES {
             table.remove(name);

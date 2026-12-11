@@ -193,6 +193,14 @@ fn unknown_keys_are_cfg_103_with_their_path() {
 }
 
 #[test]
+fn a_retired_key_is_ignored_instead_of_stopping_the_start() {
+    let user_file = user("[budgets]\nbinary_size_mb = 60\ncold_start_ms = 250\n");
+    let flag = ConfigLayer::from_overrides([("budgets.binary_size_mb", "60")]).expect("flag");
+    let config = Config::resolve(&[user_file, flag]).expect("the old key is ignored");
+    assert_eq!(config.budgets.cold_start_ms, 250);
+}
+
+#[test]
 fn wrong_types_are_cfg_101() {
     let error = Config::resolve(&[user("[watcher]\ndebounce_ms = \"fast\"\n")]).expect_err("type");
     assert_eq!(error.code(), ErrorCode::ConfigInvalidValue);

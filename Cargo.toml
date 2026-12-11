@@ -16,6 +16,7 @@ members = [
     "crates/adapters/explain_ai",
     "crates/adapters/i18n",
     "crates/adapters/scip",
+    "crates/screens",
     "crates/server",
     "crates/cli",
     "crates/mcp",
@@ -110,9 +111,8 @@ winresource = { version = "0.1", default-features = false }
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
 
-# Release build: without debug symbols the program is about 12 MiB smaller (Linux). The size budget of
-# blueprint 16.1 (`budgets.binary_size_mb`) is still exceeded with the UI inside, see issue #1603;
-# tools/ci/check_binary_size.sh reports it in CI.
+# Release build: without debug symbols the program is about 12 MiB smaller (Linux). Its growth is
+# limited by tools/ci/check_binary_size.sh against a reference size (ADR 0222).
 [profile.release]
 strip = "symbols"
 

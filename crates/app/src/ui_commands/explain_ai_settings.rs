@@ -32,9 +32,9 @@ use super::consts::{
     EXPLAIN_AI_STATUS_DESCRIPTION, EXPLAIN_AI_STATUS_TITLE, EXPLAIN_AI_TIMEOUT_MAX_SECONDS,
     EXPLAIN_AI_TIMEOUT_MIN_SECONDS, EXPLAIN_AI_TOKENS_MAX, EXPLAIN_AI_TOKENS_MIN,
 };
-use super::explain_ai_cache::AiCache;
 use super::preferences::write_private;
 use crate::wiring::Secrets;
+use codeskimr_screens::explain_cache::AiCache;
 
 /// The description of a command that changes the setup: it needs the right `explain_ai`.
 const fn changing(

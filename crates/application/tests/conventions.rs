@@ -178,6 +178,7 @@ mod tests {
                 snapshot: request.snapshot,
                 language: request.file.language.clone(),
                 syntax_problems: Vec::new(),
+                legacy_text: false,
             };
             let symbols = symbols_of(body, request, &file)?;
             Ok(FileFacts {

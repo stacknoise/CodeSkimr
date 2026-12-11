@@ -300,8 +300,6 @@ pub struct Budgets {
     pub idle_cpu_percent: u32,
     /// Memory for 1M lines of code, in megabytes.
     pub memory_1m_loc_mb: u32,
-    /// Binary size, in megabytes.
-    pub binary_size_mb: u32,
     /// Regression against the stored baseline that fails the benchmark, in percent.
     pub regression_tolerance_percent: u32,
 }

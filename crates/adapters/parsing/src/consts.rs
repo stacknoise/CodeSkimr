@@ -175,14 +175,6 @@ pub const PACKAGE_SCOPE: &str = "::";
 pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
 /// What replaces such a character in a part of a package name.
 pub const PACKAGE_REPLACEMENT: char = '_';
-/// Byte order mark of UTF-8 files.
-pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-/// Byte order mark of little-endian UTF-16 files.
-pub const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
-/// Byte order mark of big-endian UTF-16 files.
-pub const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
-/// Bytes per UTF-16 code unit.
-pub const UTF16_UNIT_BYTES: usize = 2;
 
 /// Grammar name of Rust in `language.toml`.
 pub const GRAMMAR_RUST: &str = "rust";
@@ -288,6 +280,11 @@ pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown p
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
 /// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
 pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
+/// Reason: `network` of an `[indexer]` is not `off`, or `off` is given together with allowed hosts.
+pub const INDEXER_BAD_NETWORK: &str =
+    "indexer network must be \"off\" and names no allowed hosts: ";
+/// The value of `network` that switches the network off.
+pub const NETWORK_OFF: &str = "off";
 /// What precedes the hexadecimal digest in an image name.
 pub const IMAGE_DIGEST_MARK: &str = "@sha256:";
 /// Length of a sha256 digest in hexadecimal characters.

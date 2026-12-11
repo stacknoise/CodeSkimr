@@ -17,8 +17,9 @@ use serde::Deserialize;
 
 use crate::consts::{
     IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
-    INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT,
-    INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
+    INDEXER_BAD_NETWORK, INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION,
+    INDEXER_NO_OUTPUT, INDEXER_UNKNOWN_PLACEHOLDER, NETWORK_OFF, NOTHING, PATH_SEPARATORS,
+    PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
 };
 
 /// The file in which a project names the version of a tool it needs, such as `global.json`.
@@ -184,6 +185,10 @@ pub struct IndexerManifest {
     /// language has no container run.
     #[serde(default)]
     pub container: Option<ContainerManifest>,
+    /// `network = "off"`: the indexer needs no network. Empty: no statement. Only a container
+    /// run switches the network off (ADR 0180); a pack with `off` names no allowed hosts.
+    #[serde(default)]
+    pub network: String,
 }
 
 /// `[indexer.container]` of `language.toml`.
@@ -311,6 +316,7 @@ impl IndexerManifest {
     /// name the symbols it creates.
     pub fn spec(&self, separator: &str) -> Result<IndexerSpec, String> {
         self.check_args()?;
+        let network_off = self.network_off()?;
         Ok(IndexerSpec {
             name: self.name.clone(),
             indexer: self.tool.spec()?,
@@ -338,7 +344,24 @@ impl IndexerManifest {
                 .as_ref()
                 .map(ContainerManifest::plan)
                 .transpose()?,
+            network_off,
         })
+    }
+
+    /// Whether the pack switches the network off; only `off` is known, and it excludes hosts.
+    fn network_off(&self) -> Result<bool, String> {
+        if self.network.is_empty() {
+            return Ok(false);
+        }
+        let hosts = self
+            .container
+            .as_ref()
+            .is_some_and(|c| !c.allowed_hosts.is_empty());
+        if self.network == NETWORK_OFF && !hosts {
+            Ok(true)
+        } else {
+            Err([INDEXER_BAD_NETWORK, self.network.as_str()].concat())
+        }
     }
 }
 

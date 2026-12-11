@@ -43,6 +43,7 @@ mod drift_tests;
 mod e2e;
 mod embedded_packs;
 mod embedded_ui;
+mod explain_legacy;
 mod export;
 mod file_opener;
 mod folder_dialog;

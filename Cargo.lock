@@ -461,6 +461,7 @@ dependencies = [
  "codeskimr_mcp",
  "codeskimr_parsing",
  "codeskimr_scip",
+ "codeskimr_screens",
  "codeskimr_secrets",
  "codeskimr_server",
  "codeskimr_source",
@@ -692,6 +693,17 @@ dependencies = [
  "codeskimr_fsguard",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "codeskimr_screens"
+version = "1.0.0"
+dependencies = [
+ "codeskimr_application",
+ "codeskimr_codes",
+ "codeskimr_domain",
+ "serde",
+ "tracing",
 ]
 
 [[package]]
