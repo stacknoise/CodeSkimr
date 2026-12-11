@@ -196,7 +196,7 @@ pub const LOG_REPORT_NOT_READ: &str = "scan_report_not_read";
 pub const LOG_IDS_NOT_CAUGHT_UP: &str = "ids_not_caught_up";
 /// Log event: the second pass did not run because another program scans the project.
 pub const LOG_SCAN_LOCK_TAKEN: &str = "scan_lock_taken";
-/// Log event: a scan found its project scanned by another scan and waits for it (ADR 0222).
+/// Log event: a scan found its project scanned by another scan and waits for it (ADR 0223).
 pub const LOG_SCAN_QUEUED: &str = "scan_queued";
 /// How often a scan that waits for the lock of its project tries the lock again.
 pub const SCAN_LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(250);

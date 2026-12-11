@@ -24,7 +24,7 @@ pub struct RunLimits {
 struct State {
     active: u32,
     ended: BTreeMap<u64, Instant>,
-    /// The runs that wait for a place, oldest first (ADR 0222), and the next ticket.
+    /// The runs that wait for a place, oldest first (ADR 0223), and the next ticket.
     queue: VecDeque<u64>,
     next_ticket: u64,
 }
@@ -89,7 +89,7 @@ impl Level2Runs {
         })
     }
 
-    /// Waits in the queue for a place, oldest first, until one is free (ADR 0222). `ticking`
+    /// Waits in the queue for a place, oldest first, until one is free (ADR 0223). `ticking`
     /// is called on every turn of the wait.
     ///
     /// # Errors

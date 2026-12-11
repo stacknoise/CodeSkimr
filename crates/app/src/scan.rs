@@ -335,7 +335,7 @@ impl Session {
         let origin = ScanOrigin::Browser;
         match self.take_place(&handoff, &runs) {
             Ok(slot) => self.spawn_level2(handoff, (guard, Place::Held(slot))),
-            // No place is free now: the run waits for one in the queue (ADR 0222).
+            // No place is free now: the run waits for one in the queue (ADR 0223).
             Err(SkipReason::Busy) => {
                 let waiting = Place::Queued(runs, self.level2_limits());
                 self.spawn_level2(handoff, (guard, waiting))
@@ -516,7 +516,7 @@ impl Session {
 enum Place {
     /// A place that is taken already.
     Held(RunSlot),
-    /// No place was free; the run waits for one, under these limits (ADR 0222).
+    /// No place was free; the run waits for one, under these limits (ADR 0223).
     Queued(Level2Runs, RunLimits),
 }
 

@@ -1,4 +1,4 @@
-# 0222 – A queue for scans instead of the refusal
+# 0223 – A queue for scans instead of the refusal
 
 Status: proposed (product owner, 2026-12-11: "Eine Warteschlange wäre gut", unlimited length, one queue for all scans, level 1 and level 2, all projects, UI and console, a third tab "Wartend" in the panel of the background processes). Follow-up of ADR 0120 and ADR 0123, and of the scan lock (rc.24).
 

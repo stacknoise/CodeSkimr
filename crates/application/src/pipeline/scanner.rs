@@ -209,7 +209,7 @@ impl Scanner {
         // loads, so the value can be a little too long (see `FileAnalyzer::pack_load_time`).
         let loading_before = self.analyzer.pack_load_time();
         // Nothing is published when the caller is denied: the scan that holds the lock is not
-        // this one. A scan whose project is scanned already waits for its turn (ADR 0222).
+        // this one. A scan whose project is scanned already waits for its turn (ADR 0223).
         let _lock = match self.admit(*principal, project_id, job.token()) {
             Ok(lock) => lock,
             Err(cause) if cause.code() == ErrorCode::ScanCancelled => {

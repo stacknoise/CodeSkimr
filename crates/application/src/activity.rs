@@ -122,7 +122,7 @@ impl Activity {
         self.open(kind, project, token, JobStatus::Running)
     }
 
-    /// Opens a job that waits for its turn (ADR 0222). `token` stops the wait; [`Activity::promote`]
+    /// Opens a job that waits for its turn (ADR 0223). `token` stops the wait; [`Activity::promote`]
     /// turns the row into a running one.
     #[must_use]
     pub fn begin_waiting(

@@ -24,7 +24,7 @@ export const openJobs = (): JobInfo[] => jobList().filter(isOpen);
 /** The jobs that run now. */
 export const runningJobs = (): JobInfo[] => jobList().filter(isRunning);
 
-/** The jobs that wait for their turn in the queue (ADR 0222). */
+/** The jobs that wait for their turn in the queue (ADR 0223). */
 export const waitingJobs = (): JobInfo[] => jobList().filter((job) => job.status === JOB_STATUS.waiting);
 
 /** The closed jobs, newest first. */

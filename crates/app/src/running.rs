@@ -27,7 +27,7 @@ pub struct RunningScans {
     register: Arc<Mutex<Option<RegisterHandle>>>,
     /// The list of the jobs of this process, when there is one (ADR 0123).
     activity: Arc<Mutex<Option<Activity>>>,
-    /// The scans that wait for their turn, oldest first (ADR 0222).
+    /// The scans that wait for their turn, oldest first (ADR 0223).
     queue: Arc<Mutex<VecDeque<u64>>>,
     /// The number of the next ticket in the queue.
     tickets: Arc<AtomicU64>,
@@ -125,7 +125,7 @@ impl RunningScans {
 
     /// Like [`RunningScans::start`], and the scan shows in the list of jobs (ADR 0123). A scan
     /// that cannot start now, because its project is scanned or `MAX_PARALLEL_SCANS` run, waits
-    /// in the queue of this process, oldest first, and shows as waiting until its turn (ADR 0222).
+    /// in the queue of this process, oldest first, and shows as waiting until its turn (ADR 0223).
     /// Whoever cancels the waiting row ends the wait with `PRJ-303`.
     ///
     /// # Errors
