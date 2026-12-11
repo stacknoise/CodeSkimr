@@ -257,6 +257,7 @@ fn compare_answer(
                 only_open: query.filter.only_open,
             })?,
             window: None,
+            sort: None,
         })?;
     let note = around
         .messages

@@ -44,7 +44,6 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
-mod explain_ai_cache;
 mod explain_ai_inflight;
 mod explain_ai_pseudocode;
 mod explain_ai_settings;
@@ -196,7 +195,7 @@ use codeskimr_application::config::{Config, Graph, MetricThresholds};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
-use codeskimr_application::ports::{IndexRunner, ProjectToolCheck};
+use codeskimr_application::ports::{ExplainAnswerStore, IndexRunner, ProjectToolCheck};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
@@ -241,6 +240,8 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::explain_cache::AiCache;
+
 use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
@@ -255,7 +256,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use explain_ai_cache::AiCache;
 use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
@@ -1547,7 +1547,9 @@ fn register_symbol_explain_ai(
     (config, locations): (&Config, &Locations),
     (secrets, activity): (&Arc<Secrets>, &Activity),
 ) -> Result<(), CodedError> {
-    let cache = Arc::new(AiCache::in_dir(&locations.data_dir));
+    let answers: Arc<dyn ExplainAnswerStore> = store.clone();
+    crate::explain_legacy::remove_old_cache_file(&locations.data_dir);
+    let cache = Arc::new(AiCache::new(answers));
     add(
         registry,
         SymbolExplainAi {

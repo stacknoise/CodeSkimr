@@ -1452,6 +1452,31 @@ pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
 
+/// The kept answer of a project: project id, key; yields the answer text and the model.
+pub const EXPLAIN_ANSWER_GET: &str =
+    "SELECT answer, model FROM explain_answers WHERE project_id = ?1 AND answer_key = ?2";
+/// Keeps an answer, replacing the one with the same key: project id, key, qualified name, path,
+/// text digest, output, level, language, model, answer, time. Inserts nothing for a project that
+/// does not exist.
+pub const EXPLAIN_ANSWER_UPSERT: &str = "INSERT INTO explain_answers \
+    (project_id, answer_key, qualified_name, path, text_digest, output, level, lang, model, answer, created_at) \
+    SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 FROM projects WHERE id = ?1 \
+    ON CONFLICT (project_id, answer_key) DO UPDATE SET qualified_name = excluded.qualified_name, \
+    path = excluded.path, text_digest = excluded.text_digest, output = excluded.output, \
+    level = excluded.level, lang = excluded.lang, model = excluded.model, \
+    answer = excluded.answer, created_at = excluded.created_at";
+/// Deletes the oldest answers of a project beyond a limit: project id, limit.
+pub const EXPLAIN_ANSWER_TRIM: &str = "DELETE FROM explain_answers WHERE project_id = ?1 AND id NOT IN \
+    (SELECT id FROM explain_answers WHERE project_id = ?1 ORDER BY created_at DESC, id DESC LIMIT ?2)";
+/// Number of answers of a project: project id.
+pub const EXPLAIN_ANSWER_COUNT: &str = "SELECT COUNT(*) FROM explain_answers WHERE project_id = ?1";
+/// Deletes every answer of a project: project id.
+pub const EXPLAIN_ANSWER_DELETE_PROJECT: &str = "DELETE FROM explain_answers WHERE project_id = ?1";
+/// Number of answers of the whole file.
+pub const EXPLAIN_ANSWER_COUNT_ALL: &str = "SELECT COUNT(*) FROM explain_answers";
+/// Deletes every answer of the whole file.
+pub const EXPLAIN_ANSWER_DELETE_ALL: &str = "DELETE FROM explain_answers";
+
 /// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
 pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 

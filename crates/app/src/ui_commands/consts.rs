@@ -1203,14 +1203,6 @@ pub const EXPLAIN_AI_CACHE_CLEAR_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_CACHE_CL
 /// Description key of `explain_ai.cache_clear`.
 pub const EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION: &str =
     i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION;
-/// File in the data folder that holds the kept answers of the AI explanation.
-pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
-/// Largest such file that is read; a bigger one counts as empty (4 MiB).
-pub const EXPLAIN_AI_CACHE_FILE_MAX_BYTES: u64 = 4 * 1024 * 1024;
-/// Most answers that are kept; the oldest make room.
-pub const EXPLAIN_AI_CACHE_MAX_ENTRIES: usize = 100;
-/// Longest answer that is kept, in characters.
-pub const EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS: usize = 20_000;
 /// Id of the command that lists the calls of a symbol in the order of the code (ADR 0197).
 pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
 /// Title key of `symbols.sequence`.

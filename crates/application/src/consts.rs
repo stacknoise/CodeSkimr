@@ -584,6 +584,12 @@ pub const RUN_OUTPUT_FOLDER: &str = "output";
 /// the files, because a path may hold characters that a name does not.
 pub const RING_NODE: &str = "f";
 
+/// Most characters of one kept answer of the AI explanation; a longer one is not kept (ADR 0212).
+pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
+
+/// Most answers of the AI explanation kept for one project; the oldest make room (ADR 0212).
+pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
+
 /// The label of the reach filter that holds every symbol (ADR 0218).
 pub(crate) const REACH_FILTER_ALL: &str = "all";
 /// The label of the reach filter for symbols no test reaches.

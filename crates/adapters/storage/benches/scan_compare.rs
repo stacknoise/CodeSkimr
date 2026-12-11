@@ -152,6 +152,7 @@ fn request(with_impact: bool) -> ComparisonRequest {
         with_impact,
         filter: ChangeFilter::default(),
         window: None,
+        sort: None,
     }
 }
 
