@@ -564,6 +564,8 @@ pub const APPROVAL_NO_PERSON: &str = "no_person";
 /// Label of `Approval::Unknown`.
 pub const APPROVAL_UNKNOWN: &str = "unknown";
 
+/// Label of `PatternShape::Producer`.
+pub const SHAPE_PRODUCER: &str = "producer";
 /// Label of `PatternShape::Family`.
 pub const SHAPE_FAMILY: &str = "family";
 /// Label of `PatternShape::Wrapper`.

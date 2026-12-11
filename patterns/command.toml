@@ -134,4 +134,5 @@ min_variants = 2
 type_hints = ["*Command"]
 member_hints = ["execute*", "run*", "invoke*", "press*", "click*"]
 measured = false
+demands = ["override"]
 hint_required = true

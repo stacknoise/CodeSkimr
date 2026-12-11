@@ -1,0 +1,135 @@
+# Lesson "Repository" (ADR 0227). Words: locales/*/patterns.ftl, keys patterns-repository-*.
+id = "repository"
+category = "structure"
+
+[diagram]
+nodes = [
+  { id = "shop", x = 60, y = 26, w = 90, title = "Shop", sub = "place(order)" },
+  { id = "repo", x = 410, y = 26, w = 110, title = "OrderRepository", sub = "find, save" },
+  { id = "mem", x = 282, y = 166, w = 96, title = "MemoryOrders", sub = "find, save" },
+  { id = "file", x = 442, y = 166, w = 96, title = "FileOrders", sub = "find, save" },
+  { id = "caller", x = 58, y = 166, w = 114, title = "Caller", sub = "chooses the store", dashed = true },
+]
+edges = [
+  { id = "uses", path = "M150 46H408", label_x = 279, label_y = 38 },
+  { id = "mem", path = "M320 166V120H455V68" },
+  { id = "file", path = "M480 166V68" },
+  { id = "picks", path = "M105 166V68" },
+]
+
+[[steps]]
+nodes = ["shop"]
+edges = []
+show = "before"
+lines = { rust = [1, 3], typescript = [1, 3], python = [1, 2] }
+
+[[steps]]
+nodes = ["repo"]
+edges = ["uses"]
+lines = { rust = [1, 4], typescript = [1, 4], python = [1, 3] }
+
+[[steps]]
+nodes = ["mem", "file", "repo"]
+edges = ["mem", "file"]
+lines = { rust = [6, 12], typescript = [6, 10], python = [6, 14] }
+
+[[steps]]
+nodes = ["caller", "shop", "repo"]
+edges = ["picks", "uses"]
+lines = { rust = [14, 20], typescript = [12, 15], python = [17, 22] }
+
+[[steps]]
+nodes = ["shop", "repo"]
+edges = ["uses"]
+lines = { rust = [1, 20], typescript = [1, 15], python = [1, 22] }
+
+[code.rust]
+before = '''fn place(items: &mut HashMap<u32, String>, id: u32, order: String) {
+    items.insert(id, order);
+}'''
+after = '''pub trait OrderRepository {
+    fn find(&self, id: u32) -> Option<String>;
+    fn save(&mut self, id: u32, order: String);
+}
+
+#[derive(Default)]
+pub struct MemoryOrders { items: HashMap<u32, String> }
+
+impl OrderRepository for MemoryOrders {
+    fn find(&self, id: u32) -> Option<String> { self.items.get(&id).cloned() }
+    fn save(&mut self, id: u32, order: String) { self.items.insert(id, order); }
+}
+
+pub struct Shop<R: OrderRepository> {
+    orders: R,
+}
+
+impl<R: OrderRepository> Shop<R> {
+    pub fn place(&mut self, id: u32, order: String) { self.orders.save(id, order); }
+}'''
+
+[code.typescript]
+before = '''function place(items: Map<number, string>, id: number, order: string): void {
+  items.set(id, order);
+}'''
+after = '''interface OrderRepository {
+  find(id: number): string | undefined;
+  save(id: number, order: string): void;
+}
+
+class MemoryOrders implements OrderRepository {
+  private items = new Map<number, string>();
+  find(id: number): string | undefined { return this.items.get(id); }
+  save(id: number, order: string): void { this.items.set(id, order); }
+}
+
+class Shop {
+  constructor(private orders: OrderRepository) {}
+  place(id: number, order: string): void { this.orders.save(id, order); }
+}'''
+
+[code.python]
+before = '''def place(items, id, order):
+    items[id] = order'''
+after = '''class OrderRepository(Protocol):
+    def find(self, id: int) -> str | None: ...
+    def save(self, id: int, order: str) -> None: ...
+
+
+class MemoryOrders:
+    def __init__(self) -> None:
+        self._items: dict[int, str] = {}
+
+    def find(self, id: int) -> str | None:
+        return self._items.get(id)
+
+    def save(self, id: int, order: str) -> None:
+        self._items[id] = order
+
+
+class Shop:
+    def __init__(self, orders: OrderRepository) -> None:
+        self._orders = orders
+
+    def place(self, id: int, order: str) -> None:
+        self._orders.save(id, order)'''
+
+[tryout]
+event = "place(order 7)"
+parts = [
+  { id = "mem", name = "MemoryOrders", on = true, log = "MemoryOrders: order 7 kept in memory" },
+  { id = "file", name = "FileOrders", on = false, log = "FileOrders: order 7 written to orders.json" },
+]
+
+# How the page "Patterns in the project" finds this pattern in a scan (ADR 0227). The name decides
+# (`hint_required`): a base with variants and a holder is too common without it. Not measured yet
+# (issue 1131): only probable places, marked experimental.
+[detect]
+shape = "family"
+base_kinds = ["interface", "trait", "class"]
+min_variants = 1
+type_hints = ["*Repository", "*Repo", "*Store", "*Dao"]
+member_hints = []
+measured = false
+hint_required = true
+demands = ["override"]

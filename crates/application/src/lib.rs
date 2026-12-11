@@ -29,6 +29,7 @@ pub mod level2;
 pub mod metrics;
 pub mod module_places;
 pub mod module_report;
+mod pattern_structural;
 pub mod patterns;
 pub mod pipeline;
 pub mod ports;

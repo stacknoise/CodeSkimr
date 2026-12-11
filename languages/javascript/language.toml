@@ -114,6 +114,13 @@ min_version = "18.0.0"
 # The version the project asks for (checked besides min_version; the newer one counts).
 requirement = { file = ".nvmrc", format = "text" }
 
+# The pattern rules judge this language (ADR 0227), but it has no type annotations: only the shapes
+# that inheritance, overrides and static members show are found (factory method, abstract
+# factory, template method, iterator, singleton, builder). A holder of a base type cannot be seen,
+# so strategy, observer and the like find nothing.
+[patterns]
+judged = true
+
 # The file an import names (ADR 0146): `./x`, `../x` and the aliases of the nearest tsconfig.json
 # (`paths`, `baseUrl`, `extends`); the extension may be left out, and a folder stands for its index file.
 [module_paths]

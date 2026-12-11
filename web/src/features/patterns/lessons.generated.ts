@@ -504,6 +504,48 @@ export const LESSONS: readonly Lesson[] = [
     },
   },
   {
+    id: "repository",
+    category: "structure",
+    title: I18N_KEYS.PATTERNS_REPOSITORY_TITLE,
+    summary: I18N_KEYS.PATTERNS_REPOSITORY_SUMMARY,
+    when: I18N_KEYS.PATTERNS_REPOSITORY_WHEN,
+    whenNot: I18N_KEYS.PATTERNS_REPOSITORY_WHEN_NOT,
+    diagram: {
+      nodes: [
+        { id: "shop", x: 60, y: 26, w: 90, title: "Shop", sub: "place(order)", dashed: false },
+        { id: "repo", x: 410, y: 26, w: 110, title: "OrderRepository", sub: "find, save", dashed: false },
+        { id: "mem", x: 282, y: 166, w: 96, title: "MemoryOrders", sub: "find, save", dashed: false },
+        { id: "file", x: 442, y: 166, w: 96, title: "FileOrders", sub: "find, save", dashed: false },
+        { id: "caller", x: 58, y: 166, w: 114, title: "Caller", sub: "chooses the store", dashed: true },
+      ],
+      edges: [
+        { id: "uses", path: "M150 46H408", label: { x: 279, y: 38, key: I18N_KEYS.PATTERNS_REPOSITORY_EDGE_USES } },
+        { id: "mem", path: "M320 166V120H455V68", label: null },
+        { id: "file", path: "M480 166V68", label: null },
+        { id: "picks", path: "M105 166V68", label: null },
+      ],
+    },
+    steps: [
+      { title: I18N_KEYS.PATTERNS_REPOSITORY_STEP_1_TITLE, text: I18N_KEYS.PATTERNS_REPOSITORY_STEP_1_TEXT, showBefore: true, nodes: ["shop"], edges: [], lines: { rust: [1, 3], typescript: [1, 3], python: [1, 2] } },
+      { title: I18N_KEYS.PATTERNS_REPOSITORY_STEP_2_TITLE, text: I18N_KEYS.PATTERNS_REPOSITORY_STEP_2_TEXT, showBefore: false, nodes: ["repo"], edges: ["uses"], lines: { rust: [1, 4], typescript: [1, 4], python: [1, 3] } },
+      { title: I18N_KEYS.PATTERNS_REPOSITORY_STEP_3_TITLE, text: I18N_KEYS.PATTERNS_REPOSITORY_STEP_3_TEXT, showBefore: false, nodes: ["mem", "file", "repo"], edges: ["mem", "file"], lines: { rust: [6, 12], typescript: [6, 10], python: [6, 14] } },
+      { title: I18N_KEYS.PATTERNS_REPOSITORY_STEP_4_TITLE, text: I18N_KEYS.PATTERNS_REPOSITORY_STEP_4_TEXT, showBefore: false, nodes: ["caller", "shop", "repo"], edges: ["picks", "uses"], lines: { rust: [14, 20], typescript: [12, 15], python: [17, 22] } },
+      { title: I18N_KEYS.PATTERNS_REPOSITORY_STEP_5_TITLE, text: I18N_KEYS.PATTERNS_REPOSITORY_STEP_5_TEXT, showBefore: false, nodes: ["shop", "repo"], edges: ["uses"], lines: { rust: [1, 20], typescript: [1, 15], python: [1, 22] } },
+    ],
+    code: {
+      rust: { before: "fn place(items: &mut HashMap<u32, String>, id: u32, order: String) {\n    items.insert(id, order);\n}", after: "pub trait OrderRepository {\n    fn find(&self, id: u32) -> Option<String>;\n    fn save(&mut self, id: u32, order: String);\n}\n\n#[derive(Default)]\npub struct MemoryOrders { items: HashMap<u32, String> }\n\nimpl OrderRepository for MemoryOrders {\n    fn find(&self, id: u32) -> Option<String> { self.items.get(&id).cloned() }\n    fn save(&mut self, id: u32, order: String) { self.items.insert(id, order); }\n}\n\npub struct Shop<R: OrderRepository> {\n    orders: R,\n}\n\nimpl<R: OrderRepository> Shop<R> {\n    pub fn place(&mut self, id: u32, order: String) { self.orders.save(id, order); }\n}" },
+      typescript: { before: "function place(items: Map<number, string>, id: number, order: string): void {\n  items.set(id, order);\n}", after: "interface OrderRepository {\n  find(id: number): string | undefined;\n  save(id: number, order: string): void;\n}\n\nclass MemoryOrders implements OrderRepository {\n  private items = new Map<number, string>();\n  find(id: number): string | undefined { return this.items.get(id); }\n  save(id: number, order: string): void { this.items.set(id, order); }\n}\n\nclass Shop {\n  constructor(private orders: OrderRepository) {}\n  place(id: number, order: string): void { this.orders.save(id, order); }\n}" },
+      python: { before: "def place(items, id, order):\n    items[id] = order", after: "class OrderRepository(Protocol):\n    def find(self, id: int) -> str | None: ...\n    def save(self, id: int, order: str) -> None: ...\n\n\nclass MemoryOrders:\n    def __init__(self) -> None:\n        self._items: dict[int, str] = {}\n\n    def find(self, id: int) -> str | None:\n        return self._items.get(id)\n\n    def save(self, id: int, order: str) -> None:\n        self._items[id] = order\n\n\nclass Shop:\n    def __init__(self, orders: OrderRepository) -> None:\n        self._orders = orders\n\n    def place(self, id: int, order: str) -> None:\n        self._orders.save(id, order)" },
+    },
+    tryout: {
+      event: "place(order 7)",
+      parts: [
+        { id: "mem", name: "MemoryOrders", on: true, log: "MemoryOrders: order 7 kept in memory", note: I18N_KEYS.PATTERNS_REPOSITORY_PART_MEM },
+        { id: "file", name: "FileOrders", on: false, log: "FileOrders: order 7 written to orders.json", note: I18N_KEYS.PATTERNS_REPOSITORY_PART_FILE },
+      ],
+    },
+  },
+  {
     id: "singleton",
     category: "creation",
     title: I18N_KEYS.PATTERNS_SINGLETON_TITLE,
