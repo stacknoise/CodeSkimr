@@ -64,11 +64,8 @@ mod tests {
             only_hidden: true,
             ..scope()
         };
-        assert!(
-            change_coupling(&scans, &[edge("a.rs", "b.rs")], &only)
-                .pairs
-                .is_empty()
-        );
+        let linked = change_coupling(&scans, &[edge("a.rs", "b.rs")], &only);
+        assert_eq!(linked.pairs.len(), 0, "a linked pair is not hidden");
     }
 
     #[test]
@@ -105,7 +102,7 @@ mod tests {
         };
         let report = change_coupling(&scans, &[], &all);
         assert_eq!((report.scans, report.skipped), (1, 2));
-        assert!(report.pairs.is_empty());
+        assert_eq!(report.pairs.len(), 0);
     }
 
     #[test]
