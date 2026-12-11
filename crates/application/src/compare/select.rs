@@ -3,6 +3,7 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::SnapshotId;
 
+use crate::consts::{LOG_NAMING_RULES_DIFFER, NAMING_MODULE_CONFIGS, NAMING_RULES_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::ScanEntry;
 
@@ -58,15 +59,70 @@ pub(super) fn choose(
     Ok((older.clone(), newer.clone()))
 }
 
+/// The parts of a naming record that decide how symbols are named, without the state of the
+/// configuration files: that state only makes a scan analyse the imports again, it does not change
+/// a name (ADR 0146), and any edit of a `tsconfig.json` would otherwise stop the comparison.
+fn naming_parts(rules: &str) -> impl Iterator<Item = &str> {
+    rules
+        .split(NAMING_RULES_SEPARATOR)
+        .filter(|part| !part.starts_with(NAMING_MODULE_CONFIGS))
+}
+
+/// The naming parts of `own` that `other` does not have, in the order of `own`. A scan without a
+/// record has no parts.
+fn parts_missing_in<'a>(own: Option<&'a str>, other: Option<&str>) -> Vec<&'a str> {
+    let known: Vec<&str> = other
+        .map(|rules| naming_parts(rules).collect())
+        .unwrap_or_default();
+    own.map(|rules| {
+        naming_parts(rules)
+            .filter(|part| !known.contains(part))
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
 /// Whether two scans named their symbols by the same rules. A scan that has no record (written
-/// before the rules were stored) only matches another one without.
+/// before the rules were stored) only matches another one without. The state of the configuration
+/// files is not compared (see [`naming_parts`]). If the rules differ, the parts that differ go to
+/// the log, so the cause of a `CMP-301` can be read afterwards.
 ///
 /// # Errors
 /// `CMP-301` if the rules differ.
 pub(super) fn same_rules(base: Option<&str>, target: Option<&str>) -> Result<(), CodedError> {
-    if base == target {
-        Ok(())
-    } else {
-        Err(CodedError::new(ErrorCode::NamingRulesDiffer))
+    let (only_in_base, only_in_target) = (
+        parts_missing_in(base, target),
+        parts_missing_in(target, base),
+    );
+    if base.is_some() == target.is_some() && only_in_base.is_empty() && only_in_target.is_empty() {
+        return Ok(());
+    }
+    tracing::warn!(
+        event = LOG_NAMING_RULES_DIFFER,
+        base_has_record = base.is_some(),
+        target_has_record = target.is_some(),
+        only_in_base = ?only_in_base,
+        only_in_target = ?only_in_target,
+    );
+    Err(CodedError::new(ErrorCode::NamingRulesDiffer))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_state_of_the_config_files_is_not_compared() {
+        let base = Some("a;b;module_configs=1");
+        let target = Some("a;b;module_configs=2");
+        assert_eq!(parts_missing_in(base, target), Vec::<&str>::new());
+        assert_eq!(parts_missing_in(Some("a;b;x"), Some("a;b")), ["x"]);
+        assert_eq!(parts_missing_in(None, target), Vec::<&str>::new());
+        assert_eq!(parts_missing_in(target, None), ["a", "b"]);
+        // Only the state of the configuration files differs: no reason to refuse.
+        assert!(same_rules(base, target).is_ok());
+        assert!(same_rules(Some("a;b"), Some("a;c")).is_err());
+        assert!(same_rules(None, Some("a")).is_err());
+        assert!(same_rules(None, None).is_ok());
     }
 }
