@@ -99,7 +99,6 @@ parameter-budgets-scan-compare-ms = Target for comparing two scans with the usag
 parameter-budgets-patterns-find-ms = Target for finding the design patterns in a project of 100,000 lines, in milliseconds.
 parameter-budgets-idle-cpu-percent = Target for the processor load of the program while it does nothing, in percent.
 parameter-budgets-memory-1m-loc-mb = Target for the memory of the program with a project of one million lines, in megabytes.
-parameter-budgets-binary-size-mb = Target for the size of the program file, in megabytes.
 parameter-budgets-regression-tolerance-percent = How much slower than the stored result a benchmark may get before it counts as a regression, in percent.
 parameter-explain-ai-enabled = Whether the source text of one symbol may be sent to an AI provider to be explained. Off by default. It can only be changed in the configuration file or in the settings of the explanation, never through this list.
 parameter-explain-ai-provider = The provider that explains: none, anthropic (API with a key from the key store of the system) or local (a model behind a loopback address).

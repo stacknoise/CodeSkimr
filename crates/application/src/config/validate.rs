@@ -387,7 +387,6 @@ fn check_budgets(budgets: &Budgets) -> Result<(), ConfigError> {
         (keys::PATTERNS_FIND_MS, budgets.patterns_find_ms),
         (keys::CONVENTIONS_CHECK_MS, budgets.conventions_check_ms),
         (keys::MEMORY_MB, budgets.memory_1m_loc_mb),
-        (keys::BINARY_SIZE_MB, budgets.binary_size_mb),
     ];
     for (key, value) in timings {
         positive(key, value)?;

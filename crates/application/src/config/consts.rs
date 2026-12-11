@@ -98,8 +98,6 @@ pub mod keys {
     pub const IDLE_CPU_PERCENT: &str = "budgets.idle_cpu_percent";
     /// `budgets.memory_1m_loc_mb`
     pub const MEMORY_MB: &str = "budgets.memory_1m_loc_mb";
-    /// `budgets.binary_size_mb`
-    pub const BINARY_SIZE_MB: &str = "budgets.binary_size_mb";
     /// `budgets.regression_tolerance_percent`
     pub const REGRESSION_TOLERANCE_PERCENT: &str = "budgets.regression_tolerance_percent";
     /// `mcp.default_limit`
