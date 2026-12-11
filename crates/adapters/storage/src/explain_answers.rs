@@ -126,6 +126,24 @@ fn without_marks(text: &str) -> String {
     text.replace([EXPLAIN_SNIPPET_OPEN, EXPLAIN_SNIPPET_CLOSE], FTS_WORD_JOIN)
 }
 
+/// Puts the text of the answer that was just written into the index.
+fn index_answer(tx: &Transaction<'_>, keep: &AnswerToKeep<'_>, text: &str) -> StorageResult<()> {
+    let id: Option<i64> = tx
+        .query_row(
+            sql::EXPLAIN_ANSWER_ID,
+            params![column_int(keep.project.get())?, keep.key],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if let Some(id) = id {
+        tx.execute(
+            sql::EXPLAIN_FTS_INSERT,
+            params![id, text, language_label(keep.language)],
+        )?;
+    }
+    Ok(())
+}
+
 /// Brings the index in step with the table after answers were replaced or deleted, and merges its
 /// segments, so that the text of an answer that is gone does not stay in a segment.
 fn tidy_index(tx: &Transaction<'_>) -> StorageResult<()> {
@@ -181,17 +199,7 @@ impl ExplainAnswerStore for ProjectDb {
                 sql::EXPLAIN_ANSWER_TRIM,
                 params![project, EXPLAIN_ANSWERS_MAX_PER_PROJECT],
             )?;
-            let id: Option<i64> = tx
-                .query_row(sql::EXPLAIN_ANSWER_ID, params![project, keep.key], |row| {
-                    row.get(0)
-                })
-                .optional()?;
-            if let Some(id) = id {
-                tx.execute(
-                    sql::EXPLAIN_FTS_INSERT,
-                    params![id, text, language_label(keep.language)],
-                )?;
-            }
+            index_answer(tx, keep, &text)?;
             tidy_index(tx)
         })
         .map_err(CodedError::from)

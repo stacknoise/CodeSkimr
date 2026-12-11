@@ -36,8 +36,7 @@ export function buildEntries(
   hits: Hit[],
   files: FileHit[],
   commands: readonly UiCommand[],
-  filter: Filter,
-  text: string,
+  { filter, text }: { filter: Filter; text: string },
   answers: readonly AnswerHit[] = [],
 ): Entry[] {
   const symbol = (group: GroupId, hit: Hit): Entry => ({
