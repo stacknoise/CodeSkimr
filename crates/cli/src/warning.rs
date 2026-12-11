@@ -5,8 +5,8 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     CLI_SCAN_LEFT_OUT_FILE, CLI_SCAN_LEFT_OUT_FILE_KEPT, CLI_SCAN_LEFT_OUT_MORE,
     CLI_SCAN_WARNING_AMBIGUOUS_DETAIL, CLI_SCAN_WARNING_AMBIGUOUS_REFERENCE,
-    CLI_SCAN_WARNING_AMBIGUOUS_SHARE, CLI_SCAN_WARNING_FILES_LEFT_OUT, CLI_SCAN_WARNING_OTHER,
-    CLI_SCAN_WARNING_SYNTAX_ERRORS,
+    CLI_SCAN_WARNING_AMBIGUOUS_SHARE, CLI_SCAN_WARNING_FILES_LEFT_OUT,
+    CLI_SCAN_WARNING_LEGACY_TEXT, CLI_SCAN_WARNING_OTHER, CLI_SCAN_WARNING_SYNTAX_ERRORS,
 };
 use codeskimr_i18n::{FluentArgs, FluentValue, I18nError, Messages};
 use serde::Serialize;
@@ -45,6 +45,8 @@ impl WarningLine {
             return self.ambiguous_lines(messages, language, &args);
         } else if self.code == ErrorCode::FileSyntaxErrors.id() {
             CLI_SCAN_WARNING_SYNTAX_ERRORS
+        } else if self.code == ErrorCode::FileReadAsWindows1252.id() {
+            CLI_SCAN_WARNING_LEGACY_TEXT
         } else if self.is_file_left_out() {
             args.set(arg::CODE, self.code.clone());
             CLI_SCAN_WARNING_FILES_LEFT_OUT

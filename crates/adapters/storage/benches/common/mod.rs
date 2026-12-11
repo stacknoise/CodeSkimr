@@ -56,6 +56,7 @@ fn file(snapshot: u64, id: u64) -> Option<SourceFile> {
         content_hash: ContentHash::new(format!("hash{id}")).ok()?,
         loc: Loc(250),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     })
 }
 

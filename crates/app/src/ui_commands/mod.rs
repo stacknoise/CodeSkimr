@@ -100,6 +100,7 @@ pub(crate) use person::current_person;
 pub(crate) use person::person_name;
 mod change_coupling;
 mod code_map;
+mod freshness;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;

@@ -504,6 +504,7 @@ fn pattern_file() -> SourceFile {
         content_hash: ContentHash::new("h").unwrap(),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
@@ -901,6 +902,7 @@ impl FileAnalyzer for FakeDisk {
             snapshot: request.snapshot,
             id: request.ids.file(),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         };
         let mut function = symbol_named(
             request.ids.symbol().get(),

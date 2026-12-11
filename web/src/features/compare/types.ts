@@ -19,6 +19,8 @@ export interface CompareSide {
   lines: string[];
   tokens: SourceToken[];
   metrics: Figure[];
+  /** True when the file changed since the scan; left out when that cannot be told. */
+  stale?: boolean | null;
 }
 
 /** One row of the side-by-side view: indices into the lines of both sides. */

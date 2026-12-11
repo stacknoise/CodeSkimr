@@ -165,6 +165,10 @@ cli-scan-warning-syntax-errors = { $count ->
     [one] Warnung PRS-103: Der Parser hat eine Datei mit Syntaxfehlern gelesen. Symbole und Verwendungen nach dem Fehler können fehlen.
    *[other] Warnung PRS-103: Der Parser hat { $count } Dateien mit Syntaxfehlern gelesen. Symbole und Verwendungen nach dem Fehler können fehlen.
 }
+cli-scan-warning-legacy-text = { $count ->
+    [one] Warnung PRS-105: Eine Datei ist weder UTF-8 noch UTF-16 und wurde als Windows-1252 gelesen.
+   *[other] Warnung PRS-105: { $count } Dateien sind weder UTF-8 noch UTF-16 und wurden als Windows-1252 gelesen.
+}
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): fehlt im Ergebnis
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): Eintrag aus dem vorigen Snapshot bleibt
 cli-scan-left-out-more = { $count ->
@@ -542,3 +546,4 @@ cli-explain-way-no = falsch
 cli-explain-way-case = Fall
 cli-explain-way-handler = Handler
 cli-explain-way-back = zurück
+cli-compare-symbols-stale = Die Datei von { $side } hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.

@@ -221,7 +221,8 @@ mod tests {
     fn invalid_bytes_are_an_encoding_error_and_utf16_is_accepted() {
         let dir = std::env::temp_dir().join(format!("codeskimr-parsing-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
-        std::fs::write(dir.join("bad.rs"), [0xFF_u8, 0x80, 0x81]).expect("write");
+        std::fs::write(dir.join("bad.rs"), [0xFF_u8, 0x00, 0x81]).expect("write");
+        std::fs::write(dir.join("old.rs"), b"fn caf\xe9() {}\n").expect("write");
         let utf16: Vec<u8> = [0xFF_u8, 0xFE]
             .into_iter()
             .chain("fn a() {}\n".encode_utf16().flat_map(u16::to_le_bytes))
@@ -232,7 +233,10 @@ mod tests {
             analyze_in(&dir, "bad.rs", "rust", timeout).err(),
             Some(ErrorCode::FileEncodingUnsupported)
         );
+        let old = analyze_in(&dir, "old.rs", "rust", timeout).expect("windows-1252");
+        assert!(old.file.legacy_text);
         let wide = analyze_in(&dir, "wide.rs", "rust", timeout).expect("utf16");
+        assert!(!wide.file.legacy_text);
         assert!(names(&wide).contains(&("wide::a".to_owned(), SymbolKind::Function)));
         std::fs::remove_dir_all(dir).ok();
     }

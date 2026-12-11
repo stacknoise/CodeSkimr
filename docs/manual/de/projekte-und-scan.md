@@ -187,15 +187,19 @@ Eine `.codeskimr.toml` in einem gescannten Projekt darf `scan.max_source_mb`, `s
 
 ### Dateien, die nicht gelesen werden können
 
-| Fall                                                | Code      | Was das Ergebnis zeigt                                                                                                                                  |
-| --------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| kein gültiger Text (zum Beispiel falsche Kodierung) | `PRS-101` | Die Datei fehlt im Ergebnis. War sie im vorigen Scan noch gültiger Text, gelten ihre Symbole als entfernt, und kritische Markierungen darin melden das. |
-| Datei verschwindet oder ist gesperrt                | `PRS-102` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
-| Zeitüberschreitung beim Parsen                      | `PRS-501` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
+| Fall                                                                      | Code      | Was das Ergebnis zeigt                                                                                                                                  |
+| ------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kein Text in einer unterstützten Kodierung (zum Beispiel eine Binärdatei) | `PRS-101` | Die Datei fehlt im Ergebnis. War sie im vorigen Scan noch gültiger Text, gelten ihre Symbole als entfernt, und kritische Markierungen darin melden das. |
+| Datei verschwindet oder ist gesperrt                                      | `PRS-102` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
+| Zeitüberschreitung beim Parsen                                            | `PRS-501` | Der Scan behält die Daten des vorigen Snapshots.                                                                                                        |
 
 Bei Zeitüberschreitung oder nicht lesbarer Datei behält jeder Scan, auch ein Vollscan, die Daten des vorigen Snapshots, damit Symbole, Anmerkungen und kritische Markierungen nicht wegen einer kurzen Störung verschwinden. Der nächste Scan versucht die Datei erneut. Ein Vollscan, der so eine Datei behält, wird als inkrementeller Scan gespeichert und gezählt (`mode` ist dann `incremental`).
 
-Gibt es keinen vorigen Scan oder haben sich seither die Namensregeln der Sprachpakete geändert, fehlt die Datei im Ergebnis. Bleibt keine einzige Datei übrig (zum Beispiel ein Projekt, das ganz in Windows-1252 gespeichert ist), scheitert der Scan mit dem Code der ersten ausgelassenen Datei, statt ein leeres Ergebnis zu speichern.
+Gibt es keinen vorigen Scan oder haben sich seither die Namensregeln der Sprachpakete geändert, fehlt die Datei im Ergebnis. Bleibt keine einzige Datei übrig (zum Beispiel ein Projekt, das nur aus Binärdateien besteht), scheitert der Scan mit dem Code der ersten ausgelassenen Datei, statt ein leeres Ergebnis zu speichern.
+
+### Dateien in Windows-1252
+
+CodeSkimr liest UTF-8 und UTF-16 (mit Byte-Order-Mark). Eine Datei, die keins von beiden ist, aber keine Binärdaten enthält, wird als Windows-1252 gelesen, die Kodierung vieler älterer ABAP-, Java- und C#-Bestände. Eine solche Datei wird **nicht** ausgelassen: Ihre Symbole und Verwendungen werden gefunden wie bei jeder anderen Datei. Der Scan zählt diese Dateien als eine Warnung `PRS-105` (Zusammenfassung von `codeskimr scan`, `--json` unter `warnings`, Projektliste). Prüfen Sie, ob Windows-1252 wirklich die Kodierung dieser Dateien ist; Zeichen außerhalb davon würden falsch angezeigt. Die Dateien selbst werden nie verändert.
 
 ### Wo Sie die ausgelassenen Dateien sehen
 

@@ -156,6 +156,7 @@ pub fn file(id: u64, path: &str) -> SourceFile {
         content_hash: ContentHash::new("hash").expect("hash"),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
