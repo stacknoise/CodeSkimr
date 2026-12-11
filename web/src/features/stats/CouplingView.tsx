@@ -90,6 +90,7 @@ function NumberField(props: {
         value={String(props.current)}
         onChange={(event) => props.onChoose(Number(event.currentTarget.value))}
       >
+        {/* dropdown-order: the values are numbers in ascending order */}
         <For each={props.values}>
           {(value) => (
             <option value={String(value)} selected={value === props.current}>
