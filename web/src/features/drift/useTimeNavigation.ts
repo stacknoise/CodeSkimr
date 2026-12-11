@@ -1,5 +1,5 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
-import { ZOOM } from "./consts";
+import { WHEEL_EVENT, ZOOM } from "./consts";
 import type { TimeView } from "./geometry";
 
 const PRIMARY_BUTTON = 0;
@@ -19,8 +19,8 @@ export function useTimeNavigation(
     const left = area()?.getBoundingClientRect().left ?? 0;
     onZoom(event.deltaY / ZOOM.notch, event.clientX - left);
   };
-  onMount(() => area()?.addEventListener("wheel", onWheel, { passive: false }));
-  onCleanup(() => area()?.removeEventListener("wheel", onWheel));
+  onMount(() => area()?.addEventListener(WHEEL_EVENT, onWheel, { passive: false }));
+  onCleanup(() => area()?.removeEventListener(WHEEL_EVENT, onWheel));
   return {
     grabbing: dragging,
     start: (event: PointerEvent) => {

@@ -1,4 +1,12 @@
-import { PATH, PLACE_DECIMALS, PLOT, ZOOM } from "./consts";
+import {
+  MARKER_CHOICE,
+  MARKER_RULES,
+  MARKER_VERSION,
+  PATH,
+  PLACE_DECIMALS,
+  PLOT,
+  ZOOM,
+} from "./consts";
 import type { Marker, MarkerChoice, SeriesPoint } from "./types";
 
 /** The part of the time axis that is shown: `zoom` 1 shows all, and `offset` moves the drawing by
@@ -93,8 +101,8 @@ export function pathOf(
 export function shownMarkers(markers: readonly Marker[], choice: MarkerChoice): Marker[] {
   return markers.filter(
     (marker) =>
-      choice === "all" ||
-      (choice === "version" && marker.kind === "program_version") ||
-      (choice === "rules" && marker.kind === "rules_changed"),
+      choice === MARKER_CHOICE.all ||
+      (choice === MARKER_CHOICE.version && marker.kind === MARKER_VERSION) ||
+      (choice === MARKER_CHOICE.rules && marker.kind === MARKER_RULES),
   );
 }

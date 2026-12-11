@@ -6,10 +6,12 @@ import { cx } from "../../shared/ui/cx";
 import { stamp } from "../projects/format";
 import { useSizeReport } from "../graph/useSizeReport";
 import {
+  CLIP,
   DOT_LIMIT,
   LAST,
   MARKER_LABEL_WIDTH,
   MARKER_LEVELS,
+  MARKER_RULES,
   PLOT,
   SECONDS_TO_MS,
   ROLE_IMAGE,
@@ -39,7 +41,7 @@ export interface ChartLine {
 }
 
 function markerName(marker: Marker): string {
-  return marker.kind === "rules_changed"
+  return marker.kind === MARKER_RULES
     ? t(I18N_KEYS.DRIFT_MARK_RULES)
     : marker.program_version === null
       ? t(I18N_KEYS.DRIFT_MARK_VERSION_UNKNOWN)
@@ -209,7 +211,7 @@ function Drawing(props: {
   markers: readonly Marker[];
   chart: ReturnType<typeof useChart>;
 }) {
-  const clip = () => `${props.title}-clip`;
+  const clip = () => `${props.title}${CLIP.suffix}`;
   const chart = props.chart;
   return (
     <svg
@@ -230,7 +232,7 @@ function Drawing(props: {
         </clipPath>
       </defs>
       <Axis ticks={chart.ticks()} top={chart.top()} width={chart.width()} />
-      <g clip-path={`url(#${clip()})`}>
+      <g clip-path={`${CLIP.open}${clip()}${CLIP.close}`}>
         <Marks markers={props.markers} place={chart.x} width={chart.width()} />
         <Lines lines={props.lines} chart={chart} />
       </g>

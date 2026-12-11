@@ -114,3 +114,13 @@ export const DOT_LIMIT = 60;
 /** The levels the labels of the markers are staggered on, and the longest label in pixels. */
 export const MARKER_LEVELS = 2;
 export const MARKER_LABEL_WIDTH = 96;
+/** The kind of a marker for changed layers, rules or baseline. */
+export const MARKER_RULES = "rules_changed";
+/** The kind of a marker for a new program version. */
+export const MARKER_VERSION = "program_version";
+/** The choices of the markers the charts show. */
+export const MARKER_CHOICE = { all: "all", version: "version", rules: "rules" } as const;
+/** The event of the wheel, and its options: the page must not scroll while the chart zooms. */
+export const WHEEL_EVENT = "wheel";
+/** The id of the clip of a chart, built from its title, and the reference to it. */
+export const CLIP = { suffix: "-clip", open: "url(#", close: ")" } as const;
