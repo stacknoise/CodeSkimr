@@ -140,28 +140,28 @@
       "at": "21:8",
       "from": "cognitive.runs",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "a"
     },
     {
       "at": "21:13",
       "from": "cognitive.runs",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "b"
     },
     {
       "at": "21:18",
       "from": "cognitive.runs",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "c"
     },
     {
       "at": "21:23",
       "from": "cognitive.runs",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "d"
     },
     {
@@ -182,28 +182,28 @@
       "at": "33:11",
       "from": "cognitive.labelled",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "xs"
     },
     {
       "at": "34:12",
       "from": "cognitive.labelled",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "xs"
     },
     {
       "at": "35:6",
       "from": "cognitive.labelled",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "len"
     },
     {
       "at": "35:10",
       "from": "cognitive.labelled",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "xs"
     },
     {
@@ -217,7 +217,7 @@
       "at": "47:1",
       "from": "cognitive.callbacks",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "f"
     }
   ],

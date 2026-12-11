@@ -327,7 +327,7 @@ id = "PRJ-302"
 name = "snapshot_in_progress"
 severity = "error"
 retryable = false
-description = "A scan for this project is already running."
+description = "A scan for this project is already running, in this or in another program."
 since = "0.1.0"
 
 [[codes]]

@@ -1,9 +1,5 @@
 //! Golden test of `languages/go/flow.scm` (ADR 0158, ADR 0207): the statements of a function and
 //! what kind each one is, read through the port that the explanation uses.
-//!
-//! Go is a basic-tier language until ADR 0207 package 4: without the feature `basic-grammars` its
-//! grammar is not built in, so this test is not built either.
-#![cfg(feature = "basic-grammars")]
 
 #[cfg(test)]
 #[allow(dead_code)]
