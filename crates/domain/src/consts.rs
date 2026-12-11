@@ -23,6 +23,12 @@ pub const MODULE_NAME_SEPARATOR: &str = "::";
 /// Separator of a member from its owner in the qualified names of some languages (`=>`).
 pub const MEMBER_ARROW_SEPARATOR: &str = "=>";
 
+/// The dot as text, one of the separators of a qualified name.
+pub const NAME_SEPARATOR_TEXT: &str = ".";
+/// The rank of a change of the visibility among the reasons of a change, in the sort.
+pub const REASON_RANK_VISIBILITY: usize = 2;
+/// The rank of a change of the content alone among the reasons of a change, in the sort.
+pub const REASON_RANK_CONTENT: usize = 3;
 /// Label of `ChangeColumn::Change`.
 pub const SORT_COLUMN_CHANGE: &str = "change";
 /// Label of `ChangeColumn::Symbol`.

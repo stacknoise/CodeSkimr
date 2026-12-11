@@ -5,9 +5,10 @@ use std::cmp::Ordering;
 
 use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
 use crate::consts::{
-    MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, SORT_COLUMN_CHANGE,
-    SORT_COLUMN_CODE, SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL,
-    SORT_COLUMN_USAGES, SORT_COLUMN_VISIBILITY,
+    MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT,
+    REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE, SORT_COLUMN_OWNER,
+    SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
+    SORT_COLUMN_VISIBILITY,
 };
 use crate::vocabulary::labeled_enum;
 
@@ -63,15 +64,14 @@ pub enum SortKey {
 
 /// Where a qualified name is cut: the part after the last separator is the symbol itself.
 fn cut_of(name: &str) -> Option<(usize, usize)> {
-    let mut dot = [0; 4];
     let separators = [
         MODULE_NAME_SEPARATOR,
         MEMBER_ARROW_SEPARATOR,
-        NAME_SEPARATOR.encode_utf8(&mut dot),
+        NAME_SEPARATOR_TEXT,
     ];
     separators
         .iter()
-        .filter_map(|separator| name.rfind(&**separator).map(|at| (at, separator.len())))
+        .filter_map(|separator| name.rfind(*separator).map(|at| (at, separator.len())))
         .max_by_key(|(at, _)| *at)
 }
 
@@ -80,15 +80,15 @@ fn short_of(name: &str) -> &str {
 }
 
 fn owner_of(name: &str) -> &str {
-    cut_of(name).map_or("", |(at, _)| &name[..at])
+    cut_of(name).map(|(at, _)| &name[..at]).unwrap_or_default()
 }
 
 fn reason_rank(reason: Option<&ChangeReason>) -> usize {
     match reason {
         None => 0,
         Some(ChangeReason::Signature) => 1,
-        Some(ChangeReason::Visibility { .. }) => 2,
-        Some(ChangeReason::Content) => 3,
+        Some(ChangeReason::Visibility { .. }) => REASON_RANK_VISIBILITY,
+        Some(ChangeReason::Content) => REASON_RANK_CONTENT,
     }
 }
 
