@@ -363,7 +363,6 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "budgets.conventions_check_ms": I18N_KEYS.PARAMETER_BUDGETS_CONVENTIONS_CHECK_MS,
   "budgets.idle_cpu_percent": I18N_KEYS.PARAMETER_BUDGETS_IDLE_CPU_PERCENT,
   "budgets.memory_1m_loc_mb": I18N_KEYS.PARAMETER_BUDGETS_MEMORY_1M_LOC_MB,
-  "budgets.binary_size_mb": I18N_KEYS.PARAMETER_BUDGETS_BINARY_SIZE_MB,
   "budgets.regression_tolerance_percent": I18N_KEYS.PARAMETER_BUDGETS_REGRESSION_TOLERANCE_PERCENT,
   "explain.flow.max_nodes": I18N_KEYS.PARAMETER_EXPLAIN_FLOW_MAX_NODES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,

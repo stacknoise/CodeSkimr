@@ -188,6 +188,8 @@ pub const LOG_ALERTS_CHECKED: &str = "alerts_checked";
 
 /// Log event: the alert step failed; the snapshot stays as it is.
 pub const LOG_ALERT_STEP_FAILED: &str = "alert_step_failed";
+/// Log event: the drift figures of a scan could not be counted or stored (ADR 0219).
+pub const LOG_DRIFT_NOT_STORED: &str = "drift_not_stored";
 /// Log event: the report of a scan could not be stored (`PRJ-502`).
 pub const LOG_REPORT_NOT_STORED: &str = "scan_report_not_stored";
 /// Log event: the stored report could not be read, so a run for one language starts from none.
