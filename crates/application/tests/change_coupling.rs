@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_application::change_coupling::{CouplingScope, change_coupling};
+    use codeskimr_application::change_coupling::{CouplingScope, HARD_MAX_FILES, change_coupling};
     use codeskimr_application::ports::{FileEdge, ScanChange};
     use codeskimr_domain::RelativePath;
 
@@ -92,6 +92,20 @@ mod tests {
             ..scope()
         };
         assert_eq!(change_coupling(&scans, &[], &keep).pairs[0].shared, 4);
+    }
+
+    #[test]
+    fn no_scan_above_the_hard_limit_is_read_even_if_every_scan_is_asked_for() {
+        let many: Vec<String> = (0..=HARD_MAX_FILES).map(|at| format!("f{at}.rs")).collect();
+        let names: Vec<&str> = many.iter().map(String::as_str).collect();
+        let scans = [scan(1, &names), scan(2, &names), scan(3, &["a.rs", "b.rs"])];
+        let all = CouplingScope {
+            max_files: 0,
+            ..scope()
+        };
+        let report = change_coupling(&scans, &[], &all);
+        assert_eq!((report.scans, report.skipped), (1, 2));
+        assert!(report.pairs.is_empty());
     }
 
     #[test]

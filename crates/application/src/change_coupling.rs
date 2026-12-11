@@ -29,6 +29,10 @@ pub const LIMIT: u32 = 200;
 /// Most pairs of the answer, whatever the caller asks for.
 pub const LIMIT_MAX: u32 = 1000;
 
+/// No scan with more changed files than this is read, whatever the caller asks for: the pairs of
+/// a scan grow with the square of its files.
+pub const HARD_MAX_FILES: u32 = 100;
+
 /// What a caller asks for; every value left out takes its default.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CouplingAsk {
@@ -64,7 +68,8 @@ impl CouplingAsk {
 pub struct CouplingScope {
     /// A pair needs at least this many shared scans.
     pub min_shared: u32,
-    /// A scan in which more files changed is skipped (mass edit); zero keeps every scan.
+    /// A scan in which more files changed is skipped (mass edit); zero or more than
+    /// [`HARD_MAX_FILES`] means that limit.
     pub max_files: u32,
     /// Scans made by another version of the program than the one before are skipped.
     pub skip_updates: bool,
@@ -170,8 +175,11 @@ pub fn change_coupling(
 }
 
 fn skipped(scan: &ScanChange, scope: &CouplingScope) -> bool {
-    (scope.max_files > 0 && scan.changed > scope.max_files)
-        || (scope.skip_updates && scan.after_update)
+    let most = match scope.max_files {
+        0 => HARD_MAX_FILES,
+        asked => asked.min(HARD_MAX_FILES),
+    };
+    scan.changed > most || (scope.skip_updates && scan.after_update)
 }
 
 fn tally_pairs<'a>(
@@ -185,28 +193,35 @@ fn tally_pairs<'a>(
             let tally = pairs.entry((a, b)).or_default();
             tally.shared += 1;
             tally.last = tally.last.max(scan.created);
-            tally.recent.push(SharedScan {
-                created: scan.created,
-                changed: scan.changed,
-            });
+            keep_newest(
+                &mut tally.recent,
+                SharedScan {
+                    created: scan.created,
+                    changed: scan.changed,
+                },
+            );
         }
     }
+}
+
+/// Adds a scan to the newest ones of a pair and drops the oldest beyond the limit, so the list
+/// never grows with the scans.
+fn keep_newest(recent: &mut Vec<SharedScan>, scan: SharedScan) {
+    recent.push(scan);
+    recent.sort_by_key(|each| std::cmp::Reverse(each.created));
+    recent.truncate(RECENT_SCANS);
 }
 
 fn pair_of(
     a: &str,
     b: &str,
-    mut tally: Tally,
+    tally: Tally,
     changes: &HashMap<&str, u32>,
     linked: &BTreeSet<(&str, &str)>,
 ) -> CoupledPair {
     let changes_a = changes.get(a).copied().unwrap_or_default();
     let changes_b = changes.get(b).copied().unwrap_or_default();
     let base = changes_a.min(changes_b).max(1);
-    tally
-        .recent
-        .sort_by_key(|scan| std::cmp::Reverse(scan.created));
-    tally.recent.truncate(RECENT_SCANS);
     CoupledPair {
         a: a.to_owned(),
         b: b.to_owned(),

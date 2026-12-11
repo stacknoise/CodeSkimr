@@ -19,7 +19,7 @@ Some files always change together without any reference between them: a template
 ## Consequences
 
 - No schema change; an older build is unaffected.
-- The pair query joins `file_trend` with itself per scan. The skip of large scans bounds the work (pairs per scan grow with the square of the changed files); to be measured on vscode-main with the next release candidate.
+- The pair query joins `file_trend` with itself per scan. The work is bounded by a fixed limit of 100 changed files per scan that no input can lift (the default of 30 can only be raised up to it, `max_files = 0` means the limit): pairs per scan grow with the square of the changed files, so larger scans are always skipped and counted as skipped, and each pair keeps only its three newest shared scans while it is collected; to be measured on vscode-main with the next release candidate.
 - Renamed or moved files start a new series (ADR 0194), so their old pairs do not carry over.
 - After an update of the program the first scan may mark many files as changed once; the version filter hides that scan.
 - Less exact than Git: the manual states this and recommends reading the result as a hint, not as proof.

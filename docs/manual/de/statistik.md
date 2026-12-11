@@ -155,7 +155,7 @@ Der Reiter „Änderungskopplung“ zeigt, welche Dateien sich in denselben Scan
 - Jede Zeile ist ein Dateipaar. „Gemeinsame Scans“ zählt die Scans, in denen beide Dateien anderen Inhalt hatten als im Scan davor. „Kopplung“ ist der Anteil der Scans der seltener geänderten Datei, in denen sich auch die andere geändert hat.
 - „Abhängigkeit im Code“ sagt, ob die Dateien aufeinander verweisen. „Versteckt“ heißt: Keine Verweise verbinden sie, in keiner Richtung, auch nicht über Brücken.
 - Die Quelle ist der Verlauf der Dateien, den jeder Scan festhält. CodeSkimr liest den Verlauf von Git nicht. Ein Scan kann mehrere Commits bündeln, deshalb können zwei Dateien gekoppelt wirken, die nur nacheinander geändert wurden: Lesen Sie die Liste als Hinweis, nicht als Beweis. Je öfter ein Projekt gescannt wird, desto genauer wird sie.
-- Scans, in denen viele Dateien geändert wurden (ab 30), und Scans nach einem Programm-Update bleiben außen vor, weil sie alles miteinander koppeln würden. Ein Paar braucht mindestens fünf gemeinsame Scans.
+- Scans, in denen viele Dateien geändert wurden (ab 30), und Scans nach einem Programm-Update bleiben außen vor, weil sie alles miteinander koppeln würden; Scans mit mehr als 100 geänderten Dateien bleiben immer außen vor. Ein Paar braucht mindestens fünf gemeinsame Scans.
 
 ### Bedienung
 

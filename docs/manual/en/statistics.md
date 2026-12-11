@@ -155,7 +155,7 @@ Open **Statistics** and choose the tab "Change coupling".
 - Every row is a pair of files. "Shared scans" counts the scans in which both files had other content than in the scan before. "Coupling" is the share of the scans of the less changed file in which the other file changed too.
 - "Dependency in the code" says whether the files refer to each other. "Hidden" means that no reference connects them in either direction, also none across bridges.
 - The source is the history of the files that every scan keeps. CodeSkimr does not read the history of Git. One scan can bundle several commits, so two files that were changed one after the other can look coupled: read the list as a hint, not as proof. The more often a project is scanned, the sharper it gets.
-- Scans in which many files changed (from 30) and scans after a program update are left out, because they would couple everything. A pair needs at least five shared scans.
+- Scans in which many files changed (from 30) and scans after a program update are left out, because they would couple everything; scans with more than 100 changed files are always left out. A pair needs at least five shared scans.
 
 ### Controls
 
