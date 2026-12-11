@@ -138,9 +138,10 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 ### Refresh
 
-| Tool     | Use it to                                                                                |
-| -------- | ---------------------------------------------------------------------------------------- |
-| `rescan` | read changed files again (incremental); needs the right to scan. It never starts level 2 |
+| Tool                | Use it to                                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rescan`            | read changed files again (incremental); needs the right to scan. It never starts level 2                                                                                                      |
+| `edit_architecture` | change the layers and architecture rules of a project, first as a preview and then with its key; needs the right `annotate` and the setting of the project (off by default). It never commits |
 
 Good habits for agents: call `find_similar_code` and `find_constants` before writing new code and `check_conventions` before a commit.
 

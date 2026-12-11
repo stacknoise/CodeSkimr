@@ -21,6 +21,7 @@ import {
   rulesFailure,
 } from "./rules";
 import { closeDialog, dialogTarget } from "./editor";
+import { AgentWriteSetting } from "./AgentWriteSetting";
 import { RuleCard } from "./RuleCard";
 import { RuleActions } from "./RuleActions";
 import { AddMenu } from "./AddMenu";
@@ -239,6 +240,9 @@ function RulesBody() {
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NO_PROJECT)}</p>}
       >
+        <Show when={rulesData()?.holdable}>
+          <AgentWriteSetting project={activeProject() as number} />
+        </Show>
         <LoadFailure failure={rulesFailure()} fallback={I18N_KEYS.RULES_LOAD_FAILED} />
         <Show when={reading()}>
           <SlowLoad waiting={reading} />
