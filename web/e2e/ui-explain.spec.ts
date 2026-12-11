@@ -37,7 +37,7 @@ inEachTheme("explains a method with a flow diagram", async (page, harness, info,
   await shot(page, SHOTS, `explain-flow-${theme}`, info);
 
   await page.getByRole("button", { name: /Choose view/ }).click();
-  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio")).toHaveCount(2);
   await shot(page, SHOTS, `explain-choose-${theme}`, info);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("radio")).toHaveCount(0);

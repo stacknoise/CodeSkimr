@@ -1,6 +1,6 @@
 import { type Segment, segments } from "../explorer/segments";
 import type { SourceToken } from "../explorer/types";
-import type { FlowNode } from "./types";
+import type { FlowNode, PseudoLine } from "./types";
 import { LABEL_CHARS } from "./consts";
 
 /** The mark of a cut text. */
@@ -27,10 +27,10 @@ export function nodeAtLine(nodes: readonly FlowNode[], line: number): number | n
   return own ?? smallest(nodes, line, markedLines);
 }
 
-function smallest(
-  nodes: readonly FlowNode[],
+export function smallest<T>(
+  nodes: readonly T[],
   line: number,
-  rangeOf: (node: FlowNode) => [number, number] | null,
+  rangeOf: (node: T) => [number, number] | null,
 ): number | null {
   let best: number | null = null;
   let bestSpan = Number.POSITIVE_INFINITY;
@@ -46,6 +46,30 @@ function smallest(
     }
   });
   return best;
+}
+
+/** The line of the pseudocode that a click on `line` (counted from 1) marks: the one with the
+ * fewest lines of code that covers it, the first of them if several; `null` if there is none. */
+export function pseudoAtLine(entries: readonly PseudoLine[], line: number): number | null {
+  return smallest(entries, line, pseudoRange);
+}
+
+/** The lines of code a line of the pseudocode names; `null` if it has no link. */
+export function pseudoRange(entry: PseudoLine): [number, number] | null {
+  return entry.first_line === null || entry.last_line === null
+    ? null
+    : [entry.first_line, entry.last_line];
+}
+
+/** Whether `line` of the code belongs to the marked line `index` of the pseudocode. */
+export function inPseudo(
+  entries: readonly PseudoLine[],
+  index: number | null,
+  line: number,
+): boolean {
+  const entry = index === null ? undefined : entries[index];
+  const range = entry === undefined ? null : pseudoRange(entry);
+  return range !== null && line >= range[0] && line <= range[1];
 }
 
 /** Whether `line` belongs to the marked node `index`: all lines of its block if it heads one. */

@@ -114,6 +114,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   r: "R",
   ruby: "Ruby",
   rust: "Rust",
+  swift: "Swift",
   tsx: "TSX",
   typescript: "TypeScript",
   xaml: "XAML",

@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { openProject } from "../../shared/project/active";
 import { answer, fetchMock, serve } from "../../tests/commands";
 import type { AiAnswer } from "./aiExplain";
 import type { AiStatus } from "./aiSetup";
-import { AI_COMMAND, COMMAND, PART, VIEW } from "./consts";
+import { setAiOutput } from "./aiExplain";
+import { AI_COMMAND, AI_OUTPUT, COMMAND, PART, VIEW } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
 import { useExplainSession } from "./explainSession";
@@ -48,6 +49,8 @@ const STATUS: AiStatus = {
 };
 
 const PREVIEW: AiAnswer = {
+  output: "explanation",
+  pseudocode: null,
   symbol: 4,
   name: "Total",
   language: "csharp",
@@ -220,5 +223,60 @@ describe("the view AI explanation", () => {
     const failedAt = bodies().length;
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(bodies().length).toBe(failedAt);
+  });
+
+  describe("with the output pseudocode", () => {
+    const PSEUDO: AiAnswer = {
+      ...SENT,
+      output: "pseudocode",
+      text: "[]",
+      pseudocode: [
+        { first_line: 11, last_line: 11, text: "return the sum" },
+        { first_line: null, last_line: null, text: "a line that is not there" },
+      ],
+    };
+
+    afterEach(() => setAiOutput(AI_OUTPUT.explanation));
+
+    async function openPseudocode() {
+      await openAiView(STATUS, PSEUDO, PSEUDO);
+      await screen.findByRole("button", { name: "Explain again" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Output" }), {
+        target: { value: AI_OUTPUT.pseudocode },
+      });
+    }
+
+    it("asks for the output and shows the pseudocode as a block of code", async () => {
+      await openPseudocode();
+      expect(await screen.findByText("a line that is not there")).toBeInTheDocument();
+      expect(bodies().at(-1)).toMatchObject({ output: "pseudocode" });
+      expect(screen.getByRole("group", { name: "The AI pseudocode of Total" })).toBeVisible();
+    });
+
+    it("marks the lines of the code that a click on a line of the pseudocode names", async () => {
+      await openPseudocode();
+      fireEvent.click(await screen.findByText(/the sum/));
+      await waitFor(() =>
+        expect(document.querySelector("[data-line='11'][class*='lineOn']")).not.toBeNull(),
+      );
+      expect(document.querySelector("[data-line='10'][class*='lineOn']")).toBeNull();
+    });
+
+    it("marks the line of the pseudocode that a click on a line of the code names", async () => {
+      await openPseudocode();
+      await screen.findByText(/the sum/);
+      fireEvent.click(document.querySelector("[data-line='11']") as Element);
+      await waitFor(() =>
+        expect(document.querySelectorAll("[class*='lineOn']").length).toBeGreaterThan(1),
+      );
+    });
+
+    it("gives a line without a link no mark and says why", async () => {
+      await openPseudocode();
+      const line = (await screen.findByText("a line that is not there")).closest("[title]");
+      expect(line).toHaveAttribute("title", expect.stringContaining("no link"));
+      fireEvent.click(line as Element);
+      expect(document.querySelector("[class*='lineOn']")).toBeNull();
+    });
   });
 });

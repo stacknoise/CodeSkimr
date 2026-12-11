@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex};
 
 use codeskimr_application::config::{AiProvider, Config};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AiAnswer, AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{
+    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerLanguage, DetailLevel,
+};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::Principal;
 use codeskimr_storage::SqliteStore;
@@ -31,6 +33,17 @@ struct Recorder {
     cut_off: bool,
 }
 
+/// The answer of a model for the pseudocode: one entry for the first line it was shown and one for
+/// lines that do not exist.
+fn pseudocode_answer(code: &str) -> String {
+    let first: u32 = code.split(": ").next().unwrap().parse().unwrap();
+    json!([
+        {"first_line": first, "last_line": first, "text": "add the two numbers"},
+        {"first_line": 900_000, "last_line": 900_001, "text": "a line that is not there"},
+    ])
+    .to_string()
+}
+
 impl AiExplainer for Recorder {
     fn explain(
         &self,
@@ -41,8 +54,12 @@ impl AiExplainer for Recorder {
             .lock()
             .unwrap()
             .push((request.language.to_owned(), request.code.to_owned()));
+        let text = match request.output {
+            AiOutput::Explanation => "It adds two numbers.".to_owned(),
+            AiOutput::Pseudocode => pseudocode_answer(request.code),
+        };
         Ok(AiAnswer {
-            text: "It adds two numbers.".to_owned(),
+            text,
             model: "test-model".to_owned(),
             cut_off: self.cut_off,
         })
@@ -119,6 +136,7 @@ fn input(
         project,
         symbol: serde_json::from_value(symbol.clone()).unwrap(),
         name: None,
+        output: AiOutput::Explanation,
         level: DetailLevel::Simple,
         answer_language: AnswerLanguage::En,
         send,
@@ -330,9 +348,11 @@ fn ask_again(
     edit: impl FnOnce(&mut AiExplainInput),
 ) -> AiExplainOut {
     let who = principal::browser_client();
-    let preview = asked_by(command, who, (project, symbol), (false, None)).unwrap();
-    let mut call = input(project, symbol, (true, Some(preview.digest)));
+    let mut call = input(project, symbol, (false, None));
     edit(&mut call);
+    let preview = command.answer(who, &call).unwrap();
+    call.send = true;
+    call.confirm = Some(preview.digest);
     command.answer(who, &call).unwrap()
 }
 
@@ -462,4 +482,51 @@ fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
         !preview.cached && preview.text.is_none(),
         "no part is shown as kept"
     );
+}
+
+/// Sends the symbol as pseudocode and returns the answer.
+fn ask_pseudocode(
+    command: &SymbolExplainAi,
+    (project, symbol): (u64, &serde_json::Value),
+) -> AiExplainOut {
+    ask_again(command, (project, symbol), |call| {
+        call.output = AiOutput::Pseudocode;
+    })
+}
+
+#[test]
+fn pseudocode_sends_the_numbered_lines_and_links_only_lines_of_the_symbol() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let out = ask_pseudocode(&command, (project, &add));
+    assert_eq!(out.output, "pseudocode");
+    let sent = asked(&recorder);
+    let (_, code) = sent.last().unwrap();
+    let first_line: u32 = code.split(": ").next().unwrap().parse().unwrap();
+    assert!(code.lines().all(|line| line.contains(": ")));
+    let lines = out.pseudocode.unwrap();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].first_line, Some(first_line));
+    assert_eq!(lines[1].first_line, None);
+    assert_eq!(lines[1].last_line, None);
+    assert_eq!(lines[1].text, "a line that is not there");
+}
+
+#[test]
+fn the_output_is_part_of_the_key_of_the_kept_answer() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let explanation = ask(&command, (project, &add), true).unwrap();
+    assert!(explanation.sent && explanation.pseudocode.is_none());
+    let pseudo = ask_pseudocode(&command, (project, &add));
+    assert!(pseudo.sent && !pseudo.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+    let again = ask_pseudocode(&command, (project, &add));
+    assert!(again.cached && !again.sent);
+    assert_eq!(again.pseudocode, pseudo.pseudocode);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn the_explanation_is_the_default_output() {
+    let call: AiExplainInput = serde_json::from_value(json!({"project": 1, "symbol": 2})).unwrap();
+    assert_eq!(call.output, AiOutput::Explanation);
 }

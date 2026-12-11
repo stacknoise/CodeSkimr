@@ -32,3 +32,16 @@
     border-radius: var(--radius-badge);
     background: var(--bg);
 }
+
+.pseudo {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: var(--bg);
+}
+
+/* A line whose lines of code the AI named wrongly has no link. */
+.unlinked {
+    color: var(--muted);
+    cursor: default;
+}
