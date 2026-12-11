@@ -15,7 +15,8 @@ use crate::codec::{column_int, small_from};
 use crate::consts::{
     ANSWER_LANGUAGE_DE, ANSWER_LANGUAGE_EN, ANSWER_LEVEL_PRECISE, ANSWER_LEVEL_SIMPLE,
     ANSWER_OUTPUT_EXPLANATION, ANSWER_OUTPUT_PSEUDOCODE, FTS_QUOTE, FTS_QUOTE_DOUBLED,
-    FTS_WORD_JOIN,
+    FTS_WORD_JOIN, HIT_COLUMN_DIGEST, HIT_COLUMN_KEPT, HIT_COLUMN_LANGUAGE, HIT_COLUMN_LEVEL,
+    HIT_COLUMN_NAME, HIT_COLUMN_OUTPUT, HIT_COLUMN_PATH, HIT_COLUMN_SNIPPET,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -78,14 +79,14 @@ type HitRow = (String, String, String, String, String, String, String, i64);
 /// Reads a row of the search.
 fn read_hit_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HitRow> {
     Ok((
-        row.get(0)?,
-        row.get(1)?,
-        row.get(2)?,
-        row.get(3)?,
-        row.get(4)?,
-        row.get(5)?,
-        row.get(6)?,
-        row.get(7)?,
+        row.get(HIT_COLUMN_NAME)?,
+        row.get(HIT_COLUMN_PATH)?,
+        row.get(HIT_COLUMN_OUTPUT)?,
+        row.get(HIT_COLUMN_LEVEL)?,
+        row.get(HIT_COLUMN_LANGUAGE)?,
+        row.get(HIT_COLUMN_SNIPPET)?,
+        row.get(HIT_COLUMN_DIGEST)?,
+        row.get(HIT_COLUMN_KEPT)?,
     ))
 }
 
