@@ -1267,3 +1267,35 @@ fn a_scan_that_found_nothing_changed_copies_the_drift_figures() {
     let rows = drift_row(&conn, 20);
     assert_eq!((rows[0].2, rows[1].2), (None, Some(2)));
 }
+
+#[test]
+#[cfg(test)]
+fn the_drift_points_list_every_scan_oldest_first_with_their_gaps() {
+    use codeskimr_application::drift::{DriftHistory, DriftStore};
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    store.record_drift(SnapshotId::new(20), &figures()).unwrap();
+    let points = store.drift_points(PROJECT).unwrap();
+    assert_eq!(points.len(), 2, "one point per scan");
+    assert!(points[0].created <= points[1].created);
+    assert_eq!(
+        points[0].layer_violations_new, None,
+        "a scan before the step is a gap"
+    );
+    assert_eq!(points[1].layer_violations_new, Some(5));
+    assert_eq!(points[1].layer_violations_old, Some(7));
+    assert_eq!(points[1].module_cycles, None);
+    assert_eq!(points[1].rules_digest.as_deref(), Some("abc"));
+}
+
+#[test]
+#[cfg(test)]
+fn the_drift_points_of_an_unknown_project_are_an_error() {
+    use codeskimr_application::drift::DriftHistory;
+    use codeskimr_domain::ProjectId;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    assert!(store.drift_points(ProjectId::new(77)).is_err());
+}

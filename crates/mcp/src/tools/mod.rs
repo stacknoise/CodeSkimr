@@ -10,6 +10,7 @@ mod context;
 mod conventions;
 mod dependencies;
 mod diff;
+mod drift;
 mod instructions;
 mod modules;
 mod patterns;
@@ -34,6 +35,7 @@ use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
 use codeskimr_application::conventions::ConventionChecker;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
@@ -140,6 +142,8 @@ pub struct Ports {
     pub text: Arc<dyn SourceText>,
     /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
     pub pattern_languages: Arc<dyn PatternLanguages>,
+    /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
+    pub drift: Arc<dyn DriftHistory>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -169,6 +173,7 @@ pub struct Tools {
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
     pattern_languages: Arc<dyn PatternLanguages>,
+    drift: Arc<dyn DriftHistory>,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -225,6 +230,7 @@ impl Tools {
             mentions: ports.mentions,
             text: ports.text,
             pattern_languages: ports.pattern_languages,
+            drift: ports.drift,
             limits,
             risks,
             default_project,

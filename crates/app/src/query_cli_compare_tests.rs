@@ -4,9 +4,9 @@
 use std::fs;
 
 use codeskimr_cli::{
-    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, MetricsOptions,
-    MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery, ScansQuery,
-    SnapshotsQuery, SyntaxErrorsQuery,
+    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, DbSizesQuery, DriftQuery,
+    MetricsOptions, MetricsSide, QueryAction, QueryTarget, RetentionChange, RetentionQuery,
+    ScansQuery, SnapshotsQuery, SyntaxErrorsQuery,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ScanMode;
@@ -91,6 +91,26 @@ fn the_snapshots_are_listed_newest_first_in_json_and_text() {
     }));
     assert!(text.contains("2 kept"), "{text}");
     assert!(text.contains("Languages: "), "{text}");
+}
+
+#[test]
+fn the_drift_answers_in_json_and_text_for_a_scanned_project() {
+    let world = two_scans();
+    let query = |json, group: Option<&str>| {
+        QueryAction::Drift(DriftQuery {
+            window_days: Some(30),
+            grouping: group.map(str::to_owned),
+            target: target(json),
+        })
+    };
+    let answer = world.json(&query(true, Some("day")));
+    assert_eq!(answer["schema"], 1);
+    assert_eq!(answer["grouping"], "day");
+    assert_eq!(answer["series"].as_array().unwrap().len(), 4, "{answer}");
+    assert_eq!(answer["rows"].as_array().unwrap().len(), 4, "{answer}");
+    let text = world.text(&query(false, None));
+    assert!(text.contains("Architecture drift: "), "{text}");
+    assert!(text.contains("Layer violations (new): now "), "{text}");
 }
 
 const BROKEN: &str = "namespace Demo;\n\npublic class Broken\n{\n    public void Run( {\n}\n";

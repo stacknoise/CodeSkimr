@@ -608,6 +608,17 @@ pub struct SnapshotsQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr drift` (ADR 0219).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DriftQuery {
+    /// Only the scans of the last days; all scans if `None`.
+    pub window_days: Option<u32>,
+    /// `scan`, `day` or `week`; `scan` if `None`.
+    pub grouping: Option<String>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr patterns`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatternsQuery {
@@ -808,6 +819,8 @@ pub enum QueryAction {
     Scans(ScansQuery),
     /// Lists the kept snapshots of the project (ADR 0155).
     Snapshots(SnapshotsQuery),
+    /// Shows the drift of the architecture over the scans (ADR 0219).
+    Drift(DriftQuery),
     /// Lists the design patterns that the structure of the newest scan shows.
     Patterns(PatternsQuery),
     /// Lists the files of the newest scan that were read with syntax errors.
@@ -849,6 +862,7 @@ impl QueryAction {
             | Self::Patterns(PatternsQuery { target, .. })
             | Self::Scans(ScansQuery { target })
             | Self::Snapshots(SnapshotsQuery { target })
+            | Self::Drift(DriftQuery { target, .. })
             | Self::SyntaxErrors(SyntaxErrorsQuery { target })
             | Self::DbSizes(DbSizesQuery { target })
             | Self::Compact(CompactQuery { target })

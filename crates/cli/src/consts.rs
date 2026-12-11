@@ -1451,3 +1451,84 @@ pub const LEVEL2_CODE_FAILED: &str = "failed";
 pub const JSON_LEVEL2: &str = "level2";
 /// The key of the reason of a line of level 2 in the JSON of a scan.
 pub const JSON_REASON: &str = "reason";
+
+/// Name of the command that shows the drift of the architecture (ADR 0219).
+pub const COMMAND_DRIFT: &str = "drift";
+/// Option: the last days the drift shows.
+pub const ARG_DRIFT_WINDOW: &str = "window";
+/// Option: how the points of the drift are put together.
+pub const ARG_DRIFT_GROUP: &str = "group";
+/// Value name of a number of days.
+pub const VALUE_DAYS: &str = "DAYS";
+/// Value name of a grouping.
+pub const VALUE_GROUPING: &str = "GROUPING";
+/// The words of `--group`, the same as the groupings of the drift report.
+pub const DRIFT_GROUPS: [&str; 3] = ["scan", "day", "week"];
+
+/// Names in the answer of the drift report and in the texts made from it.
+pub mod drift {
+    use codeskimr_codes::i18n;
+
+    /// Field: how many scans are in the window.
+    pub const SCANS: &str = "scans";
+    /// Field: the grouping of the series.
+    pub const GROUPING: &str = "grouping";
+    /// Field: the rows of the table.
+    pub const ROWS: &str = "rows";
+    /// Field: the markers.
+    pub const MARKERS: &str = "markers";
+    /// Field: the figure of a row.
+    pub const FIGURE: &str = "figure";
+    /// Field: the newest value of a row.
+    pub const NOW: &str = "now";
+    /// Field: the value 30 days ago.
+    pub const DAYS_30: &str = "days_30";
+    /// Field: the value 6 months ago.
+    pub const DAYS_180: &str = "days_180";
+    /// Field: the verdict of a row.
+    pub const VERDICT: &str = "verdict";
+    /// Field: the time of a marker.
+    pub const AT: &str = "at";
+    /// Field: the kind of a marker.
+    pub const KIND: &str = "kind";
+    /// Field: the version of the program of a marker.
+    pub const PROGRAM_VERSION: &str = "program_version";
+    /// Field: the time of the first scan with a point.
+    pub const FIRST_AT: &str = "first_at";
+    /// The kind of a marker for a new program version.
+    pub const KIND_VERSION: &str = "program_version";
+
+    /// Argument `{ $scans }`.
+    pub const ARG_SCANS: &str = "scans";
+    /// Argument `{ $grouping }`.
+    pub const ARG_GROUPING: &str = "grouping";
+    /// Argument `{ $figure }`.
+    pub const ARG_FIGURE: &str = "figure";
+    /// Argument `{ $now }`.
+    pub const ARG_NOW: &str = "now";
+    /// Argument `{ $month }`.
+    pub const ARG_MONTH: &str = "month";
+    /// Argument `{ $half }`.
+    pub const ARG_HALF: &str = "half";
+    /// Argument `{ $verdict }`.
+    pub const ARG_VERDICT: &str = "verdict";
+    /// Argument `{ $time }`.
+    pub const ARG_TIME: &str = "time";
+    /// Argument `{ $version }`.
+    pub const ARG_VERSION: &str = "version";
+
+    /// The text of each figure, by the word in the answer.
+    pub const FIGURES: [(&str, &str); 4] = [
+        ("layer_violations_new", i18n::DRIFT_FIGURE_LAYER_NEW),
+        ("layer_violations_old", i18n::DRIFT_FIGURE_LAYER_OLD),
+        ("module_cycles", i18n::DRIFT_FIGURE_CYCLES),
+        ("coupling_ce", i18n::DRIFT_FIGURE_COUPLING),
+    ];
+    /// The text of each verdict, by the word in the answer.
+    pub const VERDICTS: [(&str, &str); 4] = [
+        ("better", i18n::DRIFT_VERDICT_BETTER),
+        ("worse", i18n::DRIFT_VERDICT_WORSE),
+        ("same", i18n::DRIFT_VERDICT_SAME),
+        ("unknown", i18n::DRIFT_VERDICT_UNKNOWN),
+    ];
+}
