@@ -6,7 +6,6 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{McpObserver, McpTransport};
-use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
     MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
@@ -17,6 +16,7 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
     MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
 use rmcp::ErrorData;
@@ -188,6 +188,9 @@ fn resource_texts(messages: &Messages) -> Result<Vec<(ResourceKind, String)>, Co
 fn resource_failure(error: &McpError) -> ErrorData {
     let report = error.report();
     let data = serde_json::to_value(&report).ok();
+    if error.code() == ErrorCode::UnexpectedInternalError {
+        return ErrorData::internal_error(report.description, data);
+    }
     ErrorData::resource_not_found(report.description, data)
 }
 

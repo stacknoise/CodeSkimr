@@ -534,7 +534,7 @@ async fn the_errors_resource_lists_the_codes_in_use() {
 }
 
 #[tokio::test]
-async fn a_resource_that_does_not_exist_is_refused_with_the_same_error() {
+async fn a_resource_that_does_not_exist_is_refused() {
     let mut client = connected().await;
     for (id, uri) in [
         (2, "codeskimr://1/unknown"),
