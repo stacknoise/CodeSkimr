@@ -1,0 +1,10 @@
+# Without type annotations a holder cannot be seen: only shapes of inheritance and static members.
+[[true]]
+pattern = "template-method"
+symbols = ["Report", "SalesReport", "StockReport"]
+[[false]]
+pattern = "strategy"
+symbols = ["Report", "SalesReport", "StockReport"]
+[[false]]
+pattern = "observer"
+symbols = ["Report"]

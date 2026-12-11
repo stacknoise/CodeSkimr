@@ -9,9 +9,12 @@ pub mod code_map;
 pub mod consts;
 mod descriptor;
 pub mod explain_cache;
+
+pub mod drift;
 pub mod hotspots;
 pub mod ports;
 pub mod register;
+pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
-pub use register::register_hotspots;
+pub use register::{register_drift, register_hotspots, register_pages, register_test_reach};

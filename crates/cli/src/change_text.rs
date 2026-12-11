@@ -57,7 +57,7 @@ fn duration_text(speak: &Speaker<'_>, value: &Value, name: &str) -> Result<Strin
 }
 
 /// Seconds since the epoch as `YYYY-MM-DD HH:MM` in UTC.
-fn time_text(seconds: i64) -> String {
+pub(crate) fn time_text(seconds: i64) -> String {
     let days = seconds.div_euclid(SECONDS_PER_DAY);
     let rest = seconds.rem_euclid(SECONDS_PER_DAY);
     let (year, month, day) = civil_from_days(days);

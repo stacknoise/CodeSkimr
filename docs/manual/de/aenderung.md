@@ -48,7 +48,7 @@ Eine Verwendung ist „angepasst“, wenn das Symbol, das sie enthält, im selbe
 - Gezählt werden die Stellen, nicht die Zeilen: „3 Stellen offen“ kann zwei Zeilen sein. Die Antwort von REST und MCP bleibt eine Liste mit jeder Stelle samt Spalte.
 - Stellen, die ein Symbol nur über eine [Brücken-Regel](bruecken.md) nutzen, zählt die Ansicht getrennt („+ n über Brücke“). Sie sind deklariert, nicht gefunden, und kein „sicher“ oder „wahrscheinlich“.
 
-**Wann es keine Prüfliste gibt.** Ein Symbol, dessen Inhalt sich geändert hat, und ein neues Symbol haben keine Prüfliste, weil ihre Verwendungen durch diese Änderung nicht brechen können. Die Ansicht erklärt das selbst: Jeder Chip der Art der Änderung hat einen Tooltip. Bei einer Zeile mit nur geändertem Inhalt sagen die Tooltips, warum es keine Prüfliste und keine Zahl der Verwendungen („—“) gibt und warum das Detail leer ist: Gespeichert ist nur ein Hash des Inhalts, es ist also bekannt, dass der Rumpf sich geändert hat, aber nicht was.
+**Wann es keine Prüfliste gibt.** Ein Symbol, dessen Inhalt sich geändert hat, eine Konstante, die nur einen anderen Wert derselben Art hat (Chip „Wert“: gleicher Text vor dem Gleichheitszeichen, beide Werte Text, Zahl, Wahrheitswert, Liste oder Objekt mit gleichen obersten Schlüsseln), und ein neues Symbol haben keine Prüfliste, weil ihre Verwendungen durch diese Änderung nicht brechen können. Die Ansicht erklärt das selbst: Jeder Chip der Art der Änderung hat einen Tooltip. Bei einer Zeile mit nur geändertem Inhalt sagen die Tooltips, warum es keine Prüfliste und keine Zahl der Verwendungen („—“) gibt und warum das Detail leer ist: Gespeichert ist nur ein Hash des Inhalts, es ist also bekannt, dass der Rumpf sich geändert hat, aber nicht was.
 
 Unter der Tabelle nennt die Ansicht neue Schichtverstöße und neue Schichtzyklen (Abhängigkeiten zwischen Schichten, die der Ziel-Scan hat und der Basis-Scan nicht hatte) sowie die kritischen Symbole, die der Unterschied berührt.
 
@@ -114,7 +114,7 @@ Wählen Sie in der Ansicht „Änderung“ den Reiter **Vergleich** und dort die
 
 ### Aufbau
 
-Die beiden Auswahlfelder wählen die Scans; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind; ein umbenanntes Symbol erscheint deshalb als entfernt und neu.
+Die beiden Auswahlfelder wählen die Scans; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
 
 ### Bedienung
 
@@ -124,7 +124,7 @@ Die Liste hat dieselbe Filterzeile, mit ausgegrautem „Nur mit offenen Stellen�
 
 | Frage                                            | Antwort                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit oder Inhalt).                  |
+| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt).                  |
 | Wohin ist ein Symbol gezogen?                    | Ein verschobenes Symbol zeigt seine alte und neue Datei.                                                |
 | Wurde ein Symbol umbenannt?                      | Es erscheint als entfernt und neu, denn Art, qualifizierter Name und Parametertypen müssen gleich sein. |
 

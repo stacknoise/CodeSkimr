@@ -13,6 +13,7 @@ import {
 } from "./geometry";
 import type { BarShape, Spot, SpotScale } from "./geometry";
 import type { Bar, Row } from "./types";
+import { YGrid } from "./YGrid";
 import styles from "./Charts.module.css";
 
 function BarMark(props: { shape: BarShape; limit: number }) {
@@ -76,26 +77,14 @@ function UsageAxis(props: Scale) {
   const right = HOTSPOTS.width - HOTSPOTS.right;
   return (
     <>
-      <For each={usageTicks(props.maxY)}>
-        {(tick) => (
-          <>
-            <line
-              class={styles.grid}
-              x1={HOTSPOTS.left}
-              x2={right}
-              y1={props.y(tick)}
-              y2={props.y(tick)}
-            />
-            <text
-              x={HOTSPOTS.left - HOTSPOTS.labelGap}
-              y={props.y(tick)}
-              text-anchor={TEXT_ANCHOR.end}
-            >
-              {tick}
-            </text>
-          </>
-        )}
-      </For>
+      <YGrid
+        ticks={usageTicks(props.maxY)}
+        y={props.y}
+        left={HOTSPOTS.left}
+        right={right}
+        labelX={HOTSPOTS.left - HOTSPOTS.labelGap}
+        class={styles.grid}
+      />
       <text x={0} y={HOTSPOTS.axisTitle}>
         {t(I18N_KEYS.STATS_AXIS_USAGES)}
       </text>

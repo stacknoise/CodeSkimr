@@ -40,6 +40,7 @@ export const REASON = {
   signature: "signature",
   visibility: "visibility",
   content: "content",
+  value: "value",
 } as const;
 /** The status and the confidence of a usage. */
 export const STATUS = { adapted: "adapted", notTouched: "not_touched" } as const;
@@ -79,6 +80,17 @@ export const REASON_PILL: Record<string, PillSpec> = {
     tone: TONE.neutral,
     hint: I18N_KEYS.CHANGE_VIEW_KIND_CONTENT_HINT,
   },
+  value: {
+    label: I18N_KEYS.CHANGE_VIEW_KIND_VALUE,
+    tone: TONE.neutral,
+    hint: I18N_KEYS.CHANGE_VIEW_KIND_VALUE_HINT,
+  },
+};
+/** The pill of a move that was found by name and shape, not by the key (ADR 0225). */
+export const BY_SHAPE_PILL: PillSpec = {
+  label: I18N_KEYS.CHANGE_VIEW_KIND_BY_SHAPE,
+  tone: TONE.warn,
+  hint: I18N_KEYS.CHANGE_VIEW_KIND_BY_SHAPE_HINT,
 };
 /** The pill that names what happened to a symbol that did not change in place. */
 export const CAUSE_PILL: Record<string, PillSpec> = {

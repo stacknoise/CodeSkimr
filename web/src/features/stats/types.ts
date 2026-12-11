@@ -38,7 +38,7 @@ export interface Row {
 }
 
 /** The reasons of a symbol without usages. */
-export type Reason = "private" | "internal" | "public" | "approximate";
+export type Reason = "private" | "internal" | "public" | "approximate" | "tested_only";
 
 /** The symbols without usages per assessment. */
 export interface UnusedCounts {

@@ -5,15 +5,16 @@
 //! on. Only numbers are stored. `file_trend` keeps the same for single files (ADR 0194): a row
 //! whenever the content hash of a path differs from the one before.
 
-use codeskimr_application::drift::{DriftFigures, DriftStore};
+use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::Confirmation;
-use codeskimr_domain::{CommitHash, SnapshotId};
+use codeskimr_domain::{CommitHash, ProjectId, SnapshotId};
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::codec::column_int;
+use crate::codec::{Cols, column_int, small};
 use crate::consts::PROGRAM_VERSION;
 use crate::error::StorageResult;
+use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -78,5 +79,30 @@ impl DriftStore for ProjectDb {
     fn record_drift(&self, snapshot: SnapshotId, figures: &DriftFigures) -> Result<(), CodedError> {
         self.write(|tx| crate::trend::record_drift(tx, snapshot, figures))
             .map_err(CodedError::from)
+    }
+}
+
+impl DriftHistory for ProjectDb {
+    fn drift_points(&self, project: ProjectId) -> Result<Vec<DriftPoint>, CodedError> {
+        self.read(|conn| {
+            load_project(conn, project)?;
+            let points = conn
+                .prepare_cached(sql::DRIFT_POINTS)?
+                .query_map(params![column_int(project.get())?], |row| {
+                    let cols = Cols::new(row);
+                    Ok(DriftPoint {
+                        created: cols.take()?,
+                        program_version: cols.take()?,
+                        layer_violations_new: cols.take::<Option<i64>>()?.map(small),
+                        layer_violations_old: cols.take::<Option<i64>>()?.map(small),
+                        module_cycles: cols.take::<Option<i64>>()?.map(small),
+                        ce_sum: small(cols.take()?),
+                        rules_digest: cols.take()?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(points)
+        })
+        .map_err(CodedError::from)
     }
 }
