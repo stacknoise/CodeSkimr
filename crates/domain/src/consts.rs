@@ -20,6 +20,26 @@ pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).
 pub const MODULE_NAME_SEPARATOR: &str = "::";
 
+/// Separator of a member from its owner in the qualified names of some languages (`=>`).
+pub const MEMBER_ARROW_SEPARATOR: &str = "=>";
+
+/// Label of `ChangeColumn::Change`.
+pub const SORT_COLUMN_CHANGE: &str = "change";
+/// Label of `ChangeColumn::Symbol`.
+pub const SORT_COLUMN_SYMBOL: &str = "symbol";
+/// Label of `ChangeColumn::Owner`.
+pub const SORT_COLUMN_OWNER: &str = "owner";
+/// Label of `ChangeColumn::Code`.
+pub const SORT_COLUMN_CODE: &str = "code";
+/// Label of `ChangeColumn::Path`.
+pub const SORT_COLUMN_PATH: &str = "path";
+/// Label of `ChangeColumn::Visibility`.
+pub const SORT_COLUMN_VISIBILITY: &str = "visibility";
+/// Label of `ChangeColumn::Usages`.
+pub const SORT_COLUMN_USAGES: &str = "usages";
+/// Label of `ChangeColumn::State`.
+pub const SORT_COLUMN_STATE: &str = "state";
+
 /// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
 pub const ROOT_MODULE_NAME: &str = "(root)";
 

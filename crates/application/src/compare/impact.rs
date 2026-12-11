@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
-    Comparison, Direction, ImpactSubject, Matched, SnapshotId, SymbolId, UsageQuery,
+    ChangeColumn, ChangeSort, Comparison, Direction, ImpactSubject, Matched, SnapshotId, SortKey,
+    SymbolId, UsageQuery, sort_keyed, sorted_subjects,
 };
 
 use super::report::{
@@ -127,11 +128,53 @@ fn content_counts(
     Ok(counts)
 }
 
+/// What the read of the impact is asked for beyond the filter.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ImpactAsk<'a> {
+    /// The part of the list to return.
+    pub window: &'a ListWindow,
+    /// Keep only symbols with a place on the checklist.
+    pub only_open: bool,
+    /// How the symbols are sorted before the cut (ADR 0205).
+    pub sort: Option<ChangeSort>,
+}
+
+/// The sort key of an impact that needs the usages: the number the column shows.
+fn usage_key(impact: &SymbolImpact, column: ChangeColumn) -> SortKey {
+    SortKey::Number(match column {
+        ChangeColumn::Usages => impact.usages.total,
+        _ => impact.not_touched(),
+    })
+}
+
+/// The symbols of the impact sorted by a column of usages, and the window of them.
+fn window_by_usages(
+    symbols: Vec<SymbolImpact>,
+    (sort, window): (ChangeSort, &ListWindow),
+) -> Vec<SymbolImpact> {
+    sort_keyed(symbols, sort.descending, |item| {
+        Some(usage_key(item, sort.column))
+    })
+    .into_iter()
+    .skip(window.offset)
+    .take(window.limit)
+    .collect()
+}
+
+/// The subjects in the order the sort asks for, if it does not need the usages.
+fn ordered_subjects(kept: &Comparison, sort: Option<ChangeSort>) -> Vec<ImpactSubject> {
+    let subjects = kept.impact_subjects();
+    match sort {
+        Some(one) if !one.column.needs_usages() => sorted_subjects(subjects, one),
+        _ => subjects,
+    }
+}
+
 /// The direct usages of the symbols whose usages a change can break, read in `base`. The symbols
 /// are those of `kept`, the part of `whole` that the filter kept; `whole` tells which usages count
-/// as adapted. With `only_open` a symbol without a place on the checklist is left out and the
-/// total counts only the symbols that stay, so every symbol is read before the cut. Without it only
-/// the symbols that are listed are read.
+/// as adapted. With `only_open`, or a sort by a column of usages, every symbol is read before the
+/// cut (a symbol without a place on the checklist is left out with `only_open` and the total
+/// counts only the symbols that stay). Without them only the symbols that are listed are read.
 ///
 /// # Errors
 /// A coded failure of the `STO` group.
@@ -139,13 +182,20 @@ pub(super) fn read(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
     base: SnapshotId,
     (whole, kept): (&Comparison, &Comparison),
-    (window, only_open): (&ListWindow, bool),
+    ask: ImpactAsk<'_>,
 ) -> Result<Impact, CodedError> {
+    let ImpactAsk {
+        window,
+        only_open,
+        sort,
+    } = ask;
     let touched = whole.touched_in_base();
+    let by_usages = sort.is_some_and(|one| one.column.needs_usages());
+    let subjects = ordered_subjects(kept, sort);
     let mut total = 0;
     let mut symbols = Vec::new();
-    for subject in kept.impact_subjects() {
-        let listing = total >= window.offset && symbols.len() < window.limit;
+    for subject in subjects {
+        let listing = by_usages || (total >= window.offset && symbols.len() < window.limit);
         if !listing && !only_open {
             total += 1;
             continue;
@@ -163,6 +213,9 @@ pub(super) fn read(
                 bridged,
             });
         }
+    }
+    if let Some(one) = sort.filter(|_| by_usages) {
+        symbols = window_by_usages(symbols, (one, window));
     }
     Ok(Impact {
         symbols: Listed {

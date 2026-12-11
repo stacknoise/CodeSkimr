@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    AnnotationId, ChangeFilter, ImpactSubject, LayerName, Matched, ProjectId, QualifiedName,
-    Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
+    AnnotationId, ChangeFilter, ChangeSort, ImpactSubject, LayerName, Matched, ProjectId,
+    QualifiedName, Reference, RelativePath, SnapshotId, SymbolFact, SymbolId, SymbolKind,
 };
 
 use crate::bridge_uses::BridgeNeighbour;
@@ -79,6 +79,9 @@ pub struct ComparisonRequest {
     pub filter: ChangeFilter,
     /// Which part of the lists to list; `None` lists the first ones, as `compare.*` says.
     pub window: Option<ListWindow>,
+    /// How the lists are sorted before they are cut (ADR 0205); `None` keeps the order of file,
+    /// name and id.
+    pub sort: Option<ChangeSort>,
 }
 
 /// The filter as a surface names it, in labels and text: `codeskimr change --match TEXT --cause ...`,
@@ -115,6 +118,19 @@ pub fn change_filter(wanted: FilterWanted<'_>) -> Result<ChangeFilter, CodedErro
             .transpose()?,
         public_only: wanted.public_only,
         only_open: wanted.only_open,
+    })
+}
+
+/// The sort of a request as the caller named it: a column of the lists and the direction.
+///
+/// # Errors
+/// `API-101` for a column that is not known.
+pub fn change_sort(column: &str, descending: bool) -> Result<ChangeSort, CodedError> {
+    Ok(ChangeSort {
+        column: column
+            .parse()
+            .map_err(|_| CodedError::new(ErrorCode::RequestInvalid))?,
+        descending,
     })
 }
 

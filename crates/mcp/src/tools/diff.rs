@@ -83,6 +83,7 @@ impl Tools {
                 limit: window.limit,
                 usages: u32::try_from(window.limit).unwrap_or(u32::MAX),
             }),
+            sort: None,
         })?;
         let mut answer = to_json(&ComparisonAnswer::new(
             &comparison,

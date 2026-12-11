@@ -8,6 +8,7 @@ mod alert;
 mod annotation;
 mod compare;
 mod compare_filter;
+mod compare_sort;
 mod consts;
 mod coupling;
 mod error;
@@ -64,6 +65,7 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
+pub use compare_sort::{ChangeColumn, ChangeSort, SortKey, sort_keyed, sorted_subjects};
 pub use consts::{COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR};
 pub use coupling::{SymbolPair, coupling, coupling_with};
 pub use error::ModelError;

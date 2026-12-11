@@ -11,7 +11,7 @@ use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
-    MetricsWanted, ScanDiffs, change_filter, metrics_request,
+    MetricsWanted, ScanDiffs, change_filter, change_sort, metrics_request,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
@@ -66,6 +66,21 @@ pub struct CompareInput {
     /// Only symbols with places that no change touches; counts in the usages of `scans.impact`.
     #[serde(default)]
     pub only_open: bool,
+    /// How the lists are sorted before they are cut to the window (ADR 0205); the order of file,
+    /// name and id if left out.
+    #[serde(default)]
+    pub sort: Option<CompareSort>,
+}
+
+/// The sort of `scans.compare` and `scans.impact`: a column and the direction.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CompareSort {
+    /// `change`, `symbol`, `owner`, `code`, `path`, `visibility`, `usages` or `state`; another
+    /// word is `API-101`.
+    pub column: String,
+    /// Largest value (or last text) first.
+    #[serde(default)]
+    pub descending: bool,
 }
 
 /// What the command reads.
@@ -134,6 +149,11 @@ fn answer(
             only_open: input.only_open,
         })?,
         window: None,
+        sort: input
+            .sort
+            .as_ref()
+            .map(|sort| change_sort(&sort.column, sort.descending))
+            .transpose()?,
     })?;
     Ok(ComparisonAnswer::new(&comparison, None))
 }

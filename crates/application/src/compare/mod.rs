@@ -33,7 +33,7 @@ pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, m
 pub use report::{
     BridgedUsage, ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact,
     ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
-    UsageStatus, change_filter,
+    UsageStatus, change_filter, change_sort,
 };
 pub use snapshots::{SnapshotLanguageOut, SnapshotListAnswer, SnapshotOut, snapshot_list};
 pub use wire::{
@@ -146,7 +146,11 @@ impl ScanComparer {
             &self.ports.source.comparison_facts(base.snapshot)?,
             &self.ports.source.comparison_facts(target.snapshot)?,
         );
-        let kept = comparison.filtered(&request.filter);
+        let filtered = comparison.filtered(&request.filter);
+        let kept = match request.sort {
+            Some(sort) => filtered.sorted(sort),
+            None => filtered,
+        };
         let window = request.window.unwrap_or_else(|| self.limits.first_window());
         let impact = request
             .with_impact
@@ -156,7 +160,11 @@ impl ScanComparer {
                     (&*self.ports.usages, &*self.ports.index, &view),
                     base.snapshot,
                     (&comparison, &kept),
-                    (&window, request.filter.only_open),
+                    impact::ImpactAsk {
+                        window: &window,
+                        only_open: request.filter.only_open,
+                        sort: request.sort,
+                    },
                 )
             })
             .transpose()?;
