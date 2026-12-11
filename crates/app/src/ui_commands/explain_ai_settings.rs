@@ -129,6 +129,11 @@ impl AiSettingsFile {
         }
     }
 
+    /// The data folder that holds the file.
+    fn data_dir(&self) -> &Path {
+        self.path.parent().unwrap_or(&self.path)
+    }
+
     /// The settings as they count now: the configuration with the stored choices over it. A file
     /// that is missing, too big, damaged or holds an unusable value counts as none.
     #[must_use]
@@ -213,6 +218,7 @@ impl AiSetup {
     pub(super) fn clear_cache(&self, principal: Principal) -> Result<AiStatus, CodedError> {
         access::require(&principal, Permission::ExplainAi)?;
         self.cache.clear()?;
+        crate::explain_legacy::forget_old_cache_file(self.file.data_dir())?;
         self.status()
     }
 

@@ -3,18 +3,30 @@
 use std::fs;
 use std::path::Path;
 
-use codeskimr_codes::ErrorCode;
+use codeskimr_application::error::CodedError;
+use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::consts::EXPLAIN_AI_CACHE_FILE;
 
-/// Deletes `explain-ai-cache.json` of the data folder at the first start after the update. Its
-/// answers hold no symbol and no project, so they are not imported. A file that is not there is
-/// fine; one that cannot be removed is a warning (`APP-201`), the next start tries again.
-pub(crate) fn remove_old_cache_file(data_dir: &Path) {
+/// Deletes `explain-ai-cache.json` of the data folder. Its answers hold no symbol and no project,
+/// so they are not imported. A file that is not there is fine.
+///
+/// # Errors
+///
+/// `APP-201` if the file exists and cannot be removed.
+pub(crate) fn forget_old_cache_file(data_dir: &Path) -> Result<(), CodedError> {
     match fs::remove_file(data_dir.join(EXPLAIN_AI_CACHE_FILE)) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(_) => tracing::warn!(code = ErrorCode::DataDirUnavailable.id()),
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(CodedError::new(ErrorCode::DataDirUnavailable)),
+    }
+}
+
+/// The same at the first start after the update; a file that cannot be removed is a warning, the
+/// next start (or "forget everything") tries again.
+pub(crate) fn remove_old_cache_file(data_dir: &Path) {
+    if let Err(error) = forget_old_cache_file(data_dir) {
+        tracing::warn!(code = error.code().id());
     }
 }
 
@@ -29,6 +41,8 @@ mod tests {
         std::fs::write(&old, "{\"entries\":[]}").unwrap();
         remove_old_cache_file(dir.path());
         assert!(!old.exists());
-        remove_old_cache_file(dir.path());
+        assert!(forget_old_cache_file(dir.path()).is_ok());
+        std::fs::create_dir(&old).unwrap();
+        assert!(forget_old_cache_file(dir.path()).is_err());
     }
 }
