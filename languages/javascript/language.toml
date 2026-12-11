@@ -29,6 +29,7 @@ test_patterns = [
     "**/__tests__/**/*.js",
     "**/test/**/*.js",
     "**/tests/**/*.js",
+    "**/*.testing.js",
 ]
 # Syntax fingerprints: all names alike, literals by kind only.
 identifier_nodes = [
@@ -117,3 +118,32 @@ requirement = { file = ".nvmrc", format = "text" }
 config = "tsconfig.json"
 extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
 index = "index"
+
+# Methods that a framework calls on the instance by their name (ADR 0151, ADR 0226): the life cycle of
+# web components, Lit elements and Lit reactive controllers. Only methods count, a free function
+# of the same name is not one.
+[entry_points]
+members_only = true
+names = [
+    # Web components (custom elements).
+    "connectedCallback",
+    "disconnectedCallback",
+    "adoptedCallback",
+    "attributeChangedCallback",
+    # Lit elements.
+    "render",
+    "willUpdate",
+    "update",
+    "updated",
+    "firstUpdated",
+    "shouldUpdate",
+    "createRenderRoot",
+    "performUpdate",
+    "scheduleUpdate",
+    "getUpdateComplete",
+    # Lit reactive controllers.
+    "hostConnected",
+    "hostDisconnected",
+    "hostUpdate",
+    "hostUpdated",
+]

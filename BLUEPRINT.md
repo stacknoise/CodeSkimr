@@ -99,6 +99,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Design tokens (colours, sizes, fonts) | `web/src/shared/theme/tokens.ts`, generated from `design/tokens.toml` (section 15.3) |
 | Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
+- Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time`; no setting may raise them (ADR 0221). Defaults a user may reasonably change (list sizes, caches, parallelism) move to `config/default.toml` when their area is next touched.
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
   - TypeScript: ESLint `no-magic-numbers` plus `i18next/no-literal-string`, configured with the same exceptions.
@@ -183,6 +184,7 @@ codeskimr/
 │  │  ├─ auth/                 codeskimr_auth          users, login, tokens (after 1.0, ADR 0019)
 │  │  └─ i18n/                 codeskimr_i18n          Fluent bundles
 │  ├─ egress/                  codeskimr_egress        the egress proxy of the container network: rules and the program `codeskimr-egress-proxy` (ADR 0138)
+│  ├─ screens/                 codeskimr_screens       the commands of the pages: read ports, no adapter (ADR 0213)
 │  ├─ server/                  codeskimr_server        axum: REST, WebSocket, embedded UI
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
@@ -217,9 +219,10 @@ codeskimr/
 | `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
 | `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
 | `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
-| `server`, `cli` | `application`, `domain`, `codes`, `i18n` |
-| `mcp` | `application`, `domain`, `codes`, `i18n` – **never** `secrets` |
-| `app` (binary) | everything; the only place where adapters are wired |
+| `screens` | `application`, `domain`, `codes`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
+| `server`, `cli` | `application`, `domain`, `codes`, `i18n`, `screens` |
+| `mcp` | `application`, `domain`, `codes`, `i18n`, `screens` – **never** `secrets` |
+| `app` (binary) | everything; the only place where adapters are wired. It wires adapters and builds the ports of the pages, and holds no page logic (ADR 0213) |
 
 ### 4.3 Runtime model
 
@@ -245,7 +248,7 @@ codeskimr/
 | Hashing | `blake3` | fast content hashes for incremental scans |
 | CLI | `clap` | standard |
 | MCP | `rmcp` (official Rust SDK) | protocol compliance |
-| REST client | hand-written TypeScript client over the command registry; no `utoipa` (ADR 0215) | the registry is the single source; a comparing test is planned (ADR 0215) |
+| REST client | hand-written TypeScript client over the command registry; no `utoipa` (ADR 0215) | the registry is the single source; the test `web/src/shared/api/commandIds.test.ts` compares the ids it names with the registry (ADR 0215) |
 | i18n | `fluent-bundle`, `icu4x` | shared `.ftl` files with the frontend |
 | Secrets | `keyring-core` with the native stores, `secrecy`, `zeroize`, `memsec` | section 12, ADR 0018 |
 | Errors | `thiserror` | typed errors per crate |
@@ -505,7 +508,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 
 ### 10.3 REST and WebSocket
 
-- **REST** under `/api/v1`, one endpoint per command of the registry. The TypeScript client is hand-written; a test that compares it with the registry is planned (ADR 0215, no OpenAPI).
+- **REST** under `/api/v1`, one endpoint per command of the registry. The TypeScript client is hand-written; the test `commandIds.test.ts` keeps the command ids of the web code equal to the registry (ADR 0215, no OpenAPI).
 - **WebSocket** at `/api/v1/events` streams domain events: scan progress, snapshot created, files changed, alerts changed (`alerts_changed`: project id and number of open alerts only, ADR 0068), job state (`job_changed`: job id, kind, project, origin, state; the progress of a scan of another process is the ordinary `scan_progressed`; ADR 0120; ADR 0123 adds the state `waiting` (reserved), the kinds `level2`, `stats` and `export`, and the message `job_progressed`: job id, done and total only), level 2 progress (`level2_progressed`: project, language id and stage label; `level2_finished`: project, snapshot and counts of languages checked, skipped and failed; ADR 0072).
 - Every error response carries the error code (section 11).
 - **Token for the UI:** the browser UI obtains the installation token through a one-time launch code in the URL fragment, exchanged once at `/api/v1/session/exchange` and kept in `sessionStorage` (ADR 0028). The token is never embedded in served pages.

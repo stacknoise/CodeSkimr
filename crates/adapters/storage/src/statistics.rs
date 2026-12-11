@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use codeskimr_domain::{
     FileId, LanguageId, Measures, MetricKind, QualifiedName, RelativePath, SymbolFacts, SymbolId,
-    SymbolName, UsageSplit, UsageTally, mark_tests,
+    SymbolName, UsageSplit, UsageTally, mark_standing_in, mark_tests,
 };
 use rusqlite::{Connection, params};
 
@@ -120,6 +120,7 @@ pub(crate) fn load_facts(
         all.push(facts);
     }
     mark_tests(&mut all, names);
+    mark_standing_in(&mut all, &counted.bases);
     tally_usages(&mut all, &counted.usages);
     Ok(all)
 }
