@@ -1,6 +1,6 @@
 # 0220 – Change coupling: files that change in the same scans
 
-Status: proposed (to be put to the product owner on a decision card). It builds on ADR 0194 (hotspots, table `file_trend`) and ADR 0193 (file-level dependencies). Mock 89 (variant for scans, no Git).
+Status: accepted (the product owner accepted it on 2026-12-11). It builds on ADR 0194 (hotspots, table `file_trend`) and ADR 0193 (file-level dependencies). Mock 89 (variant for scans, no Git).
 
 ## Context
 
