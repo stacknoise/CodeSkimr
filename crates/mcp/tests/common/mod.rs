@@ -466,6 +466,7 @@ fn pattern_file() -> SourceFile {
         content_hash: ContentHash::new("h").unwrap(),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
@@ -863,6 +864,7 @@ impl FileAnalyzer for FakeDisk {
             snapshot: request.snapshot,
             id: request.ids.file(),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         };
         let mut function = symbol_named(
             request.ids.symbol().get(),
@@ -1040,7 +1042,16 @@ pub struct FakeCatalog;
 
 impl ProjectCatalog for FakeCatalog {
     fn overviews(&self) -> Result<Vec<ProjectOverview>, CodedError> {
-        Ok(Vec::new())
+        Ok(vec![ProjectOverview {
+            project: FakeProjects.project(PROJECT)?,
+            latest: None,
+            types: 0,
+            languages: Vec::new(),
+            warnings: Vec::new(),
+            left_out: Vec::new(),
+            removing: false,
+            database: None,
+        }])
     }
 
     fn languages(&self, _id: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {

@@ -1,4 +1,4 @@
--- Schema version 50 (file number 0052, the numbers 0050 and 0051 belong to pull requests that follow): the kept answers of the AI explanation, one set per project (ADR 0212).
+-- Schema version 51 (file number 0052, the number 0051 belongs to a pull request that follows): the kept answers of the AI explanation, one set per project (ADR 0212).
 --
 -- They moved here from the file `explain-ai-cache.json` of the data folder (ADR 0190). A row holds
 -- the answer, where it belongs (qualified name and path of the symbol), what it is (output, level,

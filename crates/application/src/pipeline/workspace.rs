@@ -194,6 +194,7 @@ mod tests {
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(1),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         }
     }
 

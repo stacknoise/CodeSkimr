@@ -121,31 +121,57 @@ function bandsOf(model: PictureModel, text: (chip: Chip) => string): PlacedBand[
   });
 }
 
-/** The x of an arrow: one between neighbouring bands has a lane of its own in the gap; one that
- * skips a band runs in the free strip at the right end of the bands, so it crosses no module. */
-function laneOf(skips: boolean, number: number, lanes: number): number {
-  return skips
-    ? G.bandX + G.bandWidth - G.skipEdge - (number % TWICE) * G.skipStep
-    : G.bandX + G.laneStart + (number % lanes) * G.laneWidth;
+/** The x of the lanes in the free strip at the right end of the bands, from the right edge in. */
+function skipLanes(): number[] {
+  return Array.from(
+    { length: G.skipLanes },
+    (_, at) => G.bandX + G.bandWidth - G.skipEdge - at * G.skipStep,
+  );
 }
 
-/** The arrows between bands, each in a lane of its own so that none runs over another. */
+/** The x of the lanes between neighbouring bands: as many as fit left of the strip, so that no
+ * number sits on the line of an arrow that skips a band. */
+function neighbourLanes(): number[] {
+  const strip = G.bandX + G.bandWidth - G.skipEdge - (G.skipLanes - 1) * G.skipStep;
+  const count = Math.max(
+    1,
+    Math.floor((strip - G.pillWidth - G.bandX - G.laneStart) / G.laneWidth) + 1,
+  );
+  return Array.from({ length: count }, (_, at) => G.bandX + G.laneStart + at * G.laneWidth);
+}
+
+/** The gaps between bands (by the index of the band above) that an arrow crosses. */
+function gapsOf(a: number, b: number): [number, number] {
+  return [Math.min(a, b), Math.max(a, b) - 1];
+}
+
+/** The first lane that no arrow with an overlapping span uses. With more crossing arrows than lanes
+ * (more than three that skip a band at once), the least used lane is shared by two. */
+function freeLane(lanes: number[], taken: Map<number, [number, number][]>, span: [number, number]) {
+  const busy = (x: number) =>
+    (taken.get(x) ?? []).filter(([lo, hi]) => lo <= span[1] && span[0] <= hi).length;
+  return lanes.reduce((best, x) => (busy(x) < busy(best) ? x : best), lanes[0] ?? G.bandX);
+}
+
+/** The arrows between bands, each in a lane of its own wherever their spans meet, so that no line
+ * runs over another and no number sits on a line. */
 function arrowsOf(model: PictureModel, bands: PlacedBand[]): PlacedArrow[] {
-  const lanes = Math.max(1, Math.floor((G.bandWidth - G.laneStart - G.bandPad) / G.laneWidth));
   const at = (name: string) => bands.findIndex((one) => one.band.name === name);
-  let skipped = 0;
-  return model.arrows.flatMap((arrow, number) => {
+  const taken = new Map<number, [number, number][]>();
+  return model.arrows.flatMap((arrow) => {
     const [from, to] = [bands[at(arrow.from)], bands[at(arrow.to)]];
     if (!from || !to) {
       return [];
     }
     const down = at(arrow.to) > at(arrow.from);
-    const skips = Math.abs(at(arrow.to) - at(arrow.from)) > 1;
+    const span = gapsOf(at(arrow.from), at(arrow.to));
+    const x = freeLane(span[1] > span[0] ? skipLanes() : neighbourLanes(), taken, span);
+    taken.set(x, [...(taken.get(x) ?? []), span]);
     const fromY = down ? from.y + from.height : from.y;
     return [
       {
         arrow,
-        x: laneOf(skips, skips ? skipped++ : number, lanes),
+        x,
         fromY,
         toY: down ? to.y : to.y + to.height,
         pillY: fromY + (G.gapHeight / TWICE) * (down ? SIGN.right : SIGN.left),

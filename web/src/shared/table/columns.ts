@@ -77,10 +77,16 @@ function actionWidth(actionColumn: boolean | number): number {
  * column gets the width of its longest cell and none is stretched (a column of one icon button is
  * as wide as the button). Then fixed layout, the width of its box and the widths of its columns as
  * the least it may get (a wider table scrolls). */
-function tableStyle(fixed: boolean, total: number): JSX.CSSProperties {
-  return fixed
-    ? { "table-layout": FIXED_LAYOUT, width: FULL_WIDTH, "min-width": `${total}${PIXEL_UNIT}` }
-    : { width: CONTENT_WIDTH };
+function tableStyle(fixed: boolean, total: number, filled: boolean): JSX.CSSProperties {
+  if (!fixed) {
+    return { width: CONTENT_WIDTH };
+  }
+  const exact = `${total}${PIXEL_UNIT}`;
+  // Without a column of buttons nothing takes what is left of the box, so the table ends with its
+  // last column instead of showing an empty column behind it.
+  return filled
+    ? { "table-layout": FIXED_LAYOUT, width: FULL_WIDTH, "min-width": exact }
+    : { "table-layout": FIXED_LAYOUT, width: exact };
 }
 
 /** The column widths of one table. A table sizes itself until the user changes a column; then the
@@ -126,7 +132,7 @@ export function createTableColumns(
     /** The attributes of the table: its `style`, and the mark `data-fixed` while the widths are
      * fixed, which the cells are cut by (see global.css). Spread them on the `table`. */
     attrs: () => ({
-      style: tableStyle(fixed(), total()),
+      style: tableStyle(fixed(), total(), actionColumn !== false),
       ...(fixed() ? { [FIXED_ATTRIBUTE]: "" } : {}),
     }),
   };

@@ -34,8 +34,8 @@ export function ResizableTh(props: {
 
 /** The `colgroup` of a table with fixed widths: a width for every column, so a handle changes the
  * column it sits at and no other (as in every table that can be resized). Behind them stands a
- * column without a width, which takes what is left of the box and is empty; it is the column of
- * buttons of a table that has one. A table that is wider than its box scrolls (`min-width`). */
+ * column without a width, which takes what is left of the box; it is the column of buttons of a
+ * table that has one. A table without one gets no such column and ends with its last column. A table that is wider than its box scrolls (`min-width`). */
 export function ColumnWidths(props: { columns: TableColumns }) {
   return (
     <Show when={props.columns.fixed()}>
@@ -43,7 +43,9 @@ export function ColumnWidths(props: { columns: TableColumns }) {
         <For each={props.columns.ids}>
           {(id) => <col style={{ width: `${props.columns.width(id)}${PIXEL_UNIT}` }} />}
         </For>
-        <col />
+        <Show when={props.columns.actionColumn}>
+          <col />
+        </Show>
       </colgroup>
     </Show>
   );

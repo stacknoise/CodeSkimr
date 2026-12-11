@@ -1,4 +1,4 @@
--- Schema version 51 (file number 0053): the search index over the kept answers of the AI
+-- Schema version 52 (file number 0053): the search index over the kept answers of the AI
 -- explanation (ADR 0212).
 --
 -- A full-text index (FTS5) in the same file, next to the table, so the name search and its

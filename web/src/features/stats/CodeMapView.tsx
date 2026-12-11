@@ -1,9 +1,11 @@
 // explorer-jump: a file opens its first type in the explorer through openMapFile
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, For, type JSX, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
-import { PrimaryButton } from "../../shared/ui/Button";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { cx } from "../../shared/ui/cx";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { count } from "../projects/format";
@@ -11,18 +13,38 @@ import {
   CODE_MAP,
   CODE_MAP_BAND_CLASSES,
   CODE_MAP_BANDS,
+  CRUMB_SEPARATOR,
+  ESCAPE_KEY,
   FOCUSABLE,
   MAP_AREA_LINES,
   MAP_COLOR,
+  MAP_ROOT,
   ROLE,
 } from "./consts";
 import { TEXT_SPACE } from "../../shared/ui/consts";
 import { baseName } from "./hotGeometry";
-import { codeMapSelected, currentMapFile, openMapFile, selectMapFile } from "./codeMap";
+import {
+  closeMapFolder,
+  codeMapFolder,
+  codeMapSelected,
+  currentMapFile,
+  openMapFile,
+  openMapFolder,
+  selectMapFile,
+} from "./codeMap";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
-import { bandOf, layoutMap, nameFor } from "./treemap";
-import type { Placed, PlacedGroup } from "./treemap";
+import {
+  bandOf,
+  crumbsOf,
+  fitText,
+  groupsOf,
+  isRest,
+  layoutFolder,
+  layoutOverview,
+  nameFor,
+} from "./treemap";
+import type { Group, Placed, PlacedGroup, Rect, Rest, Tile } from "./treemap";
 import type { CodeMapAnswer, MapFile } from "./types";
 import styles from "./CodeMapView.module.css";
 
@@ -90,7 +112,62 @@ function Legend(props: { limit: number }) {
   );
 }
 
-function Area(props: { placed: Placed<MapFile>; limit: number }) {
+/** The sentence that names a bundle of small areas, for the tooltip and the reader of the screen. */
+function restText(rest: Rest): string {
+  return t(I18N_KEYS.STATS_MAP_REST_TEXT, {
+    count: rest.count,
+    loc: count(rest.loc, currentLanguage()),
+    complexity: rest.complexity,
+  });
+}
+
+/** The sentence that names a folder with its numbers. */
+function folderText(group: Group): string {
+  return t(I18N_KEYS.STATS_MAP_FOLDER_TEXT, {
+    name: group.name,
+    loc: count(group.loc, currentLanguage()),
+    files: group.files.length,
+    complexity: group.complexity,
+  });
+}
+
+/** The area of a bundle of small areas: hatched, with its number if it fits. */
+function RestArea(props: { rect: Rect; rest: Rest; limit: number; text: string }) {
+  const band = () => bandOf(props.rest.complexity, props.limit);
+  const fits = () =>
+    props.rect.width >= CODE_MAP.minNameWidth && props.rect.height >= CODE_MAP.minNameHeight;
+  return (
+    <g
+      class={cx(band() >= CODE_MAP_BANDS.length - 1 && styles.dark)}
+      role={ROLE.img}
+      aria-label={props.text}
+    >
+      <title>{props.text}</title>
+      <rect
+        class={cx(styles.area, styles[CODE_MAP_BAND_CLASSES[band()] ?? CODE_MAP_BAND_CLASSES[0]])}
+        x={props.rect.x}
+        y={props.rect.y}
+        width={props.rect.width}
+        height={props.rect.height}
+      />
+      <rect
+        class={styles.hatch}
+        x={props.rect.x}
+        y={props.rect.y}
+        width={props.rect.width}
+        height={props.rect.height}
+        fill={CODE_MAP.hatchFill}
+      />
+      <Show when={fits()}>
+        <text x={props.rect.x + CODE_MAP.textPadX} y={props.rect.y + CODE_MAP.textBaseline}>
+          {t(I18N_KEYS.STATS_MAP_REST_LABEL, { count: props.rest.count })}
+        </text>
+      </Show>
+    </g>
+  );
+}
+
+function FileArea(props: { placed: Placed<MapFile>; limit: number }) {
   const file = () => props.placed.item;
   const rect = () => props.placed.rect;
   const band = () => bandOf(file().complexity, props.limit);
@@ -129,6 +206,63 @@ function Area(props: { placed: Placed<MapFile>; limit: number }) {
   );
 }
 
+function Area(props: { placed: Placed<Tile>; limit: number }) {
+  return (
+    <Show
+      when={!isRest(props.placed.item)}
+      fallback={
+        <RestArea
+          rect={props.placed.rect}
+          rest={props.placed.item as Rest}
+          limit={props.limit}
+          text={restText(props.placed.item as Rest)}
+        />
+      }
+    >
+      <FileArea placed={props.placed as Placed<MapFile>} limit={props.limit} />
+    </Show>
+  );
+}
+
+/** The heading of a folder frame: a button that opens the folder, or plain text for the files
+ * that lie directly in the folder that is shown. */
+function GroupHeading(props: { placed: PlacedGroup }) {
+  const frame = () => props.placed.frame;
+  const group = () => props.placed.group;
+  const full = () =>
+    t(I18N_KEYS.STATS_MAP_GROUP, {
+      name: group().name,
+      loc: count(group().loc, currentLanguage()),
+    });
+  const text = () => fitText([full(), group().name], frame().width, true);
+  const open = () => openMapFolder(group().name);
+  const own = () => group().name === codeMapFolder();
+  return (
+    <g
+      role={own() ? undefined : ROLE.button}
+      tabindex={own() ? undefined : FOCUSABLE}
+      aria-label={own() ? undefined : t(I18N_KEYS.STATS_MAP_OPEN_FOLDER, { name: group().name })}
+      onClick={() => !own() && open()}
+      onKeyDown={(event) => !own() && onSelectKey(event, open)}
+    >
+      <rect
+        class={cx(styles.headHit, !own() && styles.clickable)}
+        x={frame().x}
+        y={frame().y}
+        width={frame().width}
+        height={props.placed.head}
+      />
+      <text
+        class={styles.heading}
+        x={frame().x + CODE_MAP.textPadX}
+        y={frame().y + CODE_MAP.textBaseline}
+      >
+        {text()}
+      </text>
+    </g>
+  );
+}
+
 function GroupFrame(props: { placed: PlacedGroup; limit: number }) {
   return (
     <g>
@@ -138,17 +272,12 @@ function GroupFrame(props: { placed: PlacedGroup; limit: number }) {
         y={props.placed.frame.y}
         width={props.placed.frame.width}
         height={props.placed.frame.height}
-      />
-      <text
-        class={styles.heading}
-        x={props.placed.frame.x + CODE_MAP.textPadX}
-        y={props.placed.frame.y + CODE_MAP.textBaseline}
       >
-        {t(I18N_KEYS.STATS_MAP_GROUP, {
-          name: props.placed.group.name,
-          loc: count(props.placed.group.loc, currentLanguage()),
-        })}
-      </text>
+        <title>{folderText(props.placed.group)}</title>
+      </rect>
+      <Show when={props.placed.head > 0}>
+        <GroupHeading placed={props.placed} />
+      </Show>
       <For each={props.placed.files}>
         {(placed) => <Area placed={placed} limit={props.limit} />}
       </For>
@@ -156,8 +285,71 @@ function GroupFrame(props: { placed: PlacedGroup; limit: number }) {
   );
 }
 
-function Treemap(props: { answer: CodeMapAnswer }) {
-  const layout = createMemo(() => layoutMap(props.answer.files, CODE_MAP.width, CODE_MAP.height));
+/** The texts of a folder area of the overview, each with the room it needs: the name may be cut,
+ * the numbers are shown whole or not at all. */
+function folderLines(group: Group, rect: Rect): string[] {
+  if (rect.width < CODE_MAP.minNameWidth) {
+    return [];
+  }
+  const lines = [
+    fitText([group.name], rect.width, true),
+    fitText(
+      [t(I18N_KEYS.STATS_MAP_FOLDER_LINES, { loc: count(group.loc, currentLanguage()) })],
+      rect.width,
+      false,
+    ),
+    fitText(
+      [t(I18N_KEYS.STATS_MAP_FOLDER_FILES, { files: group.files.length })],
+      rect.width,
+      false,
+    ),
+  ];
+  return lines.filter(
+    (line, index): line is string =>
+      line !== null &&
+      CODE_MAP.textBaseline + index * CODE_MAP.lineHeight + CODE_MAP.textPadX <= rect.height,
+  );
+}
+
+/** A folder of the overview: a button that opens the folder. */
+function FolderArea(props: { placed: Placed<Group>; limit: number }) {
+  const group = () => props.placed.item;
+  const rect = () => props.placed.rect;
+  const band = () => bandOf(group().complexity, props.limit);
+  const open = () => openMapFolder(group().name);
+  return (
+    <g
+      class={cx(band() >= CODE_MAP_BANDS.length - 1 && styles.dark)}
+      role={ROLE.button}
+      tabindex={FOCUSABLE}
+      aria-label={folderText(group())}
+      onClick={open}
+      onKeyDown={(event) => onSelectKey(event, open)}
+    >
+      <title>{folderText(group())}</title>
+      <rect
+        class={cx(styles.area, styles[CODE_MAP_BAND_CLASSES[band()] ?? CODE_MAP_BAND_CLASSES[0]])}
+        x={rect().x}
+        y={rect().y}
+        width={rect().width}
+        height={rect().height}
+      />
+      <For each={folderLines(group(), rect())}>
+        {(line, index) => (
+          <text
+            class={cx(index() === 0 && styles.heading)}
+            x={rect().x + CODE_MAP.textPadX}
+            y={rect().y + CODE_MAP.textBaseline + index() * CODE_MAP.lineHeight}
+          >
+            {line}
+          </text>
+        )}
+      </For>
+    </g>
+  );
+}
+
+function Chart(props: { children: JSX.Element }) {
   return (
     <svg
       class={styles.chart}
@@ -165,11 +357,127 @@ function Treemap(props: { answer: CodeMapAnswer }) {
       role={ROLE.group}
       aria-label={t(I18N_KEYS.STATS_MAP_CHART_LABEL)}
     >
-      <For each={layout()}>
-        {(placed) => <GroupFrame placed={placed} limit={props.answer.complexity_limit} />}
-      </For>
+      <defs>
+        <pattern
+          id={CODE_MAP.hatchId}
+          width={CODE_MAP.hatchStep}
+          height={CODE_MAP.hatchStep}
+          patternUnits="userSpaceOnUse"
+          patternTransform={CODE_MAP.hatchTurn}
+        >
+          <line class={styles.hatchLine} x1="0" y1="0" x2="0" y2={CODE_MAP.hatchStep} />
+        </pattern>
+      </defs>
+      {props.children}
     </svg>
   );
+}
+
+function Treemap(props: { answer: CodeMapAnswer }) {
+  const overview = createMemo(() =>
+    layoutOverview(props.answer.files, CODE_MAP.width, CODE_MAP.height),
+  );
+  const inside = createMemo(() =>
+    layoutFolder(props.answer.files, codeMapFolder(), CODE_MAP.width, CODE_MAP.height),
+  );
+  return (
+    <Chart>
+      <Show
+        when={codeMapFolder() === MAP_ROOT}
+        fallback={
+          <For each={inside()}>
+            {(placed) => <GroupFrame placed={placed} limit={props.answer.complexity_limit} />}
+          </For>
+        }
+      >
+        <For each={overview()}>
+          {(placed) => (
+            <Show
+              when={!isRest(placed.item)}
+              fallback={
+                <RestArea
+                  rect={placed.rect}
+                  rest={placed.item as Rest}
+                  limit={props.answer.complexity_limit}
+                  text={restText(placed.item as Rest)}
+                />
+              }
+            >
+              <FolderArea placed={placed as Placed<Group>} limit={props.answer.complexity_limit} />
+            </Show>
+          )}
+        </For>
+      </Show>
+    </Chart>
+  );
+}
+
+/** The way from the root to the shown folder, and a dropdown to jump to any folder of the project. */
+function FolderChoice(props: { files: MapFile[] }) {
+  const options = createMemo(() => {
+    const names = groupsOf(props.files).map((group) => group.name);
+    const all =
+      names.includes(codeMapFolder()) || codeMapFolder() === MAP_ROOT
+        ? names
+        : [...names, codeMapFolder()];
+    return [
+      { id: MAP_ROOT, text: t(I18N_KEYS.STATS_MAP_FOLDER_ALL) },
+      ...sortedOptions(
+        all.map((name) => ({ id: name, text: name })),
+        (option) => option.text,
+      ),
+    ];
+  });
+  return (
+    <ChoiceSelect
+      label={t(I18N_KEYS.STATS_MAP_FOLDER_LABEL)}
+      options={options()}
+      value={codeMapFolder()}
+      onChange={openMapFolder}
+      ordered
+    />
+  );
+}
+
+/** The way from the root to the shown folder: every step but the last one is a button. */
+function Crumbs(props: { files: MapFile[] }) {
+  const crumbs = () => crumbsOf(props.files, codeMapFolder());
+  return (
+    <nav class={styles.crumbs} aria-label={t(I18N_KEYS.STATS_MAP_CRUMBS)}>
+      <For each={crumbs()}>
+        {(crumb, index) => (
+          <>
+            <Show when={index() > 0}>
+              <span class={styles.separator}>{CRUMB_SEPARATOR}</span>
+            </Show>
+            <Show
+              when={crumb !== codeMapFolder()}
+              fallback={<span class={styles.here}>{crumbText(crumb)}</span>}
+            >
+              <Button small onClick={() => openMapFolder(crumb)}>
+                {crumbText(crumb)}
+              </Button>
+            </Show>
+          </>
+        )}
+      </For>
+    </nav>
+  );
+}
+
+/** The way above the map, and a dropdown to jump to any folder of the project. */
+function FolderBar(props: { files: MapFile[] }) {
+  return (
+    <div class={styles.folderBar}>
+      <Crumbs files={props.files} />
+      <FolderChoice files={props.files} />
+    </div>
+  );
+}
+
+/** The name of a folder on the way: the root has a text of its own. */
+function crumbText(folder: string): string {
+  return folder === MAP_ROOT ? t(I18N_KEYS.STATS_MAP_FOLDER_ALL) : folder;
 }
 
 function Stat(props: { value: string; label: string; over?: boolean }) {
@@ -230,6 +538,33 @@ function Panel(props: { limit: number }) {
   );
 }
 
+/** Goes one folder back on Escape. */
+function backOnEscape(event: KeyboardEvent): void {
+  if (event.key === ESCAPE_KEY && codeMapFolder() !== MAP_ROOT) {
+    event.preventDefault();
+    closeMapFolder();
+  }
+}
+
+/** The card with the way above the map, the map and its notes. */
+function MapCard(props: { answer: CodeMapAnswer }) {
+  return (
+    <div class={styles.card} onKeyDown={backOnEscape}>
+      <FolderBar files={props.answer.files} />
+      <Treemap answer={props.answer} />
+      <p class={styles.note}>{t(I18N_KEYS.STATS_MAP_HINT)}</p>
+      <Show when={props.answer.others_loc > 0}>
+        <p class={styles.note}>
+          {t(I18N_KEYS.STATS_MAP_OTHERS, {
+            count: count(props.answer.others_loc, currentLanguage()),
+            total: props.answer.total,
+          })}
+        </p>
+      </Show>
+    </div>
+  );
+}
+
 /** The code map of a project (ADR 0195, mock 79): every file is an area, sized by its lines and
  * coloured by its highest complexity, grouped by folder, with the details of the chosen file. */
 export function CodeMapView(props: { answer: CodeMapAnswer }) {
@@ -251,17 +586,7 @@ export function CodeMapView(props: { answer: CodeMapAnswer }) {
         }
       >
         <div class={styles.split}>
-          <div class={styles.card}>
-            <Treemap answer={props.answer} />
-            <Show when={props.answer.others_loc > 0}>
-              <p class={styles.note}>
-                {t(I18N_KEYS.STATS_MAP_OTHERS, {
-                  count: count(props.answer.others_loc, currentLanguage()),
-                  total: props.answer.total,
-                })}
-              </p>
-            </Show>
-          </div>
+          <MapCard answer={props.answer} />
           <Panel limit={props.answer.complexity_limit} />
         </div>
       </Show>

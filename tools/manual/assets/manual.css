@@ -33,6 +33,9 @@ th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vert
 th { background: var(--bg); }
 td code, th code { overflow-wrap: anywhere; }
 td, th { overflow-wrap: break-word; hyphens: auto; }
+/* A key in the first column never breaks; the meaning column of the parameter tables (five columns) is set smaller. */
+td:first-child > code:only-child { white-space: nowrap; overflow-wrap: normal; }
+table:has(> thead th:nth-child(5)) td:nth-child(2) { font-size: 12.5px; line-height: 1.4; }
 /* Below 1240px the page outline is hidden so that wide tables (such as the parameters) keep their width. */
 @media (max-width: 1240px) and (min-width: 1001px) { .layout { grid-template-columns: 250px minmax(0, 1fr); } .toc { display: none; } }
 .note { margin: 16px 0; padding: 2px 14px; background: var(--warn-bg); border-radius: var(--radius-card); }

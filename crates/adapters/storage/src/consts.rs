@@ -51,6 +51,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0047_source_generation.sql"),
     include_str!("../migrations/0048_level2_language_time.sql"),
     include_str!("../migrations/0049_drift_figures.sql"),
+    include_str!("../migrations/0050_file_legacy_text.sql"),
     include_str!("../migrations/0052_explain_answers.sql"),
     include_str!("../migrations/0053_explain_answers_fts.sql"),
 ];
