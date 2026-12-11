@@ -99,6 +99,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Design tokens (colours, sizes, fonts) | `web/src/shared/theme/tokens.ts`, generated from `design/tokens.toml` (section 15.3) |
 | Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
+- Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time`; no setting may raise them (ADR 0221). Defaults a user may reasonably change (list sizes, caches, parallelism) move to `config/default.toml` when their area is next touched.
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
   - TypeScript: ESLint `no-magic-numbers` plus `i18next/no-literal-string`, configured with the same exceptions.
