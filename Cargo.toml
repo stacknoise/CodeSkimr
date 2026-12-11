@@ -43,6 +43,7 @@ globset = "0.4"
 notify = "8"
 memory-stats = "1"
 tempfile = "3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 secrecy = { version = "0.10", features = ["serde"] }
 zeroize = "1"
 # Locks secret buffers against swapping (blueprint 12.4); used only in `codeskimr_secrets::memory`.
