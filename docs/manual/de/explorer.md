@@ -54,6 +54,7 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 `Strg+K` (`Cmd+K` auf dem Mac) oder das Suchfeld in der Kopfleiste öffnet die Suche über das aktive Projekt.
 
 - Tippen, um Typen und Member nach Namen zu finden (unscharf). Ein Präfix grenzt ein: `t:` Typen, `m:` Member, `>` Befehle (zu einem Bildschirm gehen, das Projekt neu scannen). Die Chips Alle, Typen, Member und Befehle tun dasselbe.
+- Der Chip **Erklärungen** (Präfix `e:`) sucht in den Wörtern der KI-Erklärungen, die zu Symbolen des Projekts aufbewahrt sind, in der Sprache der App. Jeder Treffer zeigt das Symbol, ob es eine Erklärung oder ein Pseudocode ist, ob sie **Aktuell** oder **Veraltet** ist (der Code des Symbols hat sich seit der Antwort geändert) und die Stelle der Antwort mit den gefundenen Wörtern, markiert. `Enter` öffnet das Symbol im Explorer, auch wenn die Antwort veraltet ist. Der Chip ist ausgegraut, wenn Sie nicht das Recht haben, die KI-Erklärung zu nutzen. Gesucht wird nur nach den getippten Wörtern, ohne Operatoren.
 - `↑` `↓` wählen, `Enter` öffnet den Treffer im Explorer, `Tab` und `Umschalt+Tab` wechseln den Chip, `Strg+C` kopiert den qualifizierten Namen, wenn kein Text der Eingabe markiert ist, `Esc` schließt.
 - Es werden höchstens 50 Treffer gezeigt, beste zuerst. Ein Projekt ohne Scan hat keine Treffer.
 
