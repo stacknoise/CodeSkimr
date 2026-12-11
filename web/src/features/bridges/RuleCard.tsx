@@ -44,11 +44,15 @@ function Buttons(props: { index: number }) {
 /** The name of the rule with its kind and how many links it made, or that it was too wide. */
 function Title(props: { rule: RuleOut }) {
   const kind = () => KINDS.find((candidate) => candidate.id === props.rule.kind);
+  const kindLabel = () => {
+    const known = kind();
+    return known ? t(known.label) : props.rule.kind;
+  };
   const wide = () => props.rule.code === TOO_WIDE_CODE;
   return (
     <div class={styles.name}>
       {props.rule.name}
-      <span class={styles.badge}>{kind() ? t(kind()!.label) : props.rule.kind}</span>
+      <span class={styles.badge}>{kindLabel()}</span>
       <Show
         when={wide()}
         fallback={

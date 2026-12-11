@@ -70,6 +70,11 @@ function endsOf(props: { data: GraphData; link: { from: string; to: string } }) 
   return [find(() => props.link.from), find(() => props.link.to)] as const;
 }
 
+/** Both boxes of a link as a pair, or nothing while one of them is not found. */
+function bothEnds(from: LayerBox | undefined, to: LayerBox | undefined) {
+  return from && to ? ([from, to] as const) : undefined;
+}
+
 /** The line of one edge between two boxes with the look it is given. */
 function EdgeLine(props: {
   from: LayerBox;
@@ -104,24 +109,21 @@ function Edge(props: {
   const look = () => styleOf(kind());
   const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
   const shift = () => pairShift(props.link, props.data.links);
+  const ends = () => {
+    return shown(props.link, props.violationsOnly) && !props.isHidden(kind())
+      ? bothEnds(from(), to())
+      : undefined;
+  };
   return (
-    <Show
-      when={
-        shown(props.link, props.violationsOnly) && !props.isHidden(kind())
-          ? [from(), to()]
-          : undefined
-      }
-    >
-      {(ends) => (
-        <Show when={ends()[0] && ends()[1]}>
-          <EdgeLine
-            from={ends()[0]!}
-            to={ends()[1]!}
-            look={look()}
-            shift={shift()}
-            opacity={opacity()}
-          />
-        </Show>
+    <Show when={ends()}>
+      {(pair) => (
+        <EdgeLine
+          from={pair()[0]}
+          to={pair()[1]}
+          look={look()}
+          shift={shift()}
+          opacity={opacity()}
+        />
       )}
     </Show>
   );
@@ -140,23 +142,29 @@ function ProbableEdge(props: {
   const [from, to] = endsOf(props);
   const opacity = () => probableOpacity(props.link, props.selected, props.weak);
   const shift = () => pairShift(props.link, props.data.probable ?? []);
-  const look = () =>
-    probableTouches(props.link, props.selected)
-      ? PROBABLE_STYLE
-      : { ...PROBABLE_STYLE, ...PROBABLE_QUIET };
+  const quiet = () => !probableTouches(props.link, props.selected);
+  const look = () => (quiet() ? { ...PROBABLE_STYLE, ...PROBABLE_QUIET } : PROBABLE_STYLE);
+  const ends = () => bothEnds(from(), to());
   return (
-    <Show when={from() && to()}>
-      <EdgeLine from={from()!} to={to()!} look={look()} shift={shift()} opacity={opacity()} />
-      <text
-        class={cx(
-          styles.probableLabel,
-          !probableTouches(props.link, props.selected) && styles.quiet,
-        )}
-        opacity={opacity()}
-        {...edgeLabelAt(from()!, to()!, shift(), props.along)}
-      >
-        {PROBABLE_SIGN + props.link.places}
-      </text>
+    <Show when={ends()}>
+      {(pair) => (
+        <>
+          <EdgeLine
+            from={pair()[0]}
+            to={pair()[1]}
+            look={look()}
+            shift={shift()}
+            opacity={opacity()}
+          />
+          <text
+            class={cx(styles.probableLabel, quiet() && styles.quiet)}
+            opacity={opacity()}
+            {...edgeLabelAt(pair()[0], pair()[1], shift(), props.along)}
+          >
+            {PROBABLE_SIGN + props.link.places}
+          </text>
+        </>
+      )}
     </Show>
   );
 }

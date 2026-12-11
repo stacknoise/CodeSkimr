@@ -32,12 +32,13 @@ pub fn builtin(name: &str) -> Option<Language> {
 
 #[cfg(feature = "basic-grammars")]
 fn basic(name: &str) -> Option<Language> {
-    use crate::consts::{GRAMMAR_ABAP, GRAMMAR_DART, GRAMMAR_R, GRAMMAR_RUBY};
+    use crate::consts::{GRAMMAR_ABAP, GRAMMAR_DART, GRAMMAR_R, GRAMMAR_RUBY, GRAMMAR_SWIFT};
     match name {
         GRAMMAR_ABAP => Some(codeskimr_grammar_abap::LANGUAGE.into()),
         GRAMMAR_RUBY => Some(tree_sitter_ruby::LANGUAGE.into()),
         GRAMMAR_DART => Some(tree_sitter_dart::LANGUAGE.into()),
         GRAMMAR_R => Some(tree_sitter_r::LANGUAGE.into()),
+        GRAMMAR_SWIFT => Some(tree_sitter_swift::LANGUAGE.into()),
         _ => None,
     }
 }

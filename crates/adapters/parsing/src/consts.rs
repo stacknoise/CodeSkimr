@@ -215,6 +215,9 @@ pub const GRAMMAR_DART: &str = "dart";
 /// Grammar name of R in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_R: &str = "r";
+/// Grammar name of Swift in `language.toml` (basic tier, ADR 0208).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_SWIFT: &str = "swift";
 
 /// Start of the reason when the `id` of a pack differs from its folder name.
 pub const ID_MISMATCH: &str = "id differs from the folder name: ";
