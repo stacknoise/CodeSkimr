@@ -223,10 +223,7 @@ impl Scanner {
         // this one. A scan whose project is scanned already waits for its turn (ADR 0223).
         let _lock = match self.admit(*principal, project_id, job.token()) {
             Ok(lock) => lock,
-            Err(cause) if cause.code() == ErrorCode::ScanCancelled => {
-                return JobResult::Cancelled(job.cancel());
-            }
-            Err(cause) => return JobResult::Failed(job.fail(cause.code())),
+            Err(cause) => return Self::refused(job, cause.code()),
         };
         let (project, sequence) = match self.load(project_id) {
             Ok(loaded) => loaded,
@@ -254,6 +251,15 @@ impl Scanner {
                 JobResult::Cancelled(job.cancel())
             }
             Err(Halt::Failed(error)) => self.fail(job.fail(error.code()), project_id),
+        }
+    }
+
+    /// The result of a job that was not admitted: cancelled while it waited, or failed.
+    fn refused(job: Job<Running>, code: ErrorCode) -> JobResult {
+        if code == ErrorCode::ScanCancelled {
+            JobResult::Cancelled(job.cancel())
+        } else {
+            JobResult::Failed(job.fail(code))
         }
     }
 

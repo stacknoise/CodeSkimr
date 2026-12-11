@@ -119,22 +119,13 @@ impl Activity {
         project: ProjectId,
         token: Option<CancelToken>,
     ) -> JobHandle {
-        self.open(kind, project, token, JobStatus::Running)
+        self.begin_with(kind, project, token, JobStatus::Running)
     }
 
-    /// Opens a job that waits for its turn (ADR 0223). `token` stops the wait; [`Activity::promote`]
-    /// turns the row into a running one.
+    /// Opens a job in the state `status`: `Waiting` for a job that waits for its turn (ADR 0223;
+    /// `token` stops the wait and [`Activity::promote`] turns the row into a running one).
     #[must_use]
-    pub fn begin_waiting(
-        &self,
-        kind: JobKind,
-        project: ProjectId,
-        token: Option<CancelToken>,
-    ) -> JobHandle {
-        self.open(kind, project, token, JobStatus::Waiting)
-    }
-
-    fn open(
+    pub fn begin_with(
         &self,
         kind: JobKind,
         project: ProjectId,
@@ -722,7 +713,12 @@ mod tests {
     fn a_waiting_row_is_open_and_runs_after_its_promotion() {
         let (activity, _bus) = list();
         let token = CancelToken::new();
-        let handle = activity.begin_waiting(JobKind::Scan, project(), Some(token.clone()));
+        let handle = activity.begin_with(
+            JobKind::Scan,
+            project(),
+            Some(token.clone()),
+            JobStatus::Waiting,
+        );
         assert_eq!(activity.list()[0].status, JobStatus::Waiting);
         assert!(activity.cancel(handle.id()), "a waiting row can be stopped");
         assert!(token.is_cancelled());

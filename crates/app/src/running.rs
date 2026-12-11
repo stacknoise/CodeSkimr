@@ -10,7 +10,7 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Rescanned};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{JobKind, Principal, ProjectId, ScanOrigin};
+use codeskimr_domain::{JobKind, JobStatus, Principal, ProjectId, ScanOrigin};
 
 use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, QUEUE_POLL_MAX, REGISTER_HANDLE_NAME};
 use crate::job_mirror::{now_ms, process_owner};
@@ -72,9 +72,14 @@ impl ScanGuard {
     /// ends the wait. The events of the run take the row over when it starts.
     #[must_use]
     pub fn show_level2_waiting(&self, cancel: CancelToken) -> Option<JobHandle> {
-        self.scans
-            .activity_list()
-            .map(|activity| activity.begin_waiting(JobKind::Level2, self.project, Some(cancel)))
+        self.scans.activity_list().map(|activity| {
+            activity.begin_with(
+                JobKind::Level2,
+                self.project,
+                Some(cancel),
+                JobStatus::Waiting,
+            )
+        })
     }
 }
 
@@ -147,9 +152,14 @@ impl RunningScans {
         }
         self.queue_lock().push_back((ticket, project.get()));
         let token = CancelToken::new();
-        let row = self
-            .activity_list()
-            .map(|activity| activity.begin_waiting(JobKind::Scan, project, Some(token.clone())));
+        let row = self.activity_list().map(|activity| {
+            activity.begin_with(
+                JobKind::Scan,
+                project,
+                Some(token.clone()),
+                JobStatus::Waiting,
+            )
+        });
         let mut turn = 0_u32;
         let guard = loop {
             if token.is_cancelled() {
