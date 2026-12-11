@@ -78,6 +78,27 @@ pub struct SourceOut {
     /// Whether the highlighter ran out of time, so that the code is plain although its language
     /// has colours (#1386).
     pub colours_gave_up: bool,
+    /// Whether the file changed since the scan, so that the lines and marks may not fit the
+    /// symbol any more; `None` if that cannot be told (ADR 0214).
+    pub stale: Option<bool>,
+}
+
+impl SourceOut {
+    /// The answer for a declaration whose text was not read: no lines, nothing known.
+    fn unread(path: &RelativePath, (first_line, last_line): (u32, u32)) -> Self {
+        Self {
+            path: path.to_string(),
+            first_line,
+            last_line,
+            available: false,
+            lines: Vec::new(),
+            truncated: false,
+            spans: Vec::new(),
+            tokens: Vec::new(),
+            colours_gave_up: false,
+            stale: None,
+        }
+    }
 }
 
 /// The positions in UTF-16 units of the bytes `from` and `to` of `text`; `None` if they do not
@@ -178,17 +199,7 @@ impl Command for ExplorerSource {
         let detail = ports.lookup(snapshot, SymbolId::new(request.input.symbol))?;
         let first = detail.symbol.span.start().line + LINE_OFFSET;
         let last = detail.symbol.span.end().line + LINE_OFFSET;
-        let mut out = SourceOut {
-            path: detail.path.to_string(),
-            first_line: first,
-            last_line: last,
-            available: false,
-            lines: Vec::new(),
-            truncated: false,
-            spans: Vec::new(),
-            tokens: Vec::new(),
-            colours_gave_up: false,
-        };
+        let mut out = SourceOut::unread(&detail.path, (first, last));
         let ProjectSource::Folder(root) = &project.source else {
             return Ok(out);
         };
@@ -199,6 +210,7 @@ impl Command for ExplorerSource {
             (SOURCE_MAX_LINES, SOURCE_MAX_BYTES),
         )?;
         out.available = true;
+        out.stale = ports.stale(root, snapshot, &detail.path)?;
         out.spans = ports.spans_of(snapshot, &detail.path, first, &excerpt.lines)?;
         let coloured = ports.highlighter.colour(&detail.path, &excerpt.lines);
         out.tokens = token_outs(&coloured.spans, &excerpt.lines);

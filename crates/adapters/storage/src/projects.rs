@@ -390,12 +390,13 @@ fn load_with(conn: &Connection, id: ProjectId, query: &str) -> StorageResult<Pro
 }
 
 /// One row of `files` as the previous state reads it.
-type FileRow = (i64, i64, String, String, String, i64, bool);
+type FileRow = (i64, i64, String, String, String, i64, bool, bool);
 
-/// A file from a row of `files`: snapshot, id, path, language, hash, loc, syntax errors.
+/// A file from a row of `files`: snapshot, id, path, language, hash, loc, syntax errors, read as Windows-1252.
 fn file_from(row: &Row<'_>) -> rusqlite::Result<FileRow> {
     let cols = Cols::new(row);
     Ok((
+        cols.take()?,
         cols.take()?,
         cols.take()?,
         cols.take()?,
@@ -484,7 +485,7 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
         None => HashMap::new(),
     };
     let mut files = Vec::new();
-    for (snapshot, id, path, language, hash, loc, syntax_errors) in rows {
+    for (snapshot, id, path, language, hash, loc, syntax_errors, legacy_text) in rows {
         let found = problems.remove(&id).unwrap_or_default();
         files.push(SourceFile {
             id: FileId::new(id_from(id)?),
@@ -494,6 +495,7 @@ fn load_latest_files(conn: &Connection, project: ProjectId) -> StorageResult<Vec
             content_hash: ContentHash::new(hash)?,
             loc: Loc(small_from(loc)?),
             syntax_problems: with_flag(found, syntax_errors),
+            legacy_text,
         });
     }
     Ok(files)

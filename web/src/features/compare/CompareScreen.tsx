@@ -102,6 +102,9 @@ function Body(props: { answer: CompareAnswer }) {
   };
   return (
     <>
+      <Show when={props.answer.left.stale === true || props.answer.right.stale === true}>
+        <NoticeBox alert text={t(I18N_KEYS.SOURCE_STALE)} />
+      </Show>
       <div class={styles.top}>
         <FigureTable answer={props.answer} />
         <Similarity percent={props.answer.similarity_percent} />
