@@ -108,17 +108,15 @@ impl ExplanationSearch {
         let reader = SymbolExplain {
             ports: Arc::clone(&self.reader),
         };
-        let Ok(code) = reader
-            .read_symbol(
-                principal,
-                &ExplainInput {
-                    project: project.get(),
-                    symbol: None,
-                    name: Some(hit.qualified_name.clone()),
-                    mode: ExplainMode::Code,
-                },
-            )
-        else {
+        let Ok(code) = reader.read_symbol(
+            principal,
+            &ExplainInput {
+                project: project.get(),
+                symbol: None,
+                name: Some(hit.qualified_name.clone()),
+                mode: ExplainMode::Code,
+            },
+        ) else {
             return (None, None);
         };
         let text = sent_text(&code, hit.output);
@@ -126,7 +124,7 @@ impl ExplanationSearch {
         let symbol = &code.detail.symbol;
         let target = AnswerTarget {
             id: symbol.id.get(),
-            parent: symbol.parent.map(|parent| parent.get()),
+            parent: symbol.parent.map(codeskimr_domain::SymbolId::get),
             kind: symbol.kind.label(),
         };
         (now.map(|digest| digest != hit.text_digest), Some(target))
