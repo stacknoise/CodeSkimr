@@ -533,6 +533,8 @@ pub const CONSOLE_OUTPUT: &str = "CONOUT$";
 
 /// Pause between two looks at whether the runs have ended.
 pub const IDLE_POLL: Duration = Duration::from_millis(50);
+/// The longest sleep between two looks of a scan or run that waits in a queue (ADR 0223).
+pub const QUEUE_POLL_MAX: Duration = Duration::from_millis(500);
 /// How long the end of the server waits for the runs it cancelled (ADR 0072).
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// Name of the thread that deletes the dismissed alerts that are past their retention (ADR 0068).

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_domain::{ProjectId, SkipReason};
 
-use crate::consts::IDLE_POLL;
+use crate::running::queue_sleep;
 
 /// The two limits, from the user configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +108,7 @@ impl Level2Runs {
             state.queue.push_back(ticket);
             ticket
         };
+        let mut turn = 0_u32;
         loop {
             {
                 let mut state = self.lock();
@@ -124,7 +125,8 @@ impl Level2Runs {
                     }
                 }
             }
-            std::thread::sleep(IDLE_POLL);
+            std::thread::sleep(queue_sleep(turn));
+            turn = turn.saturating_add(1);
         }
     }
 }

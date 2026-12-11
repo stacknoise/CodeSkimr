@@ -12,7 +12,7 @@ use codeskimr_application::ports::{JobLimits, JobRegister, ProjectScanner, Resca
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{JobKind, Principal, ProjectId, ScanOrigin};
 
-use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, REGISTER_HANDLE_NAME};
+use crate::consts::{IDLE_POLL, MAX_PARALLEL_SCANS, QUEUE_POLL_MAX, REGISTER_HANDLE_NAME};
 use crate::job_mirror::{now_ms, process_owner};
 
 /// The projects with a running scan; a second scan of the same project is refused (`PRJ-302`).
@@ -57,6 +57,14 @@ pub struct ScanGuard {
     project: ProjectId,
     /// The row of the job list, for a scan; it closes with the guard at the latest.
     job: Option<JobHandle>,
+}
+
+/// How long a queued job sleeps before its next look: it starts at `IDLE_POLL` and doubles up
+/// to `QUEUE_POLL_MAX`, so many waiting jobs wake rarely.
+pub fn queue_sleep(turn: u32) -> Duration {
+    IDLE_POLL
+        .saturating_mul(1_u32.checked_shl(turn).unwrap_or(u32::MAX))
+        .min(QUEUE_POLL_MAX)
 }
 
 impl ScanGuard {
@@ -142,6 +150,7 @@ impl RunningScans {
         let row = self
             .activity_list()
             .map(|activity| activity.begin_waiting(JobKind::Scan, project, Some(token.clone())));
+        let mut turn = 0_u32;
         let guard = loop {
             if token.is_cancelled() {
                 self.leave_queue(ticket);
@@ -153,7 +162,8 @@ impl RunningScans {
                 self.leave_queue(ticket);
                 break guard;
             }
-            std::thread::sleep(IDLE_POLL);
+            std::thread::sleep(queue_sleep(turn));
+            turn = turn.saturating_add(1);
         };
         Ok(self.with_row(guard, row))
     }
