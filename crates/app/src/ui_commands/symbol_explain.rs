@@ -159,14 +159,18 @@ pub(super) struct SymbolCode {
 }
 
 impl SymbolCode {
-    /// The lines of the symbol alone, joined into one text.
-    pub(super) fn text(&self) -> String {
+    /// The lines of the symbol alone.
+    pub(super) fn lines(&self) -> &[String] {
         let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
         let to = usize::try_from(self.span.1).map_or(usize::MAX, |last| last.saturating_add(1));
         self.file
             .get(from..to.min(self.file.len()))
             .unwrap_or_default()
-            .join(LINE_JOIN)
+    }
+
+    /// The lines of the symbol alone, joined into one text.
+    pub(super) fn text(&self) -> String {
+        self.lines().join(LINE_JOIN)
     }
 }
 

@@ -2,10 +2,13 @@ import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { currentLanguage } from "../../shared/i18n/i18n";
 import { failed, type Failure } from "../explorer/failure";
-import { AI_LEVEL, AI_POLL_MS, COMMAND, type AiLevel } from "./consts";
+import { AI_LEVEL, AI_OUTPUT, AI_POLL_MS, COMMAND, type AiLevel, type AiOutput } from "./consts";
+import type { PseudoLine } from "./types";
 
 /** The answer of `symbols.explain_ai` (`AiExplainOut` in crates/app/src/ui_commands). */
 export interface AiAnswer {
+  /** What the AI wrote: `explanation` or `pseudocode`. */
+  output: AiOutput;
   symbol: number;
   name: string;
   language: string;
@@ -25,6 +28,8 @@ export interface AiAnswer {
   /** What the AI has written so far, while the request runs: a part, never the answer. */
   partial_text: string | null;
   text: string | null;
+  /** The pseudocode with the lines of code each sentence names; `null` for an explanation. */
+  pseudocode: PseudoLine[] | null;
   model: string | null;
 }
 
@@ -33,6 +38,8 @@ const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [level, setLevel] = createSignal<AiLevel>(AI_LEVEL.simple);
 const [sentAt, setSentAt] = createSignal<number | null>(null);
+const [output, setOutput] = createSignal<AiOutput>(AI_OUTPUT.explanation);
+const [pseudoMark, setPseudoMark] = createSignal<number | null>(null);
 const [livePart, setLivePart] = createSignal<string | null>(null);
 
 /** Counts the calls started; the answer of an earlier one is dropped. */
@@ -49,6 +56,12 @@ export const aiFailure = failure;
 /** How much the explanation says. */
 export const aiLevel = level;
 export const setAiLevel = setLevel;
+/** What the AI writes: the explanation or the pseudocode. */
+export const aiOutput = output;
+export const setAiOutput = setOutput;
+/** The line of the pseudocode that is marked, `null` for none. */
+export const markedPseudo = pseudoMark;
+export const markPseudo = setPseudoMark;
 /** Since when the AI works on the explanation of this text, in milliseconds since 1970: a request
  * of this page, or one that is still running from before (the page was left and opened again, or
  * another window sent it). `null` if none runs. */
@@ -90,6 +103,7 @@ function callBody(
     project,
     symbol,
     level: level(),
+    output: output(),
     answer_language: currentLanguage(),
     send: how.confirm !== null,
     confirm: how.confirm,
@@ -169,6 +183,7 @@ async function ask(
 /** Shows what would be sent for a symbol; nothing is sent. */
 export async function previewAi(project: number, symbol: number): Promise<void> {
   setAnswer(null);
+  setPseudoMark(null);
   await ask(project, symbol, { confirm: null, refresh: false });
 }
 
