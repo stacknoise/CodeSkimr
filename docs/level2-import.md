@@ -117,3 +117,7 @@ The symbols of a file and the level 1 references of a line are searched through 
 ## PHP property names (ADR 0210)
 
 scip-php writes a property as `Class#$name.`. The name of the last descriptor of a definition matches a project symbol if it is equal to its name, with a leading `$` also if it equals the name without it, so a property of the project (`name`) is found.
+
+## Typed ranges and Go (ADR 0207)
+
+A newer `scip.proto` writes the range of an occurrence as a message instead of a list of numbers: `single_line_range` (field 8: line, start column, end column) and `multi_line_range` (field 9: start line, start column, end line, end column), with the enclosing range as fields 10 and 11. A number of zero is not written. scip-go 0.2.10 writes only these, so the decoder reads them and lets them win over the plain `range` (field 1) of the same occurrence, as the schema says. The name of a Go package is the whole import path (`github.com/spf13/cobra`/), which no symbol of the Go pack carries, so the uses of a package and of package-level variables stay unmapped and keep their level 1 references.

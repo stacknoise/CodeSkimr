@@ -701,6 +701,15 @@ fn a_suffix_that_is_no_prerelease_stage_is_ignored() {
 }
 
 #[test]
+fn the_go_prefix_of_a_version_is_dropped() {
+    let found = ToolVersion::find_in("go version go1.24.7 linux/amd64").unwrap();
+    assert_eq!(found.to_string(), "1.24.7");
+    assert!(found > version("1.24.0"));
+    // A word that only starts with the letters of Go is no version.
+    assert_eq!(ToolVersion::find_in("gopher tool"), None);
+}
+
+#[test]
 fn a_prerelease_of_the_required_version_is_too_old() {
     // global.json names 8.0.100; 8.0.100-rc.1 is older than that release (ADR 0177, point 4).
     let (state, found, required) = dotnet_of(too_new_world("8.0.100-rc.1", None));
