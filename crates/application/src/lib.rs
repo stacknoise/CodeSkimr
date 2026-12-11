@@ -26,6 +26,7 @@ pub mod instructions;
 pub mod jobs;
 pub mod layer_suggest;
 pub mod level2;
+pub mod locate;
 pub mod metrics;
 pub mod module_places;
 pub mod module_report;

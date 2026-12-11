@@ -11,7 +11,12 @@ import styles from "./ChangeName.module.css";
 /** The button with the name of a symbol. It shows the symbol in the explorer; a symbol that is
  * gone (`gone`) has no place in the newest scan, so the button is off, with the reason as its
  * tooltip. */
-function JumpButton(props: { name: string; kind: string; gone: boolean; lineInHolder: number | null }) {
+function JumpButton(props: {
+  name: string;
+  kind: string;
+  gone: boolean;
+  lineInHolder: number | null;
+}) {
   const project = () => activeProject();
   const off = () => props.gone || project() === null;
   return (

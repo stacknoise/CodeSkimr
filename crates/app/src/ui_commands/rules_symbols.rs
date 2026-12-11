@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use codeskimr_application::ports::{CodeIndex, SymbolDetail, SymbolKey};
+use codeskimr_application::ports::{CodeIndex, SymbolKey};
 use codeskimr_codes::Coded;
 use codeskimr_domain::{QualifiedName, SnapshotId};
 
@@ -17,31 +17,16 @@ pub(super) fn resolve(
     snapshot: SnapshotId,
     name: &str,
 ) -> Option<SymbolRef> {
-    resolve_detail(index, snapshot, name)
-        .as_ref()
-        .map(symbol_ref)
-}
-
-/// As [`resolve`], with everything the snapshot knows of the symbol.
-pub(super) fn resolve_detail(
-    index: &dyn CodeIndex,
-    snapshot: SnapshotId,
-    name: &str,
-) -> Option<SymbolDetail> {
     let key = SymbolKey::Qualified(QualifiedName::new(name).ok()?);
-    index
+    let found = index
         .symbol(snapshot, &key)
         .inspect_err(|error| tracing::warn!(code = error.code().id()))
         .ok()
-        .flatten()
-}
-
-/// The reference to a symbol that the screens carry.
-pub(super) fn symbol_ref(detail: &SymbolDetail) -> SymbolRef {
-    SymbolRef {
-        id: detail.symbol.id.get(),
-        kind: detail.symbol.kind.label(),
-    }
+        .flatten()?;
+    Some(SymbolRef {
+        id: found.symbol.id.get(),
+        kind: found.symbol.kind.label(),
+    })
 }
 
 /// Fills `from_symbol` and `to_symbol` of every violation. Each name is looked up once.
