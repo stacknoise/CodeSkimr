@@ -25,6 +25,7 @@ Status: proposed (feedback on `find_unused` after a check at a TypeScript and Py
 
 ## Consequences
 
+- The names of the hook list (`render`, `update`, `updated`) are common. In TypeScript, TSX and JavaScript every method of such a name is an entry point, also in a class that has nothing to do with Lit or web components; the pack cannot tell the base class. This errs towards "used" (ADR 0151). Narrowing the rule to classes that derive from `HTMLElement` or `LitElement` would need the base list in the pack and is not part of this change.
 - The numbers of `find_unused` and the statistics fall on projects with web components, Lit, Python protocols and class hierarchies. `docs/mcp.md` and `docs/language-packs.md` say so.
 - The base member keeps its own count: no reference is added, only the flag of the replacing member changes. The structural rule makes no usage out of an implementation, it only keeps it out of the list.
 - A member that only has the name of a base member (an unrelated method that happens to be called `update`) is also not listed. That is the price of the name-based rule and is in the direction ADR 0151 chose.
