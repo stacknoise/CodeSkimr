@@ -1350,10 +1350,22 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
 /// it confirmed with the time, commit and mode of this scan: snapshot, created, commit, mode.
 pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
     commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
-    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, layer_violations_new, \
+    layer_violations_old, module_cycles, rules_digest) \
     SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
-    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems \
+    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, \
+    layer_violations_new, layer_violations_old, module_cycles, rules_digest \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
+
+/// The digest of the rules that the newest point of a snapshot was judged with: snapshot.
+pub const DRIFT_DIGEST: &str = "SELECT rules_digest FROM trend_points WHERE snapshot_id = ?1 \
+    ORDER BY id DESC LIMIT 1";
+
+/// Writes the drift figures into the newest point of a snapshot (ADR 0219): snapshot, layer
+/// violations new, layer violations old, rings, digest.
+pub const DRIFT_RECORD: &str = "UPDATE trend_points SET layer_violations_new = ?2, \
+    layer_violations_old = ?3, module_cycles = ?4, rules_digest = ?5 WHERE id = \
+    (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
 /// Stores a row for every file of the snapshot whose content hash differs from the newest row of
 /// its path (or that has no row yet, then it is the baseline), with the highest cyclomatic

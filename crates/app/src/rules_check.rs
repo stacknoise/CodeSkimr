@@ -5,8 +5,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::config::{Config, ConfigLayer, LayerSource, PROJECT_CONFIG_FILE, Rules};
+use codeskimr_application::drift::{DriftFigures, DriftSource};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::ReferencePlaces;
+use codeskimr_application::ports::{ContentDigest, ReferencePlaces};
 use codeskimr_application::rules::{
     BASELINE_FILE, Baseline, RulesChecks, RulesReport, report_covered,
 };
@@ -99,5 +100,47 @@ impl RulesChecks for StoredRules {
             self.references.as_ref(),
             snapshot,
         )
+    }
+}
+
+/// Judges the rules for the drift step after a scan (ADR 0219): the figures of the newest
+/// snapshot and the digest of what they were judged by.
+pub(crate) struct DriftRules {
+    rules: StoredRules,
+    digest: Arc<dyn ContentDigest>,
+}
+
+impl DriftRules {
+    /// Judges over `references` and hashes with `digest`.
+    pub(crate) fn new(
+        references: Arc<dyn ReferencePlaces>,
+        digest: Arc<dyn ContentDigest>,
+    ) -> Self {
+        Self {
+            rules: StoredRules::new(references),
+            digest,
+        }
+    }
+}
+
+impl DriftSource for DriftRules {
+    fn digest(&self, project: &Project) -> Result<String, CodedError> {
+        let (rules, baseline) = files_of(&project.source)?;
+        let (rules, layers, baseline) = (
+            format!("{rules:?}"),
+            format!("{:?}", project.layers),
+            format!("{baseline:?}"),
+        );
+        Ok(self
+            .digest
+            .digest(&[&rules, &layers, &baseline])?
+            .as_str()
+            .to_owned())
+    }
+
+    fn figures(&self, project: &Project, snapshot: SnapshotId) -> Result<DriftFigures, CodedError> {
+        let digest = self.digest(project)?;
+        let report = self.rules.check(project, snapshot)?;
+        Ok(DriftFigures::of(&report, digest))
     }
 }

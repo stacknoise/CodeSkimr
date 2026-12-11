@@ -1,6 +1,6 @@
 # 0026 – Rust language pack and the CodeSkimr reference corpus
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 *Update: the limit on `impl` blocks (decision 3 and the first item under Limits) is lifted by ADR 0039.*
 

@@ -20,9 +20,10 @@ use crate::access;
 use crate::alerts::AlertStep;
 use crate::cancel::CancelToken;
 use crate::consts::{
-    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED,
-    LOG_SCAN_LOCK_TAKEN,
+    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_DRIFT_NOT_STORED, LOG_IDS_NOT_CAUGHT_UP,
+    LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN,
 };
+use crate::drift::DriftStep;
 use crate::error::CodedError;
 use crate::events::{
     Event, EventBus, Level2Finished, Level2Started, ScanStopped, SnapshotCreated, StopReason,
@@ -90,6 +91,7 @@ pub struct Scanner {
     level2: Option<Level2Pass>,
     alerts: Option<AlertStep>,
     reports: Option<ReportStep>,
+    drift: Option<DriftStep>,
     analyzer: Arc<dyn FileAnalyzer>,
     ids: Arc<ProjectIds>,
     store: Arc<dyn SnapshotStore>,
@@ -145,6 +147,7 @@ impl Scanner {
             level2: None,
             alerts: None,
             reports: None,
+            drift: None,
             ids: Arc::clone(ids),
             memory: None,
             locks: None,
@@ -173,6 +176,14 @@ impl Scanner {
     #[must_use]
     pub fn with_level2(mut self, pass: Level2Pass) -> Self {
         self.level2 = Some(pass);
+        self
+    }
+
+    /// Adds the drift step: after each scan the layer violations and the cycles are counted next
+    /// to the key figures of the scan (ADR 0219). A failure of it never undoes the snapshot.
+    #[must_use]
+    pub fn with_drift(mut self, step: DriftStep) -> Self {
+        self.drift = Some(step);
         self
     }
 
@@ -298,6 +309,7 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
+        self.record_drift(&snapshot, persisted.unchanged);
         let mut warnings = persisted.warnings;
         warnings.extend(self.store_report(
             &snapshot,
@@ -461,6 +473,21 @@ impl Scanner {
             count: 1,
             detail: None,
         })
+    }
+
+    /// Counts the drift figures of the final snapshot of a scan (ADR 0219). A failure is logged and
+    /// goes no further: the snapshot is written and the point of the scan has its other figures.
+    fn record_drift(&self, snapshot: &Snapshot, unchanged: bool) {
+        let Some(step) = &self.drift else {
+            return;
+        };
+        let done = self
+            .projects
+            .project(snapshot.project)
+            .and_then(|project| step.run(&project, snapshot, unchanged));
+        if let Err(error) = done {
+            tracing::warn!(event = LOG_DRIFT_NOT_STORED, code = error.code().id());
+        }
     }
 
     /// Runs the alert step on the snapshot that was just stored. A failure is logged and goes no

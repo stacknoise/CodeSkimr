@@ -198,45 +198,24 @@
       "target": "Base"
     },
     {
-      "at": "43:17",
-      "from": "shop.Item.Name",
-      "kind": "read",
-      "receiver": "free",
-      "target": "i"
-    },
-    {
       "at": "43:19",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "typed Item",
       "target": "Base"
-    },
-    {
-      "at": "44:1",
-      "from": "shop.Item.Name",
-      "kind": "read",
-      "receiver": "free",
-      "target": "base"
     },
     {
       "at": "44:6",
       "from": "shop.Item.Name",
       "kind": "write",
-      "receiver": "free",
+      "receiver": "typed Base",
       "target": "ID"
-    },
-    {
-      "at": "45:1",
-      "from": "shop.Item.Name",
-      "kind": "read",
-      "receiver": "free",
-      "target": "i"
     },
     {
       "at": "45:3",
       "from": "shop.Item.Name",
       "kind": "write",
-      "receiver": "free",
+      "receiver": "typed Item",
       "target": "name"
     },
     {
@@ -250,7 +229,7 @@
       "at": "45:14",
       "from": "shop.Item.Name",
       "kind": "call",
-      "receiver": "free",
+      "receiver": "named fmt",
       "target": "Sprint"
     },
     {
@@ -261,31 +240,17 @@
       "target": "Limit"
     },
     {
-      "at": "45:28",
-      "from": "shop.Item.Name",
-      "kind": "read",
-      "receiver": "free",
-      "target": "base"
-    },
-    {
       "at": "45:33",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "typed Base",
       "target": "ID"
-    },
-    {
-      "at": "46:8",
-      "from": "shop.Item.Name",
-      "kind": "read",
-      "receiver": "free",
-      "target": "i"
     },
     {
       "at": "46:10",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "typed Item",
       "target": "name"
     },
     {
@@ -308,13 +273,6 @@
       "kind": "type_use",
       "receiver": null,
       "target": "T"
-    },
-    {
-      "at": "49:35",
-      "from": "shop.helper",
-      "kind": "read",
-      "receiver": "free",
-      "target": "x"
     }
   ],
   "symbols": [

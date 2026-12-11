@@ -1,4 +1,4 @@
--- Schema version 49: the time a scan last found the files changed.
+-- Schema version 53: the time a scan last found the files changed.
 --
 -- A scan that finds nothing changed moves `scanned_at` but not this time, so a level 2 result
 -- that is newer than the last change is not shown as older than the last scan. Reports stored
