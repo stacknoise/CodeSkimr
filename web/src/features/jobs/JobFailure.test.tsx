@@ -31,7 +31,7 @@ const LEVEL2_FAILED: JobInfo = {
 };
 
 const REPORT = {
-  last_scan: { level: 2, origin: "browser", at: 1_000 },
+  last_scan: { level: 2, origin: "browser", at: 1_000, changed_at: 1_000 },
   level2: {
     at: 1_000,
     origin: "browser",

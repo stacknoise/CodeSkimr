@@ -1167,6 +1167,7 @@ impl ScanReportStore for FakeReports {
         Ok(Some(ScanReport {
             last: LastScan {
                 at: Timestamp(500),
+                changed_at: Timestamp(500),
                 level: ScanLevel::Two,
                 origin: ScanOrigin::Browser,
             },

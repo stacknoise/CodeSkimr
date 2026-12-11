@@ -9,6 +9,8 @@ export type ScanLevel = (typeof SCAN_LEVELS)[number];
 export interface LastScan {
   /** Seconds since the Unix epoch. */
   at: number;
+  /** When a scan last found the files changed: a scan that changed nothing does not move it. */
+  changed_at: number;
   level: ScanLevel;
   origin: ScanOrigin;
 }

@@ -13,6 +13,10 @@ use crate::ports::{LanguageLine, LanguageOutcome, Level2Report, ScanReport, Scan
 pub struct LastScanView {
     /// When the snapshot was written, in seconds since the Unix epoch.
     pub at: i64,
+    /// When a scan last found the files changed, in seconds since the Unix epoch. A level 2
+    /// result from before this time may no longer fit the code; a scan that changed nothing does
+    /// not move it.
+    pub changed_at: i64,
     /// `1` or `2`.
     pub level: &'static str,
     /// `terminal`, `browser`, `watch` or `mcp`.
@@ -146,6 +150,7 @@ impl ReportView {
         Self {
             last_scan: LastScanView {
                 at: report.last.at.0,
+                changed_at: report.last.changed_at.0,
                 level: report.last.level.label(),
                 origin: report.last.origin.label(),
             },

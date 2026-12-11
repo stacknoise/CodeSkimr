@@ -28,7 +28,9 @@ impl ReportStep {
     }
 
     /// Stores the report of the scan that wrote `snapshot`. `level2` is `Some` only if the second
-    /// pass ran, so a scan without it leaves the earlier level 2 report as it is.
+    /// pass ran, so a scan without it leaves the earlier level 2 report as it is. `changed` is
+    /// false for a scan that found nothing changed and for a pass of level 2 on a snapshot that is
+    /// already stored: they do not move the time of the last change.
     ///
     /// # Errors
     /// `PRJ-502` if the report could not be stored.
@@ -37,9 +39,9 @@ impl ReportStep {
         snapshot: &Snapshot,
         origin: ScanOrigin,
         level2: Option<&[LanguageReport]>,
-        partial: bool,
+        (changed, partial): (bool, bool),
     ) -> Result<(), ErrorCode> {
-        self.store_lines(snapshot, origin, level2.map(lines_of), partial)
+        self.store_lines(snapshot, origin, level2.map(lines_of), (changed, partial))
     }
 
     /// Like [`ReportStep::store`], with the lines of the second pass already made.
@@ -51,7 +53,7 @@ impl ReportStep {
         snapshot: &Snapshot,
         origin: ScanOrigin,
         lines: Option<Vec<LanguageLine>>,
-        partial: bool,
+        (changed, partial): (bool, bool),
     ) -> Result<(), ErrorCode> {
         let now = self.clock.now();
         let lines = lines.map(|fresh| stamped(fresh, now));
@@ -64,6 +66,7 @@ impl ReportStep {
             project: snapshot.project,
             last: LastScan {
                 at: snapshot.created,
+                changed_at: self.changed_at(snapshot, changed),
                 level: if checked {
                     ScanLevel::Two
                 } else {
@@ -84,6 +87,19 @@ impl ReportStep {
 }
 
 impl ReportStep {
+    /// The time of the last change: the snapshot's own if the scan changed something or nothing
+    /// is stored, else the stored one.
+    fn changed_at(&self, snapshot: &Snapshot, changed: bool) -> Timestamp {
+        if changed {
+            return snapshot.created;
+        }
+        let stored = self.store.report(snapshot.project).unwrap_or_else(|cause| {
+            tracing::warn!(event = LOG_REPORT_NOT_READ, code = cause.code().id());
+            None
+        });
+        stored.map_or(snapshot.created, |report| report.last.changed_at)
+    }
+
     /// The lines of the stored report with those of `fresh` in place of the same languages: a run
     /// for one language leaves what the report says about the others as it is.
     fn merged(&self, snapshot: &Snapshot, fresh: Vec<LanguageLine>) -> Vec<LanguageLine> {
@@ -185,6 +201,7 @@ mod tests {
                 last: LastScan {
                     level: ScanLevel::One,
                     at: Timestamp(900),
+                    changed_at: Timestamp(800),
                     origin: ScanOrigin::Terminal,
                 },
             };
@@ -221,10 +238,29 @@ mod tests {
     fn stored(level2: Option<&[LanguageReport]>) -> ReportWrite {
         let keep = Arc::new(Keep(Mutex::default(), Vec::new()));
         let step = ReportStep::new(keep.clone(), Arc::new(Noon));
-        step.store(&snapshot(), ScanOrigin::Browser, level2, false)
+        step.store(&snapshot(), ScanOrigin::Browser, level2, (true, false))
             .unwrap();
         let writes = keep.0.lock().unwrap();
         writes[0].clone()
+    }
+
+    #[test]
+    fn a_scan_that_changed_nothing_keeps_the_time_of_the_last_change() {
+        let held = vec![LanguageLine {
+            language: LanguageId::new("rust").unwrap(),
+            outcome: LanguageOutcome::Skipped(SkipReason::Stale),
+            at: Some(Timestamp(850)),
+        }];
+        let keep = Arc::new(Keep(Mutex::default(), held));
+        let step = ReportStep::new(keep.clone(), Arc::new(Noon));
+        step.store(&snapshot(), ScanOrigin::Browser, None, (false, false))
+            .unwrap();
+        step.store(&snapshot(), ScanOrigin::Browser, None, (true, false))
+            .unwrap();
+        let writes = keep.0.lock().unwrap();
+        assert_eq!(writes[0].last.at, Timestamp(1000));
+        assert_eq!(writes[0].last.changed_at, Timestamp(800));
+        assert_eq!(writes[1].last.changed_at, Timestamp(1000));
     }
 
     #[test]
@@ -312,23 +348,29 @@ mod tests {
         }
     }
 
+    fn checked_files(files: u64) -> Level2Outcome {
+        Level2Outcome::Checked {
+            files,
+            stale: 0,
+            mapped: 0,
+            dropped: 0,
+            outside_scan: 0,
+            failed_workspaces: 0,
+        }
+    }
+
     #[test]
     fn a_run_for_one_language_replaces_only_its_line() {
         let seeded = Arc::new(Keep(Mutex::default(), vec![held("c"), held("java")]));
         let step = ReportStep::new(seeded.clone(), Arc::new(Noon));
-        let checked = report(
-            "c",
-            Level2Outcome::Checked {
-                files: 3,
-                stale: 0,
-                mapped: 0,
-                dropped: 0,
-                outside_scan: 0,
-                failed_workspaces: 0,
-            },
-        );
-        step.store(&snapshot(), ScanOrigin::Browser, Some(&[checked]), true)
-            .unwrap();
+        let checked = report("c", checked_files(3));
+        step.store(
+            &snapshot(),
+            ScanOrigin::Browser,
+            Some(&[checked]),
+            (true, true),
+        )
+        .unwrap();
         let write = seeded.0.lock().unwrap()[0].clone();
         let languages = write.level2.unwrap().languages;
         assert_eq!(languages.len(), 2);

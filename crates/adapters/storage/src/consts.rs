@@ -56,7 +56,8 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0050_file_legacy_text.sql"),
     include_str!("../migrations/0051_symbol_test_reach.sql"),
     include_str!("../migrations/0052_explain_answers.sql"),
-    include_str!("../migrations/0053_explain_answers_fts.sql"),
+    include_str!("../migrations/0053_scan_report_changed_at.sql"),
+    include_str!("../migrations/0054_explain_answers_fts.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
