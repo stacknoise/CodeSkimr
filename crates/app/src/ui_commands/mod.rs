@@ -102,6 +102,7 @@ mod code_map;
 mod drift;
 #[cfg(test)]
 mod drift_tests;
+mod freshness;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;

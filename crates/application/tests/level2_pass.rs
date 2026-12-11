@@ -45,6 +45,7 @@ mod cases {
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(3),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         }
     }
 

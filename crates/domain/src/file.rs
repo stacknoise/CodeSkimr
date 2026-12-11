@@ -64,6 +64,9 @@ pub struct SourceFile {
     /// the file and cut at a limit; empty for a file without errors. Symbols and usages after an
     /// error may be missing.
     pub syntax_problems: Vec<SyntaxProblem>,
+    /// Whether the file was read as Windows-1252 because it is neither UTF-8 nor UTF-16
+    /// (`PRS-105`); its columns are bytes of the decoded text (ADR 0214).
+    pub legacy_text: bool,
 }
 
 impl SourceFile {

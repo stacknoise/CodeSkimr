@@ -37,7 +37,7 @@ Basic-tier languages ([overview](index.md)) have no maintainability index and no
 
 The right column shows file, position and code of the selected member (or of the type).
 
-- The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan.
+- The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
 - Only a project that is a folder on your machine has source text. For a Git project the column says so.
 - A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
 - A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
@@ -167,6 +167,7 @@ The page **Compare symbols** shows two symbols next to each other: their key fig
 - **Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
 - From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right.
 - On the console, `codeskimr compare-symbols <a> <b>` prints the same.
+- If the file of a side changed since the last scan, a note above the figures says so, because the lines may not fit the symbol any more; the console prints the same note.
 
 ### Layout
 

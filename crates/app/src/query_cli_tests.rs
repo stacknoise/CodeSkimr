@@ -10,6 +10,7 @@ use codeskimr_cli::{
     QueryTarget, RenameQuery, RulesQuery, ScopeArgs, SymbolsQuery, UnusedQuery, UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
+use codeskimr_domain::ScanMode;
 use codeskimr_i18n::Messages;
 use serde_json::Value;
 
@@ -666,4 +667,15 @@ fn layers_suggest_answers_the_proposal_and_writes_nothing_unasked() {
     let text = world.answered(&layers_suggest(false, false)).text;
     assert!(!text.is_empty(), "{text}");
     assert!(!world.folder.join(".codeskimr.toml").exists());
+}
+
+#[test]
+fn a_file_left_out_for_good_does_not_make_every_answer_stale() {
+    let world = World::new();
+    let left_out = world.folder.join("Binary.cs");
+    fs::write(&left_out, [0xff_u8, 0x00, 0xfe, 0x00]).unwrap();
+    world.session.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(world.json(&context(true))["stale"], false);
+    fs::write(&left_out, [0xff_u8, 0x00, 0xfd, 0x00]).unwrap();
+    assert_eq!(world.json(&context(true))["stale"], true);
 }
