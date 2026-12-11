@@ -49,7 +49,10 @@ export function useMapState() {
   const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
   const [size, setSize] = createSignal<Size>({ width: 0, height: 0 });
   const project = createMemo(() => activeProject());
-  const data = () => (graphData() && graphData()!.boxes.length > 0 ? graphData() : null);
+  const data = () => {
+    const loaded = graphData();
+    return loaded && loaded.boxes.length > 0 ? loaded : null;
+  };
   const fitView = () => {
     const current = data();
     if (current) {

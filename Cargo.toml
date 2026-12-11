@@ -109,6 +109,12 @@ winresource = { version = "0.1", default-features = false }
 winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
 
+# Release build: without debug symbols the program is about 12 MiB smaller (Linux). The size budget of
+# blueprint 16.1 (`budgets.binary_size_mb`) is still exceeded with the UI inside, see issue #1603;
+# tools/ci/check_binary_size.sh reports it in CI.
+[profile.release]
+strip = "symbols"
+
 # Binding rules from blueprint section 3 and 17.3. Thresholds live in clippy.toml.
 [workspace.lints.rust]
 missing_docs = "deny"

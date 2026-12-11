@@ -90,3 +90,7 @@ The number of analysis threads is `scan.max_workers` (0 means one per core). Lan
 ## MCP log benchmark
 
 `mcp_log/insert_batch_64` and `mcp_log/list_page_200` (`crates/adapters/storage/benches/mcp_log.rs`, ADR 0131) measure what the MCP call log costs the catalog on a full log of 10,000 rows: the batch of 64 rows the writer thread inserts, and the page of 200 rows the UI reads. A call itself only reads the switch from memory and hands its row to a queue, so these two numbers are what the log can cost a scan that shares the catalog. They have no absolute budget; the comparison against the base commit tells whether a change made the log slower.
+
+## Binary size
+
+The release program must stay under `budgets.binary_size_mb` (60, blueprint 16.1). The release profile in `Cargo.toml` strips the symbols (`strip = "symbols"`, 12 MiB less on Linux), and the job `build (ubuntu-latest)` runs `tools/ci/check_binary_size.sh` after the build. A megabyte is 1 MiB there. Measured on 2026-12-10 with the UI inside (`npm run build` first): 79 MiB stripped, so the budget is exceeded; 20 MiB of it are the manual images. Until issue #1603 is decided the step only warns (`warn`); without that argument the script fails. Locally: `tools/ci/check_binary_size.sh [warn] [path]`. A build without the UI (no `web/dist`) is about 56 MiB and says nothing about the real size.

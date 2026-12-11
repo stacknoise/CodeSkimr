@@ -15,7 +15,7 @@ import {
   MS_PER_SECOND,
   SECONDS_UNIT,
 } from "./consts";
-import { jobListFailed, jobsOf, type JobInfo } from "./jobs";
+import { isRunning, jobListFailed, jobsOf, type JobInfo } from "./jobs";
 import { durationMs, modeOf, originText, progressText, sortJobs, statusText } from "./jobsView";
 import { ListHead } from "./ListSection";
 import { moment } from "./moment";
@@ -83,7 +83,7 @@ function Table(props: { jobs: readonly JobInfo[]; now: number }) {
  * agent (ADR 0120). The list is kept by the server for 24 hours; a scan that stopped reporting is
  * shown as ended without a sign of life. It is drawn like the list of the last scans (ADR 0155). */
 export function ExternalJobs(props: { project: number }) {
-  const now = useNow();
+  const now = useNow(() => jobsOf(props.project).some(isRunning));
   const shown = createMemo(() => sortJobs(jobsOf(props.project), sort(), now()));
   return (
     <section class={styles.history} aria-label={t(I18N_KEYS.SCAN_JOBS_TITLE)}>
