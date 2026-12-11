@@ -31,9 +31,9 @@ use crate::ports::{
 pub use metrics::{MetricComparison, MetricRules, MetricsRequest};
 pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, metrics_request};
 pub use report::{
-    BridgedUsage, ComparisonRequest, CriticalChange, CriticalOutcome, FilterWanted, Impact,
-    ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed, ScanComparison, SymbolImpact,
-    UsageStatus, change_filter, change_sort,
+    BridgedUsage, CompareInput, CompareSort, ComparisonRequest, CriticalChange, CriticalOutcome,
+    FilterWanted, Impact, ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed,
+    ScanComparison, SymbolImpact, UsageStatus, change_filter, change_sort,
 };
 pub use snapshots::{SnapshotLanguageOut, SnapshotListAnswer, SnapshotOut, snapshot_list};
 pub use wire::{

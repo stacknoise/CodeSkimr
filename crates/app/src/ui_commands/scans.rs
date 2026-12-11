@@ -10,7 +10,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
-    ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
+    CompareInput, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
     MetricsWanted, ScanDiffs, change_filter, change_sort, metrics_request,
 };
 use codeskimr_application::error::CodedError;
@@ -37,50 +37,6 @@ use super::retention::RetentionPorts;
 pub struct ListInput {
     /// Id of the project.
     pub project: u64,
-}
-
-/// The input of `scans.compare` and `scans.impact`. Without `base` and `target` the newest scan is
-/// compared with the one before it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct CompareInput {
-    /// Id of the project.
-    pub project: u64,
-    /// Snapshot id of the older scan; the scan before the target if left out.
-    #[serde(default)]
-    pub base: Option<u64>,
-    /// Snapshot id of the newer scan; the newest scan if left out.
-    #[serde(default)]
-    pub target: Option<u64>,
-    /// Text that the qualified name contains, ignoring case (#826).
-    #[serde(default)]
-    pub name: Option<String>,
-    /// `added`, `changed`, `removed` or `moved`: only the symbols to which this happened.
-    #[serde(default)]
-    pub cause: Option<String>,
-    /// Only symbols of this kind, such as `method` or `class`.
-    #[serde(default)]
-    pub kind: Option<String>,
-    /// Only symbols that are visible everywhere.
-    #[serde(default)]
-    pub public_only: bool,
-    /// Only symbols with places that no change touches; counts in the usages of `scans.impact`.
-    #[serde(default)]
-    pub only_open: bool,
-    /// How the lists are sorted before they are cut to the window (ADR 0205); the order of file,
-    /// name and id if left out.
-    #[serde(default)]
-    pub sort: Option<CompareSort>,
-}
-
-/// The sort of `scans.compare` and `scans.impact`: a column and the direction.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct CompareSort {
-    /// `change`, `symbol`, `owner`, `code`, `path`, `visibility`, `usages` or `state`; another
-    /// word is `API-101`.
-    pub column: String,
-    /// Largest value (or last text) first.
-    #[serde(default)]
-    pub descending: bool,
 }
 
 /// What the command reads.
