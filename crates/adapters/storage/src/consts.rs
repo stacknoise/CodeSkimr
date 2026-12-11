@@ -446,3 +446,20 @@ pub const FTS_QUOTE: char = '"';
 pub const FTS_QUOTE_DOUBLED: &str = "\"\"";
 /// What joins the quoted words of a search, and what replaces a mark character in an answer.
 pub const FTS_WORD_JOIN: &str = " ";
+
+/// The columns of a row of the search over the kept answers, in the order of the query.
+pub const HIT_COLUMN_NAME: usize = 0;
+/// Column of the path of the symbol.
+pub const HIT_COLUMN_PATH: usize = 1;
+/// Column of the output (`explanation` or `pseudocode`).
+pub const HIT_COLUMN_OUTPUT: usize = 2;
+/// Column of the level of detail.
+pub const HIT_COLUMN_LEVEL: usize = 3;
+/// Column of the language of the answer.
+pub const HIT_COLUMN_LANGUAGE: usize = 4;
+/// Column of the snippet.
+pub const HIT_COLUMN_SNIPPET: usize = 5;
+/// Column of the digest of the text that was sent.
+pub const HIT_COLUMN_DIGEST: usize = 6;
+/// Column of the time the answer was kept.
+pub const HIT_COLUMN_KEPT: usize = 7;
