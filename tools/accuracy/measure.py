@@ -232,6 +232,7 @@ def truth(lang, source, workspace, targets):
     `source` is the filtered copy that was scanned, `workspace` the full checkout (Rust needs its Cargo files)."""
     here = Path(__file__).parent
     cwd = None
+    env = None
     stdin = json.dumps(targets)
     if lang == "python":
         cmd = [sys.executable, str(here / "truth_python.py"), str(source)]
@@ -247,6 +248,7 @@ def truth(lang, source, workspace, targets):
         # `go run .` inside the tool's module; the project is type-checked from its own go.mod (dependencies from the module cache).
         cmd = ["go", "run", ".", str(Path(workspace).resolve()), str(source)]
         cwd = here / "truth_go_refs"
+        env = {**os.environ, "GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly"}  # the tool's own module is pinned by go.sum
     elif lang == "csharp":
         project = str(here / "truth_csharp")
         # Run in the throw-away folder of the measurement, never in the foreign checkout: the dotnet host reads a
@@ -258,7 +260,7 @@ def truth(lang, source, workspace, targets):
         stdin = json.dumps([{**t, "category": JAVA_CATEGORIES_CSHARP[t["kind"]]} for t in targets])
     else:
         sys.exit(f"no reference tool for {lang} yet")
-    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd)
+    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd, env=env)
     return [{(f, l) for f, l in result} for result in json.loads(done.stdout)]
 
 
