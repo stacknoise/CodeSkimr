@@ -89,6 +89,7 @@ export const UNUSED_FILTERS = [
   { id: "private", field: FILTER_FIELD.reason, label: I18N_KEYS.STATS_FILTER_PRIVATE },
   { id: "internal", field: FILTER_FIELD.reason, label: I18N_KEYS.STATS_FILTER_INTERNAL },
   { id: "public", field: FILTER_FIELD.assessment, label: I18N_KEYS.STATS_ASSESSMENT_PUBLIC },
+  { id: "tested_only", field: FILTER_FIELD.reason, label: I18N_KEYS.STATS_FILTER_TESTED_ONLY },
   {
     id: "approximate",
     field: FILTER_FIELD.assessment,
@@ -102,6 +103,7 @@ export const REASON_TEXT = {
   internal: I18N_KEYS.STATS_REASON_INTERNAL,
   public: I18N_KEYS.STATS_REASON_PUBLIC,
   approximate: I18N_KEYS.STATS_REASON_APPROXIMATE,
+  tested_only: I18N_KEYS.STATS_REASON_TESTED_ONLY,
 } as const;
 
 /** Joins the patterns of an entry of the exception list. */

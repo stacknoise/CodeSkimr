@@ -416,7 +416,7 @@ impl StatsPorts {
     }
 
     fn reason_of(&self, fact: &SymbolFacts) -> UnusedReason {
-        UnusedReason::of(fact.visibility, self.is_approximate(fact))
+        UnusedReason::of_fact(fact, self.is_approximate(fact))
     }
 
     fn reason(&self, fact: &SymbolFacts) -> &'static str {

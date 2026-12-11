@@ -126,7 +126,7 @@ impl Finding {
             path: fact.path.as_str().to_owned(),
             language: fact.language.to_string(),
             assessment: Assessment::of(fact.visibility, approximate),
-            reason: UnusedReason::of(fact.visibility, approximate),
+            reason: UnusedReason::of_fact(fact, approximate),
             test: fact.test,
         }
     }

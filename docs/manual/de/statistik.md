@@ -71,7 +71,7 @@ Der Scan sieht keine Aufrufe über Makros oder Reflection, keine Einstiegspunkte
 
 Konstruktoren und Member, die ein anderes Member überschreiben oder implementieren, werden gar nicht aufgeführt: Sie werden über ihren Typ oder über das Member aufgerufen, für das sie stehen, und das kann die Zahl der direkten Verwendungen nicht zeigen. Das gilt auch, wenn die Basis außerhalb des Projekts liegt (`override` in TypeScript), wenn ein Member nur durch seinen Namen ein Member der Basisklasse ersetzt, und für Klassen, die alle Methoden einer Schnittstelle haben, etwa ein Python-`Protocol`. Ebenfalls nicht aufgeführt werden die Methoden, die ein Framework beim Namen aufruft, zum Beispiel `connectedCallback` und `render` bei Web Components und Lit. Dateien mit der Endung `.testing.ts` gelten als Testcode.
 
-Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
+Symbole, die nur Testcode benutzt, tragen die Begründung „nur getestet“; sie sind nicht tot, aber im Produktionscode ohne Verwendung, und lassen sich mit dem Filter „Nur getestet“ einzeln anzeigen. Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
 
 Prüfen Sie, bevor Sie löschen.
 

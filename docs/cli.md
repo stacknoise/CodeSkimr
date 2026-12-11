@@ -111,7 +111,7 @@ codeskimr symbols <query> [--kind KIND] [--limit N] [--project ID|FOLDER] [--jso
 codeskimr usages <symbol> [--direction incoming|outgoing] [--depth N] [--include-tests] [--limit N] [--project ID|FOLDER] [--json]
 codeskimr impact <symbol> [--limit N] [--project ID|FOLDER] [--json]
 codeskimr context <symbol> [--budget short|medium|long] [--project ID|FOLDER] [--json]
-codeskimr unused [--kind all|types|functions] [--language ID] [--assessment likely|public|approximate] [--reason private|internal|public|approximate] [--include-tests] [--limit N] [--project ID|FOLDER] [--json]
+codeskimr unused [--kind all|types|functions] [--language ID] [--assessment likely|public|approximate] [--reason private|internal|public|approximate|tested_only] [--include-tests] [--limit N] [--project ID|FOLDER] [--json]
 codeskimr rules [--limit N] [--hold] [--explain] [--project ID|FOLDER] [--json]
 codeskimr constants <query> [--limit N] [--project ID|FOLDER] [--json]
 codeskimr similar <symbol> [--min-similarity PERCENT] [--limit N] [--project ID|FOLDER] [--json]
