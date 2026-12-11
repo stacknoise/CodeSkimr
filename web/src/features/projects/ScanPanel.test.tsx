@@ -16,7 +16,7 @@ import { projectRow } from "../../tests/projectRow";
 import type { LanguageInfo, ProjectRow } from "./types";
 
 const REPORT: ScanReport = {
-  last_scan: { at: 1_700_000_000, level: "2", origin: "browser" },
+  last_scan: { at: 1_700_000_000, changed_at: 1_700_000_000, level: "2", origin: "browser" },
   level2: {
     at: 1_700_000_000,
     origin: "browser",

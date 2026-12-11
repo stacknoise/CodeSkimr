@@ -41,12 +41,18 @@ describe("the chip of a checked language", () => {
   const older = { scanAt: 200, language: "en" };
 
   it("says that a result comes from a run before the newest scan", () => {
-    expect(checkedChip(rust, older)).toMatch(/older than the last scan/);
+    expect(checkedChip(rust, older)).toMatch(/older than the last code change/);
   });
 
   it("says nothing for a result of the newest scan, or one without a time", () => {
     expect(checkedChip(rust, { ...older, scanAt: 100 })).not.toMatch(/older/);
     expect(checkedChip({ ...rust, at: null }, older)).not.toMatch(/older/);
     expect(checkedChip(rust)).not.toMatch(/older/);
+  });
+
+  it("says why a language with no checked file has none, instead of a bare zero", () => {
+    const none = { language: "javascript", outcome: "checked", files: 0, stale: 0 } as const;
+    expect(checkedChip(none)).toMatch(/not covered by any project file, stays on level 1/);
+    expect(checkedChip({ ...none, files: 3 })).toBe("JavaScript · 3 files");
   });
 });
