@@ -83,10 +83,7 @@ pub(crate) fn change_summary(
     speak: &Speaker<'_>,
     summary: &Value,
 ) -> Result<Option<String>, I18nError> {
-    if !has_bridged(summary) {
-        return Ok(None);
-    }
-    speak.say(CHANGE_BRIDGED, &summary_args(summary)).map(Some)
+    bridged_line(speak, summary, CHANGE_BRIDGED)
 }
 
 /// `change --markdown`: the bullet with the number of the uses over a bridge.
@@ -94,12 +91,19 @@ pub(crate) fn markdown_summary(
     speak: &Speaker<'_>,
     summary: &Value,
 ) -> Result<Option<String>, I18nError> {
+    bridged_line(speak, summary, CHANGE_MD_BRIDGED)
+}
+
+/// The summary line under this message; nothing if there are no uses over a bridge.
+fn bridged_line(
+    speak: &Speaker<'_>,
+    summary: &Value,
+    message: &str,
+) -> Result<Option<String>, I18nError> {
     if !has_bridged(summary) {
         return Ok(None);
     }
-    speak
-        .say(CHANGE_MD_BRIDGED, &summary_args(summary))
-        .map(Some)
+    speak.say(message, &summary_args(summary)).map(Some)
 }
 
 /// `change`: the consumers of a symbol over a bridge, one line each, under its usages.

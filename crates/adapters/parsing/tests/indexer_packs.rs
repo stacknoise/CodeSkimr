@@ -30,9 +30,11 @@ mod tests {
             [
                 "abap",
                 "csharp",
+                "go",
                 "java",
                 "javascript",
                 "kotlin",
+                "php",
                 "python",
                 "rust",
                 "tsx",
@@ -60,6 +62,28 @@ mod tests {
             );
             let all_args = spec.args.join(" ");
             assert!(!all_args.contains("npx"), "{id}: never npx");
+        }
+    }
+
+    /// `go` would fetch and run the toolchain that a `go.mod` names and load missing modules from
+    /// the network (ADR 0207): the pack fixes the environment, and the user's cannot change it.
+    #[test]
+    fn the_go_indexer_never_fetches_a_toolchain_or_a_module() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        let pack = packs.iter().find(|pack| pack.id().as_str() == "go");
+        let spec = pack.and_then(|pack| pack.indexer()).expect("an indexer");
+        for (name, value) in [
+            ("GOTOOLCHAIN", "local"),
+            ("GOPROXY", "off"),
+            ("GOFLAGS", "-mod=readonly"),
+        ] {
+            let fixed = spec.env.iter().find(|(key, _)| key == name);
+            assert_eq!(
+                fixed.map(|(_, value)| value.as_str()),
+                Some(value),
+                "{name}"
+            );
+            assert!(!spec.env_allow.iter().any(|key| key == name), "{name}");
         }
     }
 

@@ -26,6 +26,15 @@ pub(crate) const OCCURRENCE_ROLES: u32 = 3;
 /// Field number of `Occurrence.enclosing_range`: the range of the whole definition (a macro call
 /// for generated code), in the same numbers as `range`.
 pub(crate) const OCCURRENCE_ENCLOSING_RANGE: u32 = 7;
+/// Field number of `Occurrence.single_line_range` (newer `scip.proto`; scip-go writes only this and
+/// `multi_line_range`, no `range`): the message holds line, start and end column.
+pub(crate) const OCCURRENCE_SINGLE_LINE_RANGE: u32 = 8;
+/// Field number of `Occurrence.multi_line_range`: start line, start column, end line, end column.
+pub(crate) const OCCURRENCE_MULTI_LINE_RANGE: u32 = 9;
+/// Field number of `Occurrence.single_line_enclosing_range`.
+pub(crate) const OCCURRENCE_SINGLE_LINE_ENCLOSING_RANGE: u32 = 10;
+/// Field number of `Occurrence.multi_line_enclosing_range`.
+pub(crate) const OCCURRENCE_MULTI_LINE_ENCLOSING_RANGE: u32 = 11;
 /// Field number of `SymbolInformation.symbol`.
 pub(crate) const INFO_SYMBOL: u32 = 1;
 /// Field number of `SymbolInformation.documentation` (repeated).
@@ -112,6 +121,8 @@ pub(crate) const MAX_PATH_BYTES: usize = 4096;
 pub(crate) const MAX_SYMBOL_BYTES: usize = 65_536;
 /// Most numbers a range has: start line, start column, end line, end column (three if it ends on its start line).
 pub(crate) const RANGE_MULTI_LINE: usize = 4;
+/// Numbers of a range on one line: line, start column, end column.
+pub(crate) const RANGE_SINGLE_LINE: usize = 3;
 
 /// Separators of a relative path; both are accepted and written back as `/`.
 pub(crate) const PATH_SEPARATORS: [char; 2] = ['/', '\\'];

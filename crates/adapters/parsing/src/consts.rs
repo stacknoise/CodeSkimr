@@ -206,8 +206,7 @@ pub const GRAMMAR_XML: &str = "xml";
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_ABAP: &str = "abap";
-/// Grammar name of Go in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of Go in `language.toml` (always built in, ADR 0207).
 pub const GRAMMAR_GO: &str = "go";
 /// Grammar name of C in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_C: &str = "c";
@@ -216,8 +215,7 @@ pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_RUBY: &str = "ruby";
-/// Grammar name of PHP in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of PHP in `language.toml` (always built in, ADR 0210).
 pub const GRAMMAR_PHP: &str = "php";
 /// Grammar name of Dart in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]

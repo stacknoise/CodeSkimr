@@ -12,12 +12,14 @@ fn language_of(file: &str) -> &'static str {
         Some("rs") => "rust",
         Some("py") => "python",
         Some("java") => "java",
+        Some("go") => "go",
         Some("cs") => "csharp",
         Some("ts") => "typescript",
         Some("tsx") => "tsx",
         Some("js" | "jsx") => "javascript",
         Some("c" | "h") => "c",
         Some("cpp") => "cpp",
+        Some("php") => "php",
         _ => "unknown",
     }
 }
