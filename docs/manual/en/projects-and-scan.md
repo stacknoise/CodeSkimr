@@ -67,7 +67,7 @@ The button with the menu "Incremental", "Stage 1 only" and "Full scan" is in the
 - If a name edit or the question before a removal is open, `Esc` closes that first.
 - A scan that runs in a console (`codeskimr scan`, also its `--watch` re-scans) is shown on the page of the project with its progress. **Cancel** stops it from there; the console then ends the scan at the next safe point.
 - A scan that an agent started through MCP cannot be stopped from the page. The button is greyed out and says why.
-- Two scans of the same project cannot run at once (`PRJ-302`).
+- Two scans of the same project cannot run at once (`PRJ-302`), not even when the second starts in another program (for example in the terminal while the app scans).
 
 In the tab "Scan" the sections are folded. Every foldable area has an arrow (▶ closed, ▼ open). It opens by itself while a scan runs; a click opens or folds it, and your choice stays. The list "Scans of other programs" (console, watch mode and agent of the last 24 hours) is always open and looks like "Last scans".
 

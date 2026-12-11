@@ -65,6 +65,39 @@ fn an_unpacked_range_is_read_too() {
     assert_eq!(range.map(|o| o.range.end().column), Some(12));
 }
 
+/// scip-go writes the typed ranges of the newer `scip.proto` (fields 8 to 11) and no `range`; a
+/// number of zero is left out of the message.
+#[test]
+fn a_typed_range_is_read_and_beats_the_plain_one() {
+    let single = |numbers: &[(u32, u64)]| {
+        let mut message = Vec::new();
+        for &(number, value) in numbers {
+            message.extend(varint_field(number, value));
+        }
+        message
+    };
+    let mut first = len_field(8, &single(&[(1, 14), (2, 8), (3, 13)]));
+    first.extend(len_field(2, b"local 1"));
+    // Line 0 and column 0 are not written; the plain range of the same occurrence is ignored.
+    let mut second = len_field(8, &single(&[(3, 5)]));
+    second.extend(len_field(1, &[1, 2, 3]));
+    second.extend(len_field(2, b"local 2"));
+    let mut third = len_field(9, &single(&[(1, 3), (3, 6), (4, 1)]));
+    third.extend(len_field(10, &single(&[(1, 3), (3, 40)])));
+    third.extend(len_field(2, b"local 3"));
+    let doc = document("a.go", &[first, second, third]);
+    let decoded = decode_index(&index("", &[doc]), LIMIT).expect("decodes");
+    let occurrences = &decoded.documents.first().expect("a document").occurrences;
+    let spans: Vec<_> = occurrences
+        .iter()
+        .map(|o| {
+            let (start, end) = (o.range.start(), o.range.end());
+            (start.line, start.column, end.line, end.column)
+        })
+        .collect();
+    assert_eq!(spans, [(14, 8, 14, 13), (0, 0, 0, 5), (3, 0, 6, 1)]);
+}
+
 #[test]
 fn unknown_fields_of_every_wire_type_are_skipped() {
     let mut occ = occurrence(&[1, 2, 3], "local 1", 0);

@@ -28,6 +28,11 @@ tool-scip-java-install = Installation mit Coursier: "cs install scip-java" (Cour
 tool-java-purpose = Ein JDK baut das Java- oder Kotlin-Projekt, was der Indexer braucht.
 tool-java-install = Ein JDK installieren, zum Beispiel von adoptium.net, und dafür sorgen, dass "java" im Suchpfad liegt.
 
+tool-scip-go-purpose = scip-go liest die genauen Verwendungen von Go-Code aus dem Compiler (Stufe 2). Ohne es werden Verwendungen als ungeprüft angezeigt.
+tool-scip-go-install = Installation mit "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10"; der Ordner go/bin muss im Suchpfad stehen. Zuerst im Projekt "go mod download" ausführen, denn der Indexer lädt keine Module.
+tool-go-purpose = Die Go-Werkzeuge übersetzen die Pakete des Projekts, was der Indexer braucht, ab Version 1.24.
+tool-go-install = Go von go.dev/dl installieren; "go" muss im Suchpfad stehen.
+
 # Ein Werkzeug, das gefunden wird, aber beim Start abstürzt: was man statt einer Neuinstallation tut.
 tool-not-runnable-install = Es stürzt beim Start ab, meist weil seine Version und die Laufzeit nicht zusammenpassen (scip-python und scip-typescript brauchen eine Node.js-Version, die sie unterstützen; bei rust-analyzer hilft rustup component add rust-analyzer). Eine andere Version der Laufzeit verwenden oder das Werkzeug aktualisieren; die gefundene Fehlzeile nennt die Ursache.
 

@@ -110,6 +110,7 @@ mod run;
 mod running;
 mod scan;
 mod scan_compare;
+mod scan_lock;
 mod scope_cli;
 #[cfg(test)]
 mod security_http_tests;
