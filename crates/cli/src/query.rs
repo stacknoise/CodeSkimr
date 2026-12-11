@@ -33,13 +33,13 @@ use crate::consts::{
     ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE,
     ASSESSMENTS, BUDGETS, CAUSES, CERTAINTIES, COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT,
     COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES,
-    COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATTERNS,
-    COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR,
-    COMMAND_SNAPSHOTS, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED, COMMAND_USAGES,
-    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET,
-    VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
-    VALUE_METRICS, VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_PROJECT,
-    VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    COMMAND_DRIFT, COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES,
+    COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS,
+    COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_UNUSED,
+    COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT,
+    VALUE_BUDGET, VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE,
+    VALUE_LEVEL, VALUE_METRICS, VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME,
+    VALUE_QUERY_PROJECT, VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{Say, limit, project_and_json, symbol, target, text_of};
@@ -228,7 +228,11 @@ fn rename_command(say: Say<'_>) -> Result<Command, CliError> {
 }
 
 /// The project of `scans`, `compare` and `change` is the first argument, not an option.
-fn project_and_output(command: Command, say: Say<'_>, markdown: bool) -> Result<Command, CliError> {
+pub(crate) fn project_and_output(
+    command: Command,
+    say: Say<'_>,
+    markdown: bool,
+) -> Result<Command, CliError> {
     let command = command
         .arg(
             Arg::new(ARG_QUERY_PROJECT)
@@ -405,6 +409,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         patterns_command(say)?,
         scans_command(say)?,
         snapshots_command(say)?,
+        crate::drift::drift_command(say)?,
         syntax_errors_command(say)?,
         db_sizes_command(say)?,
         compact_command(say)?,
@@ -434,6 +439,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_PATTERNS,
         COMMAND_SCANS,
         COMMAND_SNAPSHOTS,
+        COMMAND_DRIFT,
         COMMAND_SYNTAX_ERRORS,
         COMMAND_DB_SIZES,
         COMMAND_COMPACT,
@@ -620,6 +626,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         COMMAND_SYMBOLS => symbols_action(matches),
         COMMAND_USAGES => usages_action(matches),
         COMMAND_EXPLAIN => QueryAction::Explain(crate::symbol_explain::explain_query(matches)),
+        COMMAND_DRIFT => QueryAction::Drift(crate::drift::drift_query(matches)),
         COMMAND_IMPACT => impact_action(matches),
         COMMAND_UNUSED => unused_action(matches),
         COMMAND_PATTERNS => patterns_action(matches),
