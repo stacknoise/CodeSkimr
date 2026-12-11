@@ -76,3 +76,12 @@ pub const REACH_DIRECT: &str = "direct";
 pub const REACH_INDIRECT: &str = "indirect";
 /// How near the tests reach a symbol: not at all.
 pub const REACH_NOT_REACHED: &str = "not_reached";
+
+/// The label of an answer that is an explanation, in a search hit.
+pub const OUTPUT_EXPLANATION: &str = "explanation";
+/// The label of an answer that is a pseudocode, in a search hit.
+pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// The label of the answer language German in a search hit.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// The label of the answer language English in a search hit.
+pub const ANSWER_LANGUAGE_EN: &str = "en";

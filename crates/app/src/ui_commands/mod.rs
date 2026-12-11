@@ -142,7 +142,6 @@ mod scope;
 #[cfg(test)]
 mod scope_tests;
 mod search;
-mod search_explanations;
 mod settings;
 mod settings_preview;
 #[cfg(test)]
@@ -244,6 +243,7 @@ use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
 use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
@@ -319,7 +319,6 @@ pub(crate) use scope::{
     SetInput as ScopeSetInput,
 };
 use search::{SearchPorts, SearchQuery};
-use search_explanations::ExplanationSearch;
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
 use snapshots::{SnapshotListPorts, SnapshotsList};
@@ -331,7 +330,7 @@ pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
-use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_explain_ai::{NowOfSymbols, SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -1363,8 +1362,10 @@ fn register_search(
         catalog: store.clone(),
         explanations: ExplanationSearch {
             answers: store.clone(),
-            reader: symbol_explain_ports(store, config, locations),
-            digest: Arc::new(Blake3Digest),
+            fresh: Arc::new(NowOfSymbols {
+                reader: symbol_explain_ports(store, config, locations),
+                digest: Arc::new(Blake3Digest),
+            }),
         },
     });
     add(registry, SearchQuery { ports })

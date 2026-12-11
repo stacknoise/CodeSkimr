@@ -11,6 +11,7 @@ mod descriptor;
 pub mod explain_cache;
 
 pub mod drift;
+pub mod explain_search;
 pub mod hotspots;
 pub mod ports;
 pub mod register;
