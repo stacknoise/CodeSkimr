@@ -103,6 +103,17 @@ fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
     all
 }
 
+/// A database file with the project registered, and the store over it.
+fn file_store() -> (common::TempDb, codeskimr_storage::ProjectDb) {
+    let dir = common::TempDb::new();
+    let store =
+        codeskimr_storage::ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
+    store
+        .save_project(&common::project(1, "/work/app", &[]))
+        .unwrap();
+    (dir, store)
+}
+
 fn holds(bytes: &[u8], text: &str) -> bool {
     bytes
         .windows(text.len())
@@ -111,12 +122,7 @@ fn holds(bytes: &[u8], text: &str) -> bool {
 
 #[test]
 fn the_text_of_a_forgotten_answer_is_gone_from_the_file_and_its_log() {
-    let dir = common::TempDb::new();
-    let store =
-        codeskimr_storage::ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
-    store
-        .save_project(&common::project(1, "/work/app", &[]))
-        .unwrap();
+    let (dir, store) = file_store();
     let canary = "CANARY-answer-6c1f0e";
     store
         .keep_answer(&keep(
@@ -138,12 +144,7 @@ fn the_text_of_a_forgotten_answer_is_gone_from_the_file_and_its_log() {
 
 #[test]
 fn the_text_of_a_replaced_answer_is_gone_from_the_file_and_its_log() {
-    let dir = common::TempDb::new();
-    let store =
-        codeskimr_storage::ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
-    store
-        .save_project(&common::project(1, "/work/app", &[]))
-        .unwrap();
+    let (dir, store) = file_store();
     let canary = "CANARY-replaced-91d4b7";
     let old = answer(&format!("{canary} {}", "y".repeat(3000)));
     store.keep_answer(&keep("k", &old, 1)).unwrap();

@@ -444,25 +444,15 @@ impl ProjectDb {
         &self,
         work: impl FnOnce(&Transaction<'_>) -> StorageResult<T>,
     ) -> StorageResult<T> {
-        let mut conn = self.connection();
-        let _writing = Writing::begin(&self.writing);
-        conn.pragma_update(None, PRAGMA_SECURE_DELETE, true)?;
-        let written = Self::in_transaction(&mut conn, work);
-        let reset = conn.pragma_update(None, PRAGMA_SECURE_DELETE, false);
-        let value = written?;
-        reset?;
-        conn.pragma_update(None, PRAGMA_WAL_CHECKPOINT, WAL_CHECKPOINT_TRUNCATE)?;
-        Ok(value)
-    }
-
-    /// Runs `work` in one write transaction of `conn` and commits it.
-    fn in_transaction<T>(
-        conn: &mut Connection,
-        work: impl FnOnce(&Transaction<'_>) -> StorageResult<T>,
-    ) -> StorageResult<T> {
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let value = work(&tx)?;
-        tx.commit()?;
+        let value = self.write(|tx| {
+            tx.pragma_update(None, PRAGMA_SECURE_DELETE, true)?;
+            let done = work(tx);
+            let reset = tx.pragma_update(None, PRAGMA_SECURE_DELETE, false);
+            let value = done?;
+            reset?;
+            Ok(value)
+        })?;
+        self.truncate_log()?;
         Ok(value)
     }
 
