@@ -254,6 +254,24 @@ function filterReads(): void {
   onCleanup(() => clearTimeout(timer));
 }
 
+/** Reads the comparison again when the sort of the shown view or the view itself changes: the server
+ * sorts before it cuts the lists, so another sort can bring other symbols into the lists
+ * (ADR 0205). */
+function sortReads(): void {
+  createEffect(
+    on(
+      () => [changeTab(), impactOrder(), compareOrder()],
+      () => {
+        const project = activeProject();
+        if (project !== null) {
+          reloadForFilter(project);
+        }
+      },
+      { defer: true },
+    ),
+  );
+}
+
 /** Keeps the question (tab, filter, sort, scans) in the address, so that going back finds it
  * (ADR 0157). */
 function keepAddress(): void {
@@ -341,6 +359,7 @@ export function ChangeScreen() {
     clearJump();
   });
   filterReads();
+  sortReads();
   keepAddress();
   keepView(() => screen);
   return (
