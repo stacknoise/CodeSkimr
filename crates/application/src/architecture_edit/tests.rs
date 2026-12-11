@@ -222,3 +222,80 @@ fn too_many_writes_are_stopped() {
     let seen = edits.apply(PROJECT, &edit, &digest).unwrap_err();
     assert_eq!(code(&seen), ErrorCode::ArchitectureTooManyWrites);
 }
+
+fn layer(name: &str, space: &str) -> LayerRule {
+    LayerRule {
+        name: name.to_owned(),
+        namespaces: vec![space.to_owned()],
+        may_use: None,
+    }
+}
+
+fn layers_edit(layers: Vec<LayerRule>) -> ArchitectureEdit {
+    ArchitectureEdit {
+        layers: Some(layers),
+        rules: None,
+    }
+}
+
+#[test]
+fn a_new_layer_in_front_that_takes_names_over_is_loosening() {
+    let (edits, _) = service(ArchitectureWrite::Strengthen);
+    let front = layer("everything", "app");
+    let edit = layers_edit(vec![
+        front,
+        layer("ui", "app.ui"),
+        layer("core", "app.core"),
+    ]);
+    let preview = edits.preview(PROJECT, &edit).unwrap();
+    assert!(preview.weakens(), "{:?}", preview.changes);
+}
+
+#[test]
+fn a_new_order_that_moves_names_is_loosening_and_the_same_order_is_not() {
+    let (edits, _) = service(ArchitectureWrite::Strengthen);
+    let wide = layer("wide", "app");
+    let edit = layers_edit(vec![wide, layer("ui", "app.ui"), layer("core", "app.core")]);
+    assert!(edits.preview(PROJECT, &edit).unwrap().weakens());
+    let same = layers_edit(vec![layer("ui", "app.ui"), layer("core", "app.core")]);
+    assert!(!edits.preview(PROJECT, &same).unwrap().weakens());
+    let behind = layers_edit(vec![
+        layer("ui", "app.ui"),
+        layer("core", "app.core"),
+        layer("rest", "app"),
+    ]);
+    assert!(!edits.preview(PROJECT, &behind).unwrap().weakens());
+}
+
+#[test]
+fn a_narrow_layer_in_front_that_takes_part_of_a_layer_is_loosening() {
+    let (edits, _) = service(ArchitectureWrite::Strengthen);
+    let narrow = layer("part", "app.ui.forms");
+    let edit = layers_edit(vec![
+        narrow,
+        layer("ui", "app.ui"),
+        layer("core", "app.core"),
+    ]);
+    assert!(edits.preview(PROJECT, &edit).unwrap().weakens());
+}
+
+#[test]
+fn a_hidden_character_in_a_name_is_refused() {
+    let (edits, _) = service(ArchitectureWrite::Full);
+    let edit = layers_edit(vec![layer("u\u{202E}i", "app.ui")]);
+    assert!(edits.preview(PROJECT, &edit).is_err());
+}
+
+#[test]
+fn a_hidden_character_in_a_namespace_or_a_rule_is_refused() {
+    let (edits, _) = service(ArchitectureWrite::Full);
+    let edit = layers_edit(vec![layer("ui", "app.u\u{200B}i")]);
+    assert!(edits.preview(PROJECT, &edit).is_err());
+    let mut rules = forbid();
+    rules.forbid[0].from = "app.\u{202E}core".to_owned();
+    let hidden = ArchitectureEdit {
+        layers: None,
+        rules: Some(rules),
+    };
+    assert!(edits.preview(PROJECT, &hidden).is_err());
+}

@@ -96,6 +96,34 @@ fn layer_changes(old: &[LayerRule], new: &[LayerRule]) -> Vec<Change> {
     found
 }
 
+/// The layer that owns `name`: the first one with a namespace that holds it, as the judge decides.
+fn owner<'a>(layers: &'a [LayerRule], name: &str) -> Option<&'a str> {
+    layers
+        .iter()
+        .find(|layer| layer.namespaces.iter().any(|space| is_within(space, name)))
+        .map(|layer| layer.name.as_str())
+}
+
+/// Layers that lose a name to another layer, or to none: the first layer that owns a name wins,
+/// so a new layer in front, a new order or a namespace that moves takes names away from the layer
+/// that limited them. Every namespace of either state is tried as a name.
+fn owner_changes(old: &[LayerRule], new: &[LayerRule]) -> Vec<Change> {
+    let probes = old
+        .iter()
+        .chain(new)
+        .flat_map(|layer| layer.namespaces.iter());
+    let mut found: Vec<Change> = Vec::new();
+    for probe in probes {
+        let Some(before) = owner(old, probe) else {
+            continue;
+        };
+        if owner(new, probe) != Some(before) && found.iter().all(|c| c.name != before) {
+            found.push(change(Item::Layer, Kind::Changed, before, true));
+        }
+    }
+    found
+}
+
 fn forbid_name(rule: &ForbidRule) -> String {
     [rule.from.as_str(), rule.to.as_str()].join(FORBID_ARROW)
 }
@@ -187,6 +215,15 @@ fn cycle_changes(old: CycleRule, new: CycleRule) -> Option<Change> {
 #[must_use]
 pub fn changes(old: &State, new: &State) -> Vec<Change> {
     let mut found = layer_changes(&old.layers, &new.layers);
+    for moved in owner_changes(&old.layers, &new.layers) {
+        match found
+            .iter_mut()
+            .find(|c| c.name == moved.name && c.item == Item::Layer)
+        {
+            Some(known) => known.weakens = true,
+            None => found.push(moved),
+        }
+    }
     found.extend(forbid_changes(&old.rules.forbid, &new.rules.forbid));
     found.extend(public_api_changes(
         &old.rules.public_api,

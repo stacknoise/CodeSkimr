@@ -95,6 +95,8 @@ struct Answer<'a> {
     applied: bool,
     /// Whether any change loosens the architecture.
     weakens: bool,
+    /// How many entries changed; the log of the calls shows it as the count of the answer.
+    total: usize,
     changes: &'a [Change],
     /// The lines of the file that differ; the file text is data.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -157,6 +159,7 @@ fn answer(project: u64, preview: &Preview, applied: bool) -> Result<Value, McpEr
         mode: preview.mode.label(),
         applied,
         weakens: preview.weakens(),
+        total: preview.changes.len(),
         changes: &preview.changes,
         diff: preview.diff.as_deref(),
         digest: &preview.digest,

@@ -105,12 +105,40 @@ fn check_size(edit: &ArchitectureEdit) -> Result<(), CodedError> {
         .iter()
         .flat_map(|rules| rules.forbid.iter())
         .filter_map(|rule| rule.reason.as_deref());
-    for reason in reasons {
-        if reason.chars().count() > MAX_REASON_CHARS || hides_text(reason) {
-            return Err(invalid());
-        }
+    if reasons
+        .into_iter()
+        .any(|reason| reason.chars().count() > MAX_REASON_CHARS)
+    {
+        return Err(invalid());
+    }
+    if texts_of(edit).any(hides_text) {
+        return Err(invalid());
     }
     Ok(())
+}
+
+/// Every text of the edit: names, namespaces, prefixes and reasons.
+fn texts_of(edit: &ArchitectureEdit) -> impl Iterator<Item = &str> {
+    let layers = edit.layers.iter().flatten().flat_map(|layer| {
+        let used = layer.may_use.iter().flatten();
+        let spaces = layer.namespaces.iter();
+        std::iter::once(&layer.name).chain(spaces).chain(used)
+    });
+    let rules = edit.rules.iter().flat_map(|rules| {
+        let forbid = rules.forbid.iter().flat_map(|rule| {
+            let ends = [&rule.from, &rule.to];
+            ends.into_iter()
+                .map(String::as_str)
+                .chain(rule.reason.as_deref())
+        });
+        let api = rules.public_api.iter().flat_map(|rule| {
+            std::iter::once(&rule.module)
+                .chain(rule.internal.iter())
+                .map(String::as_str)
+        });
+        forbid.chain(api).collect::<Vec<_>>()
+    });
+    layers.map(String::as_str).chain(rules)
 }
 
 fn digest_of(project: ProjectId, version: &str, text: &str) -> String {
