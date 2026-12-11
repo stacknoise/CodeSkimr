@@ -47,6 +47,7 @@ error-PRS-101 = A source file is not valid UTF-8 or UTF-16 and was skipped.
 error-PRS-102 = A source file could not be read during the scan (it is gone or locked) and was skipped.
 error-PRS-103 = The parser read a source file with syntax errors. Symbols and usages after the error may be missing.
 error-PRS-104 = A tsconfig.json that decides which file an import in TypeScript names could not be read or is invalid; its aliases are ignored and those imports stay plain names.
+error-PRS-105 = A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252. Check that this is its encoding; letters outside it would be wrong.
 error-PRS-201 = No language pack is installed for this file type.
 error-PRS-301 = The TOML or query files of a language pack are invalid.
 error-PRS-501 = Parsing a file exceeded the configured time limit.

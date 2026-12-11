@@ -423,10 +423,11 @@ fn a_scan_that_finds_nothing_changed_keeps_the_snapshot_and_a_change_after_it_is
     assert_eq!(references_of(&data), full);
 }
 
-/// A C# class in Windows-1252, which is not read: the scan leaves the file out for good.
+/// A C# class that is no text in any encoding (a NUL byte after a byte that is no UTF-8), which is
+/// not read: the scan leaves the file out for good (ADR 0214).
 fn unreadable_class(comment: &str) -> Vec<u8> {
     let mut bytes = b"namespace Demo;\n\npublic class Legacy\n{\n    // M".to_vec();
-    bytes.push(0xFC);
+    bytes.extend_from_slice(&[0xFC, 0x00]);
     bytes.extend_from_slice(comment.as_bytes());
     bytes.extend_from_slice(b"\n}\n");
     bytes
@@ -1516,4 +1517,27 @@ fn a_scan_of_an_unchanged_project_reports_all_its_stages_in_order() {
     assert!(in_order(&stage_labels(&full)), "{:?}", stage_labels(&full));
     assert!(in_order(&stage_labels(&unchanged)));
     assert_eq!(stage_labels(&unchanged), order);
+}
+
+#[test]
+fn a_windows_1252_file_is_read_with_a_warning_and_not_left_out() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    write_project(&folder, BASE, &[]);
+    let mut bytes = b"namespace Demo;\n\npublic class Legacy\n{\n    // M".to_vec();
+    bytes.extend_from_slice(&[0xFC, b'\n']);
+    bytes.extend_from_slice(b"    public int Find() { return 1; }\n}\n");
+    fs::write(folder.join("Legacy.cs"), bytes).unwrap();
+    let data = locations(&root.path().join("data"));
+    let step = session(&folder, &data);
+    let summary = step.scan_quick(ScanMode::Full).unwrap();
+    assert!(summary.left_out.files.is_empty(), "{:?}", summary.left_out);
+    assert_eq!(left_out_stored(&data), Vec::<String>::new());
+    let config = config_files::load(&data, &GlobalOptions::default(), None).unwrap();
+    let warnings = warnings_stored(&open_store(&data, &config).unwrap());
+    assert!(warnings.contains(&"PRS-105 1".to_owned()), "{warnings:?}");
+    // An incremental scan that finds nothing new keeps the warning.
+    step.scan_quick(ScanMode::Incremental).unwrap();
+    let warnings = warnings_stored(&open_store(&data, &config).unwrap());
+    assert!(warnings.contains(&"PRS-105 1".to_owned()), "{warnings:?}");
 }

@@ -61,13 +61,28 @@ pub enum AnswerLanguage {
     En,
 }
 
+/// What the model is asked to write (ADR 0187 point 12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AiOutput {
+    /// The explanation in plain words.
+    #[default]
+    Explanation,
+    /// Pseudocode: a list of sentences, each with the lines of the code it describes. The code in
+    /// the request then carries a line number in front of every line.
+    Pseudocode,
+}
+
 /// What is sent to the provider.
 #[derive(Debug, Clone, Copy)]
 pub struct AiRequest<'a> {
     /// Name of the language of the code (the id of its pack).
     pub language: &'a str,
-    /// The source text of the one symbol.
+    /// The source text of the one symbol; with a line number in front of every line for the output
+    /// `Pseudocode`.
     pub code: &'a str,
+    /// What the model writes.
+    pub output: AiOutput,
     /// How much the answer says.
     pub level: DetailLevel,
     /// The language of the answer.

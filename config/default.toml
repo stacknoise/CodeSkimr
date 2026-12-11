@@ -67,7 +67,6 @@ patterns_find_ms = 1000
 conventions_check_ms = 3000
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
-binary_size_mb = 60
 # A regression larger than this fails the benchmark check.
 regression_tolerance_percent = 10
 

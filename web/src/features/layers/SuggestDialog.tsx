@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { createMemo, createResource, createSignal, For, type Resource, Show } from "solid-js";
 import { errorText, currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -171,15 +172,7 @@ function Body(props: { found: Resource<Suggestion>; ready: () => Suggestion | un
       </Show>
       <Show when={props.found.error}>
         {(error) => (
-          <NoticeBox
-            alert
-            text={
-              failed(error()).code === null
-                ? t(I18N_KEYS.LAYERS_SUGGEST_FAILED)
-                : errorText(failed(error()).code!)
-            }
-            code={failed(error()).code}
-          />
+          <NoticeBox alert text={failureText(failed(error()).code)} code={failed(error()).code} />
         )}
       </Show>
       <Show when={props.ready()}>
@@ -194,6 +187,11 @@ function Body(props: { found: Resource<Suggestion>; ready: () => Suggestion | un
       </Show>
     </>
   );
+}
+
+/** The text of a failed suggestion: the one of its error code, a general one without a code. */
+function failureText(code: ErrorCode | null): string {
+  return code === null ? t(I18N_KEYS.LAYERS_SUGGEST_FAILED) : errorText(code);
 }
 
 /** The window "Suggest layers" (mock 64 A, ADR 0145): the layers that the measured dependencies

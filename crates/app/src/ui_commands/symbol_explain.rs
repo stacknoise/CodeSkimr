@@ -4,7 +4,6 @@
 //! therefore needs `read_source`. Only the mode `flow` exists so far; `pseudo` and `ai` follow
 //! with their own packages.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -13,10 +12,9 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    ContentHash, FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId,
-    ProjectSource, QualifiedName, SymbolId,
+    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
+    QualifiedName, SymbolId,
 };
-use codeskimr_source::hash_file;
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -26,6 +24,7 @@ use super::consts::{
     SYMBOLS_EXPLAIN, SYMBOLS_EXPLAIN_DESCRIPTION, SYMBOLS_EXPLAIN_TITLE,
 };
 use super::explorer::ExplorerPorts;
+use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
 
 /// The views of the tab "Explanation" (ADR 0158).
@@ -159,14 +158,18 @@ pub(super) struct SymbolCode {
 }
 
 impl SymbolCode {
-    /// The lines of the symbol alone, joined into one text.
-    pub(super) fn text(&self) -> String {
+    /// The lines of the symbol alone.
+    pub(super) fn lines(&self) -> &[String] {
         let from = usize::try_from(self.span.0).unwrap_or(usize::MAX);
         let to = usize::try_from(self.span.1).map_or(usize::MAX, |last| last.saturating_add(1));
         self.file
             .get(from..to.min(self.file.len()))
             .unwrap_or_default()
-            .join(LINE_JOIN)
+    }
+
+    /// The lines of the symbol alone, joined into one text.
+    pub(super) fn text(&self) -> String {
+        self.lines().join(LINE_JOIN)
     }
 }
 
@@ -207,18 +210,6 @@ fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
         ProjectSource::Folder(root) => Ok(root),
         ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SymbolHasNoBody)),
     }
-}
-
-/// Whether the file now differs from the one the scan read: `None` if the scan holds no hash of it
-/// or the file cannot be hashed. The path was read through the guard of `SourceText` just before.
-fn changed_since_scan(
-    root: &FolderPath,
-    detail: &SymbolDetail,
-    stored: Option<ContentHash>,
-) -> Option<bool> {
-    let file = Path::new(root.as_str()).join(detail.path.as_str());
-    let (_, now) = hash_file(&file).ok()?;
-    stored.map(|hash| hash != now)
 }
 
 /// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
@@ -292,7 +283,7 @@ impl SymbolExplain {
         }
         let stale = changed_since_scan(
             root,
-            &detail,
+            &detail.path,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
         Ok(SymbolCode {

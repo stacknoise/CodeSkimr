@@ -45,17 +45,17 @@ import styles from "./MetricsTab.module.css";
 /** The figure of the objects that cannot be compared: the new and the removed ones. */
 function NotComparable(props: { compared: ChangeAnswer | null }) {
   const numbers = () => (props.compared === null ? null : notComparable(props.compared));
-  return (
-    <Figure
-      label={t(I18N_KEYS.CHANGE_METRICS_CARD_NEW)}
-      value={String(numbers() === null ? UNKNOWN_FIGURE : numbers()!.added + numbers()!.removed)}
-      hint={
-        numbers() === null
-          ? t(I18N_KEYS.CHANGE_METRICS_CARD_NEW_UNKNOWN)
-          : t(I18N_KEYS.CHANGE_METRICS_CARD_NEW_HINT, numbers()!)
-      }
-    />
-  );
+  const value = () => {
+    const known = numbers();
+    return String(known === null ? UNKNOWN_FIGURE : known.added + known.removed);
+  };
+  const hint = () => {
+    const known = numbers();
+    return known === null
+      ? t(I18N_KEYS.CHANGE_METRICS_CARD_NEW_UNKNOWN)
+      : t(I18N_KEYS.CHANGE_METRICS_CARD_NEW_HINT, known);
+  };
+  return <Figure label={t(I18N_KEYS.CHANGE_METRICS_CARD_NEW)} value={value()} hint={hint()} />;
 }
 
 /** The four figures: what got worse, what got better, what stayed and what cannot be compared. */

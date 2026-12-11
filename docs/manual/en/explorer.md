@@ -31,13 +31,13 @@ For the selected type: breadcrumb, name with kind and visibility, documentation,
 
 The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (group `metrics.*`, see [Parameters](parameters.md)). **The number is always shown next to the colour**; the tooltip of a column names the limits.
 
-Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private. In R a function is a name that is assigned a function (`f <- function(...)`); R6, reference and S4 classes with their methods are found where the code names them in the call, other values are no symbols.
+Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private, and Swift. In Swift the keywords `open`, `public`, `package`, `internal`, `fileprivate` and `private` give the visibility (a declaration without keyword is `internal`; the cases of an enum have none). In Swift an `extension` is no entry of its own: its members appear below the type they extend, as `Type.member`. In R a function is a name that is assigned a function (`f <- function(...)`); R6, reference and S4 classes with their methods are found where the code names them in the call, other values are no symbols.
 
 ## Source column
 
 The right column shows file, position and code of the selected member (or of the type).
 
-- The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan.
+- The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
 - Only a project that is a folder on your machine has source text. For a Git project the column says so.
 - A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
 - A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
@@ -101,7 +101,6 @@ How it is drawn:
 In the dialog "Choose view":
 
 - The flow diagram is the default.
-- Pseudocode (local) is listed but greyed out, with the reason as tooltip, until it exists.
 - The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …".
 - The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
@@ -168,6 +167,7 @@ The page **Compare symbols** shows two symbols next to each other: their key fig
 - **Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
 - From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right.
 - On the console, `codeskimr compare-symbols <a> <b>` prints the same.
+- If the file of a side changed since the last scan, a note above the figures says so, because the lines may not fit the symbol any more; the console prints the same note.
 
 ### Layout
 
@@ -260,10 +260,22 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 - The view counts the seconds, shows the text as the AI writes it and says after how many seconds without data the program gives up. The time before the first word counts too, so a large local model needs a longer wait.
 - If you leave the method and come back, the request goes on (and shows in the panel Background processes). The view shows the counter again and, as soon as the answer is there, the answer. The button "Send" waits meanwhile, so the same request is never started twice.
 
+**Output: explanation or pseudocode**
+
+- The dropdown **Output** chooses what the AI writes: an **Explanation** in words or **Pseudocode**, the flow of the method in short lines. A change reads the preview again; nothing is sent until you press **Send**.
+- For the pseudocode the AI gets the code with line numbers and says for every line of pseudocode which lines of code it describes. A click on a line of pseudocode marks those lines of code, a click on a line of code marks the matching line of pseudocode.
+- If the AI names lines that are not part of the method, that line of pseudocode has no link (greyed out, the tooltip says why). Code outside the method is never marked.
+
+| Question | Answer |
+|---|---|
+| Where are the line numbers? | To the left of the code; the same numbers go to the AI. |
+| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method. |
+| Is the pseudocode exact? | It comes from the AI and may contain mistakes; check it against the code. |
+
 **Kept explanations**
 
 - An explanation that is kept shows at once. **Explain again** asks the AI once more.
-- An explanation is kept on this computer for as long as the text of the method, the provider, the model, the level and the language stay the same. Asking again for such a method shows the kept one (chip "Kept explanation, nothing was sent") and sends nothing.
+- An explanation is kept on this computer for as long as the text of the method, the provider, the model, the level, the language and the output stay the same. Asking again for such a method shows the kept one (chip "Kept explanation, nothing was sent") and sends nothing.
 - The settings tab shows how many are kept and has the button **Forget them**.
 
 Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.

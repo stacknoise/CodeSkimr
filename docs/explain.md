@@ -6,7 +6,7 @@ The flow diagram of one function, method or constructor, as data. The command li
 
 Registry command, read-only, permission `read_source` (it hands out source text), offered by REST like every command (ADR 0092). **No MCP tool** (decision of 2026-12-02, ADR 0158): AI agents read the code themselves.
 
-Input: `project`, the symbol as `symbol` (id) or `name` (qualified name; the one with the lowest id if several have it) and `mode`. `flow` is the default. `code` answers with the code alone and an empty `flow`, for a language without a `flow.scm` (the flow mode answers `XPL-202` there); the AI explanation needs only the code, so the UI asks for `code` after `XPL-202` and the view stays usable. `pseudo` follows with its own package and is refused until then.
+Input: `project`, the symbol as `symbol` (id) or `name` (qualified name; the one with the lowest id if several have it) and `mode`. `flow` is the default. `code` answers with the code alone and an empty `flow`, for a language without a `flow.scm` (the flow mode answers `XPL-202` there); the AI explanation needs only the code, so the UI asks for `code` after `XPL-202` and the view stays usable. The mode `pseudo` does not exist (ADR 0158 step 7): pseudocode is an output of the AI explanation.
 
 Answer: `mode`, `symbol`, `name`, `kind`, `language`, `stale`, `path`, `first_line` and `last_line` (counted from 1), `lines` (the code of the symbol, at most 100,000 lines, `truncated` says if it is longer), `tokens` (the colour runs of `lines`, as in `explorer.source`) and `flow`:
 
@@ -40,7 +40,9 @@ The command `symbols.explain_ai` has an AI provider explain one function, method
 - **Local model.** `explain.ai.provider = "local"` asks `explain.ai.local_endpoint` (default `http://127.0.0.1:11434`, the address of Ollama) with the model `explain.ai.local_model`. The endpoint speaks the chat form of the OpenAI API (`/v1/chat/completions`). Only a loopback address (`127.0.0.1`, `::1`, `localhost`) counts as local; any other host is refused with `XPL-402`.
 - **Failures.** The provider does not answer in `explain.ai.timeout_seconds`, is overloaded or broken: `XPL-601` (try again). It refuses, for example a wrong key or an unknown model, or answers without text: `XPL-602`. A model that uses up `explain.ai.max_output_tokens` before it wrote an answer (a reasoning model spends the tokens on its thoughts first; LM Studio and llama.cpp send them as `reasoning_content`, some models write them between `<think>` and `</think>`) gets its own code, `XPL-603`: raise `explain.ai.max_output_tokens` in the configuration file. The thoughts are never shown.
 
-Input: `project`, `symbol` or `name` as for `symbols.explain`, `level` (`simple`, the default, or `precise`), `answer_language` (`en`, the default, or `de`), `send` and `confirm`.
+Input: `project`, `symbol` or `name` as for `symbols.explain`, `level` (`simple`, the default, or `precise`), `answer_language` (`en`, the default, or `de`), `output` (`explanation`, the default, or `pseudocode`), `send` and `confirm`.
+
+**Output `pseudocode`.** The model gets the lines of the symbol with their number in the file in front (`12: if (x) {`) and answers a list of entries with `first_line`, `last_line` and `text`. The prompts of both outputs are the files `config/prompts/explanation.txt` and `config/prompts/pseudocode.txt`. The answer holds `output` and, for the pseudocode, `pseudocode`: a list of `{first_line, last_line, text}`. A range that is reversed or not inside the symbol is answered as `null` for both lines, so the entry is shown without a link and never marks code of another place. An answer that is not such a list is `XPL-602` and is not kept; so is one with a negative or too large line number, with more than 2000 entries or with a sentence of more than 1000 characters (a range that is only outside the symbol just loses its link). The text that is sent, its size limit, the secret check and the preview are the same as for the explanation (they count over the numbered text).
 
 ## The screen that sets it up (ADR 0187, mock 77 A)
 
@@ -48,7 +50,7 @@ The tab "AI explanation" of the settings holds the switch, the provider (Anthrop
 
 ## Kept answers (ADR 0190)
 
-An explanation is kept per symbol, provider, model, level, language of the answer and hash of the text that was sent. The same call that confirms the digest of the preview gets the kept answer with `cached: true` and `sent: false`, and nothing goes out; a changed text, level or language is another key. `refresh: true` in the input asks the provider again and replaces the kept answer. The cache is the file `explain-ai-cache.json` in the data folder: only answers (which can quote parts of the code) and model names, never the text that was sent, at most 100 answers, none longer than 20 000 characters. `explain_ai.cache_clear` forgets them all.
+An explanation is kept per symbol, provider, model, level, language of the answer, output and hash of the text that was sent. The same call that confirms the digest of the preview gets the kept answer with `cached: true` and `sent: false`, and nothing goes out; a changed text, level or language is another key. `refresh: true` in the input asks the provider again and replaces the kept answer. The cache is the file `explain-ai-cache.json` in the data folder: only answers (which can quote parts of the code) and model names, never the text that was sent, at most 100 answers, none longer than 20 000 characters. `explain_ai.cache_clear` forgets them all.
 
 ## Sequence diagram (`symbols.sequence`, ADR 0197)
 

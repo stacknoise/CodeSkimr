@@ -1,0 +1,802 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 101,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample"
+    },
+    {
+      "decisions": null,
+      "loc": 53,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.init"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.init"
+    },
+    {
+      "decisions": 9,
+      "loc": 24,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.inc"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.=="
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.make"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Counter.Kind"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Point"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Point.f"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Dir"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Dir.opp"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Shape"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Shape.draw"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Shape.init"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Shape.make"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Counter.twice"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Inner.deep"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Bank"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Bank.f"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.helper"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "sample.Base"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Base.over"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "sample.Base.inner"
+    }
+  ],
+  "loc": 101,
+  "references": [
+    {
+      "at": "4:31",
+      "from": "sample.Counter.shared",
+      "kind": "call",
+      "receiver": null,
+      "target": "Counter"
+    },
+    {
+      "at": "21:13",
+      "from": "sample.Counter.init",
+      "kind": "call",
+      "receiver": null,
+      "target": "init"
+    },
+    {
+      "at": "46:22",
+      "from": "sample.Counter.inc",
+      "kind": "call",
+      "receiver": null,
+      "target": "Optional"
+    },
+    {
+      "at": "48:8",
+      "from": "sample.Counter.inc",
+      "kind": "call",
+      "receiver": null,
+      "target": "helper"
+    },
+    {
+      "at": "56:35",
+      "from": "sample.Counter.make",
+      "kind": "call",
+      "receiver": null,
+      "target": "Counter"
+    },
+    {
+      "at": "87:8",
+      "from": "sample.Counter.twice",
+      "kind": "call",
+      "receiver": null,
+      "target": "inc"
+    },
+    {
+      "at": "88:8",
+      "from": "sample.Counter.twice",
+      "kind": "call",
+      "receiver": null,
+      "target": "inc"
+    },
+    {
+      "at": "93:19",
+      "from": "sample.Array.sum",
+      "kind": "call",
+      "receiver": null,
+      "target": "reduce"
+    },
+    {
+      "at": "105:4",
+      "from": "sample.helper",
+      "kind": "call",
+      "receiver": null,
+      "target": "print"
+    },
+    {
+      "at": "106:19",
+      "from": "sample.helper",
+      "kind": "call",
+      "receiver": null,
+      "target": "inc"
+    },
+    {
+      "at": "107:12",
+      "from": "sample.helper",
+      "kind": "call",
+      "receiver": null,
+      "target": "Counter"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "sample",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-123:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Counter",
+      "parent": "sample",
+      "signature": null,
+      "span": "3:0-64:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.Counter.shared",
+      "parent": "sample.Counter",
+      "signature": "public static let shared = Counter()",
+      "span": "4:4-4:40",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.Counter.step",
+      "parent": "sample.Counter",
+      "signature": "private let step: Int = 1",
+      "span": "5:4-5:29",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.id",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "6:4-6:15",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.count",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "7:4-7:17",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.total",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "8:4-8:30",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.Counter.description",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "9:4-9:49",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.Counter.doubled",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "10:4-13:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Counter.watched",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "14:4-16:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter.init",
+      "parent": "sample.Counter",
+      "signature": "public init()",
+      "span": "18:4-18:28",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Counter.init",
+      "parent": "sample.Counter",
+      "signature": "public convenience init(start: Int)",
+      "span": "20:4-23:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.inc",
+      "parent": "sample.Counter",
+      "signature": "@discardableResult public func inc(by n: Int = 1) -> Int",
+      "span": "27:4-50:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.==",
+      "parent": "sample.Counter",
+      "signature": "static func == (a: Counter, b: Counter) -> Bool",
+      "span": "54:4-54:74",
+      "static": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.make",
+      "parent": "sample.Counter",
+      "signature": "class func make() -> Counter",
+      "span": "56:4-56:46",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "sample.Counter.Alias",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "58:4-58:25",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "enum",
+      "name": "sample.Counter.Kind",
+      "parent": "sample.Counter",
+      "signature": null,
+      "span": "60:4-63:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Counter.Kind.a",
+      "parent": "sample.Counter.Kind",
+      "signature": null,
+      "span": "61:13-61:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Counter.Kind.b",
+      "parent": "sample.Counter.Kind",
+      "signature": null,
+      "span": "61:16-61:17",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Counter.Kind.c",
+      "parent": "sample.Counter.Kind",
+      "signature": null,
+      "span": "62:13-62:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "struct",
+      "name": "sample.Point",
+      "parent": "sample",
+      "signature": null,
+      "span": "66:0-70:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Point.x",
+      "parent": "sample.Point",
+      "signature": null,
+      "span": "67:4-67:12",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Point.y",
+      "parent": "sample.Point",
+      "signature": null,
+      "span": "68:4-68:12",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Point.f",
+      "parent": "sample.Point",
+      "signature": "fileprivate func f()",
+      "span": "69:4-69:27",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "enum",
+      "name": "sample.Dir",
+      "parent": "sample",
+      "signature": null,
+      "span": "72:0-75:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Dir.north",
+      "parent": "sample.Dir",
+      "signature": null,
+      "span": "73:9-73:14",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "enum_member",
+      "name": "sample.Dir.south",
+      "parent": "sample.Dir",
+      "signature": null,
+      "span": "73:22-73:27",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Dir.opp",
+      "parent": "sample.Dir",
+      "signature": "func opp() -> Dir",
+      "span": "74:4-74:32",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "trait",
+      "name": "sample.Shape",
+      "parent": "sample",
+      "signature": null,
+      "span": "77:0-83:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.Shape.area",
+      "parent": "sample.Shape",
+      "signature": null,
+      "span": "78:4-78:28",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Shape.draw",
+      "parent": "sample.Shape",
+      "signature": "func draw()",
+      "span": "79:4-79:15",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "sample.Shape.init",
+      "parent": "sample.Shape",
+      "signature": "init(side: Int)",
+      "span": "80:4-80:19",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Shape.make",
+      "parent": "sample.Shape",
+      "signature": "static func make() -> Self",
+      "span": "82:4-82:30",
+      "static": true,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Counter.twice",
+      "parent": "sample.Counter",
+      "signature": "func twice()",
+      "span": "86:4-89:5",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.Array.sum",
+      "parent": "sample",
+      "signature": null,
+      "span": "93:4-93:33",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Inner.deep",
+      "parent": "sample",
+      "signature": "func deep()",
+      "span": "97:4-97:18",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Bank",
+      "parent": "sample",
+      "signature": null,
+      "span": "100:0-102:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Bank.f",
+      "parent": "sample.Bank",
+      "signature": "func f() async",
+      "span": "101:4-101:21",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "sample.helper",
+      "parent": "sample",
+      "signature": "func helper(_ v: Int)",
+      "span": "104:0-110:1",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "sample.globalConst",
+      "parent": "sample",
+      "signature": "let globalConst = 5",
+      "span": "112:0-112:19",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.globalVar",
+      "parent": "sample",
+      "signature": null,
+      "span": "113:0-113:17",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "sample.computedGlobal",
+      "parent": "sample",
+      "signature": null,
+      "span": "114:0-114:29",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "sample.Base",
+      "parent": "sample",
+      "signature": null,
+      "span": "116:0-120:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Base.over",
+      "parent": "sample.Base",
+      "signature": "open func over()",
+      "span": "117:4-117:23",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "sample.Base.inner",
+      "parent": "sample.Base",
+      "signature": "internal func inner()",
+      "span": "118:4-118:28",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "sample.Base.pkg",
+      "parent": "sample.Base",
+      "signature": null,
+      "span": "119:4-119:23",
+      "static": false,
+      "visibility": "internal"
+    },
+    {
+      "doc": null,
+      "kind": "type_alias",
+      "name": "sample.Top",
+      "parent": "sample",
+      "signature": null,
+      "span": "122:0-122:29",
+      "static": false,
+      "visibility": "internal"
+    }
+  ]
+}
