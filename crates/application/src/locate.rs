@@ -2,6 +2,7 @@
 //! shows symbols of an older scan uses it to open the same symbol in the newest one, because symbol
 //! ids differ between scans.
 
+use codeskimr_codes::Coded;
 use codeskimr_domain::{QualifiedName, SnapshotId, SymbolId, SymbolKind};
 
 use crate::ports::{CodeIndex, SymbolKey};
@@ -21,7 +22,12 @@ pub struct Located {
 #[must_use]
 pub fn locate(index: &dyn CodeIndex, snapshot: SnapshotId, name: &str) -> Option<Located> {
     let key = SymbolKey::Qualified(QualifiedName::new(name).ok()?);
-    let found = index.symbol(snapshot, &key).ok().flatten()?.symbol;
+    let found = index
+        .symbol(snapshot, &key)
+        .inspect_err(|error| tracing::warn!(code = error.code().id()))
+        .ok()
+        .flatten()?
+        .symbol;
     Some(Located {
         id: found.id,
         kind: found.kind,
