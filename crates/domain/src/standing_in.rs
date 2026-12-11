@@ -1,4 +1,4 @@
-//! Members that stand in for a member of a base type or an interface without saying so (ADR 0223).
+//! Members that stand in for a member of a base type or an interface without saying so (ADR 0226).
 //!
 //! A language with the keyword `override` gives the scan a reference of kind `override` for every
 //! replacing member (`SymbolFacts::overrides`). Without a keyword (TypeScript without

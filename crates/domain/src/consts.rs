@@ -628,5 +628,5 @@ pub(crate) const WINDOWS_1252_HIGH: [char; 32] = [
 ];
 
 /// Most classes an interface may match by the names of its methods before it counts as too
-/// common to tell any of them from the others (ADR 0223).
+/// common to tell any of them from the others (ADR 0226).
 pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;

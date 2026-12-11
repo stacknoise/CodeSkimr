@@ -119,7 +119,7 @@ config = "tsconfig.json"
 extensions = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "d.ts"]
 index = "index"
 
-# Methods that a framework calls on the instance by their name (ADR 0151, ADR 0223): the life cycle of
+# Methods that a framework calls on the instance by their name (ADR 0151, ADR 0226): the life cycle of
 # web components, Lit elements and Lit reactive controllers. Only methods count, a free function
 # of the same name is not one.
 [entry_points]

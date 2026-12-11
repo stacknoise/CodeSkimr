@@ -22,7 +22,7 @@ impl EntryPointRules {
                 || self.prefixes.iter().any(|prefix| name.starts_with(prefix)))
     }
 
-    /// Whether a method or property carries one of the modifier keywords of the pack (ADR 0223).
+    /// Whether a method or property carries one of the modifier keywords of the pack (ADR 0226).
     pub fn marks_by_modifier(&self, kind: SymbolKind, words: &[&str]) -> bool {
         matches!(kind, SymbolKind::Method | SymbolKind::Property)
             && words

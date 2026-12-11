@@ -1,4 +1,4 @@
-//! Tests of the members that stand in for another member without saying so (ADR 0223).
+//! Tests of the members that stand in for another member without saying so (ADR 0226).
 
 use codeskimr_domain::{
     LanguageId, Measures, ModelError, QualifiedName, RelativePath, SymbolFacts, SymbolId,

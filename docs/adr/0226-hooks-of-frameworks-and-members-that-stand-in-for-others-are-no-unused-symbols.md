@@ -1,4 +1,4 @@
-# 0223 – Framework hooks and members that stand in for others are no unused symbols
+# 0226 – Framework hooks and members that stand in for others are no unused symbols
 
 Status: proposed (feedback on `find_unused` after a check at a TypeScript and Python project, 2026-12-11; the same class of feedback came with 1.1.0-rc.9)
 

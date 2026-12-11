@@ -472,7 +472,7 @@ struct NewSymbol {
 struct Written {
     /// It marks the declaration as test code (ADR 0141).
     is_test: bool,
-    /// A modifier keyword of the pack makes it an entry point (ADR 0223).
+    /// A modifier keyword of the pack makes it an entry point (ADR 0226).
     is_entry: bool,
 }
 
@@ -868,7 +868,7 @@ fn new_symbol(
 }
 
 /// What the text of the declaration says: test code (ADR 0141), an entry point by a modifier
-/// keyword (ADR 0223).
+/// keyword (ADR 0226).
 fn written_of(
     ctx: &SymbolContext<'_>,
     declaration: &Declaration<'_>,
