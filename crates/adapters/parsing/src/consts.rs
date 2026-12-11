@@ -2,8 +2,6 @@
 
 use codeskimr_domain::SymbolKind;
 
-/// File with the metadata and rules of a language pack.
-pub const MANIFEST_FILE: &str = "language.toml";
 /// Tree-sitter query that maps declarations onto symbol kinds.
 pub const SYMBOLS_QUERY_FILE: &str = "symbols.scm";
 /// Tree-sitter query for identifiers, calls and imports; optional.

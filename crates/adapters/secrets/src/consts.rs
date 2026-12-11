@@ -18,11 +18,8 @@ pub const SLOW_DOWN_STEP_SECS: u64 = 5;
 /// Start of an address that is allowed for OAuth endpoints.
 pub const HTTPS_PREFIX: &str = "https://";
 
-/// Start of an address that may use plain HTTP, but only to [`LOOPBACK_HOST`] (the tests).
+/// Start of an address that may use plain HTTP, but only to `LOOPBACK_HOST` of the shared crate (the tests).
 pub const LOOPBACK_SCHEME: &str = "http://";
-
-/// The only host that may be reached without TLS.
-pub const LOOPBACK_HOST: &str = "127.0.0.1";
 
 /// Separates host and port in the authority of a URL.
 pub const PORT_SEPARATOR: char = ':';

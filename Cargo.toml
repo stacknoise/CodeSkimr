@@ -5,6 +5,7 @@ members = [
     "crates/adapters/container",
     "crates/egress",
     "crates/codes",
+    "crates/shared",
     "crates/domain",
     "crates/application",
     "crates/adapters/parsing",
