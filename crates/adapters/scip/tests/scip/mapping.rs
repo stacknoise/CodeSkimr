@@ -224,6 +224,27 @@ fn nested_chains_constructors_and_qualified_names_map_by_the_last_descriptor() {
 }
 
 #[test]
+fn a_php_property_with_a_dollar_maps_to_the_property_without_it() {
+    let files = vec![file(1, "src/a.php"), file(2, "src/b.php")];
+    let symbols = vec![
+        symbol(1, 1, SymbolKind::Class, "Box", ((0, 0), (9, 1))),
+        symbol(2, 1, SymbolKind::Property, "size", ((2, 4), (2, 20))),
+        symbol(3, 2, SymbolKind::Method, "Use", ((0, 0), (9, 1))),
+    ];
+    let property = "scip-php composer pkg 1 Box#$size.";
+    let bytes = index(
+        "",
+        &[
+            document("src/a.php", &[definition(&[2, 16, 20], property)]),
+            document("src/b.php", &[usage(&[3, 8, 12], property)]),
+        ],
+    );
+    let outcome = run(&bytes, &files, &symbols, &[]);
+    assert_eq!(targets_of(&outcome), [2]);
+    assert_eq!(outcome.stats.dropped(), 0);
+}
+
+#[test]
 fn a_partial_class_maps_to_the_symbol_of_each_file() {
     let files = vec![
         file(1, "src/a.cs"),

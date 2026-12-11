@@ -27,3 +27,7 @@ Option 2.
 - Go full-tier work (WP-64) leaves the 1.0 plan.
 - The corpus projects are chosen when each language pack starts (WP-04, WP-60 to WP-65); the exact repositories are recorded in `corpus/` with their commits.
 - Updating the pinned commit of a corpus project is a deliberate change with updated expected values.
+
+## Amendment of 2026-12-10
+
+Go moves to the full tier with ADR 0207 (corpus `spf13/cobra`).

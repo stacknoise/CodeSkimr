@@ -59,3 +59,10 @@ Checked on 2026-12-10 in the cloud container (PHP 8.3.6, Composer 2.8):
 - No new symbol kind, no new dependency of the program; the reference tool is PHP and runs only in the accuracy workflow, not in the product.
 - Blueprint 8.2 and 17.2, the README, `docs/language-packs.md` and ADR 0020 (its PHP line) are amended in package 4 together with the switch of the tier.
 - Ruby (ADR 0211) follows the same shape and is decided separately.
+
+## Amendment of 2026-12-10: how level 2 was built
+
+- `define('NAME', …)` is not read as a constant (decision 1 said "too"); only `const` declarations are. The accuracy figures count the same way.
+- scip-php has neither `--version` nor an option for the place of its index. The pack therefore names `php` as the tool (PHP 8.2 or newer, checked as for every tool) and Composer as the toolchain, and runs a small script of the program (`tools/scip-php-run`, embedded like the ABAP script, ADR 0180): it checks `composer.json`, `composer.lock` and `vendor/autoload.php`, refuses a project that already holds an `index.scip`, runs `scip-php` (from the `PATH`, or the file named in `SCIP_PHP`) in the project folder and moves the index to the output path. A project that is not prepared ends as a hint ("nothing to index"), not as an error. The version of scip-php is not checked by the program; the install hint pins the tag `v0.0.2`.
+- The index writes a property as `$name`; the importer matches such a descriptor name to the symbol without the dollar sign (without it, 31 % of the uses of monolog did not map).
+- Not done here, as decided in the ADR: the container image (a separate package) and the key `network = "off"` (its PR is not in main yet). Until the image exists the container runtime reports no image for PHP; the confirmation text that every native run shows already says that the project's code runs on the computer.
