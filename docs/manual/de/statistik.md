@@ -118,15 +118,16 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 - Jede Datei ist eine Blase: Je weiter rechts sie steht, desto öfter hat sie sich im gewählten Zeitraum geändert; je höher sie steht, desto komplexer ist ihre schwerste Funktion; je größer sie ist, desto mehr Zeilen hat sie.
 - Im roten Feld oben rechts liegen die Hotspots: Dateien, die sich in mindestens einem Fünftel der Scans geändert haben und deren Komplexität über dem Grenzwert liegt (`metrics.cyclomatic_medium_max`).
 - „Geändert“ heißt: Die Datei hatte in einem Scan anderen Inhalt als im Scan davor. CodeSkimr liest den Verlauf von Git nicht. Ein Scan ohne Änderung zählt für keine Datei, und eine umbenannte oder verschobene Datei beginnt einen neuen Verlauf.
+- Dateien, die sich im Zeitraum nicht geändert haben, stehen nicht in der Liste und nicht im Bild.
 - Der Verlauf der Dateien wird mit jedem Scan gesammelt und bleibt erhalten, auch wenn alte Snapshots gelöscht werden.
 - Das Bild erscheint, sobald mindestens fünf Scans ihn festgehalten haben. Bis dahin sagt der Reiter, wie viele es sind.
 
 ### Bedienung
 
-- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl.
+- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl, ebenso die Ansicht „Karte“ oder „Tabelle“, jeweils als Dropdown. Gibt es weniger Scans als gewählt, nennt der Text darüber die tatsächliche Zahl („alle 8 bisherigen Scans“).
 - „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“).
-- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat.
-- Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans als Verlauf mit Achsen: ein Punkt je Scan (Datum im Tooltip, Wert am Punkt), gefüllt, wenn sich die Datei in diesem Scan geändert hat.
+- Der Name einer Datei öffnet ihren ersten Typ im Explorer. Hat die Datei keinen Typ, ist der Name ausgegraut und der Tooltip nennt den Grund.
 
 ### Was Sie ablesen können
 
