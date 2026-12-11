@@ -3,7 +3,7 @@ import type { ASSESSMENTS, KINDS, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 /** A view of the screen. */
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** A ranking: every tab but the overview. */
-export type RankingName = Exclude<Tab, "overview" | "hotspots" | "code_map">;
+export type RankingName = Exclude<Tab, "overview" | "hotspots" | "code_map" | "change_coupling">;
 /** The kinds of symbols a ranking holds. */
 export type Kinds = (typeof KINDS)[number]["id"];
 /** Which count the most used symbols are sorted by. */
@@ -158,4 +158,34 @@ export interface CodeMapAnswer {
   total: number;
   others_loc: number;
   complexity_limit: number;
+}
+
+/** One shared scan of a pair. */
+export interface SharedScan {
+  created: number;
+  changed: number;
+}
+
+/** One pair of the change coupling (`CoupledPairOut` of crates/app/src/ui_commands). */
+export interface CoupledPair {
+  a: string;
+  b: string;
+  shared: number;
+  changes_a: number;
+  changes_b: number;
+  coupling: number;
+  hidden: boolean;
+  last: number;
+  recent: SharedScan[];
+  type_a: number | null;
+  type_b: number | null;
+}
+
+/** The answer of `stats.change_coupling`. */
+export interface CouplingAnswer {
+  scans: number;
+  skipped: number;
+  total: number;
+  hidden: number;
+  pairs: CoupledPair[];
 }

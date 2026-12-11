@@ -181,7 +181,7 @@ fn tally_pairs<'a>(
 ) {
     let list: Vec<&str> = files.iter().copied().collect();
     for (at, a) in list.iter().enumerate() {
-        for b in &list[at + 1..] {
+        for b in list.iter().skip(at + 1) {
             let tally = pairs.entry((a, b)).or_default();
             tally.shared += 1;
             tally.last = tally.last.max(scan.created);
@@ -203,7 +203,9 @@ fn pair_of(
     let changes_a = changes.get(a).copied().unwrap_or_default();
     let changes_b = changes.get(b).copied().unwrap_or_default();
     let base = changes_a.min(changes_b).max(1);
-    tally.recent.sort_by_key(|scan| std::cmp::Reverse(scan.created));
+    tally
+        .recent
+        .sort_by_key(|scan| std::cmp::Reverse(scan.created));
     tally.recent.truncate(RECENT_SCANS);
     CoupledPair {
         a: a.to_owned(),

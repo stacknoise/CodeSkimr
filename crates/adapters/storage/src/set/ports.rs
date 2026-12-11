@@ -15,11 +15,11 @@ use codeskimr_application::ports::{
     LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
     PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
     RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
-    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
-    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    ReportWrite, RetentionStore, SameName, ScanChange, ScanEntry, ScanReport, ScanReportStore,
+    ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    ScanChange, UnusedCounts, UsageIndex, UsagePage,
+    UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{

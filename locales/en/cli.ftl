@@ -431,6 +431,20 @@ cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty
 cli-patterns-truncated = The search stopped at its limit: { $count } more places are not listed.
 cli-patterns-not-judged = Not judged for these languages: { $languages }.
 
+# The command coupling (ADR 0220).
+cli-cmd-coupling = Lists pairs of files that had other content in the same scans, with the coupling in percent and whether the code has a dependency between them (the answer of the MCP tool find_change_coupling); based on scans, not on Git, so a hint and no proof
+cli-arg-min-shared = Shared scans a pair needs at least
+cli-arg-hidden = Only pairs without a dependency in the code
+cli-coupling-none = No pair of files with enough shared scans found.
+cli-coupling-head = { $count ->
+    [one] One pair of files that changed in the same scans:
+   *[other] { $count } pairs of files that changed in the same scans:
+}
+cli-coupling-line = { $a }  { $b }  { $shared } shared scans  { $coupling } %  ({ $kind })
+cli-coupling-hidden = hidden: no dependency in the code
+cli-coupling-in-code = dependency in the code
+cli-coupling-scans = { $scans } scans read, { $skipped } skipped (mass edits and scans after an update). One scan can bundle several commits.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Show how much room every table and index of the database file of a project takes (the answer of the command projects.database_sizes); it takes minutes for a file of many gigabytes and should not run next to a scan (the log file grows meanwhile)
 cli-db-sizes-head = Database file: { $used } used, { $free } free (page { $page })

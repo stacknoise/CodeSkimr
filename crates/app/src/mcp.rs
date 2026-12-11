@@ -296,7 +296,6 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let checker = convention_checker(&analysis, config);
     let scanner = exclusive_scanner(
         scanner_over(
             &analysis,
@@ -309,13 +308,13 @@ fn build_ports(
     );
     let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
+        checker: convention_checker(&analysis, config),
         projects: store.clone(),
         usages: store.clone(),
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
         snippets: analysis.snippets,
-        checker,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),

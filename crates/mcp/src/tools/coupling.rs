@@ -50,18 +50,27 @@ impl Tools {
             ..CouplingAsk::default()
         };
         let report = coupling_of(
-            (self.history.as_ref(), self.index.as_ref(), self.places.as_ref()),
+            (
+                self.history.as_ref(),
+                self.index.as_ref(),
+                self.places.as_ref(),
+            ),
             scope.project.id,
             &ask,
         )?;
-        let shown = if ask.only_hidden { report.hidden } else { report.total };
+        let shown = if ask.only_hidden {
+            report.hidden
+        } else {
+            report.total
+        };
         to_json(&Answer {
             snapshot: scope.info,
             scans: report.scans,
             skipped: report.skipped,
             total: report.total,
             hidden: report.hidden,
-            notice: (shown > limit.value).then(|| truncation_notice(limit.value, usize::try_from(shown).ok())),
+            notice: (shown > limit.value)
+                .then(|| truncation_notice(limit.value, usize::try_from(shown).ok())),
             pairs: report.pairs,
         })
     }

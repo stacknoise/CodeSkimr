@@ -8,6 +8,7 @@ mod bridges;
 mod constants;
 mod context;
 mod conventions;
+mod coupling;
 mod dependencies;
 mod diff;
 mod instructions;
@@ -23,7 +24,6 @@ mod snapshots;
 mod symbol;
 mod syntax_errors;
 mod unused;
-mod coupling;
 mod usages;
 
 use std::sync::Arc;
@@ -37,10 +37,10 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
-    ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
-    ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
-    UsageIndex,
+    AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
+    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
+    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText,
+    SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::unused::UnusedSymbols;

@@ -85,19 +85,14 @@ impl FileHistory for ProjectDb {
             let id = column_int(project.get())?;
             let versions = scan_versions(conn, id)?;
             let mut scans: BTreeMap<(i64, i64), ScanChange> = BTreeMap::new();
-            let rows = conn
-                .prepare_cached(sql::SCAN_CHANGES)?
-                .query_map(params![id, i64::from(window)], |row| {
-                    let cols = Cols::new(row);
-                    Ok((
-                        cols.take::<i64>()?,
-                        cols.take::<i64>()?,
-                        cols.take::<String>()?,
-                        cols.take::<i64>()? != 0,
-                    ))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            for (snapshot, created, path, exists) in rows {
+            let rows = changed_files(conn, id, window)?;
+            for ChangedFile {
+                snapshot,
+                created,
+                path,
+                exists,
+            } in rows
+            {
                 let scan = scans
                     .entry((created, snapshot))
                     .or_insert_with(|| ScanChange {
@@ -138,6 +133,35 @@ impl FileHistory for ProjectDb {
         })
         .map_err(CodedError::from)
     }
+}
+
+/// The files that changed in each of the last `window` scans, oldest scan first.
+fn changed_files(
+    conn: &rusqlite::Connection,
+    project: i64,
+    window: u32,
+) -> crate::error::StorageResult<Vec<ChangedFile>> {
+    let rows = conn
+        .prepare_cached(sql::SCAN_CHANGES)?
+        .query_map(params![project, i64::from(window)], |row| {
+            let cols = Cols::new(row);
+            Ok(ChangedFile {
+                snapshot: cols.take()?,
+                created: cols.take()?,
+                path: cols.take()?,
+                exists: cols.take::<i64>()? != 0,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// One row of `SCAN_CHANGES`: a file that changed in a scan.
+struct ChangedFile {
+    snapshot: i64,
+    created: i64,
+    path: String,
+    exists: bool,
 }
 
 /// Per snapshot id: whether the program version of its scan differs from the scan before it.

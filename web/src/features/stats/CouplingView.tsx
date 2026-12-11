@@ -1,0 +1,362 @@
+// explorer-jump: each file of a pair opens its first type in the explorer through openFile
+import { createMemo, For, Show } from "solid-js";
+import { currentLanguage, t } from "../../shared/i18n/i18n";
+import type { MessageKey } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
+import { createTableColumns } from "../../shared/table/columns";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
+import { SortHead } from "../../shared/table/SortHead";
+import { sortedBy } from "../../shared/table/sort";
+import { LinkButton } from "../../shared/ui/Button";
+import { cx } from "../../shared/ui/cx";
+import { Pill } from "../../shared/ui/Pill";
+import { Select } from "../../shared/ui/Select";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { count, stamp } from "../projects/format";
+import {
+  CC_COLUMN,
+  CC_COLUMNS,
+  CC_MAX_FILES,
+  CC_MINS,
+  CC_PAIR_ARROW,
+  CC_PERCENT_UNIT,
+  CC_PERCENT_SIGN,
+  CC_TABLE_KEY,
+  CC_TONE,
+  CC_WINDOWS,
+  FOCUSABLE,
+  MS_PER_SECOND,
+} from "./consts";
+import {
+  ccHidden,
+  ccMin,
+  ccSkipLarge,
+  ccSkipUpdates,
+  ccSort,
+  ccWindow,
+  currentPair,
+  ccSelected,
+  openFile,
+  pairKey,
+  selectCc,
+  setCcHidden,
+  setCcMin,
+  setCcSkipLarge,
+  setCcSkipUpdates,
+  setCcWindow,
+  sortCc,
+} from "./coupling";
+import { panelWidth } from "./layout";
+import { onSelectKey } from "./selectKey";
+import type { CoupledPair, CouplingAnswer } from "./types";
+import styles from "./CouplingView.module.css";
+
+const columns = createTableColumns(
+  CC_TABLE_KEY,
+  CC_COLUMNS.map((column) => column.id),
+);
+
+/** The value of a pair in a column of the table. */
+const VALUES: Record<string, (pair: CoupledPair) => string | number> = {
+  [CC_COLUMN.a]: (pair) => pair.a,
+  [CC_COLUMN.b]: (pair) => pair.b,
+  [CC_COLUMN.shared]: (pair) => pair.shared,
+  [CC_COLUMN.coupling]: (pair) => pair.coupling,
+  [CC_COLUMN.link]: (pair) => String(pair.hidden),
+  [CC_COLUMN.last]: (pair) => pair.last,
+};
+
+function valueOf(pair: CoupledPair, column: string): string | number {
+  return (VALUES[column] ?? ((one: CoupledPair) => one.a))(pair);
+}
+
+function moment(seconds: number): string {
+  return stamp(seconds * MS_PER_SECOND, currentLanguage());
+}
+
+/** A dropdown of whole numbers, each shown with its own text. */
+function NumberField(props: {
+  label: MessageKey;
+  values: readonly number[];
+  current: number;
+  option: MessageKey;
+  onChoose: (value: number) => void;
+}) {
+  return (
+    <label class={styles.field}>
+      <span class={styles.label}>{t(props.label)}</span>
+      <Select
+        value={String(props.current)}
+        onChange={(event) => props.onChoose(Number(event.currentTarget.value))}
+      >
+        <For each={props.values}>
+          {(value) => (
+            <option value={String(value)} selected={value === props.current}>
+              {t(props.option, { count: value })}
+            </option>
+          )}
+        </For>
+      </Select>
+    </label>
+  );
+}
+
+function Bar() {
+  return (
+    <div class={styles.bar}>
+      <NumberField
+        label={I18N_KEYS.STATS_CC_WINDOW_LABEL}
+        values={CC_WINDOWS}
+        current={ccWindow()}
+        option={I18N_KEYS.STATS_HOT_WINDOW_OPTION}
+        onChoose={setCcWindow}
+      />
+      <NumberField
+        label={I18N_KEYS.STATS_CC_MIN_LABEL}
+        values={CC_MINS}
+        current={ccMin()}
+        option={I18N_KEYS.STATS_CC_MIN_OPTION}
+        onChoose={setCcMin}
+      />
+      <ToggleSwitch class={styles.field} checked={ccHidden()} onChange={setCcHidden}>
+        {t(I18N_KEYS.STATS_CC_ONLY_HIDDEN)}
+      </ToggleSwitch>
+      <ToggleSwitch class={styles.field} checked={ccSkipLarge()} onChange={setCcSkipLarge}>
+        {t(I18N_KEYS.STATS_CC_SKIP_LARGE, { count: CC_MAX_FILES })}
+      </ToggleSwitch>
+      <ToggleSwitch class={styles.field} checked={ccSkipUpdates()} onChange={setCcSkipUpdates}>
+        {t(I18N_KEYS.STATS_CC_SKIP_UPDATES)}
+      </ToggleSwitch>
+    </div>
+  );
+}
+
+/** The chip that says whether the code connects the two files of a pair. */
+function LinkPill(props: { hidden: boolean }) {
+  return (
+    <Pill tone={props.hidden ? CC_TONE.hidden : CC_TONE.linked}>
+      {t(props.hidden ? I18N_KEYS.STATS_CC_HIDDEN : I18N_KEYS.STATS_CC_LINKED)}
+    </Pill>
+  );
+}
+
+function Card(props: { value: string; label: string; note: string }) {
+  return (
+    <div class={styles.kpi}>
+      <div class={styles.kpiLabel}>{props.label}</div>
+      <div class={styles.kpiValue}>{props.value}</div>
+      <div class={styles.kpiNote}>{props.note}</div>
+    </div>
+  );
+}
+
+function Cards(props: { answer: CouplingAnswer }) {
+  const language = currentLanguage;
+  return (
+    <div class={styles.kpis}>
+      <Card
+        label={t(I18N_KEYS.STATS_CC_KPI_PAIRS)}
+        value={count(props.answer.total, language())}
+        note={t(I18N_KEYS.STATS_CC_KPI_PAIRS_NOTE, { count: ccMin() })}
+      />
+      <Card
+        label={t(I18N_KEYS.STATS_CC_KPI_HIDDEN)}
+        value={count(props.answer.hidden, language())}
+        note={t(I18N_KEYS.STATS_CC_KPI_HIDDEN_NOTE)}
+      />
+      <Card
+        label={t(I18N_KEYS.STATS_CC_KPI_SCANS)}
+        value={count(props.answer.scans, language())}
+        note={t(I18N_KEYS.STATS_CC_KPI_SCANS_NOTE, { skipped: props.answer.skipped })}
+      />
+      <Card
+        label={t(I18N_KEYS.STATS_CC_KPI_GRAIN)}
+        value={t(I18N_KEYS.STATS_CC_KPI_GRAIN_VALUE)}
+        note={t(I18N_KEYS.STATS_CC_KPI_GRAIN_NOTE)}
+      />
+    </div>
+  );
+}
+
+function FileCell(props: { path: string; type: number | null }) {
+  return (
+    <td class={styles.path} title={props.path}>
+      <Show when={props.type !== null} fallback={props.path}>
+        <LinkButton
+          title={t(I18N_KEYS.STATS_HOT_OPEN_EXPLORER)}
+          onClick={(event) => {
+            event.stopPropagation();
+            openFile(props.type);
+          }}
+        >
+          {props.path}
+        </LinkButton>
+      </Show>
+    </td>
+  );
+}
+
+function Row(props: { pair: CoupledPair }) {
+  const chosen = () => pairKey(props.pair) === ccSelected();
+  const choose = () => selectCc(pairKey(props.pair));
+  return (
+    <tr
+      class={cx(chosen() && styles.selected)}
+      tabindex={FOCUSABLE}
+      aria-current={chosen()}
+      onClick={choose}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onSelectKey(event, choose);
+        }
+      }}
+    >
+      <FileCell path={props.pair.a} type={props.pair.type_a} />
+      <FileCell path={props.pair.b} type={props.pair.type_b} />
+      <td class={styles.num}>{props.pair.shared}</td>
+      <td class={styles.num}>
+        <span class={styles.bar2}>
+          <i
+            class={cx(styles.fill, props.pair.hidden && styles.hiddenFill)}
+            style={{ width: `${props.pair.coupling}${CC_PERCENT_UNIT}` }}
+          />
+        </span>
+        {props.pair.coupling}
+        {CC_PERCENT_SIGN}
+      </td>
+      <td>
+        <LinkPill hidden={props.pair.hidden} />
+      </td>
+      <td class={styles.num}>{moment(props.pair.last)}</td>
+    </tr>
+  );
+}
+
+function Table(props: { answer: CouplingAnswer }) {
+  const shown = () => sortedBy(props.answer.pairs, ccSort(), valueOf, currentLanguage());
+  return (
+    <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.STATS_CC_TABLE_LABEL)}>
+      <ColumnWidths columns={columns} />
+      <thead>
+        <tr>
+          <For each={CC_COLUMNS}>
+            {(column) => (
+              <SortHead
+                columns={columns}
+                id={column.id}
+                label={t(column.label)}
+                sort={ccSort()}
+                numeric={column.number}
+                onSort={sortCc}
+              />
+            )}
+          </For>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={shown()}>{(pair) => <Row pair={pair} />}</For>
+      </tbody>
+    </table>
+  );
+}
+
+function Details(props: { pair: CoupledPair }) {
+  return (
+    <>
+      <SidePanelHead title={`${props.pair.a}${CC_PAIR_ARROW}${props.pair.b}`} code />
+      <div>
+        <LinkPill hidden={props.pair.hidden} />
+      </div>
+      <p class={styles.fact}>
+        {t(I18N_KEYS.STATS_CC_DETAIL_SHARED, {
+          shared: props.pair.shared,
+          changes: Math.min(props.pair.changes_a, props.pair.changes_b),
+        })}
+      </p>
+      <p class={styles.fact}>
+        <span class={styles.label}>{t(I18N_KEYS.STATS_CC_DETAIL_CODE)}: </span>
+        {t(
+          props.pair.hidden
+            ? I18N_KEYS.STATS_CC_DETAIL_CODE_HIDDEN
+            : I18N_KEYS.STATS_CC_DETAIL_CODE_LINKED,
+        )}
+      </p>
+      <div class={styles.label}>{t(I18N_KEYS.STATS_CC_DETAIL_RECENT)}</div>
+      <For each={props.pair.recent}>
+        {(scan) => (
+          <div class={styles.recent}>
+            <span class={styles.when}>{moment(scan.created)}</span>
+            <span>{t(I18N_KEYS.STATS_CC_DETAIL_RECENT_LINE, { files: scan.changed })}</span>
+          </div>
+        )}
+      </For>
+      <div class={styles.buttons}>
+        <Open type={props.pair.type_a} label={I18N_KEYS.STATS_CC_OPEN_A} />
+        <Open type={props.pair.type_b} label={I18N_KEYS.STATS_CC_OPEN_B} />
+      </div>
+      <p class={styles.note}>{t(I18N_KEYS.STATS_CC_NOTE)}</p>
+    </>
+  );
+}
+
+function Open(props: { type: number | null; label: MessageKey }) {
+  return (
+    <LinkButton
+      disabled={props.type === null}
+      title={props.type === null ? t(I18N_KEYS.STATS_CC_NO_TYPE) : undefined}
+      onClick={() => openFile(props.type)}
+    >
+      {t(props.label)}
+    </LinkButton>
+  );
+}
+
+function Panel() {
+  return (
+    <Frame pane={panelWidth} label={t(I18N_KEYS.STATS_CC_DETAIL_TITLE)} sticky>
+      <Show
+        when={currentPair()}
+        fallback={<p class={styles.note}>{t(I18N_KEYS.STATS_CC_DETAIL_SELECT)}</p>}
+      >
+        {(pair) => <Details pair={pair()} />}
+      </Show>
+    </Frame>
+  );
+}
+
+/** The change coupling of a project (ADR 0220, mock 89): pairs of files that changed in the same
+ * scans, with the share of the scans they have in common and whether the code connects them. */
+export function CouplingView(props: { answer: CouplingAnswer }) {
+  const many = createMemo(() => props.answer.pairs.length > 0);
+  return (
+    <>
+      <p class={styles.subtitle}>{t(I18N_KEYS.STATS_CC_SUBTITLE)}</p>
+      <Bar />
+      <Cards answer={props.answer} />
+      <Show
+        when={many()}
+        fallback={
+          <p class={styles.empty}>
+            {props.answer.scans === 0
+              ? t(I18N_KEYS.STATS_CC_TOO_FEW, { scans: props.answer.scans })
+              : t(I18N_KEYS.STATS_CC_EMPTY)}
+          </p>
+        }
+      >
+        <div class={styles.split}>
+          <div class={styles.card}>
+            <Table answer={props.answer} />
+            <p class={styles.shown}>
+              {t(I18N_KEYS.STATS_CC_SHOWN, {
+                shown: props.answer.pairs.length,
+                total: props.answer.total,
+              })}
+            </p>
+          </div>
+          <Panel />
+        </div>
+      </Show>
+    </>
+  );
+}

@@ -142,6 +142,41 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 
 `order_service.rs` steht rechts oben, geändert in 14 von 30 Scans, Komplexität 31 gegenüber einem Grenzwert von 10, und der Trend sagt „wird schwerer“. Das ist der beste Kandidat, um die schwerste Funktion in kleinere zu teilen, bevor das nächste Vorhaben sie wieder anfasst.
 
+## Änderungskopplung
+
+Der Reiter „Änderungskopplung“ zeigt, welche Dateien sich in denselben Scans ändern, obwohl kein Code sie verbindet. In solchen versteckten Abhängigkeiten wird eine Änderung an der einen Stelle leicht an der anderen vergessen.
+
+### So öffnen
+
+Öffnen Sie **Statistiken** und wählen Sie den Reiter „Änderungskopplung“.
+
+### Aufbau
+
+- Jede Zeile ist ein Dateipaar. „Gemeinsame Scans“ zählt die Scans, in denen beide Dateien anderen Inhalt hatten als im Scan davor. „Kopplung“ ist der Anteil der Scans der seltener geänderten Datei, in denen sich auch die andere geändert hat.
+- „Abhängigkeit im Code“ sagt, ob die Dateien aufeinander verweisen. „Versteckt“ heißt: Keine Verweise verbinden sie, in keiner Richtung, auch nicht über Brücken.
+- Die Quelle ist der Verlauf der Dateien, den jeder Scan festhält. CodeSkimr liest den Verlauf von Git nicht. Ein Scan kann mehrere Commits bündeln, deshalb können zwei Dateien gekoppelt wirken, die nur nacheinander geändert wurden: Lesen Sie die Liste als Hinweis, nicht als Beweis. Je öfter ein Projekt gescannt wird, desto genauer wird sie.
+- Scans, in denen viele Dateien geändert wurden (ab 30), und Scans nach einem Programm-Update bleiben außen vor, weil sie alles miteinander koppeln würden. Ein Paar braucht mindestens fünf gemeinsame Scans.
+
+### Bedienung
+
+- Als Zeitraum stehen die letzten 30, 100 oder 300 Scans zur Wahl, als Mindestzahl gemeinsamer Scans 3, 5, 10 oder 20.
+- „Nur ohne Abhängigkeit im Code“ zeigt nur die versteckten Paare. Zwei weitere Schalter schalten das Auslassen großer Scans und von Scans nach einem Update ein und aus.
+- Die Spalten lassen sich sortieren. Der Name einer Datei öffnet ihren ersten Typ im Explorer.
+- Die Spalte rechts zeigt die Zahlen des gewählten Paares und seine letzten gemeinsamen Scans mit der Zahl der Dateien, die sich darin geändert haben.
+
+### Was Sie ablesen können
+
+| Frage                                                    | Antwort                                                                                                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welche Dateien hängen ohne den Code zusammen?            | Die Paare mit „versteckt“ und hoher Kopplung: Sie wurden in den meisten Scans gemeinsam geändert.                                           |
+| Welche Paare sind zu erwarten?                           | Paare mit „Abhängigkeit“: Die Dateien verweisen aufeinander, gemeinsame Änderungen sind natürlich.                                          |
+| Wie verlässlich ist die Liste?                           | Je mehr gemeinsame Scans und je mehr Scans insgesamt, desto verlässlicher; die Karte „Auflösung“ erinnert daran, dass je Scan gezählt wird. |
+| Warum fehlt ein Paar, das ich für zusammengehörig halte? | Es hat weniger gemeinsame Scans als die Mindestzahl, oder die Scans, in denen es sich änderte, wurden als große Scans ausgelassen.          |
+
+### Beispiel
+
+`OrderService.cs` und `InvoiceTemplate.cs` haben sich in 37 der 43 Scans, in denen sich die Vorlage änderte, gemeinsam geändert, und kein Code verbindet sie. Wenn Sie die Bestellung ändern, prüfen Sie auch die Rechnungsvorlage.
+
 ## Code-Karte
 
 Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei ist eine Fläche.

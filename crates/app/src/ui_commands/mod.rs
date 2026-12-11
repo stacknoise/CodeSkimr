@@ -89,8 +89,8 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
-mod code_map;
 mod change_coupling;
+mod code_map;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;
@@ -231,6 +231,7 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
+use change_coupling::{CouplingPorts, StatsChangeCoupling};
 use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
@@ -259,7 +260,6 @@ use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
-use change_coupling::{CouplingPorts, StatsChangeCoupling};
 use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{

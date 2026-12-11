@@ -4,7 +4,9 @@
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::change_coupling::{CoupledPair, CouplingAsk, CouplingReport, coupling_of};
+use codeskimr_application::change_coupling::{
+    CoupledPair, CouplingAsk, CouplingReport, coupling_of,
+};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, FileHistory, ProjectRepository, ReferencePlaces};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
