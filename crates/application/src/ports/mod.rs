@@ -80,6 +80,7 @@ pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, L
 pub use digest::ContentDigest;
 pub use explain_answers::{
     AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+    KeptAnswers,
 };
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};

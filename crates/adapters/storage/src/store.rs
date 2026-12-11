@@ -18,9 +18,10 @@ use crate::consts::{
     ID_STEP, IDLE_READERS, JOURNAL_MODE_WAL, KEPT_BUILDS, LOG_READ_CONNECTION_UNAVAILABLE,
     PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS, PRAGMA_FREELIST_COUNT, PRAGMA_JOURNAL_MODE,
     PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON, PRAGMA_PAGE_COUNT,
-    PRAGMA_PAGE_SIZE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
-    RECENT_SCANS_DEFAULT, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM, WAL_CHECKPOINT_TRUNCATE,
-    WAL_SIZE_LIMIT_BYTES, WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
+    PRAGMA_PAGE_SIZE, PRAGMA_SECURE_DELETE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE,
+    PRAGMA_WAL_CHECKPOINT, RECENT_SCANS_DEFAULT, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM,
+    WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES, WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS,
+    WAL_TRUNCATE_WAIT_MS,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -426,6 +427,39 @@ impl ProjectDb {
     ) -> StorageResult<T> {
         let mut conn = self.connection();
         let _writing = Writing::begin(&self.writing);
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let value = work(&tx)?;
+        tx.commit()?;
+        Ok(value)
+    }
+
+    /// Like [`Self::write`], for work that deletes or replaces text that must not stay in the file:
+    /// deleted content is overwritten with zeros while the work runs, and after the commit the
+    /// write-ahead log is moved into the file and cut, so no copy of the text stays in the log. A
+    /// reader that still holds the log keeps part of it; the next call gets it.
+    ///
+    /// # Errors
+    /// The failure of the work, or `STO-601` if the pragma or the checkpoint fails.
+    pub(crate) fn write_erasing<T>(
+        &self,
+        work: impl FnOnce(&Transaction<'_>) -> StorageResult<T>,
+    ) -> StorageResult<T> {
+        let mut conn = self.connection();
+        let _writing = Writing::begin(&self.writing);
+        conn.pragma_update(None, PRAGMA_SECURE_DELETE, true)?;
+        let written = Self::in_transaction(&mut conn, work);
+        let reset = conn.pragma_update(None, PRAGMA_SECURE_DELETE, false);
+        let value = written?;
+        reset?;
+        conn.pragma_update(None, PRAGMA_WAL_CHECKPOINT, WAL_CHECKPOINT_TRUNCATE)?;
+        Ok(value)
+    }
+
+    /// Runs `work` in one write transaction of `conn` and commits it.
+    fn in_transaction<T>(
+        conn: &mut Connection,
+        work: impl FnOnce(&Transaction<'_>) -> StorageResult<T>,
+    ) -> StorageResult<T> {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let value = work(&tx)?;
         tx.commit()?;

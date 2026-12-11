@@ -398,3 +398,6 @@ pub const ANSWER_LEVEL_PRECISE: &str = "precise";
 pub const ANSWER_LANGUAGE_DE: &str = "de";
 /// Label of the answer language English in a kept answer.
 pub const ANSWER_LANGUAGE_EN: &str = "en";
+
+/// The pragma that overwrites deleted content with zeros.
+pub const PRAGMA_SECURE_DELETE: &str = "secure_delete";

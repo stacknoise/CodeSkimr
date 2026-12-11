@@ -93,3 +93,45 @@ fn forgetting_deletes_every_answer_of_the_project() {
     assert_eq!(store.count_answers(PROJECT).unwrap(), 0);
     assert_eq!(store.kept_answer(PROJECT, "a").unwrap(), None);
 }
+
+/// Every byte of the database file and of its log.
+fn bytes_of_file(path: &std::path::Path) -> Vec<u8> {
+    let mut all = std::fs::read(path).unwrap_or_default();
+    let mut log = path.as_os_str().to_owned();
+    log.push("-wal");
+    all.extend(std::fs::read(std::path::PathBuf::from(log)).unwrap_or_default());
+    all
+}
+
+fn holds(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|part| part == text.as_bytes())
+}
+
+#[test]
+fn the_text_of_a_forgotten_answer_is_gone_from_the_file_and_its_log() {
+    let dir = common::TempDb::new();
+    let store =
+        codeskimr_storage::ProjectDb::open(&dir.0, std::num::NonZeroU32::new(3).unwrap()).unwrap();
+    store
+        .save_project(&common::project(1, "/work/app", &[]))
+        .unwrap();
+    let canary = "CANARY-answer-6c1f0e";
+    store
+        .keep_answer(&keep(
+            "k",
+            &answer(&format!("{canary} {}", "x".repeat(3000))),
+            1,
+        ))
+        .unwrap();
+    assert!(
+        holds(&bytes_of_file(&dir.0), canary),
+        "the test sees the text"
+    );
+    store.forget_answers(PROJECT).unwrap();
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "the text is still in the file"
+    );
+}

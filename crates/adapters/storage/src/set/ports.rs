@@ -12,15 +12,15 @@ use codeskimr_application::ports::{
     ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord, ConsentStore,
     ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes, Decision, DependencyPage,
     DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit, FileOwner, FilePoint,
-    FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore, LanguageShare,
-    Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState,
-    ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
-    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement, ReportWrite,
-    RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit,
-    SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup,
-    StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey,
-    SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus, UnusedCounts,
-    UsageIndex, UsagePage,
+    FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore, KeptAnswers,
+    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
+    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
+    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
+    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
+    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
+    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
+    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
+    UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -277,23 +277,45 @@ impl ExplainAnswerStore for SqliteStore {
         ExplainAnswerStore::forget_answers(&*self.of_project(project)?, project)
     }
 
-    fn count_all_answers(&self) -> Result<u32, CodedError> {
-        let mut total = 0_u32;
+    fn count_all_answers(&self) -> Result<KeptAnswers, CodedError> {
+        let mut total = KeptAnswers::default();
         for entry in self.entries().map_err(CodedError::from)? {
-            if let Ok(db) = self.db_any(entry.project) {
-                total = total.saturating_add(ExplainAnswerStore::count_all_answers(&*db)?);
+            match self.db_any(entry.project) {
+                Ok(db) => {
+                    let kept = ExplainAnswerStore::count_all_answers(&*db)?;
+                    total.answers = total.answers.saturating_add(kept.answers);
+                }
+                Err(error) => {
+                    total.unreachable = total.unreachable.saturating_add(1);
+                    tracing::warn!(
+                        event = LOG_PROJECT_SKIPPED,
+                        project = entry.project.get(),
+                        error = %error
+                    );
+                }
             }
         }
         Ok(total)
     }
 
-    fn forget_all_answers(&self) -> Result<(), CodedError> {
+    fn forget_all_answers(&self) -> Result<u32, CodedError> {
+        let mut unreachable = 0_u32;
         for entry in self.entries().map_err(CodedError::from)? {
-            if let Ok(db) = self.db_any(entry.project) {
-                ExplainAnswerStore::forget_all_answers(&*db)?;
+            match self.db_any(entry.project) {
+                Ok(db) => {
+                    ExplainAnswerStore::forget_all_answers(&*db)?;
+                }
+                Err(error) => {
+                    unreachable = unreachable.saturating_add(1);
+                    tracing::warn!(
+                        event = LOG_PROJECT_SKIPPED,
+                        project = entry.project.get(),
+                        error = %error
+                    );
+                }
             }
         }
-        Ok(())
+        Ok(unreachable)
     }
 }
 

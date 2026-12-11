@@ -43,6 +43,15 @@ pub struct AnswerToKeep<'a> {
     pub now: Timestamp,
 }
 
+/// How many answers are kept over all projects, and how many project files could not be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct KeptAnswers {
+    /// Answers kept in the files that could be read.
+    pub answers: u32,
+    /// Project files that could not be opened and are left out of the count.
+    pub unreachable: u32,
+}
+
 /// Keeps the answers of the AI explanation.
 pub trait ExplainAnswerStore: Send + Sync {
     /// The answer kept for `key` in `project`, if there is one.
@@ -72,16 +81,18 @@ pub trait ExplainAnswerStore: Send + Sync {
     /// A coded failure of the `STO` group.
     fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError>;
 
-    /// Number of answers kept for all projects.
+    /// Number of answers kept for all projects. A project whose file cannot be opened is left out
+    /// and counted in `unreachable`, so the number is never taken for complete.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
-    fn count_all_answers(&self) -> Result<u32, CodedError>;
+    fn count_all_answers(&self) -> Result<KeptAnswers, CodedError>;
 
-    /// Forgets every answer of every project, also the index over them once there is one. A
-    /// project whose file cannot be opened is skipped, so one broken file does not keep the rest.
+    /// Forgets every answer of every project, also the index over them once there is one, and
+    /// erases their text from the file (ADR 0212). A project whose file cannot be opened is
+    /// skipped, so one broken file does not keep the rest; the number of those is returned.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
-    fn forget_all_answers(&self) -> Result<(), CodedError>;
+    fn forget_all_answers(&self) -> Result<u32, CodedError>;
 }

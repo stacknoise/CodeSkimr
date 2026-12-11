@@ -4,7 +4,7 @@
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AiAnswer, AiOutput, AnswerLanguage, AnswerToKeep, DetailLevel, EXPLAIN_ANSWER_MAX_CHARS,
-    EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+    EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore, KeptAnswers,
 };
 use codeskimr_domain::ProjectId;
 use rusqlite::{OptionalExtension, params};
@@ -65,7 +65,7 @@ impl ExplainAnswerStore for ProjectDb {
         if keep.answer.cut_off || keep.answer.text.chars().count() > EXPLAIN_ANSWER_MAX_CHARS {
             return Ok(());
         }
-        self.write(|tx| {
+        self.write_erasing(|tx| {
             let project = column_int(keep.project.get())?;
             tx.execute(
                 sql::EXPLAIN_ANSWER_UPSERT,
@@ -105,7 +105,7 @@ impl ExplainAnswerStore for ProjectDb {
     }
 
     fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError> {
-        self.write(|tx| {
+        self.write_erasing(|tx| {
             tx.execute(
                 sql::EXPLAIN_ANSWER_DELETE_PROJECT,
                 params![column_int(project.get())?],
@@ -115,18 +115,21 @@ impl ExplainAnswerStore for ProjectDb {
         .map_err(CodedError::from)
     }
 
-    fn count_all_answers(&self) -> Result<u32, CodedError> {
+    fn count_all_answers(&self) -> Result<KeptAnswers, CodedError> {
         self.read(|conn| {
             let count: i64 = conn.query_row(sql::EXPLAIN_ANSWER_COUNT_ALL, [], |row| row.get(0))?;
-            small_from(count)
+            Ok(KeptAnswers {
+                answers: small_from(count)?,
+                unreachable: 0,
+            })
         })
         .map_err(CodedError::from)
     }
 
-    fn forget_all_answers(&self) -> Result<(), CodedError> {
-        self.write(|tx| {
+    fn forget_all_answers(&self) -> Result<u32, CodedError> {
+        self.write_erasing(|tx| {
             tx.execute(sql::EXPLAIN_ANSWER_DELETE_ALL, [])?;
-            Ok(())
+            Ok(0)
         })
         .map_err(CodedError::from)
     }

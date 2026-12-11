@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AiAnswer, AnswerToKeep, ExplainAnswerStore};
+use codeskimr_application::ports::{AiAnswer, AnswerToKeep, ExplainAnswerStore, KeptAnswers};
 use codeskimr_codes::Coded;
 use codeskimr_domain::ProjectId;
 
@@ -51,9 +51,9 @@ impl AiCache {
             .flatten()
     }
 
-    /// Number of kept answers of all projects.
+    /// Number of kept answers of all projects, and of the project files that could not be read.
     #[must_use]
-    pub(super) fn len(&self) -> u32 {
+    pub(super) fn len(&self) -> KeptAnswers {
         self.answers
             .count_all_answers()
             .inspect_err(|error| tracing::warn!(code = error.code().id()))
@@ -73,7 +73,10 @@ impl AiCache {
     /// # Errors
     /// The failure of the store, or `APP-201` if the old file exists and cannot be removed.
     pub fn clear(&self) -> Result<(), CodedError> {
-        self.answers.forget_all_answers()?;
+        let unreachable = self.answers.forget_all_answers()?;
+        if unreachable > 0 {
+            tracing::warn!(unreachable_projects = unreachable);
+        }
         self.remove_old_file()
     }
 

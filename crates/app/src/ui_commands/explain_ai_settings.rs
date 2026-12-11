@@ -196,6 +196,9 @@ pub struct AiStatus {
     pub max_chars: u32,
     /// Number of kept answers (ADR 0190).
     pub cached_answers: u32,
+    /// Number of project files that could not be read; their answers are not in `cached_answers`
+    /// and "forget" did not reach them (ADR 0212).
+    pub unreachable_projects: u32,
 }
 
 /// What the commands of the screen need.
@@ -257,12 +260,14 @@ impl AiSetup {
                 AiProvider::Anthropic => key_stored,
                 AiProvider::Local => true,
             };
+        let kept = self.cache.len();
         Ok(AiStatus {
             choice: AiChoice::of(&current),
             key_stored,
             ready,
             max_chars: current.max_chars,
-            cached_answers: self.cache.len(),
+            cached_answers: kept.answers,
+            unreachable_projects: kept.unreachable,
         })
     }
 }
