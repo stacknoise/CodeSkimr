@@ -1,0 +1,98 @@
+# ADR 0186, ADR 0138: builds the image of the C and C++ indexer (compiler, CMake, Bear, scip-clang
+# at the pinned version and hash) from `containers/indexer-clang` and, on a manual start from main,
+# publishes it to the GitHub registry. A pull request that touches the image only builds and
+# smoke-tests it; it never publishes. The digest that the run prints goes into the `[indexer.container]`
+# of the packs `c` and `cpp` by a pull request that the security review checks: CodeSkimr never pulls
+# an image by tag and never trusts a name alone.
+name: indexer-clang-image
+
+on:
+  pull_request:
+    paths:
+      - "containers/indexer-clang/**"
+      - "tools/ci/indexer-clang-smoke.sh"
+      - ".github/workflows/indexer-clang-image.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the image to ghcr.io (otherwise only build and test)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/stacknoise/codeskimr-indexer-clang
+
+jobs:
+  image:
+    name: build and test the clang indexer image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag codeskimr-indexer-clang:ci containers/indexer-clang
+      - name: Smoke test
+        run: tools/ci/indexer-clang-smoke.sh codeskimr-indexer-clang:ci
+
+  # The only job with write permission. It runs on a manual start from main only, builds the
+  # image, tests that very image and pushes it.
+  publish:
+    name: publish the clang indexer image
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # the provenance attestation is signed with the OIDC token of the run
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag codeskimr-indexer-clang:ci containers/indexer-clang
+      # The image that is pushed is the one that passed this test: same build, same job.
+      - name: Smoke test of the image that is published
+        run: tools/ci/indexer-clang-smoke.sh codeskimr-indexer-clang:ci
+      - name: Publish the image and print its digest
+        id: push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          tag="$IMAGE:sha-${COMMIT:0:12}"
+          docker tag codeskimr-indexer-clang:ci "$tag"
+          docker push "$tag"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          reference="$IMAGE@${digest#*@}"
+          echo "Image: $reference"
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Clang indexer image"
+            echo
+            echo "Put this reference into \`[indexer.container] image\` of the packs c and cpp: \`$reference\`"
+            echo
+            echo "Set the package to public (package settings), so that a user can pull it without a login."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Proves that GitHub built this image from this repository and commit (`gh attestation verify`).
+      - name: Attest the build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
