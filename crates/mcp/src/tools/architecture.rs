@@ -22,7 +22,7 @@ struct LayerInfo {
 
 /// The code rules the project is checked against (`check_conventions`).
 #[derive(Serialize)]
-struct ConventionInfo {
+pub(super) struct ConventionInfo {
     max_function_lines: u32,
     duplicate_similarity_percent: u32,
     duplicate_min_lines: u32,
@@ -156,7 +156,7 @@ fn dependency(edge: &LayerEdge) -> Dependency {
 }
 
 impl Tools {
-    fn conventions(&self) -> ConventionInfo {
+    pub(super) fn conventions(&self) -> ConventionInfo {
         let limits = self.checker().limits();
         ConventionInfo {
             max_function_lines: limits.max_function_lines,
