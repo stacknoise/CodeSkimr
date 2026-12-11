@@ -1,9 +1,12 @@
+const SALES = "s";
+const STOCK = "t";
+
 export class Report {
   render() {
     return this.header() + this.body();
   }
   header() {
-    return "h";
+    return "";
   }
   body() {
     return "";
@@ -12,13 +15,13 @@ export class Report {
 
 export class SalesReport extends Report {
   body() {
-    return "sales";
+    return SALES;
   }
 }
 
 export class StockReport extends Report {
   body() {
-    return "stock";
+    return STOCK;
   }
 }
 

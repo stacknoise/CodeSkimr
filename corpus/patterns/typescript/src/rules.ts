@@ -1,13 +1,17 @@
+const SALE_PERCENT = 80;
+const BULK_PERCENT = 90;
+const PERCENT = 100;
+
 export interface PriceRule { apply(total: number): number }
 
 export class FlatRate implements PriceRule {
   apply(total: number): number { return total; }
 }
 export class SaleRate implements PriceRule {
-  apply(total: number): number { return (total * 80) / 100; }
+  apply(total: number): number { return (total * SALE_PERCENT) / PERCENT; }
 }
 export class BulkRate implements PriceRule {
-  apply(total: number): number { return (total * 90) / 100; }
+  apply(total: number): number { return (total * BULK_PERCENT) / PERCENT; }
 }
 
 export class Checkout {

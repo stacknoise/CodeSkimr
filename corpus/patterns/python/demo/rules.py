@@ -3,6 +3,11 @@ from types import MappingProxyType
 from typing import Protocol
 
 
+SALE_PERCENT = 80
+BULK_PERCENT = 90
+PERCENT = 100
+
+
 class PriceRule(Protocol):
     def apply(self, total: int) -> int: ...
 
@@ -14,12 +19,12 @@ class FlatRate:
 
 class SaleRate:
     def apply(self, total: int) -> int:
-        return total * 80 // 100
+        return total * SALE_PERCENT // PERCENT
 
 
 class BulkRate:
     def apply(self, total: int) -> int:
-        return total * 90 // 100
+        return total * BULK_PERCENT // PERCENT
 
 
 class Checkout:

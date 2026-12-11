@@ -2,6 +2,9 @@
 from typing import Protocol
 
 
+MEMORY = "memory"
+
+
 class ItemRepository(Protocol):
     def get(self, key: str) -> str: ...
 
@@ -28,7 +31,7 @@ class FileItemStore:
 
 
 def create_item_store(kind: str) -> ItemRepository:
-    return MemoryItemStore() if kind == "memory" else FileItemStore()
+    return MemoryItemStore() if kind == MEMORY else FileItemStore()
 
 
 class ItemService:
