@@ -13,6 +13,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Dependency map / Abhängigkeitskarte                                      | [en/dependency-map.md](en/dependency-map.md)                   | [de/abhaengigkeitskarte.md](de/abhaengigkeitskarte.md)           |
 | Usages / Verwendungen                                                    | [en/usages.md](en/usages.md)                                   | [de/verwendungen.md](de/verwendungen.md)                         |
 | Statistics / Statistik                                                   | [en/statistics.md](en/statistics.md)                           | [de/statistik.md](de/statistik.md)                               |
+| Architecture drift / Architektur-Drift                                   | [en/drift.md](en/drift.md)                                     | [de/drift.md](de/drift.md)                                       |
 | Background processes / Hintergrundprozesse                               | [en/background-processes.md](en/background-processes.md)       | [de/hintergrundprozesse.md](de/hintergrundprozesse.md)           |
 | Change / Änderung                                                        | [en/change.md](en/change.md)                                   | [de/aenderung.md](de/aenderung.md)                               |
 | Rules and layers / Regeln und Schichten                                  | [en/rules.md](en/rules.md)                                     | [de/regeln.md](de/regeln.md)                                     |

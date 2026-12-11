@@ -418,3 +418,10 @@ The screen `/compare` (`web/src/features/compare/`, no rail button of its own: t
 - The button "Choose view…" opens a dialog (`ChooseView.tsx`, Esc closes). The flow diagram is the default; the AI explanation is greyed out with the reason as tooltip until it is set up. In the AI view the dropdown "Output" (explanation or pseudocode) sits next to the level of detail; the pseudocode is a code block (`PseudoBlock.tsx`) whose lines are linked with the lines of the code in both directions.
 - The chosen view is kept in the browser (`codeskimr.explain.view`, `explain.ts`); a stored view that cannot be chosen yet is ignored. `explain.flow.max_nodes` is editable in the dialog "Parameter" (counts from the next start).
 - Unsupported languages and failures show the error text of the server (`LoadFailure`).
+
+## Architecture drift (ADR 0219, mock 93)
+
+- `features/drift/`: `DriftScreen` at `/drift` (rail entry after Statistics, icon `drift`, needs a project). It asks `stats.drift` with the time span (`window_days`) and the grouping; a change of either loads again, and only the newest load is kept. The choices of the markers and of the switch "Show old burdens apart" only redraw.
+- Three charts (`DriftChart`, SVG, one card each): layer violations (one line for all, or new and old burdens apart), cycles between modules, coupling (Ce, sum). All charts run over the same time span. The wheel zooms the time axis around the pointer, a drag moves it, "Fit" resets; only the time axis zooms, so text is never scaled. The legend is under the drawing. Markers are dashed lines with a label; labels that would overlap go to a second row, and a third is left out (the line keeps its tooltip). A scan without a figure breaks the line. The geometry is in `geometry.ts` and tested there.
+- The table (`DriftTable`) is sortable and has resizable columns like the other tables; the verdict is a pill (better: good, worse: bad, same and unknown: neutral).
+- A project without a scan that stored figures shows the empty text instead of empty charts. The state of the page is not kept in the address yet.
