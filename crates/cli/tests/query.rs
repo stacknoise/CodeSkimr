@@ -161,6 +161,18 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
             target: QueryTarget::default(),
         })
     );
+    let messages = Messages::load().unwrap();
+    for arguments in [
+        ["codeskimr", "unused", "--assessment", "dead"],
+        ["codeskimr", "unused", "--reason", "dead"],
+        ["codeskimr", "unused", "--kind", "everything"],
+    ] {
+        assert!(parse(arguments.iter().copied(), &messages, "en").is_err());
+    }
+}
+
+#[test]
+fn unused_accepts_the_reason_tested_only() {
     assert_eq!(
         action(&["codeskimr", "unused", "--reason", "tested_only"]),
         QueryAction::Unused(UnusedQuery {
@@ -173,14 +185,6 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
             target: QueryTarget::default(),
         })
     );
-    let messages = Messages::load().unwrap();
-    for arguments in [
-        ["codeskimr", "unused", "--assessment", "dead"],
-        ["codeskimr", "unused", "--reason", "dead"],
-        ["codeskimr", "unused", "--kind", "everything"],
-    ] {
-        assert!(parse(arguments.iter().copied(), &messages, "en").is_err());
-    }
 }
 
 #[test]
