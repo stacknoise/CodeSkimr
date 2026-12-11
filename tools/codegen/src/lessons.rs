@@ -86,6 +86,10 @@ pub struct Detect {
     measured: bool,
     #[serde(default)]
     hint_required: bool,
+    #[serde(default)]
+    demands: Vec<String>,
+    #[serde(default)]
+    also: Option<String>,
 }
 
 /// One lesson file.
@@ -412,11 +416,43 @@ fn strings(items: &[String]) -> String {
     quoted.join(", ")
 }
 
+/// One line of the rule table.
+fn render_rule(lesson: &Lesson) -> String {
+    let d = &lesson.detect;
+    let kinds: Vec<String> = d
+        .base_kinds
+        .iter()
+        .map(|k| format!("SymbolKind::{}", variant(k)))
+        .collect();
+    let demands: Vec<String> = d
+        .demands
+        .iter()
+        .map(|demand| format!("PatternDemand::{}", variant(demand)))
+        .collect();
+    let also = d.also.as_deref().map_or_else(
+        || "None".to_owned(),
+        |s| format!("Some(PatternShape::{})", variant(s)),
+    );
+    format!(
+        "    PatternRule {{ id: {:?}, shape: PatternShape::{}, base_kinds: &[{}], min_variants: {}, type_hints: &[{}], member_hints: &[{}], measured: {}, hint_required: {}, demands: &[{}], also: {} }},\n",
+        lesson.id,
+        variant(&d.shape),
+        kinds.join(", "),
+        d.min_variants,
+        strings(&d.type_hints),
+        strings(&d.member_hints),
+        d.measured,
+        d.hint_required,
+        demands.join(", "),
+        also,
+    )
+}
+
 /// Renders the table of the pattern rules for `codeskimr_domain`.
 #[must_use]
 pub fn render_rust(lessons: &[Lesson]) -> String {
     let mut out = format!("// {PATTERN_TABLE_NOTICE}\n\n");
-    out.push_str("use crate::pattern_rule::{PatternRule, PatternShape};\n");
+    out.push_str("use crate::pattern_rule::{PatternDemand, PatternRule, PatternShape};\n");
     out.push_str("use crate::symbol::SymbolKind;\n\n");
     out.push_str(
         "/// The rules of every pattern that has a lesson, in the order of the lesson files.\n",
@@ -428,24 +464,7 @@ pub fn render_rust(lessons: &[Lesson]) -> String {
         lessons.len()
     );
     for lesson in lessons {
-        let d = &lesson.detect;
-        let kinds: Vec<String> = d
-            .base_kinds
-            .iter()
-            .map(|k| format!("SymbolKind::{}", variant(k)))
-            .collect();
-        let _ = writeln!(
-            out,
-            "    PatternRule {{ id: {:?}, shape: PatternShape::{}, base_kinds: &[{}], min_variants: {}, type_hints: &[{}], member_hints: &[{}], measured: {}, hint_required: {} }},",
-            lesson.id,
-            variant(&d.shape),
-            kinds.join(", "),
-            d.min_variants,
-            strings(&d.type_hints),
-            strings(&d.member_hints),
-            d.measured,
-            d.hint_required,
-        );
+        out.push_str(&render_rule(lesson));
     }
     out.push_str("];\n");
     out

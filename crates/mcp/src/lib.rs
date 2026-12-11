@@ -22,7 +22,8 @@ pub use args::{
     DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, EditArchitectureArgs, ForbidArg, ImpactArgs,
     InstructionArgs, InstructionListArgs, InstructionsArgs, LayerArg, PatternsArgs, ProjectArgs,
     PublicApiArg, RenameArgs, RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs,
+    WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

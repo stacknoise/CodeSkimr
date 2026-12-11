@@ -5,14 +5,17 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, CodeMapRead, FileHistory, ProjectRepository};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead};
+use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
+use codeskimr_application::test_reach::TestReach;
 
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use crate::code_map::StatsCodeMap;
 use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
-use crate::ports::{DriftPorts, HotspotPorts};
+use crate::ports::{DriftPorts, HotspotPorts, TestReachPorts};
+use crate::test_reach::{TestsForSymbol, TestsUntested};
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
 ///
@@ -49,6 +52,26 @@ pub fn register_drift(registry: &mut Registry, ports: DriftPorts) -> Result<(), 
         .map_err(CodedError::caused_by)
 }
 
+/// Registers the commands of the view "Tests and code" (ADR 0218).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_test_reach(
+    registry: &mut Registry,
+    ports: TestReachPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    registry
+        .register(TestsUntested {
+            ports: Arc::clone(&ports),
+        })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(TestsForSymbol { ports })
+        .map_err(CodedError::caused_by)
+}
+
 /// Registers the commands of all pages of this crate over one store that implements their ports.
 ///
 /// # Errors
@@ -58,10 +81,10 @@ pub fn register_pages<S>(
     registry: &mut Registry,
     store: &Arc<S>,
     thresholds: MetricThresholds,
-    clock: Arc<dyn Clock>,
+    (clock, reach): (Arc<dyn Clock>, Arc<TestReach>),
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository + FileHistory + CodeMapRead + DriftHistory + 'static,
+    S: ProjectRepository + FileHistory + CodeMapRead + DriftHistory + CodeIndex + 'static,
 {
     register_hotspots(
         registry,
@@ -78,6 +101,14 @@ where
             projects: store.clone(),
             history: store.clone(),
             clock,
+        },
+    )?;
+    register_test_reach(
+        registry,
+        TestReachPorts {
+            projects: store.clone(),
+            index: store.clone(),
+            reach,
         },
     )
 }

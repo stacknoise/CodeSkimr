@@ -43,6 +43,11 @@ pub struct PatternFacts {
     /// the answer names the language.
     #[serde(default)]
     pub judged: bool,
+    /// Whether the language types its values by the shape of their members (Python `Protocol`,
+    /// TypeScript interfaces): a class that has the methods of an interface implements it without
+    /// naming it (ADR 0227).
+    #[serde(default)]
+    pub structural: bool,
 }
 
 /// How much a language pack delivers (blueprint 8.2).

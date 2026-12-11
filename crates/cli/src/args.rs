@@ -540,6 +540,29 @@ pub struct UnusedQuery {
     pub target: QueryTarget,
 }
 
+/// Arguments of `codeskimr tests`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestsQuery {
+    /// The symbol whose tests are listed; the code no test reaches if left out.
+    pub symbol: Option<String>,
+    /// `needs_test`, `not_reached`, `indirect` or `all`.
+    pub filter: Option<String>,
+    /// Only symbols with this visibility.
+    pub visibility: Option<String>,
+    /// Only symbols of this language pack.
+    pub language: Option<String>,
+    /// Count only ways of certain references.
+    pub only_checked: bool,
+    /// The column the list is sorted by before it is cut.
+    pub sort: Option<String>,
+    /// The largest value (or last text) first.
+    pub descending: bool,
+    /// Number of symbols.
+    pub limit: Option<u32>,
+    /// Project and output.
+    pub target: QueryTarget,
+}
+
 /// Arguments of `codeskimr rules`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RulesQuery {
@@ -803,6 +826,8 @@ pub enum QueryAction {
     Context(ContextQuery),
     /// Lists the symbols for which no usage was found, with the reason.
     Unused(UnusedQuery),
+    /// Says which tests reach a symbol and which code no test reaches.
+    Tests(TestsQuery),
     /// Judges the architecture rules of the project; fails only for new violations.
     Rules(RulesQuery),
     /// Shows what a new name for a symbol would hit; changes nothing.
@@ -853,6 +878,7 @@ impl QueryAction {
             | Self::Impact(ImpactQuery { target, .. })
             | Self::Context(ContextQuery { target, .. })
             | Self::Unused(UnusedQuery { target, .. })
+            | Self::Tests(TestsQuery { target, .. })
             | Self::Rules(RulesQuery { target, .. })
             | Self::Rename(RenameQuery { target, .. })
             | Self::Modules(ModulesQuery { target, .. })

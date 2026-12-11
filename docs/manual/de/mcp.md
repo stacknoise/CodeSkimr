@@ -58,17 +58,18 @@ Das Token ist für HTTP-Clients gedacht, die es selbst senden. Agenten, die übe
 
 Sie nennen keine Werkzeuge. Fragen Sie in normalen Worten; der Agent wählt das Werkzeug.
 
-| Sie fragen                                                     | Der Agent nutzt                       | Sie bekommen                                                                                       |
-| -------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| „Wo ist `OrderService` definiert und was bietet es an?“        | `search_symbols`, `get_symbol`        | Ort, Signatur, Dokumentation, Schicht und Member                                                   |
-| „Wer ruft `OrderService.Submit` auf?“                          | `find_usages`                         | die aufrufenden Symbole mit Datei und Zeile und wie sicher jeder Treffer ist                       |
-| „Was geht kaputt, wenn ich die Signatur von `Submit` ändere?“  | `impact_of_change`, `get_context`     | die Symbole, Schichten und öffentlichen Schnittstellen, die eine Änderung erreichen kann           |
-| „Gibt es schon eine Funktion, die Preise formatiert?“          | `find_similar_code`, `find_constants` | ähnliche Funktionen und vorhandene Konstanten, bevor neuer Code entsteht                           |
-| „Welcher Code wird nicht mehr benutzt?“                        | `find_unused`                         | Symbole ohne Verwendung, mit Einschätzung und Grund                                                |
-| „Verletzt meine Änderung eine Architekturregel?“               | `check_rules`, `get_dependencies`     | die Verstöße bis zur Stelle im Code                                                                |
-| „Was haben die letzten zwei Snapshots geändert?“               | `list_snapshots`, `impact_of_diff`    | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste                     |
-| „Was träfe die Umbenennung von `Submit` in `Send`?“            | `preview_rename`                      | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert |
-| „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“ | `get_instructions`, `get_context`     | die geschriebenen Anweisungen für die Stelle und alles zum Symbol                                  |
+| Sie fragen                                                           | Der Agent nutzt                       | Sie bekommen                                                                                       |
+| -------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| „Wo ist `OrderService` definiert und was bietet es an?“              | `search_symbols`, `get_symbol`        | Ort, Signatur, Dokumentation, Schicht und Member                                                   |
+| „Wer ruft `OrderService.Submit` auf?“                                | `find_usages`                         | die aufrufenden Symbole mit Datei und Zeile und wie sicher jeder Treffer ist                       |
+| „Was geht kaputt, wenn ich die Signatur von `Submit` ändere?“        | `impact_of_change`, `get_context`     | die Symbole, Schichten und öffentlichen Schnittstellen, die eine Änderung erreichen kann           |
+| „Gibt es schon eine Funktion, die Preise formatiert?“                | `find_similar_code`, `find_constants` | ähnliche Funktionen und vorhandene Konstanten, bevor neuer Code entsteht                           |
+| „Welcher Code wird nicht mehr benutzt?“                              | `find_unused`                         | Symbole ohne Verwendung, mit Einschätzung und Grund                                                |
+| „Welche Tests erreichen `Submit`, und welcher Code hat keinen Test?“ | `find_tests`                          | die Tests, die ein Symbol erreichen, oder der Code, den kein Test erreicht; keine Zeilenabdeckung  |
+| „Verletzt meine Änderung eine Architekturregel?“                     | `check_rules`, `get_dependencies`     | die Verstöße bis zur Stelle im Code                                                                |
+| „Was haben die letzten zwei Snapshots geändert?“                     | `list_snapshots`, `impact_of_diff`    | entfernte oder geänderte Symbole mit ihren direkten Verwendungen als Prüfliste                     |
+| „Was träfe die Umbenennung von `Submit` in `Send`?“                  | `preview_rename`                      | Stellen, die es verwenden, Namenskonflikte und Zeilen mit dem alten Namen; es wird nichts geändert |
+| „Was muss ich wissen, bevor ich das Abrechnungsmodul anfasse?“       | `get_instructions`, `get_context`     | die geschriebenen Anweisungen für die Stelle und alles zum Symbol                                  |
 
 ## Ein Beispielablauf
 
@@ -95,6 +96,7 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 | `find_usages`        | wer das Symbol nutzt (`direction` `incoming`, Vorgabe) oder was es nutzt (`outgoing`); `depth`, `include_tests`. Verknüpfungen, die Brücken-Regeln des Projekts über Sprachgrenzen deklarieren, stehen getrennt unter `via_bridge`.                            |
 | `get_context`        | alles zu einem Symbol in einem Aufruf: Signatur, Aufrufer, Abhängigkeiten, Dateien, die eine Änderung erreichen kann, und Anmerkungen; `budget` `short`, `medium` (Vorgabe) oder `long` sagt, wie viel                                                         |
 | `find_unused`        | welche Symbole keine Verwendung haben, mit Einschätzung und Grund; Symbole, die die Ausnahmeliste des Projekts (`[[unused.ignore]]` in `.codeskimr.toml`) ausnimmt, stehen getrennt mit ihrem Grund                                                            |
+| `find_tests`         | welche Tests ein Symbol erreichen (die nächsten zuerst, mit den Schritten und ob der Weg geprüft ist), oder welchen Code kein Test oder nur indirekt ein Test erreicht; Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung                                 |
 | `find_syntax_errors` | welche Dateien der Parser mit Syntaxfehlern gelesen hat (Warnung `PRS-103`), mit Datei, Sprache, Zeilen und erstem Symbol; Symbole und Verwendungen nach dem Fehler können dort fehlen, prüfen Sie diese Dateien, bevor Sie „keine Verwendung gefunden“ trauen |
 
 ### Auswirkung und Änderung

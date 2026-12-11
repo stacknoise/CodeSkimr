@@ -39,6 +39,7 @@ use crate::wiring::{
     Analysis, Secrets, build_analysis, index_runner, open_store, os_secrets, scanner_over,
     tool_checker,
 };
+use codeskimr_application::test_reach::TestReach;
 
 /// Serves MCP until the client disconnects.
 ///
@@ -271,10 +272,17 @@ fn convention_checker(analysis: &Analysis, config: &Config) -> Arc<ConventionChe
 /// The scanner for `rescan`: it reads the layers of the project file again, and one scan per
 /// project runs at a time.
 fn exclusive_scanner(
-    scanner: impl ProjectScanner + 'static,
-    store: &Arc<SqliteStore>,
-    running: RunningScans,
+    analysis: &Analysis,
+    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
+    (events, secrets): (EventBus, &Arc<Secrets>),
+    (limits, running): (Option<Arc<dyn LimitSource>>, RunningScans),
 ) -> Arc<dyn ProjectScanner> {
+    let scanner = scanner_over(
+        analysis,
+        (store, config, locations),
+        (events, secrets),
+        limits,
+    );
     Arc::new(ExclusiveScans::new(
         FreshLayers::new(scanner, store.clone()),
         running,
@@ -298,14 +306,10 @@ fn build_ports(
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
     let scanner = exclusive_scanner(
-        scanner_over(
-            &analysis,
-            (&store, config, locations),
-            (events, secrets),
-            limits,
-        ),
-        &store,
-        running,
+        &analysis,
+        (&store, config, locations),
+        (events, secrets),
+        (limits, running),
     );
     Ok(Ports {
         projects: store.clone(),
@@ -327,6 +331,7 @@ fn build_ports(
         architecture: architecture_edits(&store),
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
+        test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
         bridges: Arc::new(StoredBridges::new(store.clone())),
         compare: Arc::new(scan_compare::comparer(&store, config)),

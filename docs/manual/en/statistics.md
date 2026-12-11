@@ -118,15 +118,16 @@ Open **Statistics** and choose the tab "Hotspots".
 - Every file is a bubble: the further right it stands, the more often it changed in the chosen time span; the higher it stands, the more complex its hardest function is; the larger it is, the more lines it has.
 - The red field at the top right holds the hotspots: files that changed in at least a fifth of the scans and whose complexity is above the limit (`metrics.cyclomatic_medium_max`).
 - "Changed" means that the file had other content in a scan than in the scan before. CodeSkimr does not read the history of Git. A scan in which nothing changed counts for no file, and a renamed or moved file starts a new history.
+- Files that did not change in the time span are not listed and not drawn.
 - The history of the files is collected with every scan and stays after the old snapshots are deleted.
 - The picture appears as soon as at least five scans have recorded it; until then the tab says how many there are.
 
 ### Controls
 
-- The time span is the last 10, 30 or 100 scans.
+- The time span (the last 10, 30 or 100 scans) and the view ("Map" or "Table") are dropdowns. If there are fewer scans than chosen, the text above names the real number ("all 8 scans so far").
 - "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged").
-- The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans with a mark for every scan in which it changed.
-- The name of a file opens its first type in the explorer.
+- The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans as a chart with axes: one dot per scan (date in the tooltip, value at the dot), filled where the file changed in that scan.
+- The name of a file opens its first type in the explorer. A file without a type has its name greyed out, and the tooltip gives the reason.
 
 ### What you can read
 

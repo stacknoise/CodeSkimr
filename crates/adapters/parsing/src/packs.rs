@@ -339,10 +339,22 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
 /// # Errors
 /// [`ParsingError::Unreadable`] if `root` cannot be listed.
 pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    pattern_language_ids(root, |facts| facts.judged)
+}
+
+/// The ids of the packs whose `[patterns] structural` is set (ADR 0227), ordered by name.
+pub(crate) fn structural_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    pattern_language_ids(root, |facts| facts.structural)
+}
+
+fn pattern_language_ids(
+    root: &Path,
+    wanted: impl Fn(&crate::manifest::PatternFacts) -> bool,
+) -> Result<Vec<String>, ParsingError> {
     let mut ids: Vec<String> = pack_dirs(root)?
         .iter()
         .filter_map(|dir| PackManifest::read(dir).ok())
-        .filter(|manifest| manifest.patterns.judged)
+        .filter(|manifest| wanted(&manifest.patterns))
         .map(|manifest| manifest.id)
         .collect();
     ids.sort();

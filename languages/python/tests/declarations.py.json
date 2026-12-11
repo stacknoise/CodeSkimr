@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 64,
+      "loc": 67,
       "operands": null,
       "operators": null,
       "symbol": "declarations"
@@ -241,9 +241,29 @@
         0
       ],
       "symbol": "declarations.__init__"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "declarations.Contract"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "declarations.Contract.apply"
     }
   ],
-  "loc": 64,
+  "loc": 67,
   "references": [
     {
       "at": "2:7",
@@ -384,6 +404,13 @@
       "kind": "read",
       "receiver": "free",
       "target": "_inner"
+    },
+    {
+      "at": "99:15",
+      "from": "declarations.Contract",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "Protocol"
     }
   ],
   "symbols": [
@@ -393,7 +420,7 @@
       "name": "declarations",
       "parent": null,
       "signature": null,
-      "span": "0:0-97:0",
+      "span": "0:0-103:0",
       "static": false,
       "visibility": null
     },
@@ -654,6 +681,26 @@
       "parent": "declarations",
       "signature": "def __init__():",
       "span": "95:0-96:8",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "A structural contract: the kind is interface.",
+      "kind": "interface",
+      "name": "declarations.Contract",
+      "parent": "declarations",
+      "signature": null,
+      "span": "99:0-102:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "declarations.Contract.apply",
+      "parent": "declarations.Contract",
+      "signature": "def apply(self, total):",
+      "span": "102:4-102:31",
       "static": false,
       "visibility": "public"
     }

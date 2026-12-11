@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 50));
+    assert_eq!((mode.as_str(), version), ("wal", 51));
 }
 
 #[test]
@@ -273,13 +273,16 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     let all = store.hotspots(project, 30, 10).unwrap();
     assert_eq!(all.scans, 2);
     assert_eq!(all.files.len(), 1);
+    assert_eq!(all.total, 1);
     assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    assert_eq!(
+        all.files[0].complexity_before,
+        Some(2),
+        "a file younger than the window is compared with its first record"
+    );
     let newest = store.hotspots(project, 1, 10).unwrap();
     assert_eq!(newest.scans, 1);
-    assert_eq!(
-        newest.files[0].complexity_before.is_some(),
-        times[0] < times[1]
-    );
+    assert!(newest.files[0].complexity_before.is_some());
     let series = store.file_series(project, &all.files[0].path, 30).unwrap();
     assert_eq!(series.len(), 2);
     assert!(series[1].changed || times[0] == times[1]);
@@ -721,7 +724,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          DROP TABLE symbol_statistics;
          DROP TABLE snapshot_statistics;
          DROP TABLE statistics_facets;
-         DROP TABLE statistics_complexity; DROP TABLE statistics_languages;
+         DROP TABLE statistics_complexity; DROP TABLE statistics_languages; DROP TABLE symbol_test_reach;
          DROP INDEX references_verified;
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;

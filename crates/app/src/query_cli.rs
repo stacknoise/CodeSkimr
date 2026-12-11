@@ -24,7 +24,7 @@ use codeskimr_cli::{
     CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, DriftQuery, ExplainQuery,
     ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction,
     QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
+    TestsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
     query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
@@ -36,7 +36,7 @@ use codeskimr_domain::{
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
     ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PatternsArgs,
-    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
+    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools, UnusedArgs, UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -372,6 +372,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
             tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
         }
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
+        QueryAction::Tests(query) => tools.find_tests(&principal, &tests_args(query)),
         QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
@@ -448,6 +449,21 @@ fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
         pattern: query.pattern.clone(),
         certainty: query.certainty.clone(),
         limit: query.limit,
+    }
+}
+
+fn tests_args(query: &TestsQuery) -> TestsArgs {
+    TestsArgs {
+        symbol: query.symbol.clone(),
+        filter: query.filter.clone(),
+        visibility: query.visibility.clone(),
+        language: query.language.clone(),
+        only_checked: Some(query.only_checked),
+        sort: query.sort.clone(),
+        descending: Some(query.descending),
+        project: None,
+        limit: query.limit,
+        offset: None,
     }
 }
 
@@ -550,6 +566,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
+        QueryAction::Tests(_) => QueryKind::Tests,
         QueryAction::Patterns(_) => QueryKind::Patterns,
         QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,

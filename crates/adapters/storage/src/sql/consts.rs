@@ -1069,6 +1069,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
     "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
+    "DELETE FROM symbol_test_reach WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
 pub const SCHEMA_OF_TABLE: &str = "SELECT sql FROM sqlite_master WHERE tbl_name = ?1 \
@@ -1391,13 +1392,16 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
 pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
     WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
     FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
-/// The number of files of the newest snapshot that have a history: project.
-pub const HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
+/// The number of files of the newest snapshot that changed in the window: project, window.
+pub const HOTSPOT_TOTAL: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
+    9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
+    SELECT COUNT(*) FROM files, win WHERE snapshot_id = \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
-    (SELECT path FROM file_trend WHERE project_id = ?1)";
+    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start)";
 /// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
 /// the last scans that have a point; a file's complexity before is the one of its last row before
-/// it.
+/// it, or of its oldest row if it has none before the window.
 pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
@@ -1405,8 +1409,10 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     (SELECT COUNT(*) FROM file_trend c WHERE c.project_id = ?1 AND c.path = t.path \
         AND c.baseline = 0 AND c.created >= win.start) AS changes, \
     t.cc_max, \
-    (SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
+    COALESCE((SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
         AND p.created < win.start ORDER BY p.id DESC LIMIT 1), \
+        (SELECT o.cc_max FROM file_trend o WHERE o.project_id = ?1 AND o.path = t.path \
+        ORDER BY o.id ASC LIMIT 1)), \
     t.loc, \
     (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
         JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
@@ -1416,6 +1422,7 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
         (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
 /// The series of one file over the last scans, oldest first: project, path, window.
 pub const FILE_SERIES: &str = "SELECT tp.created, \
@@ -1444,3 +1451,39 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
 pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
+
+/// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
+pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+
+/// The number of references a snapshot holds, as the scan wrote it: snapshot.
+pub const SNAPSHOT_REFERENCES: &str = "SELECT refs FROM snapshots WHERE id = ?1";
+/// A page of the list: id, distance, checked. The statement is made of three parts in `queries/`:
+/// the callables with the distance of the nearest test (parameters: snapshot 1, only certain reach
+/// 2, direct reach limit 3, visibility or NULL 5, language or NULL 6), the filter (4: 0 all, 1 not
+/// reached, 2 indirect only, 3 both) and the order of ADR 0205 (9: column, 10: 1 for the largest
+/// first; 7 and 8: limit and offset).
+pub const TEST_REACH_LIST: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT id, dist, checked FROM reach ",
+    include_str!("../../queries/reach_filter.sql"),
+    include_str!("../../queries/reach_order.sql")
+);
+/// How many symbols the filter keeps.
+pub const TEST_REACH_MATCHING: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT COUNT(*) FROM reach ",
+    include_str!("../../queries/reach_filter.sql")
+);
+/// The sums over the callables: all, direct, indirect, not reached, not reached and public.
+pub const TEST_REACH_TOTALS: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT COUNT(*), COALESCE(SUM(dist <= ?3), 0), COALESCE(SUM(dist > ?3), 0), \
+     COALESCE(SUM(dist IS NULL), 0), COALESCE(SUM(dist IS NULL AND visibility = 'public'), 0) \
+     FROM reach"
+);
+/// The callables of test code: snapshot.
+pub const TEST_REACH_TESTS: &str = "SELECT COUNT(*) FROM symbol_statistics WHERE snapshot_id = ?1 \
+    AND test = 1 AND is_type = 0 AND kind IN ('function', 'method', 'constructor')";
+/// The symbols among `?2` (a JSON list) that are test code: snapshot, ids.
+pub const TEST_SYMBOLS_AMONG: &str = "SELECT symbol_id FROM symbol_statistics \
+    WHERE snapshot_id = ?1 AND test = 1 AND symbol_id IN (SELECT value FROM json_each(?2))";

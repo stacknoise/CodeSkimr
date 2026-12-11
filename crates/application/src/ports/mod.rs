@@ -44,6 +44,7 @@ mod source;
 mod states;
 mod statistics;
 mod storage;
+mod test_reach;
 mod tools;
 mod usages;
 mod version;
@@ -130,6 +131,10 @@ pub use storage::{
     Confirmation, Confirmed, CrateRoot, Level2Replacement, PreviousIndex, PreviousState,
     ProjectRemoval, ProjectRepository, ScanWarning, SnapshotData, SnapshotStore, StoredNames,
     StoredReferences, WarningDetail,
+};
+pub use test_reach::{
+    ReachColumn, ReachFilter, ReachSort, ReachTotals, TestHit, TestReachIndex, UntestedPage,
+    UntestedQuery, UntestedRow,
 };
 pub use tools::{
     ProjectToolCheck, RequirementReader, RequirementValue, ToolCatalog, ToolPlan, ToolReportStore,

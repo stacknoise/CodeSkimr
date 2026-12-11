@@ -47,6 +47,8 @@ pub const TOOL_GET_ALERTS: &str = "get_alerts";
 pub const TOOL_GET_CONTEXT: &str = "get_context";
 /// Name of the tool that lists the symbols without a usage.
 pub const TOOL_FIND_UNUSED: &str = "find_unused";
+/// Name of the tool that says which tests reach a symbol and which code no test reaches.
+pub const TOOL_FIND_TESTS: &str = "find_tests";
 /// Name of the tool that lists the files the parser read with syntax errors.
 pub const TOOL_FIND_SYNTAX_ERRORS: &str = "find_syntax_errors";
 /// Name of the tool that judges the architecture rules of the project.
@@ -131,6 +133,16 @@ pub const CERTAINTY_DECLARED: &str = "declared";
 
 /// Argument name reported when its value is invalid: the search text.
 pub const ARG_QUERY: &str = "query";
+/// Argument name reported when its value is invalid: the filter of `find_tests`.
+pub const ARG_FILTER: &str = "filter";
+/// Argument name reported when its value is invalid: the sort of `find_tests`.
+pub const ARG_SORT: &str = "sort";
+/// How near the tests reach a symbol: in a few steps.
+pub const REACH_DIRECT: &str = "direct";
+/// How near the tests reach a symbol: over many steps.
+pub const REACH_INDIRECT: &str = "indirect";
+/// How near the tests reach a symbol: not at all.
+pub const REACH_NOT_REACHED: &str = "not_reached";
 /// Argument name reported when its value is invalid: the symbol kind.
 pub const ARG_KIND: &str = "kind";
 /// Name of the argument that cuts `find_unused` to one assessment.
@@ -252,6 +264,8 @@ pub const ARG_PATTERN: &str = "pattern";
 /// Zero-based lines and columns of the domain are one-based in the answers (one value for every crate, issue #784).
 pub use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET};
 
+/// What the answers of `find_tests` mean; the same words as the screen and the manual.
+pub const TESTS_NOTE: &str = "Reachability in the call graph, not line coverage: a test reaches code that it calls, directly or through other code. It says nothing about what the test checks. Dynamic calls, reflection and calls through configuration are not seen, so a symbol that no test reaches may still be tested.";
 /// Scheme of the URI of a resource: `codeskimr://<project>/<name>` (blueprint 10.4).
 pub const RESOURCE_SCHEME: &str = "codeskimr://";
 /// Separates the parts of the path of a resource URI.

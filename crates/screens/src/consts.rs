@@ -54,6 +54,28 @@ pub const TREND_WORSE: &str = "worse";
 pub const TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const TREND_SAME: &str = "same";
+/// Id of the command that lists the code no test reaches (ADR 0218).
+pub const TESTS_UNTESTED: &str = "tests.untested";
+/// Title key of `tests.untested`.
+pub const TESTS_UNTESTED_TITLE: &str = i18n::COMMAND_TESTS_UNTESTED_TITLE;
+/// Description key of `tests.untested`.
+pub const TESTS_UNTESTED_DESCRIPTION: &str = i18n::COMMAND_TESTS_UNTESTED_DESCRIPTION;
+/// Id of the command that lists the tests that reach one symbol (ADR 0218).
+pub const TESTS_FOR_SYMBOL: &str = "tests.for_symbol";
+/// Title key of `tests.for_symbol`.
+pub const TESTS_FOR_SYMBOL_TITLE: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_TITLE;
+/// Description key of `tests.for_symbol`.
+pub const TESTS_FOR_SYMBOL_DESCRIPTION: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_DESCRIPTION;
+/// Rows of the list of `tests.untested` and tests of `tests.for_symbol` if the caller names no limit.
+pub const TESTS_LIMIT: u32 = 100;
+/// The most rows `tests.untested` and `tests.for_symbol` give.
+pub const TESTS_LIMIT_MAX: u32 = 1000;
+/// How near the tests reach a symbol: in a few steps (`tests.untested`).
+pub const REACH_DIRECT: &str = "direct";
+/// How near the tests reach a symbol: over many steps.
+pub const REACH_INDIRECT: &str = "indirect";
+/// How near the tests reach a symbol: not at all.
+pub const REACH_NOT_REACHED: &str = "not_reached";
 /// Id of the command `architecture.settings_get` (ADR 0188).
 pub const ARCHITECTURE_SETTINGS_GET: &str = "architecture.settings_get";
 /// Title key of `architecture.settings_get`.

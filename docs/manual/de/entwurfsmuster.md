@@ -12,7 +12,7 @@ Wählen Sie in der linken Leiste, im unteren Teil über dem Log, den Eintrag **E
 
 ### Aufbau
 
-Alle 16 Muster haben eine Lektion mit fünf Schritten: Ausgangslage, Schnittstelle, Verdrahtung, Aufruf und Folgen. Jeder Schritt zeigt drei Dinge:
+Alle 17 Muster haben eine Lektion mit fünf Schritten: Ausgangslage, Schnittstelle, Verdrahtung, Aufruf und Folgen. Jeder Schritt zeigt drei Dinge:
 
 - den Text des Schritts, darunter das Diagramm, in dem die Kästchen und Pfeile des Schritts in der Akzentfarbe gezeichnet sind;
 - den Code des Beispiels in Rust, TypeScript oder Python, mit den Zeilen des Schritts markiert;
@@ -62,17 +62,19 @@ Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seine Datei, seine Rolle
 
 ### Was Sie ablesen können
 
-| Frage                               | Antwort                                                                                                                                                                                                                 |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Datei nennen die Stelle.                                                                                                                                                                          |
-| Welche Rolle spielt ein Symbol?     | Die Spalte Rolle, etwa Basis, Variante, Halter oder Hülle.                                                                                                                                                              |
-| Wie verlässlich ist der Fund?       | **certain** (sicher): Struktur und ein Namenshinweis wie `Observer` oder `Factory` passen zusammen. **probable** (wahrscheinlich): nur die Struktur passt.                                                              |
-| Warum ist ein Fund „experimentell“? | Die Regel des Musters ist noch nicht an öffentlichen Projekten gemessen (zunächst alle außer Decorator und Factory Method). Solche Stellen sind nie sicher, sondern **wahrscheinlich** mit der Marke **experimentell**. |
+| Frage                               | Antwort                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Datei nennen die Stelle.                                                                                                                                                                                                                           |
+| Welche Rolle spielt ein Symbol?     | Die Spalte Rolle, etwa Basis, Variante, Halter oder Hülle.                                                                                                                                                                                                                |
+| Wie verlässlich ist der Fund?       | **certain** (sicher): Struktur und ein Namenshinweis wie `Observer` oder `Factory` passen zusammen. **probable** (wahrscheinlich): nur die Struktur passt.                                                                                                                |
+| Warum ist ein Fund „experimentell“? | Die Regel des Musters ist noch nicht an öffentlichen Projekten gemessen (zurzeit alle Muster; Decorator und Factory Method wurden mit den neuen Regeln wieder zurückgesetzt). Solche Stellen sind nie sicher, sondern **wahrscheinlich** mit der Marke **experimentell**. |
 
 ### Beispiel
 
 Sie filtern auf **Decorator**. Eine Zeile zeigt eine Klasse mit der Rolle „Hülle“ und der Sicherheit **certain**, weil ihr Name auf `Decorator` endet. Ein Klick auf die Zeile zeigt rechts die Rollen der ganzen Stelle, ein Klick auf den Namen öffnet die Klasse im Explorer.
 
 ### Grenzen
+
+Strategie, Beobachter, Zustand, Befehl und Dekorierer brauchen Verhalten, das ersetzt wird: Die Varianten müssen eine Methode der Basis überschreiben. Eine Hierarchie von Ausnahmen oder von Datenklassen ist daher kein Muster. Eine Basisklasse gilt nur mit einem Namen wie `Strategy` oder `Policy` als Strategie, eine Schnittstelle braucht ihn nicht. In Python und TypeScript ist eine Klasse, die alle Methoden eines `Protocol` oder einer Schnittstelle hat, auch dann eine Variante, wenn sie ihn nie nennt. Eine Fabrik ist ein Typ mit einem Member `create`, `make` oder `build`, dessen Rückgabetyp eine Basis mit mehreren Varianten ist. Auch eine Funktion mit einem solchen deklarierten Rückgabetyp zählt (etwa `create_store`). Ein Repository braucht einen Namen wie `Repository` oder `Store`. JavaScript hat keine Typangaben, deshalb werden dort nur Formen gefunden, die keine brauchen (Template Method, Factory Method, Abstract Factory, Iterator, Singleton, Builder).
 
 Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.

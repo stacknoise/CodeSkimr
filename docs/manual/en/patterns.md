@@ -12,7 +12,7 @@ Choose **Design patterns** in the lower part of the left bar, above the log. The
 
 ### Layout
 
-Every one of the 16 patterns has a lesson with five steps: the starting point, the interface, the wiring, the call and the consequences. Each step shows three things:
+Every one of the 17 patterns has a lesson with five steps: the starting point, the interface, the wiring, the call and the consequences. Each step shows three things:
 
 - the text of the step, with the diagram below it, in which the boxes and arrows of the step are drawn in the accent colour;
 - the code of the example, in Rust, TypeScript or Python, with the lines of the step marked;
@@ -62,17 +62,19 @@ The table shows for each place the pattern, the symbol, its file, its role (for 
 
 ### What you can read
 
-| Question                              | Answer                                                                                                                                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                   |
-| Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                |
-| How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                   |
-| Why is a finding "experimental"?      | The rule of the pattern has not been measured on public projects yet (all patterns but decorator and factory method for now). Such places are never certain, but **probable** with the mark **experimental**. |
+| Question                              | Answer                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                                                       |
+| Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                                                    |
+| How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                                                       |
+| Why is a finding "experimental"?      | The rule of the pattern has not been measured on public projects yet (all patterns for now; decorator and factory method were set back when their rules changed). Such places are never certain, but **probable** with the mark **experimental**. |
 
 ### Example
 
 You filter for **Decorator**. A row shows a class with the role "wrapper" and the certainty **certain**, because its name ends in `Decorator`. A click on the row shows the roles of the whole place at the right, a click on the name opens the class in the explorer.
 
 ### Limits
+
+A strategy, observer, state, command or decorator needs behaviour that is replaced: the variants must override a method of the base, so a hierarchy of exceptions or of data classes is no pattern. A base class counts as a strategy only with a name such as `Strategy` or `Policy`; an interface does without. In Python and TypeScript a class that has all methods of a `Protocol` or an interface is one of its variants even if it never names it. A factory is a type with a `create`, `make` or `build` member whose return type is a base with several variants. A function that declares such a return type counts as well (such as `create_store`). A repository needs a name such as `Repository` or `Store`. JavaScript has no type annotations, so only shapes that need none are found there (template method, factory method, abstract factory, iterator, singleton, builder).
 
 This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.

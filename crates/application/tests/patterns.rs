@@ -69,7 +69,7 @@ mod cases {
         }
     }
 
-    /// `Sink` with two implementers and a `Bus` whose method `subscribe` takes a `Sink`.
+    /// `Sink` with a method `notify`, two implementers that replace it and a `Bus` whose method `subscribe` takes a `Sink`.
     fn observer_facts(confidence: Confidence) -> (Vec<Symbol>, Vec<Reference>) {
         let symbols = vec![
             symbol(1, "Sink", SymbolKind::Interface, None),
@@ -78,6 +78,9 @@ mod cases {
             symbol(4, "Bus", SymbolKind::Class, None),
             symbol(5, "subscribe", SymbolKind::Method, Some(4)),
             symbol(6, "sink", SymbolKind::Parameter, Some(5)),
+            symbol(7, "notify", SymbolKind::Method, Some(1)),
+            symbol(8, "notify", SymbolKind::Method, Some(2)),
+            symbol(9, "notify", SymbolKind::Method, Some(3)),
         ];
         let references = vec![
             reference(1, 2, 1, ReferenceKind::Implement, Confidence::Certain),
@@ -103,7 +106,7 @@ mod cases {
                 &[file(1, "src/bus.ts", "typescript")],
                 &references,
             ),
-            &judged(&["typescript"]),
+            (&judged(&["typescript"]), &judged(&[])),
         );
         let observer: Vec<_> = out
             .places
@@ -129,7 +132,7 @@ mod cases {
                 &[file(1, "src/bus.ts", "typescript")],
                 &references,
             ),
-            &judged(&["typescript"]),
+            (&judged(&["typescript"]), &judged(&[])),
         );
         assert_eq!(out.places, Vec::new());
     }
@@ -139,9 +142,74 @@ mod cases {
         let (symbols, references) = observer_facts(Confidence::Certain);
         let out = patterns_of(
             (&symbols, &[file(1, "src/bus.abap", "abap")], &references),
-            &judged(&["typescript"]),
+            (&judged(&["typescript"]), &judged(&[])),
         );
         assert_eq!(out.places, Vec::new());
         assert_eq!(out.not_judged, vec!["abap".to_string()]);
+    }
+
+    /// A protocol `Rule` with a method `apply`, two classes that have `apply` and name no base, a
+    /// `Checkout` whose constructor takes a `Rule` and a `RuleFactory` whose `create` returns one.
+    fn protocol_facts() -> (Vec<Symbol>, Vec<Reference>) {
+        let symbols = vec![
+            symbol(1, "Rule", SymbolKind::Interface, None),
+            symbol(2, "apply", SymbolKind::Method, Some(1)),
+            symbol(3, "Flat", SymbolKind::Class, None),
+            symbol(4, "apply", SymbolKind::Method, Some(3)),
+            symbol(5, "Sale", SymbolKind::Class, None),
+            symbol(6, "apply", SymbolKind::Method, Some(5)),
+            symbol(7, "Checkout", SymbolKind::Class, None),
+            symbol(8, "__init__", SymbolKind::Constructor, Some(7)),
+            symbol(9, "RuleFactory", SymbolKind::Class, None),
+            symbol(10, "create", SymbolKind::Method, Some(9)),
+            symbol(11, "make_rule", SymbolKind::Function, None),
+        ];
+        let references = vec![
+            reference(1, 8, 1, ReferenceKind::TypeUse, Confidence::Certain),
+            reference(2, 10, 1, ReferenceKind::TypeUse, Confidence::Certain),
+            reference(3, 11, 1, ReferenceKind::TypeUse, Confidence::Certain),
+        ];
+        (symbols, references)
+    }
+
+    fn places_of(language_sets: (&[&str], &[&str]), pattern: &str) -> Vec<(String, String)> {
+        let (symbols, references) = protocol_facts();
+        let out = patterns_of(
+            (&symbols, &[file(1, "rules.py", "python")], &references),
+            (&judged(language_sets.0), &judged(language_sets.1)),
+        );
+        out.places
+            .into_iter()
+            .filter(|p| p.pattern == pattern)
+            .map(|p| (p.qualified_name, p.role))
+            .collect()
+    }
+
+    #[test]
+    fn a_class_with_the_methods_of_a_protocol_is_its_variant_in_a_structural_language() {
+        let strategy = places_of((&["python"], &["python"]), "strategy");
+        assert!(strategy.contains(&("Flat".to_owned(), "variant".to_owned())));
+        assert!(strategy.contains(&("Sale".to_owned(), "variant".to_owned())));
+        assert!(strategy.contains(&("Checkout".to_owned(), "holder".to_owned())));
+        // The factory is not a holder of the rule: it returns it.
+        assert!(!strategy.contains(&("RuleFactory".to_owned(), "holder".to_owned())));
+    }
+
+    #[test]
+    fn a_language_that_is_not_structural_needs_the_declared_base() {
+        assert_eq!(places_of((&["python"], &[]), "strategy"), Vec::new());
+    }
+
+    #[test]
+    fn a_member_that_returns_a_family_makes_a_factory() {
+        let factory = places_of((&["python"], &["python"]), "factory-method");
+        assert!(factory.contains(&("RuleFactory".to_owned(), "creator".to_owned())));
+        assert!(factory.contains(&("Rule".to_owned(), "base".to_owned())));
+    }
+
+    #[test]
+    fn a_free_function_that_returns_a_family_is_a_factory() {
+        let factory = places_of((&["python"], &["python"]), "factory-method");
+        assert!(factory.contains(&("make_rule".to_owned(), "creator".to_owned())));
     }
 }

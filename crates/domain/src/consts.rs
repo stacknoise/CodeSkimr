@@ -571,6 +571,8 @@ pub const APPROVAL_NO_PERSON: &str = "no_person";
 /// Label of `Approval::Unknown`.
 pub const APPROVAL_UNKNOWN: &str = "unknown";
 
+/// Label of `PatternShape::Producer`.
+pub const SHAPE_PRODUCER: &str = "producer";
 /// Label of `PatternShape::Family`.
 pub const SHAPE_FAMILY: &str = "family";
 /// Label of `PatternShape::Wrapper`.
@@ -612,6 +614,8 @@ pub const LINE_OFFSET: u32 = 1;
 /// Offset between a zero-based column of the index and the one-based column people read.
 pub const COLUMN_OFFSET: u32 = 1;
 
+/// Up to this many steps a reach of the tests counts as direct (ADR 0218).
+pub const TESTS_DIRECT_MAX_DEPTH: u32 = 2;
 /// Byte order mark of UTF-8.
 pub(crate) const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 /// Byte order mark of UTF-16, little endian.
