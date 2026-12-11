@@ -18,30 +18,8 @@ use serde::{Deserialize, Serialize};
 use crate::consts::{
     DIRECT_DEPTH, SYMBOLS_PATH, SYMBOLS_PATH_DESCRIPTION, SYMBOLS_PATH_TITLE, USAGES_LIMIT,
 };
+use crate::place::{Place, place};
 use crate::ports::PathPorts;
-
-/// A symbol on the screen.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Place {
-    /// Id of the symbol.
-    pub id: u64,
-    /// Qualified name.
-    pub qualified_name: String,
-    /// Kind label.
-    pub kind: &'static str,
-    /// Name of the layer that owns it.
-    pub layer: Option<String>,
-}
-
-// codeskimr: allow CHK-102 maps a symbol label into the place of the path view
-fn place(project: &Project, label: &SymbolLabel) -> Place {
-    Place {
-        id: label.id.get(),
-        qualified_name: label.qualified_name.to_string(),
-        kind: label.kind.label(),
-        layer: project.layer_name_of(label.qualified_name.as_str()),
-    }
-}
 
 /// The input of `symbols.path`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

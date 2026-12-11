@@ -55,19 +55,6 @@ pub struct UsagesInput {
     pub include_tests: bool,
 }
 
-/// A symbol on the screen.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Place {
-    /// Id of the symbol.
-    pub id: u64,
-    /// Qualified name.
-    pub qualified_name: String,
-    /// Kind label.
-    pub kind: &'static str,
-    /// Name of the layer that owns it.
-    pub layer: Option<String>,
-}
-
 /// One place where the symbol is used.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Hit {
@@ -214,15 +201,7 @@ pub struct UsagesPorts {
     pub(super) max_depth: u32,
 }
 
-// codeskimr: allow CHK-102 maps a symbol label into the place of the usages view
-pub(super) fn place(project: &Project, label: &SymbolLabel) -> Place {
-    Place {
-        id: label.id.get(),
-        qualified_name: label.qualified_name.to_string(),
-        kind: label.kind.label(),
-        layer: project.layer_name_of(label.qualified_name.as_str()),
-    }
-}
+pub(super) use codeskimr_screens::place::{Place, place};
 
 fn hit(project: &Project, entry: &UsageEntry) -> Hit {
     let reference = &entry.reference;

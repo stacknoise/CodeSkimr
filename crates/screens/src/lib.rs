@@ -9,6 +9,7 @@ pub mod code_map;
 pub mod consts;
 mod descriptor;
 pub mod hotspots;
+pub mod place;
 pub mod ports;
 pub mod register;
 pub mod symbol_path;
