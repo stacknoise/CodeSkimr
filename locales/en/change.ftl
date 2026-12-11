@@ -48,6 +48,8 @@ change-view-kind-moved = moved
 change-view-kind-signature = Signature
 change-view-kind-visibility = Visibility
 change-view-kind-content = Content
+change-view-kind-value = Value
+change-view-kind-by-shape = By name and shape
 
 change-view-visibility-public = public
 change-view-visibility-protected = protected
@@ -195,6 +197,8 @@ change-view-kind-moved-hint = The symbol is in another file or folder than befor
 change-view-kind-signature-hint = The signature changed: callers can break, so there is a checklist.
 change-view-kind-visibility-hint = The visibility changed: callers can break, so there is a checklist.
 change-view-kind-content-hint = Only the body changed; name, signature and visibility are the same. Callers cannot break by this.
+change-view-kind-value-hint = Only the value of a constant changed (same type and same kind of value). Places that read it cannot break by this; its usages are a hint only.
+change-view-kind-by-shape-hint = Not found by the key: name, kind and shape match exactly one removed and one new symbol. A well-founded guess, not a certainty.
 change-view-state-none-hint = No checklist, because the usages cannot break by this change (only the content changed, or the symbol is new).
 change-view-usages-none-hint = No number: the symbol is new, or the number is read only for the first listed symbols.
 change-view-usages-info-hint = Direct usages in the older snapshot. For information only: as only the content changed they cannot break, so there is no checklist.

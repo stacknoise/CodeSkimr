@@ -1737,6 +1737,7 @@ fn sample_impact(
         subject: ImpactSubject {
             symbol: removed,
             cause: ImpactCause::Removed,
+            moved_to: None,
         },
         usages: Listed::cut(usages, 1),
         bridged: Listed::cut(Vec::new(), 1),
