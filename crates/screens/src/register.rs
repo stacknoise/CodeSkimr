@@ -93,6 +93,19 @@ where
         .map_err(CodedError::caused_by)
 }
 
+/// The ports of the hotspot commands, all read from one store.
+fn hotspot_ports<S>(store: &Arc<S>, thresholds: MetricThresholds) -> HotspotPorts
+where
+    S: ProjectRepository + FileHistory + CodeMapRead + 'static,
+{
+    HotspotPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        code_map: store.clone(),
+        thresholds,
+    }
+}
+
 /// Registers the commands of all pages of this crate over one store that implements their ports.
 ///
 /// # Errors
@@ -114,15 +127,7 @@ where
         + 'static,
 {
     register_symbol_path(registry, store)?;
-    register_hotspots(
-        registry,
-        HotspotPorts {
-            projects: store.clone(),
-            history: store.clone(),
-            code_map: store.clone(),
-            thresholds,
-        },
-    )?;
+    register_hotspots(registry, hotspot_ports(store, thresholds))?;
     register_drift(
         registry,
         DriftPorts {
