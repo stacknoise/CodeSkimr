@@ -492,6 +492,31 @@ mod tests {
     }
 
     #[test]
+    fn an_expression_or_a_word_is_no_text_and_no_number() {
+        let signature = vec![ChangeReason::Signature];
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 'a'", "ALLOWED = 'a' + x"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 'a' + 'b'", "ALLOWED = 'c' + f()"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 5", "ALLOWED = inf"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 5", "ALLOWED = nan"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 1_000", "ALLOWED = 2_000"),
+            vec![ChangeReason::Value]
+        );
+    }
+
+    #[test]
     fn another_type_or_kind_of_value_stays_a_signature_change() {
         let signature = vec![ChangeReason::Signature];
         assert_eq!(
