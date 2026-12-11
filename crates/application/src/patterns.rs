@@ -219,6 +219,33 @@ fn members_of(symbols: &[Symbol], found: &Relations) -> HashMap<SymbolId, Vec<Me
     members
 }
 
+/// The facts of one symbol as a type: its names, its file and the relations that `found` holds.
+fn type_fact(
+    symbol: &Symbol,
+    source: &Source<'_>,
+    found: &Relations,
+    members: Vec<MemberFacts>,
+) -> TypeFacts {
+    let of = |relation: &HashMap<SymbolId, Vec<SymbolId>>| {
+        relation.get(&symbol.id).cloned().unwrap_or_default()
+    };
+    TypeFacts {
+        id: symbol.id,
+        name: symbol.name.as_str().to_owned(),
+        qualified_name: symbol.qualified_name.as_str().to_owned(),
+        kind: symbol.kind,
+        path: source
+            .files
+            .get(&symbol.file)
+            .map(|file| file.path.as_str().to_owned())
+            .unwrap_or_default(),
+        bases: of(&found.bases),
+        held: of(&found.held),
+        kept: of(&found.kept),
+        members,
+    }
+}
+
 /// The free functions that name a return type, as types of the kind function with the function
 /// itself as their only member (ADR 0227): a `create_store` that returns a family is a factory.
 fn function_facts(symbols: &[Symbol], source: &Source<'_>, found: &Relations) -> Vec<TypeFacts> {
@@ -234,20 +261,9 @@ fn function_facts(symbols: &[Symbol], source: &Source<'_>, found: &Relations) ->
         .iter()
         .filter(|s| s.kind == SymbolKind::Function && !s.is_test && source.judged(s) && free(s))
         .filter(|s| found.returns.contains_key(&s.id))
-        .map(|symbol| TypeFacts {
-            id: symbol.id,
-            name: symbol.name.as_str().to_owned(),
-            qualified_name: symbol.qualified_name.as_str().to_owned(),
-            kind: symbol.kind,
-            path: source
-                .files
-                .get(&symbol.file)
-                .map(|file| file.path.as_str().to_owned())
-                .unwrap_or_default(),
-            bases: Vec::new(),
-            held: Vec::new(),
-            kept: Vec::new(),
-            members: vec![member_facts(symbol, &found.overrides, &found.returns)],
+        .map(|symbol| {
+            let member = member_facts(symbol, &found.overrides, &found.returns);
+            type_fact(symbol, source, &Relations::default(), vec![member])
         })
         .collect()
 }
@@ -280,20 +296,9 @@ fn type_facts(
     let mut types: Vec<TypeFacts> = symbols
         .iter()
         .filter(|s| TYPE_KINDS.contains(&s.kind) && !s.is_test && source.judged(s))
-        .map(|symbol| TypeFacts {
-            id: symbol.id,
-            name: symbol.name.as_str().to_owned(),
-            qualified_name: symbol.qualified_name.as_str().to_owned(),
-            kind: symbol.kind,
-            path: source
-                .files
-                .get(&symbol.file)
-                .map(|file| file.path.as_str().to_owned())
-                .unwrap_or_default(),
-            bases: found.bases.get(&symbol.id).cloned().unwrap_or_default(),
-            held: found.held.get(&symbol.id).cloned().unwrap_or_default(),
-            kept: found.kept.get(&symbol.id).cloned().unwrap_or_default(),
-            members: members.remove(&symbol.id).unwrap_or_default(),
+        .map(|symbol| {
+            let own = members.remove(&symbol.id).unwrap_or_default();
+            type_fact(symbol, &source, &found, own)
         })
         .collect();
     types.extend(function_facts(symbols, &source, &found));
