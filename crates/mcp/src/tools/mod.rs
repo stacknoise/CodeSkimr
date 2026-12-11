@@ -8,6 +8,7 @@ mod bridges;
 mod constants;
 mod context;
 mod conventions;
+mod coupling;
 mod dependencies;
 mod diff;
 mod drift;
@@ -41,10 +42,10 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
-    ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
-    ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
-    UsageIndex,
+    AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
+    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
+    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText,
+    SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
@@ -131,6 +132,8 @@ pub struct Ports {
     pub reports: Arc<dyn ScanReportStore>,
     /// The instructions for agents and the rules for writing them (ADR 0153).
     pub instructions: Arc<InstructionService>,
+    /// The history of the files across the scans, for `find_change_coupling` (ADR 0220).
+    pub history: Arc<dyn FileHistory>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
     /// Which tests reach a symbol and which code no test reaches, for `find_tests` (ADR 0218).
@@ -171,6 +174,7 @@ pub struct Tools {
     annotations: Arc<dyn AnnotationStore>,
     instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
+    history: Arc<dyn FileHistory>,
     unused: Arc<dyn UnusedSymbols>,
     test_reach: Arc<TestReach>,
     rules: Arc<dyn RulesChecks>,
@@ -229,6 +233,7 @@ impl Tools {
             annotations: ports.annotations,
             instructions: ports.instructions,
             reports: ports.reports,
+            history: ports.history,
             unused: ports.unused,
             test_reach: ports.test_reach,
             rules: ports.rules,

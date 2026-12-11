@@ -24,6 +24,7 @@ use codeskimr_application::ports::{
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
+use codeskimr_application::ports::{FileHistory, FilePoint, Hotspots, ScanChange};
 use codeskimr_application::ports::{PreviousState, StoredReferences};
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -310,6 +311,43 @@ fn demo_graph() -> NamespaceGraph {
     NamespaceGraph {
         namespaces: vec![node("App.Domain"), node("App.Application"), node("App.Web")],
         edges: vec![edge(0, 1, 2), edge(1, 0, 7), edge(2, 1, 3), edge(2, 0, 4)],
+    }
+}
+
+/// The scans of a small project: `src/Order.cs` and `src/Invoice.cs` change together in six
+/// scans, `src/Cart.cs` joins them in one and one scan changes forty files.
+pub struct FakeHistory;
+
+impl FileHistory for FakeHistory {
+    fn hotspots(&self, _: ProjectId, _: u32, _: u32) -> Result<Hotspots, CodedError> {
+        Ok(Hotspots::default())
+    }
+
+    fn file_series(&self, _: ProjectId, _: &str, _: u32) -> Result<Vec<FilePoint>, CodedError> {
+        Ok(Vec::new())
+    }
+
+    fn scan_changes(&self, _: ProjectId, _: u32) -> Result<Vec<ScanChange>, CodedError> {
+        let together = |at: i64| ScanChange {
+            snapshot: u64::try_from(at).unwrap(),
+            created: at,
+            changed: 2,
+            after_update: false,
+            paths: vec!["src/Order.cs".to_owned(), "src/Invoice.cs".to_owned()],
+        };
+        let mut scans: Vec<ScanChange> = (1..=6).map(together).collect();
+        scans.push(ScanChange {
+            snapshot: 7,
+            created: 7,
+            changed: 40,
+            after_update: false,
+            paths: (0..40).map(|at| format!("src/Mass{at}.cs")).collect(),
+        });
+        Ok(scans)
+    }
+
+    fn first_types(&self, _: ProjectId, _: &[String]) -> Result<Vec<(String, u64)>, CodedError> {
+        Ok(Vec::new())
     }
 }
 
@@ -1048,6 +1086,7 @@ fn assemble_with(
             annotations: Arc::new(FakeAnnotations::default()),
             instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
             reports: Arc::new(FakeReports),
+            history: Arc::new(FakeHistory),
             unused: Arc::new(FakeUnused),
             test_reach: reach(),
             rules: Arc::new(FakeRules),
@@ -1732,6 +1771,7 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
             annotations: Arc::new(annotations),
             instructions,
             reports: Arc::new(FakeReports),
+            history: Arc::new(FakeHistory),
             unused: Arc::new(FakeUnused),
             test_reach: reach(),
             rules: Arc::new(FakeRules),

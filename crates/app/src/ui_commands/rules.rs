@@ -8,6 +8,7 @@ use codeskimr_application::access;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{CycleRule, Rules};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::locate::Located;
 use codeskimr_application::ports::{Clock, ReferencePlaces};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleKind, report};
@@ -78,6 +79,15 @@ pub struct SymbolRef {
     pub id: u64,
     /// Kind label.
     pub kind: &'static str,
+}
+
+impl From<Located> for SymbolRef {
+    fn from(found: Located) -> Self {
+        Self {
+            id: found.id.get(),
+            kind: found.kind.label(),
+        }
+    }
 }
 
 /// The ring of modules behind a cycle violation.

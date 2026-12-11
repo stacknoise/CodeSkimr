@@ -1424,6 +1424,27 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
         (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
     AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
+/// The files that changed in each of the last scans, oldest scan first: project, window. The
+/// window starts like the one of the hotspots; each row says whether the file still exists in the
+/// newest snapshot (ADR 0220).
+pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
+    9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
+    SELECT t.snapshot_id, t.created, t.path, t.path IN (SELECT path FROM files WHERE \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    FROM file_trend t, win WHERE t.project_id = ?1 AND t.baseline = 0 AND t.created >= win.start \
+    ORDER BY t.created, t.snapshot_id";
+/// The program version of the scan that wrote each snapshot of a project, oldest first: project
+/// (ADR 0220).
+pub const SCAN_VERSIONS: &str = "SELECT l.snapshot_id, l.program_version FROM scan_log l \
+    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 \
+    AND l.id = (SELECT MIN(id) FROM scan_log WHERE snapshot_id = l.snapshot_id) \
+    ORDER BY l.snapshot_id";
+/// The first type of a file in the newest snapshot: project, path.
+pub const FILE_FIRST_TYPE: &str = "SELECT MIN(y.symbol_id) FROM files f \
+    JOIN symbol_rows s ON s.file_id = f.id JOIN type_summary y \
+    ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND f.path = ?2";
 /// The series of one file over the last scans, oldest first: project, path, window.
 pub const FILE_SERIES: &str = "SELECT tp.created, \
     (SELECT f.cc_max FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
@@ -1451,6 +1472,31 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
 pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
+
+/// The kept answer of a project: project id, key; yields the answer text and the model.
+pub const EXPLAIN_ANSWER_GET: &str =
+    "SELECT answer, model FROM explain_answers WHERE project_id = ?1 AND answer_key = ?2";
+/// Keeps an answer, replacing the one with the same key: project id, key, qualified name, path,
+/// text digest, output, level, language, model, answer, time. Inserts nothing for a project that
+/// does not exist.
+pub const EXPLAIN_ANSWER_UPSERT: &str = "INSERT INTO explain_answers \
+    (project_id, answer_key, qualified_name, path, text_digest, output, level, lang, model, answer, created_at) \
+    SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 FROM projects WHERE id = ?1 \
+    ON CONFLICT (project_id, answer_key) DO UPDATE SET qualified_name = excluded.qualified_name, \
+    path = excluded.path, text_digest = excluded.text_digest, output = excluded.output, \
+    level = excluded.level, lang = excluded.lang, model = excluded.model, \
+    answer = excluded.answer, created_at = excluded.created_at";
+/// Deletes the oldest answers of a project beyond a limit: project id, limit.
+pub const EXPLAIN_ANSWER_TRIM: &str = "DELETE FROM explain_answers WHERE project_id = ?1 AND id NOT IN \
+    (SELECT id FROM explain_answers WHERE project_id = ?1 ORDER BY created_at DESC, id DESC LIMIT ?2)";
+/// Number of answers of a project: project id.
+pub const EXPLAIN_ANSWER_COUNT: &str = "SELECT COUNT(*) FROM explain_answers WHERE project_id = ?1";
+/// Deletes every answer of a project: project id.
+pub const EXPLAIN_ANSWER_DELETE_PROJECT: &str = "DELETE FROM explain_answers WHERE project_id = ?1";
+/// Number of answers of the whole file.
+pub const EXPLAIN_ANSWER_COUNT_ALL: &str = "SELECT COUNT(*) FROM explain_answers";
+/// Deletes every answer of the whole file.
+pub const EXPLAIN_ANSWER_DELETE_ALL: &str = "DELETE FROM explain_answers";
 
 /// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
 pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";

@@ -1,0 +1,183 @@
+//! The sort of a comparison (ADR 0205): the lists of a difference are sorted by a column before
+//! they are cut to their window, so a sort shows the top of all symbols and not of the first ones.
+
+use std::cmp::Ordering;
+
+use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
+use crate::consts::{
+    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT,
+    REASON_RANK_CONTENT, REASON_RANK_VALUE, REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE,
+    SORT_COLUMN_CODE, SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL,
+    SORT_COLUMN_USAGES, SORT_COLUMN_VISIBILITY,
+};
+use crate::vocabulary::labeled_enum;
+
+labeled_enum!(
+    /// The columns of the lists of a comparison that can be sorted on the server.
+    ChangeColumn {
+        /// What happened to the symbol, and why.
+        Change => SORT_COLUMN_CHANGE,
+        /// The name of the symbol itself, then its whole name.
+        Symbol => SORT_COLUMN_SYMBOL,
+        /// The owner: the qualified name without the name of the symbol itself.
+        Owner => SORT_COLUMN_OWNER,
+        /// The signature as written.
+        Code => SORT_COLUMN_CODE,
+        /// The file.
+        Path => SORT_COLUMN_PATH,
+        /// The visibility.
+        Visibility => SORT_COLUMN_VISIBILITY,
+        /// The direct usages of the symbol (impact only).
+        Usages => SORT_COLUMN_USAGES,
+        /// The places no change touches (impact only).
+        State => SORT_COLUMN_STATE,
+    }
+);
+
+impl ChangeColumn {
+    /// Whether the column needs the usages of every symbol read before the cut.
+    #[must_use]
+    pub const fn needs_usages(self) -> bool {
+        matches!(self, Self::Usages | Self::State)
+    }
+}
+
+/// How the lists of a comparison are sorted: by this column, from the smallest or the largest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChangeSort {
+    /// The column to sort by.
+    pub column: ChangeColumn,
+    /// Largest value (or last text) first.
+    pub descending: bool,
+}
+
+/// What a row holds in a column; a row without a value comes last in either direction.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SortKey {
+    /// A text, compared without regard to the case.
+    Text(String),
+    /// A name: the symbol itself first, then the whole name.
+    Name(String, String),
+    /// A figure or a rank.
+    Number(usize),
+}
+
+/// Where a qualified name is cut: the part after the last separator is the symbol itself.
+fn cut_of(name: &str) -> Option<(usize, usize)> {
+    let separators = [
+        MODULE_NAME_SEPARATOR,
+        MEMBER_ARROW_SEPARATOR,
+        NAME_SEPARATOR_TEXT,
+    ];
+    separators
+        .iter()
+        .filter_map(|separator| name.rfind(*separator).map(|at| (at, separator.len())))
+        .max_by_key(|(at, _)| *at)
+}
+
+fn short_of(name: &str) -> &str {
+    cut_of(name).map_or(name, |(at, length)| &name[at + length..])
+}
+
+fn owner_of(name: &str) -> &str {
+    cut_of(name).map(|(at, _)| &name[..at]).unwrap_or_default()
+}
+
+fn reason_rank(reason: Option<&ChangeReason>) -> usize {
+    match reason {
+        None => 0,
+        Some(ChangeReason::Signature) => 1,
+        Some(ChangeReason::Visibility { .. }) => REASON_RANK_VISIBILITY,
+        Some(ChangeReason::Content) => REASON_RANK_CONTENT,
+        Some(ChangeReason::Value) => REASON_RANK_VALUE,
+    }
+}
+
+/// What a symbol holds in a column; `change` is the rank of what happened to it.
+fn key_of(column: ChangeColumn, fact: &SymbolFact, change: usize) -> Option<SortKey> {
+    let name = fact.qualified_name.as_str();
+    match column {
+        ChangeColumn::Change => Some(SortKey::Number(change)),
+        ChangeColumn::Symbol => Some(SortKey::Name(
+            short_of(name).to_lowercase(),
+            name.to_lowercase(),
+        )),
+        ChangeColumn::Owner => Some(SortKey::Text(owner_of(name).to_lowercase())),
+        ChangeColumn::Code => fact
+            .signature
+            .as_ref()
+            .map(|text| SortKey::Text(text.to_lowercase())),
+        ChangeColumn::Path => Some(SortKey::Text(fact.path.as_str().to_lowercase())),
+        ChangeColumn::Visibility => fact
+            .visibility
+            .map(|one| SortKey::Text(one.label().to_owned())),
+        ChangeColumn::Usages | ChangeColumn::State => None,
+    }
+}
+
+fn compare_keys(a: Option<&SortKey>, b: Option<&SortKey>, descending: bool) -> Ordering {
+    match (a, b) {
+        (None, None) => Ordering::Equal,
+        (None, Some(_)) => Ordering::Greater,
+        (Some(_), None) => Ordering::Less,
+        (Some(x), Some(y)) if descending => y.cmp(x),
+        (Some(x), Some(y)) => x.cmp(y),
+    }
+}
+
+/// Sorts `items` by their keys. The sort is stable, so rows with equal keys keep the order they
+/// have (file, name and id) and the result does not change from call to call.
+pub fn sort_keyed<T>(
+    items: Vec<T>,
+    descending: bool,
+    key: impl Fn(&T) -> Option<SortKey>,
+) -> Vec<T> {
+    let mut keyed: Vec<(Option<SortKey>, T)> =
+        items.into_iter().map(|item| (key(&item), item)).collect();
+    keyed.sort_by(|a, b| compare_keys(a.0.as_ref(), b.0.as_ref(), descending));
+    keyed.into_iter().map(|(_, item)| item).collect()
+}
+
+fn pair_key(column: ChangeColumn, matched: &Matched) -> Option<SortKey> {
+    key_of(
+        column,
+        &matched.target,
+        reason_rank(matched.reasons.first()),
+    )
+}
+
+impl Comparison {
+    /// The same difference with every list sorted by `sort`. The lists of usages and of open
+    /// places hold no value of a symbol list and stay as they are.
+    #[must_use]
+    pub fn sorted(&self, sort: ChangeSort) -> Self {
+        let ChangeSort { column, descending } = sort;
+        let facts = |list: &[SymbolFact]| {
+            sort_keyed(list.to_vec(), descending, |fact| key_of(column, fact, 0))
+        };
+        let pairs = |list: &[Matched]| {
+            sort_keyed(list.to_vec(), descending, |matched| {
+                pair_key(column, matched)
+            })
+        };
+        Self {
+            added: facts(&self.added),
+            removed: facts(&self.removed),
+            changed: pairs(&self.changed),
+            moved: pairs(&self.moved),
+        }
+    }
+}
+
+/// The subjects of the impact sorted by a column that does not need the usages.
+#[must_use]
+pub fn sorted_subjects(subjects: Vec<ImpactSubject>, sort: ChangeSort) -> Vec<ImpactSubject> {
+    sort_keyed(subjects, sort.descending, |subject| {
+        let change = match &subject.cause {
+            ImpactCause::Removed => 0,
+            ImpactCause::Changed(reasons) => reason_rank(reasons.first()),
+            ImpactCause::Moved => CAUSE_RANK_MOVED,
+        };
+        key_of(sort.column, &subject.symbol, change)
+    })
+}

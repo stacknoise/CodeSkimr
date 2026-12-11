@@ -21,6 +21,7 @@ mod crate_roots;
 mod cycles;
 mod detail;
 mod error;
+mod explain_answers;
 mod headers;
 mod hotspots;
 mod instructions;

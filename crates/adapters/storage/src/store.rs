@@ -18,9 +18,10 @@ use crate::consts::{
     ID_STEP, IDLE_READERS, JOURNAL_MODE_WAL, KEPT_BUILDS, LOG_READ_CONNECTION_UNAVAILABLE,
     PRAGMA_CACHE_SIZE, PRAGMA_FOREIGN_KEYS, PRAGMA_FREELIST_COUNT, PRAGMA_JOURNAL_MODE,
     PRAGMA_JOURNAL_SIZE_LIMIT, PRAGMA_MAX_PAGE_COUNT, PRAGMA_ON, PRAGMA_PAGE_COUNT,
-    PRAGMA_PAGE_SIZE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE, PRAGMA_WAL_CHECKPOINT,
-    RECENT_SCANS_DEFAULT, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM, WAL_CHECKPOINT_TRUNCATE,
-    WAL_SIZE_LIMIT_BYTES, WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS, WAL_TRUNCATE_WAIT_MS,
+    PRAGMA_PAGE_SIZE, PRAGMA_SECURE_DELETE, PRAGMA_SYNCHRONOUS, PRAGMA_TEMP_STORE,
+    PRAGMA_WAL_CHECKPOINT, RECENT_SCANS_DEFAULT, SYNCHRONOUS_NORMAL, TEMP_STORE_MEMORY, VACUUM,
+    WAL_CHECKPOINT_TRUNCATE, WAL_SIZE_LIMIT_BYTES, WAL_SWITCH_ATTEMPTS, WAL_SWITCH_PAUSE_MS,
+    WAL_TRUNCATE_WAIT_MS,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -429,6 +430,29 @@ impl ProjectDb {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let value = work(&tx)?;
         tx.commit()?;
+        Ok(value)
+    }
+
+    /// Like [`Self::write`], for work that deletes or replaces text that must not stay in the file:
+    /// deleted content is overwritten with zeros while the work runs, and after the commit the
+    /// write-ahead log is moved into the file and cut, so no copy of the text stays in the log. A
+    /// reader that still holds the log keeps part of it; the next call gets it.
+    ///
+    /// # Errors
+    /// The failure of the work, or `STO-601` if the pragma or the checkpoint fails.
+    pub(crate) fn write_erasing<T>(
+        &self,
+        work: impl FnOnce(&Transaction<'_>) -> StorageResult<T>,
+    ) -> StorageResult<T> {
+        let value = self.write(|tx| {
+            tx.pragma_update(None, PRAGMA_SECURE_DELETE, true)?;
+            let done = work(tx);
+            let reset = tx.pragma_update(None, PRAGMA_SECURE_DELETE, false);
+            let value = done?;
+            reset?;
+            Ok(value)
+        })?;
+        self.truncate_log()?;
         Ok(value)
     }
 

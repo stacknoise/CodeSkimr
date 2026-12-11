@@ -1,0 +1,160 @@
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+}
+
+.field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.subtitle {
+    margin: 0;
+    color: var(--muted);
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-8);
+}
+
+.kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: var(--space-8) var(--space-12);
+}
+
+.kpiLabel {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.kpiValue {
+    font: 600 20px var(--font-mono);
+}
+
+.kpiNote {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.split {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+}
+
+.card {
+    flex: 999 1 520px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    padding: var(--space-12) var(--space-16);
+    overflow: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table td {
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    cursor: pointer;
+}
+
+.table tbody tr:hover {
+    background: var(--bg);
+}
+
+.table tbody tr.selected {
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.num {
+    font: 12px var(--font-mono);
+}
+
+.path {
+    font: 12px var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+.bar2 {
+    display: inline-block;
+    width: 64px;
+    height: 6px;
+    margin-right: var(--space-8);
+    border-radius: 3px;
+    background: var(--line-soft);
+    vertical-align: middle;
+}
+
+.fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+}
+
+.hiddenFill {
+    background: var(--bad);
+}
+
+.shown {
+    margin: 0;
+    padding: var(--space-8) 0 0;
+    font: 11.5px var(--font-mono);
+    color: var(--muted);
+}
+
+.empty {
+    margin: 0;
+    padding: var(--space-16);
+    color: var(--muted);
+}
+
+.fact {
+    margin: 0;
+}
+
+.recent {
+    display: flex;
+    gap: var(--space-8);
+}
+
+.when {
+    font: 12px var(--font-mono);
+    color: var(--muted);
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+
+.note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}

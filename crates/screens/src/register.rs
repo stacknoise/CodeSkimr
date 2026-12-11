@@ -5,11 +5,12 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, UsageIndex};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
 use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
 
+use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -36,6 +37,31 @@ pub fn register_hotspots(registry: &mut Registry, ports: HotspotPorts) -> Result
         .map_err(CodedError::caused_by)?;
     registry
         .register(StatsCodeMap { ports })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the change coupling (ADR 0220) over one store.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_change_coupling<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+) -> Result<(), CodedError>
+where
+    S: ProjectRepository + FileHistory + CodeIndex + ReferencePlaces + 'static,
+{
+    let ports = CouplingPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        index: store.clone(),
+        references: store.clone(),
+    };
+    registry
+        .register(StatsChangeCoupling {
+            ports: Arc::new(ports),
+        })
         .map_err(CodedError::caused_by)
 }
 
@@ -106,6 +132,31 @@ where
     }
 }
 
+/// What one store has to give for all pages of this crate.
+pub trait PageStore:
+    ProjectRepository
+    + FileHistory
+    + CodeMapRead
+    + DriftHistory
+    + CodeIndex
+    + ReferencePlaces
+    + UsageIndex
+    + 'static
+{
+}
+
+impl<S> PageStore for S where
+    S: ProjectRepository
+        + FileHistory
+        + CodeMapRead
+        + DriftHistory
+        + CodeIndex
+        + ReferencePlaces
+        + UsageIndex
+        + 'static
+{
+}
+
 /// Registers the commands of all pages of this crate over one store that implements their ports.
 ///
 /// # Errors
@@ -118,16 +169,11 @@ pub fn register_pages<S>(
     (clock, reach): (Arc<dyn Clock>, Arc<TestReach>),
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository
-        + FileHistory
-        + CodeMapRead
-        + DriftHistory
-        + CodeIndex
-        + UsageIndex
-        + 'static,
+    S: PageStore,
 {
     register_symbol_path(registry, store)?;
     register_hotspots(registry, hotspot_ports(store, thresholds))?;
+    register_change_coupling(registry, store)?;
     register_drift(
         registry,
         DriftPorts {

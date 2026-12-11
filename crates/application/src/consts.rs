@@ -598,6 +598,12 @@ pub const PATH_MAX_EXPANSIONS: usize = 2_000;
 pub const PATH_EXTRA_STEPS: u32 = 2;
 /// How many paths the enumeration looks at before it stops, so a dense graph stays bounded.
 pub const PATH_MAX_CANDIDATES: usize = 5_000;
+/// Most characters of one kept answer of the AI explanation; a longer one is not kept (ADR 0212).
+pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
+
+/// Most answers of the AI explanation kept for one project; the oldest make room (ADR 0212).
+pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
+
 /// The label of the reach filter that holds every symbol (ADR 0218).
 pub(crate) const REACH_FILTER_ALL: &str = "all";
 /// The label of the reach filter for symbols no test reaches.

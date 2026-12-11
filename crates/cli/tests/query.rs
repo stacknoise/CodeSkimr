@@ -1,11 +1,11 @@
 //! The query commands: their arguments, and the JSON and text they print.
 
 use codeskimr_cli::{
-    Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
-    MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind, QueryTarget,
-    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery,
-    change_markdown, metrics_markdown, parse, query_code_report, query_error_json, query_json,
-    query_text,
+    Action, ChangeFilterArgs, CompareQuery, ContextQuery, CouplingQuery, ImpactQuery,
+    LayersSuggestQuery, MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind,
+    QueryTarget, RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, TestsQuery, UnusedQuery,
+    UsagesQuery, change_markdown, metrics_markdown, parse, query_code_report, query_error_json,
+    query_json, query_text,
 };
 use codeskimr_i18n::Messages;
 use serde_json::{Value, json};
@@ -1046,6 +1046,50 @@ fn patterns_reads_its_options_and_refuses_a_certainty_outside_its_list() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn coupling_reads_its_options() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "coupling",
+            "--min-shared",
+            "8",
+            "--hidden",
+            "--limit",
+            "5",
+            "--json"
+        ]),
+        QueryAction::Coupling(CouplingQuery {
+            min_shared: Some(8),
+            hidden: true,
+            limit: Some(5),
+            target: QueryTarget {
+                project: None,
+                json: true
+            },
+        })
+    );
+}
+
+#[test]
+fn the_text_of_coupling_lists_the_pairs_and_the_scans_it_read() {
+    let messages = Messages::load().unwrap();
+    let answer = json!({
+        "total": 1, "scans": 90, "skipped": 4,
+        "pairs": [{"a": "src/Order.cs", "b": "src/Invoice.cs", "shared": 37,
+            "coupling": 86, "hidden": true}]
+    });
+    let text = query_text(&messages, "en", QueryKind::Coupling, (&answer, None)).unwrap();
+    assert!(text.contains("One pair of files"), "{text}");
+    assert!(
+        text.contains("src/Order.cs  src/Invoice.cs  37 shared scans  86 %  (hidden: no dependency in the code)"),
+        "{text}"
+    );
+    assert!(text.contains("90 scans read, 4 skipped"), "{text}");
+    let none = query_text(&messages, "de", QueryKind::Coupling, (&json!({}), None)).unwrap();
+    assert!(none.contains("Kein Dateipaar"), "{none}");
 }
 
 #[test]

@@ -16,7 +16,6 @@ use serde_json::json;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::events::EventBus;
 
-use super::explain_ai_cache::AiCache;
 use super::explain_ai_inflight::AiInflight;
 use super::symbol_explain_ai::{
     AiExplainInput, AiExplainOut, SymbolExplainAi, SymbolExplainAiPorts,
@@ -24,6 +23,7 @@ use super::symbol_explain_ai::{
 use super::symbol_explain_ports;
 use super::tests::{Fixture, added, member_id};
 use crate::principal;
+use codeskimr_screens::explain_cache::AiCache;
 
 /// A provider that records what it was asked and answers a fixed text.
 #[derive(Default)]
@@ -110,7 +110,9 @@ fn built(
             Arc::new(move || settings.clone())
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
-        cache: Arc::new(AiCache::in_dir(&fixture.locations.data_dir)),
+        cache: Arc::new(AiCache::new(
+            Arc::clone(&store) as Arc<dyn codeskimr_application::ports::ExplainAnswerStore>
+        )),
         inflight: Arc::new(AiInflight::default()),
         activity,
     };
