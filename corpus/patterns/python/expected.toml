@@ -1,0 +1,23 @@
+# Ground truth of the synthetic corpus (ADR 0225). `true` places must be found, `false` places
+# (`pattern` + symbol name) must not. All names are invented; no private project is involved.
+[[true]]
+pattern = "strategy"
+symbols = ["PriceRule", "FlatRate", "SaleRate", "BulkRate", "Checkout", "LoggedRate"]
+[[true]]
+pattern = "factory-method"
+symbols = ["PriceRuleFactory", "PriceRule", "FlatRate", "SaleRate", "BulkRate", "LoggedRate"]
+[[true]]
+pattern = "decorator"
+symbols = ["LoggedRate", "PriceRule"]
+[[false]]
+pattern = "strategy"
+symbols = ["DemoError", "Model", "Person", "Task", "Round", "Wire", "StageWidget"]
+[[false]]
+pattern = "decorator"
+symbols = ["Drum", "Wheel", "StageWidget"]
+[[false]]
+pattern = "observer"
+symbols = ["ApiClient", "Wire"]
+[[tolerated]]
+pattern = "strategy"
+symbols = ["ItemRepository", "MemoryItemStore", "FileItemStore", "ItemService"]

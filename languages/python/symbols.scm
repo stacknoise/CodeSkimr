@@ -7,6 +7,14 @@
   name: (identifier) @name
   body: (block . (expression_statement (string (string_content) @doc))?)) @symbol.class
 
+; A class that lists `Protocol` as a base is an interface: a structural contract that its
+; implementers never name (ADR 0225). The modifier maps to the kind in language.toml.
+(class_definition
+  name: (identifier) @name
+  superclasses: (argument_list
+    [(identifier) @modifier (attribute attribute: (identifier) @modifier)]
+    (#eq? @modifier "Protocol"))) @symbol.class
+
 ; Functions and methods. The decorators are siblings of the definition.
 (function_definition
   name: (identifier) @name

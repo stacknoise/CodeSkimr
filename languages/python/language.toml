@@ -51,6 +51,7 @@ getter = "property"
 setter = "property"
 deleter = "property"
 __init__ = "constructor"
+Protocol = "interface"
 
 # A `def` in a class body is a method.
 [kinds_by_parent.class]
@@ -126,6 +127,8 @@ prefixes = ["async_step_"]
 # edges (ADR 0185).
 [patterns]
 judged = true
+# Types are matched by the shape of their members, not by a declared base (ADR 0225).
+structural = true
 
 # The file a `from .x import y` or `from pkg.x import y` names (ADR 0202): a dotted name, a package
 # folder stands for its `__init__` file, an absolute name is also looked for below `src`.

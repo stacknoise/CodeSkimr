@@ -75,4 +75,6 @@ You filter for **Decorator**. A row shows a class with the role "wrapper" and th
 
 ### Limits
 
+A strategy, observer, state, command or decorator needs behaviour that is replaced: the variants must override a method of the base, so a hierarchy of exceptions or of data classes is no pattern. A base class counts as a strategy only with a name such as `Strategy` or `Policy`; an interface does without. In Python and TypeScript a class that has all methods of a `Protocol` or an interface is one of its variants even if it never names it. A factory is a type with a `create`, `make` or `build` member whose return type is a base with several variants. Functions that create (such as `create_store`) are not found yet.
+
 This is an approximation from the direct relations of the scan, not a verdict and not a quality mark: a place can be a different pattern than the one named, and a pattern may be there without being found. Languages whose patterns are not judged are named under the table.

@@ -6,7 +6,7 @@
 use crate::consts::{
     CERTAINTY_CERTAIN, CERTAINTY_PROBABLE, ROLE_BASE, ROLE_CREATOR, ROLE_HOLDER, ROLE_INSTANCE,
     ROLE_VARIANT, ROLE_WRAPPER, SHAPE_DELEGATOR, SHAPE_FAMILY, SHAPE_HUB, SHAPE_NAMED_TYPE,
-    SHAPE_OVERRIDE_FAMILY, SHAPE_SINGLE_INSTANCE, SHAPE_WRAPPER,
+    SHAPE_OVERRIDE_FAMILY, SHAPE_PRODUCER, SHAPE_SINGLE_INSTANCE, SHAPE_WRAPPER,
 };
 use crate::symbol::SymbolKind;
 use crate::vocabulary::labeled_enum;
@@ -29,6 +29,8 @@ labeled_enum!(
         Hub => SHAPE_HUB,
         /// A type whose name matches a hint and that has a member the member hints ask for.
         NamedType => SHAPE_NAMED_TYPE,
+        /// A type with a hinted member that returns a base with enough direct variants.
+        Producer => SHAPE_PRODUCER,
     }
 );
 
@@ -60,6 +62,25 @@ labeled_enum!(
     }
 );
 
+/// An additional demand of a rule on the structure (ADR 0225).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatternDemand {
+    /// The variants must override a method of the base. A hierarchy of exceptions or of data
+    /// models shares a base but replaces no behaviour; a strategy does.
+    Override,
+    /// A base of the kind class counts only with a type hint. A plain class with variants is as
+    /// often a template method; an interface or a protocol is no such doubt.
+    HintedClass,
+}
+
+impl PatternRule {
+    /// Whether the rule has this demand.
+    #[must_use]
+    pub fn demands(&self, demand: PatternDemand) -> bool {
+        self.demands.contains(&demand)
+    }
+}
+
 /// One rule of the generated table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PatternRule {
@@ -82,4 +103,8 @@ pub struct PatternRule {
     /// Whether only places whose type name matches a type hint count. Rules that share a structure
     /// with others (a proxy and a decorator) ask for it, so that the structure alone claims nothing.
     pub hint_required: bool,
+    /// What the structure must show besides the shape (ADR 0225).
+    pub demands: &'static [PatternDemand],
+    /// A second shape that the rule also looks for (the factory that returns a family).
+    pub also: Option<PatternShape>,
 }

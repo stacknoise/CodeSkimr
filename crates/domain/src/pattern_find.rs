@@ -9,7 +9,9 @@ use std::collections::HashMap;
 
 use crate::consts::{HINT_IGNORED, PATTERN_PLACE_LIMIT};
 use crate::glob::glob_matches;
-use crate::pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+use crate::pattern_rule::{
+    PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape,
+};
 use crate::symbol::{SymbolId, SymbolKind, Visibility};
 
 /// The shape of one member of a type.
@@ -27,6 +29,8 @@ pub struct MemberFacts {
     pub visibility: Option<Visibility>,
     /// The members it overrides by a reference of the scan.
     pub overrides: Vec<SymbolId>,
+    /// The types its declared return type names.
+    pub returns: Vec<SymbolId>,
 }
 
 /// One type with what the rules ask about it.
@@ -46,6 +50,8 @@ pub struct TypeFacts {
     pub bases: Vec<SymbolId>,
     /// The types that its members use (fields, parameters, return types).
     pub held: Vec<SymbolId>,
+    /// The types of its fields and of the parameters of its constructors: what an instance keeps.
+    pub kept: Vec<SymbolId>,
     /// Its members.
     pub members: Vec<MemberFacts>,
 }
@@ -168,21 +174,61 @@ fn place(
     }
 }
 
+/// The members of a type that carry behaviour: methods and functions that are not static.
+fn behaviour(found: &TypeFacts) -> Vec<&MemberFacts> {
+    found
+        .members
+        .iter()
+        .filter(|member| matches!(member.kind, SymbolKind::Method | SymbolKind::Function))
+        .filter(|member| !member.is_static)
+        .collect()
+}
+
+/// The direct variants of `base` that replace a method of it, if the rule asks for that (ADR
+/// 0225); all variants otherwise. A base without a method has no behaviour to replace.
+fn replacing<'a>(
+    rule: &PatternRule,
+    base: &TypeFacts,
+    variants: &[&'a TypeFacts],
+) -> Vec<&'a TypeFacts> {
+    if !rule.demands(PatternDemand::Override) {
+        return variants.to_vec();
+    }
+    let own = behaviour(base);
+    variants
+        .iter()
+        .copied()
+        .filter(|variant| overrides_member(variant, &own))
+        .collect()
+}
+
+/// Whether a base of this kind may start a place: a plain class needs a type hint if the rule
+/// says so.
+fn may_base(rule: &PatternRule, base: &TypeFacts) -> bool {
+    rule.base_kinds.contains(&base.kind)
+        && !(rule.demands(PatternDemand::HintedClass)
+            && base.kind == SymbolKind::Class
+            && !hinted(&base.name, rule.type_hints))
+}
+
 /// A base with enough direct variants and a holder outside the family.
 fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();
-    for base in types
-        .iter()
-        .filter(|found| rule.base_kinds.contains(&found.kind))
-    {
-        let variants = index.variants_of(base.id);
+    for base in types.iter().filter(|found| may_base(rule, found)) {
+        let variants = replacing(rule, base, index.variants_of(base.id));
+        let variants = variants.as_slice();
         let holders: Vec<&TypeFacts> = index
             .holders_of(base.id)
             .iter()
             .copied()
             .filter(|found| found.id != base.id)
-            .filter(|found| !variants.iter().any(|variant| variant.id == found.id))
+            .filter(|found| !index.variants_of(base.id).iter().any(|v| v.id == found.id))
             .filter(|found| has_hinted_member(rule, &found.members))
+            .filter(|found| {
+                !rule.member_hints.is_empty()
+                    || !rule.demands(PatternDemand::Override)
+                    || found.kept.contains(&base.id)
+            })
             .collect();
         if variants.len() < rule.min_variants || holders.is_empty() {
             continue;
@@ -207,7 +253,12 @@ fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pat
 fn wrapper(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();
     for found in types {
-        for base in found.bases.iter().filter(|base| found.held.contains(base)) {
+        let kept = if rule.demands(PatternDemand::Override) {
+            &found.kept
+        } else {
+            &found.held
+        };
+        for base in found.bases.iter().filter(|base| kept.contains(base)) {
             let Some(base) = index
                 .by_id
                 .get(base)
@@ -215,6 +266,9 @@ fn wrapper(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pa
             else {
                 continue;
             };
+            if rule.demands(PatternDemand::Override) && !overrides_member(found, &behaviour(base)) {
+                continue;
+            }
             let sure = hinted(&found.name, rule.type_hints) || hinted(&base.name, rule.type_hints);
             places.push(place(rule, PatternRole::Wrapper, found, base.id, sure));
             places.push(place(rule, PatternRole::Base, base, base.id, sure));
@@ -350,16 +404,59 @@ fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
         .collect()
 }
 
+/// A type with a hinted member whose return type is a base with enough direct variants: a factory
+/// that hands out one of several replaceable types (ADR 0225). The registry or the branch inside
+/// is not looked at.
+fn producer(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
+    let mut places = Vec::new();
+    for maker in types
+        .iter()
+        .filter(|found| matches!(found.kind, SymbolKind::Class | SymbolKind::Struct))
+    {
+        let returned = maker
+            .members
+            .iter()
+            .filter(|member| hinted(&member.name, rule.member_hints))
+            .flat_map(|member| member.returns.iter().copied());
+        for product in returned
+            .filter(|id| *id != maker.id)
+            .filter_map(|id| index.by_id.get(&id))
+        {
+            let variants = index.variants_of(product.id);
+            if variants.len() < rule.min_variants {
+                continue;
+            }
+            let sure = hinted(&maker.name, rule.type_hints);
+            places.push(place(rule, PatternRole::Creator, maker, product.id, sure));
+            places.push(place(rule, PatternRole::Base, product, product.id, sure));
+            places.extend(
+                variants
+                    .iter()
+                    .map(|found| place(rule, PatternRole::Variant, found, product.id, sure)),
+            );
+        }
+    }
+    places
+}
+
 fn find_one(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
-    let mut places = find_shape(rule, types, index);
+    let mut places = find_shape(rule, rule.shape, types, index);
+    if let Some(also) = rule.also {
+        places.extend(find_shape(rule, also, types, index));
+    }
     if rule.hint_required {
         places.retain(|place| place.named);
     }
     places
 }
 
-fn find_shape(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
-    match rule.shape {
+fn find_shape(
+    rule: &PatternRule,
+    shape: PatternShape,
+    types: &[TypeFacts],
+    index: &Index<'_>,
+) -> Vec<PatternPlace> {
+    match shape {
         PatternShape::Family => family(rule, types, index),
         PatternShape::Wrapper => wrapper(rule, types, index),
         PatternShape::SingleInstance => single_instance(rule, types),
@@ -367,6 +464,7 @@ fn find_shape(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec
         PatternShape::Delegator => delegator(rule, types, index),
         PatternShape::Hub => hub(rule, types),
         PatternShape::NamedType => named_type(rule, types),
+        PatternShape::Producer => producer(rule, types, index),
     }
 }
 

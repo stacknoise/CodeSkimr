@@ -75,4 +75,6 @@ Sie filtern auf **Decorator**. Eine Zeile zeigt eine Klasse mit der Rolle „Hü
 
 ### Grenzen
 
+Strategie, Beobachter, Zustand, Befehl und Dekorierer brauchen Verhalten, das ersetzt wird: Die Varianten müssen eine Methode der Basis überschreiben. Eine Hierarchie von Ausnahmen oder von Datenklassen ist daher kein Muster. Eine Basisklasse gilt nur mit einem Namen wie `Strategy` oder `Policy` als Strategie, eine Schnittstelle braucht ihn nicht. In Python und TypeScript ist eine Klasse, die alle Methoden eines `Protocol` oder einer Schnittstelle hat, auch dann eine Variante, wenn sie ihn nie nennt. Eine Fabrik ist ein Typ mit einem Member `create`, `make` oder `build`, dessen Rückgabetyp eine Basis mit mehreren Varianten ist. Funktionen, die etwas erzeugen (etwa `create_store`), werden noch nicht gefunden.
+
 Das ist eine Näherung aus den direkten Beziehungen des Scans, kein Urteil und kein Gütesiegel: Eine Stelle kann ein anderes Muster sein als das genannte, und ein Muster kann vorhanden sein, ohne gefunden zu werden. Sprachen, deren Muster nicht beurteilt werden, stehen unter der Tabelle.

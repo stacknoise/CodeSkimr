@@ -470,7 +470,7 @@ fn pattern_file() -> SourceFile {
     }
 }
 
-/// `OrderObserver` (an interface) with two implementers and an `EventBus` whose method
+/// `OrderObserver` (an interface with a method `notify`) with two implementers that replace it and an `EventBus` whose method
 /// `subscribe` takes an observer.
 fn pattern_symbols() -> Vec<Symbol> {
     let make = |id: u64, name: &str, kind: SymbolKind, parent: Option<u64>| Symbol {
@@ -503,6 +503,9 @@ fn pattern_symbols() -> Vec<Symbol> {
         make(4, "EventBus", SymbolKind::Class, None),
         make(5, "subscribe", SymbolKind::Method, Some(4)),
         make(6, "observer", SymbolKind::Parameter, Some(5)),
+        make(7, "notify", SymbolKind::Method, Some(1)),
+        make(8, "notify", SymbolKind::Method, Some(2)),
+        make(9, "notify", SymbolKind::Method, Some(3)),
     ]
 }
 

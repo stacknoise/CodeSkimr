@@ -107,7 +107,7 @@ pub use namespace_graph::{
     name_parts, namespace_graph, namespace_graph_with_files,
 };
 pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
-pub use pattern_rule::{PatternCertainty, PatternRole, PatternRule, PatternShape};
+pub use pattern_rule::{PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape};
 pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,
