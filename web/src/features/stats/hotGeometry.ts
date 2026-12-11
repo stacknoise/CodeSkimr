@@ -17,13 +17,14 @@ export function hotScale(files: readonly HotFile[], limits: [number, number]): H
     Math.ceil(Math.max(limit, ...files.map(pick)) * HOT_CHART.headroom);
   const maxX = most((file) => file.changes, changeLimit);
   const maxY = most((file) => file.complexity, complexityLimit);
-  const width = HOT_CHART.width - HOT_CHART.left - HOT_CHART.right;
-  const height = HOT_CHART.height - HOT_CHART.top - HOT_CHART.bottom;
+  const pad = HOT_CHART.plotPad;
+  const width = HOT_CHART.width - HOT_CHART.left - HOT_CHART.right - HOT_CHART.padSides * pad;
+  const height = HOT_CHART.height - HOT_CHART.top - HOT_CHART.bottom - HOT_CHART.padSides * pad;
   return {
     maxX,
     maxY,
-    x: (changes) => HOT_CHART.left + (changes / maxX) * width,
-    y: (complexity) => HOT_CHART.height - HOT_CHART.bottom - (complexity / maxY) * height,
+    x: (changes) => HOT_CHART.left + pad + (changes / maxX) * width,
+    y: (complexity) => HOT_CHART.height - HOT_CHART.bottom - pad - (complexity / maxY) * height,
   };
 }
 

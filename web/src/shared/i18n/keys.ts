@@ -4020,6 +4020,8 @@ export const I18N_KEYS = {
   STATS_HOT_TOO_FEW: "stats-hot-too-few",
   STATS_HOT_EMPTY: "stats-hot-empty",
   STATS_HOT_AXIS_X: "stats-hot-axis-x",
+  STATS_HOT_SPAN_WINDOW: "stats-hot-span-window",
+  STATS_HOT_SPAN_ALL: "stats-hot-span-all",
   STATS_HOT_AXIS_Y: "stats-hot-axis-y",
   STATS_HOT_ZONE: "stats-hot-zone",
   STATS_HOT_QUIET: "stats-hot-quiet",

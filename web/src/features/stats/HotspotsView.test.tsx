@@ -66,7 +66,9 @@ describe("the tab Hotspots (ADR 0194)", () => {
 
   it("asks for the window that is chosen", async () => {
     await openHotspots();
-    fireEvent.click(await screen.findByRole("button", { name: "Last 100 scans" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Time span" }), {
+      target: { value: "100" },
+    });
     await waitFor(() => {
       const windows = fetchMock.mock.calls
         .filter(([path]) => path === "/api/v1/commands/stats.hotspots")
@@ -77,7 +79,9 @@ describe("the tab Hotspots (ADR 0194)", () => {
 
   it("shows a table whose file name opens the explorer", async () => {
     await openHotspots();
-    fireEvent.click(await screen.findByRole("button", { name: "Table" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "View" }), {
+      target: { value: "table" },
+    });
     const table = await screen.findByRole("table", { name: "Files by changes and complexity" });
     expect(table).toBeTruthy();
     fireEvent.click(
@@ -86,6 +90,33 @@ describe("the tab Hotspots (ADR 0194)", () => {
         .then((all) => all[0]!),
     );
     expect(pendingFocus()).toMatchObject({ type: 1 });
+  });
+
+  it("shows a file without a type as a greyed-out name with the reason", async () => {
+    const files = ANSWER.files.map((file, index) => ({
+      ...file,
+      first_type: index === 0 ? null : 1,
+    }));
+    await openHotspots({ ...ANSWER, files });
+    fireEvent.change(await screen.findByRole("combobox", { name: "View" }), {
+      target: { value: "table" },
+    });
+    const name = (await screen.findAllByRole("button", { name: files[0]!.path }))[0]!;
+    expect((name as HTMLButtonElement).disabled).toBe(true);
+    expect(name.getAttribute("title")).toMatch(/No jump possible/);
+  });
+
+  it("names the history instead of the window when the history is shorter", async () => {
+    await openHotspots({ ...ANSWER, scans: 8 });
+    expect(await screen.findByText(/over all 8 scans so far/)).toBeTruthy();
+  });
+
+  it("sorts the table by the rank", async () => {
+    await openHotspots();
+    fireEvent.change(await screen.findByRole("combobox", { name: "View" }), {
+      target: { value: "table" },
+    });
+    expect(await screen.findByRole("button", { name: /^#/ })).toBeTruthy();
   });
 
   it("says that there are too few scans instead of drawing a picture", async () => {
@@ -130,7 +161,9 @@ describe("the keyboard in the hotspots", () => {
     expect(bubble.getAttribute("tabindex")).toBe("0");
     fireEvent.keyDown(bubble, { key: "Enter" });
     await waitFor(() => expect(bubble.getAttribute("aria-pressed")).toBe("true"));
-    fireEvent.click(await screen.findByRole("button", { name: "Table" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "View" }), {
+      target: { value: "table" },
+    });
     const rows = await screen.findAllByRole("row");
     const cart = rows.find((row) => row.textContent?.includes("Cart.cs"))!;
     expect(cart.getAttribute("tabindex")).toBe("0");

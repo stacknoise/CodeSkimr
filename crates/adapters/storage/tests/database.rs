@@ -274,12 +274,14 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     assert_eq!(all.scans, 2);
     assert_eq!(all.files.len(), 1);
     assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
+    assert_eq!(
+        all.files[0].complexity_before,
+        Some(2),
+        "a file younger than the window is compared with its first record"
+    );
     let newest = store.hotspots(project, 1, 10).unwrap();
     assert_eq!(newest.scans, 1);
-    assert_eq!(
-        newest.files[0].complexity_before.is_some(),
-        times[0] < times[1]
-    );
+    assert!(newest.files[0].complexity_before.is_some());
     let series = store.file_series(project, &all.files[0].path, 30).unwrap();
     assert_eq!(series.len(), 2);
     assert!(series[1].changed || times[0] == times[1]);

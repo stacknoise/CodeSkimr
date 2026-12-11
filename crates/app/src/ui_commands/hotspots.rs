@@ -51,7 +51,7 @@ pub struct HotspotOut {
     pub changes: u32,
     /// The highest cyclomatic complexity of its callables now.
     pub complexity: u32,
-    /// The same at the start of the window; `None` if the file is younger than the window.
+    /// The same at the start of the window, or at its first record if it is younger than the window.
     pub complexity_before: Option<u32>,
     /// `worse`, `better` or `same` against the start of the window; `None` without one.
     pub trend: Option<&'static str>,

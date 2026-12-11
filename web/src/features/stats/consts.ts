@@ -322,6 +322,7 @@ export const HOT_COLUMN = {
   trend: "trend",
 } as const;
 export const HOT_COLUMNS = [
+  { id: HOT_COLUMN.rank, label: I18N_KEYS.STATS_HOT_COL_RANK, number: true },
   { id: HOT_COLUMN.file, label: I18N_KEYS.STATS_HOT_COL_FILE, number: false },
   { id: HOT_COLUMN.changes, label: I18N_KEYS.STATS_HOT_COL_CHANGES, number: true },
   { id: HOT_COLUMN.complexity, label: I18N_KEYS.STATS_HOT_COL_COMPLEXITY, number: true },
@@ -350,6 +351,10 @@ export const HOT_CHART = {
   ticks: 4,
   zoneLabelGap: 6,
   nameGap: 4,
+  /** Room between the axes and the plot, so that a bubble never covers a number of an axis. */
+  plotPad: 22,
+  /** Both sides of the plot carry the padding. */
+  padSides: 2,
 } as const;
 /** The small chart of the series of one file in the side panel. */
 export const HOT_SERIES = {

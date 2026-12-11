@@ -1386,13 +1386,13 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
 pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
     WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
     FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
-/// The number of files of the newest snapshot that have a history: project.
+/// The number of files of the newest snapshot that changed at least once since the history began: project.
 pub const HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
-    (SELECT path FROM file_trend WHERE project_id = ?1)";
+    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0)";
 /// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
 /// the last scans that have a point; a file's complexity before is the one of its last row before
-/// it.
+/// it, or of its oldest row if it has none before the window.
 pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
     FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
     9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
@@ -1400,8 +1400,10 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     (SELECT COUNT(*) FROM file_trend c WHERE c.project_id = ?1 AND c.path = t.path \
         AND c.baseline = 0 AND c.created >= win.start) AS changes, \
     t.cc_max, \
-    (SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
+    COALESCE((SELECT p.cc_max FROM file_trend p WHERE p.project_id = ?1 AND p.path = t.path \
         AND p.created < win.start ORDER BY p.id DESC LIMIT 1), \
+        (SELECT o.cc_max FROM file_trend o WHERE o.project_id = ?1 AND o.path = t.path \
+        ORDER BY o.id ASC LIMIT 1)), \
     t.loc, \
     (SELECT MIN(y.symbol_id) FROM files f JOIN symbol_rows s ON s.file_id = f.id \
         JOIN type_summary y ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
@@ -1411,6 +1413,7 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     WHERE t.id IN (SELECT MAX(id) FROM file_trend WHERE project_id = ?1 GROUP BY path) \
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
         (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    AND changes > 0 \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
 /// The series of one file over the last scans, oldest first: project, path, window.
 pub const FILE_SERIES: &str = "SELECT tp.created, \

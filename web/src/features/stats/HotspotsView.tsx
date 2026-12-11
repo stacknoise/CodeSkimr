@@ -4,13 +4,13 @@ import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
 import { createTableColumns } from "../../shared/table/columns";
-import { ColumnWidths, ResizableTh } from "../../shared/table/ResizableHead";
+import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import { sortedBy } from "../../shared/table/sort";
 import { LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
-import { ToggleGroup } from "../../shared/ui/ToggleGroup";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { count } from "../projects/format";
 import {
   HOT_CHART,
@@ -48,13 +48,14 @@ import { onSelectKey } from "./selectKey";
 import type { HotFile, HotspotsAnswer, HotView } from "./types";
 import styles from "./HotspotsView.module.css";
 
-const columns = createTableColumns(HOT_TABLE_KEY, [
-  HOT_COLUMN.rank,
-  ...HOT_COLUMNS.map((column) => column.id),
-]);
+const columns = createTableColumns(
+  HOT_TABLE_KEY,
+  HOT_COLUMNS.map((column) => column.id),
+);
 
 /** The value of a file in a column of the table; a file without a figure comes last. */
 const VALUES: Record<string, (file: HotFile) => string | number | null> = {
+  [HOT_COLUMN.rank]: (file) => file.rank,
   [HOT_COLUMN.changes]: (file) => file.changes,
   [HOT_COLUMN.complexity]: (file) => file.complexity,
   [HOT_COLUMN.before]: (file) => file.complexity_before,
@@ -66,6 +67,14 @@ function valueOf(file: HotFile, column: string): string | number | null {
   return (VALUES[column] ?? ((one: HotFile) => one.path))(file);
 }
 
+/** The time span as words: all scans so far if the chosen window reaches further back than the
+ * history does, otherwise the chosen window. */
+function spanText(scans: number): string {
+  return scans < hotWindow()
+    ? t(I18N_KEYS.STATS_HOT_SPAN_ALL, { count: scans })
+    : t(I18N_KEYS.STATS_HOT_SPAN_WINDOW, { count: hotWindow() });
+}
+
 function Bar() {
   const windows = HOT_WINDOWS.map((scans) => ({
     id: String(scans),
@@ -73,24 +82,19 @@ function Bar() {
   }));
   return (
     <div class={styles.bar}>
-      <div class={styles.field}>
-        <span class={styles.label}>{t(I18N_KEYS.STATS_HOT_WINDOW_LABEL)}</span>
-        <ToggleGroup
-          label={t(I18N_KEYS.STATS_HOT_WINDOW_LABEL)}
-          options={windows}
-          value={String(hotWindow())}
-          onChange={(id) => setHotWindow(Number(id))}
-        />
-      </div>
-      <div class={styles.field}>
-        <span class={styles.label}>{t(I18N_KEYS.STATS_HOT_VIEW_LABEL)}</span>
-        <ToggleGroup
-          label={t(I18N_KEYS.STATS_HOT_VIEW_LABEL)}
-          options={HOT_VIEW_OPTIONS.map((option) => ({ id: option.id, text: t(option.label) }))}
-          value={hotView()}
-          onChange={(id) => setHotView(id as HotView)}
-        />
-      </div>
+      <ChoiceSelect
+        label={t(I18N_KEYS.STATS_HOT_WINDOW_LABEL)}
+        options={windows}
+        value={String(hotWindow())}
+        onChange={(id) => setHotWindow(Number(id))}
+        ordered
+      />
+      <ChoiceSelect
+        label={t(I18N_KEYS.STATS_HOT_VIEW_LABEL)}
+        options={HOT_VIEW_OPTIONS.map((option) => ({ id: option.id, text: t(option.label) }))}
+        value={hotView()}
+        onChange={(id) => setHotView(id as HotView)}
+      />
     </div>
   );
 }
@@ -140,7 +144,7 @@ function Axes(props: { scale: HotScale; scans: number }) {
       </For>
       <line class={styles.axis} x1={HOT_CHART.left} x2={right} y1={floor} y2={floor} />
       <text x={right} y={floor + HOT_CHART.titleGap} text-anchor={TEXT_ANCHOR.end}>
-        {t(I18N_KEYS.STATS_HOT_AXIS_X, { scans: props.scans })}
+        {t(I18N_KEYS.STATS_HOT_AXIS_X, { span: spanText(props.scans) })}
       </text>
       <text x={HOT_CHART.left} y={HOT_CHART.top - HOT_CHART.labelGap}>
         {t(I18N_KEYS.STATS_HOT_AXIS_Y)}
@@ -256,6 +260,26 @@ function HotMap(props: { answer: HotspotsAnswer; project: number }) {
   );
 }
 
+/** The name of a file: the only link of the row. Without a type the explorer cannot open it, so
+ * the name is greyed out and says why. */
+function NameCell(props: { file: HotFile }) {
+  const none = () => props.file.first_type === null;
+  return (
+    <td class={styles.path} title={props.file.path}>
+      <LinkButton
+        disabled={none()}
+        title={none() ? t(I18N_KEYS.STATS_HOT_NO_TYPE) : t(I18N_KEYS.STATS_HOT_OPEN_EXPLORER)}
+        onClick={(event) => {
+          event.stopPropagation();
+          openHot(props.file);
+        }}
+      >
+        {props.file.path}
+      </LinkButton>
+    </td>
+  );
+}
+
 function TableRow(props: { file: HotFile; project: number }) {
   const trend = () => (props.file.trend === null ? null : HOT_TRENDS[props.file.trend]);
   return (
@@ -270,20 +294,8 @@ function TableRow(props: { file: HotFile; project: number }) {
         }
       }}
     >
-      <td class={styles.rank}>{props.file.rank}</td>
-      <td class={styles.path} title={props.file.path}>
-        <Show when={props.file.first_type !== null} fallback={props.file.path}>
-          <LinkButton
-            title={t(I18N_KEYS.STATS_HOT_OPEN_EXPLORER)}
-            onClick={(event) => {
-              event.stopPropagation();
-              openHot(props.file);
-            }}
-          >
-            {props.file.path}
-          </LinkButton>
-        </Show>
-      </td>
+      <td class={styles.num}>{props.file.rank}</td>
+      <NameCell file={props.file} />
       <td class={styles.num}>{props.file.changes}</td>
       <td class={styles.num}>{props.file.complexity}</td>
       <td class={styles.num}>{props.file.complexity_before ?? t(I18N_KEYS.STATS_VALUE_MISSING)}</td>
@@ -306,13 +318,6 @@ function Table(props: { answer: HotspotsAnswer; project: number }) {
       <ColumnWidths columns={columns} />
       <thead>
         <tr>
-          <ResizableTh
-            columns={columns}
-            id={HOT_COLUMN.rank}
-            name={t(I18N_KEYS.STATS_HOT_COL_RANK)}
-          >
-            {t(I18N_KEYS.STATS_HOT_COL_RANK)}
-          </ResizableTh>
           <For each={HOT_COLUMNS}>
             {(column) => (
               <SortHead
@@ -474,7 +479,7 @@ export function HotspotsView(props: { project: number; answer: HotspotsAnswer })
   return (
     <>
       <p class={styles.subtitle}>
-        {t(I18N_KEYS.STATS_HOT_SUBTITLE, { scans: props.answer.scans })}
+        {t(I18N_KEYS.STATS_HOT_SUBTITLE, { span: spanText(props.answer.scans) })}
       </p>
       <Bar />
       <Show
