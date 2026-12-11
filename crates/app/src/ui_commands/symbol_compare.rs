@@ -86,6 +86,22 @@ pub struct SideOut {
     pub tokens: Vec<TokenOut>,
     /// Measured values; none for a place.
     pub metrics: Vec<MetricRow>,
+    /// Whether the file changed since the scan, so that the lines may not fit the symbol any
+    /// more; `None` if that cannot be told (ADR 0214).
+    pub stale: Option<bool>,
+}
+
+impl SideOut {
+    /// Takes over what is known of the symbol of a side; a place has none.
+    fn take_symbol(&mut self, symbol: Option<LocatedSymbol>) {
+        if let Some((id, name, kind, language, metrics)) = symbol {
+            self.symbol = Some(id.get());
+            self.name = Some(name);
+            self.kind = Some(kind);
+            self.language = Some(language);
+            self.metrics = metrics;
+        }
+    }
 }
 
 /// One row of the side-by-side view.
@@ -130,8 +146,11 @@ pub struct SymbolComparePorts {
 }
 
 /// A side before its text is read.
+/// What is known of the symbol of a side: id, qualified name, kind, language and figures.
+type LocatedSymbol = (SymbolId, String, &'static str, String, Vec<MetricRow>);
+
 struct Located {
-    symbol: Option<(SymbolId, String, &'static str, String, Vec<MetricRow>)>,
+    symbol: Option<LocatedSymbol>,
     path: RelativePath,
     range: (u32, u32),
 }
@@ -180,7 +199,10 @@ impl SymbolCompare {
             return Err(CodedError::new(ErrorCode::SymbolComparedWithItself));
         }
         let similarity = self.similarity_of(snapshot, &left, &right)?;
-        let (left, right) = (self.read(root, left)?, self.read(root, right)?);
+        let (left, right) = (
+            self.read(root, snapshot, left)?,
+            self.read(root, snapshot, right)?,
+        );
         Ok(assemble(
             left,
             right,
@@ -305,7 +327,12 @@ impl SymbolCompare {
     }
 
     /// Reads the text of a side, at most `compare.max_lines` lines of it.
-    fn read(&self, root: &FolderPath, located: Located) -> Result<(SideOut, bool), CodedError> {
+    fn read(
+        &self,
+        root: &FolderPath,
+        snapshot: codeskimr_domain::SnapshotId,
+        located: Located,
+    ) -> Result<(SideOut, bool), CodedError> {
         let explorer = &self.ports.explorer;
         let excerpt = explorer.text.excerpt(
             root,
@@ -333,14 +360,9 @@ impl SymbolCompare {
             lines: excerpt.lines,
             tokens,
             metrics: Vec::new(),
+            stale: explorer.stale(root, snapshot, &located.path)?,
         };
-        if let Some((id, name, kind, language, metrics)) = located.symbol {
-            side.symbol = Some(id.get());
-            side.name = Some(name);
-            side.kind = Some(kind);
-            side.language = Some(language);
-            side.metrics = metrics;
-        }
+        side.take_symbol(located.symbol);
         Ok((side, excerpt.truncated))
     }
 }
