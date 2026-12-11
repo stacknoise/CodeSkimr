@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 132] = [
+const COMMAND_IDS: [&str; 138] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -219,6 +219,7 @@ const COMMAND_IDS: [&str; 132] = [
     "credentials.login_list",
     "credentials.login_start",
     "credentials.set",
+    "explain_ai.cache_clear",
     "explain_ai.key_delete",
     "explain_ai.key_set",
     "explain_ai.save",
@@ -228,6 +229,7 @@ const COMMAND_IDS: [&str; 132] = [
     "explorer.source",
     "explorer.symbol",
     "export.html",
+    "graph.files",
     "graph.layers",
     "graph.module_places",
     "graph.modules",
@@ -305,12 +307,16 @@ const COMMAND_IDS: [&str; 132] = [
     "settings.effective",
     "settings.list_preview",
     "snapshots.list",
+    "stats.code_map",
+    "stats.hotspot_series",
+    "stats.hotspots",
     "stats.overview",
     "stats.ranking",
     "status.info",
     "symbols.compare",
     "symbols.explain",
     "symbols.explain_ai",
+    "symbols.sequence",
     "tools.indexers",
     "ui_settings.get",
     "ui_settings.set_indexer_memory",
@@ -703,6 +709,7 @@ fn a_token_without_the_read_right_is_refused() {
         "explorer.outline",
         "explorer.source",
         "explorer.symbol",
+        "graph.files",
         "graph.layers",
         "graph.module_places",
         "graph.modules",
@@ -710,6 +717,9 @@ fn a_token_without_the_read_right_is_refused() {
         "search.constants",
         "search.query",
         "search.similar",
+        "stats.code_map",
+        "stats.hotspot_series",
+        "stats.hotspots",
         "stats.overview",
         "stats.ranking",
         "status.info",
@@ -1731,6 +1741,35 @@ fn the_places_of_a_module_dependency_name_file_line_and_both_symbols() {
     assert!(places[0]["line"].as_u64().unwrap() >= 1);
     assert!(places[0]["from"].as_str().unwrap().starts_with("Demo.Core"));
     assert!(places[0]["to"].as_str().unwrap().starts_with("Demo.Ui"));
+}
+
+#[test]
+fn the_files_of_a_project_carry_module_layer_and_dependencies() {
+    let (fixture, input) = ring_project();
+    let found = fixture.call("graph.files", input).unwrap();
+    assert!(found["snapshot"].is_u64());
+    let files = found["files"].as_array().unwrap();
+    assert!(files.len() >= 2);
+    assert_eq!(found["files_more"], 0);
+    assert!(files.iter().all(|file| file["path"].is_string()));
+    assert!(
+        files.iter().any(|file| file["module"] == "Demo.Core"),
+        "{found}"
+    );
+    let links = found["links"].as_array().unwrap();
+    assert_ne!(links.len(), 0);
+    assert!(links.iter().all(|link| link["from"] != link["to"]));
+}
+
+#[test]
+fn the_files_of_a_project_without_a_scan_are_empty() {
+    let fixture = Fixture::new();
+    let unscanned = fixture.register_unscanned();
+    let found = fixture
+        .call("graph.files", json!({ "project": unscanned }))
+        .unwrap();
+    assert!(found["snapshot"].is_null());
+    assert_eq!(found["files"], json!([]));
 }
 
 #[test]

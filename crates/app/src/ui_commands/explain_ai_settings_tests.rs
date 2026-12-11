@@ -7,6 +7,7 @@ use codeskimr_domain::CredentialId;
 use secrecy::SecretString;
 use serde_json::{Value, json};
 
+use super::explain_ai_cache::AiCache;
 use super::explain_ai_settings::{AiChoice, AiSettingsFile, AiSetup};
 use super::tests::Fixture;
 use crate::principal;
@@ -18,6 +19,7 @@ fn setup(dir: &std::path::Path) -> AiSetup {
     AiSetup {
         file: AiSettingsFile::in_dir(dir, base),
         secrets: crate::memory_keystore::secrets(),
+        cache: std::sync::Arc::new(AiCache::in_dir(dir)),
     }
 }
 
@@ -28,6 +30,8 @@ fn choice(provider: AiProvider) -> AiChoice {
         anthropic_model: "claude-sonnet-5-5".to_owned(),
         local_endpoint: "http://127.0.0.1:11434".to_owned(),
         local_model: "llama3.2".to_owned(),
+        timeout_seconds: Some(300),
+        max_output_tokens: Some(8000),
     }
 }
 
@@ -126,6 +130,8 @@ fn only_the_browser_may_change_the_setup() {
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
         let error = setup.delete_key(who).unwrap_err();
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
+        let error = setup.clear_cache(who).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::PermissionDenied);
     }
     assert!(!setup.status().unwrap().key_stored);
 }
@@ -133,20 +139,55 @@ fn only_the_browser_may_change_the_setup() {
 #[test]
 fn over_rest_without_the_proof_of_the_ui_nobody_changes_it() {
     let fixture = Fixture::new();
-    let calls: [(&str, Value); 3] = [
+    let calls: [(&str, Value); 4] = [
         (
             "explain_ai.save",
             serde_json::to_value(choice(AiProvider::Local)).unwrap(),
         ),
         ("explain_ai.key_set", json!({ "key": KEY })),
         ("explain_ai.key_delete", Value::Null),
+        ("explain_ai.cache_clear", Value::Null),
     ];
     for (id, input) in calls {
         let result = fixture.call_as(principal::browser_client(), id, input);
         assert_eq!(result.unwrap_err(), "API-402", "{id}");
     }
-    let status = fixture.call("explain_ai.status", Value::Null).unwrap();
+    let status = fixture
+        .call_as(
+            principal::browser_client(),
+            "explain_ai.status",
+            Value::Null,
+        )
+        .unwrap();
     assert_eq!(status["ready"], json!(false));
+}
+
+#[test]
+fn the_status_is_for_the_holder_of_the_right_only() {
+    let fixture = Fixture::new();
+    for who in [
+        principal::remote_client(),
+        principal::reader(),
+        principal::nobody(),
+    ] {
+        let result = fixture.call_as(who, "explain_ai.status", Value::Null);
+        assert_eq!(result.unwrap_err(), "AUTH-401", "{who:?}");
+    }
+}
+
+#[test]
+fn the_kept_answers_are_counted_and_can_be_forgotten() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let answer = codeskimr_application::ports::AiAnswer {
+        text: "It adds.".to_owned(),
+        model: "m".to_owned(),
+        cut_off: false,
+    };
+    setup.cache.put("k", &answer);
+    assert_eq!(setup.status().unwrap().cached_answers, 1);
+    let cleared = setup.clear_cache(principal::browser_client()).unwrap();
+    assert_eq!(cleared.cached_answers, 0);
 }
 
 #[test]
@@ -173,4 +214,71 @@ fn the_address_of_the_local_model_counts_only_while_it_is_chosen() {
     other.provider = AiProvider::Local;
     let error = setup.save(principal::browser_client(), &other).unwrap_err();
     assert_eq!(error.code(), ErrorCode::RequestInvalid);
+}
+
+#[test]
+fn many_big_answers_never_make_a_file_that_is_too_big_to_read_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    // A control character takes six bytes in the file, so the answers outgrow the limit.
+    let heavy = codeskimr_application::ports::AiAnswer {
+        text: "\u{1}".repeat(19_000),
+        model: "m".to_owned(),
+        cut_off: false,
+    };
+    for number in 0..100 {
+        setup.cache.put(&format!("key-{number}"), &heavy);
+    }
+    assert!(
+        setup.cache.get("key-99").is_some(),
+        "the newest answer is kept"
+    );
+    assert!(setup.cache.get("key-0").is_none(), "the oldest made room");
+}
+
+#[test]
+fn the_wait_is_saved_counts_at_once_and_stays_within_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let who = principal::browser_client();
+    let saved = setup.save(who, &choice(AiProvider::Local)).unwrap();
+    assert_eq!(saved.choice.timeout_seconds, Some(300));
+    assert_eq!(setup.file.current().timeout_seconds, 300);
+    for seconds in [0, 4, 3601] {
+        let mut odd = choice(AiProvider::Local);
+        odd.timeout_seconds = Some(seconds);
+        let error = setup.save(who, &odd).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid, "{seconds}");
+    }
+    assert_eq!(setup.file.current().timeout_seconds, 300);
+}
+
+#[test]
+fn a_file_of_an_older_version_without_the_wait_keeps_the_one_of_the_configuration() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let old = r#"{"enabled":true,"provider":"local","anthropic_model":"m","local_endpoint":"http://127.0.0.1:11434","local_model":"l"}"#;
+    std::fs::write(dir.path().join("explain-ai.json"), old).unwrap();
+    let current = setup.file.current();
+    assert!(current.enabled);
+    assert_eq!(
+        current.timeout_seconds,
+        Config::defaults().unwrap().explain.ai.timeout_seconds
+    );
+}
+
+#[test]
+fn the_token_limit_is_saved_counts_at_once_and_stays_within_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let setup = setup(dir.path());
+    let who = principal::browser_client();
+    setup.save(who, &choice(AiProvider::Local)).unwrap();
+    assert_eq!(setup.file.current().max_output_tokens, 8000);
+    for tokens in [0, 255, 32001] {
+        let mut odd = choice(AiProvider::Local);
+        odd.max_output_tokens = Some(tokens);
+        let error = setup.save(who, &odd).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::RequestInvalid, "{tokens}");
+    }
+    assert_eq!(setup.file.current().max_output_tokens, 8000);
 }

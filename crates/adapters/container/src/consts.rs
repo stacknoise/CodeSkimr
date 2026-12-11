@@ -257,9 +257,18 @@ pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 pub const COPY_LIMIT_FILES: usize = 500_000;
 /// Separator of the relative paths that the scan uses.
 pub const RELATIVE_SEPARATOR: &str = "/";
-/// Bytes of the random part of a run id (128 bit).
+/// Bytes of the random part of a run id (128 bit; 96 of them are used).
 pub const RUN_ID_RANDOM_BYTES: usize = 16;
+/// Keeps the low 96 bits of the random number: the first 32 bits of an id name the data folder.
+pub const RUN_ID_RANDOM_MASK: u128 = (1 << 96) - 1;
+/// Start value of the 32-bit FNV-1a hash that names a data folder.
+pub const OWNER_HASH_START: u32 = 0x811c_9dc5;
+/// Prime of the 32-bit FNV-1a hash.
+pub const OWNER_HASH_PRIME: u32 = 0x0100_0193;
 
+/// Ends the options of an engine call: what follows is a name, never an option, also when a
+/// name starts with a dash (ADR 0138, review of #1375).
+pub const OPTION_END: &str = "--";
 /// `info` with the whole answer as JSON.
 pub const INFO_ARGS: &[&str] = &["info", "--format", "{{json .}}"];
 /// Subcommands and options of the engine CLI.
@@ -278,6 +287,10 @@ pub const STATE_ARGS: &[&str] = &[
     "--format",
     "{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Status}}",
 ];
+/// How often the state of an ended container is read before it counts as missing.
+pub const STATE_ATTEMPTS: u32 = 20;
+/// Pause between two reads of the state, in milliseconds.
+pub const STATE_RETRY_MILLIS: u64 = 250;
 /// Containers of a run, by label, ids only.
 pub const LIST_CONTAINERS_ARGS: &[&str] = &["ps", "--all", "--quiet", "--filter"];
 /// Volumes of a run, by label, names only.
@@ -372,11 +385,9 @@ pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
 // ---- The egress proxy and the internal network of a run (ADR 0138, amendment of 2026-12-04) ----
 
 /// The image of the egress proxy, pinned by digest (`codeskimr_egress`, published from this
-/// repository by the workflow `egress-image`). The digest is taken over from the run of that
-/// workflow; until it is, no such image exists and a filtered run reports the image as missing.
-pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:0000000000000000000000000000000000000000000000000000000000000000";
-/// The program of the proxy in its image.
-pub const EGRESS_PROXY_PROGRAM: &str = "/codeskimr-egress-proxy";
+/// repository by the workflow `egress-image`). The digest is the one of the run of that workflow
+/// on 2026-12-07 (commit 3f6c5b327e35, with a provenance attestation, `gh attestation verify`).
+pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:c523c4d84b4652f33ba13970a0b2331eb9de5221be06e0bbb643e1367a6038fd";
 /// Option of the proxy: where it listens.
 pub const EGRESS_LISTEN_OPTION: &str = "--listen";
 /// Option of the proxy: the hosts it lets through.
@@ -480,3 +491,104 @@ pub const STEP_FAILED: &str = "removal could not be run: ";
 pub const STEP_LEFT: &str = "left after the removal: ";
 /// Separates the parts of such a reason.
 pub const STEP_JOIN: &str = " ";
+
+/// Keys and values of `inspect` that the check of a created container reads (see `verify`).
+pub const VERIFY_HOST_CONFIG: &str = "HostConfig";
+/// The `Config` section of `inspect`.
+pub const VERIFY_CONFIG: &str = "Config";
+/// The user of the container.
+pub const VERIFY_USER: &str = "User";
+/// Whether the root file system is read only.
+pub const VERIFY_READONLY_ROOT: &str = "ReadonlyRootfs";
+/// Whether the container is privileged.
+pub const VERIFY_PRIVILEGED: &str = "Privileged";
+/// The security options.
+pub const VERIFY_SECURITY_OPT: &str = "SecurityOpt";
+/// The start of the option that stops the gain of privileges.
+pub const VERIFY_NO_NEW_PRIVILEGES: &str = "no-new-privileges";
+/// A word of a security option that switches a protection off.
+pub const VERIFY_UNCONFINED: &str = "unconfined";
+/// Capabilities that were taken away.
+pub const VERIFY_CAP_DROP: &str = "CapDrop";
+/// Capabilities that were added.
+pub const VERIFY_CAP_ADD: &str = "CapAdd";
+/// The entry of `CapDrop` for all capabilities.
+pub const VERIFY_CAP_DROP_ALL: &str = "all";
+/// The capabilities that Podman lists in `CapDrop` for `--cap-drop=all` instead of the word `all`:
+/// its default set. A list that holds all of them leaves the container with none.
+pub const VERIFY_PODMAN_DEFAULT_CAPS: &[&str] = &[
+    "CAP_CHOWN",
+    "CAP_DAC_OVERRIDE",
+    "CAP_FOWNER",
+    "CAP_FSETID",
+    "CAP_KILL",
+    "CAP_NET_BIND_SERVICE",
+    "CAP_SETFCAP",
+    "CAP_SETGID",
+    "CAP_SETPCAP",
+    "CAP_SETUID",
+    "CAP_SYS_CHROOT",
+];
+/// The network of the container.
+pub const VERIFY_NETWORK_MODE: &str = "NetworkMode";
+/// The network mode that gives the container the network of the host.
+pub const VERIFY_NETWORK_HOST: &str = "host";
+/// The network mode of no network.
+pub const VERIFY_NETWORK_NONE: &str = "none";
+/// The start of a mode that joins another container (`container:<id>`).
+pub const VERIFY_NETWORK_JOINED: &str = "container:";
+/// The start of a namespace mode that is the one of the host.
+pub const VERIFY_HOST_NAMESPACE: &str = "host";
+/// The network section of `inspect`, and its list of networks.
+pub const VERIFY_NETWORK_SETTINGS: &str = "NetworkSettings";
+/// The networks the container is in, by name.
+pub const VERIFY_NETWORKS: &str = "Networks";
+/// The mounts of the container.
+pub const VERIFY_BINDS: &str = "Binds";
+/// Separates source and target of a mount.
+pub const VERIFY_BIND_SEPARATOR: char = ':';
+/// The devices that were passed in.
+pub const VERIFY_DEVICES: &str = "Devices";
+/// The namespace modes of the container.
+pub const VERIFY_NAMESPACE_KEYS: &[&str] = &["PidMode", "IpcMode", "UsernsMode", "UTSMode"];
+/// What the failures of the check say.
+pub const VERIFY_NOT_JSON: &str = "the engine did not describe the container as JSON";
+/// A field is missing or not of the expected type.
+pub const VERIFY_MISSING: &str = "the engine did not say how the container is set up";
+/// The root file system is not read only.
+pub const VERIFY_BAD_ROOT: &str = "the root file system of the container is not read only";
+/// The container is privileged or can gain privileges.
+pub const VERIFY_BAD_PRIVILEGE: &str = "the container is privileged or can gain privileges";
+/// Capabilities are left or were added.
+pub const VERIFY_BAD_CAPABILITIES: &str = "the container has capabilities";
+/// The user is not the one that was asked for.
+pub const VERIFY_BAD_USER: &str = "the container does not run as the user that was asked for";
+/// The network is not the one that was asked for.
+pub const VERIFY_BAD_NETWORK: &str = "the container has another network than asked for";
+/// A mount other than the volume of the run.
+pub const VERIFY_BAD_BIND: &str = "the container mounts more than the volume of the run";
+/// A device is passed in.
+pub const VERIFY_BAD_DEVICE: &str = "the container has a device of the host";
+/// A namespace of the host is shared.
+pub const VERIFY_BAD_NAMESPACE: &str = "the container shares a namespace with the host";
+/// Reads everything about a container as JSON.
+pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+
+/// Containers with the run label, any value, by name.
+pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =
+    &["ps", "--all", "--format", "{{.Names}}", "--filter"];
+/// Networks with the run label, any value, by name.
+pub const LIST_NETWORK_NAMES_ARGS: &[&str] =
+    &["network", "ls", "--format", "{{.Name}}", "--filter"];
+/// Volumes with the run label, any value, by name.
+pub const LIST_VOLUME_NAMES_ARGS: &[&str] = &["volume", "ls", "--format", "{{.Name}}", "--filter"];
+/// Characters of the id of a run: 128 bits in hexadecimal.
+pub const RUN_ID_HEX_CHARS: usize = 32;
+/// The folder (in the data folder) with the lock files of the runs that are alive.
+pub const RUN_LOCK_DIR: &str = "container-runs";
+/// The ending of the lock file of a run.
+pub const RUN_LOCK_SUFFIX: &str = ".lock";
+/// What a run says when its lock file cannot be taken.
+pub const RUN_LOCK_TEXT: &str = "the lock of the run could not be taken";
+/// What the log says about a leftover of an earlier process that was removed.
+pub const SWEPT_CODE: &str = "container-run-swept";

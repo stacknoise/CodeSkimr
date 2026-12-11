@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { openProject } from "../../shared/project/active";
-import { answer, bodyOf, serve } from "../../tests/commands";
+import { answer, bodyOf, fetchMock, serve } from "../../tests/commands";
 import { COMMAND, PART } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
@@ -64,6 +64,31 @@ describe("the tab Explanation", () => {
     expect(screen.getByRole("group").querySelectorAll("[data-node]").length).toBe(4);
   });
 
+  it("reads the code alone when the language has no flow diagram and says so", async () => {
+    openProject(1);
+    const calls: Record<string, unknown>[] = [];
+    serve({
+      [COMMAND.explain]: () => {
+        calls.push({});
+        return calls.length === 1
+          ? answer({ code: "XPL-202" }, 400)
+          : answer({ ...ANSWER, mode: "code", flow: { nodes: [], edges: [], max_nodes: 60 } });
+      },
+    });
+    render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    expect(await screen.findByText(/no flow diagram for the language/)).toBeTruthy();
+    expect(screen.getAllByText("return sum;").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("group")).toBeNull();
+    const bodies = fetchMock.mock.calls
+      .filter(([path]) => String(path).endsWith(COMMAND.explain))
+      .map(([, init]) => JSON.parse(init.body));
+    expect(bodies).toEqual([
+      { project: 1, symbol: 4 },
+      { project: 1, symbol: 4, mode: "code" },
+    ]);
+  });
+
   it("has a handle between the two columns that carries the width", async () => {
     shown("method");
     fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
@@ -119,17 +144,20 @@ describe("the tab Explanation", () => {
     );
   });
 
-  it("is not offered for a type", () => {
+  it("is greyed out with the reason for a type", () => {
     shown("class");
-    expect(screen.queryByRole("tab")).toBeNull();
+    const tabs = screen.getAllByRole("tab");
+    const off = tabs.filter((tab) => tab.getAttribute("aria-disabled") === "true");
+    expect(off.length).toBe(2);
+    expect(off.every((tab) => (tab.getAttribute("title") ?? "") !== "")).toBe(true);
     expect(screen.getByText("the source")).toBeTruthy();
   });
 
-  it("opens the dialog with the views; only the flow diagram can be chosen yet", async () => {
+  it("opens the dialog with the two views; only the flow diagram can be chosen until the AI is set up", async () => {
     await openDialog();
     const radios = screen.getAllByRole("radio");
-    expect(radios.length).toBe(3);
-    expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(2);
+    expect(radios.length).toBe(2);
+    expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(1);
   });
 });
 

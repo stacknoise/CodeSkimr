@@ -127,6 +127,36 @@ mod tests {
         );
     }
 
+    /// The attributes and types of a definition are symbols, a variable of a method is none, and a
+    /// structure is grouped like the constants of ADR 0129 (ADR 0204).
+    #[test]
+    fn attributes_and_types_of_a_definition_are_symbols() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    TYPES ty_a TYPE i.\n    DATA gv_x TYPE i.\n    \
+             CLASS-DATA: gs_a TYPE i, gs_b TYPE string.\n    DATA: BEGIN OF gs_s,\n      width TYPE i,\n    END OF gs_s.\n    METHODS m.\nENDCLASS.\n\
+             CLASS zcl_box IMPLEMENTATION.\n  METHOD m.\n    DATA lv TYPE i.\n    gv_x = 1.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        let found: Vec<(String, SymbolKind)> = facts
+            .symbols
+            .iter()
+            .filter(|symbol| matches!(symbol.kind, SymbolKind::Field | SymbolKind::TypeAlias))
+            .map(|symbol| (symbol.qualified_name.to_string(), symbol.kind))
+            .collect();
+        let expected = [
+            ("zcl_box=>ty_a", SymbolKind::TypeAlias),
+            ("zcl_box=>gv_x", SymbolKind::Field),
+            ("zcl_box=>gs_a", SymbolKind::Field),
+            ("zcl_box=>gs_b", SymbolKind::Field),
+            ("zcl_box=>gs_s", SymbolKind::Field),
+            ("zcl_box=>gs_s-width", SymbolKind::Field),
+        ];
+        let expected: Vec<(String, SymbolKind)> = expected
+            .into_iter()
+            .map(|(name, kind)| (name.to_owned(), kind))
+            .collect();
+        assert_eq!(found, expected);
+    }
+
     #[test]
     fn a_pasted_method_matches_the_same_method_in_a_file() {
         let body = "    IF iv_weight > 30 AND iv_weight < 90.\n      rv_fee = 5.\n    ELSEIF iv_weight = 0.\n      rv_fee = 0.\n    ELSE.\n      \
@@ -225,6 +255,35 @@ mod tests {
             "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    CONSTANTS gc_max TYPE i VALUE 10.\nENDCLASS.\n",
         );
         assert_eq!(reads(&facts).len(), 0);
+    }
+
+    /// A bare name that the file declares as an attribute is a read too (ADR 0204), but its
+    /// declaration is not, and a variable of the method that is no attribute finds nothing.
+    #[test]
+    fn a_bare_name_of_an_attribute_of_the_file_is_a_read() {
+        let facts = analyze(
+            "CLASS zcl_box DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    DATA gv_x TYPE i.\n    METHODS run.\nENDCLASS.\n\
+             CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    DATA lv_y TYPE i.\n    lv_y = Gv_X + 1.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        assert_eq!(reads(&facts), ["gv_x"]);
+    }
+
+    /// A creation calls the `constructor` of the class named in it (ADR 0206); the receiver is the
+    /// class, so the call finds the constructor of that class and no other.
+    #[test]
+    fn a_creation_is_a_call_of_the_constructor_of_its_class() {
+        let facts = analyze(
+            "CLASS zcl_box IMPLEMENTATION.\n  METHOD run.\n    DATA(lo) = NEW zcl_other( ).\n    CREATE OBJECT lo2 TYPE zcl_third.\n  ENDMETHOD.\nENDCLASS.\n",
+        );
+        let constructors: Vec<String> = facts
+            .pending
+            .iter()
+            .filter(|reference| reference.target.as_str() == "constructor")
+            .map(|reference| format!("{:?}", reference.receiver))
+            .collect();
+        assert_eq!(constructors.len(), 2, "{constructors:?}");
+        assert!(constructors[0].contains("zcl_other"), "{constructors:?}");
+        assert!(constructors[1].contains("zcl_third"), "{constructors:?}");
     }
 
     #[test]

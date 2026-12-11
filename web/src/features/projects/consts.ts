@@ -111,8 +111,10 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   kotlin: "Kotlin",
   php: "PHP",
   python: "Python",
+  r: "R",
   ruby: "Ruby",
   rust: "Rust",
+  swift: "Swift",
   tsx: "TSX",
   typescript: "TypeScript",
   xaml: "XAML",
@@ -141,6 +143,9 @@ export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 /** Milliseconds in a second. */
 export const MS_PER_SECOND = 1000;
+
+/** Between the parts of a chip of the stage 2 report. */
+export const CHIP_SEPARATOR = " · ";
 /** Decimals of a scan duration. */
 export const SECONDS_DECIMALS = 1;
 /** Microseconds in a second, for the parse time. */
@@ -243,6 +248,10 @@ export const LEVEL2_PHASE = {
 
 /** The command of the terminal that confirms level 2, without the project id. */
 export const CONFIRM_COMMAND_PREFIX = "codeskimr level2 confirm ";
+/** The start of the commands that change the container choice of a project; the engine is typed
+ * after the first (`docker`, `podman` or `none`), the second needs no more (ADR 0138). */
+export const CONTAINER_ENGINE_COMMAND_PREFIX = "codeskimr level2 container ";
+export const CONTAINER_ROOT_COMMAND_PREFIX = "codeskimr level2 container-root ";
 /** The two lines that the user puts into `config.toml` to allow level 2 (blueprint 14). */
 export const LEVEL2_CONFIG_SNIPPET = "[level2]\nenabled = true";
 
@@ -261,9 +270,6 @@ export const LEVEL2_SWITCH_ID_PREFIX = "level2-switch-";
 export const LEVEL2_PANEL_ID_PREFIX = "level2-panel-";
 /** Id of the scan section of a project. */
 export const SCAN_PANEL_ID_PREFIX = "scan-panel-";
-/** Key that closes the question before switching off. */
-export const ESCAPE_KEY = "Escape";
-
 /** The error codes that the switch handles itself (ADR 0071, decision 11). */
 export const LEVEL2_ERROR = {
   windowFailed: "APP-604",

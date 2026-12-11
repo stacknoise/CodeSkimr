@@ -444,3 +444,11 @@ fn the_severity_counts_cover_the_findings_that_a_short_list_leaves_out() {
         serde_json::json!({ "error": 1, "warning": 1 })
     );
 }
+
+#[test]
+fn the_largest_limit_lists_every_finding_and_no_notice() {
+    let answer =
+        codeskimr_mcp::conventions_answer(report_of_both_severities(), u32::MAX, false).unwrap();
+    assert_eq!(answer["findings"].as_array().unwrap().len(), 2);
+    assert!(answer["notice"].is_null());
+}

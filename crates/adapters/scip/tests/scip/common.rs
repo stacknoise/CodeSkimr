@@ -156,6 +156,7 @@ pub fn file(id: u64, path: &str) -> SourceFile {
         content_hash: ContentHash::new("hash").expect("hash"),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
@@ -176,6 +177,9 @@ pub fn symbol(
         qualified_name: QualifiedName::new(format!("App.{name}")).expect("qualified name"),
         parent: None,
         visibility: None,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         is_static: false,
         span: span(start, end),
         signature: None,

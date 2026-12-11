@@ -184,6 +184,19 @@ fn span() -> Result<Span, CodedError> {
     span_at(1)
 }
 
+/// A call of the symbol by its own name, from itself.
+fn call_of(symbol: &Symbol, file: &SourceFile) -> Result<PendingReference, CodedError> {
+    Ok(PendingReference {
+        arguments: None,
+        from: symbol.id,
+        file: file.id,
+        span: span()?,
+        kind: ReferenceKind::Call,
+        target: model(QualifiedName::new(symbol.name.as_str()))?,
+        receiver: None,
+    })
+}
+
 fn span_at(line: u32) -> Result<Span, CodedError> {
     let at = Position { line, column: 1 };
     model(Span::new(at, at))
@@ -301,16 +314,10 @@ impl FileAnalyzer for World {
             content_hash: request.file.content_hash.clone(),
             loc: Loc(3),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         };
         let symbol = stem_symbol(request, &file)?;
-        let pending = vec![PendingReference {
-            from: symbol.id,
-            file: file.id,
-            span: span()?,
-            kind: ReferenceKind::Call,
-            target: model(QualifiedName::new(symbol.name.as_str()))?,
-            receiver: None,
-        }];
+        let pending = vec![call_of(&symbol, &file)?];
         Ok(FileFacts {
             file,
             pending,
@@ -1130,6 +1137,7 @@ fn old_file(id: u64, path: &str) -> Result<SourceFile, CodedError> {
         content_hash: model(ContentHash::new("old"))?,
         loc: Loc(3),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     })
 }
 
@@ -1138,6 +1146,9 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1157,6 +1168,9 @@ fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
     Ok(Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,
@@ -1190,6 +1204,7 @@ fn old_call(id: u64, to: u64) -> Result<Reference, CodedError> {
 /// `id`.
 fn old_name(target: &str, id: u32) -> Result<PendingReference, CodedError> {
     Ok(PendingReference {
+        arguments: None,
         from: SymbolId::new(200),
         file: FileId::new(100),
         span: span_at(id)?,

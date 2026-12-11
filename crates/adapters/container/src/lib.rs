@@ -16,10 +16,12 @@ mod error;
 mod files;
 mod image;
 mod info;
+mod lock;
 mod provider;
 mod runner;
 mod staging;
 mod tar;
+mod verify;
 
 pub use args::{ArgsError, ContainerSpec, Network, create_args};
 pub use cli::{CliEngine, CliEngines};
@@ -32,4 +34,5 @@ pub use info::{
     Daemon, InfoError, classify_info, docker_endpoint_is_local, podman_service_is_local,
 };
 pub use provider::{EngineProvider, FixedEngine};
-pub use runner::ContainerIndexRunner;
+pub use runner::{ContainerIndexRunner, owner_tag};
+pub use verify::{Expected, Mismatch, check_container};

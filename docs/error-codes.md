@@ -52,7 +52,7 @@ Owner: `codeskimr_application`
 | PRJ-106 | `project_name_ambiguous` | error | no | 1.1.0 | The display name belongs to several registered projects; give the id of one from the project list (issue 1333). |
 | PRJ-201 | `project_not_found` | error | no | 0.1.0 | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | error | no | 0.1.0 | A project with the same source is already registered. |
-| PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running. |
+| PRJ-302 | `snapshot_in_progress` | error | no | 0.1.0 | A scan for this project is already running, in this or in another program. |
 | PRJ-303 | `scan_cancelled` | info | yes | 0.1.0 | The scan was cancelled by the user; no snapshot was written. |
 | PRJ-304 | `check_in_progress` | error | yes | 1.1.0 | A convention check for this project is already running. |
 | PRJ-501 | `too_many_scans` | error | yes | 0.1.0 | As many scans run at the same time as the server allows; try again when one has ended. |
@@ -83,6 +83,7 @@ Owner: `codeskimr_parsing`
 | PRS-102 | `file_unreadable` | error | yes | 1.0.0 | A source file could not be read during the scan (gone or locked) and was skipped. |
 | PRS-103 | `file_syntax_errors` | warning | no | 1.1.0 | The parser read a source file with syntax errors; symbols and usages after the error may be missing. |
 | PRS-104 | `tsconfig_unreadable` | warning | no | 1.1.0 | A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names. |
+| PRS-105 | `file_read_as_windows_1252` | warning | no | 1.1.0 | A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text. |
 | PRS-201 | `language_pack_missing` | error | no | 0.1.0 | No language pack is installed for this file type. |
 | PRS-301 | `language_pack_invalid` | error | no | 0.1.0 | A language pack's TOML or query files are invalid. |
 | PRS-501 | `parse_timeout` | error | no | 0.1.0 | Parsing a single file exceeded the configured time limit. |
@@ -93,7 +94,7 @@ Owner: `codeskimr_parsing, codeskimr_application, codeskimr_scip, codeskimr_inde
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| RES-101 | `scip_index_invalid` | error | no | 0.1.0 | A SCIP index cannot be read, is corrupt or names a path outside the project; level 1 references stay. |
+| RES-101 | `scip_index_invalid` | error | no | 0.1.0 | A SCIP index cannot be read, is corrupt or names a file outside the project; level 1 references stay. |
 | RES-201 | `indexer_unavailable` | error | no | 0.1.0 | The indexer of a language or its toolchain is not installed or is older than the version the language pack requires; level 1 references stay. |
 | RES-301 | `ambiguous_reference` | warning | no | 0.1.0 | A reference matches several symbols; it was stored as probable. |
 | RES-302 | `scip_mapping_too_low` | error | no | 0.1.0 | Too few occurrences of a SCIP index map onto project symbols; level 1 references stay. |
@@ -186,7 +187,7 @@ Owner: `codeskimr_mcp`
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
 | MCP-101 | `tool_arguments_invalid` | error | no | 0.1.0 | MCP tool arguments failed validation. |
-| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested path is not inside a registered project. |
+| MCP-201 | `project_not_registered` | error | no | 0.1.0 | The requested project is not registered. |
 | MCP-202 | `symbol_not_found` | error | no | 0.1.0 | No symbol with this id or qualified name exists in the newest snapshot. |
 | MCP-203 | `project_not_scanned` | error | yes | 0.1.0 | The project has no snapshot yet; scan it first. |
 | MCP-204 | `mcp_switched_off` | error | no | 1.1.0 | MCP is switched off in the settings; no tool runs until it is switched on again. |
@@ -314,3 +315,5 @@ Owner: `codeskimr`
 | XPL-502 | `symbol_too_long_to_send` | error | no | 1.1.0 | The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187). |
 | XPL-601 | `ai_provider_unreachable` | error | yes | 1.1.0 | The AI provider did not answer: the connection failed or timed out (ADR 0187). |
 | XPL-602 | `ai_provider_refused` | error | no | 1.1.0 | The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187). |
+| XPL-603 | `ai_answer_cut_off` | error | no | 1.1.0 | The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187). |
+| XPL-604 | `ai_too_many_requests` | error | yes | 1.1.0 | More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199). |

@@ -5,156 +5,338 @@
       "loc": 33,
       "operands": null,
       "operators": null,
-      "symbol": "sample"
+      "symbol": "sample.go"
+    },
+    {
+      "decisions": null,
+      "loc": 33,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop"
     },
     {
       "decisions": null,
       "loc": 4,
       "operands": null,
       "operators": null,
-      "symbol": "sample.Order"
+      "symbol": "shop.Order"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "sample.Pricer"
-    },
-    {
-      "decisions": 3,
-      "loc": 8,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.NewOrder"
-    },
-    {
-      "decisions": 1,
-      "loc": 8,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Order.Add"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Pricer2.Run"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Queue.Run"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Code.String"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Box.Get"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Order.Run"
-    },
-    {
-      "decisions": 0,
-      "loc": 1,
-      "operands": [
-        0,
-        0
-      ],
-      "operators": [
-        0,
-        0
-      ],
-      "symbol": "sample.Later.Run"
+      "symbol": "shop.Pricer"
     },
     {
       "decisions": null,
       "loc": 1,
       "operands": null,
       "operators": null,
-      "symbol": "sample.Later"
+      "symbol": "shop.Pricer.Price"
+    },
+    {
+      "decisions": 3,
+      "loc": 8,
+      "operands": [
+        7,
+        12
+      ],
+      "operators": [
+        9,
+        11
+      ],
+      "symbol": "shop.NewOrder"
+    },
+    {
+      "decisions": 1,
+      "loc": 8,
+      "operands": [
+        7,
+        9
+      ],
+      "operators": [
+        6,
+        8
+      ],
+      "symbol": "shop.Order.Add"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "shop.Pricer2.Run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "shop.Queue.Run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "shop.Code.String"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "shop.Box.Get"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "shop.Order.Run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "shop.Later.Run"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "shop.Later"
     }
   ],
   "loc": 33,
   "references": [
     {
-      "at": "29:1",
-      "from": "sample.Order.Add",
-      "kind": "call",
+      "at": "4:7",
+      "from": "shop.Order.ID",
+      "kind": "type_use",
       "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "5:7",
+      "from": "shop.Order.Total",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "10:9",
+      "from": "shop.Pricer.Price",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "10:16",
+      "from": "shop.Pricer.Price",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "13:13",
+      "from": "shop.Money",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "15:10",
+      "from": "shop.Code",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "18:17",
+      "from": "shop.NewOrder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "int"
+    },
+    {
+      "at": "18:23",
+      "from": "shop.NewOrder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "20:10",
+      "from": "shop.NewOrder",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "20:16",
+      "from": "shop.NewOrder",
+      "kind": "read",
+      "receiver": "typed Order",
+      "target": "ID"
+    },
+    {
+      "at": "28:9",
+      "from": "shop.Order.Add",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "28:22",
+      "from": "shop.Order.Add",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "float64"
+    },
+    {
+      "at": "29:1",
+      "from": "shop.Order.Add",
+      "kind": "call",
+      "receiver": "free",
       "target": "println"
     },
     {
       "at": "29:9",
-      "from": "sample.Order.Add",
+      "from": "shop.Order.Add",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "NewOrder"
+    },
+    {
+      "at": "29:21",
+      "from": "shop.Order.Add",
+      "kind": "read",
+      "receiver": "unknown",
+      "target": "Total"
+    },
+    {
+      "at": "32:4",
+      "from": "shop.Order.Add",
+      "kind": "write",
+      "receiver": "typed Order",
+      "target": "Total"
+    },
+    {
+      "at": "38:8",
+      "from": "shop.Pricer2.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Pricer2"
+    },
+    {
+      "at": "40:9",
+      "from": "shop.Queue.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Queue"
+    },
+    {
+      "at": "42:8",
+      "from": "shop.Code.String",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Code"
+    },
+    {
+      "at": "42:23",
+      "from": "shop.Code.String",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "string"
+    },
+    {
+      "at": "44:9",
+      "from": "shop.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Box"
+    },
+    {
+      "at": "44:13",
+      "from": "shop.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "44:23",
+      "from": "shop.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "44:36",
+      "from": "shop.Box.Get",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "46:8",
+      "from": "shop.Order.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
+      "at": "50:8",
+      "from": "shop.Later.Run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Later"
     }
   ],
   "symbols": [
     {
       "doc": null,
       "kind": "module",
-      "name": "sample",
+      "name": "sample.go",
       "parent": null,
       "signature": null,
       "span": "0:0-53:0",
@@ -163,133 +345,173 @@
     },
     {
       "doc": null,
+      "kind": "namespace",
+      "name": "shop",
+      "parent": "sample.go",
+      "signature": null,
+      "span": "0:0-53:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": "Order is a purchase.",
       "kind": "struct",
-      "name": "sample.Order",
-      "parent": "sample",
+      "name": "shop.Order",
+      "parent": "shop",
       "signature": null,
       "span": "3:5-6:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
+      "kind": "field",
+      "name": "shop.Order.ID",
+      "parent": "shop.Order",
+      "signature": null,
+      "span": "4:1-4:10",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "shop.Order.Total",
+      "parent": "shop.Order",
+      "signature": null,
+      "span": "5:1-5:14",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Pricer prices orders.",
       "kind": "interface",
-      "name": "sample.Pricer",
-      "parent": "sample",
+      "name": "shop.Pricer",
+      "parent": "shop",
       "signature": null,
       "span": "9:5-11:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "shop.Pricer.Price",
+      "parent": "shop.Pricer",
+      "signature": "Price(o Order) float64",
+      "span": "10:1-10:23",
+      "static": false,
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "sample.Money",
-      "parent": "sample",
+      "name": "shop.Money",
+      "parent": "shop",
       "signature": null,
       "span": "13:5-13:20",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "type_alias",
-      "name": "sample.Code",
-      "parent": "sample",
+      "name": "shop.Code",
+      "parent": "shop",
       "signature": null,
       "span": "15:5-15:13",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
-      "doc": null,
+      "doc": "NewOrder creates an order.",
       "kind": "function",
-      "name": "sample.NewOrder",
-      "parent": "sample",
+      "name": "shop.NewOrder",
+      "parent": "shop",
       "signature": "func NewOrder(id int) *Order",
       "span": "18:0-25:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
-      "doc": null,
+      "doc": "Add adds to the total.",
       "kind": "method",
-      "name": "sample.Order.Add",
-      "parent": "sample.Order",
+      "name": "shop.Order.Add",
+      "parent": "shop.Order",
       "signature": "func (o *Order) Add(x float64)",
       "span": "28:0-35:1",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
-      "doc": null,
+      "doc": "Methods of different types with the same name do not collide: each belongs to its receiver type.",
       "kind": "method",
-      "name": "sample.Pricer2.Run",
-      "parent": "sample",
+      "name": "shop.Pricer2.Run",
+      "parent": "shop",
       "signature": "func (p Pricer2) Run()",
       "span": "38:0-38:25",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample.Queue.Run",
-      "parent": "sample",
+      "name": "shop.Queue.Run",
+      "parent": "shop",
       "signature": "func (q *Queue) Run()",
       "span": "40:0-40:24",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample.Code.String",
-      "parent": "sample.Code",
+      "name": "shop.Code.String",
+      "parent": "shop.Code",
       "signature": "func (c Code) String() string",
       "span": "42:0-42:47",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample.Box.Get",
-      "parent": "sample",
+      "name": "shop.Box.Get",
+      "parent": "shop",
       "signature": "func (b *Box[T]) Get() T",
       "span": "44:0-44:52",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "method",
-      "name": "sample.Order.Run",
-      "parent": "sample.Order",
+      "name": "shop.Order.Run",
+      "parent": "shop.Order",
       "signature": "func (o Order) Run()",
       "span": "46:0-46:23",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
-      "doc": null,
+      "doc": "Known gap of the basic tier: a method written before its type is declared stays a child of the\nmodule, but its name carries the receiver type (`Later.Run`).",
       "kind": "method",
-      "name": "sample.Later.Run",
-      "parent": "sample",
+      "name": "shop.Later.Run",
+      "parent": "shop",
       "signature": "func (a Later) Run()",
       "span": "50:0-50:23",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "struct",
-      "name": "sample.Later",
-      "parent": "sample",
+      "name": "shop.Later",
+      "parent": "shop",
       "signature": null,
       "span": "52:5-52:19",
       "static": false,
-      "visibility": null
+      "visibility": "public"
     }
   ]
 }

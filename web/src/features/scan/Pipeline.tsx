@@ -2,7 +2,7 @@ import { createResource, createSignal, For, onCleanup, Show } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { count, languageName, parseTime, seconds } from "../projects/format";
+import { count, languageName, parseShare, parseTime, seconds } from "../projects/format";
 import {
   COMMAND_SCANS_LIST,
   FILE_STAGE,
@@ -158,22 +158,27 @@ function timed(languages: readonly LanguageInfo[]): LanguageInfo[] {
  * over. The server keeps the times of the last full scan, so the list says so. */
 function ParseTimes(props: { run: Run | undefined; languages: readonly LanguageInfo[] }) {
   const items = () => timed(props.languages);
+  const total = () => items().reduce((sum, item) => sum + (item.parse_micros ?? 0), 0);
   const over = () =>
     props.run !== undefined && stageState(props.run, FILE_STAGE) === STAGE_STATE.done;
   return (
     <Show when={over() && items().length > 0}>
       <ul class={styles.sub} aria-label={t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}>
+        <li class={styles.subHead}>{t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}</li>
         <For each={items()}>
           {(item) => (
             <li class={styles.subRow}>
               <span>{languageName(item.language)}</span>
               <span class={styles.time}>
+                {parseShare(item.parse_micros ?? 0, total(), currentLanguage())}
+              </span>
+              <span class={styles.subTime}>
                 {parseTime(item.parse_micros ?? 0, currentLanguage())}
               </span>
             </li>
           )}
         </For>
-        <li class={styles.subNote}>{t(I18N_KEYS.SCAN_PARSE_LANGUAGES)}</li>
+        <li class={styles.subNote}>{t(I18N_KEYS.SCAN_PARSE_SHARE_NOTE)}</li>
       </ul>
     </Show>
   );

@@ -14,6 +14,7 @@ mod cases {
         SourceFile {
             loc: Loc(10),
             syntax_problems: Vec::new(),
+            legacy_text: false,
             language: LanguageId::new(language).unwrap(),
             path: RelativePath::new(path).unwrap(),
             snapshot: SnapshotId::new(1),
@@ -39,6 +40,9 @@ mod cases {
             origin: SymbolOrigin::Syntax,
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
         }
     }
 

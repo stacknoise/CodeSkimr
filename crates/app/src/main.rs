@@ -38,6 +38,8 @@ mod consts;
 mod cpu_time;
 mod credential;
 #[cfg(test)]
+mod drift_tests;
+#[cfg(test)]
 mod e2e;
 mod embedded_packs;
 mod embedded_ui;
@@ -108,6 +110,7 @@ mod run;
 mod running;
 mod scan;
 mod scan_compare;
+mod scan_lock;
 mod scope_cli;
 #[cfg(test)]
 mod security_http_tests;

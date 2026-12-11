@@ -78,6 +78,15 @@ describe("the words of a job", () => {
     expect(titleOf({ ...RUNNING, kind: "level2", mode: null, language: "rust" })).toBe(
       "Level 2 check (rust)",
     );
+    expect(
+      titleOf({
+        ...RUNNING,
+        kind: "level2",
+        mode: null,
+        language: null,
+        languages: ["typescript", "javascript", "tsx"],
+      }),
+    ).toBe("Level 2 check (typescript/javascript/tsx)");
     expect(titleOf(DONE)).toBe("Load statistics");
     expect(titleOf({ ...DONE, kind: "other" })).toBe("other");
   });

@@ -304,7 +304,6 @@ function Head() {
         sort={snapshotOrder()}
         onSort={sortSnapshotsBy}
         numberClass={styles.number}
-        trailing={<th aria-label={t(I18N_KEYS.SCAN_HISTORY_COMPARE)} />}
       />
     </thead>
   );

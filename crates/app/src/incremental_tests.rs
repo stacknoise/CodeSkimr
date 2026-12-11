@@ -285,7 +285,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
     let first = session.scan_quick(ScanMode::Full).unwrap();
     assert_eq!(warnings_of(&first), Vec::<(String, u64)>::new());
     // `Target.Do()` in `Caller.cs` and in `Util.cs` now matches two overloads.
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     apply(&folder, &[("Target.cs", Some(overloads))]);
     let incremental = session.scan_quick(ScanMode::Incremental).unwrap();
     let expected = vec![("RES-301".to_owned(), 2)];
@@ -299,7 +299,7 @@ fn places_with_several_candidates_are_one_warning_in_both_ways_of_scanning() {
 /// the overload goes. After every step it is the one of a full scan.
 #[test]
 fn the_count_of_ambiguous_places_follows_a_full_scan_over_several_scans() {
-    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n";
+    let overloads = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n";
     let one = "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n}\n";
     let other = "namespace Demo;\n\npublic class Other\n{\n    public void New() { }\n}\n";
     let util = "namespace Demo;\n\npublic class Util\n{\n    public void Work()\n    {\n        Target.Do();\n        Target.Do();\n    }\n}\n";
@@ -320,7 +320,29 @@ fn an_added_overload_is_found_by_the_unchanged_callers() {
     assert_same(&[(
         "Target.cs",
         Some(
-            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int x) { }\n}\n",
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do<T>() { }\n}\n",
+        ),
+    )]);
+}
+
+/// A second overload that takes another number of arguments is no candidate of the unchanged
+/// callers (ADR 0191), and one that takes the same number is: both ways of scanning agree.
+#[test]
+fn an_overload_with_another_number_of_arguments_leaves_the_unchanged_callers_alone() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do() { }\n    public static void Do(int n) { }\n}\n",
+        ),
+    )]);
+}
+
+#[test]
+fn an_overload_that_takes_the_same_number_of_arguments_still_counts_for_the_unchanged_callers() {
+    assert_same(&[(
+        "Target.cs",
+        Some(
+            "namespace Demo;\n\npublic class Target\n{\n    public static void Do(params int[] rest) { }\n    public static void Do() { }\n}\n",
         ),
     )]);
 }
@@ -401,10 +423,11 @@ fn a_scan_that_finds_nothing_changed_keeps_the_snapshot_and_a_change_after_it_is
     assert_eq!(references_of(&data), full);
 }
 
-/// A C# class in Windows-1252, which is not read: the scan leaves the file out for good.
+/// A C# class that is no text in any encoding (a NUL byte after a byte that is no UTF-8), which is
+/// not read: the scan leaves the file out for good (ADR 0214).
 fn unreadable_class(comment: &str) -> Vec<u8> {
     let mut bytes = b"namespace Demo;\n\npublic class Legacy\n{\n    // M".to_vec();
-    bytes.push(0xFC);
+    bytes.extend_from_slice(&[0xFC, 0x00]);
     bytes.extend_from_slice(comment.as_bytes());
     bytes.extend_from_slice(b"\n}\n");
     bytes
@@ -1494,4 +1517,27 @@ fn a_scan_of_an_unchanged_project_reports_all_its_stages_in_order() {
     assert!(in_order(&stage_labels(&full)), "{:?}", stage_labels(&full));
     assert!(in_order(&stage_labels(&unchanged)));
     assert_eq!(stage_labels(&unchanged), order);
+}
+
+#[test]
+fn a_windows_1252_file_is_read_with_a_warning_and_not_left_out() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    write_project(&folder, BASE, &[]);
+    let mut bytes = b"namespace Demo;\n\npublic class Legacy\n{\n    // M".to_vec();
+    bytes.extend_from_slice(&[0xFC, b'\n']);
+    bytes.extend_from_slice(b"    public int Find() { return 1; }\n}\n");
+    fs::write(folder.join("Legacy.cs"), bytes).unwrap();
+    let data = locations(&root.path().join("data"));
+    let step = session(&folder, &data);
+    let summary = step.scan_quick(ScanMode::Full).unwrap();
+    assert!(summary.left_out.files.is_empty(), "{:?}", summary.left_out);
+    assert_eq!(left_out_stored(&data), Vec::<String>::new());
+    let config = config_files::load(&data, &GlobalOptions::default(), None).unwrap();
+    let warnings = warnings_stored(&open_store(&data, &config).unwrap());
+    assert!(warnings.contains(&"PRS-105 1".to_owned()), "{warnings:?}");
+    // An incremental scan that finds nothing new keeps the warning.
+    step.scan_quick(ScanMode::Incremental).unwrap();
+    let warnings = warnings_stored(&open_store(&data, &config).unwrap());
+    assert!(warnings.contains(&"PRS-105 1".to_owned()), "{warnings:?}");
 }

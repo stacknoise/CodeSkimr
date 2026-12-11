@@ -87,6 +87,9 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
     Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -301,6 +304,7 @@ fn demo_graph() -> NamespaceGraph {
     let node = |name: &str| NamespaceNode {
         name: QualifiedName::new(name).unwrap(),
         types: 2,
+        files: 2,
     };
     let edge = |from, to, count| NamespaceEdge { from, to, count };
     NamespaceGraph {
@@ -462,6 +466,7 @@ fn pattern_file() -> SourceFile {
         content_hash: ContentHash::new("h").unwrap(),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
@@ -487,6 +492,9 @@ fn pattern_symbols() -> Vec<Symbol> {
         origin: codeskimr_domain::SymbolOrigin::Syntax,
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
     };
     vec![
         make(1, "OrderObserver", SymbolKind::Interface, None),
@@ -856,6 +864,7 @@ impl FileAnalyzer for FakeDisk {
             snapshot: request.snapshot,
             id: request.ids.file(),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         };
         let mut function = symbol_named(
             request.ids.symbol().get(),
@@ -1100,6 +1109,7 @@ impl ScanReportStore for FakeReports {
         let line = |language: &str, outcome| LanguageLine {
             language: LanguageId::new(language).unwrap(),
             outcome,
+            at: None,
         };
         Ok(Some(ScanReport {
             last: LastScan {

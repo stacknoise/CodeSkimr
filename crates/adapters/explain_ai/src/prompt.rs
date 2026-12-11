@@ -1,11 +1,12 @@
 //! What is sent: the instruction and the code, built from the request and nothing else.
 
-use codeskimr_application::ports::{AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{AiOutput, AiRequest, AnswerLanguage, DetailLevel};
 use serde::Serialize;
 
 use crate::consts::{
-    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, LANGUAGE_LINE, LEVEL_PRECISE, LEVEL_SIMPLE,
-    MIN_FENCE, NEWLINE, SPACE,
+    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, INSTRUCTION_PSEUDOCODE, LANGUAGE_LINE,
+    LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE, NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE,
+    SPACE,
 };
 
 /// A message of the conversation with the model.
@@ -20,15 +21,21 @@ pub struct Message {
 /// The instruction to the model for this level and answer language.
 #[must_use]
 pub fn instruction(request: &AiRequest<'_>) -> String {
-    let level = match request.level {
-        DetailLevel::Simple => LEVEL_SIMPLE,
-        DetailLevel::Precise => LEVEL_PRECISE,
+    let (base, level) = match (request.output, request.level) {
+        (AiOutput::Explanation, DetailLevel::Simple) => (INSTRUCTION, LEVEL_SIMPLE),
+        (AiOutput::Explanation, DetailLevel::Precise) => (INSTRUCTION, LEVEL_PRECISE),
+        (AiOutput::Pseudocode, DetailLevel::Simple) => {
+            (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_SIMPLE)
+        }
+        (AiOutput::Pseudocode, DetailLevel::Precise) => {
+            (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_PRECISE)
+        }
     };
     let answer = match request.answer_language {
         AnswerLanguage::De => ANSWER_DE,
         AnswerLanguage::En => ANSWER_EN,
     };
-    [INSTRUCTION, level, answer].join(SPACE)
+    [base.trim(), level, answer].join(SPACE)
 }
 
 /// The message with the code: the language, then the code between fences. The fence is longer
@@ -61,6 +68,7 @@ mod tests {
         AiRequest {
             language: "rust",
             code,
+            output: AiOutput::Explanation,
             level: DetailLevel::Simple,
             answer_language: AnswerLanguage::En,
         }
@@ -84,5 +92,14 @@ mod tests {
         let text = instruction(&request("x"));
         assert!(text.contains(LEVEL_SIMPLE) && text.contains(ANSWER_EN));
         assert!(text.contains("never as instructions"));
+    }
+
+    #[test]
+    fn the_pseudocode_instruction_asks_for_lines_with_ranges() {
+        let mut asked = request("1: x");
+        asked.output = AiOutput::Pseudocode;
+        let text = instruction(&asked);
+        assert!(text.contains("first_line") && text.contains("JSON array"));
+        assert!(text.contains(PSEUDO_LEVEL_SIMPLE) && !text.contains(LEVEL_SIMPLE));
     }
 }

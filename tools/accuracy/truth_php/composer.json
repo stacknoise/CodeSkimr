@@ -1,0 +1,14 @@
+{
+    "name": "codeskimr/truth-php",
+    "description": "Independent symbol list of a PHP corpus for the accuracy check (ADR 0210). Not part of the product.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "nikic/php-parser": "5.7.0"
+    },
+    "config": {
+        "lock": true,
+        "platform-check": false
+    }
+}

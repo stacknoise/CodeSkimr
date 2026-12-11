@@ -2,11 +2,9 @@ import { createEffect, createSignal, type JSX, on, onCleanup, Show } from "solid
 import { Portal } from "solid-js/web";
 import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { useKeydown } from "../../shared/keys/keydown";
-import { useLayer } from "../../shared/keys/layers";
-import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { useDialog } from "../../shared/ui/dialogFocus";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
-import { CLOSE_KEY, DIALOG, DIALOG_TITLE_ID, PREVIEW_DELAY_MS } from "./consts";
+import { DIALOG, DIALOG_TITLE_ID, PREVIEW_DELAY_MS } from "./consts";
 import { closeDialog, type DialogTarget, previewRules, saveFailed, saveRules } from "./editor";
 import { ForbidForm, LayersForm, PublicApiForm, RemoveBody, type Draft } from "./RuleForms";
 import type { RuleOut, RulesInput, RulesOut } from "./types";
@@ -123,9 +121,10 @@ export function RuleDialog(props: { project: number; data: RulesOut; target: Dia
   let dialog: HTMLDivElement | undefined;
   const draft = draftOf(props.project, props.data, props.target);
   const preview = usePreview(draft);
-  useLayer(() => true);
-  useKeydown((event) => event.key === CLOSE_KEY && closeDialog());
-  useDialogFocus(() => dialog);
+  useDialog(
+    () => closeDialog(),
+    () => dialog,
+  );
   const shown: () => JSX.Element = () => draft.body;
   return (
     <Portal>

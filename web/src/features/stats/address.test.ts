@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readStatsAddress, writeStatsAddress } from "./address";
-import { KINDS_ALL, ORDER_CERTAIN, TAB } from "./consts";
+import { HOT_VIEW, HOT_WINDOW_DEFAULT, KINDS_ALL, ORDER_CERTAIN, TAB } from "./consts";
 
 describe("address of the screen Statistics (ADR 0157)", () => {
   it("reads the defaults from an empty query", () => {
@@ -14,6 +14,8 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       assessment: null,
       hideLeftOut: true,
       sort: null,
+      hotWindow: HOT_WINDOW_DEFAULT,
+      hotView: HOT_VIEW.map,
     });
   });
 
@@ -28,6 +30,8 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       assessment: "private",
       hideLeftOut: false,
       sort: { column: "name", direction: "descending" },
+      hotWindow: 100,
+      hotView: HOT_VIEW.table,
     } as const;
     writeStatsAddress(now);
     expect(readStatsAddress()).toEqual(now);
@@ -40,5 +44,9 @@ describe("address of the screen Statistics (ADR 0157)", () => {
     expect(address.tab).toBe(TAB.overview);
     expect(address.kinds).toBe(KINDS_ALL);
     expect(address.sort).toBeNull();
+    expect(readStatsAddress(new URLSearchParams("window=7&view=x"))).toMatchObject({
+      hotWindow: HOT_WINDOW_DEFAULT,
+      hotView: HOT_VIEW.map,
+    });
   });
 });

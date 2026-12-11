@@ -341,4 +341,46 @@ mod tests {
         assert_eq!(lines("Step.IsSelected"), [12, 13, 14, 20, 30, 31]);
         assert_eq!(lines("Step.Count"), [15, 20]);
     }
+
+    /// The `(line, confidence)` of the calls that reach `name` in `extensions.cs`.
+    fn extension_calls(name: &str) -> Vec<(u32, Confidence)> {
+        let (facts, found) = resolved("extensions.cs");
+        found
+            .iter()
+            .filter(|r| r.kind == ReferenceKind::Call)
+            .filter(|r| {
+                facts
+                    .symbols
+                    .iter()
+                    .any(|s| s.id == r.to && s.qualified_name.as_str() == name)
+            })
+            .map(|r| (r.span.start().line, r.confidence))
+            .collect()
+    }
+
+    #[test]
+    fn a_call_that_no_member_of_the_receiver_answers_reaches_the_extension_methods() {
+        // `s.Shout()` has two extension methods of that name; the one of `string` is not told
+        // apart from the one of `int` by the parameter type, so both are probable.
+        assert_eq!(
+            extension_calls("Demo.Util.Helpers.Shout"),
+            [(37, Confidence::Probable)]
+        );
+        assert_eq!(
+            extension_calls("Demo.Util.Other.Shout"),
+            [(37, Confidence::Probable)]
+        );
+        assert_eq!(
+            extension_calls("Demo.Util.Helpers.Pad"),
+            [(41, Confidence::Probable)]
+        );
+    }
+
+    #[test]
+    fn a_member_of_the_receiver_wins_over_an_extension_method_of_the_name() {
+        assert_eq!(
+            extension_calls("Demo.Util.Own.Pad"),
+            [(42, Confidence::Certain)]
+        );
+    }
 }

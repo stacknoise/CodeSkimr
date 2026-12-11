@@ -16,6 +16,19 @@ use crate::consts::{
 };
 use crate::error::{StorageError, StorageResult};
 
+/// Reads the row with this id, if there is one; the shape of every lookup by id.
+pub fn find_by_id<Row>(
+    conn: &rusqlite::Connection,
+    query: &str,
+    id: u64,
+    read: fn(&rusqlite::Row<'_>) -> rusqlite::Result<Row>,
+) -> StorageResult<Option<Row>> {
+    use rusqlite::OptionalExtension;
+    Ok(conn
+        .query_row(query, rusqlite::params![column_int(id)?], read)
+        .optional()?)
+}
+
 /// An id or count as a column value.
 pub fn column_int(value: u64) -> StorageResult<i64> {
     i64::try_from(value).map_err(|_| StorageError::OutOfRange)
@@ -194,4 +207,10 @@ pub(crate) fn rows_of_snapshot<T>(
         read(&Cols::new(row))
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// A count or measure from the store as `u32`; a negative value is 0, one out of range (never
+/// stored) is the limit.
+pub(crate) fn small(value: i64) -> u32 {
+    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
 }

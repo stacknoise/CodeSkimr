@@ -67,6 +67,7 @@ pub fn file(snapshot: u64, id: u64, path: &str, hash: &str) -> SourceFile {
         content_hash: ContentHash::new(hash).unwrap(),
         loc: Loc(10),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     }
 }
 
@@ -81,6 +82,9 @@ pub fn symbol(
     Symbol {
         is_test: false,
         is_entry: false,
+        min_arguments: None,
+        max_arguments: None,
+        form: codeskimr_domain::CallForm::Member,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind,

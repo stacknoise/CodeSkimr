@@ -5,6 +5,8 @@ export const HIDDEN_LINES_PREFIX = "codeskimr.legend.hidden.";
 export const LEGEND_DIAGRAM = {
   layers: "layers",
   usages: "usages",
+  layerPicture: "layer-picture",
+  bundled: "bundled",
 } as const;
 export type LegendDiagram = (typeof LEGEND_DIAGRAM)[keyof typeof LEGEND_DIAGRAM];
 

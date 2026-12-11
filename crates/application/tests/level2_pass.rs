@@ -45,6 +45,7 @@ mod cases {
             content_hash: ContentHash::new("h").unwrap(),
             loc: Loc(3),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         }
     }
 
@@ -263,6 +264,9 @@ mod cases {
         codeskimr_domain::Symbol {
             is_test: false,
             is_entry: false,
+            min_arguments: None,
+            max_arguments: None,
+            form: codeskimr_domain::CallForm::Member,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,
@@ -803,6 +807,41 @@ mod cases {
     }
 
     #[test]
+    fn a_shared_run_counts_its_files_for_each_language_apart() {
+        let outcome = run(Setup {
+            files: vec![
+                file(1, "a.ts", "typescript"),
+                file(2, "b.ts", "typescript"),
+                file(3, "c.js", "javascript"),
+                file(4, "d.tsx", "tsx"),
+            ],
+            indexers: vec![
+                ("typescript", "scip-typescript"),
+                ("javascript", "scip-typescript"),
+                ("tsx", "scip-typescript"),
+            ],
+            ..Setup::default()
+        });
+        let files: Vec<(String, u64)> = outcome
+            .result
+            .reports
+            .iter()
+            .filter_map(|report| match report.outcome {
+                Level2Outcome::Checked { files, .. } => Some((report.language.to_string(), files)),
+                Level2Outcome::Skipped(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            files,
+            vec![
+                ("typescript".to_owned(), 2),
+                ("javascript".to_owned(), 1),
+                ("tsx".to_owned(), 1),
+            ]
+        );
+    }
+
+    #[test]
     fn after_a_run_only_the_files_of_its_group_are_read_again() {
         let outcome = run(Setup {
             files: vec![file(1, "a.ts", "typescript"), file(2, "b.py", "python")],
@@ -883,6 +922,41 @@ mod cases {
         });
         assert_eq!(outcome.imports, vec![vec!["a.cs".to_owned()]]);
         assert_eq!(counted(&outcome.result), Some((1, 1, 4, 3, 2, 0)));
+    }
+
+    #[test]
+    fn a_changed_file_is_stale_for_its_own_language_only_in_a_shared_run() {
+        let outcome = run(Setup {
+            files: vec![
+                file(1, "a.ts", "typescript"),
+                file(2, "b.js", "javascript"),
+                file(3, "c.js", "javascript"),
+            ],
+            changed: vec!["c.js"],
+            indexers: vec![
+                ("typescript", "scip-typescript"),
+                ("javascript", "scip-typescript"),
+            ],
+            ..Setup::default()
+        });
+        let counts: Vec<(String, u64, u64)> = outcome
+            .result
+            .reports
+            .iter()
+            .filter_map(|report| match report.outcome {
+                Level2Outcome::Checked { files, stale, .. } => {
+                    Some((report.language.to_string(), files, stale))
+                }
+                Level2Outcome::Skipped(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            counts,
+            vec![
+                ("typescript".to_owned(), 1, 0),
+                ("javascript".to_owned(), 1, 1),
+            ]
+        );
     }
 
     #[test]
@@ -1013,6 +1087,7 @@ mod cases {
         )
         .unwrap();
         PendingReference {
+            arguments: None,
             from: SymbolId::new(1),
             file: FileId::new(file),
             span,

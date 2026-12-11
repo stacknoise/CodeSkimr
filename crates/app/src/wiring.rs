@@ -2,15 +2,15 @@
 //!
 //! This is the only place that knows concrete adapter types (blueprint 4.1).
 
-use std::collections::BTreeMap;
 use std::num::NonZeroU32;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
+use crate::rules_check::DriftRules;
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::config::{Config, Level2, Runtime};
+use codeskimr_application::drift::DriftStep;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
@@ -46,6 +46,7 @@ use crate::consts::{
 use crate::locations::Locations;
 use crate::redact::redact;
 use crate::refresh::{Refresher, RefreshingSource};
+use crate::scan_lock::FileScanLocks;
 pub use crate::shared_keystore::{Secrets, SharedKeystore};
 
 /// What the fetcher of Git sources sees of the secrets: everything except the installation
@@ -118,7 +119,9 @@ pub fn scanner_over(
     let discovery = Arc::clone(&analysis.discovery);
     let analyzer = Arc::clone(&analysis.analyzer);
     let indexers = analysis.indexers.clone();
-    let ids = shared_ids(locations.database());
+    // One registry per scanner: the scan lock lets one scan of a project run at a time, and each
+    // scan moves the sequence up to the project file when it starts, so nothing is shared.
+    let ids = Arc::new(ProjectIds::default());
     let pass = Level2Pass {
         runner: index_runner(locations, &config.level2),
         importer: Arc::new(ScipImporter::new(Arc::new(FolderText))),
@@ -149,9 +152,11 @@ pub fn scanner_over(
         max_left_out_listed: config.scan.max_left_out_listed,
     };
     Scanner::new(ports, &ids, events.clone())
+        .with_locks(Arc::new(FileScanLocks::new(locations)))
         .with_memory(crate::memory_limit::scan_limit(config))
         .with_level2(pass)
         .with_alerts(alert_step(store, events))
+        .with_drift(drift_step(store))
         .with_reports(ReportStep::new(store.clone(), Arc::new(SystemClock)))
 }
 
@@ -164,6 +169,14 @@ fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProv
             Arc::new(ForRemotes(Arc::clone(secrets))),
         ),
         Refresher::new(Arc::clone(secrets)),
+    )
+}
+
+/// The drift step of ADR 0219 over the store: the rules judge over its references.
+fn drift_step(store: &Arc<SqliteStore>) -> DriftStep {
+    DriftStep::new(
+        Arc::new(DriftRules::new(store.clone(), Arc::new(Blake3Digest))),
+        store.clone(),
     )
 }
 
@@ -241,21 +254,6 @@ pub fn indexer_check(
         runner,
         Arc::new(SystemClock),
     )))
-}
-
-/// The id sequences of the projects of this data folder in this process. Scans of different
-/// projects run at the same time (the UI, MCP `rescan`); one sequence per project keeps the ids
-/// of a scan apart from those another scan of the same project has reserved but not stored yet.
-/// The scanner moves it up to the project file again when each scan starts, which covers what
-/// another process stored in the meantime; two processes that scan the same project at the very
-/// same moment stay uncoordinated.
-fn shared_ids(database: PathBuf) -> Arc<ProjectIds> {
-    static IDS: OnceLock<Mutex<BTreeMap<PathBuf, Arc<ProjectIds>>>> = OnceLock::new();
-    let mut all = IDS
-        .get_or_init(Mutex::default)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    Arc::clone(all.entry(database).or_default())
 }
 
 /// The two ports that read code: walking the files and analysing one of them. The scan and the

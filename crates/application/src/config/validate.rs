@@ -77,28 +77,23 @@ fn check_explain(explain: &Explain) -> Result<(), ConfigError> {
     positive(keys::EXPLAIN_AI_TIMEOUT_SECONDS, explain.ai.timeout_seconds)
 }
 
-/// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.
-fn check_tsconfig_depth(depth: u32) -> Result<(), ConfigError> {
-    positive(keys::MAX_TSCONFIG_DEPTH, depth)?;
-    if depth > MAX_TSCONFIG_DEPTH_LIMIT {
-        return fail(
-            keys::MAX_TSCONFIG_DEPTH,
-            Violation::MustNotPass(u64::from(MAX_TSCONFIG_DEPTH_LIMIT)),
-        );
+/// `value` of the setting `key` must be positive and at most `limit`.
+fn bounded(key: &'static str, value: u32, limit: u32) -> Result<(), ConfigError> {
+    positive(key, value)?;
+    if value > limit {
+        return fail(key, Violation::MustNotPass(u64::from(limit)));
     }
     Ok(())
 }
 
+/// `scan.max_tsconfig_depth` must be positive and at most `MAX_TSCONFIG_DEPTH_LIMIT`.
+fn check_tsconfig_depth(depth: u32) -> Result<(), ConfigError> {
+    bounded(keys::MAX_TSCONFIG_DEPTH, depth, MAX_TSCONFIG_DEPTH_LIMIT)
+}
+
 /// `compare.max_lines` must be positive and at most `MAX_COMPARE_LINES_LIMIT`.
 fn check_compare_lines(max_lines: u32) -> Result<(), ConfigError> {
-    positive(keys::COMPARE_MAX_LINES, max_lines)?;
-    if max_lines > MAX_COMPARE_LINES_LIMIT {
-        return fail(
-            keys::COMPARE_MAX_LINES,
-            Violation::MustNotPass(u64::from(MAX_COMPARE_LINES_LIMIT)),
-        );
-    }
-    Ok(())
+    bounded(keys::COMPARE_MAX_LINES, max_lines, MAX_COMPARE_LINES_LIMIT)
 }
 
 /// The sizes and limits of the dependency map must be positive.
@@ -108,6 +103,7 @@ fn check_graph(graph: &Graph) -> Result<(), ConfigError> {
     positive(keys::GRAPH_ROW_BOXES, graph.row_boxes)?;
     positive(keys::GRAPH_RISK_MAX, graph.risk_max)?;
     positive(keys::GRAPH_MAX_MODULES, graph.max_modules)?;
+    positive(keys::GRAPH_MAX_FILES, graph.max_files)?;
     positive(keys::GRAPH_MAX_PLACES, graph.max_places)?;
     positive(keys::GRAPH_SUGGEST_MAX_LAYERS, graph.suggest_max_layers)
 }
@@ -391,7 +387,6 @@ fn check_budgets(budgets: &Budgets) -> Result<(), ConfigError> {
         (keys::PATTERNS_FIND_MS, budgets.patterns_find_ms),
         (keys::CONVENTIONS_CHECK_MS, budgets.conventions_check_ms),
         (keys::MEMORY_MB, budgets.memory_1m_loc_mb),
-        (keys::BINARY_SIZE_MB, budgets.binary_size_mb),
     ];
     for (key, value) in timings {
         positive(key, value)?;

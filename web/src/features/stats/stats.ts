@@ -3,10 +3,19 @@ import type { StatsAddress } from "./address";
 import { ApiError } from "../../shared/api/client";
 import { runCommand } from "../../shared/api/commands";
 import { showUsages } from "../../shared/navigation/navigation";
+import { SORT_DIRECTION } from "../../shared/table/consts";
 import type { SortState } from "../../shared/table/sort";
 import { projectBusy } from "../projects/busy";
 import { openHit } from "../search/search";
-import { sortedRows } from "./order";
+import {
+  fetchHotspots,
+  resetHotspots,
+  setHotView,
+  setHotWindow,
+  hotView,
+  hotWindow,
+} from "./hotspots";
+import { fetchCodeMap, resetCodeMap } from "./codeMap";
 import {
   COMMAND,
   FILTER_FIELD,
@@ -91,7 +100,7 @@ export const statsSort = tableSort;
 export const sortStats = setTableSort;
 /** The rows of the ranking in the order the table shows them. */
 export function shownRows(): Row[] {
-  return sortedRows(ranking()?.rows ?? [], tableSort());
+  return ranking()?.rows ?? [];
 }
 
 /** Shows a view, with a choice of kinds if the caller wants one (a card of types leads to a
@@ -123,6 +132,13 @@ function filterFor(field: keyof typeof FILTER_FIELD, name: RankingName): UnusedF
   return name === TAB.unused && entry?.field === field ? entry.id : null;
 }
 
+/** The sort of the table as the request names it: the column and whether the largest comes first. */
+function sortInput(sort: SortState | null) {
+  return sort === null
+    ? null
+    : { column: sort.column, descending: sort.direction === SORT_DIRECTION.descending };
+}
+
 function rankingInput(project: number, name: RankingName) {
   return {
     project,
@@ -135,6 +151,8 @@ function rankingInput(project: number, name: RankingName) {
     assessment: filterFor(FILTER_FIELD.assessment, name),
     reason: filterFor(FILTER_FIELD.reason, name),
     limit: ROW_LIMIT,
+    // The server sorts all rows and cuts afterwards (ADR 0205).
+    sort: sortInput(tableSort()),
   };
 }
 
@@ -166,12 +184,25 @@ async function fetchRanking(
   }
 }
 
+/** The load of the view itself: the overview has none, the hotspots and the code map their own
+ * commands, the other tabs a ranking. */
+function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
+  const [mine, signal] = load;
+  if (view === TAB.hotspots) {
+    return fetchHotspots(project, signal, () => mine === latest);
+  }
+  if (view === TAB.codeMap) {
+    return fetchCodeMap(project, signal, () => mine === latest);
+  }
+  return view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
+}
+
 /** The overview feeds the cards, the counter of the tab and the histogram, so every view loads it
  * next to its own ranking. */
 async function fetchView(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
-  const ranked = view === TAB.overview ? Promise.resolve() : fetchRanking(project, view, load);
-  await Promise.all([fetchOverview(project, mine, signal), ranked]);
+  const own = fetchOwn(project, view, load);
+  await Promise.all([fetchOverview(project, mine, signal), own]);
 }
 
 /** Loads the view that is shown for a project. A failure is kept for the screen. Only the answers
@@ -235,6 +266,8 @@ export function applyStatsAddress(from: StatsAddress): void {
   setAssessment(from.assessment);
   setHideLeftOut(from.hideLeftOut);
   setTableSort(from.sort);
+  setHotWindow(from.hotWindow);
+  setHotView(from.hotView);
 }
 
 /** The question the signals hold now, for the address. */
@@ -248,6 +281,8 @@ export function statsAddress(): StatsAddress {
     assessment: assessment(),
     hideLeftOut: hideLeftOut(),
     sort: tableSort(),
+    hotWindow: hotWindow(),
+    hotView: hotView(),
   };
 }
 
@@ -277,6 +312,8 @@ export function resetStats(): void {
   setAssessment(null);
   setHideLeftOut(true);
   setTableSort(null);
+  resetHotspots();
+  resetCodeMap();
   setOverview(null);
   setRanking(null);
   setSelected(null);

@@ -97,6 +97,8 @@ pub const PROVIDER_LOCAL: &str = "local";
 pub const PROVIDER_NONE: &str = "none";
 /// The word the answer names the flow view by.
 pub const MODE_FLOW: &str = "flow";
+/// The mode of `symbols.explain` that answers with the code alone (ADR 0158).
+pub const MODE_CODE: &str = "code";
 /// What joins the lines of a file into its text.
 pub const LINE_JOIN: &str = "\n";
 /// Label of the entry node of a flow graph.
@@ -160,6 +162,12 @@ pub const GRAPH_MODULES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_MODULES_DESCRIPT
 
 /// Id of the command that lists the places of one dependency between two modules (ADR 0108).
 pub const GRAPH_MODULE_PLACES: &str = "graph.module_places";
+/// Id of the command `graph.files`.
+pub const GRAPH_FILES: &str = "graph.files";
+/// Title key of `graph.files`.
+pub const GRAPH_FILES_TITLE: &str = i18n::COMMAND_GRAPH_FILES_TITLE;
+/// Description key of `graph.files`.
+pub const GRAPH_FILES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_FILES_DESCRIPTION;
 /// Title key of `graph.module_places`.
 pub const GRAPH_MODULE_PLACES_TITLE: &str = i18n::COMMAND_GRAPH_MODULE_PLACES_TITLE;
 /// Description key of `graph.module_places`.
@@ -703,10 +711,58 @@ pub const STATS_RANKING: &str = "stats.ranking";
 pub const STATS_RANKING_TITLE: &str = i18n::COMMAND_STATS_RANKING_TITLE;
 /// Description key of `stats.ranking`.
 pub const STATS_RANKING_DESCRIPTION: &str = i18n::COMMAND_STATS_RANKING_DESCRIPTION;
+/// Id of the command that lists the files by changes and complexity (ADR 0194).
+pub const STATS_HOTSPOTS: &str = "stats.hotspots";
+/// Title key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
+/// Description key of `stats.hotspots`.
+pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that gives the series of one file over the scans (ADR 0194).
+pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
+/// Title key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
+/// Description key of `stats.hotspot_series`.
+pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that gives the files of the code map (ADR 0195).
+pub const STATS_CODE_MAP: &str = "stats.code_map";
+/// Title key of `stats.code_map`.
+pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
+/// Description key of `stats.code_map`.
+pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
+/// Files of the code map if the caller names no limit, and the most it ever holds.
+pub const CODE_MAP_LIMIT: u32 = 2000;
+/// How many folders of a path make the group of a file in the code map.
+pub const CODE_MAP_GROUP_DEPTH: usize = 2;
+/// The group of a file that lies in no folder.
+pub const CODE_MAP_ROOT_GROUP: &str = ".";
+/// The separator of the parts of a path.
+pub const CODE_MAP_PATH_SEPARATOR: char = '/';
+/// Scans the hotspots count over if the caller names no window.
+pub const HOTSPOT_WINDOW: u32 = 30;
+/// Most scans of the window, whatever the caller asks for.
+pub const HOTSPOT_WINDOW_MAX: u32 = 100;
+/// Files of the hotspot view if the caller names no limit.
+pub const HOTSPOT_LIMIT: u32 = 300;
+/// Most files of the hotspot view, whatever the caller asks for.
+pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
+/// Fewer scans with a history than this give no picture, only a hint.
+pub const HOTSPOT_MIN_SCANS: u32 = 5;
+/// The whole in percent.
+pub const PERCENT: u32 = 100;
+/// A file counts as often changed from this share of the scans of the window, in percent.
+pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
+/// The complexity of a file is higher than at the start of the window.
+pub const TREND_WORSE: &str = "worse";
+/// The complexity of a file is lower than at the start of the window.
+pub const TREND_BETTER: &str = "better";
+/// The complexity of a file is the same as at the start of the window.
+pub const TREND_SAME: &str = "same";
 /// Rows of a ranking if the caller names no limit.
 pub const STATS_LIMIT: u32 = 100;
 /// Most rows of a ranking, whatever the caller asks for.
 pub const STATS_LIMIT_MAX: u32 = 500;
+/// The rows a sorted ranking reads before it cuts to the limit: all of them (ADR 0205).
+pub const STATS_SORT_READ_ALL: usize = usize::MAX;
 /// Rows of each card of the overview.
 pub const STATS_TOP: u32 = 5;
 
@@ -1174,7 +1230,59 @@ pub const EXPLAIN_AI_FILE_MAX_BYTES: u64 = 8192;
 pub const EXPLAIN_AI_MODEL_MAX_CHARS: usize = 100;
 /// Longest address of a local endpoint that is stored.
 pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
+/// Shortest wait for the answer of the AI provider that can be saved, in seconds.
+pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
+/// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour).
+pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
+/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199).
+pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200).
+pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
+/// Fewest tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
+/// Most tokens an answer of the AI provider may be given, as saved.
+pub const EXPLAIN_AI_TOKENS_MAX: u32 = 32000;
 /// Longest API key that is stored.
 pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
 /// The user name stored next to the API key; the credential holds a name and a secret.
 pub const EXPLAIN_AI_KEY_USER: &str = "api-key";
+/// Id of the command that forgets the kept answers of the AI explanation (ADR 0190).
+pub const EXPLAIN_AI_CACHE_CLEAR: &str = "explain_ai.cache_clear";
+/// Title key of `explain_ai.cache_clear`.
+pub const EXPLAIN_AI_CACHE_CLEAR_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_TITLE;
+/// Description key of `explain_ai.cache_clear`.
+pub const EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION: &str =
+    i18n::COMMAND_EXPLAIN_AI_CACHE_CLEAR_DESCRIPTION;
+/// File in the data folder that holds the kept answers of the AI explanation.
+pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
+/// Largest such file that is read; a bigger one counts as empty (4 MiB).
+pub const EXPLAIN_AI_CACHE_FILE_MAX_BYTES: u64 = 4 * 1024 * 1024;
+/// Most answers that are kept; the oldest make room.
+pub const EXPLAIN_AI_CACHE_MAX_ENTRIES: usize = 100;
+/// Longest answer that is kept, in characters.
+pub const EXPLAIN_AI_CACHE_ANSWER_MAX_CHARS: usize = 20_000;
+/// Id of the command that lists the calls of a symbol in the order of the code (ADR 0197).
+pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
+/// Title key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_TITLE: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_TITLE;
+/// Description key of `symbols.sequence`.
+pub const SYMBOLS_SEQUENCE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_DESCRIPTION;
+/// How many steps deep the sequence goes if the caller does not say.
+pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
+/// The most steps deep the sequence goes, whatever the caller asks.
+pub const SEQUENCE_MAX_DEPTH: u32 = 6;
+/// The most calls one sequence lists; the rest is counted as cut.
+pub const SEQUENCE_MAX_CALLS: usize = 200;
+/// The word the answer names the output "explanation" by.
+pub const OUTPUT_EXPLANATION: &str = "explanation";
+/// The word the answer names the output "pseudocode" by.
+pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// What stands between the number of a line and the line in the text that is sent as pseudocode
+/// input.
+pub const NUMBER_SEPARATOR: &str = ": ";
+/// The mark of a code fence.
+pub const FENCE_MARK: &str = "```";
+/// Most entries a pseudocode answer may have; more is not an answer to take.
+pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
+/// Most characters one sentence of a pseudocode answer may have.
+pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;

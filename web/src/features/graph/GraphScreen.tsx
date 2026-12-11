@@ -1,4 +1,4 @@
-import { batch, Show } from "solid-js";
+import { batch, Match, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { annotationIndex, annotationsAvailable } from "../annotations/store";
@@ -10,7 +10,9 @@ import {
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
 import { typeChosenIn } from "../explorer/explorer";
-import { LEVEL } from "./consts";
+import { LEVEL, VIEW } from "./consts";
+import { BundledScreen } from "./BundledScreen";
+import { MatrixScreen } from "./MatrixScreen";
 import {
   graphData,
   graphFailed,
@@ -18,6 +20,8 @@ import {
   graphDepth,
   graphFocus,
   graphLevel,
+  graphView,
+  setGraphView,
   modulesInfo,
   setGraphDepth,
   setGraphNamespace,
@@ -27,6 +31,7 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
+import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
 import { EmptyPanel, SidePanel } from "./SidePanel";
@@ -138,21 +143,26 @@ function Notes(props: { current: GraphData }) {
   );
 }
 
-/** The switches of the critical symbols; the layer and module levels have none, a layer is not annotated, and a
- * server without annotations has none either. */
-function criticalSwitches(): CriticalSwitches | null {
-  if (
-    annotationsAvailable() === false ||
-    graphLevel() === LEVEL.layers ||
-    graphLevel() === LEVEL.modules
-  ) {
-    return null;
+/** Why the switches of the critical symbols cannot be used: a layer is not annotated, the module level has no
+ * critical symbols to mark, and a server without annotations has none either. `undefined` where they work. */
+function criticalOff(): string | undefined {
+  if (annotationsAvailable() === false) {
+    return t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_NO_ANNOTATIONS);
   }
+  const level = graphLevel();
+  return level === LEVEL.layers || level === LEVEL.modules
+    ? t(I18N_KEYS.GRAPH_TOGGLE_CRITICAL_LEVEL)
+    : undefined;
+}
+
+/** The switches of the critical symbols, with the reason where they are greyed out. */
+function criticalSwitches(): CriticalSwitches {
   return {
     highlight: highlightCritical(),
     onHighlight: setHighlightCritical,
     only: onlyCriticalAndNeighbours(),
     onOnly: setOnlyCriticalAndNeighbours,
+    off: criticalOff(),
   };
 }
 
@@ -186,6 +196,8 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
       onViolationsOnly={state.setViolationsOnly}
       critical={criticalSwitches()}
       onFit={state.fitView}
+      view={VIEW.map}
+      onView={setGraphView}
     />
   );
 }
@@ -193,7 +205,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
 /** What the critical switches do to the drawn map: the map as it is shown (narrowed to the
  * critical boxes and their neighbours, or whole) and whether a box is drawn as critical. */
 function useCriticalView(current: () => GraphData) {
-  const active = () => criticalSwitches() !== null;
+  const active = () => criticalOff() === undefined;
   return {
     shown: () =>
       active() && onlyCriticalAndNeighbours()
@@ -321,6 +333,44 @@ function Panels(props: { state: MapState; actions: Actions; current: GraphData }
   );
 }
 
+/** Whether the matrix is drawn: it is chosen and the level is the one of the modules (ADR 0192). */
+function matrixShown(): boolean {
+  return graphView() === VIEW.matrix && graphLevel() === LEVEL.modules;
+}
+
+/** Whether the bundled edges are drawn: chosen, and the level is the one of the modules (ADR 0193). */
+function bundledShown(): boolean {
+  return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
+}
+
+/** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
+ * (ADR 0196). */
+function pictureShown(): boolean {
+  return graphView() === VIEW.picture && graphLevel() === LEVEL.layers;
+}
+
+/** The picture chosen on the page: the matrix, the bundled edges, the picture of the layers or the
+ * map with its panel. */
+function Views(props: { state: MapState; actions: Actions; current: GraphData }) {
+  const project = () => props.state.project();
+  return (
+    <Switch
+      fallback={
+        <>
+          <MapPane state={props.state} actions={props.actions} current={props.current} />
+          <Panels state={props.state} actions={props.actions} current={props.current} />
+        </>
+      }
+    >
+      <Match when={matrixShown() && project()}>{(id) => <MatrixScreen project={id()} />}</Match>
+      <Match when={bundledShown()}>
+        <BundledScreen />
+      </Match>
+      <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
+    </Switch>
+  );
+}
+
 /** What is drawn once a project is chosen and the graph did not fail. */
 function Loaded(props: { state: MapState; actions: Actions }) {
   const { state } = props;
@@ -335,12 +385,7 @@ function Loaded(props: { state: MapState; actions: Actions }) {
         )
       }
     >
-      {(current) => (
-        <>
-          <MapPane state={state} actions={props.actions} current={current()} />
-          <Panels state={state} actions={props.actions} current={current()} />
-        </>
-      )}
+      {(current) => <Views state={state} actions={props.actions} current={current()} />}
     </Show>
   );
 }

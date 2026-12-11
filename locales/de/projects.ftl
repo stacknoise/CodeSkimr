@@ -32,7 +32,7 @@ projects-column-status = Status
 projects-column-actions = Aktionen
 projects-hint-keys = Enter öffnet · R zeigt den Scan · N neues Projekt
 
-projects-source-placeholder = Ordner-Pfad oder Git-URL einfügen – oder Ordner hierher ziehen
+projects-source-placeholder = Ordner oder Git-URL einfügen – oder Ordner hierher ziehen
 projects-source-folder = Ordner
 projects-source-git = Git
 projects-status-current = aktuell
@@ -47,7 +47,7 @@ projects-scan-incremental = inkrementell
 projects-scan-seconds = { $seconds } s
 projects-scan-time = { $mode } · { $seconds }
 projects-adding = Scanne …
-projects-drop-without-path = Der Browser verrät den Pfad eines abgelegten Ordners nicht. Füge den Pfad stattdessen in das Feld ein.
+projects-drop-without-path = Der Browser verrät nicht, wo ein abgelegter Ordner liegt. Füge den Ordner stattdessen als Text in das Feld ein.
 projects-load-failed = Die Projektliste konnte nicht geladen werden.
 projects-open = { $name } öffnen
 projects-list-label = Projekte
@@ -125,7 +125,6 @@ projects-level2-explain-no-language = Stufe 2 ist für dieses Projekt nicht mög
 projects-level2-explain-unknown = Der Zustand von Stufe 2 konnte nicht gelesen werden.
 projects-level2-check-again = Zustand neu lesen
 projects-level2-switch-on = Einschalten
-projects-level2-switch-off = Ausschalten
 projects-level2-container-title = Container
 projects-level2-container-engine = Engine
 projects-level2-container-engine-none = nicht gewählt
@@ -134,9 +133,8 @@ projects-level2-container-engine-podman = Podman
 projects-level2-container-root = Root-Daemon
 projects-level2-container-root-released = freigegeben
 projects-level2-container-root-refused = nicht freigegeben
-projects-level2-container-change = Ändern
-projects-level2-container-engine-tip = Das wählt nur der Eigentümer, in einem Terminal: codeskimr level2 container { $id } docker, podman oder none
-projects-level2-container-root-tip = Das gibt nur der Eigentümer frei, in einem Terminal nach Eingabe des Projektnamens: codeskimr level2 container-root { $id }
+projects-level2-container-copy = Befehl kopieren
+projects-level2-container-hint = Änderungen nur in der Konsole, denn eine Webseite darf nie bestimmen, was mit Ihren Rechten läuft. Der Button kopiert den Befehl; bei der Engine tippen Sie docker, podman oder none dahinter.
 projects-level2-opening = Das Konsolenfenster wird geöffnet …
 projects-level2-waiting-title = Bestätigung im Konsolenfenster abschließen
 projects-level2-waiting-text = Um { $time } wurde ein Fenster geöffnet. Lies dort die Warnung und tippe zur Bestätigung den Projektnamen ein. Diese Seite fragt regelmäßig nach und zeigt das Ergebnis hier. Falls du nicht geklickt hast, schließe das Fenster.
@@ -160,7 +158,7 @@ projects-level2-rescan = Erneut scannen
 projects-level2-retry-wait = Warte { $seconds } Sekunden und schalte dann erneut ein.
 projects-credential-settings = Zugangsdaten in den Einstellungen verwalten
 projects-field-source-kind = Quelle
-projects-source-placeholder-folder = Ordnerpfad einfügen – oder einen Ordner hierher ziehen
+projects-source-placeholder-folder = Ordner einfügen – oder einen Ordner hierher ziehen
 projects-source-placeholder-git = Adresse eines Git-Repositorys einfügen
 projects-report-origin-terminal = Terminal
 projects-report-origin-browser = Browser
@@ -187,15 +185,15 @@ projects-report-group-failed-count = { $count ->
     [one] 1 Sprache braucht Aufmerksamkeit
    *[other] { $count } Sprachen brauchen Aufmerksamkeit
   }
-projects-report-group-skipped = Übersprungen
+projects-report-group-skipped = Stufe 2 übersprungen
 projects-report-group-skipped-count = { $count ->
-    [one] 1 Sprache, Voraussetzung fehlt
-   *[other] { $count } Sprachen, Voraussetzung fehlt
+    [one] 1 Sprache: Stufe 1 ist erfolgt, für Stufe 2 fehlt eine Voraussetzung
+   *[other] { $count } Sprachen: Stufe 1 ist erfolgt, für Stufe 2 fehlt eine Voraussetzung
   }
-projects-report-group-waiting = Wartet
+projects-report-group-waiting = Stufe 2 wartet
 projects-report-group-waiting-count = { $count ->
-    [one] 1 Sprache, nicht erneut gestartet
-   *[other] { $count } Sprachen, nicht erneut gestartet
+    [one] 1 Sprache: Stufe 1 ist erfolgt, Stufe 2 nicht erneut gestartet
+   *[other] { $count } Sprachen: Stufe 1 ist erfolgt, Stufe 2 nicht erneut gestartet
   }
 projects-report-group-checked = Geprüft
 projects-report-group-checked-count = { $count ->
@@ -219,6 +217,7 @@ projects-report-chip-failed-workspaces =
        *[other] { $count } Workspaces nicht durchgelaufen
     }
 projects-report-chip-stale = { $language } · { $files } Dateien · { $stale } veraltet
+projects-report-chip-older = Ergebnis von { $time }, älter als der letzte Scan
 projects-report-todo = Was tun: { $text }
 projects-report-action-rescan = Erneut prüfen
 projects-report-action-tools = Zu Werkzeuge
@@ -271,7 +270,7 @@ projects-browse = Durchsuchen …
 projects-browse-waiting-title = Ordner-Dialog geöffnet
 projects-browse-waiting-text = Wähle im Fenster des Betriebssystems einen Ordner. Das Fenster kann hinter diesem Fenster liegen. Diese Seite wartet, bis du auswählst oder abbrichst.
 projects-browse-give-up = Warten abbrechen
-projects-browse-done = Ordner übernommen. Prüfe den Pfad und klicke auf „Hinzufügen & scannen“.
+projects-browse-done = Ordner übernommen. Prüfe den Ordner und klicke auf „Hinzufügen & scannen“.
 
 projects-new-short = Neu
 projects-filter-label = Projekte filtern
@@ -305,7 +304,7 @@ projects-db-state-removing = wird entfernt
 projects-db-state-unreadable = Datei nicht lesbar
 projects-db-size = Größe { $size }
 projects-db-unavailable = Noch nicht verfügbar.
-projects-db-copy = Pfad kopieren
+projects-db-copy = Speicherort kopieren
 projects-db-copied = Kopiert
 projects-source-line = { $parts }
 projects-scan-start-hint = Starte einen Scan mit „Neu scannen“; sein Fortschritt erscheint hier.
@@ -419,8 +418,9 @@ projects-db-about-search-index = Die Namen der Symbole, aufbereitet für die Suc
 projects-db-about-metric-rows = Messwerte je Symbol, etwa Zeilen und Komplexität.
 projects-db-about-symbol-statistics = Eine Zeile je Typ und Aufrufbarem für die Statistik: Nutzungszahlen, Messwerte, Testkennzeichen und Sortierplatz.
 projects-db-about-usage-counts = Wie oft jedes Symbol direkt verwendet wird, nach einem Scan gezählt.
+projects-db-about-member-links = Die Klasse zu Methoden, die in einer anderen Datei stehen als ihre Klasse, je Scan; sie hängt von den Dateien des Scans ab.
 projects-db-about-coupling-rows = Kopplungswerte je Symbol (eingehend, ausgehend, Instabilität); sie hängen von Verweisen über Dateien ab und gehören deshalb zu einem Scan.
-projects-db-about-files = Die Dateien jedes Scans mit Pfad, Sprache und Inhalts-Hash.
+projects-db-about-files = Die Dateien jedes Scans mit Dateiname, Sprache und Inhalts-Hash.
 projects-db-about-type-summary = Eine aufbereitete Zusammenfassung jedes Typs für das Diagramm und die Detailansicht.
 projects-db-about-file-syntax-problems = Dateien mit Syntaxfehlern und was das Problem ist.
 projects-db-about-statistics-facets = Zahlen je Gruppe für die Filter der Statistik.
@@ -439,6 +439,8 @@ projects-db-about-layer-uses = Welche Schichten eine Schicht verwenden darf.
 projects-db-about-layers = Die Schichten des Projekts, wie die Regeldatei sie festlegt.
 projects-db-about-level2-consent = Ob die Nutzung von Stufe 2 (Prüfung mit Sprachwerkzeugen) erlaubt wurde.
 projects-db-about-level2-container = Welche Container-Engine Stufe 2 für das Projekt ausführt und ob ein Daemon, der als root läuft, freigegeben wurde.
+projects-db-about-trend-points = Die Kennzahlen jedes Scans (Größe, Komplexität, Kopplung, Syntaxprobleme), die nach dem Löschen der Snapshots bleiben, für die spätere Trend-Ansicht. Nur Zahlen.
+projects-db-about-file-trend = Der Verlauf einzelner Dateien über die Scans (geänderter Inhalt, Komplexität, Zeilen), der nach dem Löschen der Snapshots bleibt, für die Hotspot-Ansicht. Nur Dateinamen und Zahlen.
 projects-db-about-level2-languages = Die Sprachen, die Stufe 2 im letzten Scan geprüft hat.
 projects-db-about-level2-reports = Was Stufe 2 im letzten Scan gemeldet hat.
 projects-db-about-parse-times = Zeiten, die der Scan beim Lesen der Dateien gemessen hat.

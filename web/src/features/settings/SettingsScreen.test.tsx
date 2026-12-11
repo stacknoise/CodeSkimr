@@ -49,7 +49,7 @@ describe("SettingsScreen", () => {
   it("goes back to the system setting", () => {
     localStorage.setItem("codeskimr.theme", "hell");
     render(() => <SettingsScreen />);
-    const box = screen.getByRole("checkbox");
+    const box = screen.getByRole("switch");
     fireEvent.click(box);
     expect(localStorage.getItem("codeskimr.theme")).toBeNull();
   });

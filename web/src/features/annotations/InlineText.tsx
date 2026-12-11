@@ -1,13 +1,13 @@
 import { For, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
 import { BOX_DONE, BOX_OPEN, KIND, STATUS } from "./consts";
 import { dueDate, shortDate } from "./format";
 import { RichText } from "./RichText";
 import { setShowAnnotationText, showAnnotationText } from "./flags";
 import type { Annotation } from "./types";
 import styles from "./InlineText.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 /** The line of one note or task under a row of the member table (mock 14, second board): the word
  * "Note" or "Task", the text, and who and when or the due date. */
@@ -55,12 +55,12 @@ export function InlineText(props: { items: readonly Annotation[] }) {
 /** The switch "Show annotations": the text of notes and tasks under their rows. */
 export function ShowTextSwitch() {
   return (
-    <CheckboxLabel
+    <ToggleSwitch
       class={styles.switch}
       checked={showAnnotationText()}
       onChange={setShowAnnotationText}
     >
       {t(I18N_KEYS.ANNOTATIONS_SHOW_TEXT)}
-    </CheckboxLabel>
+    </ToggleSwitch>
   );
 }

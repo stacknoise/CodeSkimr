@@ -37,6 +37,7 @@ int total(struct line *lines, int n, struct discount *d) {
         let case = |items| FlowCase { items };
         let switch = FlowItem::Switch {
             head: at(3, 3),
+            span: at(3, 11),
             cases: vec![
                 case(vec![step(5), FlowItem::Continue]),
                 case(vec![FlowItem::Break]),
@@ -46,6 +47,7 @@ int total(struct line *lines, int n, struct discount *d) {
         };
         FlowItem::Loop {
             head: at(2, 2),
+            span: at(2, 12),
             body: vec![switch],
         }
     }
@@ -93,6 +95,7 @@ void run(int x) {{
         let wanted = vec![
             switch_in_loop(),
             FlowItem::Try {
+                span: at(13, 13),
                 body: vec![step(13)],
                 handlers: vec![vec![step(13)], vec![step(13)]],
                 finally: Vec::new(),
@@ -113,7 +116,11 @@ void run(int x) {{
         other();
 }";
         for file in BOTH {
-            assert_eq!(read_as(file, text, 0, 7), Some(else_if_items(1)), "{file}");
+            assert_eq!(
+                read_as(file, text, 0, 7),
+                Some(else_if_items(1, 6, 6)),
+                "{file}"
+            );
         }
     }
 
@@ -132,11 +139,13 @@ retry:
         let wanted = vec![
             FlowItem::Loop {
                 head: at(3, 3),
+                span: at(1, 3),
                 body: vec![step(2)],
             },
             step(5),
             FlowItem::Branch {
                 condition: at(6, 6),
+                span: at(6, 7),
                 then: vec![step(7)],
                 otherwise: Vec::new(),
             },
@@ -174,6 +183,7 @@ retry:
             step(1),
             FlowItem::Loop {
                 head: at(2, 2),
+                span: at(2, 4),
                 body: vec![step(3)],
             },
             FlowItem::Return(at(5, 5)),
@@ -206,6 +216,7 @@ retry:
     }
 }";
         let wanted = vec![FlowItem::Try {
+            span: at(1, 5),
             body: vec![FlowItem::Return(at(2, 2))],
             handlers: vec![vec![FlowItem::Return(at(4, 4))]],
             finally: Vec::new(),

@@ -9,6 +9,7 @@ import type { LayerLink } from "./types";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
 import { BareButton, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { panelWidth } from "./layout";
+import { ambiguousShorts, QualifiedName } from "./QualifiedName";
 import styles from "./SidePanel.module.css";
 
 function Stat(props: { value: number; label: string; tone?: string | undefined }) {
@@ -27,6 +28,7 @@ function LinkList(props: {
   onSelect: (name: string) => void;
   tone: string | undefined;
 }) {
+  const unclear = () => ambiguousShorts(props.links.map(props.pick));
   return (
     <Show when={props.links.length > 0}>
       <section class={styles.group}>
@@ -35,7 +37,7 @@ function LinkList(props: {
           {(link) => (
             <div class={styles.link}>
               <BareButton class={styles.name} onClick={() => props.onSelect(props.pick(link))}>
-                {props.pick(link)}
+                <QualifiedName name={props.pick(link)} withPath={unclear().has(props.pick(link))} />
               </BareButton>
               <span class={styles.detail}>
                 {t(I18N_KEYS.GRAPH_LINK_REFERENCES, { count: link.count })}
@@ -136,7 +138,12 @@ export function SidePanel(props: {
 }) {
   return (
     <Frame pane={panelWidth} label={t(I18N_KEYS.GRAPH_ARIA_SELECTION)}>
-      <SidePanelHead kind={props.kind} title={props.layer} code />
+      <SidePanelHead
+        kind={props.kind}
+        title={<QualifiedName name={props.layer} withPath />}
+        label={props.layer}
+        code
+      />
       <Stats neighbours={props.neighbours} />
       <Lists neighbours={props.neighbours} onSelect={props.onSelect} />
       <Violations links={props.violations} onSelect={props.onSelect} />

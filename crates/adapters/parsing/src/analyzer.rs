@@ -15,7 +15,7 @@ use codeskimr_application::ports::{
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     FileId, Fingerprints, FolderPath, LanguageId, LineKind, Loc, RelativePath, SourceFile,
-    SyntaxProblem, lines_of_code,
+    SyntaxProblem, TextEncoding, lines_of_code,
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
@@ -138,14 +138,13 @@ impl TreeSitterAnalyzer {
         table: &SymbolTable,
         lines: &[LineKind],
     ) -> Counted {
-        let query = (pack.metrics.as_ref(), &self.exempt_calls);
+        let query = (pack.queries.metrics.as_ref(), &self.exempt_calls);
         metrics::counts_of(query, root, original, table, lines)
     }
 
     fn run(&self, request: &AnalyzeRequest<'_>) -> Result<FileFacts, ParsingError> {
         let pack = self.packs.get(&request.file.language)?;
-        let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
-        let original = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
+        let (original, legacy_text) = read_text(request)?;
         let source = prepared(pack, &original);
         let tree = parse(pack, &source, self.parse_timeout)?;
         let root = tree.root_node();
@@ -175,6 +174,7 @@ impl TreeSitterAnalyzer {
                 file,
                 lines_of_code(lines),
                 problems_of(root, &original),
+                legacy_text,
             ),
             symbols: table.symbols,
             pending,
@@ -186,12 +186,20 @@ impl TreeSitterAnalyzer {
     }
 }
 
+/// The text of the file and whether it was read as Windows-1252 (ADR 0214).
+fn read_text(request: &AnalyzeRequest<'_>) -> Result<(String, bool), ParsingError> {
+    let location = Path::new(request.root.as_str()).join(request.file.path.as_str());
+    let decoded = decode(&fs::read(location).map_err(ParsingError::FileUnreadable)?)?;
+    Ok((decoded.text, decoded.encoding == TextEncoding::Windows1252))
+}
+
 /// The row of the analysed file as the snapshot stores it.
 fn stored_file(
     request: &AnalyzeRequest<'_>,
     id: FileId,
     loc: Loc,
     syntax_problems: Vec<SyntaxProblem>,
+    legacy_text: bool,
 ) -> SourceFile {
     SourceFile {
         id,
@@ -201,6 +209,7 @@ fn stored_file(
         content_hash: request.file.content_hash.clone(),
         loc,
         syntax_problems,
+        legacy_text,
     }
 }
 

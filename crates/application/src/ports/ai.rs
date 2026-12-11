@@ -61,13 +61,28 @@ pub enum AnswerLanguage {
     En,
 }
 
+/// What the model is asked to write (ADR 0187 point 12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AiOutput {
+    /// The explanation in plain words.
+    #[default]
+    Explanation,
+    /// Pseudocode: a list of sentences, each with the lines of the code it describes. The code in
+    /// the request then carries a line number in front of every line.
+    Pseudocode,
+}
+
 /// What is sent to the provider.
 #[derive(Debug, Clone, Copy)]
 pub struct AiRequest<'a> {
     /// Name of the language of the code (the id of its pack).
     pub language: &'a str,
-    /// The source text of the one symbol.
+    /// The source text of the one symbol; with a line number in front of every line for the output
+    /// `Pseudocode`.
     pub code: &'a str,
+    /// What the model writes.
+    pub output: AiOutput,
     /// How much the answer says.
     pub level: DetailLevel,
     /// The language of the answer.
@@ -81,6 +96,9 @@ pub struct AiAnswer {
     pub text: String,
     /// The model that wrote it.
     pub model: String,
+    /// The model stopped at the token limit (`explain.ai.max_output_tokens`), so the text ends
+    /// where the limit was, not where the explanation did.
+    pub cut_off: bool,
 }
 
 /// Sends the code of one symbol to the provider that `settings` choose and returns its answer.
@@ -95,4 +113,22 @@ pub trait AiExplainer: Send + Sync {
         settings: &ExplainAi,
         request: &AiRequest<'_>,
     ) -> Result<AiAnswer, CodedError>;
+
+    /// The same, and `on_text` is called with the text so far whenever the provider sends a part
+    /// of it, so that a screen can show the explanation while it is written. A provider that
+    /// does not send parts calls it once with the whole text. The answer is complete only if the
+    /// provider said so (`cut_off` is false); a part is never an answer.
+    ///
+    /// # Errors
+    /// The same as `explain`; `XPL-601` also if the provider is silent for the whole wait.
+    fn explain_in_parts(
+        &self,
+        settings: &ExplainAi,
+        request: &AiRequest<'_>,
+        on_text: &mut dyn FnMut(&str),
+    ) -> Result<AiAnswer, CodedError> {
+        let answer = self.explain(settings, request)?;
+        on_text(&answer.text);
+        Ok(answer)
+    }
 }

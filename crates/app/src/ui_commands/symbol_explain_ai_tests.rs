@@ -5,12 +5,19 @@ use std::sync::{Arc, Mutex};
 
 use codeskimr_application::config::{AiProvider, Config};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AiAnswer, AiExplainer, AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{
+    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerLanguage, DetailLevel,
+};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::Principal;
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
+use codeskimr_application::activity::Activity;
+use codeskimr_application::events::EventBus;
+
+use super::explain_ai_cache::AiCache;
+use super::explain_ai_inflight::AiInflight;
 use super::symbol_explain_ai::{
     AiExplainInput, AiExplainOut, SymbolExplainAi, SymbolExplainAiPorts,
 };
@@ -22,6 +29,19 @@ use crate::principal;
 #[derive(Default)]
 struct Recorder {
     asked: Mutex<Vec<(String, String)>>,
+    /// Whether the answers stop at the token limit.
+    cut_off: bool,
+}
+
+/// The answer of a model for the pseudocode: one entry for the first line it was shown and one for
+/// lines that do not exist.
+fn pseudocode_answer(code: &str) -> String {
+    let first: u32 = code.split(": ").next().unwrap().parse().unwrap();
+    json!([
+        {"first_line": first, "last_line": first, "text": "add the two numbers"},
+        {"first_line": 900_000, "last_line": 900_001, "text": "a line that is not there"},
+    ])
+    .to_string()
 }
 
 impl AiExplainer for Recorder {
@@ -34,9 +54,14 @@ impl AiExplainer for Recorder {
             .lock()
             .unwrap()
             .push((request.language.to_owned(), request.code.to_owned()));
+        let text = match request.output {
+            AiOutput::Explanation => "It adds two numbers.".to_owned(),
+            AiOutput::Pseudocode => pseudocode_answer(request.code),
+        };
         Ok(AiAnswer {
-            text: "It adds two numbers.".to_owned(),
+            text,
             model: "test-model".to_owned(),
+            cut_off: self.cut_off,
         })
     }
 }
@@ -46,11 +71,37 @@ fn command(
     fixture: &Fixture,
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, edit, (false, None))
+}
+
+/// The same, with the list of jobs of the server that the request shows in.
+fn command_listed(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    activity: Option<Activity>,
+) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, edit, (false, activity))
+}
+
+/// The command whose provider always stops at the token limit.
+fn command_cut_off(fixture: &Fixture) -> (SymbolExplainAi, Arc<Recorder>) {
+    built(fixture, switched_on, (true, None))
+}
+
+/// The command, whether its provider stops at the token limit, and the list of jobs it shows in.
+fn built(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    (cut_off, activity): (bool, Option<Activity>),
+) -> (SymbolExplainAi, Arc<Recorder>) {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
     let mut config = Config::defaults().unwrap();
     edit(&mut config.explain.ai);
-    let recorder = Arc::new(Recorder::default());
+    let recorder = Arc::new(Recorder {
+        cut_off,
+        ..Recorder::default()
+    });
     let ports = SymbolExplainAiPorts {
         explain: symbol_explain_ports(&store, &config, &fixture.locations),
         provider: Arc::clone(&recorder) as Arc<dyn AiExplainer>,
@@ -59,6 +110,9 @@ fn command(
             Arc::new(move || settings.clone())
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
+        cache: Arc::new(AiCache::in_dir(&fixture.locations.data_dir)),
+        inflight: Arc::new(AiInflight::default()),
+        activity,
     };
     (
         SymbolExplainAi {
@@ -82,10 +136,12 @@ fn input(
         project,
         symbol: serde_json::from_value(symbol.clone()).unwrap(),
         name: None,
+        output: AiOutput::Explanation,
         level: DetailLevel::Simple,
         answer_language: AnswerLanguage::En,
         send,
         confirm,
+        refresh: false,
     }
 }
 
@@ -271,4 +327,206 @@ fn the_digest_of_the_preview_follows_the_text() {
     .unwrap();
     let after = ask(&command, (project, &add), false).unwrap().digest;
     assert_ne!(before, after);
+}
+
+/// A fixture with a project and a command that is switched on.
+fn switched_on_project() -> (
+    Fixture,
+    (u64, serde_json::Value),
+    (SymbolExplainAi, Arc<Recorder>),
+) {
+    let fixture = Fixture::new();
+    let place = project_with_add(&fixture);
+    let made = command(&fixture, switched_on);
+    (fixture, place, made)
+}
+
+/// Sends the symbol again, with `edit` applied to the input.
+fn ask_again(
+    command: &SymbolExplainAi,
+    (project, symbol): (u64, &serde_json::Value),
+    edit: impl FnOnce(&mut AiExplainInput),
+) -> AiExplainOut {
+    let who = principal::browser_client();
+    let mut call = input(project, symbol, (false, None));
+    edit(&mut call);
+    let preview = command.answer(who, &call).unwrap();
+    call.send = true;
+    call.confirm = Some(preview.digest);
+    command.answer(who, &call).unwrap()
+}
+
+#[test]
+fn the_same_text_is_answered_from_the_cache_without_a_request() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let first = ask(&command, (project, &add), true).unwrap();
+    assert!(first.sent && !first.cached);
+    let second = ask(&command, (project, &add), true).unwrap();
+    assert!(!second.sent && second.cached);
+    assert_eq!(second.text, first.text);
+    assert_eq!(second.model, first.model);
+    assert_eq!(asked(&recorder).len(), 1);
+}
+
+#[test]
+fn a_refresh_asks_again_and_keeps_the_new_answer() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let again = ask_again(&command, (project, &add), |call| call.refresh = true);
+    assert!(again.sent && !again.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+    assert!(ask(&command, (project, &add), true).unwrap().cached);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn another_level_or_language_is_not_answered_from_the_cache() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let precise = ask_again(&command, (project, &add), |call| {
+        call.level = DetailLevel::Precise;
+    });
+    let german = ask_again(&command, (project, &add), |call| {
+        call.answer_language = AnswerLanguage::De;
+    });
+    assert!(precise.sent && german.sent);
+    assert_eq!(asked(&recorder).len(), 3);
+}
+
+#[test]
+fn a_changed_text_is_not_answered_from_the_cache() {
+    let (fixture, (project, add), (command, recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    std::fs::write(
+        fixture.root.path().join("app/Calculator.cs"),
+        "namespace Demo;\n\npublic class Calculator\n{\n    public int Add(int a, int b) { return a - b; }\n}\n",
+    )
+    .unwrap();
+    let after = ask(&command, (project, &add), true).unwrap();
+    assert!(after.sent && !after.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn the_cache_is_not_read_while_the_explanation_is_switched_off() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (on, _recorder) = command(&fixture, switched_on);
+    ask(&on, (project, &add), true).unwrap();
+    let (off, _recorder) = command(&fixture, |settings| {
+        settings.provider = AiProvider::Anthropic;
+    });
+    let result = ask(&off, (project, &add), true);
+    assert_eq!(result.unwrap_err(), ErrorCode::AiExplanationSwitchedOff);
+}
+
+#[test]
+fn the_preview_shows_a_kept_answer_at_once_and_sends_nothing() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let shown = ask(&command, (project, &add), false).unwrap();
+    assert!(shown.cached && !shown.sent);
+    assert_eq!(shown.text.as_deref(), Some("It adds two numbers."));
+    assert_eq!(asked(&recorder).len(), 1);
+}
+
+#[test]
+fn a_request_that_runs_is_not_started_a_second_time_and_the_preview_says_since_when() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let who = principal::browser_client();
+    let place = (project, &add);
+    let preview = asked_by(&command, who, place, (false, None)).unwrap();
+    let key = command
+        .cache_key(&preview, &input(project, &add, (false, None)))
+        .unwrap();
+    let running = command.ports.inflight.begin(&key, 42).unwrap();
+    command.ports.inflight.set_partial(&key, "It adds");
+    let again = asked_by(&command, who, place, (false, None)).unwrap();
+    assert_eq!(again.running_since_ms, Some(42));
+    assert_eq!(again.partial_text.as_deref(), Some("It adds"));
+    let refused = asked_by(&command, who, place, (true, Some(preview.digest.clone()))).unwrap();
+    assert_eq!(refused.running_since_ms, Some(42));
+    assert!(!refused.sent && refused.text.is_none());
+    nothing_was_sent(&recorder);
+    drop(running);
+    let sent = asked_by(&command, who, place, (true, Some(preview.digest))).unwrap();
+    assert!(sent.sent && sent.running_since_ms.is_none() && sent.partial_text.is_none());
+}
+
+#[test]
+fn a_request_shows_in_the_list_of_jobs_and_is_closed_when_it_ends() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let activity = Activity::new(EventBus::new(), crate::job_mirror::now_ms);
+    let (command, _recorder) = command_listed(&fixture, switched_on, Some(activity.clone()));
+    ask(&command, (project, &add), true).unwrap();
+    let rows = activity.list();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].kind.label(), "ai_explain");
+    assert_eq!(rows[0].status.label(), "finished");
+    assert_eq!(rows[0].project.get(), project);
+}
+
+#[test]
+fn an_answer_that_was_cut_off_is_shown_as_such_and_never_kept() {
+    let fixture = Fixture::new();
+    let (project, add) = project_with_add(&fixture);
+    let (command, recorder) = command_cut_off(&fixture);
+    let first = ask(&command, (project, &add), true).unwrap();
+    assert!(first.cut_off && first.sent && !first.cached);
+    let second = ask(&command, (project, &add), true).unwrap();
+    assert!(second.sent && !second.cached, "a part is not kept");
+    assert_eq!(asked(&recorder).len(), 2);
+    let preview = ask(&command, (project, &add), false).unwrap();
+    assert!(
+        !preview.cached && preview.text.is_none(),
+        "no part is shown as kept"
+    );
+}
+
+/// Sends the symbol as pseudocode and returns the answer.
+fn ask_pseudocode(
+    command: &SymbolExplainAi,
+    (project, symbol): (u64, &serde_json::Value),
+) -> AiExplainOut {
+    ask_again(command, (project, symbol), |call| {
+        call.output = AiOutput::Pseudocode;
+    })
+}
+
+#[test]
+fn pseudocode_sends_the_numbered_lines_and_links_only_lines_of_the_symbol() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let out = ask_pseudocode(&command, (project, &add));
+    assert_eq!(out.output, "pseudocode");
+    let sent = asked(&recorder);
+    let (_, code) = sent.last().unwrap();
+    let first_line: u32 = code.split(": ").next().unwrap().parse().unwrap();
+    assert!(code.lines().all(|line| line.contains(": ")));
+    let lines = out.pseudocode.unwrap();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].first_line, Some(first_line));
+    assert_eq!(lines[1].first_line, None);
+    assert_eq!(lines[1].last_line, None);
+    assert_eq!(lines[1].text, "a line that is not there");
+}
+
+#[test]
+fn the_output_is_part_of_the_key_of_the_kept_answer() {
+    let (_fixture, (project, add), (command, recorder)) = switched_on_project();
+    let explanation = ask(&command, (project, &add), true).unwrap();
+    assert!(explanation.sent && explanation.pseudocode.is_none());
+    let pseudo = ask_pseudocode(&command, (project, &add));
+    assert!(pseudo.sent && !pseudo.cached);
+    assert_eq!(asked(&recorder).len(), 2);
+    let again = ask_pseudocode(&command, (project, &add));
+    assert!(again.cached && !again.sent);
+    assert_eq!(again.pseudocode, pseudo.pseudocode);
+    assert_eq!(asked(&recorder).len(), 2);
+}
+
+#[test]
+fn the_explanation_is_the_default_output() {
+    let call: AiExplainInput = serde_json::from_value(json!({"project": 1, "symbol": 2})).unwrap();
+    assert_eq!(call.output, AiOutput::Explanation);
 }

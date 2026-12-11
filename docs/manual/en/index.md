@@ -4,33 +4,56 @@ CodeSkimr reads a code repository once and builds a database from it: which name
 
 Everything runs on your machine. The server only listens on `127.0.0.1`; your code is not uploaded anywhere.
 
+## Getting started in five minutes
+
+1. **Add a project.** Press `N`, paste your folder (for instance `D:\Projects\shop`) and choose "Add & scan". The scan runs in the background; a bar shows the progress.
+2. **Browse.** Open the Explorer. Type `Submit` into the quick search and press `Enter`: you see the signature, the source and the layer of the symbol.
+3. **Check the impact.** Press `U`. The screen shows who calls `Submit` and what a change reaches.
+4. **Look at the architecture.** The dependency map shows whether the project keeps to its layers.
+5. **Let an agent ask.** Set up [MCP](mcp.md); afterwards your agent asks CodeSkimr before it writes new code.
+
+## Which question, which chapter
+
+| I want to know …                               | Go to                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| where something is defined and how it is built | [Explorer](explorer.md)                                                             |
+| who uses something and what a change hits      | [Usages](usages.md)                                                                 |
+| whether the program keeps to its architecture  | [Dependency map](dependency-map.md), [Rules](rules.md)                              |
+| which code is large, complex or changed often  | [Statistics](statistics.md)                                                         |
+| what a commit or a new scan changed            | [Change](change.md)                                                                 |
+| how a single function runs                     | [Explorer: explanation and sequence diagram](explorer.md#explanation-of-a-function) |
+| how I give a code agent the same knowledge     | [MCP setup](mcp.md)                                                                 |
+| what a code agent should know about my project | [Instructions](instructions.md)                                                     |
+| what a message like `SRC-401` means            | [Error codes](errors.md)                                                            |
+
 ## The pieces
 
-| Piece | What it is for | Chapter |
-|---|---|---|
-| Projects and scan | register a folder or a Git repository and read it | [Projects and scan](projects-and-scan.md) |
-| Explorer and search | browse layers, namespaces, types and members; find symbols fast | [Explorer](explorer.md) |
-| Dependency map | see the layers of your program and which one uses which | [Dependency map](dependency-map.md) |
-| Usages | who uses this member, and what breaks if you change it | [Usages](usages.md) |
-| Statistics | rankings: the most used symbols, the ones nobody uses, the most complex | [Statistics](statistics.md) |
-| Background processes | what runs now, from the browser, the console or an agent; cancel and retry | [Background processes](background-processes.md) |
-| Rules | architecture rules in the project file (layers, bans, cycles, public interface), their violations, creating them in the UI, and the check of the code rules | [Rules](rules.md) |
-| Change | compare two snapshots and see which usages a difference hits, with a checklist of the places not touched | [Change](change.md) |
-| Notes, tasks, critical marks | mark symbols as critical, write notes, track tasks, get alerts when a critical symbol changes | [Notes, tasks and critical marks](annotations.md) |
-| Design patterns | learn the common patterns step by step, with diagram, code and a try-out | [Design patterns](patterns.md) |
-| Language indexers (level 2) | make usages exact by letting the language's own tool check them; off by default | [Language indexers](indexers.md) |
-| MCP server | give code agents the same knowledge | [MCP setup](mcp.md) |
-| Pull request comment | the impact of a change in every pull request | [PR comment](pr-comment.md) |
-| Sources and credentials | scan private Git repositories without putting secrets anywhere | [Sources and credentials](sources-and-credentials.md) |
-| HTML export | one self-contained file of a project for people without CodeSkimr | [HTML export](export.md) |
-| Error codes | what a code such as `SRC-401` means and what to do | [Error codes](errors.md) |
+| Piece                        | What it is for                                                                                                                                              | Chapter                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Projects and scan            | register a folder or a Git repository and read it                                                                                                           | [Projects and scan](projects-and-scan.md)             |
+| Explorer and search          | browse layers, namespaces, types and members; find symbols fast                                                                                             | [Explorer](explorer.md)                               |
+| Dependency map               | see the layers of your program and which one uses which                                                                                                     | [Dependency map](dependency-map.md)                   |
+| Usages                       | who uses this member, and what breaks if you change it                                                                                                      | [Usages](usages.md)                                   |
+| Statistics                   | rankings: the most used symbols, the ones nobody uses, the most complex                                                                                     | [Statistics](statistics.md)                           |
+| Background processes         | what runs now, from the browser, the console or an agent; cancel and retry                                                                                  | [Background processes](background-processes.md)       |
+| Rules                        | architecture rules in the project file (layers, bans, cycles, public interface), their violations, creating them in the UI, and the check of the code rules | [Rules](rules.md)                                     |
+| Change                       | compare two snapshots and see which usages a difference hits, with a checklist of the places not touched                                                    | [Change](change.md)                                   |
+| Notes, tasks, critical marks | mark symbols as critical, write notes, track tasks, get alerts when a critical symbol changes                                                               | [Notes, tasks and critical marks](annotations.md)     |
+| Instructions                 | write down what agents must know about your project, and review proposals of agents                                                                         |
+| Design patterns              | learn the common patterns step by step, with diagram, code and a try-out                                                                                    | [Design patterns](patterns.md)                        |
+| Language indexers (level 2)  | make usages exact by letting the language's own tool check them; off by default                                                                             | [Language indexers](indexers.md)                      |
+| MCP server                   | give code agents the same knowledge                                                                                                                         | [MCP setup](mcp.md)                                   |
+| Pull request comment         | the impact of a change in every pull request                                                                                                                | [PR comment](pr-comment.md)                           |
+| Sources and credentials      | scan private Git repositories without putting secrets anywhere                                                                                              | [Sources and credentials](sources-and-credentials.md) |
+| HTML export                  | one self-contained file of a project for people without CodeSkimr                                                                                           | [HTML export](export.md)                              |
+| Error codes                  | what a code such as `SRC-401` means and what to do                                                                                                          | [Error codes](errors.md)                              |
 
 ## Supported languages
 
 Two tiers exist.
 
-- **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C and C++ (the code in inactive `#if` branches counts too; macros that generate declarations are not seen). Types, members, signatures, documentation comments, visibility, metrics and references.
-- **Basic tier:** ABAP (from abapGit folders), Dart, Go, PHP and Ruby. XAML files have no symbols: the handlers and bindings they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
+- **Full tier:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C, C++, PHP and Go (for C and C++ the code in inactive `#if` branches counts too and macros that generate declarations are not seen; for PHP, calls on a variable such as `$order->total()` are matched by name and shown as probable, and dynamic features such as `new $class` are not followed; for Go, a name that starts with a capital letter is public and every other name is visible inside its package only, and calls on a variable such as `cmd.Run()` are matched by name and shown as probable). Types, members, signatures, documentation comments, visibility, metrics and references.
+- **Basic tier:** ABAP (from abapGit folders), Dart, R, Ruby and Swift. XAML files have no symbols: the handlers and bindings they name count as usages of the C# code (shown as probable), and they are read in every project. Types, namespaces and functions with position and size, lines of code, complexity by decision points, and calls by name. No documentation comments and no visibility.
 
 The tab "Scan" of a project shows the tier of every language it found in a project.
 
@@ -38,7 +61,7 @@ The tab "Scan" of a project shows the tier of every language it found in a proje
 
 Many screens keep their state in the address, so the browser's back button brings a page back as you left it: the tab, filter, search text and sort of Statistics, Conventions and Change, the tab of Bridges, and the sides of a comparison. A click in the left bar starts a page with its default values. After a new scan an old state is dropped.
 
-**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again.
+**Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again. Columns with buttons carry the head "Actions" in every table.
 
 ## Language of the program
 
@@ -46,7 +69,31 @@ The UI and the messages come in German and English. The browser UI has a switch 
 
 ## Look of the UI
 
-The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis. The search field in a row of its own below the tabs searches the parameters: it looks in the key, the value, the heading of the group and the explanation under each key, every word you type must hit (so "timeout parse" finds `scan.parse_timeout_ms`), the hits are marked in yellow and a group without a hit disappears. In that tab, "Change" saves a number, a switch or a list that is not security relevant in the app; it counts from the next scan (or from the next start, which the dialog says), and "Default" takes a saved value back. The performance budgets (group "Performance budgets", they count from the next start) and the numbers of the group "Level 2" can be changed too: time limit, memory, output, index size, share of mapped uses (`level2.min_mapped`) and number of new symbols count from the next scan, the number of parallel runs from the next start. The switch `level2.enabled` and the two pauses stay grey because they protect against foreign code running unasked; the tooltip names the reason. The dialog explains in a sentence what the parameter does. A list (test folders, test patterns, describing calls) is written one entry per line, like in the file; for the folders and the patterns the dialog shows next to it which files of the newest scan of the open project each entry matches, and says so if a glob is no glob. Without an open project or a scan the preview is greyed out and tells why. On the tab Access, "Sign in with GitHub or GitLab" signs in with a device code instead of a pasted token: the app shows a code and a page, you approve it in the browser, and the token goes straight into the keystore of the system. The OAuth app (its client ID, which is public) is created at the provider; for an own server, enter its https address. You can close the window while the sign-in waits; it finishes in the background and the list "Sign-ins" shows the result.
+The settings have six tabs: Appearance, Analysis, Access, Parameters, Info and Diagnosis.
+
+**Tab "Parameters".** The search field in a row of its own below the tabs searches the parameters.
+
+- It looks in the key, the value, the heading of the group and the explanation under each key. Every word you type must hit (so "timeout parse" finds `scan.parse_timeout_ms`).
+- The hits are marked in yellow, and a group without a hit disappears.
+- "Change" saves a number, a switch or a list that is not security relevant in the app. It counts from the next scan (or from the next start, which the dialog says). "Default" takes a saved value back.
+- The dialog explains in a sentence what the parameter does.
+
+**What can be changed.**
+
+- The performance budgets (group "Performance budgets") count from the next start.
+- In the group "Level 2", time limit, memory, output, index size, share of mapped uses (`level2.min_mapped`) and number of new symbols count from the next scan, the number of parallel runs from the next start.
+- The switch `level2.enabled` and the two pauses stay grey because they protect against foreign code running unasked. The tooltip names the reason.
+
+**Lists.** A list (test folders, test patterns, describing calls) is written one entry per line, like in the file.
+
+- For the folders and the patterns the dialog shows next to it which files of the newest scan of the open project each entry matches, and says so if a glob is no glob.
+- Without an open project or a scan the preview is greyed out and tells why.
+
+**Tab "Access".** "Sign in with GitHub or GitLab" signs in with a device code instead of a pasted token.
+
+- The app shows a code and a page, you approve it in the browser, and the token goes straight into the keystore of the system.
+- The OAuth app (its client ID, which is public) is created at the provider; for an own server, enter its https address.
+- You can close the window while the sign-in waits. It finishes in the background, and the list "Sign-ins" shows the result.
 
 A list in the dialog of the tab "Parameters", here the test patterns, is one entry per line. The right half shows for each entry how many files of the newest scan it matches and names the first five; "no file matches" and "no valid glob" tell you early that an entry does nothing or cannot be saved.
 

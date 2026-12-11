@@ -96,3 +96,4 @@ explorer-link-open = { $name } im Explorer zeigen
 explorer-link-no-project = Öffne zuerst ein Projekt, dann kann das Symbol im Explorer gezeigt werden.
 explorer-link-failed = Der Explorer konnte nicht geöffnet werden.
 explorer-action-graph-off = Dieses Symbol gehört zu keiner Schicht, daher gibt es im Schichtgraphen nichts zu zeigen.
+source-stale = Die Datei hat sich seit dem letzten Scan geändert, die Zeilen und Markierungen passen deshalb vielleicht nicht mehr zum Symbol. Bitte das Projekt neu scannen.

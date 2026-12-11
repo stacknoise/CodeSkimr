@@ -32,6 +32,8 @@ import { problemText } from "./problemText";
 import { createSyntaxErrors } from "./syntaxList";
 import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
+import { ActionHead } from "../../shared/table/ActionHead";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(
   SYNTAX_TABLE_KEY,
@@ -221,6 +223,7 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
                 />
               )}
             </For>
+            <ActionHead />
           </tr>
         </thead>
         <tbody>
@@ -236,14 +239,14 @@ function Table(props: { project: number; files: readonly SyntaxErrorFile[]; runn
 /** The switch that hides the files of test folders, with how many there are. */
 function TestsToggle(props: { hidden: boolean; tests: number; onChange: (on: boolean) => void }) {
   return (
-    <label class={styles.toggle} title={t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS_HINT)}>
-      <input
-        type="checkbox"
-        checked={props.hidden}
-        onChange={(event) => props.onChange(event.currentTarget.checked)}
-      />
+    <ToggleSwitch
+      class={styles.toggle}
+      title={t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS_HINT)}
+      checked={props.hidden}
+      onChange={props.onChange}
+    >
       {t(I18N_KEYS.SCAN_SYNTAX_HIDE_TESTS, { count: count(props.tests, currentLanguage()) })}
-    </label>
+    </ToggleSwitch>
   );
 }
 

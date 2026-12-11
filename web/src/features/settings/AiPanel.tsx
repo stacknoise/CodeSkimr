@@ -4,13 +4,14 @@ import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
-import { CheckboxLabel } from "../../shared/ui/CheckboxLabel";
-import { TONE } from "../../shared/ui/consts";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { TEXT_SPACE, TONE } from "../../shared/ui/consts";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { Pill } from "../../shared/ui/Pill";
 import {
   aiStatus,
   loadAiStatus,
+  clearAiCache,
   removeAiKey,
   saveAiChoice,
   storeAiKey,
@@ -18,7 +19,15 @@ import {
 } from "../explain/aiSetup";
 import { AI_PROVIDER, type AiProvider } from "../explain/consts";
 import { cx } from "../../shared/ui/cx";
-import { AI_PROVIDER_GROUP_ID, AI_PROVIDERS, LOOPBACK_HOST } from "./consts";
+import {
+  AI_PROVIDER_GROUP_ID,
+  AI_PROVIDERS,
+  AI_TIMEOUT_MAX,
+  AI_TIMEOUT_MIN,
+  AI_TOKENS_MAX,
+  AI_TOKENS_MIN,
+  LOOPBACK_HOST,
+} from "./consts";
 import panel from "./SettingsScreen.module.css";
 import styles from "./AiPanel.module.css";
 
@@ -29,6 +38,14 @@ type Note = (typeof NOTE)[keyof typeof NOTE];
 /** Whether the draft can be sent to the server: the fields of the chosen provider are filled in and
  * the address of a local model points to this computer. The server checks the same. */
 export function isUsable(choice: AiChoice): boolean {
+  const seconds = choice.timeout_seconds;
+  if (!Number.isInteger(seconds) || seconds < AI_TIMEOUT_MIN || seconds > AI_TIMEOUT_MAX) {
+    return false;
+  }
+  const tokens = choice.max_output_tokens;
+  if (!Number.isInteger(tokens) || tokens < AI_TOKENS_MIN || tokens > AI_TOKENS_MAX) {
+    return false;
+  }
   if (choice.provider === AI_PROVIDER.local) {
     const host = hostOf(choice.local_endpoint);
     return choice.local_model.trim() !== "" && host !== null && LOOPBACK_HOST.test(host);
@@ -101,17 +118,23 @@ function KeyEditor(props: { onDone: (code: ErrorCode | null) => void; onCancel: 
   );
 }
 
+/** Runs a call of the panel and tells `onFailed` how it went: `null` when it worked, else the code. */
+async function attempt(
+  call: () => Promise<unknown>,
+  onFailed: (code: ErrorCode | null) => void,
+): Promise<void> {
+  try {
+    await call();
+    onFailed(null);
+  } catch (error) {
+    onFailed(errorCodeOf(error));
+  }
+}
+
 /** Whether a key is stored and the buttons that change or remove it. */
 function KeyActions(props: { onChange: () => void; onFailed: (code: ErrorCode | null) => void }) {
   const stored = () => aiStatus()?.key_stored === true;
-  const remove = async () => {
-    try {
-      await removeAiKey();
-      props.onFailed(null);
-    } catch (error) {
-      props.onFailed(errorCodeOf(error));
-    }
-  };
+  const remove = () => attempt(removeAiKey, props.onFailed);
   return (
     <div class={styles.row}>
       <Pill tone={stored() ? TONE.good : TONE.neutral}>
@@ -246,25 +269,88 @@ function FormButtons(props: { onSave: () => void; onReset: () => void }) {
   );
 }
 
+/** A whole number of the AI explanation: its label, its range and the note under it. */
+function NumberRow(props: {
+  label: string;
+  note: string;
+  range: readonly [number, number];
+  value: number;
+  onInput: (value: number) => void;
+}) {
+  return (
+    <>
+      <label class={styles.field}>
+        <span>{props.label}</span>
+        <input
+          class={cx(styles.input, styles.short)}
+          type="number"
+          min={props.range[0]}
+          max={props.range[1]}
+          step={1}
+          value={props.value}
+          onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <p class={panel.note}>{props.note}</p>
+    </>
+  );
+}
+
+/** The kept explanations and the button that forgets them. */
+function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
+  const kept = () => aiStatus()?.cached_answers ?? 0;
+  const forget = () => attempt(clearAiCache, props.onFailed);
+  return (
+    <>
+      <div class={styles.field}>
+        <span>{t(I18N_KEYS.SETTINGS_AI_CACHE)}</span>
+        <div class={styles.row}>
+          <Pill tone={TONE.neutral}>{t(I18N_KEYS.SETTINGS_AI_CACHE_COUNT, { count: kept() })}</Pill>
+          <Button
+            disabled={kept() === 0}
+            title={kept() === 0 ? t(I18N_KEYS.SETTINGS_AI_CACHE_EMPTY) : undefined}
+            onClick={() => void forget()}
+          >
+            {t(I18N_KEYS.SETTINGS_AI_CACHE_CLEAR)}
+          </Button>
+        </div>
+      </div>
+      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</p>
+    </>
+  );
+}
+
 /** The form: the draft of the choices, the key and the buttons. */
 function Form(props: { saved: AiChoice }) {
   const state = useDraft(() => props.saved);
   return (
     <>
-      <CheckboxLabel
-        class={panel.check}
-        checked={state.draft().enabled}
-        onChange={(enabled) => state.part({ enabled })}
-      >
+      <ToggleSwitch checked={state.draft().enabled} onChange={(enabled) => state.part({ enabled })}>
         <span>
-          <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>{" "}
+          <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>
+          {TEXT_SPACE}
           <span class={panel.muted}>{t(I18N_KEYS.SETTINGS_AI_ENABLED_NOTE)}</span>
         </span>
-      </CheckboxLabel>
+      </ToggleSwitch>
       <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}
+        note={t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}
+        range={[AI_TIMEOUT_MIN, AI_TIMEOUT_MAX]}
+        value={state.draft().timeout_seconds}
+        onInput={(timeout_seconds) => state.part({ timeout_seconds })}
+      />
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TOKENS)}
+        note={t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}
+        range={[AI_TOKENS_MIN, AI_TOKENS_MAX]}
+        value={state.draft().max_output_tokens}
+        onInput={(max_output_tokens) => state.part({ max_output_tokens })}
+      />
       <p class={styles.privacy}>
         <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}
       </p>
+      <CacheRow onFailed={state.keyFailed} />
       <FormButtons onSave={() => void state.save()} onReset={state.reset} />
       <Result note={state.note()} code={state.code()} />
     </>

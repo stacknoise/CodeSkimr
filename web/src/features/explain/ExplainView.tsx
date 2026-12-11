@@ -1,23 +1,20 @@
-import { createEffect, createMemo, For, type JSX, onMount, Show } from "solid-js";
-import syntax from "../../shared/code/Syntax.module.css";
+import { createEffect, type JSX, onMount, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { activeProject } from "../../shared/project/active";
-import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
-import type { Segment } from "../explorer/segments";
 import { Button } from "../../shared/ui/Button";
 import { AiView } from "./AiView";
+import { CodeLines } from "./CodeLines";
 import { SplitColumns } from "./SplitColumns";
 import { aiStatus, loadAiStatus } from "./aiSetup";
 import { ChooseView } from "./ChooseView";
 import {
-  ATTRIBUTE,
   CALLABLE_KINDS,
   PANE_WIDTH_VAR,
   PART,
@@ -31,6 +28,7 @@ import {
   choosingView,
   explainFailure,
   explainView,
+  flowOff,
   explaining,
   explanation,
   loadExplanation,
@@ -41,48 +39,23 @@ import {
   showPart,
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
-import { inNode, linePieces, nodeAtLine } from "./link";
+import { SequenceView } from "../sequence/SequenceView";
+import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
 
-/** The colour class of a piece; plain code has none. */
-const colourOf = (piece: Segment): string | undefined =>
-  piece.tokenClass === null ? undefined : syntax[piece.tokenClass];
-
-/** The text of one line in the colours of its tokens. */
-function Pieces(props: { line: Segment[] }) {
-  return (
-    <span class={styles.text}>
-      <For each={props.line}>{(piece) => <span class={colourOf(piece)}>{piece.text}</span>}</For>
-    </span>
-  );
-}
-
-/** The code of the symbol, line by line; the lines of the marked node are marked, a click on a line
- * marks its node. */
+/** The code of the symbol; the lines of the marked node are marked, a click on a line marks its
+ * node. */
 function Code(props: { answer: ExplainAnswer }) {
-  const pieces = createMemo(() => linePieces(props.answer.lines, props.answer.tokens));
   return (
-    <div class={styles.code}>
-      <For each={pieces()}>
-        {(line, index) => {
-          const number = () => props.answer.first_line + index();
-          return (
-            <div
-              class={cx(
-                styles.line,
-                inNode(props.answer.flow.nodes, markedNode(), number()) && styles.lineOn,
-              )}
-              {...{ [ATTRIBUTE.line]: number() }}
-              onClick={() => markNode(nodeAtLine(props.answer.flow.nodes, number()))}
-            >
-              <span class={styles.number}>{number()}</span>
-              <Pieces line={line} />
-            </div>
-          );
-        }}
-      </For>
-    </div>
+    <CodeLines
+      answer={props.answer}
+      links={{
+        on: (line) => inNode(props.answer.flow.nodes, markedNode(), line),
+        head: (line) => inHead(props.answer.flow.nodes, markedNode(), line),
+        pick: (line) => markNode(nodeAtLine(props.answer.flow.nodes, line)),
+      }}
+    />
   );
 }
 
@@ -110,7 +83,15 @@ function Notes(props: { answer: ExplainAnswer }) {
 
 function Columns(props: { answer: ExplainAnswer }) {
   return (
-    <SplitColumns language={props.answer.language} source={<Code answer={props.answer} />}>
+    <SplitColumns
+      language={props.answer.language}
+      source={
+        <>
+          <Code answer={props.answer} />
+          <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
+        </>
+      }
+    >
       <section class={styles.column}>
         <h4>
           {t(I18N_KEYS.EXPLAIN_FLOW_HEADING)}
@@ -126,9 +107,11 @@ function Columns(props: { answer: ExplainAnswer }) {
   );
 }
 
-/** The view that is shown: the AI explanation only while it is set up, else the flow diagram. */
+/** The view that is shown: the AI explanation while it is set up and chosen, or the only one that
+ * works for a language without a flow diagram; else the flow diagram. */
 function shownView() {
-  return explainView() === VIEW.ai && aiStatus()?.ready === true ? VIEW.ai : VIEW.flow;
+  const aiReady = aiStatus()?.ready === true;
+  return aiReady && (explainView() === VIEW.ai || flowOff()) ? VIEW.ai : VIEW.flow;
 }
 
 /** The bar with the shown view and the button that opens the dialog. */
@@ -154,10 +137,17 @@ function Shown(props: { answer: ExplainAnswer }) {
       <Show
         when={shownView() === VIEW.ai}
         fallback={
-          <>
+          <Show
+            when={!flowOff()}
+            fallback={
+              <>
+                <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_FLOW_OFF)}</div>
+                <Code answer={props.answer} />
+              </>
+            }
+          >
             <Columns answer={props.answer} />
-            <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_FLOW_NOTE)}</p>
-          </>
+          </Show>
         }
       >
         <AiView answer={props.answer} source={<Code answer={props.answer} />} />
@@ -203,26 +193,44 @@ export function ExplainView(props: { symbol: number }) {
   );
 }
 
-/** The switch "Source | Explanation" of a selected function, method or constructor: the source
+/** The source, or the sequence of the calls if that tab is chosen. */
+function Other(props: { symbol: number; source: JSX.Element }) {
+  return (
+    <Show when={shownPart() === PART.sequence} fallback={props.source}>
+      <SequenceView symbol={props.symbol} />
+    </Show>
+  );
+}
+
+/** The switch "Source | Explanation | Sequence" of a selected function, method or constructor: the source
  * as given or the explanation (ADR 0158). Other symbols show the source alone. */
 export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
   const callable = () => CALLABLE_KINDS.includes(props.kind);
+  const why = () => (callable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF));
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_SOURCE) },
-    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN) },
+    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: why() },
+    { id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() },
   ];
   return (
-    <Show when={callable()} fallback={props.source}>
+    <>
       <TabBar
         tabs={tabs()}
-        current={shownPart()}
+        current={callable() ? shownPart() : PART.source}
         idPrefix={PART_ID_PREFIX}
         label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
         onSelect={showPart}
       />
-      <Show when={shownPart() === PART.explain} fallback={props.source}>
+      <Show
+        when={callable() && shownPart() === PART.explain}
+        fallback={
+          <Show when={callable()} fallback={props.source}>
+            <Other symbol={props.symbol} source={props.source} />
+          </Show>
+        }
+      >
         <ExplainView symbol={props.symbol} />
       </Show>
-    </Show>
+    </>
   );
 }

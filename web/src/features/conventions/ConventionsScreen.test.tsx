@@ -258,18 +258,18 @@ describe("the screen Conventions", () => {
     const places = () =>
       within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
         .getAllByRole("row")
-        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
-    fireEvent.click(screen.getByRole("button", { name: "Path" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
     expect(places()).toEqual(["src/a.rs", "src/rules/judge.rs", "src/web/format.ts"]);
-    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    fireEvent.click(screen.getByRole("button", { name: /File/ }));
     expect(places()).toEqual(["src/web/format.ts", "src/rules/judge.rs", "src/a.rs"]);
     // The third press takes the sort away again: the order of the server comes back.
-    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    fireEvent.click(screen.getByRole("button", { name: /File/ }));
     expect(places()).toEqual(["src/a.rs", "src/web/format.ts", "src/rules/judge.rs"]);
   });
 
-  it("sorts the column Function by the plain name and the column Line from the smallest line", async () => {
+  it("sorts the column Function by the plain name and the column Line in file from the smallest line", async () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
@@ -278,18 +278,37 @@ describe("the screen Conventions", () => {
         .getAllByRole("row")
         .map((row) => within(row).getAllByRole("cell")[index]?.textContent);
     const functions = column(1);
-    const lines = column(3);
+    const lines = column(4);
     // `a::run` is sorted as `run`: the owner in front of the name does not count.
     expect(functions()).toEqual(["run", "formatBytes", "judge_layer"]);
     fireEvent.click(screen.getByRole("button", { name: "Function" }));
     expect(functions()).toEqual(["formatBytes", "judge_layer", "run"]);
     // A line is not a measure: the first press starts with the smallest one.
-    fireEvent.click(screen.getByRole("button", { name: "Line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Line in file" }));
     expect(lines()).toEqual(["10", "40", "203"]);
     fireEvent.click(screen.getByRole("button", { name: /Line/ }));
     expect(lines()).toEqual(["203", "40", "10"]);
     // The third press takes the sort away, which the next test relies on (the sort is kept).
     fireEvent.click(screen.getByRole("button", { name: /Line/ }));
+  });
+
+  it("shows the symbol that holds a function and sorts by it", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    const owners = () =>
+      within(findingsTable().getAllByRole("rowgroup")[1] as HTMLElement)
+        .getAllByRole("row")
+        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    // `a::run` lives in `a`; a function without an owner shows an empty cell.
+    expect(owners()).toEqual(["a", "", ""]);
+    fireEvent.click(screen.getByRole("button", { name: "Path" }));
+    expect(owners()).toEqual(["", "", "a"]);
+    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    expect(owners()).toEqual(["a", "", ""]);
+    // The third press takes the sort away again, so the next tests see the order of the server.
+    fireEvent.click(screen.getByRole("button", { name: /Path/ }));
+    expect(owners()).toEqual(["a", "", ""]);
   });
 
   it("says that nothing was found and still names what was not checked", async () => {
@@ -505,7 +524,7 @@ describe("the screen Conventions", () => {
       findingsTable()
         .getAllByRole("row")
         .slice(1)
-        .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
     expect(places()).toEqual(["src/rules/judge.rs"]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));

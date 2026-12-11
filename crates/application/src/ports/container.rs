@@ -147,6 +147,13 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if it cannot be created.
     fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
 
+    /// What the engine reports about the created container `name`, as JSON (`inspect`). The
+    /// caller checks that the hardening it asked for is really there before the container starts.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure>;
+
     /// Puts the run folder into the container `name`: the `files` (relative to `root`) below
     /// `<work>/project` with the same relative paths, and an empty folder `<work>/output` for the
     /// index. Only regular files: no link, no device, nothing that is not in the list. The caller
@@ -181,6 +188,14 @@ pub trait ContainerEngine: Send + Sync {
     /// `to`), [`EngineFailure::Cancelled`] or [`EngineFailure::TimedOut`], otherwise
     /// [`EngineFailure`] if the file does not exist or the copy fails.
     fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure>;
+
+    /// The ids of all runs that have a container, network or volume with the label `codeskimr.run`
+    /// (whoever made it): leftovers of a crash, and runs of other processes that are still
+    /// alive. The caller must tell the two apart before it removes anything.
+    ///
+    /// # Errors
+    /// [`EngineFailure`] if the engine does not answer.
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure>;
 
     /// Kills and removes every container, network and volume with the label of the run `run_id`; best
     /// effort. `true` if nothing of the run is left.

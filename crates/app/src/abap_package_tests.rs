@@ -99,8 +99,10 @@ fn scan(root: &Path, name: &str, files: &[(&str, &str)]) -> (Vec<String>, Vec<St
 fn the_names_of_a_project_in_packages_start_with_the_package() {
     let root = tempfile::tempdir().unwrap();
     let (names, _) = scan(root.path(), "packages", IN_PACKAGES);
+    // The program file `zprog.prog.abap` holds a symbol of its own (ADR 0206).
     let mut expected = [
         "zbar::do_it",
+        "zbar::zprog",
         "zfoo.zbar::zcl_target",
         "zfoo.zbar::zcl_target=>run",
         "zfoo::zcl_caller",

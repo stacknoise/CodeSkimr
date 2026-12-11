@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ContainerEngine, CopyIn, CopyOut, EngineFailure, EngineKind};
-use codeskimr_container::{CliEngine, Daemon, Engine, classify_info};
+use codeskimr_container::{CliEngine, Daemon, Engine, Expected, check_container, classify_info};
 use codeskimr_domain::RelativePath;
 
-fn image() -> String {
+pub(super) fn image() -> String {
     std::env::var("CODESKIMR_TEST_IMAGE").expect("CODESKIMR_TEST_IMAGE names the image")
 }
 
@@ -26,7 +26,7 @@ fn info_engine() -> Engine {
     }
 }
 
-fn engine(scratch: &Path) -> CliEngine {
+pub(super) fn engine(scratch: &Path) -> CliEngine {
     let source: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let path = std::env::var_os("PATH").unwrap();
     CliEngine::new(kind(), &path, scratch, scratch.to_path_buf(), &source).unwrap()
@@ -86,6 +86,55 @@ fn the_engine_reports_itself_and_the_image() {
     assert!(engine.is_local().unwrap());
     assert!(engine.has_image(&image()).unwrap());
     assert!(!engine.has_image("codeskimr-no-such-image").unwrap());
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_confirms_the_hardening_that_was_asked_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "inspectcase1";
+    let _ = engine.remove_run_checked(run);
+    let volume = format!("codeskimr-{run}-work");
+    engine.create_volume(&volume, run).unwrap();
+    engine.create(&create_args(run, &["sleep", "1"])).unwrap();
+    let name = format!("codeskimr-{run}-indexer");
+    let json = engine.inspect(&name).unwrap();
+    let expected = Expected {
+        network: None,
+        volume: Some(&volume),
+        user: "10001:10001",
+    };
+    let result = check_container(&json, &expected);
+    // Another network or user than asked for is found in the same answer.
+    let other = Expected {
+        network: Some("codeskimr-other-net"),
+        ..expected
+    };
+    let found = check_container(&json, &other);
+    let _ = engine.remove_run_checked(run);
+    assert_eq!(result, Ok(()), "{json}");
+    assert!(found.is_err(), "{json}");
+}
+
+#[test]
+#[ignore = "needs a local container engine"]
+fn the_engine_lists_the_runs_that_have_objects_with_the_run_label() {
+    let scratch = tempfile::tempdir().unwrap();
+    let engine = engine(scratch.path());
+    let run = "0123456789abcdef0123456789abca11";
+    let _ = engine.remove_run_checked(run);
+    engine
+        .create_volume(&format!("codeskimr-{run}-work"), run)
+        .unwrap();
+    engine
+        .create_network(&format!("codeskimr-{run}-net"), run, "10.251.77.0/28")
+        .unwrap();
+    let listed = engine.leftover_runs().unwrap();
+    let removed = engine.remove_run_checked(run);
+    assert!(listed.contains(&run.to_owned()), "{listed:?}");
+    assert_eq!(removed, Ok(()));
+    assert!(!engine.leftover_runs().unwrap().contains(&run.to_owned()));
 }
 
 fn out_job<'a>(container: &'a str, to: &'a Path, max_bytes: u64) -> CopyOut<'a> {

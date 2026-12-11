@@ -47,6 +47,7 @@ export type ErrorCode =
   | "PRS-102"
   | "PRS-103"
   | "PRS-104"
+  | "PRS-105"
   | "PRS-201"
   | "PRS-301"
   | "PRS-501"
@@ -152,6 +153,8 @@ export type ErrorCode =
   | "XPL-502"
   | "XPL-601"
   | "XPL-602"
+  | "XPL-603"
+  | "XPL-604"
 ;
 
 /** Static data of one error code. */
@@ -198,7 +201,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
-  "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
+  "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
   "PRJ-303": { id: "PRJ-303", name: "scan_cancelled", group: "PRJ", class: "conflict", severity: "info", retryable: true, description: "The scan was cancelled by the user; no snapshot was written.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-303" },
   "PRJ-304": { id: "PRJ-304", name: "check_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: true, description: "A convention check for this project is already running.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-304" },
   "PRJ-501": { id: "PRJ-501", name: "too_many_scans", group: "PRJ", class: "limit", severity: "error", retryable: true, description: "As many scans run at the same time as the server allows; try again when one has ended.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-501" },
@@ -215,10 +218,11 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRS-102": { id: "PRS-102", name: "file_unreadable", group: "PRS", class: "invalid_input", severity: "error", retryable: true, description: "A source file could not be read during the scan (gone or locked) and was skipped.", since: "1.0.0", deprecated: false, messageKey: "error-PRS-102" },
   "PRS-103": { id: "PRS-103", name: "file_syntax_errors", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "The parser read a source file with syntax errors; symbols and usages after the error may be missing.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-103" },
   "PRS-104": { id: "PRS-104", name: "tsconfig_unreadable", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-104" },
+  "PRS-105": { id: "PRS-105", name: "file_read_as_windows_1252", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-105" },
   "PRS-201": { id: "PRS-201", name: "language_pack_missing", group: "PRS", class: "not_found", severity: "error", retryable: false, description: "No language pack is installed for this file type.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-201" },
   "PRS-301": { id: "PRS-301", name: "language_pack_invalid", group: "PRS", class: "conflict", severity: "error", retryable: false, description: "A language pack's TOML or query files are invalid.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-301" },
   "PRS-501": { id: "PRS-501", name: "parse_timeout", group: "PRS", class: "limit", severity: "error", retryable: false, description: "Parsing a single file exceeded the configured time limit.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-501" },
-  "RES-101": { id: "RES-101", name: "scip_index_invalid", group: "RES", class: "invalid_input", severity: "error", retryable: false, description: "A SCIP index cannot be read, is corrupt or names a path outside the project; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-101" },
+  "RES-101": { id: "RES-101", name: "scip_index_invalid", group: "RES", class: "invalid_input", severity: "error", retryable: false, description: "A SCIP index cannot be read, is corrupt or names a file outside the project; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-101" },
   "RES-201": { id: "RES-201", name: "indexer_unavailable", group: "RES", class: "not_found", severity: "error", retryable: false, description: "The indexer of a language or its toolchain is not installed or is older than the version the language pack requires; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-201" },
   "RES-301": { id: "RES-301", name: "ambiguous_reference", group: "RES", class: "conflict", severity: "warning", retryable: false, description: "A reference matches several symbols; it was stored as probable.", since: "0.1.0", deprecated: false, messageKey: "error-RES-301" },
   "RES-302": { id: "RES-302", name: "scip_mapping_too_low", group: "RES", class: "conflict", severity: "error", retryable: false, description: "Too few occurrences of a SCIP index map onto project symbols; level 1 references stay.", since: "0.1.0", deprecated: false, messageKey: "error-RES-302" },
@@ -262,7 +266,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "API-504": { id: "API-504", name: "confirm_window_rate_limited", group: "API", class: "limit", severity: "error", retryable: true, description: "A confirmation window was opened a moment ago; try again after the pause.", since: "0.9.0", deprecated: false, messageKey: "error-API-504" },
   "API-601": { id: "API-601", name: "server_not_reachable", group: "API", class: "external", severity: "error", retryable: true, description: "The command needs a running local server and could not reach it.", since: "0.1.0", deprecated: false, messageKey: "error-API-601" },
   "MCP-101": { id: "MCP-101", name: "tool_arguments_invalid", group: "MCP", class: "invalid_input", severity: "error", retryable: false, description: "MCP tool arguments failed validation.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-101" },
-  "MCP-201": { id: "MCP-201", name: "project_not_registered", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "The requested path is not inside a registered project.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-201" },
+  "MCP-201": { id: "MCP-201", name: "project_not_registered", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "The requested project is not registered.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-201" },
   "MCP-202": { id: "MCP-202", name: "symbol_not_found", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "No symbol with this id or qualified name exists in the newest snapshot.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-202" },
   "MCP-203": { id: "MCP-203", name: "project_not_scanned", group: "MCP", class: "not_found", severity: "error", retryable: true, description: "The project has no snapshot yet; scan it first.", since: "0.1.0", deprecated: false, messageKey: "error-MCP-203" },
   "MCP-204": { id: "MCP-204", name: "mcp_switched_off", group: "MCP", class: "not_found", severity: "error", retryable: false, description: "MCP is switched off in the settings; no tool runs until it is switched on again.", since: "1.1.0", deprecated: false, messageKey: "error-MCP-204" },
@@ -320,4 +324,6 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "XPL-502": { id: "XPL-502", name: "symbol_too_long_to_send", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-502" },
   "XPL-601": { id: "XPL-601", name: "ai_provider_unreachable", group: "XPL", class: "external", severity: "error", retryable: true, description: "The AI provider did not answer: the connection failed or timed out (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-601" },
   "XPL-602": { id: "XPL-602", name: "ai_provider_refused", group: "XPL", class: "external", severity: "error", retryable: false, description: "The AI provider refused the request or answered with something that is not an explanation, for example a wrong API key or an unknown model (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-602" },
+  "XPL-603": { id: "XPL-603", name: "ai_answer_cut_off", group: "XPL", class: "external", severity: "error", retryable: false, description: "The model used up explain.ai.max_output_tokens before it wrote an answer, as a reasoning model does with its thoughts. Raise the limit (ADR 0187).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-603" },
+  "XPL-604": { id: "XPL-604", name: "ai_too_many_requests", group: "XPL", class: "external", severity: "error", retryable: true, description: "More requests to the AI provider run at the same time than the program allows; a new one is not started (ADR 0199).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-604" },
 };

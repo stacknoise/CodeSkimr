@@ -77,32 +77,47 @@ def stored(data):
     return symbols, refs
 
 
-def coverage(source, symbols, refs):
+def index_names(symbols):
+    """The ids of the symbols by name, and those of classes and interfaces by name."""
     by_name, types = collections.defaultdict(list), collections.defaultdict(list)
     for symbol in symbols.values():
         if symbol[1] in ("class", "interface", "method", "constant", "function"):
             by_name[symbol[2]].append(symbol[0])
         if symbol[1] in ("class", "interface"):
             types[symbol[2]].append(symbol[0])
+    return by_name, types
+
+
+def shape_of(line, word):
+    """The shape of the use a word stands in, or None for declarations and plain mentions."""
+    before, after = line[:word.start()].lower(), line[word.end():]
+    return next((label for label, b, a in SHAPES
+                 if (not b or re.search(b, before)) and (not a or re.match(a, after))), None)
+
+
+def line_uses(line, by_name, types):
+    """The uses of known names in one line: their shape and the symbols they may mean."""
+    for word in re.finditer(r"[A-Za-z_][\w/]*", line):
+        name = word.group().lower()
+        shape = shape_of(line, word) if name in by_name else None
+        if shape is None:
+            continue
+        # A word after TYPE, NEW, REF TO or in front of => or ~ must be a class or an interface.
+        candidates = by_name[name] if shape.startswith("=>name") else types.get(name)
+        if candidates:
+            yield shape, candidates
+
+
+def coverage(source, symbols, refs):
+    by_name, types = index_names(symbols)
     seen, missing = collections.Counter(), collections.Counter()
     for path in source.rglob("*.abap"):
         rel = str(path.relative_to(source)).replace("\\", "/")
         for number, line in enumerate(blank(path.read_text(errors="replace"))):
-            for word in re.finditer(r"[A-Za-z_][\w/]*", line):
-                name = word.group().lower()
-                if name not in by_name:
-                    continue
-                before, after = line[:word.start()].lower(), line[word.end():]
-                shape = next((label for label, b, a in SHAPES
-                              if (not b or re.search(b, before)) and (not a or re.match(a, after))), None)
-                if shape is None:
-                    continue  # declarations and plain mentions are not uses
-                # A word after TYPE, NEW, REF TO or in front of => or ~ must be a class or an interface.
-                candidates = by_name[name] if shape.startswith("=>name") else types.get(name)
-                if not candidates:
-                    continue
+            stored = {t for t, _, _ in refs.get((rel, number), ())}
+            for shape, candidates in line_uses(line, by_name, types):
                 seen[shape] += 1
-                if not any(c in (t for t, _, _ in refs.get((rel, number), ())) for c in candidates):
+                if stored.isdisjoint(candidates):
                     missing[shape] += 1
     return seen, missing
 
@@ -118,41 +133,58 @@ def definitions(source):
     return methods, bases
 
 
-def receivers(source, symbols, refs):
-    methods, bases = definitions(source)
+class ReceiverCheck:
+    """Which class a call through a typed reference goes to, by the definitions of the source."""
 
-    def owner(cls, method, seen=()):
+    def __init__(self, source, symbols):
+        self.symbols = symbols
+        self.methods, self.bases = definitions(source)
+
+    def owner(self, cls, method, seen=()):
         if cls in seen:
             return None
-        if method in methods[cls]:
+        if method in self.methods[cls]:
             return cls
-        return next((o for b in bases[cls] if (o := owner(b, method, (*seen, cls)))), None)
+        return next((o for b in self.bases[cls] if (o := self.owner(b, method, (*seen, cls)))), None)
 
+    def labels(self, classes, method, stored_refs):
+        """The counters one call adds to, for the classes its receiver may have."""
+        if len(classes) != 1:
+            return []
+        cls = next(iter(classes))
+        if cls not in self.methods and cls not in self.bases:
+            return []  # a type outside the project: nothing should be stored
+        home = self.owner(cls, method)
+        if not home:
+            return []
+        stored = [(self.symbols[t][3], c) for t, k, c in stored_refs
+                  if self.symbols[t][2] == method and self.symbols[t][1] == "method"]
+        if not stored:
+            return ["missing"]
+        right = any(f"{home}=>{method}" in q.lower() for q, _ in stored)
+        return ["right target" if right else "other target",
+                "certain" if all(c == "certain" for _, c in stored) else "probable"]
+
+
+def declared_receivers(lines):
+    """The classes each reference variable is declared with."""
+    declared = collections.defaultdict(set)
+    for m in re.finditer(r"(?i)(!?[\w<>]+|\(\w+\))\s+TYPE\s+REF\s+TO\s+(\w+)", "\n".join(lines)):
+        declared[m.group(1).lstrip("!").strip("()").lower()].add(m.group(2).lower())
+    return declared
+
+
+def receivers(source, symbols, refs):
+    check = ReceiverCheck(source, symbols)
     result = collections.Counter()
     for path in source.rglob("*.abap"):
         rel = str(path.relative_to(source)).replace("\\", "/")
         lines = blank(path.read_text(errors="replace"))
-        declared = collections.defaultdict(set)
-        for m in re.finditer(r"(?i)(!?[\w<>]+|\(\w+\))\s+TYPE\s+REF\s+TO\s+(\w+)", "\n".join(lines)):
-            declared[m.group(1).lstrip("!").strip("()").lower()].add(m.group(2).lower())
+        declared = declared_receivers(lines)
         for number, line in enumerate(lines):
             for m in re.finditer(r"(?<![\w-])(\w+)\s*->\s*(\w+)\s*\(", line):
-                receiver, method = m.group(1).lower(), m.group(2).lower()
-                if len(declared.get(receiver, ())) != 1:
-                    continue
-                cls = next(iter(declared[receiver]))
-                if cls not in methods and cls not in bases:
-                    continue  # a type outside the project: nothing should be stored
-                home = owner(cls, method)
-                if not home:
-                    continue
-                stored = [(symbols[t][3], c) for t, k, c in refs.get((rel, number), ()) if symbols[t][2] == method and symbols[t][1] == "method"]
-                if not stored:
-                    result["missing"] += 1
-                    continue
-                right = any(f"{home}=>{method}" in q.lower() for q, _ in stored)
-                result["right target" if right else "other target"] += 1
-                result["certain" if all(c == "certain" for _, c in stored) else "probable"] += 1
+                classes = declared.get(m.group(1).lower(), ())
+                result.update(check.labels(classes, m.group(2).lower(), refs.get((rel, number), ())))
     return result
 
 

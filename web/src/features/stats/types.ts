@@ -3,7 +3,7 @@ import type { ASSESSMENTS, KINDS, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 /** A view of the screen. */
 export type Tab = (typeof TAB)[keyof typeof TAB];
 /** A ranking: every tab but the overview. */
-export type RankingName = Exclude<Tab, "overview">;
+export type RankingName = Exclude<Tab, "overview" | "hotspots" | "code_map">;
 /** The kinds of symbols a ranking holds. */
 export type Kinds = (typeof KINDS)[number]["id"];
 /** Which count the most used symbols are sorted by. */
@@ -96,4 +96,66 @@ export interface Overview {
   unused: UnusedCounts;
   complexity: { limit: number; over_limit: number; histogram: Bar[] };
   top: { most_used: Row[]; unused: Row[]; complexity: Row[]; coupling: Row[] };
+}
+
+/** The trend of a file against the start of the window. */
+export type HotTrend = "worse" | "better" | "same";
+
+/** One file of the hotspot view (`HotspotOut` of crates/app/src/ui_commands/hotspots.rs). */
+export interface HotFile {
+  path: string;
+  changes: number;
+  complexity: number;
+  complexity_before: number | null;
+  trend: HotTrend | null;
+  loc: number;
+  first_type: number | null;
+  hot: boolean;
+  rank: number;
+}
+
+/** The answer of `stats.hotspots`. */
+export interface HotspotsAnswer {
+  scans: number;
+  enough: boolean;
+  min_scans: number;
+  change_limit: number;
+  complexity_limit: number;
+  files: HotFile[];
+  total: number;
+  hot: number;
+}
+
+/** One scan in the series of a file. */
+export interface SeriesPoint {
+  created: number;
+  complexity: number | null;
+  changed: boolean;
+}
+
+/** The answer of `stats.hotspot_series`. */
+export interface SeriesAnswer {
+  points: SeriesPoint[];
+}
+
+/** How the hotspots are shown. */
+export type HotView = "map" | "table";
+
+/** One file of the code map (`MapFileOut` of crates/app/src/ui_commands/code_map.rs). */
+export interface MapFile {
+  path: string;
+  group: string;
+  language: string;
+  loc: number;
+  complexity: number;
+  first_type: number | null;
+}
+
+/** The answer of `stats.code_map`. */
+export interface CodeMapAnswer {
+  snapshot: number | null;
+  files: MapFile[];
+  total: number;
+  others_loc: number;
+  complexity_limit: number;
 }

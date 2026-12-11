@@ -38,6 +38,7 @@ import {
 } from "./effective";
 import { SettingDialog } from "./SettingDialog";
 import styles from "./EffectivePanel.module.css";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 
 const columns = createTableColumns(
   EFFECTIVE_TABLE_KEY,
@@ -229,15 +230,14 @@ function Table(props: {
 function Tools(props: { onlyChanged: boolean; onOnlyChanged: (on: boolean) => void }) {
   return (
     <div class={styles.tools}>
-      <label class={styles.check} for={EFFECTIVE_ONLY_CHANGED_ID}>
-        <input
-          id={EFFECTIVE_ONLY_CHANGED_ID}
-          type="checkbox"
-          checked={props.onlyChanged}
-          onChange={(event) => props.onOnlyChanged(event.currentTarget.checked)}
-        />
-        <span>{t(I18N_KEYS.SETTINGS_EFFECTIVE_ONLY_CHANGED)}</span>
-      </label>
+      <ToggleSwitch
+        id={EFFECTIVE_ONLY_CHANGED_ID}
+        class={styles.check}
+        checked={props.onlyChanged}
+        onChange={props.onOnlyChanged}
+      >
+        {t(I18N_KEYS.SETTINGS_EFFECTIVE_ONLY_CHANGED)}
+      </ToggleSwitch>
     </div>
   );
 }

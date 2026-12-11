@@ -101,14 +101,11 @@ pub(crate) fn store_baseline(root: &FolderPath, baseline: &Baseline) -> Result<(
         .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))
 }
 
-/// The result of `check_folder`, with the largest number of results the configuration lets an
-/// answer list (`mcp.max_limit`).
+/// The result of `check_folder`.
 #[derive(Debug)]
 pub struct FolderCheck {
     /// What the check found.
     pub report: CheckReport,
-    /// How many findings an answer lists at most.
-    pub max_limit: u32,
 }
 
 /// Checks the files of the folder `root` named in `paths` (everything if none), the way the
@@ -157,10 +154,7 @@ pub fn check_folder_with(
         paths,
         stored: None,
     })?;
-    Ok(FolderCheck {
-        report,
-        max_limit: config.mcp.max_limit,
-    })
+    Ok(FolderCheck { report })
 }
 
 /// Writes `text` into `target` so that a failure half way leaves the old file: the text goes into

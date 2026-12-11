@@ -56,6 +56,8 @@ export function retryJob(job: JobInfo): void {
     job.project,
     true,
     job.mode === SCAN_MODE.full,
-    job.kind === KIND.level2 ? (job.language ?? undefined) : undefined,
+    job.kind === KIND.level2 && (job.languages?.length ?? 0) <= 1
+      ? (job.language ?? undefined)
+      : undefined,
   );
 }

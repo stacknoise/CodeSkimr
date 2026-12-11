@@ -8,7 +8,7 @@ The architecture rules and the layer dependencies are judged only over reference
 
 ## Decision
 
-1. **A card "How sure is this result?"** above the rules on the screen Rules and above the layers on the screen Layers: it says how many of the references of the newest scan are certain, how many are only presumed, and that the rules judge the certain ones only. Example: "3 120 of 4 160 references (75 %) are certain. The 1 040 presumed ones are not judged: 0 violations means none among the certain ones."
+1. **A card "How sure is this result?"** at the end of the screen Rules (below the list of rules) and at the end of the screen Layers (below the editor; moved there on 2026-12-07 at the request of the product owner, it first stood above): it says how many of the references of the newest scan are certain, how many are only presumed, and that the rules judge the certain ones only. Example: "3 120 of 4 160 references (75 %) are certain. The 1 040 presumed ones are not judged: 0 violations means none among the certain ones."
 2. **A bar** shows the two shares (certain filled, presumed hatched). The numbers come from `stats.overview` (`references.certain` and `references.probable`), so no new server command is needed.
 3. **No claim without a scan:** without a snapshot the card is absent. With no references at all it says "No references to judge yet".
 4. **Wording** in `locales/*/certainty.ftl`; the card is the module `web/src/shared/certainty/JudgedOn` and is also what later screens (the dependency check, impact analysis) use.

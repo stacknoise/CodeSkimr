@@ -8,9 +8,11 @@
 mod alerts;
 mod annotations;
 mod answers;
+mod apart_members;
 mod baselines;
 mod bridges;
 mod catalog;
+mod code_map;
 mod codec;
 mod compare;
 mod consent;
@@ -20,6 +22,7 @@ mod cycles;
 mod detail;
 mod error;
 mod headers;
+mod hotspots;
 mod instructions;
 mod integrity;
 #[cfg(test)]
@@ -57,6 +60,7 @@ mod symbol_statistics;
 mod syntax_problems;
 mod temporary_statistics;
 mod tools;
+mod trend;
 mod usages;
 
 pub use codeskimr_application::ports::SearchHit;

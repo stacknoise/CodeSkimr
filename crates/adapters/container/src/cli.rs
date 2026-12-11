@@ -21,13 +21,15 @@ use codeskimr_application::ports::{
 use crate::consts::{
     COPY_COMMAND, COPY_CONTENTS_SUFFIX, COPY_PATH_SEPARATOR, COPY_SECONDS, COPY_TO_STDOUT,
     DOCKER_ENDPOINT_ARGS, DOCKER_OUTSIDE_NETWORK, ENGINE_ENV_ALLOW, ERROR_LINE_START,
-    EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, KILL_ARGS, LABEL_FILTER, LABEL_OPTION,
-    LABEL_VALUE_SEPARATOR, LIST_CONTAINERS_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUMES_ARGS, LOGS_ARGS,
-    MESSAGE_LIMIT_CHARS, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS, NETWORK_EXISTS_TEXT,
-    NETWORK_INSPECT_ARGS, NO_STATE_TEXT, NOT_FOUND_TEXT, NOT_STARTED_TEXT, OOM_TRUE,
-    OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK, POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS,
-    REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS,
-    START_BACKGROUND_ARGS, STATE_ARGS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
+    EXITED_STATUS, IMAGE_INSPECT_ARGS, INFO_ARGS, INSPECT_ARGS, KILL_ARGS, LABEL_FILTER,
+    LABEL_OPTION, LABEL_VALUE_SEPARATOR, LIST_CONTAINER_NAMES_ARGS, LIST_CONTAINERS_ARGS,
+    LIST_NETWORK_NAMES_ARGS, LIST_NETWORKS_ARGS, LIST_VOLUME_NAMES_ARGS, LIST_VOLUMES_ARGS,
+    LOGS_ARGS, MESSAGE_LIMIT_CHARS, NAME_JOIN, NETWORK_CONNECT_ARGS, NETWORK_CREATE_ARGS,
+    NETWORK_EXISTS_TEXT, NETWORK_INSPECT_ARGS, NETWORK_NAME_PREFIX, NO_STATE_TEXT, NOT_FOUND_TEXT,
+    NOT_STARTED_TEXT, OOM_TRUE, OPTION_END, OUTPUT_LIMIT_BYTES, PODMAN_OUTSIDE_NETWORK,
+    POLL_MILLIS, QUICK_SECONDS, REMOVE_CONTAINERS_ARGS, REMOVE_NETWORKS_ARGS, REMOVE_VOLUMES_ARGS,
+    RUN_ID_HEX_CHARS, RUN_LABEL_KEY, RUNNING_ARGS, START_ARGS, START_BACKGROUND_ARGS, STATE_ARGS,
+    STATE_ATTEMPTS, STATE_RETRY_MILLIS, STEP_ENDED, STEP_FAILED, STEP_JOIN, STEP_LEFT,
     STEP_LISTING_FAILED, SUBNET_OPTION, TRUE_TEXT, VOLUME_CREATE_ARGS, VOLUME_EXISTS_TEXT,
     VOLUME_INSPECT_ARGS, WINDOWS_PROGRAM_SUFFIX,
 };
@@ -56,6 +58,26 @@ pub struct CliEngine {
 }
 
 impl CliEngine {
+    /// Read the exit code and the memory-kill flag of a container that was waited for.
+    ///
+    /// Rootless Podman can report a state other than `exited` for a short moment after the
+    /// attached start returned, so the state is read again a bounded number of times.
+    fn exited_state(&self, name: &str) -> Result<(Option<i32>, bool), EngineFailure> {
+        for attempt in 0..STATE_ATTEMPTS {
+            if attempt > 0 {
+                std::thread::sleep(Duration::from_millis(STATE_RETRY_MILLIS));
+            }
+            let state = self.succeed(STATE_ARGS, &[OPTION_END, name])?;
+            let mut parts = state.split_whitespace();
+            let code = parts.next().and_then(|text| text.parse::<i32>().ok());
+            let killed = parts.next().map(|text| text == OOM_TRUE);
+            if killed.is_some() && parts.next() == Some(EXITED_STATUS) {
+                return Ok((code, killed == Some(true)));
+            }
+        }
+        Err(EngineFailure::Failed(NO_STATE_TEXT.to_owned()))
+    }
+
     /// The engine `kind`, found by its absolute path in `search_path`. A folder of the search
     /// path that lies inside `project_root` is skipped, and so is a program that resolves into it.
     /// `scratch` is the neutral working folder of the program and the place where files are
@@ -162,7 +184,8 @@ impl CliEngine {
         if names.is_empty() {
             return Ok(());
         }
-        match self.quick(remove, &names) {
+        let arguments: Vec<&str> = std::iter::once(OPTION_END).chain(names).collect();
+        match self.quick(remove, &arguments) {
             Ok(done) if done.code == Some(0) => Ok(()),
             Ok(done) => Err([
                 STEP_ENDED,
@@ -203,6 +226,18 @@ impl CliEngine {
         }
         leftover.or_else(|left: String| containers.and(networks).and(volumes).and(Err(left)))
     }
+}
+
+/// The id of the run in the name of one of its objects (`codeskimr-<id>-<what>`). Only a name in
+/// exactly that form gives an id; the objects are then removed by their label, never by the name.
+fn run_id_of(name: &str) -> Option<String> {
+    let rest = name.strip_prefix(NETWORK_NAME_PREFIX)?;
+    let (id, _) = rest.split_once(NAME_JOIN)?;
+    let hex = id.len() == RUN_ID_HEX_CHARS
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+    hex.then(|| id.to_owned())
 }
 
 fn program_name(kind: EngineKind) -> &'static str {
@@ -379,24 +414,25 @@ impl ContainerEngine for CliEngine {
     }
 
     fn has_image(&self, image: &str) -> Result<bool, EngineFailure> {
-        Ok(self.quick(IMAGE_INSPECT_ARGS, &[image])?.code == Some(0))
+        Ok(self.quick(IMAGE_INSPECT_ARGS, &[OPTION_END, image])?.code == Some(0))
     }
 
     fn create_volume(&self, name: &str, run_id: &str) -> Result<(), EngineFailure> {
-        if self.quick(VOLUME_INSPECT_ARGS, &[name])?.code == Some(0) {
+        if self.quick(VOLUME_INSPECT_ARGS, &[OPTION_END, name])?.code == Some(0) {
             return Err(EngineFailure::Failed(VOLUME_EXISTS_TEXT.to_owned()));
         }
         let label = format!("{LABEL_OPTION}{RUN_LABEL_KEY}{LABEL_VALUE_SEPARATOR}{run_id}");
-        self.succeed(VOLUME_CREATE_ARGS, &[&label, name]).map(drop)
+        self.succeed(VOLUME_CREATE_ARGS, &[&label, OPTION_END, name])
+            .map(drop)
     }
 
     fn create_network(&self, name: &str, run_id: &str, subnet: &str) -> Result<(), EngineFailure> {
-        if self.quick(NETWORK_INSPECT_ARGS, &[name])?.code == Some(0) {
+        if self.quick(NETWORK_INSPECT_ARGS, &[OPTION_END, name])?.code == Some(0) {
             return Err(EngineFailure::Failed(NETWORK_EXISTS_TEXT.to_owned()));
         }
         let label = format!("{LABEL_OPTION}{RUN_LABEL_KEY}{LABEL_VALUE_SEPARATOR}{run_id}");
         let range = format!("{SUBNET_OPTION}{subnet}");
-        self.succeed(NETWORK_CREATE_ARGS, &[&label, &range, name])
+        self.succeed(NETWORK_CREATE_ARGS, &[&label, &range, OPTION_END, name])
             .map(drop)
     }
 
@@ -405,20 +441,21 @@ impl ContainerEngine for CliEngine {
             EngineKind::Docker => DOCKER_OUTSIDE_NETWORK,
             EngineKind::Podman => PODMAN_OUTSIDE_NETWORK,
         };
-        self.succeed(NETWORK_CONNECT_ARGS, &[outside, name])
+        self.succeed(NETWORK_CONNECT_ARGS, &[OPTION_END, outside, name])
             .map(drop)
     }
 
     fn start_background(&self, name: &str) -> Result<(), EngineFailure> {
-        self.succeed(START_BACKGROUND_ARGS, &[name]).map(drop)
+        self.succeed(START_BACKGROUND_ARGS, &[OPTION_END, name])
+            .map(drop)
     }
 
     fn is_running(&self, name: &str) -> Result<bool, EngineFailure> {
-        Ok(self.succeed(RUNNING_ARGS, &[name])?.trim() == TRUE_TEXT)
+        Ok(self.succeed(RUNNING_ARGS, &[OPTION_END, name])?.trim() == TRUE_TEXT)
     }
 
     fn logs(&self, name: &str) -> Result<String, EngineFailure> {
-        let done = self.quick(LOGS_ARGS, &[name])?;
+        let done = self.quick(LOGS_ARGS, &[OPTION_END, name])?;
         if done.code != Some(0) {
             return Err(EngineFailure::Failed(done.stderr));
         }
@@ -435,12 +472,21 @@ impl ContainerEngine for CliEngine {
         self.succeed(&args, &[]).map(drop)
     }
 
+    fn inspect(&self, name: &str) -> Result<String, EngineFailure> {
+        self.succeed(INSPECT_ARGS, &[OPTION_END, name])
+    }
+
     fn copy_in(&self, job: &CopyIn<'_>, cancel: &CancelToken) -> Result<(), EngineFailure> {
         let staged = stage(&self.scratch, job.root, job.files, cancel)?;
         let source = format!("{}{COPY_CONTENTS_SUFFIX}", staged.path().display());
         let target = format!("{}{COPY_PATH_SEPARATOR}{}", job.container, job.work);
         let limit = Duration::from_secs(COPY_SECONDS);
-        let done = self.exec(&[COPY_COMMAND, &source, &target], &[], limit, Some(cancel))?;
+        let done = self.exec(
+            &[COPY_COMMAND, OPTION_END, &source, &target],
+            &[],
+            limit,
+            Some(cancel),
+        )?;
         if done.code == Some(0) {
             Ok(())
         } else {
@@ -454,30 +500,23 @@ impl ContainerEngine for CliEngine {
         limit: Duration,
         cancel: &CancelToken,
     ) -> Result<EngineExit, EngineFailure> {
-        let ended = self.exec(START_ARGS, &[name], limit, Some(cancel));
+        let ended = self.exec(START_ARGS, &[OPTION_END, name], limit, Some(cancel));
         if let Err(stopped @ (EngineFailure::TimedOut | EngineFailure::Cancelled)) = ended {
-            let _killed = self.quick(KILL_ARGS, &[name]);
+            let _killed = self.quick(KILL_ARGS, &[OPTION_END, name]);
             return Err(stopped);
         }
         ended?;
-        let state = self.succeed(STATE_ARGS, &[name])?;
-        let mut parts = state.split_whitespace();
-        let code = parts.next().and_then(|text| text.parse::<i32>().ok());
-        let killed = parts.next();
-        let status = parts.next();
-        if killed.is_none() || status != Some(EXITED_STATUS) {
-            return Err(EngineFailure::Failed(NO_STATE_TEXT.to_owned()));
-        }
+        let (code, out_of_memory) = self.exited_state(name)?;
         Ok(EngineExit {
             code,
-            out_of_memory: killed == Some(OOM_TRUE),
+            out_of_memory,
         })
     }
 
     fn copy_out(&self, job: &CopyOut<'_>, cancel: &CancelToken) -> Result<(), EngineFailure> {
         let source = format!("{}{COPY_PATH_SEPARATOR}{}", job.container, job.from);
         let mut child = self
-            .command(&[COPY_COMMAND, &source, COPY_TO_STDOUT], &[])
+            .command(&[COPY_COMMAND, OPTION_END, &source, COPY_TO_STDOUT], &[])
             .spawn()
             .map_err(|_| EngineFailure::Unavailable(NOT_STARTED_TEXT.to_owned()))?;
         let Some(pipe) = child.stdout.take() else {
@@ -498,6 +537,22 @@ impl ContainerEngine for CliEngine {
         outcome
     }
 
+    fn leftover_runs(&self) -> Result<Vec<String>, EngineFailure> {
+        let filter = format!("{LABEL_FILTER}{RUN_LABEL_KEY}");
+        let mut ids = Vec::new();
+        for list in [
+            LIST_CONTAINER_NAMES_ARGS,
+            LIST_NETWORK_NAMES_ARGS,
+            LIST_VOLUME_NAMES_ARGS,
+        ] {
+            let text = self.succeed(list, &[&filter])?;
+            ids.extend(text.split_whitespace().filter_map(run_id_of));
+        }
+        ids.sort();
+        ids.dedup();
+        Ok(ids)
+    }
+
     fn remove_run(&self, run_id: &str) -> bool {
         self.remove_run_checked(run_id).is_ok()
     }
@@ -506,6 +561,29 @@ impl ContainerEngine for CliEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_name_of_the_form_of_a_run_gives_an_id() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert_eq!(
+            run_id_of(&format!("codeskimr-{id}-net")),
+            Some(id.to_owned())
+        );
+        assert_eq!(
+            run_id_of(&format!("codeskimr-{id}-work")),
+            Some(id.to_owned())
+        );
+        for other in [
+            "codeskimr-0123456789ABCDEF0123456789abcdef-net",
+            "bridge",
+            "codeskimr-short-net",
+            "codeskimr-xyz",
+            "my-codeskimr-net",
+            &format!("codeskimr-{id}"),
+        ] {
+            assert_eq!(run_id_of(other), None, "{other}");
+        }
+    }
 
     #[test]
     fn the_program_is_found_only_by_an_absolute_folder() {

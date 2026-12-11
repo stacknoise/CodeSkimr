@@ -4,6 +4,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { structureFindings } from "./check-structure.mjs";
+import { parameterFindings } from "./check-parameters.mjs";
 import { convert, escapeHtml, slugify } from "./markdown.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -53,49 +55,72 @@ function shotFiles(source) {
   return { flat, files: files.filter(([, path]) => existsSync(path)) };
 }
 
-function makeOptions(lang, chapter, slugs, shots) {
-  return {
-    heading(level, text) {
-      const id = slugify(text);
-      if (level === 1) {
-        chapter.title = text;
-      } else if (level === 2) {
-        chapter.headings.push({ id, text });
-      }
-      return `<h${level} id="${lang}/${chapter.slug}/${id}">${escapeHtml(text)}</h${level}>`;
-    },
-    link(html, target) {
-      if (target.startsWith("#")) {
-        return `<a href="#${lang}/${chapter.slug}/${escapeHtml(target.slice(1))}">${html}</a>`;
-      }
-      const chapterLink = /^([a-z-]+)\.md(?:#(.+))?$/.exec(target);
-      if (chapterLink) {
-        if (!slugs[lang].has(chapterLink[1])) {
-          throw new Error(`${lang}/${chapter.slug}: link to unknown chapter ${target}`);
-        }
-        const anchor = chapterLink[2] ? `/${escapeHtml(chapterLink[2])}` : "";
-        return `<a href="#${lang}/${chapterLink[1]}${anchor}">${html}</a>`;
-      }
-      const external = /^https:\/\//.test(target) ? target : /^(?:\.\.\/)+([a-z-]+\.md)$/.exec(target)?.[1];
-      if (!external) {
-        throw new Error(`${lang}/${chapter.slug}: link ${target} is not known`);
-      }
-      const href = external.startsWith("https://") ? external : REPO_BLOB + external;
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
-    },
-    image(alt, source) {
-      const shot = shotFiles(source);
-      shots.set(shot.flat, shot.files);
-      const caption = escapeHtml(alt);
-      return `<span class="figure"><img data-shot="img/${shot.flat}" src="img/${shot.flat}-${SHOT_THEME}.png" alt="${caption}" loading="lazy"><span class="caption">${caption}</span></span>`;
-    },
+function makeHeading(lang, chapter) {
+  return (level, text) => {
+    let id = slugify(text);
+    if (level === 2) {
+      chapter.section = id;
+    }
+    // A heading that repeats in a chapter (Controls, Example, ...) gets the id of its section in front.
+    if (chapter.ids.has(id) && level > 2) {
+      id = `${chapter.section}-${id}`;
+    }
+    chapter.ids.add(id);
+    if (level === 1) {
+      chapter.title = text;
+    } else if (level === 2) {
+      chapter.headings.push({ id, text });
+    }
+    return `<h${level} id="${lang}/${chapter.slug}/${id}">${escapeHtml(text)}</h${level}>`;
   };
+}
+
+function chapterHref(lang, chapter, slugs, target) {
+  const chapterLink = /^([a-z-]+)\.md(?:#(.+))?$/.exec(target);
+  if (!chapterLink) return null;
+  if (!slugs[lang].has(chapterLink[1])) {
+    throw new Error(`${lang}/${chapter.slug}: link to unknown chapter ${target}`);
+  }
+  const anchor = chapterLink[2] ? `/${escapeHtml(chapterLink[2])}` : "";
+  return `<a href="#${lang}/${chapterLink[1]}${anchor}">`;
+}
+
+function externalHref(lang, chapter, target) {
+  const external = /^https:\/\//.test(target) ? target : /^(?:\.\.\/)+([a-z-]+\.md)$/.exec(target)?.[1];
+  if (!external) {
+    throw new Error(`${lang}/${chapter.slug}: link ${target} is not known`);
+  }
+  const href = external.startsWith("https://") ? external : REPO_BLOB + external;
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`;
+}
+
+function makeLink(lang, chapter, slugs) {
+  return (html, target) => {
+    if (target.startsWith("#")) {
+      return `<a href="#${lang}/${chapter.slug}/${escapeHtml(target.slice(1))}">${html}</a>`;
+    }
+    const open = chapterHref(lang, chapter, slugs, target) ?? externalHref(lang, chapter, target);
+    return `${open}${html}</a>`;
+  };
+}
+
+function makeImage(shots) {
+  return (alt, source) => {
+    const shot = shotFiles(source);
+    shots.set(shot.flat, shot.files);
+    const caption = escapeHtml(alt);
+    return `<span class="figure"><img data-shot="img/${shot.flat}" src="img/${shot.flat}-${SHOT_THEME}.png" alt="${caption}" loading="lazy"><span class="caption">${caption}</span></span>`;
+  };
+}
+
+function makeOptions(lang, chapter, slugs, shots) {
+  return { heading: makeHeading(lang, chapter), link: makeLink(lang, chapter, slugs), image: makeImage(shots) };
 }
 
 function readChapters(rows, lang, shots) {
   const slugs = { [lang]: new Set(rows.map((row) => row.file[lang])) };
   return rows.map((row) => {
-    const chapter = { slug: row.file[lang], title: row.title[lang], headings: [] };
+    const chapter = { slug: row.file[lang], title: row.title[lang], headings: [], ids: new Set(), section: "" };
     const markdown = readFileSync(join(MANUAL, lang, `${chapter.slug}.md`), "utf8");
     const html = convert(markdown, makeOptions(lang, chapter, slugs, shots));
     return { ...chapter, html, label: row.title[lang] };
@@ -138,6 +163,14 @@ export function build(out) {
     LANGS.map((lang) => [lang, readdirSync(join(MANUAL, lang)).filter((f) => f.endsWith(".md")).map((f) => basename(f, ".md"))]),
   );
   checkComplete(rows, folderFiles);
+  const structure = structureFindings();
+  if (structure.length > 0) {
+    throw new Error(`the chapters break the structure rule (docs/manual/README.md):\n${structure.join("\n")}`);
+  }
+  const stale = parameterFindings();
+  if (stale.length > 0) {
+    throw new Error(`the chapter "Parameters" is not generated from the program (node tools/manual/parameters.mjs --write):\n${stale.join("\n")}`);
+  }
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "img"), { recursive: true });
   const shots = new Map();

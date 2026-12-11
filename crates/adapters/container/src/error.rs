@@ -1,7 +1,7 @@
 //! Errors of the container runner, each mapped to one registered code.
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::ToolProblem;
+use codeskimr_application::ports::{EngineFailure, ToolProblem};
 use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::args::ArgsError;
@@ -60,6 +60,16 @@ impl Coded for ContainerRunError {
             Self::OutputTooLarge => ErrorCode::IndexerOutputTooLarge,
             Self::Timeout => ErrorCode::IndexerTimeout,
             Self::Unavailable(_) => ErrorCode::IndexerUnavailable,
+        }
+    }
+}
+
+/// The short text of a failure of the engine, empty when the failure has none.
+pub(crate) fn failure_text(failure: &EngineFailure) -> String {
+    match failure {
+        EngineFailure::Unavailable(text) | EngineFailure::Failed(text) => text.clone(),
+        EngineFailure::TimedOut | EngineFailure::Cancelled | EngineFailure::TooLarge => {
+            String::new()
         }
     }
 }

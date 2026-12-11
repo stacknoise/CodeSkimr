@@ -11,6 +11,7 @@ mod annotations;
 mod bridges;
 mod catalog;
 mod clock;
+mod code_map;
 mod compare;
 mod confirmation;
 mod consent;
@@ -19,6 +20,7 @@ mod credentials;
 mod digest;
 mod flow;
 mod highlight;
+mod hotspots;
 mod indexer;
 mod instructions;
 mod jobs;
@@ -34,6 +36,7 @@ mod references;
 mod report;
 mod rescan;
 mod retention;
+mod scan_lock;
 mod scope;
 mod similarity;
 mod source;
@@ -45,7 +48,7 @@ mod usages;
 mod version;
 
 pub use ai::{
-    AiAnswer, AiExplainer, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
+    AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
 };
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
@@ -62,6 +65,7 @@ pub use catalog::{
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
 };
 pub use clock::Clock;
+pub use code_map::{CodeMapRead, CodeMapRows, MapFile};
 pub use compare::ComparisonSource;
 pub use confirmation::{ConfirmationWindow, Level2Coverage, Level2Switch, WindowOutcome};
 pub use consent::{
@@ -75,6 +79,7 @@ pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, L
 pub use digest::ContentDigest;
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
+pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,
@@ -100,12 +105,15 @@ pub use query::{
     CodeIndex, CodeSpan, FileHit, MemberRef, ScanEntry, SearchHit, StepTime, SymbolDetail,
     SymbolKey, TypeFocus, TypeNeighbour,
 };
-pub use references::{ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites};
+pub use references::{
+    FileEdge, FileOwner, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
+};
 pub use report::{
     LanguageLine, LanguageOutcome, LastScan, Level2Report, ReportWrite, ScanReport, ScanReportStore,
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
+pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{

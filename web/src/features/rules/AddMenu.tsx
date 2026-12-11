@@ -1,10 +1,11 @@
+import { ESCAPE_KEY } from "../../shared/keys/consts";
 import { ARIA_POPUP, ARIA_ROLE } from "../../shared/ui/consts";
 import { createSignal, For, Show } from "solid-js";
 import { type MessageKey, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { useKeydown } from "../../shared/keys/keydown";
 import { BareButton, PrimaryButton } from "../../shared/ui/Button";
-import { CLOSE_KEY, DIALOG, KIND } from "./consts";
+import { DIALOG, KIND } from "./consts";
 import { inputOf } from "./edit";
 import { openDialog, saveRules } from "./editor";
 import { offReason } from "./rules";
@@ -78,7 +79,7 @@ function MenuList(props: { entries: Entry[]; onPick: (entry: Entry) => void }) {
  * cannot be written into, and before the rules are read. */
 export function AddMenu(props: { project: number; data: RulesOut | null }) {
   const [open, setOpen] = createSignal(false);
-  useKeydown((event) => event.key === CLOSE_KEY && setOpen(false));
+  useKeydown((event) => event.key === ESCAPE_KEY && setOpen(false));
   const pick = (entry: Entry) => {
     setOpen(false);
     entry.run();

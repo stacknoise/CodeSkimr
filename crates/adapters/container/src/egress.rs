@@ -18,15 +18,16 @@ use codeskimr_egress::READY_LINE;
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     EGRESS_ALLOW_OPTION, EGRESS_HOST_SEPARATOR, EGRESS_LISTEN_OPTION, EGRESS_PORT,
-    EGRESS_PROXY_IMAGE, EGRESS_PROXY_PROGRAM, HOST_PORT_SEPARATOR, LOG_CODE, LOG_REFUSED_TARGETS,
-    LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS,
-    PROXY_DOWN_TEXT, PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS,
-    PROXY_POLL_TRIES, PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START,
-    SUBNET_FIRST_OCTET, SUBNET_PREFIX, SUBNET_RANDOM_BYTES, SUBNET_SECOND_OCTET_MIN,
-    SUBNET_SEPARATOR, SUBNET_TRIES, TEMP_DIR,
+    EGRESS_PROXY_IMAGE, HOST_PORT_SEPARATOR, LOG_CODE, LOG_REFUSED_TARGETS, LOG_RUN, NAME_JOIN,
+    NETWORK_NAME_PREFIX, NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS, PROXY_DOWN_TEXT,
+    PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS, PROXY_POLL_TRIES,
+    PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START, SUBNET_FIRST_OCTET,
+    SUBNET_PREFIX, SUBNET_RANDOM_BYTES, SUBNET_SECOND_OCTET_MIN, SUBNET_SEPARATOR, SUBNET_TRIES,
+    TEMP_DIR,
 };
 use crate::error::{ContainerRunError, Failure};
 use crate::image::ImageRef;
+use crate::verify::confirm;
 
 /// What a run knows about its network and proxy once both exist.
 pub(crate) struct Egress {
@@ -85,6 +86,7 @@ pub(crate) fn start(
     let args =
         create_args(&spec).map_err(|error| ContainerRunError::Failed(Failure::Spec(error)))?;
     engine.create(&args).map_err(|f| failed(&f))?;
+    confirm(engine, &spec)?;
     engine.attach_outside(&proxy_name).map_err(|f| failed(&f))?;
     engine
         .start_background(&proxy_name)
@@ -170,8 +172,8 @@ fn proxy_spec(
         env: Vec::new(),
         tmpfs: vec![TEMP_DIR.to_owned()],
         volume: None,
+        // The entrypoint of the image is the proxy program, the command holds only its options.
         command: vec![
-            EGRESS_PROXY_PROGRAM.to_owned(),
             EGRESS_LISTEN_OPTION.to_owned(),
             format!("{address}{HOST_PORT_SEPARATOR}{EGRESS_PORT}"),
             EGRESS_ALLOW_OPTION.to_owned(),

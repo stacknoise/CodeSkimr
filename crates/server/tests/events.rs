@@ -183,6 +183,7 @@ async fn the_two_level_2_events_carry_ids_counts_and_labels_only() {
         .publish(&Event::Level2Progressed(Level2Progressed {
             project: ProjectId::new(7),
             language: codeskimr_domain::LanguageId::new("csharp").unwrap(),
+            group: vec![codeskimr_domain::LanguageId::new("csharp").unwrap()],
             stage: codeskimr_domain::Level2Stage::Running,
         }));
     server

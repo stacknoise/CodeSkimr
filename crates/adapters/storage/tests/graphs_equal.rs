@@ -9,8 +9,8 @@ mod tests {
     use codeskimr_application::module_places::{Between, places_between};
     use codeskimr_application::ports::TypeNeighbour;
     use codeskimr_domain::{
-        Confidence, NamespaceGraph, Reference, ReferenceKind, SnapshotId, Symbol, SymbolId,
-        SymbolKind, TypeLink, namespace_graph, type_neighbours,
+        Confidence, FileOf, NamespaceGraph, Reference, ReferenceKind, SnapshotId, Symbol, SymbolId,
+        SymbolKind, TypeLink, namespace_graph_with_files, type_neighbours,
     };
     use codeskimr_storage::ProjectDb;
 
@@ -120,10 +120,15 @@ mod tests {
         let store = two_projects();
         for snapshot in [10, 20, 30] {
             let symbols = all_symbols(snapshot);
-            let wanted = namespace_graph(
+            let files: FileOf = symbols
+                .iter()
+                .map(|found| (found.id, found.file.get()))
+                .collect();
+            let wanted = namespace_graph_with_files(
                 symbols
                     .iter()
                     .map(|found| (found.id, found.kind, &found.qualified_name)),
+                &files,
                 all_references(snapshot)
                     .iter()
                     .filter(|r| {

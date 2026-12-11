@@ -1,0 +1,82 @@
+//! The key figures of every scan, kept apart from the snapshots (ADR 0189).
+//!
+//! A snapshot may be hidden and deleted by the retention (ADR 0179); the row of figures in
+//! `trend_points` stays, so a later trend view has the history of the project from the first scan
+//! on. Only numbers are stored. `file_trend` keeps the same for single files (ADR 0194): a row
+//! whenever the content hash of a path differs from the one before.
+
+use codeskimr_application::drift::{DriftFigures, DriftStore};
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::Confirmation;
+use codeskimr_domain::{CommitHash, SnapshotId};
+use rusqlite::{Connection, OptionalExtension, params};
+
+use crate::codec::column_int;
+use crate::consts::PROGRAM_VERSION;
+use crate::error::StorageResult;
+use crate::sql;
+use crate::store::ProjectDb;
+
+/// Stores the figures of the snapshot a scan has just written, inside the write of that scan.
+pub(crate) fn record_written(conn: &Connection, snapshot: SnapshotId) -> StorageResult<()> {
+    conn.prepare_cached(sql::TREND_POINT_INSERT)?
+        .execute(params![column_int(snapshot.get())?, PROGRAM_VERSION])?;
+    conn.prepare_cached(sql::FILE_TREND_INSERT)?
+        .execute(params![column_int(snapshot.get())?])?;
+    Ok(())
+}
+
+/// Stores a point for a scan that found nothing changed: the figures of the confirmed snapshot at
+/// the time of this scan. A snapshot without a point (written before ADR 0189) gets none.
+pub(crate) fn record_confirmed(conn: &Connection, scan: &Confirmation) -> StorageResult<()> {
+    conn.prepare_cached(sql::TREND_POINT_CONFIRM)?
+        .execute(params![
+            column_int(scan.snapshot.get())?,
+            scan.at.0,
+            scan.commit.as_ref().map(CommitHash::as_str),
+            scan.mode.label(),
+        ])?;
+    Ok(())
+}
+
+/// The digest of the rules that the newest point of `snapshot` was judged with.
+pub(crate) fn stored_digest(
+    conn: &Connection,
+    snapshot: SnapshotId,
+) -> StorageResult<Option<String>> {
+    let digest = conn
+        .prepare_cached(sql::DRIFT_DIGEST)?
+        .query_row(params![column_int(snapshot.get())?], |row| {
+            row.get::<_, Option<String>>(0)
+        })
+        .optional()?;
+    Ok(digest.flatten())
+}
+
+/// Writes the drift figures into the newest point of `snapshot` (ADR 0219).
+pub(crate) fn record_drift(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    figures: &DriftFigures,
+) -> StorageResult<()> {
+    conn.prepare_cached(sql::DRIFT_RECORD)?.execute(params![
+        column_int(snapshot.get())?,
+        figures.layer_violations_new,
+        figures.layer_violations_old,
+        figures.module_cycles,
+        figures.rules_digest,
+    ])?;
+    Ok(())
+}
+
+impl DriftStore for ProjectDb {
+    fn stored_digest(&self, snapshot: SnapshotId) -> Result<Option<String>, CodedError> {
+        self.read(|conn| crate::trend::stored_digest(conn, snapshot))
+            .map_err(CodedError::from)
+    }
+
+    fn record_drift(&self, snapshot: SnapshotId, figures: &DriftFigures) -> Result<(), CodedError> {
+        self.write(|tx| crate::trend::record_drift(tx, snapshot, figures))
+            .map_err(CodedError::from)
+    }
+}

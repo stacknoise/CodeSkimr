@@ -119,6 +119,9 @@ interface Point {
   y: number;
 }
 
+/** The four points of a cubic curve: start, end and the two control points. */
+type Curve = [Point, Point, Point, Point];
+
 /** The path of an edge: from the bottom of the upper box to the top of the lower one as a
  * curve, and for two boxes in one row a loop above them. Coordinates are layout units. The path
  * stops `inset` short of the target box, so that the line ends on the base of the arrow head and
@@ -129,17 +132,12 @@ export function edgePath(
   inset: number = NO_INSET,
   shift: number = NO_INSET,
 ): string {
-  const [a, b, controlA, controlB] = curvePoints(from, to, inset, shift) as [
-    Point,
-    Point,
-    Point,
-    Point,
-  ];
+  const [a, b, controlA, controlB] = curvePoints(from, to, inset, shift);
   return curve(a, b, controlA, controlB);
 }
 
 /** The four points of the curve between two boxes: start, end and the two control points. */
-function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number): Point[] {
+function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number): Curve {
   const ax = middleX(from, shift);
   const bx = middleX(to, shift);
   if (from.y === to.y) {
@@ -164,14 +162,13 @@ function curvePoints(from: LayerBox, to: LayerBox, inset: number, shift: number)
 }
 
 /** The point of a cubic curve at the share `t` of its way. */
-function pointAt([a, b, controlA, controlB]: Point[], t: number): Point {
+function pointAt([a, b, controlA, controlB]: Curve, t: number): Point {
   const u = 1 - t;
   const weights = [u * u * u, TRIPLE * u * u * t, TRIPLE * u * t * t, t * t * t];
-  const points = [a!, controlA!, controlB!, b!];
-  return {
-    x: points.reduce((sum, point, i) => sum + point.x * weights[i]!, 0),
-    y: points.reduce((sum, point, i) => sum + point.y * weights[i]!, 0),
-  };
+  const points = [a, controlA, controlB, b];
+  const blend = (pick: (point: Point) => number) =>
+    points.reduce((sum, point, i) => sum + pick(point) * (weights[i] ?? 0), 0);
+  return { x: blend((point) => point.x), y: blend((point) => point.y) };
 }
 
 /** Where the number of an edge is written: on the curve `edgePath` draws between the two boxes (moved sideways by

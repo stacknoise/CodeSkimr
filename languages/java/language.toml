@@ -117,3 +117,7 @@ ignore_arguments = true
 # edges (ADR 0185).
 [patterns]
 judged = true
+
+# Number of arguments of a call against the parameters of a callable (ADR 0191).
+[arguments]
+variadic = ["..."]

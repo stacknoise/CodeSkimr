@@ -24,6 +24,8 @@ export interface JobInfo {
   status: string;
   stage: string | null;
   language: string | null;
+  /** All languages of the indexer run of a stage 2 job; empty for other jobs. */
+  languages?: string[];
   done: number;
   total: number;
   stage_elapsed_ms: number;

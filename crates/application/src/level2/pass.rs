@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::error::Error;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
@@ -18,10 +19,10 @@ use codeskimr_domain::{
 use super::authorize_run;
 use super::renumber::renumbered;
 use super::report::{LanguageReport, Level2Outcome, Level2Result, Skipped};
-use super::tally::Tally;
+use super::tally::{LanguageCount, Split, Tally};
 use crate::cancel::CancelToken;
 use crate::config::Level2;
-use crate::consts::LOG_LEVEL2_IMPORT_FAILED;
+use crate::consts::{LOG_LEVEL2_IMPORT_FAILED, LOG_LEVEL2_WORKSPACE_DONE, LOG_LEVEL2_WORKSPACES};
 use crate::error::CodedError;
 use crate::events::{Event, EventBus, Level2Progressed};
 use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
@@ -130,15 +131,15 @@ impl Level2Pass {
             snapshot: snapshot.clone(),
         };
         for group in self.groups(&present) {
-            let outcome = self.outcome(&scan, &group);
-            if let (Level2Outcome::Checked { .. }, Some(fresh)) = (&outcome.0, outcome.1) {
+            let (outcome, fresh, split) = self.outcome(&scan, &group);
+            if let (Level2Outcome::Checked { .. }, Some(fresh)) = (&outcome, fresh) {
                 result.snapshot = fresh;
             }
             result
                 .reports
                 .extend(group.languages.iter().map(|language| LanguageReport {
                     language: (*language).clone(),
-                    outcome: outcome.0.clone(),
+                    outcome: of_language(&outcome, split.get(*language)),
                 }));
         }
         result
@@ -184,11 +185,15 @@ impl Level2Pass {
         self.indexers.iter().map(|(language, _)| language)
     }
 
-    fn announce(&self, snapshot: &Snapshot, language: &LanguageId, stage: Level2Stage) {
+    fn announce(&self, snapshot: &Snapshot, group: &Group<'_>, stage: Level2Stage) {
+        let Some(language) = group.languages.first() else {
+            return;
+        };
         self.events
             .publish(&Event::Level2Progressed(Level2Progressed {
                 project: snapshot.project,
-                language: language.clone(),
+                language: (*language).clone(),
+                group: group.languages.iter().map(|one| (*one).clone()).collect(),
                 stage,
             }));
     }
@@ -241,13 +246,21 @@ impl Level2Pass {
         by_name.into_values().collect()
     }
 
-    fn outcome(&self, scan: &Scan<'_>, group: &Group<'_>) -> (Level2Outcome, Option<Snapshot>) {
+    fn outcome(
+        &self,
+        scan: &Scan<'_>,
+        group: &Group<'_>,
+    ) -> (Level2Outcome, Option<Snapshot>, Split) {
         if scan.cancel.is_cancelled() {
-            return (Level2Outcome::Skipped(Skipped::Cancelled), None);
+            return (
+                Level2Outcome::Skipped(Skipped::Cancelled),
+                None,
+                Split::new(),
+            );
         }
         match self.try_group(scan, group) {
-            Ok((outcome, snapshot)) => (outcome, Some(snapshot)),
-            Err(skipped) => (Level2Outcome::Skipped(skipped), None),
+            Ok((outcome, snapshot, split)) => (outcome, Some(snapshot), split),
+            Err(skipped) => (Level2Outcome::Skipped(skipped), None, Split::new()),
         }
     }
 
@@ -255,7 +268,7 @@ impl Level2Pass {
         &self,
         scan: &Scan<'_>,
         group: &Group<'_>,
-    ) -> Result<(Level2Outcome, Snapshot), Skipped> {
+    ) -> Result<(Level2Outcome, Snapshot, Split), Skipped> {
         let permit = authorize_run(
             scan.principal,
             &self.settings,
@@ -280,11 +293,12 @@ impl Level2Pass {
         if let IndexerStatus::Unavailable { problems, .. } = self.runner.check(group.spec) {
             return Err(Skipped::Unavailable(problems));
         }
+        log_workspaces(&group.spec.name, workspaces.len(), files.len());
         let mut tally = Tally::default();
         for (position, workspace) in workspaces.iter().enumerate() {
             let mine = in_workspace(&files, workspace.as_ref());
             match self.run_workspace(scan, group, (&permit, workspace.as_ref()), &mine) {
-                Ok((outcome, fresh)) => tally.checked(&outcome, fresh),
+                Ok((outcome, fresh, split)) => tally.checked(&outcome, fresh, split),
                 Err(Skipped::Cancelled) => {
                     tally.cancel(workspaces.len() - position);
                     break;
@@ -319,7 +333,7 @@ impl Level2Pass {
         group: &Group<'_>,
         (permit, workspace): (&RunPermit, Option<&RelativePath>),
         files: &[SourceFile],
-    ) -> Result<(Level2Outcome, Snapshot), Skipped> {
+    ) -> Result<(Level2Outcome, Snapshot, Split), Skipped> {
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
         }
@@ -333,15 +347,25 @@ impl Level2Pass {
             files: &listed,
             permit,
         };
-        self.announce(scan.snapshot, language, Level2Stage::Running);
+        self.announce(scan.snapshot, group, Level2Stage::Running);
+        let started = Instant::now();
         let artifact = self.runner.run(&job, scan.cancel).map_err(Skipped::from)?;
+        let run_ms = elapsed_ms(started);
         let (current, stale) = self.unchanged(scan, files)?;
-        self.announce(scan.snapshot, language, Level2Stage::Importing);
+        self.announce(scan.snapshot, group, Level2Stage::Importing);
+        let started = Instant::now();
         let imported = self.import(scan, (group.spec, workspace), artifact.path(), &current)?;
+        let import_ms = elapsed_ms(started);
         if scan.cancel.is_cancelled() {
             return Err(Skipped::Cancelled);
         }
-        self.replace(scan.snapshot, &imported, stale)
+        let started = Instant::now();
+        let split = split_by_language(files, &current, &imported.files);
+        let stored = self
+            .replace(scan.snapshot, &imported, stale)
+            .map(|(outcome, fresh)| (outcome, fresh, split));
+        log_workspace_done(group, workspace, (files.len(), run_ms, import_ms), started);
+        stored
     }
 
     /// Reads the index at `index` against the `files` and the symbols of the scan.
@@ -462,6 +486,60 @@ impl Level2Pass {
     }
 }
 
+/// The outcome of one language of a run that several languages share: the totals of the run, but
+/// with the files and stale files of that language alone. A language that none of the checked
+/// files belongs to counts none.
+fn of_language(outcome: &Level2Outcome, count: Option<&LanguageCount>) -> Level2Outcome {
+    match outcome {
+        Level2Outcome::Checked {
+            mapped,
+            dropped,
+            outside_scan,
+            failed_workspaces,
+            ..
+        } => {
+            let count = count.copied().unwrap_or_default();
+            Level2Outcome::Checked {
+                files: count.files,
+                stale: count.stale,
+                mapped: *mapped,
+                dropped: *dropped,
+                outside_scan: *outside_scan,
+                failed_workspaces: *failed_workspaces,
+            }
+        }
+        skipped @ Level2Outcome::Skipped(_) => skipped.clone(),
+    }
+}
+
+/// How many of the `listed` files of a workspace were checked (`checked`) and how many changed
+/// meanwhile (not in `current`), for each language among them.
+fn split_by_language(listed: &[SourceFile], current: &[SourceFile], checked: &[FileId]) -> Split {
+    let done: HashSet<&FileId> = checked.iter().collect();
+    let kept: HashSet<&FileId> = current.iter().map(|file| &file.id).collect();
+    let mut split = Split::new();
+    for file in listed {
+        let count = split.entry(file.language.clone()).or_default();
+        if done.contains(&file.id) {
+            count.files = count.files.saturating_add(1);
+        }
+        if !kept.contains(&file.id) {
+            count.stale = count.stale.saturating_add(1);
+        }
+    }
+    split
+}
+
+/// Logs how many workspaces one indexer is about to run over how many files.
+fn log_workspaces(indexer: &str, workspaces: usize, files: usize) {
+    tracing::info!(event = LOG_LEVEL2_WORKSPACES, indexer, workspaces, files);
+}
+
+/// Whole milliseconds since `started`, for the log.
+fn elapsed_ms(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
 /// The `files` that lie below `workspace` (`None`: the project root, all of them).
 fn in_workspace(files: &[SourceFile], workspace: Option<&RelativePath>) -> Vec<SourceFile> {
     let Some(folder) = workspace else {
@@ -499,4 +577,23 @@ impl From<CodedError> for Skipped {
             other => Self::Failed(other),
         }
     }
+}
+
+/// Logs that one workspace was run, imported and stored, with the time of each step; `started` is
+/// the start of the storing.
+fn log_workspace_done(
+    group: &Group<'_>,
+    workspace: Option<&RelativePath>,
+    (files, run_ms, import_ms): (usize, u64, u64),
+    started: Instant,
+) {
+    tracing::info!(
+        event = LOG_LEVEL2_WORKSPACE_DONE,
+        indexer = %group.spec.name,
+        workspace = workspace.map(RelativePath::as_str).unwrap_or_default(),
+        files,
+        run_ms,
+        import_ms,
+        store_ms = elapsed_ms(started)
+    );
 }

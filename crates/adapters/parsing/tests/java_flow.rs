@@ -65,7 +65,7 @@ mod tests {
             other();
     }
 }";
-        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2)));
+        assert_eq!(read_as(FILE, text, 1, 8), Some(else_if_items(2, 7, 7)));
     }
 
     #[test]
@@ -80,6 +80,7 @@ mod tests {
         let wanted = vec![
             FlowItem::Branch {
                 condition: at(2, 2),
+                span: at(2, 4),
                 then: vec![FlowItem::Throw(at(3, 3))],
                 otherwise: Vec::new(),
             },
@@ -91,5 +92,16 @@ mod tests {
     #[test]
     fn no_body_inside_the_lines_gives_nothing() {
         assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
+    }
+
+    #[test]
+    fn a_synchronized_statement_holds_its_body() {
+        let text = "class C {\n    void f() {\n        synchronized (this) {\n            a();\n        }\n    }\n}";
+        let wanted = vec![FlowItem::Scope {
+            head: at(2, 2),
+            span: at(2, 4),
+            body: vec![step(3)],
+        }];
+        assert_eq!(read_as(FILE, text, 1, 5), Some(wanted));
     }
 }

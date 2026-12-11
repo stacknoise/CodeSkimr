@@ -4,33 +4,56 @@ CodeSkimr liest ein Code-Repository einmal ein und baut daraus eine Datenbank: w
 
 Alles läuft auf Ihrem Rechner. Der Server hört nur auf `127.0.0.1`; Ihr Code wird nirgendwohin hochgeladen.
 
+## In fünf Minuten loslegen
+
+1. **Projekt eintragen.** Drücken Sie `N`, fügen Sie Ihren Ordner ein (zum Beispiel `D:\Projekte\shop`) und wählen „Hinzufügen & scannen“. Der Scan läuft im Hintergrund; ein Balken zeigt den Fortschritt.
+2. **Durchsehen.** Öffnen Sie den Explorer. Tippen Sie in die Schnellsuche `Submit` und drücken `Enter`: Sie sehen die Signatur, den Quelltext und die Schicht des Symbols.
+3. **Wirkung prüfen.** Drücken Sie `U`. Der Bildschirm zeigt, wer `Submit` aufruft und was eine Änderung erreicht.
+4. **Architektur ansehen.** Die Abhängigkeitskarte zeigt, ob sich das Projekt an seine Schichten hält.
+5. **Einen Agenten fragen lassen.** Richten Sie [MCP](mcp.md) ein, danach fragt Ihr Agent CodeSkimr, bevor er neuen Code schreibt.
+
+## Welche Frage, welches Kapitel
+
+| Ich möchte wissen …                              | Gehen Sie zu                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| wo etwas definiert ist und wie es aufgebaut ist  | [Explorer](explorer.md)                                                         |
+| wer etwas nutzt und was eine Änderung trifft     | [Verwendungen](verwendungen.md)                                                 |
+| ob das Programm seine Architektur einhält        | [Abhängigkeitskarte](abhaengigkeitskarte.md), [Regeln](regeln.md)               |
+| welcher Code groß, komplex oder oft geändert ist | [Statistik](statistik.md)                                                       |
+| was ein Commit oder ein neuer Scan verändert hat | [Änderung](aenderung.md)                                                        |
+| wie eine einzelne Funktion abläuft               | [Explorer: Erklärung und Sequenzdiagramm](explorer.md#erklärung-einer-funktion) |
+| wie ich einem Code-Agenten dasselbe Wissen gebe  | [MCP einrichten](mcp.md)                                                        |
+| was ein Code-Agent über mein Projekt wissen soll | [Anweisungen](anweisungen.md)                                                   |
+| was eine Meldung wie `SRC-401` bedeutet          | [Fehlercodes](fehler.md)                                                        |
+
 ## Die Bausteine
 
-| Baustein | Wofür | Kapitel |
-|---|---|---|
-| Projekte und Scan | einen Ordner oder ein Git-Repository eintragen und einlesen | [Projekte und Scan](projekte-und-scan.md) |
-| Explorer und Suche | Schichten, Namensräume, Typen und Member durchsehen; Symbole schnell finden | [Explorer](explorer.md) |
-| Abhängigkeitskarte | die Schichten des Programms sehen und welche welche nutzt | [Abhängigkeitskarte](abhaengigkeitskarte.md) |
-| Verwendungen | wer ein Member nutzt und was bricht, wenn man es ändert | [Verwendungen](verwendungen.md) |
-| Statistik | Ranglisten: die meistverwendeten Symbole, die ohne Verwendung, die komplexesten | [Statistik](statistik.md) |
-| Hintergrundprozesse | was gerade läuft, aus Browser, Konsole oder von einem Agenten; abbrechen und erneut starten | [Hintergrundprozesse](hintergrundprozesse.md) |
-| Regeln | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md) |
-| Änderung | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen | [Änderung](aenderung.md) |
-| Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
-| Entwurfsmuster | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren | [Entwurfsmuster](entwurfsmuster.md) |
-| Sprach-Indexer (Ebene 2) | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus | [Sprach-Indexer](indexer.md) |
-| MCP-Server | Code-Agenten dasselbe Wissen geben | [MCP einrichten](mcp.md) |
-| PR-Kommentar | die Auswirkung einer Änderung in jedem Pull Request | [PR-Kommentar](pr-comment.md) |
-| Quellen und Zugangsdaten | private Git-Repositories scannen, ohne Geheimnisse irgendwo abzulegen | [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md) |
-| HTML-Export | eine eigenständige Datei eines Projekts für Menschen ohne CodeSkimr | [HTML-Export](export.md) |
-| Fehlercodes | was ein Code wie `SRC-401` bedeutet und was zu tun ist | [Fehlercodes](fehler.md) |
+| Baustein                                  | Wofür                                                                                                                                                           | Kapitel                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Projekte und Scan                         | einen Ordner oder ein Git-Repository eintragen und einlesen                                                                                                     | [Projekte und Scan](projekte-und-scan.md)                      |
+| Explorer und Suche                        | Schichten, Namensräume, Typen und Member durchsehen; Symbole schnell finden                                                                                     | [Explorer](explorer.md)                                        |
+| Abhängigkeitskarte                        | die Schichten des Programms sehen und welche welche nutzt                                                                                                       | [Abhängigkeitskarte](abhaengigkeitskarte.md)                   |
+| Verwendungen                              | wer ein Member nutzt und was bricht, wenn man es ändert                                                                                                         | [Verwendungen](verwendungen.md)                                |
+| Statistik                                 | Ranglisten: die meistverwendeten Symbole, die ohne Verwendung, die komplexesten                                                                                 | [Statistik](statistik.md)                                      |
+| Hintergrundprozesse                       | was gerade läuft, aus Browser, Konsole oder von einem Agenten; abbrechen und erneut starten                                                                     | [Hintergrundprozesse](hintergrundprozesse.md)                  |
+| Regeln                                    | Architekturregeln in der Projektdatei (Schichten, Verbote, Zyklen, öffentliche Schnittstelle), ihre Verstöße, das Anlegen im UI und die Prüfung der Code-Regeln | [Regeln](regeln.md)                                            |
+| Änderung                                  | zwei Snapshots vergleichen und sehen, welche Verwendungen ein Unterschied trifft, mit einer Prüfliste der nicht angefassten Stellen                             | [Änderung](aenderung.md)                                       |
+| Notizen, Aufgaben, kritische Markierungen | Symbole als kritisch markieren, Notizen schreiben, Aufgaben verfolgen, Meldungen erhalten, wenn sich ein kritisches Symbol ändert                               | [Notizen, Aufgaben und kritische Markierungen](anmerkungen.md) |
+| Anweisungen                               | festhalten, was Agenten über Ihr Projekt wissen müssen, und Vorschläge von Agenten prüfen                                                                       |
+| Entwurfsmuster                            | die gängigen Muster Schritt für Schritt lernen, mit Diagramm, Code und Ausprobieren                                                                             | [Entwurfsmuster](entwurfsmuster.md)                            |
+| Sprach-Indexer (Ebene 2)                  | Verwendungen exakt machen, indem das Werkzeug der Sprache sie prüft; standardmäßig aus                                                                          | [Sprach-Indexer](indexer.md)                                   |
+| MCP-Server                                | Code-Agenten dasselbe Wissen geben                                                                                                                              | [MCP einrichten](mcp.md)                                       |
+| PR-Kommentar                              | die Auswirkung einer Änderung in jedem Pull Request                                                                                                             | [PR-Kommentar](pr-comment.md)                                  |
+| Quellen und Zugangsdaten                  | private Git-Repositories scannen, ohne Geheimnisse irgendwo abzulegen                                                                                           | [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)        |
+| HTML-Export                               | eine eigenständige Datei eines Projekts für Menschen ohne CodeSkimr                                                                                             | [HTML-Export](export.md)                                       |
+| Fehlercodes                               | was ein Code wie `SRC-401` bedeutet und was zu tun ist                                                                                                          | [Fehlercodes](fehler.md)                                       |
 
 ## Unterstützte Sprachen
 
 Es gibt zwei Stufen.
 
-- **Volle Stufe:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C und C++ (Code in nicht aktiven `#if`-Zweigen zählt mit; Makros, die Deklarationen erzeugen, werden nicht gesehen). Typen, Member, Signaturen, Dokumentationskommentare, Sichtbarkeit, Metriken und Verweise.
-- **Basis-Stufe:** ABAP (aus abapGit-Ordnern), Dart, Go, PHP und Ruby. XAML-Dateien haben keine Symbole: Die Handler und Bindungen, die sie nennen, zählen als Verwendungen des C#-Codes (als wahrscheinlich angezeigt) und werden in jedem Projekt gelesen. Typen, Namensräume und Funktionen mit Position und Größe, Codezeilen, Komplexität über Entscheidungspunkte und Aufrufe per Name. Keine Dokumentationskommentare und keine Sichtbarkeit.
+- **Volle Stufe:** C#, Java, Kotlin, Python, Rust, TypeScript, TSX, JavaScript, C, C++, PHP und Go (bei C und C++ zählt Code in nicht aktiven `#if`-Zweigen mit und Makros, die Deklarationen erzeugen, werden nicht gesehen; bei PHP werden Aufrufe auf einer Variable wie `$order->total()` über den Namen zugeordnet und als wahrscheinlich angezeigt, dynamische Konstrukte wie `new $class` werden nicht verfolgt; bei Go ist ein Name mit großem Anfangsbuchstaben öffentlich und jeder andere nur innerhalb seines Pakets sichtbar, und Aufrufe auf einer Variable wie `cmd.Run()` werden über den Namen zugeordnet und als wahrscheinlich angezeigt). Typen, Member, Signaturen, Dokumentationskommentare, Sichtbarkeit, Metriken und Verweise.
+- **Basis-Stufe:** ABAP (aus abapGit-Ordnern), Dart, R, Ruby und Swift. XAML-Dateien haben keine Symbole: Die Handler und Bindungen, die sie nennen, zählen als Verwendungen des C#-Codes (als wahrscheinlich angezeigt) und werden in jedem Projekt gelesen. Typen, Namensräume und Funktionen mit Position und Größe, Codezeilen, Komplexität über Entscheidungspunkte und Aufrufe per Name. Keine Dokumentationskommentare und keine Sichtbarkeit.
 
 Der Reiter „Scan“ eines Projekts zeigt die Stufe jeder Sprache, die in einem Projekt gefunden wurde.
 
@@ -38,7 +61,7 @@ Der Reiter „Scan“ eines Projekts zeigt die Stufe jeder Sprache, die in einem
 
 Viele Bildschirme halten ihren Zustand in der Adresse, sodass der Zurück-Knopf des Browsers eine Seite so wiederbringt, wie Sie sie verlassen haben: Reiter, Filter, Suche und Sortierung von Statistik, Konventionen und Änderung, der Reiter der Brücken und die Seiten eines Vergleichs. Ein Klick in der Seitenleiste startet eine Seite mit ihren Standardwerten. Nach einem neuen Scan gilt ein alter Zustand nicht mehr.
 
-**Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an.
+**Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an. Spalten mit Knöpfen tragen in jeder Tabelle den Kopf „Aktionen“.
 
 ## Sprache des Programms
 
@@ -46,7 +69,31 @@ Oberfläche und Meldungen gibt es auf Deutsch und Englisch. Die Browser-Oberflä
 
 ## Aussehen der Oberfläche
 
-Die Einstellungen haben sechs Reiter: Darstellung, Analyse, Zugänge, Parameter, Info und Diagnose. Das Suchfeld in einer eigenen Zeile unter den Reitern sucht in den Parametern: Es durchsucht den Schlüssel, den Wert, die Überschrift der Gruppe und die Erklärung unter jedem Schlüssel, jedes getippte Wort muss treffen („Zeitlimit parsen“ findet `scan.parse_timeout_ms`), Treffer sind gelb markiert und eine Gruppe ohne Treffer verschwindet. In diesem Reiter speichert „Ändern“ eine Zahl, einen Schalter oder eine Liste, die nicht sicherheitsrelevant ist, in der App; der Wert gilt ab dem nächsten Scan (oder ab dem nächsten Start, das sagt der Dialog), und „Standard“ nimmt einen gespeicherten Wert zurück. Auch die Leistungsziele (Gruppe „Leistungsziele“, gelten ab dem nächsten Start) und die Zahlen der Gruppe „Stufe 2“ lassen sich ändern: Zeitgrenze, Speicher, Ausgabe, Indexgröße, Anteil abgebildeter Verwendungen (`level2.min_mapped`) und Zahl neuer Symbole gelten ab dem nächsten Scan, die Zahl paralleler Läufe ab dem nächsten Start. Grau bleiben der Schalter `level2.enabled` und die beiden Pausen, weil sie davor schützen, dass fremder Code ungefragt läuft; der Tooltip nennt den Grund. Der Dialog erklärt in ein bis zwei Sätzen, was der Parameter tut. Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreibst du mit einem Eintrag pro Zeile, wie in der Datei; bei den Ordnern und den Mustern zeigt der Dialog daneben, welche Dateien des neuesten Snapshots des geöffneten Projekts jeder Eintrag trifft, und sagt es, wenn ein Muster keines ist. Ohne geöffnetes Projekt oder ohne Scan ist die Vorschau ausgegraut und nennt den Grund. Im Reiter Zugänge meldet „Mit GitHub oder GitLab anmelden“ mit einem Gerätecode an, statt einen eingefügten Token zu speichern: Die App zeigt einen Code und eine Seite, du bestätigst im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems. Die OAuth-App (ihre Client-ID ist öffentlich) legst du beim Anbieter an; für einen eigenen Server gibst du dessen https-Adresse ein. Das Fenster kann man schließen, während die Anmeldung wartet; sie wird im Hintergrund fertig, und die Liste „Anmeldungen“ zeigt das Ergebnis.
+Die Einstellungen haben sechs Reiter: Darstellung, Analyse, Zugänge, Parameter, Info und Diagnose.
+
+**Reiter „Parameter“.** Das Suchfeld in einer eigenen Zeile unter den Reitern sucht in den Parametern.
+
+- Es durchsucht den Schlüssel, den Wert, die Überschrift der Gruppe und die Erklärung unter jedem Schlüssel. Jedes getippte Wort muss treffen („Zeitlimit parsen“ findet `scan.parse_timeout_ms`).
+- Treffer sind gelb markiert, und eine Gruppe ohne Treffer verschwindet.
+- „Ändern“ speichert eine Zahl, einen Schalter oder eine Liste, die nicht sicherheitsrelevant ist, in der App. Der Wert gilt ab dem nächsten Scan (oder ab dem nächsten Start, das sagt der Dialog). „Standard“ nimmt einen gespeicherten Wert zurück.
+- Der Dialog erklärt in ein bis zwei Sätzen, was der Parameter tut.
+
+**Was sich ändern lässt.**
+
+- Die Leistungsziele (Gruppe „Leistungsziele“) gelten ab dem nächsten Start.
+- In der Gruppe „Stufe 2“ gelten Zeitgrenze, Speicher, Ausgabe, Indexgröße, Anteil abgebildeter Verwendungen (`level2.min_mapped`) und Zahl neuer Symbole ab dem nächsten Scan, die Zahl paralleler Läufe ab dem nächsten Start.
+- Grau bleiben der Schalter `level2.enabled` und die beiden Pausen, weil sie davor schützen, dass fremder Code ungefragt läuft. Der Tooltip nennt den Grund.
+
+**Listen.** Eine Liste (Testordner, Testmuster, beschreibende Aufrufe) schreiben Sie mit einem Eintrag pro Zeile, wie in der Datei.
+
+- Bei den Ordnern und den Mustern zeigt der Dialog daneben, welche Dateien des neuesten Snapshots des geöffneten Projekts jeder Eintrag trifft, und sagt es, wenn ein Muster keines ist.
+- Ohne geöffnetes Projekt oder ohne Scan ist die Vorschau ausgegraut und nennt den Grund.
+
+**Reiter „Zugänge“.** „Mit GitHub oder GitLab anmelden“ meldet mit einem Gerätecode an, statt einen eingefügten Token zu speichern.
+
+- Die App zeigt einen Code und eine Seite, Sie bestätigen im Browser, und der Token geht direkt in den Schlüsselspeicher des Systems.
+- Die OAuth-App (ihre Client-ID ist öffentlich) legen Sie beim Anbieter an; für einen eigenen Server geben Sie dessen https-Adresse ein.
+- Das Fenster kann man schließen, während die Anmeldung wartet. Sie wird im Hintergrund fertig, und die Liste „Anmeldungen“ zeigt das Ergebnis.
 
 Eine Liste im Dialog „Parameter“, hier die Testmuster, hat einen Eintrag pro Zeile. Die rechte Hälfte zeigt für jeden Eintrag, wie viele Dateien des neuesten Scans er trifft, und nennt die ersten fünf; „keine Datei passt“ und „kein gültiges Glob“ sagen dir früh, dass ein Eintrag nichts tut oder sich nicht speichern lässt.
 

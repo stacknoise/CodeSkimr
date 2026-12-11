@@ -58,6 +58,9 @@ export const INDEXER_COLUMNS = [
   { id: INDEXER_COLUMN.path, label: I18N_KEYS.SETTINGS_INDEXERS_COLUMN_PATH },
 ] as const;
 
+/** How many grey placeholder rows the indexer box shows while the first check runs. */
+export const PENDING_ROWS = [0, 1, 2, 3] as const;
+
 /** Id of the command that lists the settings in effect. */
 export const EFFECTIVE_COMMAND = "settings.effective";
 
@@ -144,8 +147,6 @@ export const SETTING_DIALOG_TITLE_ID = "setting-dialog-title";
 export const SETTING_DIALOG_FIELD_ID = "setting-dialog-field";
 /** The key that confirms the field and the key that closes the dialog. */
 export const SETTING_SUBMIT_KEY = "Enter";
-export const SETTING_CANCEL_KEY = "Escape";
-
 /** The headings of the tables of `config/default.toml`; a table that is not listed here is shown
  * under its own name. The screen sorts the tables alphabetically by the heading, not in this order. */
 export const GROUP_TEXTS: Record<string, MessageKey> = {
@@ -335,6 +336,7 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "graph.risk_instability_gap": I18N_KEYS.PARAMETER_GRAPH_RISK_INSTABILITY_GAP,
   "graph.risk_max": I18N_KEYS.PARAMETER_GRAPH_RISK_MAX,
   "graph.max_modules": I18N_KEYS.PARAMETER_GRAPH_MAX_MODULES,
+  "graph.max_files": I18N_KEYS.PARAMETER_GRAPH_MAX_FILES,
   "graph.suggest_max_layers": I18N_KEYS.PARAMETER_GRAPH_SUGGEST_MAX_LAYERS,
   "graph.max_places": I18N_KEYS.PARAMETER_GRAPH_MAX_PLACES,
   "compare.max_symbols": I18N_KEYS.PARAMETER_COMPARE_MAX_SYMBOLS,
@@ -361,7 +363,6 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "budgets.conventions_check_ms": I18N_KEYS.PARAMETER_BUDGETS_CONVENTIONS_CHECK_MS,
   "budgets.idle_cpu_percent": I18N_KEYS.PARAMETER_BUDGETS_IDLE_CPU_PERCENT,
   "budgets.memory_1m_loc_mb": I18N_KEYS.PARAMETER_BUDGETS_MEMORY_1M_LOC_MB,
-  "budgets.binary_size_mb": I18N_KEYS.PARAMETER_BUDGETS_BINARY_SIZE_MB,
   "budgets.regression_tolerance_percent": I18N_KEYS.PARAMETER_BUDGETS_REGRESSION_TOLERANCE_PERCENT,
   "explain.flow.max_nodes": I18N_KEYS.PARAMETER_EXPLAIN_FLOW_MAX_NODES,
   "compare.max_usages": I18N_KEYS.PARAMETER_COMPARE_MAX_USAGES,
@@ -422,6 +423,11 @@ export const MEMORY_LIMIT_KEYS: readonly string[] = ["scan.max_memory_mb", GENER
 export const AI_PROVIDER_GROUP_ID = "settings-ai-provider";
 /** The hosts that count as this computer in the address of a local model (as the server checks). */
 export const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+/** The shortest and the longest wait for the answer of the AI that the server takes (seconds). */
+export const AI_TIMEOUT_MIN = 5;
+export const AI_TIMEOUT_MAX = 3600;
+export const AI_TOKENS_MIN = 256;
+export const AI_TOKENS_MAX = 32000;
 /** The providers that can be chosen, with their texts. */
 export const AI_PROVIDERS = [
   {

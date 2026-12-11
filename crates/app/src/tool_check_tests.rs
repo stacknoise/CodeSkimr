@@ -149,13 +149,13 @@ fn the_ui_commands_show_the_missing_tools_when_a_project_is_added_listed_and_ope
 #[test]
 fn a_project_whose_languages_have_no_level_2_shows_no_tools() {
     let world = World::new();
-    let go = world.root.path().join("go-app");
-    fs::create_dir_all(&go).unwrap();
-    fs::write(go.join("main.go"), "package main\n\nfunc main() {}\n").unwrap();
+    let c = world.root.path().join("c-app");
+    fs::create_dir_all(&c).unwrap();
+    fs::write(c.join("main.c"), "int main(void) { return 0; }\n").unwrap();
     let added = ask(
         &world.api(),
         "projects.add",
-        json!({ "source": go.to_string_lossy() }),
+        json!({ "source": c.to_string_lossy() }),
     );
     assert_eq!(added["tools"]["tools"], json!([]));
     assert_eq!(added["tools"]["languages"], json!([]));

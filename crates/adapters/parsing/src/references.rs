@@ -51,6 +51,8 @@ struct Occurrence<'t> {
     text: Option<String>,
     /// For an import: the module it comes from, as written without the quotes (ADR 0146).
     module: Option<String>,
+    /// For a call: the byte range of its argument list and the number of arguments in it (ADR 0191).
+    arguments: Option<(Range<usize>, u16)>,
 }
 
 /// Everything the query reports about a file, in the order it was found.
@@ -63,6 +65,8 @@ struct Facts<'t> {
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
     vetoed: HashSet<Range<usize>>,
+    /// Byte ranges of argument lists that hold a spread: their number is not known (ADR 0191).
+    spreads: HashSet<Range<usize>>,
 }
 
 /// The roles that the captures of one match play.
@@ -77,8 +81,11 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     file_bound: bool,
+    implied: bool,
     not_reference: Option<Node<'t>>,
     module: Option<Node<'t>>,
+    arguments: Option<Node<'t>>,
+    spread: Option<Node<'t>>,
 }
 
 impl<'t> Roles<'t> {
@@ -100,8 +107,11 @@ impl<'t> Roles<'t> {
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
+                Some(Capture::Implied) => roles.implied = true,
                 Some(Capture::NotReference) => roles.not_reference = Some(node),
                 Some(Capture::Module) => roles.module = Some(node),
+                Some(Capture::Arguments) => roles.arguments = Some(node),
+                Some(Capture::Spread) => roles.spread = Some(node),
                 _ => {}
             }
         }
@@ -121,6 +131,9 @@ impl<'t> Facts<'t> {
     }
 
     fn take(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        if let Some(node) = roles.spread {
+            self.spreads.insert(node.byte_range());
+        }
         if let Some(node) = roles.not_reference {
             self.vetoed.insert(node.byte_range());
         }
@@ -172,8 +185,12 @@ impl<'t> Facts<'t> {
                 kind,
                 name: node,
                 bound: roles.file_bound,
-                text: None,
+                text: roles
+                    .implied
+                    .then(|| ctx.pack.implied_name.clone())
+                    .flatten(),
                 module,
+                arguments: argument_count(roles.arguments),
             });
             return;
         };
@@ -184,6 +201,7 @@ impl<'t> Facts<'t> {
                 bound: false,
                 text: Some(name),
                 module: None,
+                arguments: None,
             });
         }
     }
@@ -239,6 +257,24 @@ fn visible_from(name: Node<'_>) -> usize {
         .map_or(name.start_byte(), |value| value.end_byte())
 }
 
+/// Removes the occurrences that a veto covers, and the argument counts of a list with a spread.
+fn drop_vetoed(facts: &mut Facts<'_>) {
+    let vetoed = std::mem::take(&mut facts.vetoed);
+    let spreads = std::mem::take(&mut facts.spreads);
+    facts
+        .occurrences
+        .retain(|o| !vetoed.contains(&o.name.byte_range()));
+    for occurrence in &mut facts.occurrences {
+        if occurrence
+            .arguments
+            .as_ref()
+            .is_some_and(|(list, _)| spreads.contains(list))
+        {
+            occurrence.arguments = None;
+        }
+    }
+}
+
 /// Finds every occurrence the pack's `references.scm` marks. Occurrences outside any declaration
 /// belong to the module symbol of the file. Packs without the query yield no occurrences.
 ///
@@ -249,14 +285,11 @@ pub fn extract(
     root: Node<'_>,
     table: &SymbolTable,
 ) -> Result<Vec<PendingReference>, ParsingError> {
-    let Some(vocabulary) = &ctx.pack.references else {
+    let Some(vocabulary) = &ctx.pack.queries.references else {
         return Ok(Vec::new());
     };
     let mut facts = Facts::collect(ctx, vocabulary, root);
-    let vetoed = std::mem::take(&mut facts.vetoed);
-    facts
-        .occurrences
-        .retain(|o| !vetoed.contains(&o.name.byte_range()));
+    drop_vetoed(&mut facts);
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
     let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
@@ -318,6 +351,7 @@ fn named<'t>(occurrence: &Occurrence<'t>, name: &str) -> Occurrence<'t> {
         bound: false,
         text: Some(name.to_owned()),
         module: occurrence.module.clone(),
+        arguments: occurrence.arguments.clone(),
     }
 }
 
@@ -327,7 +361,7 @@ fn file_names(ctx: &SymbolContext<'_>, table: &SymbolTable) -> (HashSet<String>,
     let mut names = HashSet::new();
     let mut declared_at = HashSet::new();
     for (symbol, range) in table.spans() {
-        if ctx.pack.file_bound_kinds.contains(&symbol.kind) {
+        if ctx.pack.kind_rules.file_bound.contains(&symbol.kind) {
             names.insert(symbol.name.to_string());
             declared_at.insert(range.start);
         }
@@ -394,6 +428,32 @@ fn names_of_kind(occurrences: &[Occurrence<'_>], kind: ReferenceKind) -> HashSet
         .collect()
 }
 
+/// The byte range of the argument list and the number of its arguments: its named children that
+/// are no comments (ADR 0191).
+fn argument_count(list: Option<Node<'_>>) -> Option<(Range<usize>, u16)> {
+    let list = list?;
+    let mut cursor = list.walk();
+    let count = list
+        .named_children(&mut cursor)
+        .filter(|child| !child.is_extra())
+        .count();
+    Some((list.byte_range(), u16::try_from(count).ok()?))
+}
+
+/// The name an occurrence stands for: the text given with it, else the name as the code writes it.
+fn written_name<'a>(ctx: &'a SymbolContext<'_>, occurrence: &'a Occurrence<'_>) -> Cow<'a, str> {
+    occurrence.text.as_deref().map_or_else(
+        || {
+            ctx.pack.fold_name(unquoted(
+                ctx,
+                occurrence.name,
+                text_of(occurrence.name, ctx.source).trim(),
+            ))
+        },
+        Cow::Borrowed,
+    )
+}
+
 fn pending_reference(
     ctx: &SymbolContext<'_>,
     table: &SymbolTable,
@@ -402,13 +462,7 @@ fn pending_reference(
     occurrence: &Occurrence<'_>,
 ) -> Result<Option<PendingReference>, ParsingError> {
     let node = occurrence.name;
-    let name = occurrence.text.as_deref().map_or_else(
-        || {
-            ctx.pack
-                .fold_name(unquoted(ctx, node, text_of(node, ctx.source).trim()))
-        },
-        Cow::Borrowed,
-    );
+    let name = written_name(ctx, occurrence);
     let imported = imported_module(ctx, occurrence);
     let name = imported.as_deref().unwrap_or(name.as_ref());
     let seen = facts.receivers.get(&node.byte_range());
@@ -433,6 +487,7 @@ fn pending_reference(
             Some(seen) => receiver_of(seen, scopes),
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
+        arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
     }))
 }
 

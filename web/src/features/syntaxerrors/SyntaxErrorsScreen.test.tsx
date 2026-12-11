@@ -141,6 +141,12 @@ describe("the files with syntax errors", () => {
     expect(screen.getAllByRole("separator").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("name the column of buttons Actions", async () => {
+    render(() => <SyntaxErrorsScreen />);
+    await screen.findByText("Files with syntax errors · 3");
+    expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
+  });
+
   it("show the first symbol in the explorer by its id, and are off for a file without one", async () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
@@ -171,7 +177,7 @@ describe("the files with syntax errors", () => {
     render(() => <SyntaxErrorsScreen />);
     await screen.findByText("Files with syntax errors · 3");
     expect(screen.queryByText("tests/fixtures/broken.rs")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Hide files in test folders \(1\)/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Hide files in test folders \(1\)/ }));
     await screen.findByText("Files with syntax errors · 4");
     expect(screen.getByText("tests/fixtures/broken.rs")).toBeTruthy();
   });

@@ -16,13 +16,15 @@ mod tests {
     use codeskimr_domain::{Confidence, FolderPath, LanguageId, ReferenceKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
-    const FILES: [&str; 6] = [
+    const FILES: [&str; 8] = [
         "zcl_base.clas.abap",
         "zcl_child.clas.abap",
         "zcl_other.clas.abap",
         "zcx_failure.clas.abap",
         "zif_shape.intf.abap",
         "zsend.prog.abap",
+        "zmain.prog.abap",
+        "zinc.prog.abap",
     ];
 
     /// One resolved reference: file, zero-based line, kind, confidence and qualified target.
@@ -175,5 +177,44 @@ mod tests {
         let found = resolved();
         let module = at(&found, "zcl_child.clas.abap", 20, ReferenceKind::Call);
         assert_eq!(module, set(&["z_send_it:Certain"]));
+    }
+
+    #[test]
+    fn a_creation_is_a_certain_call_of_the_constructor_of_its_class() {
+        let found = resolved();
+        // `NEW zcl_other( )` and `CREATE OBJECT go_third TYPE zcl_other` (ADR 0206)
+        for line in [7, 8] {
+            let created = at(&found, "zsend.prog.abap", line, ReferenceKind::Call);
+            assert_eq!(created, set(&["zcl_other=>constructor:Certain"]), "{line}");
+        }
+    }
+
+    #[test]
+    fn events_and_handlers_are_found() {
+        let found = resolved();
+        // `RAISE EVENT clicked` in the class that declares the event.
+        let raised = at(&found, "zcl_other.clas.abap", 14, ReferenceKind::Call);
+        assert_eq!(raised, set(&["zcl_other=>clicked:Certain"]));
+        // `METHODS on_click FOR EVENT clicked OF zcl_other`
+        let handled = at(&found, "zsend.prog.abap", 13, ReferenceKind::Read);
+        assert_eq!(handled, set(&["zcl_other=>clicked:Certain"]));
+        // `SET HANDLER go_other->fire` and `SET HANDLER zcl_other=>get_title`
+        let first = at(&found, "zsend.prog.abap", 9, ReferenceKind::Call);
+        assert_eq!(first, set(&["zcl_other=>fire:Certain"]));
+        let second = at(&found, "zsend.prog.abap", 10, ReferenceKind::Call);
+        assert_eq!(second, set(&["zcl_other=>get_title:Certain"]));
+    }
+
+    #[test]
+    fn a_program_or_include_is_reached_by_the_name_of_its_file() {
+        let found = resolved();
+        // `SUBMIT zmain AND RETURN.` and `INCLUDE zinc.`
+        let submit = at(&found, "zsend.prog.abap", 15, ReferenceKind::Call);
+        assert_eq!(submit, set(&["zmain:Certain"]));
+        let include = at(&found, "zsend.prog.abap", 16, ReferenceKind::Call);
+        assert_eq!(include, set(&["zinc:Certain"]));
+        // `INCLUDE TYPE zs_row.` and an include that is no file of the project find nothing.
+        assert!(at(&found, "zsend.prog.abap", 17, ReferenceKind::Call).is_empty());
+        assert!(at(&found, "zsend.prog.abap", 18, ReferenceKind::Call).is_empty());
     }
 }

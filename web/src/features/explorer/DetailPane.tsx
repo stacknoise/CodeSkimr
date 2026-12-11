@@ -1,4 +1,5 @@
 // explorer-jump: the explorer itself
+import { BackButton } from "../sequence/BackButton";
 import { For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -153,6 +154,7 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   const counters = () => countersFor({ kind: shown().kind, name: shown().qualified_name });
   return (
     <div class={styles.title}>
+      <BackButton />
       <Show when={props.member !== null && memberFromTable()}>
         <Button onClick={back}>{t(I18N_KEYS.EXPLORER_BACK_TO_MEMBERS)}</Button>
       </Show>

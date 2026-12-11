@@ -1,3 +1,4 @@
+import { ESCAPE_KEY } from "../keys/consts";
 import { onCleanup, onMount } from "solid-js";
 import { useLayer } from "../keys/layers";
 import { useKeydown } from "../keys/keydown";
@@ -34,9 +35,6 @@ export function useDialogFocus(
   });
 }
 
-/** The key that closes a dialog. */
-const CLOSE_KEY = "Escape";
-
 /** What every dialog needs: it is a layer of its own, the key Esc closes it (a layer above it takes
  * the key first), and the focus starts on `initial`, stays inside and returns on close. */
 export function useDialog(
@@ -46,7 +44,7 @@ export function useDialog(
 ): void {
   useLayer(() => true);
   useKeydown((event) => {
-    if (event.key === CLOSE_KEY) {
+    if (event.key === ESCAPE_KEY) {
       onClose();
     }
   });

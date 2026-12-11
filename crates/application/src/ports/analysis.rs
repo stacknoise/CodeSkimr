@@ -74,6 +74,8 @@ pub struct PendingReference {
     pub target: QualifiedName,
     /// What the syntax says about the receiver in front of the name, if there is one.
     pub receiver: Option<Receiver>,
+    /// The number of arguments of a call, if the pack reports it (ADR 0191); `None` is "not known".
+    pub arguments: Option<u16>,
 }
 
 /// The syntax fingerprints of one function-like symbol (blueprint 10.4).

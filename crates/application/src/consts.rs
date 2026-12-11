@@ -126,6 +126,8 @@ pub const PRERELEASE_STAGES: &[&str] = &["alpha", "beta", "preview", "rc"];
 
 /// The word before the version in the output of `java -version`.
 pub const VERSION_WORD: &str = "version";
+/// What the Go tools put before the number of a version (`go1.24.7`).
+pub const GO_VERSION_PREFIX: &str = "go";
 
 /// In front of the name of a tool in the message keys of its purpose and install hint.
 pub const TOOL_KEY_PREFIX: &str = "tool-";
@@ -165,6 +167,10 @@ pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
 pub const LOG_LEVEL2_IMPORT_FAILED: &str = "level2_import_failed";
+/// Log event: the workspaces of one indexer were found; the line has their number (info).
+pub const LOG_LEVEL2_WORKSPACES: &str = "level2_workspaces";
+/// Log event: one workspace was run, imported and stored; the line has the time of each part (info).
+pub const LOG_LEVEL2_WORKSPACE_DONE: &str = "level2_workspace_done";
 /// Log event: a file was left out of the snapshot because it alone could not be analysed.
 pub const LOG_FILE_SKIPPED: &str = "scan_file_skipped";
 /// One more file left out under a code.
@@ -182,12 +188,16 @@ pub const LOG_ALERTS_CHECKED: &str = "alerts_checked";
 
 /// Log event: the alert step failed; the snapshot stays as it is.
 pub const LOG_ALERT_STEP_FAILED: &str = "alert_step_failed";
+/// Log event: the drift figures of a scan could not be counted or stored (ADR 0219).
+pub const LOG_DRIFT_NOT_STORED: &str = "drift_not_stored";
 /// Log event: the report of a scan could not be stored (`PRJ-502`).
 pub const LOG_REPORT_NOT_STORED: &str = "scan_report_not_stored";
 /// Log event: the stored report could not be read, so a run for one language starts from none.
 pub const LOG_REPORT_NOT_READ: &str = "scan_report_not_read";
 /// Log event: the id sequence could not be moved up to the store before level 2 ran.
 pub const LOG_IDS_NOT_CAUGHT_UP: &str = "ids_not_caught_up";
+/// Log event: the second pass did not run because another program scans the project.
+pub const LOG_SCAN_LOCK_TAKEN: &str = "scan_lock_taken";
 /// Log event: a snapshot stores fewer ambiguous places than its references show (ADR 0086).
 pub const LOG_AMBIGUOUS_COUNT_TOO_LOW: &str = "ambiguous_count_too_low";
 /// Log event: the system gave no memory reading, so the memory limit of a scan does not protect (ADR 0087).
@@ -561,3 +571,7 @@ pub const MEMBER_KINDS: [codeskimr_domain::SymbolKind; 5] = [
 pub const RUN_PROJECT_FOLDER: &str = "project";
 /// Folder for the index below the work folder of a container run.
 pub const RUN_OUTPUT_FOLDER: &str = "output";
+
+/// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
+/// the files, because a path may hold characters that a name does not.
+pub const RING_NODE: &str = "f";

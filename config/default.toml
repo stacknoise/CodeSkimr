@@ -67,7 +67,6 @@ patterns_find_ms = 1000
 conventions_check_ms = 3000
 idle_cpu_percent = 0
 memory_1m_loc_mb = 500
-binary_size_mb = 60
 # A regression larger than this fails the benchmark check.
 regression_tolerance_percent = 10
 
@@ -272,7 +271,9 @@ runtime = "native"
 [level2.indexer_memory_mb]
 rust-analyzer = 0
 scip-dotnet = 0
+scip-go = 0
 scip-java = 0
+scip-php = 0
 scip-python = 0
 scip-typescript = 0
 
@@ -322,6 +323,8 @@ risk_instability_gap = 100
 risk_max = 5
 # Most modules the tab "Modules" draws and lists, the most referenced first; the rest is counted. Cycles and risks are always found among all modules.
 max_modules = 200
+# Most files the file level of the matrix and the bundled view (`graph.files`, ADR 0193) draws, the most referenced first; the rest is counted. Cycles and violations are found among all files.
+max_files = 300
 # Most places of one dependency between two modules that the tab "Modules", `get_dependencies` and `codeskimr modules` list; the total is still counted.
 max_places = 100
 # Most layers that "suggest layers" proposes (ADR 0145); if the dependencies make more levels, the adjacent levels with the fewest references between them merge.
@@ -353,7 +356,7 @@ local_endpoint = "http://127.0.0.1:11434"
 local_model = "llama3.2"
 # A symbol with more characters is refused with XPL-502, never cut.
 max_chars = 8000
-max_output_tokens = 1024
+max_output_tokens = 4096
 timeout_seconds = 60
 
 # The comparison of two scans and the change view (ADR 0097). The answers say when they are cut.
