@@ -8,6 +8,7 @@
 mod ai;
 mod analysis;
 mod annotations;
+mod architecture;
 mod bridges;
 mod catalog;
 mod clock;
@@ -59,6 +60,7 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
+pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
 pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use catalog::{
     Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,

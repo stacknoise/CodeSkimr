@@ -148,3 +148,13 @@ Tool descriptions and the server instructions are written for code agents and li
 - A qualified name shared by several symbols (overloads) answers with the lowest symbol id; use the id from `search_symbols` to be exact.
 
 - `get_project` needs `read`. `scan_report` is read only and holds ids, counts, reason keys and error codes (ADR 0072); the reason `tools_unavailable` is left out, because the tool report next to it says which tool is missing. It runs the tool check on every call (a few short processes, `docs/tools-check.md`), stores the result and answers from it. `purpose` and `install` are in English, like all MCP texts.
+
+## Layers and rules (ADR 0188)
+
+`edit_architecture` (permission `annotate`, arguments `project?`, `layers?`, `rules?`, `apply?`, `digest?`) lets an agent change the layers and architecture rules of a folder project: the `[[layers]]`, `[rules]`, `[[rules.forbid]]` and `[[rules.public_api]]` tables of `.codeskimr.toml`. The switch of ADR 0131 applies first.
+
+- **Off by default.** A person switches it on per project in the UI (setting `architecture.agent_write`): `strengthen` allows only changes that tighten (new layers and rules, a narrower `may_use`), `full` also changes that loosen (a rule removed, `may_use` widened, cycles off, a layer removed or smaller). Neither a project file nor MCP can change the setting. While it is `off` the tool answers `CFG-110`, preview too.
+- **Preview first.** Without `apply` nothing is written. The answer holds `current`, `wanted`, `changes` (each with `weakens`), `weakens`, the line `diff` of the file and a `digest`. With `apply: true` and that `digest` the same change is written; a wrong or missing digest, or a file that changed since the preview, writes nothing (`CFG-112`). `strengthen` refuses a loosening change with `CFG-111`; at most ten writes per minute and project (`CFG-113`).
+- **What is written.** Only the table you name (`layers` as a whole list, `rules` as a whole set, `cycles` as true or false); what you leave out is not touched. Comments inside the replaced tables are lost, everything else in the file stays. The file is replaced atomically.
+- **CodeSkimr never commits.** The change shows up in Git as an unsaved change; commit it yourself, with the work it belongs to. `check_rules` and `check_conventions` see it at once.
+- Reasons are plain text without control or invisible characters (`CFG-101`). Every call is in the MCP log.

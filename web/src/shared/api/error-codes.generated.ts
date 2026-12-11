@@ -22,6 +22,10 @@ export type ErrorCode =
   | "CFG-107"
   | "CFG-108"
   | "CFG-109"
+  | "CFG-110"
+  | "CFG-111"
+  | "CFG-112"
+  | "CFG-113"
   | "PRJ-101"
   | "PRJ-102"
   | "PRJ-103"
@@ -193,6 +197,10 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "CFG-107": { id: "CFG-107", name: "bridge_rule_too_wide", group: "CFG", class: "invalid_input", severity: "warning", retryable: false, description: "A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-107" },
   "CFG-108": { id: "CFG-108", name: "baseline_not_writable", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-108" },
   "CFG-109": { id: "CFG-109", name: "layers_not_replaceable", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-109" },
+  "CFG-110": { id: "CFG-110", name: "architecture_write_not_allowed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The setting `architecture.agent_write` of the project is `off`, so an agent may not change its layers and rules through MCP (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-110" },
+  "CFG-111": { id: "CFG-111", name: "architecture_weakening_not_allowed", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-111" },
+  "CFG-112": { id: "CFG-112", name: "architecture_preview_mismatch", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-112" },
+  "CFG-113": { id: "CFG-113", name: "architecture_too_many_writes", group: "CFG", class: "invalid_input", severity: "error", retryable: false, description: "Too many changes of the layers and rules by agents in the last minute (ADR 0188).", since: "1.1.0", deprecated: false, messageKey: "error-CFG-113" },
   "PRJ-101": { id: "PRJ-101", name: "project_source_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The given source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its display name.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-101" },
   "PRJ-102": { id: "PRJ-102", name: "project_name_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name of a project is empty, has control or invisible characters or is too long.", since: "1.0.0", deprecated: false, messageKey: "error-PRJ-102" },
   "PRJ-103": { id: "PRJ-103", name: "project_scope_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The scope of a project names a folder that is not a folder inside the project (empty, absolute, with a drive, or leaving the project through ..), a language with an invalid name, or more entries than scan.max_scope_entries allows.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-103" },

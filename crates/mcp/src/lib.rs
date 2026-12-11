@@ -5,7 +5,7 @@
 //! logic of `search_symbols`, `get_symbol`, `get_project`, `get_architecture`, `find_usages`,
 //! `impact_of_change`, `impact_of_diff`, `get_context`, `get_dependencies`, `find_similar_code`, `find_constants`,
 //! `find_syntax_errors`, `preview_rename`, `check_conventions`, `list_annotations`, `get_alerts`,
-//! `get_instructions`, `list_instructions`, `get_instruction`, `write_instruction` and `rescan`;
+//! `get_instructions`, `list_instructions`, `get_instruction`, `write_instruction`, `edit_architecture` and `rescan`;
 //! [`McpServer`] wraps it for the protocol, [`serve_stdio`]
 //! runs it over standard input and output and [`http_service`] offers it over streamable HTTP.
 
@@ -18,9 +18,10 @@ mod tools;
 
 pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
-    PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, ScopeArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    DependenciesArgs, DiffArgs, EditArchitectureArgs, ForbidArg, ImpactArgs, InstructionArgs,
+    InstructionListArgs, InstructionsArgs, LayerArg, PatternsArgs, ProjectArgs, PublicApiArg,
+    RenameArgs, RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs, SimilarArgs,
+    SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

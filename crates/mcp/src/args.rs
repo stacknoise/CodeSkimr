@@ -494,3 +494,71 @@ pub struct WriteInstructionArgs {
     /// Id of the project; the project of this server if left out.
     pub project: Option<u64>,
 }
+
+/// A layer of `edit_architecture`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct LayerArg {
+    /// Name of the layer, unique in the project.
+    pub name: String,
+    /// Qualified-name prefixes that belong to the layer; the first layer that owns a name wins.
+    pub namespaces: Vec<String>,
+    /// The layers this layer may use. Left out means no limit; an empty list means none.
+    pub may_use: Option<Vec<String>>,
+}
+
+/// A `forbid` rule of `edit_architecture`: the module `from` must not use the module `to`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ForbidArg {
+    /// Prefix of the module that must not use `to`.
+    pub from: String,
+    /// Prefix of the module that must not be used.
+    pub to: String,
+    /// Why; shown on the screen of the rules. Plain text.
+    pub reason: Option<String>,
+}
+
+/// A `public_api` rule of `edit_architecture`: only the module itself may be used from outside.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct PublicApiArg {
+    /// Prefix of the module.
+    pub module: String,
+    /// Prefixes of its inside, each below `module`, that others must not use.
+    pub internal: Vec<String>,
+}
+
+/// The rules of `edit_architecture`, as a whole.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct RulesEditArg {
+    /// Whether a cycle between modules is a violation.
+    pub cycles: bool,
+    /// The `forbid` rules.
+    pub forbid: Vec<ForbidArg>,
+    /// The `public_api` rules.
+    pub public_api: Vec<PublicApiArg>,
+}
+
+/// Arguments of `edit_architecture`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct EditArchitectureArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// The whole list of layers, outermost first, as the file should have it. Left out, the
+    /// layers are not touched.
+    pub layers: Option<Vec<LayerArg>>,
+    /// All rules, as the file should have them. Left out, the rules are not touched.
+    pub rules: Option<RulesEditArg>,
+    /// `true` writes the change; it needs `digest`. The default is a preview that writes nothing.
+    pub apply: Option<bool>,
+    /// The `digest` of the preview of exactly this change; needed with `apply`.
+    pub digest: Option<String>,
+}

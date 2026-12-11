@@ -4,6 +4,7 @@
 mod alerts;
 mod annotations;
 mod architecture;
+mod architecture_edit;
 mod bridges;
 mod constants;
 mod context;
@@ -29,6 +30,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::annotations::PageRequest;
+use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::compare::ScanDiffs;
 use codeskimr_application::config::{KeySources, McpLimits};
@@ -124,6 +126,8 @@ pub struct Ports {
     pub reports: Arc<dyn ScanReportStore>,
     /// The instructions for agents and the rules for writing them (ADR 0153).
     pub instructions: Arc<InstructionService>,
+    /// The edits of layers and rules by agents and the setting for them (ADR 0188).
+    pub architecture: Arc<ArchitectureEdits>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
     /// The architecture rules of a project with their violations, for `check_rules`.
@@ -159,6 +163,7 @@ pub struct Tools {
     key_sources: KeySources,
     annotations: Arc<dyn AnnotationStore>,
     instructions: Arc<InstructionService>,
+    architecture: Arc<ArchitectureEdits>,
     reports: Arc<dyn ScanReportStore>,
     unused: Arc<dyn UnusedSymbols>,
     rules: Arc<dyn RulesChecks>,
@@ -215,6 +220,7 @@ impl Tools {
             key_sources: ports.key_sources,
             annotations: ports.annotations,
             instructions: ports.instructions,
+            architecture: ports.architecture,
             reports: ports.reports,
             unused: ports.unused,
             rules: ports.rules,
@@ -404,6 +410,10 @@ impl Tools {
 
     pub(crate) fn annotation_store(&self) -> &dyn AnnotationStore {
         self.annotations.as_ref()
+    }
+
+    pub(crate) fn architecture_edits(&self) -> &ArchitectureEdits {
+        self.architecture.as_ref()
     }
 
     pub(crate) fn instructions(&self) -> &InstructionService {

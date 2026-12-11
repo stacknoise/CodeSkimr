@@ -9,13 +9,14 @@ use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
-    MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
-    MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS,
-    MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
-    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
-    MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
-    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_TOOL_EDIT_ARCHITECTURE, MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS,
+    MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_UNUSED,
+    MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES,
+    MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_INSTRUCTION,
+    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
+    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
+    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
@@ -33,19 +34,21 @@ use serde_json::Value;
 
 use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
-    PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
-    SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    DependenciesArgs, DiffArgs, EditArchitectureArgs, ImpactArgs, InstructionArgs,
+    InstructionListArgs, InstructionsArgs, PatternsArgs, ProjectArgs, RenameArgs, RescanArgs,
+    RulesArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs,
+    WriteInstructionArgs,
 };
 use crate::consts::{
-    READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
-    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS,
-    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES,
-    TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
-    TOOL_GET_DEPENDENCIES, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT,
-    TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
-    TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
-    TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    EDIT_ARCHITECTURE_PERMISSION, READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME,
+    SERVER_VERSION, TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES,
+    TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS, TOOL_FIND_SIMILAR_CODE,
+    TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS,
+    TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES,
+    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
+    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
+    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
@@ -141,6 +144,12 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<AnnotationsArgs>(messages, TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_ANNOTATIONS)?,
         definition::<AlertsArgs>(messages, TOOL_GET_ALERTS, MCP_TOOL_GET_ALERTS)?,
         definition_with::<RescanArgs>(messages, TOOL_RESCAN, MCP_TOOL_RESCAN, false)?,
+        definition_with::<EditArchitectureArgs>(
+            messages,
+            TOOL_EDIT_ARCHITECTURE,
+            MCP_TOOL_EDIT_ARCHITECTURE,
+            false,
+        )?,
     ];
     tools.extend(instruction_definitions(messages)?);
     Ok(tools)
@@ -170,6 +179,7 @@ fn instruction_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError>
 fn required_permission(name: &str) -> Permission {
     match name {
         TOOL_RESCAN => SCAN_TOOL_PERMISSION,
+        TOOL_EDIT_ARCHITECTURE => EDIT_ARCHITECTURE_PERMISSION,
         TOOL_WRITE_INSTRUCTION => WRITE_INSTRUCTION_PERMISSION,
         _ => READ_TOOL_PERMISSION,
     }
@@ -287,6 +297,9 @@ impl McpServer {
             TOOL_GET_ALERTS => call(arguments, |args| tools.get_alerts(&principal, &args)),
             TOOL_GET_BRIDGES => call(arguments, |args| tools.get_bridges(&principal, &args)),
             TOOL_RESCAN => call(arguments, |args| tools.rescan(&principal, &args)),
+            TOOL_EDIT_ARCHITECTURE => {
+                call(arguments, |args| tools.edit_architecture(&principal, &args))
+            }
             TOOL_FIND_SIMILAR_CODE => {
                 call(arguments, |args| tools.find_similar_code(&principal, &args))
             }

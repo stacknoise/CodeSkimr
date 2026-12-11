@@ -15,6 +15,9 @@ mod annotation_wire;
 mod annotations;
 #[cfg(test)]
 mod annotations_tests;
+mod architecture;
+#[cfg(test)]
+mod architecture_tests;
 mod bridges;
 mod bridges_edit;
 #[cfg(test)]
@@ -236,6 +239,8 @@ pub(crate) use annotations::{
     CreateInput, DeleteInput, ListInput, UpdateInput,
 };
 use annotations::{AnnotationsSummary, CriticalMark, NoteKind, TaskKind};
+pub(crate) use architecture::ProjectFiles;
+use architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
@@ -832,6 +837,7 @@ fn register_notes(
     events: &EventBus,
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
+    register_architecture(registry, &ArchitecturePorts::over(catalog))?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -843,6 +849,25 @@ pub(crate) fn instruction_ports(store: &Arc<SqliteStore>) -> Arc<InstructionPort
         projects: store.clone(),
         person: current_person(),
     })
+}
+
+/// Registers the commands of the setting that lets agents write layers and rules (ADR 0188).
+fn register_architecture(
+    registry: &mut Registry,
+    ports: &Arc<ArchitecturePorts>,
+) -> Result<(), CodedError> {
+    add(
+        registry,
+        ArchitectureSettingsGet {
+            ports: Arc::clone(ports),
+        },
+    )?;
+    add(
+        registry,
+        ArchitectureSettingsSet {
+            ports: Arc::clone(ports),
+        },
+    )
 }
 
 /// Registers the commands of the instructions for agents (ADR 0153).
@@ -1131,6 +1156,8 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsApprove>()?;
     api.expose::<InstructionsReject>()?;
     api.expose::<InstructionsDelete>()?;
+    api.expose::<ArchitectureSettingsGet>()?;
+    api.expose::<ArchitectureSettingsSet>()?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;

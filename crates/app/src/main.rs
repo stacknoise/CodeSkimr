@@ -12,6 +12,7 @@ mod alert_tests;
 mod annotations_cli;
 #[cfg(test)]
 mod annotations_cli_tests;
+mod architecture_service;
 mod bridge_links;
 #[cfg(test)]
 mod bridge_links_tests;

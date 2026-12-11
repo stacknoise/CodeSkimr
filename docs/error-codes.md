@@ -37,6 +37,10 @@ Owner: `codeskimr_application`
 | CFG-107 | `bridge_rule_too_wide` | warning | no | 1.1.0 | A bridge rule of the project would link more places than `bridges.max_links` allows, so it links none; narrow its patterns (ADR 0126). |
 | CFG-108 | `baseline_not_writable` | error | no | 1.1.0 | The baseline file `.codeskimr-conventions-baseline.toml` of the project could not be written (ADR 0142). |
 | CFG-109 | `layers_not_replaceable` | error | no | 1.1.0 | The project file `.codeskimr.toml` writes `layers` as an inline array, which the layer editor cannot replace; write them as `[[layers]]` tables (issue 487). |
+| CFG-110 | `architecture_write_not_allowed` | error | no | 1.1.0 | The setting `architecture.agent_write` of the project is `off`, so an agent may not change its layers and rules through MCP (ADR 0188). |
+| CFG-111 | `architecture_weakening_not_allowed` | error | no | 1.1.0 | The change would loosen the layers or rules, and the setting `architecture.agent_write` of the project allows only changes that strengthen them (ADR 0188). |
+| CFG-112 | `architecture_preview_mismatch` | error | no | 1.1.0 | The change was not applied: the digest does not belong to the preview of this change and the current file, so ask for a new preview first (ADR 0188). |
+| CFG-113 | `architecture_too_many_writes` | error | no | 1.1.0 | Too many changes of the layers and rules by agents in the last minute (ADR 0188). |
 
 ## PRJ – Projects and snapshots
 

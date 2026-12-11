@@ -62,6 +62,15 @@ pub const TOOL_GET_INSTRUCTION: &str = "get_instruction";
 /// Name of the tool that writes an instruction or a proposal: the one tool that writes text.
 pub const TOOL_WRITE_INSTRUCTION: &str = "write_instruction";
 
+/// Name of the tool that changes the layers and architecture rules of a project (ADR 0188).
+pub const TOOL_EDIT_ARCHITECTURE: &str = "edit_architecture";
+/// What `edit_architecture` needs. Whether it may write is the setting of the project.
+pub const EDIT_ARCHITECTURE_PERMISSION: Permission = Permission::Annotate;
+/// The note in the answer of a preview.
+pub const ARCHITECTURE_NOTE_PREVIEW: &str = "Nothing was written. To write exactly this, call the tool again with the same arguments, `apply` true and this `digest`.";
+/// The note in the answer of a write: `CodeSkimr` never commits.
+pub const ARCHITECTURE_NOTE_APPLIED: &str = "Written to .codeskimr.toml in the project folder. CodeSkimr does not commit: commit the change yourself, with the work it belongs to. check_rules and check_conventions see it at once.";
+
 /// What `write_instruction` needs: it stores text that other agents may read.
 pub const WRITE_INSTRUCTION_PERMISSION: Permission = Permission::Annotate;
 

@@ -3,6 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::{
     Config, ConfigLayer, Conventions, KeySources, LayerSource, McpLimits, UnusedIgnore,
@@ -24,18 +25,20 @@ use codeskimr_application::ports::{
     SourceText, SymbolDetail, SymbolKey, SymbolLabel, SyntaxErrorFile, SyntaxErrorSymbol,
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
-use codeskimr_application::ports::{PreviousState, StoredReferences};
+use codeskimr_application::ports::{
+    ArchitectureSettings, FileText, PreviousState, ProjectFileText, StoredReferences,
+};
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    AcceptedLoss, Alert, Annotation, AnnotationId, BodyCounts, Confidence, ContentHash, Direction,
-    FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer, LayerEdge, LayerName, Loc,
-    Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph, NamespaceNode, Position,
-    Principal, ProbableEdge, Project, ProjectId, ProjectName, ProjectSource, QualifiedName,
-    Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits, ScanLevel, ScanMode,
-    ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile, Span, Symbol,
-    SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName, Timestamp,
-    ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
+    AcceptedLoss, Alert, Annotation, AnnotationId, ArchitectureWrite, BodyCounts, Confidence,
+    ContentHash, Direction, FileId, Fingerprint, Fingerprints, FolderPath, LanguageId, Layer,
+    LayerEdge, LayerName, Loc, Metric, MetricKind, MetricValue, NamespaceEdge, NamespaceGraph,
+    NamespaceNode, Position, Principal, ProbableEdge, Project, ProjectId, ProjectName,
+    ProjectSource, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, RiskLimits,
+    ScanLevel, ScanMode, ScanOrigin, SkipReason, Snapshot, SnapshotId, SnapshotStats, SourceFile,
+    Span, Symbol, SymbolBaseline, SymbolCounts, SymbolId, SymbolKind, SymbolLines, SymbolName,
+    Timestamp, ToolFinding, ToolReport, ToolRole, ToolState, UsageQuery, Visibility,
 };
 use codeskimr_domain::{Assessment, RankingQuery, SyntaxProblem, SyntaxProblemKind, UnusedReason};
 use codeskimr_i18n::Messages;
@@ -1016,6 +1019,7 @@ fn assemble_with(
             key_sources: key_sources(),
             annotations: Arc::new(FakeAnnotations::default()),
             instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
+            architecture: architecture_service(ArchitectureWrite::Off).0,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),
@@ -1563,6 +1567,70 @@ pub fn instruction_service(store: &Arc<MemoryInstructions>) -> Arc<InstructionSe
 
 /// Tools over the same fakes, with these annotations and this service of the instructions.
 pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionService>) -> Tools {
+    tools_architecture(
+        annotations,
+        instructions,
+        architecture_service(ArchitectureWrite::Off).0,
+    )
+}
+
+/// The project file and the setting of the layers and rules, in memory (ADR 0188).
+pub struct MemoryArchitecture {
+    mode: Mutex<ArchitectureWrite>,
+    /// The text of `.codeskimr.toml`.
+    pub file: Mutex<String>,
+}
+
+impl ArchitectureSettings for MemoryArchitecture {
+    fn architecture_write(&self, _: ProjectId) -> Result<ArchitectureWrite, CodedError> {
+        Ok(*self.mode.lock().unwrap())
+    }
+    fn set_architecture_write(&self, _: ProjectId, v: ArchitectureWrite) -> Result<(), CodedError> {
+        *self.mode.lock().unwrap() = v;
+        Ok(())
+    }
+}
+
+impl ProjectFileText for MemoryArchitecture {
+    fn read(&self, _: ProjectId) -> Result<FileText, CodedError> {
+        let text = self.file.lock().unwrap().clone();
+        Ok(FileText {
+            version: format!("{}:{text}", text.len()),
+            text,
+        })
+    }
+    fn replace(&self, project: ProjectId, expected: &str, text: &str) -> Result<(), CodedError> {
+        if self.read(project)?.version != expected {
+            return Err(CodedError::new(ErrorCode::ProjectFileChanged));
+        }
+        *self.file.lock().unwrap() = text.to_owned();
+        Ok(())
+    }
+}
+
+/// The edits of layers and rules over a file in memory with two layers and the cycle rule.
+pub fn architecture_service(
+    mode: ArchitectureWrite,
+) -> (Arc<ArchitectureEdits>, Arc<MemoryArchitecture>) {
+    let memory = Arc::new(MemoryArchitecture {
+        mode: Mutex::new(mode),
+        file: Mutex::new(ARCHITECTURE_FILE.to_owned()),
+    });
+    (
+        Arc::new(ArchitectureEdits::new(memory.clone(), memory.clone())),
+        memory,
+    )
+}
+
+/// The project file the tests of `edit_architecture` start from.
+pub const ARCHITECTURE_FILE: &str = "# notes of the team\n[[layers]]\nname = \"ui\"\nnamespaces = [\"app.ui\"]\n\n[[layers]]\nname = \"core\"\nnamespaces = [\"app.core\"]\n\n[rules]\ncycles = \"deny\"\n";
+
+/// Tools over the same fakes, with these annotations, instructions and architecture edits.
+pub fn tools_architecture(
+    annotations: FakeAnnotations,
+    instructions: Arc<InstructionService>,
+    architecture: Arc<ArchitectureEdits>,
+) -> Tools {
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1585,6 +1653,7 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
             key_sources: key_sources(),
             annotations: Arc::new(annotations),
             instructions,
+            architecture,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
             rules: Arc::new(FakeRules),

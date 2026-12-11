@@ -20,6 +20,7 @@ use codeskimr_parsing::PackPatternLanguages;
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
 
+use crate::architecture_service::architecture_edits;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
@@ -296,7 +297,6 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let checker = convention_checker(&analysis, config);
     let scanner = exclusive_scanner(
         scanner_over(
             &analysis,
@@ -314,8 +314,8 @@ fn build_ports(
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
+        checker: convention_checker(&analysis, config),
         snippets: analysis.snippets,
-        checker,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
@@ -325,6 +325,7 @@ fn build_ports(
         key_sources: config.keys.clone(),
         annotations: store.clone(),
         instructions: instruction_service(&store),
+        architecture: architecture_edits(&store),
         reports: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
