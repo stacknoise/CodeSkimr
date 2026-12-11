@@ -7,10 +7,11 @@ use std::path::Path;
 use codeskimr_application::ports::{ToolCatalog, ToolPlan};
 use codeskimr_domain::LanguageId;
 
-use crate::consts::{MANIFEST_FILE, TOOL_INVALID};
+use crate::consts::TOOL_INVALID;
 use crate::error::ParsingError;
 use crate::manifest::PackManifest;
 use crate::pack::pack_id;
+use codeskimr_shared::MANIFEST_FILE;
 
 /// The `[indexer]` of all language packs below one folder, by language.
 #[derive(Debug, Default)]

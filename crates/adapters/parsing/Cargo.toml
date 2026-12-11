@@ -27,6 +27,7 @@ basic-grammars = [
 codeskimr_application = { path = "../../application" }
 codeskimr_domain = { path = "../../domain" }
 codeskimr_codes = { path = "../../codes" }
+codeskimr_shared = { path = "../../shared" }
 thiserror = { workspace = true }
 blake3 = { workspace = true }
 globset = { workspace = true }

@@ -100,6 +100,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
 - Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time`; no setting may raise them (ADR 0221). Defaults a user may reasonably change (list sizes, caches, parallelism) move to `config/default.toml` when their area is next touched.
+- A technical value that two or more crates use lives in `codeskimr_shared`, not in a copy and not in a re-export from an unrelated crate (ADR 0224).
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
   - TypeScript: ESLint `no-magic-numbers` plus `i18next/no-literal-string`, configured with the same exceptions.
@@ -189,6 +190,7 @@ codeskimr/
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
 │  ├─ codes/                   codeskimr_codes         generated: error codes, i18n keys
+│  ├─ shared/                  codeskimr_shared        technical constants that several crates share; constants only (ADR 0224)
 │  └─ app/                     codeskimr (binary)      composition root, main.rs
 ├─ web/                        frontend (TypeScript)
 │  └─ src/{app/, features/{projects,explorer,graph,usages,palette,scan}/, shared/{api,ui,i18n,theme}/}
@@ -207,21 +209,22 @@ codeskimr/
 
 | Crate | May depend on |
 |---|---|
-| `domain` | `codes`, std, `thiserror` |
-| `application` | `domain`, `codes` |
-| `parsing` | `application`, `domain`, `codes`, `grammar_abap` |
-| `storage`, `i18n` | `application`, `domain`, `codes` |
-| `source` | `application`, `domain`, `codes`, `fsguard` |
+| `domain` | `codes`, `shared`, std, `thiserror` |
+| `application` | `domain`, `codes`, `shared` |
+| `parsing` | `application`, `domain`, `codes`, `shared`, `grammar_abap` |
+| `storage`, `i18n` | `application`, `domain`, `codes`, `shared` |
+| `source` | `application`, `domain`, `codes`, `shared`, `fsguard` |
+| `shared` | no workspace crate; `pub const` values that two or more crates use, no logic, no types, no limits (ADR 0224) |
 | `fsguard` | no workspace crate; opens files without following links or waiting on pipes (ADR 0033) |
-| `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes` – and **no** other adapter |
-| `container` | `application`, `domain`, `codes`, `egress` – and **no** other adapter (ADR 0138) |
+| `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes`, `shared` – and **no** other adapter |
+| `container` | `application`, `domain`, `codes`, `shared`, `egress` – and **no** other adapter (ADR 0138) |
 | `egress` | no workspace crate; the rules and the proxy program that runs inside the container network (ADR 0138) |
 | `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
-| `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
-| `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
-| `screens` | `application`, `domain`, `codes`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
-| `server`, `cli` | `application`, `domain`, `codes`, `i18n`, `screens` |
-| `mcp` | `application`, `domain`, `codes`, `i18n`, `screens` – **never** `secrets` |
+| `scip` | `application`, `domain`, `codes`, `shared`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
+| `auth` (after 1.0) | `application`, `domain`, `codes`, `shared` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
+| `screens` | `application`, `domain`, `codes`, `shared`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
+| `server`, `cli` | `application`, `domain`, `codes`, `shared`, `i18n`, `screens` |
+| `mcp` | `application`, `domain`, `codes`, `shared`, `i18n`, `screens` – **never** `secrets` |
 | `app` (binary) | everything; the only place where adapters are wired. It wires adapters and builds the ports of the pages, and holds no page logic (ADR 0213) |
 
 ### 4.3 Runtime model
