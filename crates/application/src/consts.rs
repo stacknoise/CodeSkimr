@@ -575,3 +575,18 @@ pub const RUN_OUTPUT_FOLDER: &str = "output";
 /// Prefix of the names the files get in the graph that finds the rings of files: the numbers of
 /// the files, because a path may hold characters that a name does not.
 pub const RING_NODE: &str = "f";
+
+/// The version of the answer of the drift report (ADR 0219).
+pub const DRIFT_SCHEMA: u32 = 1;
+/// The column "30 days ago" of the drift table.
+pub const DRIFT_DAYS_MONTH: i64 = 30;
+/// The column "6 months ago" of the drift table.
+pub const DRIFT_DAYS_HALF_YEAR: i64 = 180;
+/// A figure that moved by at most this share of its older value is "the same".
+pub const DRIFT_SAME_TOLERANCE_PERCENT: u64 = 5;
+/// The base of a share in percent.
+pub const PERCENT_BASE: u64 = 100;
+/// Seconds of a day, for the windows of the drift report.
+pub const SECONDS_PER_DAY: i64 = 86_400;
+/// Days of a week, for the grouping of the drift report.
+pub const WEEK_DAYS: i64 = 7;
