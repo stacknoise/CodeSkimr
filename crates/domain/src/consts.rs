@@ -659,3 +659,6 @@ pub const NUMBER_STARTS: [char; 3] = ['-', '+', '.'];
 pub const DIGIT_SEPARATOR: char = '_';
 /// No tail after a value, and no text left when digit separators are removed.
 pub const NO_TAIL: &str = "";
+/// Most classes an interface may match by the names of its methods before it counts as too
+/// common to tell any of them from the others (ADR 0226).
+pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;

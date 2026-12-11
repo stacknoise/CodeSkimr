@@ -1,5 +1,6 @@
+import { byWeight } from "../weight";
 import { moduleLabel } from "../../../shared/i18n/moduleName";
-import { For, Show, type JSX } from "solid-js";
+import { createMemo, For, Show, type JSX } from "solid-js";
 import { t } from "../../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../../shared/i18n/keys";
 import { cx } from "../../../shared/ui/cx";
@@ -184,13 +185,19 @@ function stemEnd(box: PlacedArrow): number {
   return box.toY > box.fromY ? box.toY - G.headLength : box.toY + G.headLength;
 }
 
-function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
+/** What the line and the number of one arrow share: its place, its data, the press and its kind. */
+function arrowParts(props: { placed: PlacedArrow; state: PictureState }) {
   const [box, arrow] = [() => props.placed, () => props.placed.arrow];
   const pick = toggler(
     () => props.state,
     () => arrow().group,
   );
   const kind = () => (arrow().violation ? ARROW.violation : ARROW.allowed);
+  return { box, arrow, pick, kind };
+}
+
+function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
+  const { box, arrow, pick, kind } = arrowParts(props);
   const label = () =>
     t(
       arrow().violation
@@ -214,6 +221,22 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
           y2={stemEnd(box())}
         />
         <polygon points={headVertical(box().x, box().toY, box().toY > box().fromY)} />
+      </g>
+    </Show>
+  );
+}
+
+/** The number of an arrow. All numbers are drawn after all lines, so that no line covers one; the
+ * pill takes the press of its arrow but is no second button for the keyboard. */
+function ArrowNumber(props: { placed: PlacedArrow; state: PictureState }) {
+  const { box, arrow, pick, kind } = arrowParts(props);
+  return (
+    <Show when={!props.state.isHidden(kind())}>
+      <g
+        class={cx(styles.arrow, styles[kind()], pick.on() && styles.on)}
+        aria-hidden="true"
+        onClick={pick.press}
+      >
         <Pill x={box().x} y={box().pillY} count={arrow().count} />
       </g>
     </Show>
@@ -266,6 +289,10 @@ function Column(props: { placed: NonNullable<Placed["column"]> }) {
 /** The picture: bands, modules, arrows, and the column of the modules without a layer. */
 export function PictureSvg(props: { state: PictureState }): JSX.Element {
   const placed = () => props.state.placed;
+  /** The arrows in the order they are drawn: the heaviest last, so it lies on top. */
+  const heaviestLast = createMemo(() =>
+    byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count }))),
+  );
   return (
     <SvgCanvas
       class={styles.svg}
@@ -276,7 +303,10 @@ export function PictureSvg(props: { state: PictureState }): JSX.Element {
       <For each={placed().bands}>{(band) => <Band placed={band} state={props.state} />}</For>
       <Show when={placed().column}>{(column) => <Column placed={column()} />}</Show>
       <For each={placed().links}>{(link) => <Loose placed={link} state={props.state} />}</For>
-      <For each={placed().arrows}>{(arrow) => <Arrow placed={arrow} state={props.state} />}</For>
+      <For each={heaviestLast()}>{(arrow) => <Arrow placed={arrow} state={props.state} />}</For>
+      <For each={heaviestLast()}>
+        {(arrow) => <ArrowNumber placed={arrow} state={props.state} />}
+      </For>
     </SvgCanvas>
   );
 }
