@@ -126,7 +126,7 @@ Open **Statistics** and choose the tab "Hotspots".
 
 - The time span (the last 10, 30 or 100 scans) and the view ("Map" or "Table") are dropdowns. If there are fewer scans than chosen, the text above names the real number ("all 8 scans so far").
 - "Table" shows the same files as a sortable list with the changes, the complexity now and at the start of the time span, the lines and the trend ("gets harder", "gets easier", "unchanged").
-- The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans with a mark for every scan in which it changed.
+- The panel at the right shows the numbers of the selected file, its rank, and the complexity over the scans as a chart with axes: one dot per scan (date in the tooltip, value at the dot), filled where the file changed in that scan.
 - The name of a file opens its first type in the explorer. A file without a type has its name greyed out, and the tooltip gives the reason.
 
 ### What you can read

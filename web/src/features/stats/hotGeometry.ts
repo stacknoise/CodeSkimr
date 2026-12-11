@@ -67,32 +67,45 @@ export function baseName(path: string): string {
   return path.split(PATH_SEPARATOR).pop() ?? path;
 }
 
+/** One scan of a series, placed in the chart; a scan before the file was first seen has no `y`. */
+export interface SeriesDot {
+  point: SeriesPoint;
+  x: number;
+  y: number | null;
+}
+
+/** The scale of the series: the highest value, which the y axis ends with. */
+export function seriesTop(points: readonly SeriesPoint[]): number {
+  return Math.max(1, ...points.map((point) => point.complexity ?? 0));
+}
+
+/** The y place of a complexity in the chart of a series. */
+export function seriesY(value: number, top: number): number {
+  const height = HOT_SERIES.height - HOT_SERIES.top - HOT_SERIES.bottom;
+  return HOT_SERIES.height - HOT_SERIES.bottom - (value / top) * height;
+}
+
+/** Places the scans from left to right at equal distances. */
+export function seriesDots(points: readonly SeriesPoint[]): SeriesDot[] {
+  const top = seriesTop(points);
+  const width = HOT_SERIES.width - HOT_SERIES.left - HOT_SERIES.right;
+  const last = Math.max(1, points.length - 1);
+  return points.map((point, index) => ({
+    point,
+    x: HOT_SERIES.left + (index / last) * width,
+    y: point.complexity === null ? null : seriesY(point.complexity, top),
+  }));
+}
+
 /** The line of the complexity over the scans of a series, as the points of a polyline; a scan
  * before the file was first seen has none. */
 export function seriesPoints(points: readonly SeriesPoint[]): string {
-  const known = points.filter((point) => point.complexity !== null);
-  const top = Math.max(1, ...known.map((point) => point.complexity ?? 0));
-  const width = HOT_SERIES.innerWidth;
-  const height = HOT_SERIES.innerHeight;
-  const last = Math.max(1, points.length - 1);
-  return points
-    .flatMap((point, index) =>
-      point.complexity === null
-        ? []
-        : [
-            `${HOT_SERIES.pad + (index / last) * width},${
-              HOT_SERIES.height - HOT_SERIES.pad - (point.complexity / top) * height
-            }`,
-          ],
-    )
+  return seriesDots(points)
+    .flatMap((dot) => (dot.y === null ? [] : [`${dot.x},${dot.y}`]))
     .join(POINT_SEPARATOR);
 }
 
 /** The places of the scans in which the file changed, along the line of the series. */
 export function changeMarks(points: readonly SeriesPoint[]): number[] {
-  const width = HOT_SERIES.innerWidth;
-  const last = Math.max(1, points.length - 1);
-  return points.flatMap((point, index) =>
-    point.changed ? [HOT_SERIES.pad + (index / last) * width] : [],
-  );
+  return seriesDots(points).flatMap((dot) => (dot.point.changed ? [dot.x] : []));
 }

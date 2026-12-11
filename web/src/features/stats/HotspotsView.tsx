@@ -16,7 +16,6 @@ import {
   HOT_CHART,
   HOT_COLUMN,
   HOT_COLUMNS,
-  HOT_SERIES,
   HOT_TABLE_KEY,
   HOT_TRENDS,
   HOT_VIEW,
@@ -27,7 +26,7 @@ import {
   ROLE,
   TEXT_ANCHOR,
 } from "./consts";
-import { baseName, bubbles, changeMarks, hotScale, hotTicks, seriesPoints } from "./hotGeometry";
+import { baseName, bubbles, hotScale, hotTicks } from "./hotGeometry";
 import type { Bubble, HotScale } from "./hotGeometry";
 import {
   currentHot,
@@ -43,6 +42,7 @@ import {
   setHotWindow,
   sortHot,
 } from "./hotspots";
+import { SeriesChart } from "./SeriesChart";
 import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
 import type { HotFile, HotspotsAnswer, HotView } from "./types";
@@ -356,25 +356,7 @@ function Series() {
       {(series) => (
         <div>
           <div class={styles.statLabel}>{t(I18N_KEYS.STATS_HOT_SERIES_TITLE)}</div>
-          <svg
-            class={styles.series}
-            viewBox={HOT_SERIES.viewBox}
-            role={ROLE.img}
-            aria-label={t(I18N_KEYS.STATS_HOT_SERIES_LABEL)}
-          >
-            <polyline class={styles.line} points={seriesPoints(series().points)} />
-            <For each={changeMarks(series().points)}>
-              {(x) => (
-                <line
-                  class={styles.mark}
-                  x1={x}
-                  x2={x}
-                  y1={HOT_SERIES.height - HOT_SERIES.tick}
-                  y2={HOT_SERIES.height}
-                />
-              )}
-            </For>
-          </svg>
+          <SeriesChart points={series().points} />
           <div class={styles.statLabel}>{t(I18N_KEYS.STATS_HOT_SERIES_CHANGES)}</div>
         </div>
       )}

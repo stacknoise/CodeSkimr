@@ -24,7 +24,10 @@ impl FileHistory for ProjectDb {
                 conn.query_row(sql::HOTSPOT_SCANS, params![id, i64::from(window)], |row| {
                     row.get(0)
                 })?;
-            let total: i64 = conn.query_row(sql::HOTSPOT_TOTAL, params![id], |row| row.get(0))?;
+            let total: i64 =
+                conn.query_row(sql::HOTSPOT_TOTAL, params![id, i64::from(window)], |row| {
+                    row.get(0)
+                })?;
             let files = conn
                 .prepare_cached(sql::HOTSPOT_FILES)?
                 .query_map(params![id, i64::from(window), i64::from(limit)], |row| {

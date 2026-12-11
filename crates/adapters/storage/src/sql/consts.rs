@@ -1386,10 +1386,13 @@ pub const FILE_TREND_INSERT: &str = "INSERT INTO file_trend (project_id, path, s
 pub const HOTSPOT_SCANS: &str = "SELECT COUNT(*) FROM (SELECT 1 FROM trend_points \
     WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), 9223372036854775807) \
     FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)";
-/// The number of files of the newest snapshot that changed at least once since the history began: project.
-pub const HOTSPOT_TOTAL: &str = "SELECT COUNT(*) FROM files WHERE snapshot_id = \
+/// The number of files of the newest snapshot that changed in the window: project, window.
+pub const HOTSPOT_TOTAL: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
+    9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
+    SELECT COUNT(*) FROM files, win WHERE snapshot_id = \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND path IN \
-    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0)";
+    (SELECT path FROM file_trend WHERE project_id = ?1 AND baseline = 0 AND created >= win.start)";
 /// The files of the newest snapshot with their changes in the window, largest changes times complexity first: project, window, limit (ADR 0194). The window starts at the time of the oldest of
 /// the last scans that have a point; a file's complexity before is the one of its last row before
 /// it, or of its oldest row if it has none before the window.

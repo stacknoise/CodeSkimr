@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock } from "../../tests/commands";
 import { openStatsTab, useStatsSession } from "../../tests/statsKit";
-import { bubbles, changeMarks, hotScale, hotTicks, seriesPoints } from "./hotGeometry";
+import { bubbles, changeMarks, hotScale, hotTicks, seriesDots, seriesPoints } from "./hotGeometry";
 import type { HotFile, HotspotsAnswer } from "./types";
 
 function file(rank: number, path: string, patch: Partial<HotFile> = {}): HotFile {
@@ -151,6 +151,17 @@ describe("the geometry of the hotspots", () => {
     ];
     expect(seriesPoints(points).split(" ")).toHaveLength(2);
     expect(changeMarks(points)).toHaveLength(1);
+  });
+
+  it("places a dot for every scan, none for a scan before the first sighting", () => {
+    const dots = seriesDots([
+      { created: 1, complexity: null, changed: false },
+      { created: 2, complexity: 4, changed: true },
+      { created: 3, complexity: 8, changed: false },
+    ]);
+    expect(dots.map((dot) => dot.y === null)).toEqual([true, false, false]);
+    expect(dots[2]!.y!).toBeLessThan(dots[1]!.y!);
+    expect(dots[0]!.x).toBeLessThan(dots[2]!.x);
   });
 });
 

@@ -126,7 +126,7 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 
 - Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl, ebenso die Ansicht „Karte“ oder „Tabelle“, jeweils als Dropdown. Gibt es weniger Scans als gewählt, nennt der Text darüber die tatsächliche Zahl („alle 8 bisherigen Scans“).
 - „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“).
-- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans mit einer Markierung für jeden Scan, in dem sie sich geändert hat.
+- Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans als Verlauf mit Achsen: ein Punkt je Scan (Datum im Tooltip, Wert am Punkt), gefüllt, wenn sich die Datei in diesem Scan geändert hat.
 - Der Name einer Datei öffnet ihren ersten Typ im Explorer. Hat die Datei keinen Typ, ist der Name ausgegraut und der Tooltip nennt den Grund.
 
 ### Was Sie ablesen können

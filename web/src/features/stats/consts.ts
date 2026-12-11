@@ -198,7 +198,7 @@ export const HOTSPOTS = {
 } as const;
 /** Base of the scale of the usages, and its steps on the axis. */
 export const LOG_BASE = 10;
-export const TEXT_ANCHOR = { end: "end", middle: "middle" } as const;
+export const TEXT_ANCHOR = { start: "start", end: "end", middle: "middle" } as const;
 /** Dash pattern of the line of the limit. */
 export const LIMIT_DASH = "4 3";
 /** Prefix of the ids of the tab buttons. */
@@ -359,12 +359,22 @@ export const HOT_CHART = {
 /** The small chart of the series of one file in the side panel. */
 export const HOT_SERIES = {
   width: 220,
-  height: 56,
-  viewBox: "0 0 220 56",
-  pad: 6,
-  innerWidth: 208,
-  innerHeight: 39,
-  tick: 5,
+  height: 130,
+  viewBox: "0 0 220 130",
+  left: 28,
+  right: 12,
+  top: 18,
+  bottom: 28,
+  dotRadius: 3.5,
+  labelGap: 7,
+  tickGap: 4,
+  titleGap: 16,
+  /** Up to this many scans every dot carries its value; beyond it only the changed ones do. */
+  valueLabelsMax: 12,
+  /** Seconds to milliseconds, for the time of a scan. */
+  msPerSecond: 1000,
+  /** The short date under the ends of the x axis. */
+  dayOptions: { day: "2-digit", month: "2-digit" },
 } as const;
 
 /** The picture of the code map (ADR 0195): its size in layout units, the header of a group, the

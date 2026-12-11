@@ -273,6 +273,7 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     let all = store.hotspots(project, 30, 10).unwrap();
     assert_eq!(all.scans, 2);
     assert_eq!(all.files.len(), 1);
+    assert_eq!(all.total, 1);
     assert_eq!((all.files[0].changes, all.files[0].complexity), (1, 9));
     assert_eq!(
         all.files[0].complexity_before,
