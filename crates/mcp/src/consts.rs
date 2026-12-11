@@ -257,3 +257,5 @@ pub const RESOURCE_MIME_TYPE: &str = "application/json";
 pub const RESOURCE_PROJECT_PLACEHOLDER: &str = "{project}";
 /// Between the name of a project and the name of a resource in a title.
 pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
+/// How many kinds of resource there are.
+pub const RESOURCE_KIND_COUNT: usize = 3;

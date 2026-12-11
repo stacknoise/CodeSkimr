@@ -7,8 +7,8 @@ use codeskimr_codes::i18n::{
 };
 
 use crate::consts::{
-    RESOURCE_ARCHITECTURE, RESOURCE_CONVENTIONS, RESOURCE_ERRORS, RESOURCE_PATH_SEPARATOR,
-    RESOURCE_PROJECT_PLACEHOLDER, RESOURCE_SCHEME,
+    RESOURCE_ARCHITECTURE, RESOURCE_CONVENTIONS, RESOURCE_ERRORS, RESOURCE_KIND_COUNT,
+    RESOURCE_PATH_SEPARATOR, RESOURCE_PROJECT_PLACEHOLDER, RESOURCE_SCHEME,
 };
 
 /// Which document a resource holds.
@@ -24,7 +24,8 @@ pub enum ResourceKind {
 
 impl ResourceKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [Self; 3] = [Self::Architecture, Self::Conventions, Self::Errors];
+    pub const ALL: [Self; RESOURCE_KIND_COUNT] =
+        [Self::Architecture, Self::Conventions, Self::Errors];
 
     /// The last part of the URI.
     #[must_use]
