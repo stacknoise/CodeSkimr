@@ -1,4 +1,4 @@
-//! Types that match by the shape of their members (ADR 0225). Python `Protocol` and TypeScript
+//! Types that match by the shape of their members (ADR 0227). Python `Protocol` and TypeScript
 //! interfaces are satisfied without a declared base: a class that has the methods of an interface
 //! is one of its variants. The pattern rules only know direct bases, so these matches are added
 //! to the bases of the facts before the rules run.

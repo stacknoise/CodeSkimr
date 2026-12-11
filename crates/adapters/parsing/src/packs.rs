@@ -341,7 +341,7 @@ pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError
     pattern_language_ids(root, |facts| facts.judged)
 }
 
-/// The ids of the packs whose `[patterns] structural` is set (ADR 0225), ordered by name.
+/// The ids of the packs whose `[patterns] structural` is set (ADR 0227), ordered by name.
 pub(crate) fn structural_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
     pattern_language_ids(root, |facts| facts.structural)
 }

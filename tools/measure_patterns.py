@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measures the pattern detection on the synthetic corpora of corpus/patterns (ADR 0225).
+"""Measures the pattern detection on the synthetic corpora of corpus/patterns (ADR 0227).
 
 Usage: tools/measure_patterns.py <codeskimr-binary>
 Per corpus (`corpus/patterns/<language>/expected.toml`) it scans the folder, lists the places and

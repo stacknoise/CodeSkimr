@@ -127,7 +127,7 @@ prefixes = ["async_step_"]
 # edges (ADR 0185).
 [patterns]
 judged = true
-# Types are matched by the shape of their members, not by a declared base (ADR 0225).
+# Types are matched by the shape of their members, not by a declared base (ADR 0227).
 structural = true
 
 # The file a `from .x import y` or `from pkg.x import y` names (ADR 0202): a dotted name, a package

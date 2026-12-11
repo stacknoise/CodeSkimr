@@ -127,5 +127,5 @@ index = "index"
 # edges (ADR 0185).
 [patterns]
 judged = true
-# Types are matched by the shape of their members, not by a declared base (ADR 0225).
+# Types are matched by the shape of their members, not by a declared base (ADR 0227).
 structural = true

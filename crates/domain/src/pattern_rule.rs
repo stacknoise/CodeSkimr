@@ -62,7 +62,7 @@ labeled_enum!(
     }
 );
 
-/// An additional demand of a rule on the structure (ADR 0225).
+/// An additional demand of a rule on the structure (ADR 0227).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PatternDemand {
     /// The variants must override a method of the base. A hierarchy of exceptions or of data
@@ -103,7 +103,7 @@ pub struct PatternRule {
     /// Whether only places whose type name matches a type hint count. Rules that share a structure
     /// with others (a proxy and a decorator) ask for it, so that the structure alone claims nothing.
     pub hint_required: bool,
-    /// What the structure must show besides the shape (ADR 0225).
+    /// What the structure must show besides the shape (ADR 0227).
     pub demands: &'static [PatternDemand],
     /// A second shape that the rule also looks for (the factory that returns a family).
     pub also: Option<PatternShape>,

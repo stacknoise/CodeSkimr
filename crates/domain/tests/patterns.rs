@@ -33,7 +33,7 @@ fn member(id: u64, name: &str, kind: SymbolKind) -> MemberFacts {
 }
 
 /// The shared behaviour of a family: every base and every variant has a method `act`, and what a
-/// type holds it also keeps (the ADR 0225 rules ask for both).
+/// type holds it also keeps (the ADR 0227 rules ask for both).
 fn behave(types: &[TypeFacts]) -> Vec<TypeFacts> {
     let bases: Vec<SymbolId> = types.iter().flat_map(|t| t.bases.clone()).collect();
     types

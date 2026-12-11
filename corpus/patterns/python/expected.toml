@@ -1,4 +1,4 @@
-# Ground truth of the synthetic corpus (ADR 0225). `true` places must be found, `false` places
+# Ground truth of the synthetic corpus (ADR 0227). `true` places must be found, `false` places
 # (`pattern` + symbol name) must not. All names are invented; no private project is involved.
 [[true]]
 pattern = "strategy"

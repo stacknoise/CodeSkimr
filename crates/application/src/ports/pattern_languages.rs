@@ -9,7 +9,7 @@ pub trait PatternLanguages: Send + Sync {
     fn judged(&self) -> BTreeSet<String>;
 
     /// The ids of the languages whose types are matched by the shape of their members, not by a
-    /// declared base (ADR 0225); empty by default.
+    /// declared base (ADR 0227); empty by default.
     fn structural(&self) -> BTreeSet<String> {
         BTreeSet::new()
     }

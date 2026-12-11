@@ -185,7 +185,7 @@ fn behaviour(found: &TypeFacts) -> Vec<&MemberFacts> {
 }
 
 /// The direct variants of `base` that replace a method of it, if the rule asks for that (ADR
-/// 0225); all variants otherwise. A base without a method has no behaviour to replace.
+/// 0227); all variants otherwise. A base without a method has no behaviour to replace.
 fn replacing<'a>(
     rule: &PatternRule,
     base: &TypeFacts,
@@ -405,7 +405,7 @@ fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
 }
 
 /// A type with a hinted member whose return type is a base with enough direct variants: a factory
-/// that hands out one of several replaceable types (ADR 0225). The registry or the branch inside
+/// that hands out one of several replaceable types (ADR 0227). The registry or the branch inside
 /// is not looked at.
 fn producer(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();

@@ -1,6 +1,6 @@
-# 0225 – Pattern rules ask for replaceable behaviour
+# 0227 – Pattern rules ask for replaceable behaviour
 
-Status: proposed (the decision card for the product owner is open; the parts 1 to 4 are implemented, the parts 5 to 7 wait for the answer). Refines ADR 0152. Source: a review of the page "Patterns in the project" on a project of the product owner (private; nothing of it is kept here).
+Status: proposed (a decision card for the product owner is open; the parts 1 to 4 are implemented, the parts 5 to 7 wait for the answer). Refines ADR 0152. Source: a review of the page "Patterns in the project" on a project of the product owner (private; nothing of it is kept here).
 
 ## Context
 
