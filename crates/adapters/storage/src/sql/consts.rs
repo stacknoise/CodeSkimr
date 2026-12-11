@@ -1026,15 +1026,16 @@ pub const STATE_SAME_NAME: &str = "SELECT s.kind, s.qualified_name FROM symbol_r
     JOIN files f ON f.id = s.file_id AND f.snapshot_id = ?1 \
     WHERE s.name = ?2 AND s.origin = ?3 ORDER BY s.id";
 
-/// Replaces the header of the newest scan: project id, time, level, origin. Inserts nothing for a
-/// project that does not exist.
-pub const SCAN_REPORT_UPSERT: &str = "INSERT INTO scan_reports (project_id, scanned_at, level, origin) \
-    SELECT id, ?2, ?3, ?4 FROM projects WHERE id = ?1 \
+/// Replaces the header of the newest scan: project id, time, time of the last change, level,
+/// origin. Inserts nothing for a project that does not exist.
+pub const SCAN_REPORT_UPSERT: &str = "INSERT INTO scan_reports \
+    (project_id, scanned_at, changed_at, level, origin) \
+    SELECT id, ?2, ?3, ?4, ?5 FROM projects WHERE id = ?1 \
     ON CONFLICT (project_id) DO UPDATE SET scanned_at = excluded.scanned_at, \
-    level = excluded.level, origin = excluded.origin";
+    changed_at = excluded.changed_at, level = excluded.level, origin = excluded.origin";
 /// The header of the newest scan: project id.
 pub const SCAN_REPORT_BY_PROJECT: &str =
-    "SELECT scanned_at, level, origin FROM scan_reports WHERE project_id = ?1";
+    "SELECT scanned_at, changed_at, level, origin FROM scan_reports WHERE project_id = ?1";
 /// Replaces the header of the newest second pass: project id, time, origin.
 pub const LEVEL2_REPORT_UPSERT: &str = "INSERT INTO level2_reports (project_id, run_at, origin) \
     SELECT id, ?2, ?3 FROM projects WHERE id = ?1 \

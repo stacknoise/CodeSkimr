@@ -4,7 +4,7 @@ import { isUpperBound } from "./upperBound";
 
 function report(outcome: "checked" | "skipped" | "failed"): ScanReport {
   return {
-    last_scan: { at: 1, level: "2", origin: "terminal" },
+    last_scan: { at: 1, changed_at: 1, level: "2", origin: "terminal" },
     level2: { at: 1, origin: "terminal", languages: [{ language: "rust", outcome }] },
   };
 }

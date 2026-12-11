@@ -83,6 +83,7 @@ fn store(tx: &Transaction<'_>, write: &ReportWrite) -> StorageResult<()> {
         params![
             id,
             write.last.at.0,
+            write.last.changed_at.0,
             write.last.level.label(),
             write.last.origin.label()
         ],
@@ -165,17 +166,18 @@ fn level2_of(conn: &Connection, id: i64) -> StorageResult<Option<Level2Report>> 
 
 fn report_of(conn: &Connection, project: ProjectId) -> StorageResult<Option<ScanReport>> {
     let id = column_int(project.get())?;
-    let header: Option<(i64, String, String)> = conn
+    let header: Option<(i64, i64, String, String)> = conn
         .query_row(sql::SCAN_REPORT_BY_PROJECT, params![id], |row| {
             let cols = Cols::new(row);
-            Ok((cols.take()?, cols.take()?, cols.take()?))
+            Ok((cols.take()?, cols.take()?, cols.take()?, cols.take()?))
         })
         .optional()?;
     header
-        .map(|(at, level, origin)| {
+        .map(|(at, changed_at, level, origin)| {
             Ok(ScanReport {
                 last: LastScan {
                     at: Timestamp(at),
+                    changed_at: Timestamp(changed_at),
                     level: label_from(&level)?,
                     origin: label_from(&origin)?,
                 },
