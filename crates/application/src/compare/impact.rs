@@ -128,6 +128,26 @@ fn content_counts(
     Ok(counts)
 }
 
+/// The usages of one subject in `base`, as adapted or not touched, with those over a bridge rule;
+/// `None` for a symbol without a place on the checklist if `only_open` asks for those alone.
+fn impact_of(
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
+    base: SnapshotId,
+    (subject, touched): (ImpactSubject, &HashSet<SymbolId>),
+    (max_usages, only_open): (u32, bool),
+) -> Result<Option<SymbolImpact>, CodedError> {
+    let listed = usages_of(usages, base, (&subject, touched), max_usages)?;
+    let bridged = bridged_of((index, view), base, (&subject, touched), max_usages)?;
+    if only_open && !has_open_place(&listed, &bridged) {
+        return Ok(None);
+    }
+    Ok(Some(SymbolImpact {
+        subject,
+        usages: listed,
+        bridged,
+    }))
+}
+
 /// What the read of the impact is asked for beyond the filter.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ImpactAsk<'a> {
@@ -184,11 +204,7 @@ pub(super) fn read(
     (whole, kept): (&Comparison, &Comparison),
     ask: ImpactAsk<'_>,
 ) -> Result<Impact, CodedError> {
-    let ImpactAsk {
-        window,
-        only_open,
-        sort,
-    } = ask;
+    let (window, only_open, sort) = (ask.window, ask.only_open, ask.sort);
     let touched = whole.touched_in_base();
     let by_usages = sort.is_some_and(|one| one.column.needs_usages());
     let subjects = ordered_subjects(kept, sort);
@@ -200,18 +216,14 @@ pub(super) fn read(
             total += 1;
             continue;
         }
-        let listed = usages_of(usages, base, (&subject, &touched), window.usages)?;
-        let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
-        if only_open && !has_open_place(&listed, &bridged) {
+        let ports = (usages, index, view);
+        let Some(item) = impact_of(ports, base, (subject, &touched), (window.usages, only_open))?
+        else {
             continue;
-        }
+        };
         total += 1;
         if listing {
-            symbols.push(SymbolImpact {
-                subject,
-                usages: listed,
-                bridged,
-            });
+            symbols.push(item);
         }
     }
     if let Some(one) = sort.filter(|_| by_usages) {
