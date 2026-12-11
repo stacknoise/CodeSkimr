@@ -263,6 +263,9 @@ pub struct UsageOut {
     pub line: u32,
     /// Column, counted from 1.
     pub column: u32,
+    /// How many lines the usage lies below the first line of its holder in the older scan; the
+    /// code view marks the line by it, because the holder may stand elsewhere in the newest scan.
+    pub line_in_holder: Option<u32>,
     /// How the symbol is used, for instance `call`.
     pub kind: &'static str,
     /// `certain` or `probable`.
@@ -281,6 +284,7 @@ impl From<&ImpactUsage> for UsageOut {
             path: usage.path.as_str().to_owned(),
             line: start.line + LINE_OFFSET,
             column: start.column + COLUMN_OFFSET,
+            line_in_holder: usage.line_in_holder,
             kind: usage.reference.kind.label(),
             confidence: usage.reference.confidence.label(),
             verified: usage.reference.verified,

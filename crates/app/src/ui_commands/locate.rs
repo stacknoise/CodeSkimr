@@ -9,13 +9,13 @@ use codeskimr_application::{
     error::CodedError,
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_domain::Permission;
+use codeskimr_domain::{LINE_OFFSET, Permission};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{EXPLORER_LOCATE, LOCATE_DESCRIPTION, LOCATE_TITLE};
 use super::explorer::ExplorerPorts;
 use super::rules::SymbolRef;
-use super::rules_symbols::resolve;
+use super::rules_symbols::{resolve_detail, symbol_ref};
 
 /// The input of `explorer.locate`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -33,6 +33,9 @@ pub struct LocateOut {
     /// The symbol of the newest scan, `null` if the project has no scan or the scan has no symbol
     /// of that name.
     pub symbol: Option<SymbolRef>,
+    /// The line where the symbol starts in the newest scan, counted from 1; `null` without a
+    /// symbol. A jump from an older scan adds the line inside the symbol to it.
+    pub line: Option<u32>,
 }
 
 /// Looks a qualified name up in the newest scan of a project.
@@ -58,9 +61,13 @@ impl Command for ExplorerLocate {
     fn execute(&self, request: Request<'_, Self>) -> Result<LocateOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
         let (_, newest) = self.ports.project_and_newest(request.input.project)?;
-        let symbol = newest.and_then(|snapshot| {
-            resolve(self.ports.index.as_ref(), snapshot.id, &request.input.name)
+        let found = newest.and_then(|snapshot| {
+            resolve_detail(self.ports.index.as_ref(), snapshot.id, &request.input.name)
         });
-        Ok(LocateOut { symbol })
+        let line = found
+            .as_ref()
+            .map(|detail| detail.symbol.span.start().line + LINE_OFFSET);
+        let symbol = found.as_ref().map(symbol_ref);
+        Ok(LocateOut { symbol, line })
     }
 }
