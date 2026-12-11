@@ -173,7 +173,6 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
-| `budgets.binary_size_mb` | Ziel für die Größe der Programmdatei, in Megabyte. | ganze Zahl | `60` | – |
 | `budgets.cold_start_ms` | Ziel für die Zeit vom Programmstart bis zum ersten bedienbaren Bildschirm, in Millisekunden. Die Leistungsanzeige und die Benchmarks vergleichen damit. | ganze Zahl | `300` | – |
 | `budgets.conventions_check_ms` | Ziel für die Konventionsprüfung eines ganzen Projekts von 100.000 Zeilen, in Millisekunden. | ganze Zahl | `3000` | – |
 | `budgets.explorer_switch_ms` | Ziel für das Wechseln des Symbols im Explorer, in Millisekunden. | ganze Zahl | `16` | – |

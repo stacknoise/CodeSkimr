@@ -1,6 +1,6 @@
 // A scan that leaves files out names them on the scan screen, with their code and how many more
 // there were (issue #635, ADR 0085). The server is the real one; the folder holds one good C# file
-// and more files in Windows-1252 than the scan names. `UPDATE_SCREENSHOTS=1` writes the screens to
+// and more files no encoding can read than the scan names. `UPDATE_SCREENSHOTS=1` writes the screens to
 // docs/screenshots/scan-left-out/.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,8 +15,8 @@ const GOOD =
 /** Two more than the default of `scan.max_left_out_listed` allows to name. */
 const BROKEN_FILES = 22;
 const LISTED = 20;
-/** "Café" in Windows-1252: the byte 0xE9 is no valid UTF-8. */
-const WINDOWS_1252 = Buffer.from([0x2f, 0x2f, 0x20, 0x43, 0x61, 0x66, 0xe9, 0x0a]);
+/** "Café" with a NUL byte: 0xE9 is no valid UTF-8, and the NUL keeps the Windows-1252 fallback from reading it. */
+const UNREADABLE = Buffer.from([0x2f, 0x2f, 0x20, 0x43, 0x61, 0x66, 0xe9, 0x00, 0x0a]);
 
 for (const theme of THEMES) {
   test.describe(`a scan that left files out (1440 x 900, ${theme})`, () => {
@@ -33,7 +33,7 @@ for (const theme of THEMES) {
       writeFileSync(path.join(folder, "Good.cs"), GOOD);
       for (let index = 0; index < BROKEN_FILES; index += 1) {
         const file = `Old${String(index).padStart(2, "0")}.cs`;
-        writeFileSync(path.join(folder, file), WINDOWS_1252);
+        writeFileSync(path.join(folder, file), UNREADABLE);
       }
       const { copy } = keepLaunchFile(await harness.launchFile());
       await page.goto(`file://${copy}`);

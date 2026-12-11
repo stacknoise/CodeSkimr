@@ -221,12 +221,6 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: cargo build
         run: cargo build --workspace --release --locked
-      # Blueprint 16.1/16.2 (review finding P-3): the size of the program against `budgets.binary_size_mb`.
-      # Warning only for now: the program with the UI inside is larger than the budget (the manual images are
-      # about 20 MiB of it), see the issue linked in docs/benchmarks.md. Remove `warn` when that is solved.
-      - name: Binary size against the budget
-        if: runner.os == 'Linux'
-        run: tools/ci/check_binary_size.sh warn
       # Issue #197: the credential store against the real Keychain and Credential Manager.
       - name: Credential store against the real keystore
         if: runner.os != 'Linux'
@@ -270,6 +264,13 @@ jobs:
           ./target/release/codeskimr --set "ui.dir='$UI_DIR'" export "$PROJECT" --html "$CODESKIMR_EXPORT_FILE"
           cd web
           npx playwright test --config playwright.export.config.ts
+      # ADR 0222: the program may grow by at most `growth_percent` over the reference size. Only the program with
+      # the UI inside means something, so it is built again now that web/dist exists (the build script embeds it).
+      - name: Binary size against the reference
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p codeskimr
+          tools/ci/check_binary_size.sh
 
   # ADR 0033: the level 2 runner kills a process group on Unix and a job object on Windows. The test job
   # runs on Linux only, so the tests of the runner (timeout, cancel, child processes, limits) run on

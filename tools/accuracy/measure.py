@@ -9,7 +9,7 @@ every symbol is used, and compares line by line with the references CodeSkimr st
 
 Reference tools (`truth_<language>.*`): python = Jedi, typescript = the TypeScript language
 service, rust = rust-analyzer over LSP `textDocument/references`, java = javac (`TruthJava.java`, the
-compiler's own attribution through `com.sun.source`). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
+compiler's own attribution through `com.sun.source`), go = `go/types` (`truth_go_refs`, the compiler's own attribution). None of them reads a SCIP index. The numbers per symbol: precision = our usages the tool confirms / our usages, recall =
 tool usages we found / tool usages. A symbol counts as correct if both are 1 (exact).
 """
 import argparse, hashlib, json, os, random, shutil, sqlite3, subprocess, sys, tempfile, tomllib
@@ -232,6 +232,7 @@ def truth(lang, source, workspace, targets):
     `source` is the filtered copy that was scanned, `workspace` the full checkout (Rust needs its Cargo files)."""
     here = Path(__file__).parent
     cwd = None
+    env = None
     stdin = json.dumps(targets)
     if lang == "python":
         cmd = [sys.executable, str(here / "truth_python.py"), str(source)]
@@ -243,6 +244,11 @@ def truth(lang, source, workspace, targets):
         classpath, generated = java_inputs(workspace, source.parent)
         cmd = ["java", str(here / "TruthJava.java"), str(source), classpath, str(generated)]
         stdin = "".join(f"{t['file']}\t{t['line']}\t{t['name']}\t{JAVA_CATEGORIES[t['kind']]}\n" for t in targets)
+    elif lang == "go":
+        # `go run .` inside the tool's module; the project is type-checked from its own go.mod (dependencies from the module cache).
+        cmd = ["go", "run", ".", str(Path(workspace).resolve()), str(source)]
+        cwd = here / "truth_go_refs"
+        env = {**os.environ, "GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly"}  # the tool's own module is pinned by go.sum
     elif lang == "csharp":
         project = str(here / "truth_csharp")
         # Run in the throw-away folder of the measurement, never in the foreign checkout: the dotnet host reads a
@@ -254,7 +260,7 @@ def truth(lang, source, workspace, targets):
         stdin = json.dumps([{**t, "category": JAVA_CATEGORIES_CSHARP[t["kind"]]} for t in targets])
     else:
         sys.exit(f"no reference tool for {lang} yet")
-    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd)
+    done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd, env=env)
     return [{(f, l) for f, l in result} for result in json.loads(done.stdout)]
 
 
