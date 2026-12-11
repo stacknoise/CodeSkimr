@@ -79,3 +79,7 @@ Decisions made while building work package 3 (#756); they correct decisions 3, 4
 ## Addendum 2026-11-27 (time per step of saving)
 
 - **The scan keeps how long each step of writing the snapshot took.** On a large project one step of the write takes minutes (vscode-main: dropping old snapshots, building the reference indexes), and until now only the log (`persist_step`) said which. The new table `scan_steps` (schema version 27, `docs/storage.md`) holds one row per step of `PersistStep` for the scan that wrote the snapshot; a scan without a change has none. `scans.list` and `codeskimr scans --json` carry them as `steps` (`step`, `duration_ms`); `codeskimr scans` prints one line per scan; the UI folds a list under the stage "Save" of the Pipeline card and under the list of the last scans (decision 6: what the console shows, the UI shows).
+
+## Addendum 2026-12-11 (the state of the configuration files does not block a comparison)
+
+- **`CMP-301` ignores `module_configs=`.** The naming record of a scan holds the state of the `tsconfig.json` files so that a scan analyses the imports again after one changed (ADR 0146). It does not change the qualified name of any symbol, so a comparison no longer refuses two snapshots because it differs (two full snapshots of one program version, 18 minutes apart, were refused). All other parts still must be equal. When the comparison refuses, the log line `naming_rules_differ` names the parts that are only in the base and only in the target.

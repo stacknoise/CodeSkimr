@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use codeskimr_application::error::CodedError;
 use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::ErrorCode;
+use codeskimr_shared::MANIFEST_FILE;
 
 use crate::consts::{
-    ENV_LANGUAGES_DIR, LANGUAGES_DIR, PACK_FILE, PACKS_CACHE_DIR, PACKS_COMPLETE_MARKER,
+    ENV_LANGUAGES_DIR, LANGUAGES_DIR, PACKS_CACHE_DIR, PACKS_COMPLETE_MARKER,
     PACKS_REPLACED_MAX_AGE, PACKS_STAGING_MAX_AGE, PACKS_STAGING_SEPARATOR,
 };
 use crate::locations::{Locations, Lookup};
@@ -65,7 +66,7 @@ fn beside_program(locations: &Locations) -> bool {
             .join(LANGUAGES_DIR)
             .read_dir()
             .is_ok_and(|mut packs| {
-                packs.any(|pack| pack.is_ok_and(|pack| pack.path().join(PACK_FILE).is_file()))
+                packs.any(|pack| pack.is_ok_and(|pack| pack.path().join(MANIFEST_FILE).is_file()))
             })
     })
 }
@@ -333,7 +334,7 @@ mod tests {
                 .path()
                 .join(LANGUAGES_DIR)
                 .join("rust")
-                .join(PACK_FILE),
+                .join(MANIFEST_FILE),
             "",
         )
         .unwrap();

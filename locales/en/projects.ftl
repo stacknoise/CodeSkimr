@@ -417,6 +417,7 @@ projects-db-about-symbol-rows = The symbols of the files (types, functions, memb
 projects-db-about-search-index = The names of the symbols, prepared for the search.
 projects-db-about-metric-rows = Measured values per symbol, such as lines and complexity.
 projects-db-about-symbol-statistics = One row per type and callable for the statistics: usage counts, measured values, test flag and sort position.
+projects-db-about-symbol-test-reach = The reach of the tests: for each symbol a test reaches, the steps to the nearest test, whether the way is certain, and that test.
 projects-db-about-usage-counts = How often each symbol is used directly, counted after a scan.
 projects-db-about-member-links = The class of methods that are written in another file than their class, per scan; it depends on the files of the scan.
 projects-db-about-coupling-rows = Coupling values per symbol (incoming, outgoing, instability); they depend on references across files and so belong to one scan.

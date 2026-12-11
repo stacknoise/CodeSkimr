@@ -9,13 +9,14 @@ use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
+use codeskimr_shared::LOOPBACK_HOST;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
 use crate::consts::{
     CONNECT_TIMEOUT_MS, HTTP_BEARER_HEADER, HTTP_FIXED_HEADERS, HTTP_HEAD_END, HTTP_HOST_HEADER,
     HTTP_LINE_BREAK, HTTP_OK, HTTP_REQUEST_SEPARATOR, HTTP_STATUS_FIELD, HTTP_UNAUTHORIZED,
-    HTTP_VERSION, LOOPBACK_HOST, MAX_REPLY_BYTES, MAX_REPLY_LEN, PORT_SEPARATOR, REPLY_TIMEOUT_MS,
+    HTTP_VERSION, MAX_REPLY_BYTES, MAX_REPLY_LEN, PORT_SEPARATOR, REPLY_TIMEOUT_MS,
 };
 
 /// A call to the local server.

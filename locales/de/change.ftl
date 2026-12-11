@@ -48,6 +48,8 @@ change-view-kind-moved = verschoben
 change-view-kind-signature = Signatur
 change-view-kind-visibility = Sichtbarkeit
 change-view-kind-content = Inhalt
+change-view-kind-value = Wert
+change-view-kind-by-shape = Nach Name und Form
 
 change-view-visibility-public = öffentlich
 change-view-visibility-protected = geschützt
@@ -195,6 +197,8 @@ change-view-kind-moved-hint = Das Symbol liegt in einer anderen Datei oder einem
 change-view-kind-signature-hint = Die Signatur hat sich geändert: Aufrufer können brechen, darum gibt es eine Prüfliste.
 change-view-kind-visibility-hint = Die Sichtbarkeit hat sich geändert: Aufrufer können brechen, darum gibt es eine Prüfliste.
 change-view-kind-content-hint = Nur der Rumpf hat sich geändert, Name, Signatur und Sichtbarkeit sind gleich. Aufrufer können dadurch nicht brechen.
+change-view-kind-value-hint = Nur der Wert einer Konstante hat sich geändert (gleicher Typ und gleiche Art von Wert). Stellen, die sie lesen, können dadurch nicht brechen; die Verwendungen sind nur ein Hinweis.
+change-view-kind-by-shape-hint = Nicht am Schlüssel erkannt: Name, Art und Form stimmen mit genau einem entfernten und einem neuen Symbol überein. Eine begründete Annahme, keine Gewissheit.
 change-view-state-none-hint = Keine Prüfliste, weil die Verwendungen durch diese Änderung nicht brechen können (nur der Inhalt geändert oder das Symbol ist neu).
 change-view-usages-none-hint = Keine Zahl: Das Symbol ist neu, oder die Zahl wird nur für die ersten aufgelisteten Symbole gelesen.
 change-view-usages-info-hint = Direkte Verwendungen im älteren Snapshot. Nur zur Information: Weil nur der Inhalt geändert wurde, können sie nicht brechen, darum gibt es keine Prüfliste.

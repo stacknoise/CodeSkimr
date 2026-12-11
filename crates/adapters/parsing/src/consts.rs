@@ -2,8 +2,6 @@
 
 use codeskimr_domain::SymbolKind;
 
-/// File with the metadata and rules of a language pack.
-pub const MANIFEST_FILE: &str = "language.toml";
 /// Tree-sitter query that maps declarations onto symbol kinds.
 pub const SYMBOLS_QUERY_FILE: &str = "symbols.scm";
 /// Tree-sitter query for identifiers, calls and imports; optional.
@@ -280,6 +278,11 @@ pub const INDEXER_UNKNOWN_PLACEHOLDER: &str = "indexer argument has an unknown p
 pub const INDEXER_BAD_HOME_DIR: &str = "indexer home_dirs must name a folder below the home: ";
 /// Reason: the image of an `[indexer.container]` is not named by a sha256 digest.
 pub const INDEXER_BAD_IMAGE: &str = "indexer container image must be pinned by sha256 digest: ";
+/// Reason: `network` of an `[indexer]` is not `off`, or `off` is given together with allowed hosts.
+pub const INDEXER_BAD_NETWORK: &str =
+    "indexer network must be \"off\" and names no allowed hosts: ";
+/// The value of `network` that switches the network off.
+pub const NETWORK_OFF: &str = "off";
 /// What precedes the hexadecimal digest in an image name.
 pub const IMAGE_DIGEST_MARK: &str = "@sha256:";
 /// Length of a sha256 digest in hexadecimal characters.
@@ -292,6 +295,12 @@ pub const INDEXER_NO_OUTPUT: &str = "indexer args must contain {output}";
 pub const PLACEHOLDER_OPEN: char = '{';
 /// Closes a placeholder in an indexer argument.
 pub const PLACEHOLDER_CLOSE: char = '}';
+/// What `scratch_files` of an indexer says when an entry is not the name of one file.
+pub const INDEXER_BAD_SCRATCH_FILE: &str =
+    "indexer scratch_files must name files in the project folder, without a folder part: ";
+/// The mark of a drive (`C:`) or of an alternate stream of a file on Windows; no file name of a
+/// manifest has it.
+pub const DRIVE_MARK: char = ':';
 /// Characters that make a program name a path.
 pub const PATH_SEPARATORS: [char; 2] = ['/', '\\'];
 /// Character that a folder name taken from a manifest must not contain (no `..`).

@@ -63,6 +63,10 @@ impl ArgumentRules {
 
 /// The text from the opening parenthesis behind the name: the name must be followed by it.
 fn list_of<'s>(name: &str, signature: &'s str) -> Option<&'s str> {
+    // An empty name (a declaration that the parser repaired) matches everywhere without moving on.
+    if name.is_empty() {
+        return None;
+    }
     let mut from = 0;
     while let Some(found) = signature.get(from..)?.find(name) {
         let at = from + found;
@@ -98,6 +102,12 @@ mod tests {
             (Some(2), Some(2))
         );
         assert_eq!(rules().range("Run", "void Run()"), (Some(0), Some(0)));
+    }
+
+    #[test]
+    fn an_empty_name_gives_no_range_and_does_not_loop() {
+        assert_eq!(rules().range("", "void F(int a)"), (None, None));
+        assert!(!rules().is_extension("", "static int Neg(this string s)"));
     }
 
     #[test]

@@ -17,8 +17,9 @@ use super::report::{
 };
 use crate::config::BridgeKind;
 use crate::consts::{
-    CAUSE_CHANGED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED, OUTCOME_MOVED, OUTCOME_REMOVED,
-    REASON_CONTENT, REASON_SIGNATURE, REASON_VISIBILITY, STATUS_ADAPTED, STATUS_NOT_TOUCHED,
+    CAUSE_CHANGED, CAUSE_MOVED, CAUSE_REMOVED, COMPARE_SCHEMA, OUTCOME_CHANGED, OUTCOME_MOVED,
+    OUTCOME_REMOVED, REASON_CONTENT, REASON_SIGNATURE, REASON_VALUE, REASON_VISIBILITY,
+    STATUS_ADAPTED, STATUS_NOT_TOUCHED,
 };
 use crate::ports::{ScanEntry, StepTime, SymbolLabel};
 
@@ -191,6 +192,8 @@ pub struct MatchedOut {
     pub reasons: Vec<&'static str>,
     /// Whether the visibility got narrower.
     pub narrowed: bool,
+    /// Whether the pair was found by name and shape, not by the key (ADR 0225).
+    pub by_shape: bool,
     /// For a symbol whose content alone changed and that the impact read: how many direct usages
     /// it has in the older scan (for information, there is no checklist). Otherwise `None`.
     pub usages: Option<usize>,
@@ -201,6 +204,7 @@ const fn reason_label(reason: ChangeReason) -> &'static str {
         ChangeReason::Signature => REASON_SIGNATURE,
         ChangeReason::Visibility { .. } => REASON_VISIBILITY,
         ChangeReason::Content => REASON_CONTENT,
+        ChangeReason::Value => REASON_VALUE,
     }
 }
 
@@ -221,6 +225,7 @@ impl From<&Matched> for MatchedOut {
             target: SymbolOut::from(&matched.target),
             reasons: reasons_out(&matched.reasons),
             narrowed: is_narrowed(&matched.reasons),
+            by_shape: matched.by_shape,
             usages: None,
         }
     }
@@ -350,6 +355,7 @@ fn subject_parts(subject: &ImpactSubject) -> (&'static str, &[ChangeReason]) {
     match &subject.cause {
         ImpactCause::Removed => (CAUSE_REMOVED, &[]),
         ImpactCause::Changed(reasons) => (CAUSE_CHANGED, reasons),
+        ImpactCause::Moved => (CAUSE_MOVED, &[]),
     }
 }
 

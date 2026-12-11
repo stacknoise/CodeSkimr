@@ -126,7 +126,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 26] = [
+const TOOL_NAMES: [&str; 28] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -136,11 +136,13 @@ const TOOL_NAMES: [&str; 26] = [
     "impact_of_change",
     "impact_of_diff",
     "list_snapshots",
+    "get_drift",
     "get_context",
     "get_dependencies",
     "find_similar_code",
     "find_constants",
     "find_unused",
+    "find_tests",
     "find_patterns",
     "find_syntax_errors",
     "preview_rename",
@@ -156,7 +158,7 @@ const TOOL_NAMES: [&str; 26] = [
 ];
 
 #[tokio::test]
-async fn lists_exactly_the_twenty_five_tools_with_schemas_and_only_two_write() {
+async fn lists_exactly_the_twenty_eight_tools_with_schemas_and_only_two_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -303,7 +305,7 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 24);
+    assert_eq!(names.len(), 26);
     assert!(!names.iter().any(|name| name == "rescan"));
     assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;
@@ -431,4 +433,164 @@ async fn a_server_that_is_switched_off_lists_nothing_and_refuses_every_call() {
     }
     *watcher.state.lock().unwrap() = McpState::default();
     assert_eq!(client.tool_names(4).await.len(), TOOL_NAMES.len());
+}
+
+const ARCHITECTURE_URI: &str = "codeskimr://1/architecture";
+
+#[tokio::test]
+async fn the_server_announces_resources() {
+    let mut client = connected().await;
+    let init = client
+        .call(
+            2,
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "0"}
+            }),
+        )
+        .await;
+    assert!(init["result"]["capabilities"]["resources"].is_object());
+}
+
+#[tokio::test]
+async fn the_three_resources_of_a_project_are_listed_and_templated() {
+    let mut client = connected().await;
+    let listed = client.call(2, "resources/list", json!({})).await;
+    let uris: Vec<&str> = listed["result"]["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|resource| resource["uri"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        uris,
+        [
+            ARCHITECTURE_URI,
+            "codeskimr://1/conventions",
+            "codeskimr://1/errors"
+        ]
+    );
+    assert_eq!(
+        listed["result"]["resources"][0]["mimeType"],
+        "application/json"
+    );
+    let templates = client.call(3, "resources/templates/list", json!({})).await;
+    assert_eq!(
+        templates["result"]["resourceTemplates"][2]["uriTemplate"],
+        "codeskimr://{project}/errors"
+    );
+}
+
+/// The JSON document a resource holds.
+#[cfg(test)]
+async fn resource(client: &mut Client, id: u64, uri: &str) -> Value {
+    let read = client
+        .call(id, "resources/read", json!({ "uri": uri }))
+        .await;
+    let content = &read["result"]["contents"][0];
+    assert_eq!(content["uri"], uri, "{read}");
+    assert_eq!(content["mimeType"], "application/json");
+    serde_json::from_str(content["text"].as_str().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn the_architecture_resource_holds_the_answer_of_the_tool() {
+    let mut client = connected().await;
+    let document = resource(&mut client, 2, ARCHITECTURE_URI).await;
+    let tool = client
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "get_architecture", "arguments": {"project": 1}}),
+        )
+        .await;
+    assert_eq!(document, tool["result"]["structuredContent"]);
+}
+
+#[tokio::test]
+async fn the_conventions_resource_names_the_code_rules() {
+    let mut client = connected().await;
+    let document = resource(&mut client, 2, "codeskimr://1/conventions").await;
+    assert_eq!(document["project"], "Shop");
+    assert!(
+        document["conventions"]["max_function_lines"]
+            .as_u64()
+            .unwrap()
+            > 0
+    );
+}
+
+#[tokio::test]
+async fn the_errors_resource_lists_the_codes_in_use() {
+    let mut client = connected().await;
+    let document = resource(&mut client, 2, "codeskimr://1/errors").await;
+    let codes = document["codes"].as_array().unwrap();
+    let ids: Vec<&str> = codes
+        .iter()
+        .map(|code| code["id"].as_str().unwrap())
+        .collect();
+    assert!(ids.contains(&"MCP-204"));
+    assert_eq!(codes[0].as_object().unwrap().len(), 7);
+}
+
+#[tokio::test]
+async fn a_resource_that_does_not_exist_is_refused() {
+    let mut client = connected().await;
+    for (id, uri) in [
+        (2, "codeskimr://1/unknown"),
+        (3, "codeskimr://one/architecture"),
+        (4, "file:///etc/passwd"),
+        (5, "codeskimr://9/architecture"),
+    ] {
+        let read = client
+            .call(id, "resources/read", json!({ "uri": uri }))
+            .await;
+        assert!(read["error"].is_object(), "{uri}: {read}");
+    }
+    let unknown_project = client
+        .call(
+            6,
+            "resources/read",
+            json!({ "uri": "codeskimr://9/errors" }),
+        )
+        .await;
+    assert_eq!(unknown_project["error"]["data"]["code"], "MCP-201");
+}
+
+#[tokio::test]
+async fn a_caller_without_the_right_to_read_sees_and_reads_no_resource() {
+    let mut client = connected_as(Principal::limited(PermissionSet::none())).await;
+    let listed = client.call(2, "resources/list", json!({})).await;
+    assert_eq!(listed["result"]["resources"], json!([]));
+    let templates = client.call(3, "resources/templates/list", json!({})).await;
+    assert_eq!(templates["result"]["resourceTemplates"], json!([]));
+    let read = client
+        .call(4, "resources/read", json!({ "uri": ARCHITECTURE_URI }))
+        .await;
+    assert!(read["error"].is_object(), "{read}");
+    let unknown = client
+        .call(
+            5,
+            "resources/read",
+            json!({ "uri": "codeskimr://1/unknown" }),
+        )
+        .await;
+    assert_eq!(read["error"], unknown["error"]);
+}
+
+#[tokio::test]
+async fn a_server_that_is_switched_off_lists_and_reads_no_resource() {
+    let off = McpState {
+        enabled: false,
+        ..McpState::default()
+    };
+    let (mut client, _watcher) = observed(off).await;
+    let listed = client.call(2, "resources/list", json!({})).await;
+    assert_eq!(listed["result"]["resources"], json!([]));
+    let read = client
+        .call(3, "resources/read", json!({ "uri": ARCHITECTURE_URI }))
+        .await;
+    assert_eq!(read["error"]["data"]["code"], "MCP-204");
 }

@@ -15,6 +15,7 @@ workspace = true
 codeskimr_application = { path = "../application" }
 codeskimr_domain = { path = "../domain", features = ["issue-principals"] }
 codeskimr_codes = { path = "../codes" }
+codeskimr_shared = { path = "../shared" }
 codeskimr_parsing = { path = "../adapters/parsing" }
 codeskimr_storage = { path = "../adapters/storage" }
 codeskimr_indexer = { path = "../adapters/indexer" }
@@ -25,6 +26,7 @@ codeskimr_source = { path = "../adapters/source" }
 codeskimr_secrets = { path = "../adapters/secrets" }
 codeskimr_explain_ai = { path = "../adapters/explain_ai" }
 codeskimr_i18n = { path = "../adapters/i18n" }
+codeskimr_screens = { path = "../screens" }
 codeskimr_server = { path = "../server" }
 codeskimr_cli = { path = "../cli" }
 codeskimr_mcp = { path = "../mcp" }

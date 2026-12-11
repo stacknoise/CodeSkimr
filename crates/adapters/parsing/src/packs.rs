@@ -11,12 +11,13 @@ use std::time::{Duration, Instant};
 
 use codeskimr_application::ports::IndexerSpec;
 use codeskimr_domain::LanguageId;
+use codeskimr_shared::MANIFEST_FILE;
 
 use crate::consts::{
-    ID_MISMATCH, LOAD_PANICKED, MANIFEST_FILE, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS,
-    NAMING_FILE_IN_NAMES, NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED,
-    NAMING_NOTHING, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
-    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
+    ID_MISMATCH, LOAD_PANICKED, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS, NAMING_FILE_IN_NAMES,
+    NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_NOTHING,
+    NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
+    NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{
@@ -338,10 +339,22 @@ pub fn tiers(root: &Path) -> Result<Vec<(String, Tier)>, ParsingError> {
 /// # Errors
 /// [`ParsingError::Unreadable`] if `root` cannot be listed.
 pub(crate) fn pattern_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    pattern_language_ids(root, |facts| facts.judged)
+}
+
+/// The ids of the packs whose `[patterns] structural` is set (ADR 0227), ordered by name.
+pub(crate) fn structural_languages(root: &Path) -> Result<Vec<String>, ParsingError> {
+    pattern_language_ids(root, |facts| facts.structural)
+}
+
+fn pattern_language_ids(
+    root: &Path,
+    wanted: impl Fn(&crate::manifest::PatternFacts) -> bool,
+) -> Result<Vec<String>, ParsingError> {
     let mut ids: Vec<String> = pack_dirs(root)?
         .iter()
         .filter_map(|dir| PackManifest::read(dir).ok())
-        .filter(|manifest| manifest.patterns.judged)
+        .filter(|manifest| wanted(&manifest.patterns))
         .map(|manifest| manifest.id)
         .collect();
     ids.sort();
