@@ -1898,6 +1898,7 @@ fn usage(
             verified: false,
         },
         status,
+        line_in_holder: None,
     }
 }
 
