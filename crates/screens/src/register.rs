@@ -5,7 +5,8 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead};
+use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
 
