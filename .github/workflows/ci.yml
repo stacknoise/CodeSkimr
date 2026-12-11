@@ -360,11 +360,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: tools/accuracy/import_scip
-      # The Go tools use the Go that is installed on the runner; their go.mod files pin the libraries.
+      # The Go tools use the Go that is installed on the runner (GOTOOLCHAIN=local: no toolchain download); their go.mod files pin the libraries.
       - name: Build and vet the Go tools
         run: |
           for tool in truth_go truth_go_refs; do
-            (cd "tools/accuracy/$tool" && GOFLAGS=-mod=readonly go build -o /dev/null . && GOFLAGS=-mod=readonly go vet ./...)
+            (cd "tools/accuracy/$tool" && GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -o /dev/null . && GOTOOLCHAIN=local GOFLAGS=-mod=readonly go vet ./...)
           done
       - name: Check the SCIP import tool
         run: cargo check --locked --manifest-path tools/accuracy/import_scip/Cargo.toml
