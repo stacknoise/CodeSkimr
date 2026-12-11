@@ -8,10 +8,12 @@
 # with a capital letter is `public`, every other name is visible in its package only (`internal`).
 id = "go"
 grammar = "go"
-tier = "basic"
+tier = "full"
 extensions = ["go"]
 separator = "."
 file_in_names = false
+# A name without receiver is never a field or method of the enclosing type (Go always writes `r.name`).
+bare_names_reach_members = false
 doc_before_declaration = []
 doc_wrappers = ["type_declaration", "const_declaration"]
 doc_prefixes = ["//"]
@@ -53,3 +55,29 @@ visibility = "public"
 [entry_points]
 names = ["main", "init", "TestMain"]
 prefixes = ["Test", "Benchmark", "Fuzz", "Example"]
+
+# Level 2 (ADR 0033, ADR 0207): scip-go indexes the packages of the module in the project folder
+# with the Go toolchain. Only runs when the user enabled and confirmed level 2 for the project.
+# CodeSkimr never downloads, installs or runs `go mod download`: the user installs the indexer and
+# fetches the modules of the project first.
+[indexer]
+name = "scip-go"
+install_hint = "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10 (needs Go 1.24 or newer; the modules of the project must be downloaded first: go mod download)"
+args = ["index", "--output", "{output}", "--quiet"]
+env_allow = ["GOPATH", "GOMODCACHE", "GOCACHE", "GOROOT"]
+home_dirs = { GOPATH = "go", GOCACHE = ".cache/go-build" }
+# Fixed, not taken from the environment of the user (ADR 0207): Go never fetches and runs the toolchain that a
+# go.mod names (GOTOOLCHAIN=local), never loads a module from the network (GOPROXY=off, GOFLAGS=-mod=readonly): a missing
+# module or a too old Go is an error, not a download. The user runs `go mod download` first.
+env = { GOTELEMETRY = "off", GOTOOLCHAIN = "local", GOPROXY = "off", GOFLAGS = "-mod=readonly" }
+project_files = ["go.mod", "go.work"]
+
+[indexer.tool]
+program = "scip-go"
+version_args = ["--version"]
+min_version = "0.2.10"
+
+[[indexer.toolchain]]
+program = "go"
+version_args = ["version"]
+min_version = "1.24.0"

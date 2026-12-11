@@ -80,11 +80,13 @@ fn the_languages_of_the_adr_have_a_plan_and_the_basic_tier_has_none() {
         "rust",
         "java",
         "kotlin",
+        "php",
+        "go",
     ] {
         let plan = tools.plan_of(&language(name)).expect(name);
         assert_eq!(plan.indexer.toolchain.len(), 1, "{name}");
     }
-    for name in ["go", "c", "cpp", "ruby", "php", "unknown"] {
+    for name in ["c", "cpp", "ruby", "unknown"] {
         assert!(tools.plan_of(&language(name)).is_none(), "{name}");
     }
 }
@@ -92,7 +94,15 @@ fn the_languages_of_the_adr_have_a_plan_and_the_basic_tier_has_none() {
 #[test]
 fn every_tool_of_a_pack_has_its_purpose_and_install_hint_in_german_and_english() {
     let tools = PackTools::load(&shipped()).unwrap();
-    for name in ["csharp", "typescript", "python", "rust", "java", "kotlin"] {
+    for name in [
+        "csharp",
+        "typescript",
+        "python",
+        "rust",
+        "java",
+        "kotlin",
+        "go",
+    ] {
         let plan = tools.plan_of(&language(name)).unwrap();
         let programs = std::iter::once(&plan.indexer.indexer).chain(&plan.indexer.toolchain);
         for tool in programs {

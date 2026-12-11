@@ -2,7 +2,7 @@
 
 Level 2 makes usages **exact**: instead of guessing which `Save()` a call means, CodeSkimr takes the answer of the language's own tool, which knows the types, and marks those usages **verified**. This chapter explains what you install, how you switch it on and what happens when you scan.
 
-> **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java and Kotlin and is **off by default**.
+> **State:** level 2 is built for C#, TypeScript, JavaScript, Python, Rust, Java, Kotlin, PHP and Go and is **off by default**.
 
 The measurements on public sample projects (150 symbols each) show how far "verified" can be trusted today:
 
@@ -36,9 +36,11 @@ CodeSkimr **never downloads or installs** an indexer and never runs a package fr
 | Python                 | `scip-python` (`npm install --global @sourcegraph/scip-python`)                                                            | Node.js, the Python environment of the project                       |
 | Rust                   | `rust-analyzer` (`rustup component add rust-analyzer`)                                                                     | Cargo and the toolchain the project asks for (`rust-toolchain.toml`) |
 | Java, Kotlin           | `scip-java` (see its installation guide)                                                                                   | a JDK, the Maven or Gradle build of the project                      |
+| Go                     | `scip-go` (`go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10`)                                                  | Go 1.24 or newer, the modules of the project downloaded (`go mod download`) |
+| PHP                    | `scip-php` (version 0.0.2: `git clone` it, `composer install --no-dev` in it, and put its `bin/scip-php` on the `PATH`; CodeSkimr runs it with its own small script) | PHP 8.2 or newer, Composer, and a project with `composer.lock` and an installed `vendor/` folder |
 | ABAP                   | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr runs it with its own small script) | Node.js 22.13 or newer; nothing of the project is built or restored  |
 
-Go, R and Ruby (basic tier) and C, C++ and PHP (full tier, level 2 follows later) have no level 2; their usages stay unchecked. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
+R and Ruby (basic tier) and C and C++ (full tier, level 2 follows later) have no level 2; their usages stay unchecked. For Go, CodeSkimr never fetches modules itself: run `go mod download` in the project first. Go builds the packages of the project, with cgo this also runs C compilers and `pkg-config` with your rights and without any network restriction, so confirm level 2 for Go only for projects you trust. CodeSkimr uses the Go installed on your computer and never the newer toolchain that a `go.mod` may name, and Go loads no module from the network (a missing module or a Go that is too old is an error, so run `go mod download` first). A `go.work` file can include folders outside the project; Go reads their source too. Packages and package-level variables are not symbols in CodeSkimr's Go support, so usages of them stay as the first level judged them. In the native mode, scip-php loads the `vendor/autoload.php` of the project, which runs PHP code of the project with your rights and without any network restriction, so confirm level 2 for PHP only for projects you trust; CodeSkimr never runs `composer` itself, so run `composer install` first (a project without `composer.lock` or `vendor/` is reported as not prepared, and level 1 stays). scip-php writes a temporary `index.scip` into the project folder, which the script moves away at once; a project that already has such a file is not indexed. ABAP runs abaplint, which reads the files and runs no code of the project; Node.js starts with its permission model (read the project, write the index, no child process), but the network is not restricted. Every indexer has a minimum version, which the check below reports.
 
 The indexer is found on the `PATH` of your user. Folders inside the project are dropped from the `PATH`, so a repository cannot plant its own `dotnet` or `node`. A virtual environment inside the project (`.venv`) is therefore **not** found for `scip-python`: activate it outside the project or install the tools globally.
 
@@ -132,7 +134,7 @@ Every run is limited; an indexer that exceeds a limit is stopped together with a
 | `min_project_uses` (fewest uses of project symbols for level 2 to give a verdict; 0 turns it off)                                 | 20      | `RES-305` (a hint, no error) |
 | `max_created_symbols` (most symbols that level 2 creates itself, e.g. types a macro generates)                                    | 100000  | `RES-303`                    |
 
-A large TypeScript project needs far more memory than the other indexers. So you can give one indexer a limit of its own by its name (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript and TSX share `scip-typescript`, Java and Kotlin share `scip-java`), for example in your user configuration:
+A large TypeScript project needs far more memory than the other indexers. So you can give one indexer a limit of its own by its name (`rust-analyzer`, `scip-dotnet`, `scip-go`, `scip-java`, `scip-php`, `scip-python`, `scip-typescript`; TypeScript, JavaScript and TSX share `scip-typescript`, Java and Kotlin share `scip-java`), for example in your user configuration:
 
 ```toml
 [level2.indexer_memory_mb]

@@ -60,3 +60,28 @@ private = "private"
 extensions = ["php"]
 relative_first = true
 search_folders = [""]
+
+# Level 2 (ADR 0210): scip-php (davidrjenni/scip-php) indexes the project folder. It needs `composer.lock`
+# and an installed `vendor/`, loads `vendor/autoload.php` (which runs project PHP code) and writes
+# `index.scip` into the working folder, so a script of the program runs it and moves the file to the
+# output path. Only runs when the user enabled and confirmed level 2 for the project. CodeSkimr never
+# downloads, installs or runs `composer`.
+[indexer]
+name = "scip-php"
+install_hint = "install scip-php v0.0.2: git clone --branch v0.0.2 https://github.com/davidrjenni/scip-php, composer install --no-dev in it, and put its bin/scip-php on the PATH (or name the file in the variable SCIP_PHP); the project needs `composer install` first (composer.lock and vendor/); needs PHP 8.2 or newer"
+script = "scip-php-run"
+args = ["{script}", "--project", "{project}", "--output", "{output}"]
+env_allow = ["SCIP_PHP", "PHPRC", "PHP_INI_SCAN_DIR"]
+# A project that is not prepared is a hint, not an error.
+empty_markers = ["scip-php-run: nothing to index"]
+project_files = ["composer.json"]
+
+[indexer.tool]
+program = "php"
+version_args = ["--version"]
+min_version = "8.2.0"
+
+[[indexer.toolchain]]
+program = "composer"
+version_args = ["--version"]
+min_version = "2.0.0"
