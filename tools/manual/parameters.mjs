@@ -40,7 +40,7 @@ const T = {
     readHead: ["Question", "Answer"],
     readRows: [
       ["Which file wins?", "Later wins: the defaults, the user file `config.toml`, the project file `.codeskimr.toml` in the scanned folder, the values saved in the app, then `--set key=value` on the command line."],
-      ["What does the column \"Set in\" say?", "**User file** is `config.toml`, **Project file** is `.codeskimr.toml`, **Command line** is `--set key=value`, **App** is the dialog \"Change value\" with the time from which the value counts."],
+      ["What does the column \"Set in\" say?", "A dash means the usual case: the value can be set in the user file `config.toml`, in the project file `.codeskimr.toml`, on the command line with `--set key=value` and in the app (dialog \"Change value\"), and the app value counts from the next start. Only a difference from this is written out."],
       ["Why is a value \"Locked\"?", "It is security relevant (it runs project code, sends source text out, opens the local server or allows dangerous address schemes in the editor link) or it deletes kept data. It stays in the configuration file."],
       ["Why does a project file not change a value?", "A scanned repository must not switch on running its own build scripts or lift a protective limit. The project file cannot change the groups {groups} and the AI explanation, and it can only lower the {count} scan limits marked \"lower only\"."],
     ],
@@ -49,10 +49,11 @@ const T = {
       "A key with a name that contains `token`, `secret`, `password`, `credential`, `private` or `key` is shown without its value.",
       "Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches and the three lists of the convention checks.",
     ],
-    columns: ["Key", "Meaning", "Possible values", "Default", "Set in"],
-    sources: { user: "user file", project: "project file", lower: "project file (lower only)", flag: "command line", app: "app (next scan)", appStart: "app (next start)", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
+    columns: ["Key", "Meaning", "Possible values", "Default", "Set in (differences only)"],
+    sources: { noProject: "not in the project file", lower: "project file: lower only", app: "app: from the next scan", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
+    usual: "–",
     types: { int: "whole number", float: "number", bool: "on or off", list: "list of texts", text: "text", table: "table of entries" },
-    analysis: "app (tab Analysis, next scan)", on: "on", off: "off", empty: "empty", atMost: "at most", atLeast: "at least", between: (a, b) => `between ${a} and ${b}`, choice: "one of",
+    analysis: "app: tab Analysis, from the next scan", on: "on", off: "off", empty: "empty", atMost: "at most", atLeast: "at least", between: (a, b) => `between ${a} and ${b}`, choice: "one of",
   },
   de: {
     title: "Parameter",
@@ -69,7 +70,7 @@ const T = {
     readHead: ["Frage", "Antwort"],
     readRows: [
       ["Welche Datei gewinnt?", "Später gewinnt: die Standardwerte, die Benutzerdatei `config.toml`, die Projektdatei `.codeskimr.toml` im gescannten Ordner, die in der App gespeicherten Werte, dann `--set Schlüssel=Wert` auf der Kommandozeile."],
-      ["Was sagt die Spalte „Gesetzt in“?", "**Benutzerdatei** ist `config.toml`, **Projektdatei** ist `.codeskimr.toml`, **Kommandozeile** ist `--set Schlüssel=Wert`, **App** ist der Dialog „Wert ändern“ mit dem Zeitpunkt, ab dem der Wert gilt."],
+      ["Was sagt die Spalte „Gesetzt in“?", "Ein Strich heißt der Normalfall: Der Wert lässt sich in der Benutzerdatei `config.toml`, in der Projektdatei `.codeskimr.toml`, auf der Kommandozeile mit `--set Schlüssel=Wert` und in der App (Dialog „Wert ändern“) setzen, und der Wert aus der App gilt ab dem nächsten Start. Nur eine Abweichung davon steht ausgeschrieben da."],
       ["Warum ist ein Wert „gesperrt“?", "Er ist sicherheitsrelevant (er führt Projektcode aus, schickt Quelltext hinaus, öffnet den lokalen Server oder erlaubt gefährliche Adress-Schemata im Editor-Link) oder er löscht aufbewahrte Daten. Er bleibt in der Konfigurationsdatei."],
       ["Warum ändert die Projektdatei einen Wert nicht?", "Ein gescanntes Repository darf nicht einschalten, dass eigene Build-Skripte laufen, und keine Schutzgrenze anheben. Die Projektdatei kann die Gruppen {groups} und die KI-Erklärung nicht ändern, und die {count} Scan-Grenzen mit „nur senken“ kann sie nur senken."],
     ],
@@ -78,10 +79,11 @@ const T = {
       "Ein Schlüssel, dessen Name `token`, `secret`, `password`, `credential`, `private` oder `key` enthält, wird ohne Wert gezeigt.",
       "Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter und die drei Listen der Konventionsprüfung.",
     ],
-    columns: ["Schlüssel", "Bedeutung", "Mögliche Werte", "Standard", "Gesetzt in"],
-    sources: { user: "Benutzerdatei", project: "Projektdatei", lower: "Projektdatei (nur senken)", flag: "Kommandozeile", app: "App (ab nächstem Scan)", appStart: "App (ab nächstem Start)", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
+    columns: ["Schlüssel", "Bedeutung", "Mögliche Werte", "Standard", "Gesetzt in (nur Abweichungen)"],
+    sources: { noProject: "nicht in der Projektdatei", lower: "Projektdatei: nur senken", app: "App: ab nächstem Scan", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },
+    usual: "–",
     types: { int: "ganze Zahl", float: "Zahl", bool: "an oder aus", list: "Liste von Texten", text: "Text", table: "Tabelle von Einträgen" },
-    analysis: "App (Reiter Analyse, ab nächstem Scan)", on: "an", off: "aus", empty: "leer", atMost: "höchstens", atLeast: "mindestens", between: (a, b) => `zwischen ${a} und ${b}`, choice: "eines von",
+    analysis: "App: Reiter Analyse, ab nächstem Scan", on: "an", off: "aus", empty: "leer", atMost: "höchstens", atLeast: "mindestens", between: (a, b) => `zwischen ${a} und ${b}`, choice: "eines von",
   },
 };
 
@@ -152,32 +154,34 @@ function isUntrusted(entry, r, table) {
   return r.untrusted.includes(table) || r.untrustedSub.some(([outer, inner]) => entry.key.startsWith(`${outer}.${inner}.`));
 }
 
-/** The places a value can come from: the user file, the project file unless it is not trusted, the flag. */
-function sourcesOf(entry, r, s, untrusted) {
-  const table = entry.key.split(".")[0];
-  const out = [s.user];
-  if (!untrusted) out.push(r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan" ? s.lower : s.project);
-  out.push(s.flag);
-  return out;
-}
-
 function isSettable(entry, r) {
   const kind = kindOf(entry.raw);
   return kind !== "text" && (kind !== "list" || r.lists.includes(entry.key));
 }
 
-function setIn(entry, r, t) {
+/** What the app does with a key, only when it is not the usual "changeable, from the next start"; "" otherwise. */
+function appPart(entry, r, t, untrusted) {
   const table = entry.key.split(".")[0];
   const s = t.sources;
-  const untrusted = isUntrusted(entry, r, table);
-  const out = sourcesOf(entry, r, s, untrusted);
-  if (r.locked.includes(entry.key)) return `${out.join(", ")}; ${entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData}`;
+  if (r.locked.includes(entry.key)) return entry.key.startsWith("explain.ai.") ? s.locked : s.lockedData;
+  if (entry.key === "level2.indexer_memory_mb") return t.analysis;
   const scan = r.scanTables.includes(table) || r.level2.includes(entry.key);
   const start = r.startTables.includes(table) || r.level2Start.includes(entry.key);
-  if (entry.key === "level2.indexer_memory_mb") return `${s.user}, ${s.flag}; ${t.analysis}`;
-  if ((scan || start) && isSettable(entry, r)) return `${out.join(", ")}; ${scan ? s.app : s.appStart}`;
+  if ((scan || start) && isSettable(entry, r)) return scan ? s.app : "";
   const secure = untrusted || SECURITY_TABLES.includes(table) || SECURITY_KEYS.includes(entry.key);
-  return `${out.join(", ")}; ${secure ? s.locked : s.fileOnly}`;
+  return secure ? s.locked : s.fileOnly;
+}
+
+/**
+ * Where a value can be set, only as far as it differs from the usual case: the user file, the project file,
+ * the command line and the app (from the next start). Returns the dash for the usual case.
+ */
+function setIn(entry, r, t) {
+  const table = entry.key.split(".")[0];
+  const untrusted = isUntrusted(entry, r, table);
+  const lower = !untrusted && r.lowerOnly.includes(entry.key.split(".")[1]) && table === "scan";
+  const parts = [untrusted && t.sources.noProject, lower && t.sources.lower, appPart(entry, r, t, untrusted)].filter(Boolean);
+  return parts.length ? parts.join("; ") : t.usual;
 }
 
 function valueOf(entry, t) {
