@@ -4,7 +4,7 @@
 //! `stats.drift`, `codeskimr drift` and the MCP tool `get_drift` give this one answer. It is a pure
 //! function over the stored points, so every door can test it without a store.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::{DriftHistory, DriftPoint};
 use crate::consts::{
@@ -15,7 +15,8 @@ use crate::error::CodedError;
 use codeskimr_domain::ProjectId;
 
 /// How the points of the series are put together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Grouping {
     /// One point for every scan.
     #[default]

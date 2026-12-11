@@ -91,6 +91,9 @@ pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
 mod code_map;
+mod drift;
+#[cfg(test)]
+mod drift_tests;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;
@@ -246,6 +249,7 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
+use drift::{DriftPorts, StatsDrift};
 use explain_ai_cache::AiCache;
 use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
@@ -1134,6 +1138,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
+    api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
     api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
@@ -1877,7 +1882,17 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    register_hotspots(registry, store, config)
+    register_hotspots(registry, store, config)?;
+    add(
+        registry,
+        StatsDrift {
+            ports: Arc::new(DriftPorts {
+                projects: store.clone(),
+                history: store.clone(),
+                clock: Arc::new(SystemClock),
+            }),
+        },
+    )
 }
 
 /// The commands of the hotspots, the series of a file and the code map.

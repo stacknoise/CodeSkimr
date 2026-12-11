@@ -984,6 +984,8 @@ export const I18N_KEYS = {
   COMMAND_STATS_OVERVIEW_DESCRIPTION: "command-stats-overview-description",
   COMMAND_STATS_RANKING_TITLE: "command-stats-ranking-title",
   COMMAND_STATS_RANKING_DESCRIPTION: "command-stats-ranking-description",
+  COMMAND_STATS_DRIFT_TITLE: "command-stats-drift-title",
+  COMMAND_STATS_DRIFT_DESCRIPTION: "command-stats-drift-description",
   COMMAND_STATS_HOTSPOTS_TITLE: "command-stats-hotspots-title",
   COMMAND_STATS_HOTSPOTS_DESCRIPTION: "command-stats-hotspots-description",
   COMMAND_STATS_HOTSPOT_SERIES_TITLE: "command-stats-hotspot-series-title",

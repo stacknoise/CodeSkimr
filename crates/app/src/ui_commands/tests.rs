@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 138] = [
+const COMMAND_IDS: [&str; 139] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -308,6 +308,7 @@ const COMMAND_IDS: [&str; 138] = [
     "settings.list_preview",
     "snapshots.list",
     "stats.code_map",
+    "stats.drift",
     "stats.hotspot_series",
     "stats.hotspots",
     "stats.overview",
@@ -718,6 +719,7 @@ fn a_token_without_the_read_right_is_refused() {
         "search.query",
         "search.similar",
         "stats.code_map",
+        "stats.drift",
         "stats.hotspot_series",
         "stats.hotspots",
         "stats.overview",
