@@ -23,6 +23,7 @@ mod snapshots;
 mod symbol;
 mod syntax_errors;
 mod unused;
+mod coupling;
 mod usages;
 
 use std::sync::Arc;
@@ -36,7 +37,7 @@ use codeskimr_application::conventions::ConventionChecker;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
-    AnnotationStore, Clock, CodeIndex, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
+    AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog, ProjectKeys,
     ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces, ReferenceSites,
     ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText, SymbolDetail, SymbolKey,
     UsageIndex,
@@ -124,6 +125,8 @@ pub struct Ports {
     pub reports: Arc<dyn ScanReportStore>,
     /// The instructions for agents and the rules for writing them (ADR 0153).
     pub instructions: Arc<InstructionService>,
+    /// The history of the files across the scans, for `find_change_coupling` (ADR 0220).
+    pub history: Arc<dyn FileHistory>,
     /// The symbols without a usage under the exception list of a project, for `find_unused`.
     pub unused: Arc<dyn UnusedSymbols>,
     /// The architecture rules of a project with their violations, for `check_rules`.
@@ -160,6 +163,7 @@ pub struct Tools {
     annotations: Arc<dyn AnnotationStore>,
     instructions: Arc<InstructionService>,
     reports: Arc<dyn ScanReportStore>,
+    history: Arc<dyn FileHistory>,
     unused: Arc<dyn UnusedSymbols>,
     rules: Arc<dyn RulesChecks>,
     bridges: Arc<dyn BridgeLinks>,
@@ -216,6 +220,7 @@ impl Tools {
             annotations: ports.annotations,
             instructions: ports.instructions,
             reports: ports.reports,
+            history: ports.history,
             unused: ports.unused,
             rules: ports.rules,
             bridges: ports.bridges,

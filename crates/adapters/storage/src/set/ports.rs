@@ -19,7 +19,7 @@ use codeskimr_application::ports::{
     SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
     SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    UnusedCounts, UsageIndex, UsagePage,
+    ScanChange, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -275,6 +275,8 @@ impl FileHistory for SqliteStore {
     forward! { FileHistory via of_project:
         fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
         fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
+        fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+        fn first_types(&self, project: ProjectId, paths: &[String]) -> Result<Vec<(String, u64)>, CodedError>;
     }
 }
 

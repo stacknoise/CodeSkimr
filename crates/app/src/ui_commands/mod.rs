@@ -90,6 +90,7 @@ pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
 mod code_map;
+mod change_coupling;
 mod hotspots;
 #[cfg(test)]
 mod person_tests;
@@ -258,6 +259,7 @@ use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
+use change_coupling::{CouplingPorts, StatsChangeCoupling};
 use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
@@ -1903,7 +1905,18 @@ fn register_hotspots(
             ports: Arc::clone(&hotspots),
         },
     )?;
-    add(registry, StatsCodeMap { ports: hotspots })
+    add(registry, StatsCodeMap { ports: hotspots })?;
+    add(
+        registry,
+        StatsChangeCoupling {
+            ports: Arc::new(CouplingPorts {
+                projects: store.clone(),
+                history: store.clone(),
+                index: store.clone(),
+                references: store.clone(),
+            }),
+        },
+    )
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

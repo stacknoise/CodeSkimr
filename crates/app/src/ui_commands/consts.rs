@@ -723,6 +723,13 @@ pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
 pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
 /// Description key of `stats.hotspot_series`.
 pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
+/// Id of the command that lists the files that change in the same scans (ADR 0220).
+pub const STATS_CHANGE_COUPLING: &str = "stats.change_coupling";
+/// Title key of `stats.change_coupling`.
+pub const STATS_CHANGE_COUPLING_TITLE: &str = i18n::COMMAND_STATS_CHANGE_COUPLING_TITLE;
+/// Description key of `stats.change_coupling`.
+pub const STATS_CHANGE_COUPLING_DESCRIPTION: &str =
+    i18n::COMMAND_STATS_CHANGE_COUPLING_DESCRIPTION;
 /// Id of the command that gives the files of the code map (ADR 0195).
 pub const STATS_CODE_MAP: &str = "stats.code_map";
 /// Title key of `stats.code_map`.

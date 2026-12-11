@@ -326,6 +326,7 @@ fn build_ports(
         annotations: store.clone(),
         instructions: instruction_service(&store),
         reports: store.clone(),
+        history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
         bridges: Arc::new(StoredBridges::new(store.clone())),

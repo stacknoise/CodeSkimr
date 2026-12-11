@@ -12,6 +12,7 @@ pub mod annotations;
 pub mod bridge_report;
 pub mod bridge_uses;
 pub mod bridges;
+pub mod change_coupling;
 pub mod cancel;
 pub mod compare;
 pub mod config;

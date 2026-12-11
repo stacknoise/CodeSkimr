@@ -1400,6 +1400,27 @@ pub const HOTSPOT_FILES: &str = "WITH win AS (SELECT MIN(created) AS start FROM 
     AND t.path IN (SELECT path FROM files WHERE snapshot_id = \
         (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
     ORDER BY changes * t.cc_max DESC, changes DESC, t.path LIMIT ?3";
+/// The files that changed in each of the last scans, oldest scan first: project, window. The
+/// window starts like the one of the hotspots; each row says whether the file still exists in the
+/// newest snapshot (ADR 0220).
+pub const SCAN_CHANGES: &str = "WITH win AS (SELECT MIN(created) AS start FROM (SELECT created \
+    FROM trend_points WHERE project_id = ?1 AND created >= (SELECT COALESCE(MIN(created), \
+    9223372036854775807) FROM file_trend WHERE project_id = ?1) ORDER BY id DESC LIMIT ?2)) \
+    SELECT t.snapshot_id, t.created, t.path, t.path IN (SELECT path FROM files WHERE \
+    snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)) \
+    FROM file_trend t, win WHERE t.project_id = ?1 AND t.baseline = 0 AND t.created >= win.start \
+    ORDER BY t.created, t.snapshot_id";
+/// The program version of the scan that wrote each snapshot of a project, oldest first: project
+/// (ADR 0220).
+pub const SCAN_VERSIONS: &str = "SELECT l.snapshot_id, l.program_version FROM scan_log l \
+    JOIN snapshots s ON s.id = l.snapshot_id WHERE s.project_id = ?1 \
+    AND l.id = (SELECT MIN(id) FROM scan_log WHERE snapshot_id = l.snapshot_id) \
+    ORDER BY l.snapshot_id";
+/// The first type of a file in the newest snapshot: project, path.
+pub const FILE_FIRST_TYPE: &str = "SELECT MIN(y.symbol_id) FROM files f \
+    JOIN symbol_rows s ON s.file_id = f.id JOIN type_summary y \
+    ON y.snapshot_id = f.snapshot_id AND y.symbol_id = s.id \
+    WHERE f.snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) AND f.path = ?2";
 /// The series of one file over the last scans, oldest first: project, path, window.
 pub const FILE_SERIES: &str = "SELECT tp.created, \
     (SELECT f.cc_max FROM file_trend f WHERE f.project_id = ?1 AND f.path = ?2 \
