@@ -1,6 +1,6 @@
 # 0224 – A leaf crate for technical constants that several crates share
 
-Status: proposed. Label `blueprint-change` (new crate in blueprint 4.2, new rule in 3.2). Source: code review of 10 December 2026, finding D-1, and Anton's choice on the card of 11 December 2026 for issue #1616 ("own constants crate").
+Status: accepted (Anton, 11 December 2026, decision card). Label `blueprint-change` (new crate in blueprint 4.2, new rule in 3.2). Source: code review of 10 December 2026, finding D-1, and Anton's choice on the card of 11 December 2026 for issue #1616 ("own constants crate").
 
 ## Context
 
