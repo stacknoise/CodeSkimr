@@ -58,7 +58,7 @@ mod tests {
         assert_eq!(entries("rust", "a.rs", source), Vec::<String>::new());
     }
 
-    const LIT: &str = "export class Wheel extends LitElement {\n  connectedCallback() {}\n  \
+    const LIT: &str = "export class Dial extends LitElement {\n  connectedCallback() {}\n  \
         render() {}\n  updated() {}\n  spin() {}\n  override reset() {}\n  \
         override get label() { return ''; }\n}\n\
         export function render() {}\n";
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn typescript_marks_lifecycle_methods_and_members_that_say_override() {
         assert_eq!(
-            entries("typescript", "wheel.ts", LIT),
+            entries("typescript", "dial.ts", LIT),
             ["connectedCallback", "label", "render", "reset", "updated"]
         );
     }

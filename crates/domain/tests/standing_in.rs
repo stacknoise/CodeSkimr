@@ -43,10 +43,10 @@ fn a_member_with_the_name_of_a_base_member_stands_in_for_it() -> Result<(), Mode
     let mut facts = vec![
         symbol((1, None), SymbolKind::Class, "Base", "typescript")?,
         symbol((2, Some(1)), SymbolKind::Method, "play", "typescript")?,
-        symbol((3, None), SymbolKind::Class, "Wheel", "typescript")?,
+        symbol((3, None), SymbolKind::Class, "Dial", "typescript")?,
         symbol((4, Some(3)), SymbolKind::Method, "play", "typescript")?,
         symbol((5, Some(3)), SymbolKind::Method, "spin", "typescript")?,
-        symbol((6, None), SymbolKind::Class, "Wheel2", "typescript")?,
+        symbol((6, None), SymbolKind::Class, "Dial2", "typescript")?,
         symbol((7, Some(6)), SymbolKind::Method, "play", "typescript")?,
     ];
     mark_standing_in(&mut facts, &[(SymbolId::new(3), SymbolId::new(1))]);
