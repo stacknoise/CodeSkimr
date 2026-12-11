@@ -126,7 +126,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 29] = [
+const TOOL_NAMES: [&str; 30] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -144,6 +144,7 @@ const TOOL_NAMES: [&str; 29] = [
     "find_unused",
     "find_tests",
     "find_patterns",
+    "find_change_coupling",
     "find_syntax_errors",
     "preview_rename",
     "check_rules",
@@ -162,7 +163,7 @@ const TOOL_NAMES: [&str; 29] = [
 const WRITING_TOOLS: [&str; 3] = ["rescan", "edit_architecture", "write_instruction"];
 
 #[tokio::test]
-async fn lists_exactly_the_twenty_nine_tools_with_schemas_and_only_three_write() {
+async fn lists_exactly_the_thirty_tools_with_schemas_and_only_three_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -310,7 +311,7 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 26);
+    assert_eq!(names.len(), 27);
     assert!(!names.iter().any(|name| name == "rescan"));
     assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;

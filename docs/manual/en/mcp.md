@@ -109,16 +109,17 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 ### Architecture, rules and checks
 
-| Tool                | Use it to                                                                                                                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check_rules`       | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI                                          |
-| `get_dependencies`  | what a symbol, namespace or layer depends on, and whether that breaks the layering                                                                                                                                         |
-| `get_architecture`  | the layers and the dependencies between them                                                                                                                                                                               |
-| `check_conventions` | run the convention checks over files of the project                                                                                                                                                                        |
-| `find_similar_code` | does this already exist? Give a `symbol` or a `snippet` with its `language`                                                                                                                                                |
-| `find_constants`    | find existing constants by name before adding a literal                                                                                                                                                                    |
-| `find_patterns`     | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
-| `get_bridges`       | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
+| Tool                   | Use it to                                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_rules`          | the architecture rules of the project with their violations, down to the place in the code; violations that are already held as old burdens are marked, only new ones fail the CI                                          |
+| `get_dependencies`     | what a symbol, namespace or layer depends on, and whether that breaks the layering                                                                                                                                         |
+| `get_architecture`     | the layers and the dependencies between them                                                                                                                                                                               |
+| `check_conventions`    | run the convention checks over files of the project                                                                                                                                                                        |
+| `find_similar_code`    | does this already exist? Give a `symbol` or a `snippet` with its `language`                                                                                                                                                |
+| `find_constants`       | find existing constants by name before adding a literal                                                                                                                                                                    |
+| `find_change_coupling` | pairs of files that changed in the same scans: the paths, the shared scans, the coupling in percent and whether the code connects them. A hint based on scans, not on Git                                                  |
+| `find_patterns`        | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
+| `get_bridges`          | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
 
 ### Project and snapshots
 

@@ -272,21 +272,29 @@ fn convention_checker(analysis: &Analysis, config: &Config) -> Arc<ConventionChe
 /// The scanner for `rescan`: it reads the layers of the project file again, and one scan per
 /// project runs at a time.
 fn exclusive_scanner(
-    analysis: &Analysis,
-    (store, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
-    (events, secrets): (EventBus, &Arc<Secrets>),
-    (limits, running): (Option<Arc<dyn LimitSource>>, RunningScans),
+    scanner: impl ProjectScanner + 'static,
+    store: &Arc<SqliteStore>,
+    running: RunningScans,
 ) -> Arc<dyn ProjectScanner> {
-    let scanner = scanner_over(
-        analysis,
-        (store, config, locations),
-        (events, secrets),
-        limits,
-    );
     Arc::new(ExclusiveScans::new(
         FreshLayers::new(scanner, store.clone()),
         running,
     ))
+}
+
+/// The scanner of `rescan` over the analysis ports: one scan per project at a time.
+fn rescan_scanner(
+    analysis: &Analysis,
+    context: (&Arc<SqliteStore>, &Config, &Locations),
+    channels: (EventBus, &Arc<Secrets>),
+    (limits, running): (Option<Arc<dyn LimitSource>>, RunningScans),
+) -> Arc<dyn ProjectScanner> {
+    let store = context.0;
+    exclusive_scanner(
+        scanner_over(analysis, context, channels, limits),
+        store,
+        running,
+    )
 }
 
 /// The ports of the tools: the store for everything it implements, the analysis ports the
@@ -305,7 +313,7 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let scanner = exclusive_scanner(
+    let scanner = rescan_scanner(
         &analysis,
         (&store, config, locations),
         (events, secrets),
@@ -330,6 +338,7 @@ fn build_ports(
         instructions: instruction_service(&store),
         architecture: architecture_edits(&store),
         reports: store.clone(),
+        history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),

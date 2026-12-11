@@ -19,11 +19,11 @@ mod tools;
 
 pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, EditArchitectureArgs, ForbidArg, ImpactArgs,
-    InstructionArgs, InstructionListArgs, InstructionsArgs, LayerArg, PatternsArgs, ProjectArgs,
-    PublicApiArg, RenameArgs, RescanArgs, RulesArgs, RulesEditArg, ScopeArgs, SearchArgs,
-    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs,
-    WriteInstructionArgs,
+    CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, EditArchitectureArgs,
+    ForbidArg, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, LayerArg,
+    PatternsArgs, ProjectArgs, PublicApiArg, RenameArgs, RescanArgs, RulesArgs, RulesEditArg,
+    ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs,
+    UsagesArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

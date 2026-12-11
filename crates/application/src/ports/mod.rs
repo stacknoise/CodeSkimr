@@ -87,7 +87,7 @@ pub use explain_answers::{
 };
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
-pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
+pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,

@@ -6,6 +6,7 @@
 //! `server`, because they use it.
 
 pub mod architecture;
+pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
 mod descriptor;
@@ -19,5 +20,6 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_architecture, register_drift, register_hotspots, register_pages, register_test_reach,
+    register_architecture, register_change_coupling, register_drift, register_hotspots,
+    register_pages, register_test_reach,
 };
