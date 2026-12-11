@@ -831,10 +831,7 @@ fn register_notes(
     events: &EventBus,
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
-    codeskimr_screens::register_architecture(
-        registry,
-        crate::architecture_service::architecture_ports(catalog),
-    )?;
+    crate::architecture_service::register(registry, catalog)?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 

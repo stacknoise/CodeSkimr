@@ -6,6 +6,7 @@ use std::sync::Arc;
 use codeskimr_application::architecture_edit::ArchitectureEdits;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{FileText, ProjectFileText, ProjectRepository};
+use codeskimr_application::registry::Registry;
 use codeskimr_domain::ProjectId;
 use codeskimr_screens::architecture::ArchitecturePorts;
 use codeskimr_storage::SqliteStore;
@@ -25,13 +26,18 @@ pub fn architecture_edits(store: &Arc<SqliteStore>) -> Arc<ArchitectureEdits> {
     })
 }
 
-/// The ports of the commands of the setting, over the catalog that knows the projects and keeps
-/// the setting.
-pub fn architecture_ports(store: &Arc<SqliteStore>) -> ArchitecturePorts {
-    ArchitecturePorts {
+/// Registers the commands of the setting over the catalog that knows the projects and keeps the
+/// setting.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+    let ports = ArchitecturePorts {
         edits: architecture_edits(store),
         projects: store.clone(),
-    }
+    };
+    codeskimr_screens::register_architecture(registry, ports)
 }
 
 /// The project files of the folder projects, for the writing of layers and rules by agents.
