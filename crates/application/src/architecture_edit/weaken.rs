@@ -106,7 +106,7 @@ fn owner<'a>(layers: &'a [LayerRule], name: &str) -> Option<&'a str> {
 
 /// Layers that lose a name to another layer, or to none: the first layer that owns a name wins,
 /// so a new layer in front, a new order or a namespace that moves takes names away from the layer
-/// that limited them. Every namespace of either state is tried as a name.
+/// that held them in check. Every namespace of either state is tried as a name.
 fn owner_changes(old: &[LayerRule], new: &[LayerRule]) -> Vec<Change> {
     let probes = old
         .iter()
