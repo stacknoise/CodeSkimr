@@ -62,11 +62,11 @@ The table shows for each place the pattern, the symbol, its file, its role (for 
 
 ### What you can read
 
-| Question                              | Answer                                                                                                                                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                   |
-| Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                |
-| How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                   |
+| Question                              | Answer                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where in the code does a pattern sit? | The columns symbol and file name the place.                                                                                                                                                                                                       |
+| Which role does a symbol play?        | The role column, for example base, variant, holder or wrapper.                                                                                                                                                                                    |
+| How reliable is the finding?          | **certain**: the structure and a name hint such as `Observer` or `Factory` agree. **probable**: only the structure matches.                                                                                                                       |
 | Why is a finding "experimental"?      | The rule of the pattern has not been measured on public projects yet (all patterns for now; decorator and factory method were set back when their rules changed). Such places are never certain, but **probable** with the mark **experimental**. |
 
 ### Example

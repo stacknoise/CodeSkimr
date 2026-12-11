@@ -62,11 +62,11 @@ Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seine Datei, seine Rolle
 
 ### Was Sie ablesen können
 
-| Frage                               | Antwort                                                                                                                                                                                                                 |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Datei nennen die Stelle.                                                                                                                                                                          |
-| Welche Rolle spielt ein Symbol?     | Die Spalte Rolle, etwa Basis, Variante, Halter oder Hülle.                                                                                                                                                              |
-| Wie verlässlich ist der Fund?       | **certain** (sicher): Struktur und ein Namenshinweis wie `Observer` oder `Factory` passen zusammen. **probable** (wahrscheinlich): nur die Struktur passt.                                                              |
+| Frage                               | Antwort                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wo im Code steckt ein Muster?       | Die Spalten Symbol und Datei nennen die Stelle.                                                                                                                                                                                                                           |
+| Welche Rolle spielt ein Symbol?     | Die Spalte Rolle, etwa Basis, Variante, Halter oder Hülle.                                                                                                                                                                                                                |
+| Wie verlässlich ist der Fund?       | **certain** (sicher): Struktur und ein Namenshinweis wie `Observer` oder `Factory` passen zusammen. **probable** (wahrscheinlich): nur die Struktur passt.                                                                                                                |
 | Warum ist ein Fund „experimentell“? | Die Regel des Musters ist noch nicht an öffentlichen Projekten gemessen (zurzeit alle Muster; Decorator und Factory Method wurden mit den neuen Regeln wieder zurückgesetzt). Solche Stellen sind nie sicher, sondern **wahrscheinlich** mit der Marke **experimentell**. |
 
 ### Beispiel
