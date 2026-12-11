@@ -130,6 +130,7 @@ impl ScanReportStore for ReportsOfTwo {
         Ok(Some(ScanReport {
             last: LastScan {
                 at: Timestamp(7),
+                changed_at: Timestamp(7),
                 level: ScanLevel::One,
                 origin: ScanOrigin::Browser,
             },

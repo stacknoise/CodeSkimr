@@ -43,6 +43,9 @@ pub struct LanguageLine {
 pub struct LastScan {
     /// When the scan wrote its snapshot.
     pub at: Timestamp,
+    /// When a scan last found the files changed. A scan that finds nothing changed moves `at`
+    /// but not this time, so a level 2 result made after it is not out of date.
+    pub changed_at: Timestamp,
     /// Level 2 if a pass checked at least one language in this scan.
     pub level: ScanLevel,
     /// The channel that started it.

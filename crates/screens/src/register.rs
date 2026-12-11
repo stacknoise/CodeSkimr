@@ -5,7 +5,7 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
 use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
@@ -15,7 +15,8 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
-use crate::ports::{DriftPorts, HotspotPorts, TestReachPorts};
+use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::symbol_path::SymbolPath;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
@@ -98,9 +99,50 @@ pub fn register_test_reach(
         .map_err(CodedError::caused_by)
 }
 
+/// Registers the command of the shortest call path between two symbols (ADR 0217), reading
+/// everything from one store.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (one registered twice).
+pub fn register_symbol_path<S>(registry: &mut Registry, store: &Arc<S>) -> Result<(), CodedError>
+where
+    S: ProjectRepository + CodeIndex + UsageIndex + 'static,
+{
+    registry
+        .register(SymbolPath {
+            ports: Arc::new(PathPorts {
+                projects: store.clone(),
+                index: store.clone(),
+                usages: store.clone(),
+            }),
+        })
+        .map_err(CodedError::caused_by)
+}
+
+/// The ports of the hotspot commands, all read from one store.
+fn hotspot_ports<S>(store: &Arc<S>, thresholds: MetricThresholds) -> HotspotPorts
+where
+    S: ProjectRepository + FileHistory + CodeMapRead + 'static,
+{
+    HotspotPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        code_map: store.clone(),
+        thresholds,
+    }
+}
+
 /// What one store has to give for all pages of this crate.
 pub trait PageStore:
-    ProjectRepository + FileHistory + CodeMapRead + DriftHistory + CodeIndex + ReferencePlaces + 'static
+    ProjectRepository
+    + FileHistory
+    + CodeMapRead
+    + DriftHistory
+    + CodeIndex
+    + ReferencePlaces
+    + UsageIndex
+    + 'static
 {
 }
 
@@ -111,6 +153,7 @@ impl<S> PageStore for S where
         + DriftHistory
         + CodeIndex
         + ReferencePlaces
+        + UsageIndex
         + 'static
 {
 }
@@ -129,15 +172,8 @@ pub fn register_pages<S>(
 where
     S: PageStore,
 {
-    register_hotspots(
-        registry,
-        HotspotPorts {
-            projects: store.clone(),
-            history: store.clone(),
-            code_map: store.clone(),
-            thresholds,
-        },
-    )?;
+    register_symbol_path(registry, store)?;
+    register_hotspots(registry, hotspot_ports(store, thresholds))?;
     register_change_coupling(registry, store)?;
     register_drift(
         registry,

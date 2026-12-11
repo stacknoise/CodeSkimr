@@ -22,6 +22,7 @@ fn line(language: &str, outcome: LanguageOutcome) -> LanguageLine {
 fn last(at: i64, level: ScanLevel, origin: ScanOrigin) -> LastScan {
     LastScan {
         at: Timestamp(at),
+        changed_at: Timestamp(at),
         level,
         origin,
     }

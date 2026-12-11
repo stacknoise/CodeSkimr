@@ -60,6 +60,16 @@ pub const TREND_WORSE: &str = "worse";
 pub const TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const TREND_SAME: &str = "same";
+/// Id of the command that finds the shortest call path between two symbols (ADR 0217).
+pub const SYMBOLS_PATH: &str = "symbols.path";
+/// Title key of `symbols.path`.
+pub const SYMBOLS_PATH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_TITLE;
+/// Description key of `symbols.path`.
+pub const SYMBOLS_PATH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_DESCRIPTION;
+/// Steps of one read of the calls of a symbol: the direct ones.
+pub const DIRECT_DEPTH: u32 = 1;
+/// The most references one read of a symbol returns.
+pub const USAGES_LIMIT: u32 = 500;
 /// Id of the command that lists the code no test reaches (ADR 0218).
 pub const TESTS_UNTESTED: &str = "tests.untested";
 /// Title key of `tests.untested`.

@@ -62,7 +62,7 @@ describe("ExplorerScreen", () => {
   it("leaves the coupling tiles without a note where level 2 checked the language", async () => {
     openProject(1);
     const report = {
-      last_scan: { at: 1, level: "2" as const, origin: "terminal" as const },
+      last_scan: { at: 1, changed_at: 1, level: "2" as const, origin: "terminal" as const },
       level2: {
         at: 1,
         origin: "terminal" as const,

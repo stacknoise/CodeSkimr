@@ -44,6 +44,8 @@ pub enum QueryKind {
     Symbols,
     /// `usages`.
     Usages,
+    /// `path`.
+    Path,
     /// `impact`.
     Impact,
     /// `context`.
@@ -573,6 +575,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
     match kind {
         QueryKind::Symbols => list_lines(speak, (answer, key::HITS), symbol_line),
         QueryKind::Usages => with_bridge_uses(speak, answer, (key::USAGES, usage_line)),
+        QueryKind::Path => crate::path_text::path_lines(speak, answer),
         QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
