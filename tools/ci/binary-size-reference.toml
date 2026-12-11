@@ -1,0 +1,8 @@
+# Reference size of the release program for tools/ci/check_binary_size.sh (ADR 0222).
+# The size is that measured by the CI job `build (ubuntu-latest)` (a build on a developer machine is about 4 MB
+# smaller, so set the value from the CI log of the pull request); it is that of `cargo build --release -p codeskimr` on Linux x86_64 with the UI inside
+# (`npm run build` in web/ first). The CI job `build (ubuntu-latest)` fails when the program is
+# more than `growth_percent` larger than `bytes`. A pull request that grows the program on purpose
+# (a new language pack, more manual images) sets `bytes` to the new size and says why in its text.
+bytes = 88182696
+growth_percent = 5

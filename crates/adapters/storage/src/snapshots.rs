@@ -559,6 +559,7 @@ fn insert_file(conn: &Connection, snapshot: i64, file: &SourceFile) -> StorageRe
         file.content_hash.as_str(),
         i64::from(file.loc.0),
         file.has_syntax_errors(),
+        file.legacy_text,
     ])?;
     syntax_problems::insert(conn, snapshot, file)
 }
