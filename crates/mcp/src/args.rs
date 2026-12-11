@@ -101,6 +101,32 @@ pub struct ProjectArgs {
     pub project: Option<u64>,
 }
 
+/// How the points of the drift are put together (`get_drift`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(crate = "rmcp::schemars")]
+pub enum DriftGroup {
+    /// One point for every scan.
+    Scan,
+    /// The last scan of each day.
+    Day,
+    /// The last scan of each week.
+    Week,
+}
+
+/// Arguments of `get_drift`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct DriftArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Only the scans of the last days; all scans if left out.
+    pub window_days: Option<u32>,
+    /// `scan` (default), `day` or `week`: how the points of the series are put together.
+    pub group: Option<DriftGroup>,
+}
+
 /// Arguments of `find_usages`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -246,6 +272,35 @@ pub struct UnusedArgs {
     pub limit: Option<u32>,
     /// How many symbols without a usage are skipped, to read the next page: the `next_offset` of
     /// the answer; 0 if left out.
+    pub offset: Option<u32>,
+}
+
+/// Arguments of `find_tests`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct TestsArgs {
+    /// A symbol id (digits, as a string or a number) or a qualified name such as `Namespace.Type.member`: the tests that reach it. Left out: the code that no test reaches.
+    #[serde(default, deserialize_with = "symbol_text_opt")]
+    #[schemars(with = "Option<SymbolRef>")]
+    pub symbol: Option<String>,
+    /// Without `symbol`: `needs_test` (the default: not reached or only indirectly), `not_reached`, `indirect` or `all`.
+    pub filter: Option<String>,
+    /// Without `symbol`: only symbols with this visibility, such as `public`.
+    pub visibility: Option<String>,
+    /// Id of a language pack, such as `csharp`: only symbols of this language (without `symbol`).
+    pub language: Option<String>,
+    /// Count only ways of certain references; `false` if left out.
+    pub only_checked: Option<bool>,
+    /// Without `symbol`: the column the list is sorted by before it is cut: `name`, `path`, `visibility`, `usages` or `state`. The most used symbols come first if left out.
+    pub sort: Option<String>,
+    /// With `sort`: the largest value (or last text) first; `false` if left out.
+    pub descending: Option<bool>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of results; the configured default if left out, never more than the configured maximum.
+    pub limit: Option<u32>,
+    /// How many symbols are skipped, to read the next page: the `next_offset` of the answer; 0 if left out.
     pub offset: Option<u32>,
 }
 

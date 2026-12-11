@@ -546,6 +546,47 @@ mod tests {
         assert_eq!(sig.not_touched(), 2);
     }
 
+    /// A function that moved to another name is paired by name and shape (ADR 0225): the usage
+    /// whose holder uses it in the target scan too is adapted, the other one stays open.
+    #[test]
+    fn a_usage_that_finds_the_moved_symbol_in_the_target_is_adapted() {
+        let mut world = world();
+        let function = |id: u64, name: &str| SymbolFact {
+            kind: SymbolKind::Function,
+            ..fact(id, name, "void Moved()", "m")
+        };
+        world
+            .source
+            .facts
+            .get_mut(&MID)
+            .unwrap()
+            .push(function(6, "Old.Moved"));
+        world
+            .source
+            .facts
+            .get_mut(&NEW)
+            .unwrap()
+            .push(function(17, "New.Moved"));
+        world
+            .usages
+            .of
+            .insert(6, vec![(4, "src/c.cs"), (9, "src/z.cs")]);
+        world.usages.of.insert(17, vec![(4, "src/c.cs")]);
+        let answer = comparer(&world, LIMITS)
+            .compare(&ask(None, None, true))
+            .unwrap();
+        let impact = answer.impact.unwrap();
+        let moved = impact
+            .symbols
+            .items
+            .iter()
+            .find(|one| one.subject.symbol.qualified_name.as_str() == "Old.Moved")
+            .expect("the move is an impact subject");
+        let status: Vec<UsageStatus> = moved.usages.items.iter().map(|u| u.status).collect();
+        assert_eq!(status, vec![UsageStatus::Adapted, UsageStatus::NotTouched]);
+        assert!(answer.moved.items.iter().any(|one| one.by_shape));
+    }
+
     /// The rule `orders` links the TypeScript callers 6 and 5 to the provider 2 (`App.Sig`).
     struct Linked;
 

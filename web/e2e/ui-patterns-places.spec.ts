@@ -35,7 +35,7 @@ inEachTheme(
     const table = page.getByRole("table");
     await expect(table).toContainText("EventBus");
     await expect(table).toContainText("MilkDecorator");
-    await expect(table).toContainText("certain");
+    await expect(table).toContainText("experimental");
     // The filter is the shared dropdown of the program (shared/ui/Select.tsx: 32 px high, 13 px text, 1 px border).
     const filter = page.getByRole("combobox", { name: /Pattern/ });
     await expect(filter).toHaveCSS("height", "32px");

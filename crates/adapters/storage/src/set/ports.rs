@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::drift::{DriftFigures, DriftStore};
+use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
@@ -19,8 +19,8 @@ use codeskimr_application::ports::{
     ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
     SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
-    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    UnusedCounts, UsageIndex, UsagePage,
+    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, TestHit, TestReachIndex,
+    ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -242,6 +242,13 @@ impl CodeStatistics for SqliteStore {
     }
 }
 
+impl TestReachIndex for SqliteStore {
+    forward! { TestReachIndex via of_snapshot:
+        fn untested(&self, snapshot: SnapshotId, query: &UntestedQuery, setup: StatisticsSetup<'_>) -> Result<UntestedPage, CodedError>;
+        fn tests_for(&self, snapshot: SnapshotId, symbol: SymbolId, ask: (bool, usize), setup: StatisticsSetup<'_>) -> Result<(usize, Vec<TestHit>), CodedError>;
+    }
+}
+
 impl ConsentStore for SqliteStore {
     forward! { ConsentStore via of_project:
         fn consent(&self, project: ProjectId) -> Result<ConsentRecord, CodedError>;
@@ -292,6 +299,12 @@ impl ToolReportStore for SqliteStore {
     forward! { ToolReportStore via of_project:
         fn load(&self, project: ProjectId) -> Result<Option<ToolReport>, CodedError>;
         fn replace(&self, project: ProjectId, report: &ToolReport) -> Result<(), CodedError>;
+    }
+}
+
+impl DriftHistory for SqliteStore {
+    forward! { DriftHistory via of_project:
+        fn drift_points(&self, project: ProjectId) -> Result<Vec<DriftPoint>, CodedError>;
     }
 }
 

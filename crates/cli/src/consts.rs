@@ -533,6 +533,8 @@ pub const COMMAND_IMPACT: &str = "impact";
 pub const COMMAND_CONTEXT: &str = "context";
 /// Sub-command that lists the symbols without a usage.
 pub const COMMAND_UNUSED: &str = "unused";
+/// Sub-command that says which tests reach a symbol and which code no test reaches.
+pub const COMMAND_TESTS: &str = "tests";
 /// Sub-command that judges the architecture rules of the project.
 pub const COMMAND_RULES: &str = "rules";
 /// Sub-command that shows the modules of the project with cycles, coupling and stability.
@@ -611,6 +613,20 @@ pub const QUERY_SCHEMA_VERSION: u32 = 1;
 
 /// The names of the fields of the answers of the query commands, which are those of the MCP tools.
 pub mod key {
+    /// The tests of `tests --symbol`.
+    pub const TESTS: &str = "tests";
+    /// The sums of `tests`.
+    pub const TOTALS: &str = "totals";
+    /// How near the tests reach a symbol.
+    pub const REACH: &str = "reach";
+    /// Steps from the nearest test.
+    pub const DISTANCE: &str = "distance";
+    /// Whether the project was too large for the count of the reach.
+    pub const NOT_COUNTED: &str = "not_counted";
+    /// How many symbols no test reaches.
+    pub const NOT_REACHED: &str = "not_reached";
+    /// How many symbols tests reach only indirectly.
+    pub const INDIRECT: &str = "indirect";
     /// Whether the project has a scan.
     pub const SCANNED: &str = "scanned";
     /// How many links a bridge rule made.
@@ -1451,3 +1467,108 @@ pub const LEVEL2_CODE_FAILED: &str = "failed";
 pub const JSON_LEVEL2: &str = "level2";
 /// The key of the reason of a line of level 2 in the JSON of a scan.
 pub const JSON_REASON: &str = "reason";
+
+/// Option of `tests`: the symbol whose tests are listed.
+pub const ARG_TESTS_SYMBOL: &str = "symbol";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SYMBOL: &str = "SYMBOL";
+/// Option of `tests`: which symbols the list holds.
+pub const ARG_TESTS_FILTER: &str = "filter";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_FILTER: &str = "FILTER";
+/// The filters the command line accepts.
+pub const TESTS_FILTERS: &[&str] = &["needs_test", "not_reached", "indirect", "all"];
+/// Option of `tests`: only symbols with this visibility.
+pub const ARG_TESTS_VISIBILITY: &str = "visibility";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_VISIBILITY: &str = "VISIBILITY";
+/// Option of `tests`: count only ways of certain references.
+pub const ARG_TESTS_ONLY_CHECKED: &str = "only-checked";
+/// Option of `tests`: the column to sort by.
+pub const ARG_TESTS_SORT: &str = "sort";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SORT: &str = "COLUMN";
+/// The columns the command line accepts.
+pub const TESTS_COLUMNS: &[&str] = &["name", "path", "visibility", "usages", "state"];
+/// Option of `tests`: the largest value first.
+pub const ARG_TESTS_DESCENDING: &str = "descending";
+/// Name of the command that shows the drift of the architecture (ADR 0219).
+pub const COMMAND_DRIFT: &str = "drift";
+/// Option: the last days the drift shows.
+pub const ARG_DRIFT_WINDOW: &str = "window";
+/// Option: how the points of the drift are put together.
+pub const ARG_DRIFT_GROUP: &str = "group";
+/// Value name of a number of days.
+pub const VALUE_DAYS: &str = "DAYS";
+/// Value name of a grouping.
+pub const VALUE_GROUPING: &str = "GROUPING";
+/// The words of `--group`, the same as the groupings of the drift report.
+pub const DRIFT_GROUPS: [&str; 3] = ["scan", "day", "week"];
+
+/// Names in the answer of the drift report and in the texts made from it.
+pub mod drift {
+    use codeskimr_codes::i18n;
+
+    /// Field: how many scans are in the window.
+    pub const SCANS: &str = "scans";
+    /// Field: the grouping of the series.
+    pub const GROUPING: &str = "grouping";
+    /// Field: the rows of the table.
+    pub const ROWS: &str = "rows";
+    /// Field: the markers.
+    pub const MARKERS: &str = "markers";
+    /// Field: the figure of a row.
+    pub const FIGURE: &str = "figure";
+    /// Field: the newest value of a row.
+    pub const NOW: &str = "now";
+    /// Field: the value 30 days ago.
+    pub const DAYS_30: &str = "days_30";
+    /// Field: the value 6 months ago.
+    pub const DAYS_180: &str = "days_180";
+    /// Field: the verdict of a row.
+    pub const VERDICT: &str = "verdict";
+    /// Field: the time of a marker.
+    pub const AT: &str = "at";
+    /// Field: the kind of a marker.
+    pub const KIND: &str = "kind";
+    /// Field: the version of the program of a marker.
+    pub const PROGRAM_VERSION: &str = "program_version";
+    /// Field: the time of the first scan with a point.
+    pub const FIRST_AT: &str = "first_at";
+    /// The kind of a marker for a new program version.
+    pub const KIND_VERSION: &str = "program_version";
+
+    /// Argument `{ $scans }`.
+    pub const ARG_SCANS: &str = "scans";
+    /// Argument `{ $grouping }`.
+    pub const ARG_GROUPING: &str = "grouping";
+    /// Argument `{ $figure }`.
+    pub const ARG_FIGURE: &str = "figure";
+    /// Argument `{ $now }`.
+    pub const ARG_NOW: &str = "now";
+    /// Argument `{ $month }`.
+    pub const ARG_MONTH: &str = "month";
+    /// Argument `{ $half }`.
+    pub const ARG_HALF: &str = "half";
+    /// Argument `{ $verdict }`.
+    pub const ARG_VERDICT: &str = "verdict";
+    /// Argument `{ $time }`.
+    pub const ARG_TIME: &str = "time";
+    /// Argument `{ $version }`.
+    pub const ARG_VERSION: &str = "version";
+
+    /// The text of each figure, by the word in the answer.
+    pub const FIGURES: [(&str, &str); 4] = [
+        ("layer_violations_new", i18n::DRIFT_FIGURE_LAYER_NEW),
+        ("layer_violations_old", i18n::DRIFT_FIGURE_LAYER_OLD),
+        ("module_cycles", i18n::DRIFT_FIGURE_CYCLES),
+        ("coupling_ce", i18n::DRIFT_FIGURE_COUPLING),
+    ];
+    /// The text of each verdict, by the word in the answer.
+    pub const VERDICTS: [(&str, &str); 4] = [
+        ("better", i18n::DRIFT_VERDICT_BETTER),
+        ("worse", i18n::DRIFT_VERDICT_WORSE),
+        ("same", i18n::DRIFT_VERDICT_SAME),
+        ("unknown", i18n::DRIFT_VERDICT_UNKNOWN),
+    ];
+}

@@ -29,6 +29,10 @@ pub const NAME_SEPARATOR_TEXT: &str = ".";
 pub const REASON_RANK_VISIBILITY: usize = 2;
 /// The rank of a change of the content alone among the reasons of a change, in the sort.
 pub const REASON_RANK_CONTENT: usize = 3;
+/// The rank of a change of the value of a constant among the reasons of a change, in the sort.
+pub const REASON_RANK_VALUE: usize = 4;
+/// The rank of a moved symbol among the causes of an impact, in the sort.
+pub const CAUSE_RANK_MOVED: usize = 5;
 /// Label of `ChangeColumn::Change`.
 pub const SORT_COLUMN_CHANGE: &str = "change";
 /// Label of `ChangeColumn::Symbol`.
@@ -590,6 +594,8 @@ pub const APPROVAL_NO_PERSON: &str = "no_person";
 /// Label of `Approval::Unknown`.
 pub const APPROVAL_UNKNOWN: &str = "unknown";
 
+/// Label of `PatternShape::Producer`.
+pub const SHAPE_PRODUCER: &str = "producer";
 /// Label of `PatternShape::Family`.
 pub const SHAPE_FAMILY: &str = "family";
 /// Label of `PatternShape::Wrapper`.
@@ -631,6 +637,8 @@ pub const LINE_OFFSET: u32 = 1;
 /// Offset between a zero-based column of the index and the one-based column people read.
 pub const COLUMN_OFFSET: u32 = 1;
 
+/// Up to this many steps a reach of the tests counts as direct (ADR 0218).
+pub const TESTS_DIRECT_MAX_DEPTH: u32 = 2;
 /// Byte order mark of UTF-8.
 pub(crate) const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 /// Byte order mark of UTF-16, little endian.
@@ -655,6 +663,38 @@ pub(crate) const WINDOWS_1252_HIGH: [char; 32] = [
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
 ];
 
+/// Separates what a constant is declared as from its initializer in a signature (`MAX: number = 5`).
+pub const INITIALIZER_MARK: char = '=';
+/// Ends the initializer in some languages, and is no part of the value.
+pub const STATEMENT_END: char = ';';
+/// Quote characters of a text value.
+pub const TEXT_QUOTES: [char; 3] = ['\'', '"', '`'];
+/// Opens a list value.
+pub const LIST_OPEN: char = '[';
+/// Closes a list value.
+pub const LIST_CLOSE: char = ']';
+/// Words of a truth value, in the spellings of the languages.
+pub const TRUTH_WORDS: [&str; 4] = ["true", "false", "True", "False"];
+/// Tail of a TypeScript value that freezes its type; it is kept apart from the value.
+pub const CONST_ASSERTION: &str = " as const";
+/// Opens an object value.
+pub const OBJECT_OPEN: char = '{';
+/// Closes an object value.
+pub const OBJECT_CLOSE: char = '}';
+/// Characters that open a nested group inside a value.
+pub const GROUP_OPENERS: [char; 3] = ['(', '[', '{'];
+/// Characters that close a nested group inside a value.
+pub const GROUP_CLOSERS: [char; 3] = [')', ']', '}'];
+/// Separates the parts of an object or a list.
+pub const PART_SEPARATOR: char = ',';
+/// Separates a key from its value in an object.
+pub const KEY_MARK: char = ':';
+/// The characters other than digits that a number may start with.
+pub const NUMBER_STARTS: [char; 3] = ['-', '+', '.'];
+/// Separates groups of digits in a number (`1_000`).
+pub const DIGIT_SEPARATOR: char = '_';
+/// No tail after a value, and no text left when digit separators are removed.
+pub const NO_TAIL: &str = "";
 /// Most classes an interface may match by the names of its methods before it counts as too
 /// common to tell any of them from the others (ADR 0226).
 pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;

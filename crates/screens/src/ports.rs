@@ -4,9 +4,11 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeMapRead, FileHistory, ProjectRepository};
-use codeskimr_domain::{Permission, Principal, ProjectId};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository};
+use codeskimr_application::test_reach::TestReach;
+use codeskimr_domain::{Permission, Principal, ProjectId, Snapshot};
 
 /// What the hotspot commands read, and the thresholds they judge by.
 pub struct HotspotPorts {
@@ -32,4 +34,38 @@ impl HotspotPorts {
         self.projects.project(id)?;
         Ok(id)
     }
+}
+
+/// What the commands of the view "Tests and code" (ADR 0218) read.
+pub struct TestReachPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The snapshots of the projects.
+    pub index: Arc<dyn CodeIndex>,
+    /// The reach of the tests, read and computed.
+    pub reach: Arc<TestReach>,
+}
+
+impl TestReachPorts {
+    /// The newest snapshot of a project the caller may read; `None` before the first scan.
+    pub(crate) fn newest(
+        &self,
+        principal: Principal,
+        project: u64,
+    ) -> Result<Option<Snapshot>, CodedError> {
+        access::require(&principal, Permission::Read)?;
+        let id = ProjectId::new(project);
+        self.projects.project(id)?;
+        self.index.latest_snapshot(id)
+    }
+}
+
+/// What the command of the architecture drift reads (ADR 0219).
+pub struct DriftPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The figures of the scans.
+    pub history: Arc<dyn DriftHistory>,
+    /// The time, to count the windows back from now.
+    pub clock: Arc<dyn Clock>,
 }

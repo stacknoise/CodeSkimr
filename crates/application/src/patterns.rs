@@ -7,12 +7,13 @@ use std::collections::{BTreeSet, HashMap};
 
 use codeskimr_domain::{
     Confidence, FileId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound, ProjectId,
-    Reference, ReferenceKind, SourceFile, Symbol, SymbolId, TypeFacts, find_patterns,
+    Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind, TypeFacts, find_patterns,
 };
 use serde::Serialize;
 
 use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
+use crate::pattern_structural::add_structural_bases;
 use crate::ports::{PatternLanguages, ProjectRepository, StoredReferences};
 
 /// One symbol in its role.
@@ -88,6 +89,34 @@ impl Source<'_> {
         }
     }
 
+    fn kind_of(&self, symbol: SymbolId) -> Option<SymbolKind> {
+        self.symbols.get(&symbol).map(|found| found.kind)
+    }
+
+    /// Whether a type use at `symbol` is what an instance keeps: a field, or a parameter of a
+    /// constructor (a language without parameter symbols reports it at the constructor itself).
+    fn keeps(&self, symbol: SymbolId) -> bool {
+        match self.kind_of(symbol) {
+            Some(SymbolKind::Field | SymbolKind::Constructor) => true,
+            Some(SymbolKind::Parameter) => {
+                self.symbols
+                    .get(&symbol)
+                    .and_then(|found| found.parent)
+                    .and_then(|parent| self.kind_of(parent))
+                    == Some(SymbolKind::Constructor)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether `symbol` is a method or function itself: a type use there is its return type.
+    fn is_callable(&self, symbol: SymbolId) -> bool {
+        matches!(
+            self.kind_of(symbol),
+            Some(SymbolKind::Method | SymbolKind::Function)
+        )
+    }
+
     fn is_type(&self, symbol: SymbolId) -> bool {
         self.symbols
             .get(&symbol)
@@ -101,7 +130,11 @@ impl Source<'_> {
     }
 }
 
-fn member_facts(symbol: &Symbol, overrides: &HashMap<SymbolId, Vec<SymbolId>>) -> MemberFacts {
+fn member_facts(
+    symbol: &Symbol,
+    overrides: &HashMap<SymbolId, Vec<SymbolId>>,
+    returns: &HashMap<SymbolId, Vec<SymbolId>>,
+) -> MemberFacts {
     MemberFacts {
         id: symbol.id,
         name: symbol.name.as_str().to_owned(),
@@ -109,6 +142,7 @@ fn member_facts(symbol: &Symbol, overrides: &HashMap<SymbolId, Vec<SymbolId>>) -
         is_static: symbol.is_static,
         visibility: symbol.visibility,
         overrides: overrides.get(&symbol.id).cloned().unwrap_or_default(),
+        returns: returns.get(&symbol.id).cloned().unwrap_or_default(),
     }
 }
 
@@ -117,7 +151,27 @@ fn member_facts(symbol: &Symbol, overrides: &HashMap<SymbolId, Vec<SymbolId>>) -
 struct Relations {
     bases: HashMap<SymbolId, Vec<SymbolId>>,
     held: HashMap<SymbolId, Vec<SymbolId>>,
+    kept: HashMap<SymbolId, Vec<SymbolId>>,
+    returns: HashMap<SymbolId, Vec<SymbolId>>,
     overrides: HashMap<SymbolId, Vec<SymbolId>>,
+}
+
+/// Records what a use of a type at a member means: held by its type, kept when it is a field or a
+/// constructor parameter, returned when it is the return type of a method.
+fn note_type_use(source: &Source<'_>, reference: &Reference, found: &mut Relations) {
+    if let Some(owner) = source.owner(reference.from).filter(|o| *o != reference.to) {
+        found.held.entry(owner).or_default().push(reference.to);
+        if source.keeps(reference.from) {
+            found.kept.entry(owner).or_default().push(reference.to);
+        }
+    }
+    if source.is_callable(reference.from) {
+        found
+            .returns
+            .entry(reference.from)
+            .or_default()
+            .push(reference.to);
+    }
 }
 
 fn relations(source: &Source<'_>, references: &[Reference]) -> Relations {
@@ -135,9 +189,7 @@ fn relations(source: &Source<'_>, references: &[Reference]) -> Relations {
                     .push(reference.to);
             }
             ReferenceKind::TypeUse if source.is_type(reference.to) => {
-                if let Some(owner) = source.owner(reference.from).filter(|o| *o != reference.to) {
-                    found.held.entry(owner).or_default().push(reference.to);
-                }
+                note_type_use(source, reference, &mut found);
             }
             ReferenceKind::Override => {
                 found
@@ -152,10 +204,87 @@ fn relations(source: &Source<'_>, references: &[Reference]) -> Relations {
     found
 }
 
+/// The members of every type, by the id of the type.
+fn members_of(symbols: &[Symbol], found: &Relations) -> HashMap<SymbolId, Vec<MemberFacts>> {
+    let mut members: HashMap<SymbolId, Vec<MemberFacts>> = HashMap::new();
+    for symbol in symbols.iter().filter(|s| MEMBER_KINDS.contains(&s.kind)) {
+        if let Some(parent) = symbol.parent {
+            members.entry(parent).or_default().push(member_facts(
+                symbol,
+                &found.overrides,
+                &found.returns,
+            ));
+        }
+    }
+    members
+}
+
+/// The facts of one symbol as a type: its names, its file and the relations that `found` holds.
+fn type_fact(
+    symbol: &Symbol,
+    source: &Source<'_>,
+    found: &Relations,
+    members: Vec<MemberFacts>,
+) -> TypeFacts {
+    let of = |relation: &HashMap<SymbolId, Vec<SymbolId>>| {
+        relation.get(&symbol.id).cloned().unwrap_or_default()
+    };
+    TypeFacts {
+        id: symbol.id,
+        name: symbol.name.as_str().to_owned(),
+        qualified_name: symbol.qualified_name.as_str().to_owned(),
+        kind: symbol.kind,
+        path: source
+            .files
+            .get(&symbol.file)
+            .map(|file| file.path.as_str().to_owned())
+            .unwrap_or_default(),
+        bases: of(&found.bases),
+        held: of(&found.held),
+        kept: of(&found.kept),
+        members,
+    }
+}
+
+/// The free functions that name a return type, as types of the kind function with the function
+/// itself as their only member (ADR 0227): a `create_store` that returns a family is a factory.
+fn function_facts(symbols: &[Symbol], source: &Source<'_>, found: &Relations) -> Vec<TypeFacts> {
+    let free = |symbol: &Symbol| {
+        symbol.parent.is_none_or(|parent| {
+            matches!(
+                source.kind_of(parent),
+                Some(SymbolKind::Module | SymbolKind::Namespace)
+            )
+        })
+    };
+    symbols
+        .iter()
+        .filter(|s| s.kind == SymbolKind::Function && !s.is_test && source.judged(s) && free(s))
+        .filter(|s| found.returns.contains_key(&s.id))
+        .map(|symbol| {
+            let member = member_facts(symbol, &found.overrides, &found.returns);
+            type_fact(symbol, source, &Relations::default(), vec![member])
+        })
+        .collect()
+}
+
+/// The id of the language of the file of every symbol.
+fn languages_of(symbols: &[Symbol], source: &Source<'_>) -> HashMap<SymbolId, String> {
+    symbols
+        .iter()
+        .filter_map(|s| {
+            Some((
+                s.id,
+                source.files.get(&s.file)?.language.as_str().to_owned(),
+            ))
+        })
+        .collect()
+}
+
 /// The facts of the types of a snapshot that the rules judge.
 fn type_facts(
     (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
-    judged: &BTreeSet<String>,
+    (judged, structural): (&BTreeSet<String>, &BTreeSet<String>),
 ) -> Vec<TypeFacts> {
     let source = Source {
         symbols: symbols.iter().map(|s| (s.id, s)).collect(),
@@ -163,33 +292,19 @@ fn type_facts(
         judged_languages: judged,
     };
     let found = relations(&source, references);
-    let mut members: HashMap<SymbolId, Vec<MemberFacts>> = HashMap::new();
-    for symbol in symbols.iter().filter(|s| MEMBER_KINDS.contains(&s.kind)) {
-        if let Some(parent) = symbol.parent {
-            members
-                .entry(parent)
-                .or_default()
-                .push(member_facts(symbol, &found.overrides));
-        }
-    }
-    symbols
+    let mut members = members_of(symbols, &found);
+    let mut types: Vec<TypeFacts> = symbols
         .iter()
         .filter(|s| TYPE_KINDS.contains(&s.kind) && !s.is_test && source.judged(s))
-        .map(|symbol| TypeFacts {
-            id: symbol.id,
-            name: symbol.name.as_str().to_owned(),
-            qualified_name: symbol.qualified_name.as_str().to_owned(),
-            kind: symbol.kind,
-            path: source
-                .files
-                .get(&symbol.file)
-                .map(|file| file.path.as_str().to_owned())
-                .unwrap_or_default(),
-            bases: found.bases.get(&symbol.id).cloned().unwrap_or_default(),
-            held: found.held.get(&symbol.id).cloned().unwrap_or_default(),
-            members: members.remove(&symbol.id).unwrap_or_default(),
+        .map(|symbol| {
+            let own = members.remove(&symbol.id).unwrap_or_default();
+            type_fact(symbol, &source, &found, own)
         })
-        .collect()
+        .collect();
+    types.extend(function_facts(symbols, &source, &found));
+    let language_of = languages_of(symbols, &source);
+    add_structural_bases(&mut types, &language_of, structural);
+    types
 }
 
 /// The languages of the files that the rules do not judge, ordered by name.
@@ -208,11 +323,11 @@ fn not_judged(files: &[SourceFile], judged: &BTreeSet<String>) -> Vec<String> {
 #[must_use]
 pub fn patterns_of(
     (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
-    judged: &BTreeSet<String>,
+    (judged, structural): (&BTreeSet<String>, &BTreeSet<String>),
 ) -> PatternsOut {
     let PatternsFound { places, left_out } = find_patterns(
         &PATTERN_RULES,
-        &type_facts((symbols, files, references), judged),
+        &type_facts((symbols, files, references), (judged, structural)),
     );
     PatternsOut {
         snapshot: None,
@@ -240,7 +355,7 @@ pub fn find_in_project(
     let references = projects.stored_references(snapshot, StoredReferences::All)?;
     let mut out = patterns_of(
         (&state.symbols, &state.files, &references),
-        &languages.judged(),
+        (&languages.judged(), &languages.structural()),
     );
     out.snapshot = Some(snapshot.get());
     Ok(out)

@@ -5,10 +5,10 @@ use std::cmp::Ordering;
 
 use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
 use crate::consts::{
-    MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT,
-    REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE, SORT_COLUMN_OWNER,
-    SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
-    SORT_COLUMN_VISIBILITY,
+    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT,
+    REASON_RANK_CONTENT, REASON_RANK_VALUE, REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE,
+    SORT_COLUMN_CODE, SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL,
+    SORT_COLUMN_USAGES, SORT_COLUMN_VISIBILITY,
 };
 use crate::vocabulary::labeled_enum;
 
@@ -89,6 +89,7 @@ fn reason_rank(reason: Option<&ChangeReason>) -> usize {
         Some(ChangeReason::Signature) => 1,
         Some(ChangeReason::Visibility { .. }) => REASON_RANK_VISIBILITY,
         Some(ChangeReason::Content) => REASON_RANK_CONTENT,
+        Some(ChangeReason::Value) => REASON_RANK_VALUE,
     }
 }
 
@@ -175,6 +176,7 @@ pub fn sorted_subjects(subjects: Vec<ImpactSubject>, sort: ChangeSort) -> Vec<Im
         let change = match &subject.cause {
             ImpactCause::Removed => 0,
             ImpactCause::Changed(reasons) => reason_rank(reasons.first()),
+            ImpactCause::Moved => CAUSE_RANK_MOVED,
         };
         key_of(sort.column, &subject.symbol, change)
     })

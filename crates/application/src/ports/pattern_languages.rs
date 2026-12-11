@@ -7,6 +7,12 @@ use std::collections::BTreeSet;
 pub trait PatternLanguages: Send + Sync {
     /// The ids of the languages that the rules judge; empty if the packs cannot be read.
     fn judged(&self) -> BTreeSet<String>;
+
+    /// The ids of the languages whose types are matched by the shape of their members, not by a
+    /// declared base (ADR 0227); empty by default.
+    fn structural(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
 }
 
 /// A fixed set of languages, for tests and for callers that know the set already.

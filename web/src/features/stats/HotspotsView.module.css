@@ -178,13 +178,39 @@
     height: auto;
 }
 
+.series text {
+    fill: var(--muted);
+    font: 10px var(--font-mono);
+    dominant-baseline: middle;
+}
+
+.series text.seriesValue {
+    fill: var(--text);
+    dominant-baseline: auto;
+}
+
+.series .grid {
+    stroke: var(--line-soft);
+}
+
+.series .axis {
+    stroke: var(--line);
+}
+
 .line {
     fill: none;
     stroke: var(--bad);
     stroke-width: 1.5px;
 }
 
-.mark {
+.dot {
+    fill: var(--bg);
+    stroke: var(--bad);
+    stroke-width: 1.5px;
+}
+
+.dotChanged {
+    fill: var(--accent);
     stroke: var(--accent);
     stroke-width: 1.5px;
 }

@@ -158,7 +158,7 @@ impl ScanComparer {
                 let view = self.ports.bridges.view_of(request.project, base.snapshot)?;
                 impact::read(
                     (&*self.ports.usages, &*self.ports.index, &view),
-                    base.snapshot,
+                    (base.snapshot, target.snapshot),
                     (&comparison, &kept),
                     impact::ImpactAsk {
                         window: &window,

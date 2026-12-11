@@ -100,6 +100,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 | Lessons of the page "Design patterns" (steps, diagrams, example code, rules of the detection) | `patterns/<id>.toml` → generated `web/src/features/patterns/lessons.generated.ts` (ADR 0152); the words are in `locales/` |
 
 - Limits that protect the program from hostile or broken input, and internal timing, are technical constants and stay in `consts.rs` with the doc comment `Fixed limit` or `Fixed time`; no setting may raise them (ADR 0221). Defaults a user may reasonably change (list sizes, caches, parallelism) move to `config/default.toml` when their area is next touched.
+- A technical value that two or more crates use lives in `codeskimr_shared`, not in a copy and not in a re-export from an unrelated crate (ADR 0224).
 - **Enforcement:**
   - Rust: a custom Dylint lint `no_literals`, in `tools/lints/`.
   - TypeScript: ESLint `no-magic-numbers` plus `i18next/no-literal-string`, configured with the same exceptions.
@@ -189,6 +190,7 @@ codeskimr/
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
 │  ├─ codes/                   codeskimr_codes         generated: error codes, i18n keys
+│  ├─ shared/                  codeskimr_shared        technical constants that several crates share; constants only (ADR 0224)
 │  └─ app/                     codeskimr (binary)      composition root, main.rs
 ├─ web/                        frontend (TypeScript)
 │  └─ src/{app/, features/{projects,explorer,graph,usages,palette,scan}/, shared/{api,ui,i18n,theme}/}
@@ -207,21 +209,22 @@ codeskimr/
 
 | Crate | May depend on |
 |---|---|
-| `domain` | `codes`, std, `thiserror` |
-| `application` | `domain`, `codes` |
-| `parsing` | `application`, `domain`, `codes`, `grammar_abap` |
-| `storage`, `i18n` | `application`, `domain`, `codes` |
-| `source` | `application`, `domain`, `codes`, `fsguard` |
+| `domain` | `codes`, `shared`, std, `thiserror` |
+| `application` | `domain`, `codes`, `shared` |
+| `parsing` | `application`, `domain`, `codes`, `shared`, `grammar_abap` |
+| `storage`, `i18n` | `application`, `domain`, `codes`, `shared` |
+| `source` | `application`, `domain`, `codes`, `shared`, `fsguard` |
+| `shared` | no workspace crate; `pub const` values that two or more crates use, no logic, no types, no limits (ADR 0224) |
 | `fsguard` | no workspace crate; opens files without following links or waiting on pipes (ADR 0033) |
-| `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes` – and **no** other adapter |
-| `container` | `application`, `domain`, `codes`, `egress` – and **no** other adapter (ADR 0138) |
+| `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes`, `shared` – and **no** other adapter |
+| `container` | `application`, `domain`, `codes`, `shared`, `egress` – and **no** other adapter (ADR 0138) |
 | `egress` | no workspace crate; the rules and the proxy program that runs inside the container network (ADR 0138) |
 | `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
-| `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
-| `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
-| `screens` | `application`, `domain`, `codes`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
-| `server`, `cli` | `application`, `domain`, `codes`, `i18n`, `screens` |
-| `mcp` | `application`, `domain`, `codes`, `i18n`, `screens` – **never** `secrets` |
+| `scip` | `application`, `domain`, `codes`, `shared`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
+| `auth` (after 1.0) | `application`, `domain`, `codes`, `shared` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
+| `screens` | `application`, `domain`, `codes`, `shared`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
+| `server`, `cli` | `application`, `domain`, `codes`, `shared`, `i18n`, `screens` |
+| `mcp` | `application`, `domain`, `codes`, `shared`, `i18n`, `screens` – **never** `secrets` |
 | `app` (binary) | everything; the only place where adapters are wired. It wires adapters and builds the ports of the pages, and holds no page logic (ADR 0213) |
 
 ### 4.3 Runtime model
@@ -492,7 +495,7 @@ codeskimr mcp                     MCP over stdio
 codeskimr export <project> --html <file>
 codeskimr scope <project>         show or change the languages and folders a project leaves out (ADR 0102)
 codeskimr check <path>            run the convention checks (for CI)
-codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr syntax-errors, codeskimr rules, codeskimr modules, codeskimr constants <query>, codeskimr similar <symbol>|--file <file> --language <id>, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `find_syntax_errors`, `check_rules`, `get_dependencies` with `level` `module`, `find_constants`, `find_similar_code`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
+codeskimr symbols|usages|impact|context <query|symbol>, codeskimr unused, codeskimr tests, codeskimr syntax-errors, codeskimr rules, codeskimr modules, codeskimr constants <query>, codeskimr similar <symbol>|--file <file> --language <id>, codeskimr preview-rename <symbol> <new-name>   the questions of the MCP tools `search_symbols`, `find_usages`, `impact_of_change`, `get_context`, `find_unused`, `find_tests`, `find_syntax_errors`, `check_rules`, `get_dependencies` with `level` `module`, `find_constants`, `find_similar_code`, `preview_rename` for scripts and CI (`--json` with `schema` and `stale`, ADR 0099); `rules` exits with 1 only for new violations (ADR 0104)
 codeskimr codes [<code>]          list error codes / explain one code
 codeskimr scans <project>         list the retained scans with duration (ADR 0097, from 1.1)
 codeskimr snapshots <project>     list the kept snapshots: time, commit, files, symbols, the scans that confirmed each, time per step of saving, languages (ADR 0155)
@@ -530,6 +533,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `impact_of_change` | symbol | affected symbols, layers, public interfaces |
 | `get_context` | symbol, budget? | signature, doc, callers (verified first), dependencies, affected files, annotations and the instructions for agents that cover the symbol in one answer, cut by the budget (ADR 0099, ADR 0153) |
 | `find_unused` | kind?, language?, assessment?, include_tests? | symbols without a usage with assessment and reason, and those the exception list of the project takes out (ADR 0101) |
+| `find_tests` | symbol?, filter?, visibility?, language?, only_checked? | the tests that reach a symbol (distance, checked, first step), or the code that no test reaches or reaches only indirectly; reachability in the call graph, not line coverage (ADR 0218) |
 | `find_syntax_errors` | project?, limit? | the files of the newest scan that the parser read with syntax errors (warning `PRS-103`, ADR 0122) with path, language, lines and first symbol; symbols and usages after the error may be missing there |
 | `check_rules` | project?, limit? | the architecture rules of the project file with their violations (code, places) and the held state; old burdens are marked, only new violations fail the CI (ADR 0104) |
 | `preview_rename` | symbol, new_name, limit? | what a new name would hit, changing nothing: places (verified or not), name conflicts, text lines of strings, configuration and documentation (ADR 0110) |

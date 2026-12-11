@@ -3,7 +3,7 @@
 use codeskimr_cli::{
     Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
     MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind, QueryTarget,
-    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery,
+    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery,
     change_markdown, metrics_markdown, parse, query_code_report, query_error_json, query_json,
     query_text,
 };
@@ -172,6 +172,68 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
 }
 
 #[test]
+fn tests_reads_its_options_and_refuses_a_filter_outside_its_list() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "tests",
+            "--symbol",
+            "Demo.Shop.Total",
+            "--filter",
+            "not_reached",
+            "--visibility",
+            "public",
+            "--only-checked",
+            "--limit",
+            "5",
+        ]),
+        QueryAction::Tests(TestsQuery {
+            symbol: Some("Demo.Shop.Total".to_owned()),
+            filter: Some("not_reached".to_owned()),
+            visibility: Some("public".to_owned()),
+            language: None,
+            only_checked: true,
+            sort: None,
+            descending: false,
+            limit: Some(5),
+            target: QueryTarget::default(),
+        })
+    );
+    let messages = Messages::load().unwrap();
+    let wrong = ["codeskimr", "tests", "--filter", "everything"];
+    assert!(parse(wrong.iter().copied(), &messages, "en").is_err());
+}
+
+#[test]
+fn the_text_of_tests_names_the_distance_and_the_state() {
+    let messages = Messages::load().unwrap();
+    let list = json!({
+        "totals": {"symbols": 7, "not_reached": 1, "indirect": 2, "tests": 4},
+        "symbols": [{
+            "kind": "method", "qualified_name": "Demo.Shop.Orphan", "path": "Shop.cs",
+            "reach": "not_reached"
+        }]
+    });
+    let text = query_text(&messages, "en", QueryKind::Tests, (&list, None)).unwrap();
+    assert!(
+        text.contains("7 callables, 1 not reached by any test, 2 only indirectly, 4 tests"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Demo.Shop.Orphan  Shop.cs  (not_reached)"),
+        "{text}"
+    );
+    let one = json!({"tests": [{
+        "qualified_name": "ShopTests.Total", "path": "ShopTests.cs", "distance": 3, "checked": true
+    }]});
+    let text = query_text(&messages, "de", QueryKind::Tests, (&one, None)).unwrap();
+    assert!(
+        text.contains("ShopTests.Total  ShopTests.cs  (3 Schritte, geprüft: true)"),
+        "{text}"
+    );
+}
+
+#[test]
 fn unused_accepts_the_reason_tested_only() {
     assert_eq!(
         action(&["codeskimr", "unused", "--reason", "tested_only"]),
@@ -322,6 +384,82 @@ fn snapshots_takes_the_project_as_its_first_argument() {
         QueryAction::Snapshots(SnapshotsQuery {
             target: scans_target(None, false),
         })
+    );
+}
+
+#[test]
+fn drift_reads_the_window_and_the_grouping_and_refuses_another_grouping() {
+    let QueryAction::Drift(query) = action(&[
+        "codeskimr",
+        "drift",
+        "shop",
+        "--window",
+        "90",
+        "--group",
+        "week",
+        "--json",
+    ]) else {
+        panic!("not a drift");
+    };
+    assert_eq!(query.window_days, Some(90));
+    assert_eq!(query.grouping.as_deref(), Some("week"));
+    assert_eq!(query.target, scans_target(Some("shop"), true));
+    let QueryAction::Drift(plain) = action(&["codeskimr", "drift"]) else {
+        panic!("not a drift");
+    };
+    assert_eq!((plain.window_days, plain.grouping), (None, None));
+    let messages = Messages::load().unwrap();
+    let wrong = parse(["codeskimr", "drift", "--group", "year"], &messages, "en");
+    assert!(wrong.is_err(), "a grouping that does not exist is refused");
+}
+
+/// A drift answer with two rows, a gap, and a marker of each kind.
+fn drift_answer() -> Value {
+    json!({
+        "schema": 1, "grouping": "scan", "scans": 5, "first_at": 1_700_000_000,
+        "series": [],
+        "markers": [
+            {"at": 1_700_000_100, "kind": "program_version", "program_version": "1.2.0"},
+            {"at": 1_700_000_200, "kind": "rules_changed", "program_version": null}
+        ],
+        "rows": [
+            {"figure": "layer_violations_new", "now": 5, "days_30": 12, "days_180": null,
+             "verdict": "better"},
+            {"figure": "module_cycles", "now": null, "days_30": null, "days_180": null,
+             "verdict": "unknown"}
+        ]
+    })
+}
+
+#[test]
+fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
+    let answer = drift_answer();
+    let messages = Messages::load().unwrap();
+    let text = query_text(&messages, "en", QueryKind::Drift, (&answer, None)).unwrap();
+    assert!(text.contains("5 scans in the window"), "{text}");
+    assert!(
+        text.contains("Layer violations (new): now 5, 30 days ago 12, 6 months ago -  better"),
+        "{text}"
+    );
+    assert!(text.contains("Cycles between modules: now -"), "{text}");
+    assert!(text.contains("new program version 1.2.0"), "{text}");
+    assert!(text.contains("layers, rules or baseline changed"), "{text}");
+    let german = query_text(&messages, "de", QueryKind::Drift, (&answer, None)).unwrap();
+    assert!(
+        german.contains("Schichtverstöße (neu): jetzt 5"),
+        "{german}"
+    );
+    assert!(german.contains("neue Programmversion 1.2.0"), "{german}");
+    let none = query_text(
+        &messages,
+        "en",
+        QueryKind::Drift,
+        (&json!({"first_at": null}), None),
+    )
+    .unwrap();
+    assert!(
+        none.starts_with("The project has no scan with figures yet."),
+        "{none}"
     );
 }
 
