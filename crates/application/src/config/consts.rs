@@ -323,6 +323,11 @@ pub const LANGUAGE_ID_EXTRA_CHARS: [char; 3] = ['+', '-', '_'];
 /// lift the size limit of the HTML export (`export`, ADR 0090).
 pub const UNTRUSTED_PROJECT_TABLES: [&str; 4] = ["level2", "editor", "ui", "export"];
 
+/// Settings that no longer exist and are ignored when a file or flag still sets them, so that an old
+/// user file does not stop the program from starting: `(table, key)`. `budgets.binary_size_mb` was
+/// only a target for CI and was removed with ADR 0222.
+pub const RETIRED_KEYS: [(&str, &str); 1] = [("budgets", "binary_size_mb")];
+
 /// Tables inside a table that the project file may not set although the rest of the table is
 /// allowed: `explain.ai` decides whether source text is sent to an AI provider, so a scanned
 /// repository must not switch it on or choose where the text goes (ADR 0187). The flow diagram

@@ -19,4 +19,4 @@ Blueprint 16.1 asks for a program smaller than 60 MB. The review measured 56 MiB
 - The measured number lives in one small file instead of a budget that is already broken. A jump of more than 5 % in one change (a new grammar, a vendored asset) is seen in CI; slow growth shows in every reference update.
 - A reference that is set too generously hides growth: reviewers look at the `bytes` line of a PR that changes it.
 - `cargo-bloat` (blueprint 16.2) still does not run in CI; it can be added later when a jump has to be explained.
-- A user file that still sets `budgets.binary_size_mb` is refused as an unknown key (the rule of the configuration loader); the line has to be deleted. Nothing in the program read the value, and it is listed only as a target in the manual, so this is unlikely to matter; it is named in the changelog.
+- A user file or flag that still sets `budgets.binary_size_mb` is ignored, not refused: the loader has a list of retired keys (`RETIRED_KEYS` in `crates/application/src/config/consts.rs`) that it drops before the check for unknown keys, so an old file does not stop the program from starting. Nothing in the program read the value.
