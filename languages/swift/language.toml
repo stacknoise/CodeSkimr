@@ -1,0 +1,50 @@
+# Swift language pack, basic tier (ADR 0208): types, functions, members, spans, lines, CC.
+# Mapping onto the language-neutral symbol kinds:
+#   class, actor -> class     struct -> struct     enum -> enum, its cases -> enum_member
+#   protocol -> trait         typealias -> type_alias
+#   extension -> no symbol of its own: a container (ADR 0039), its members belong to the type it
+#                extends and are named `Type.member`
+#   func (also operators) at the top of a file -> function, in a type or protocol -> method
+#   init -> constructor, named `init`     computed property, protocol property -> property
+#   `let` with a value -> constant        other stored properties in a type -> field
+#   other top-level `var` -> property
+# `deinit`, `subscript`, `associatedtype`, `macro` and operator declarations are no symbols.
+# Visibility from the keyword: open and public are `public`, internal and package `internal`,
+# fileprivate and private `private`; without a keyword a declaration is `internal`.
+id = "swift"
+grammar = "swift"
+tier = "basic"
+extensions = ["swift"]
+separator = "."
+# Frames that let the highlighter read a lone signature (docs/language-packs.md).
+fragment_frames = [{ before = "protocol _ {\n", after = "\n}" }]
+comment_nodes = ["comment", "multiline_comment"]
+static_keywords = ["static", "class"]
+manifest_files = ["Package.swift"]
+test_patterns = ["**/*Tests.swift", "**/*Test.swift", "Tests/**/*.swift"]
+# Syntax fingerprints: all names alike, literals by kind only.
+identifier_nodes = ["simple_identifier", "type_identifier"]
+literal_nodes = [
+    "integer_literal",
+    "hex_literal",
+    "oct_literal",
+    "bin_literal",
+    "real_literal",
+    "line_string_literal",
+    "multi_line_string_literal",
+    "raw_string_literal",
+    "boolean_literal",
+]
+
+[visibility]
+default = "internal"
+# A case of an enum has the access of its enum, which the pack cannot read: no visibility.
+unrated_kinds = ["enum_member"]
+
+[visibility.keywords]
+open = "public"
+public = "public"
+package = "internal"
+internal = "internal"
+fileprivate = "private"
+private = "private"

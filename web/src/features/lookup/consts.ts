@@ -98,6 +98,7 @@ export const LANGUAGE_EXTENSION: Record<string, string> = {
   r: "r",
   ruby: "rb",
   rust: "rs",
+  swift: "swift",
   tsx: "tsx",
   typescript: "ts",
 };

@@ -31,7 +31,7 @@ For the selected type: breadcrumb, name with kind and visibility, documentation,
 
 The metrics are lines of code, cyclomatic complexity, maintainability index, instability and more. Each one is coloured good, medium or poor against limits from the configuration (group `metrics.*`, see [Parameters](parameters.md)). **The number is always shown next to the colour**; the tooltip of a column names the limits.
 
-Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private. In R a function is a name that is assigned a function (`f <- function(...)`); R6, reference and S4 classes with their methods are found where the code names them in the call, other values are no symbols.
+Basic-tier languages ([overview](index.md)) have no maintainability index and no documentation, and no visibility except Dart, where a name starting with `_` is private, and Swift. In Swift the keywords `open`, `public`, `package`, `internal`, `fileprivate` and `private` give the visibility (a declaration without keyword is `internal`; the cases of an enum have none). In Swift an `extension` is no entry of its own: its members appear below the type they extend, as `Type.member`. In R a function is a name that is assigned a function (`f <- function(...)`); R6, reference and S4 classes with their methods are found where the code names them in the call, other values are no symbols.
 
 ## Source column
 
