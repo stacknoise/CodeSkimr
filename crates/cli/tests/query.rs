@@ -3,7 +3,7 @@
 use codeskimr_cli::{
     Action, ChangeFilterArgs, CompareQuery, ContextQuery, ImpactQuery, LayersSuggestQuery,
     MetricsSide, ModulesQuery, Parsed, PatternsQuery, QueryAction, QueryKind, QueryTarget,
-    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, UnusedQuery, UsagesQuery,
+    RenameQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery,
     change_markdown, metrics_markdown, parse, query_code_report, query_error_json, query_json,
     query_text,
 };
@@ -169,6 +169,68 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
     ] {
         assert!(parse(arguments.iter().copied(), &messages, "en").is_err());
     }
+}
+
+#[test]
+fn tests_reads_its_options_and_refuses_a_filter_outside_its_list() {
+    assert_eq!(
+        action(&[
+            "codeskimr",
+            "tests",
+            "--symbol",
+            "Demo.Shop.Total",
+            "--filter",
+            "not_reached",
+            "--visibility",
+            "public",
+            "--only-checked",
+            "--limit",
+            "5",
+        ]),
+        QueryAction::Tests(TestsQuery {
+            symbol: Some("Demo.Shop.Total".to_owned()),
+            filter: Some("not_reached".to_owned()),
+            visibility: Some("public".to_owned()),
+            language: None,
+            only_checked: true,
+            sort: None,
+            descending: false,
+            limit: Some(5),
+            target: QueryTarget::default(),
+        })
+    );
+    let messages = Messages::load().unwrap();
+    let wrong = ["codeskimr", "tests", "--filter", "everything"];
+    assert!(parse(wrong.iter().copied(), &messages, "en").is_err());
+}
+
+#[test]
+fn the_text_of_tests_names_the_distance_and_the_state() {
+    let messages = Messages::load().unwrap();
+    let list = json!({
+        "totals": {"symbols": 7, "not_reached": 1, "indirect": 2, "tests": 4},
+        "symbols": [{
+            "kind": "method", "qualified_name": "Demo.Shop.Orphan", "path": "Shop.cs",
+            "reach": "not_reached"
+        }]
+    });
+    let text = query_text(&messages, "en", QueryKind::Tests, (&list, None)).unwrap();
+    assert!(
+        text.contains("7 callables, 1 not reached by any test, 2 only indirectly, 4 tests"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Demo.Shop.Orphan  Shop.cs  (not_reached)"),
+        "{text}"
+    );
+    let one = json!({"tests": [{
+        "qualified_name": "ShopTests.Total", "path": "ShopTests.cs", "distance": 3, "checked": true
+    }]});
+    let text = query_text(&messages, "de", QueryKind::Tests, (&one, None)).unwrap();
+    assert!(
+        text.contains("ShopTests.Total  ShopTests.cs  (3 Schritte, geprüft: true)"),
+        "{text}"
+    );
 }
 
 #[test]

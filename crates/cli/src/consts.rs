@@ -533,6 +533,8 @@ pub const COMMAND_IMPACT: &str = "impact";
 pub const COMMAND_CONTEXT: &str = "context";
 /// Sub-command that lists the symbols without a usage.
 pub const COMMAND_UNUSED: &str = "unused";
+/// Sub-command that says which tests reach a symbol and which code no test reaches.
+pub const COMMAND_TESTS: &str = "tests";
 /// Sub-command that judges the architecture rules of the project.
 pub const COMMAND_RULES: &str = "rules";
 /// Sub-command that shows the modules of the project with cycles, coupling and stability.
@@ -611,6 +613,20 @@ pub const QUERY_SCHEMA_VERSION: u32 = 1;
 
 /// The names of the fields of the answers of the query commands, which are those of the MCP tools.
 pub mod key {
+    /// The tests of `tests --symbol`.
+    pub const TESTS: &str = "tests";
+    /// The sums of `tests`.
+    pub const TOTALS: &str = "totals";
+    /// How near the tests reach a symbol.
+    pub const REACH: &str = "reach";
+    /// Steps from the nearest test.
+    pub const DISTANCE: &str = "distance";
+    /// Whether the project was too large for the count of the reach.
+    pub const NOT_COUNTED: &str = "not_counted";
+    /// How many symbols no test reaches.
+    pub const NOT_REACHED: &str = "not_reached";
+    /// How many symbols tests reach only indirectly.
+    pub const INDIRECT: &str = "indirect";
     /// Whether the project has a scan.
     pub const SCANNED: &str = "scanned";
     /// How many links a bridge rule made.
@@ -1452,6 +1468,30 @@ pub const JSON_LEVEL2: &str = "level2";
 /// The key of the reason of a line of level 2 in the JSON of a scan.
 pub const JSON_REASON: &str = "reason";
 
+/// Option of `tests`: the symbol whose tests are listed.
+pub const ARG_TESTS_SYMBOL: &str = "symbol";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SYMBOL: &str = "SYMBOL";
+/// Option of `tests`: which symbols the list holds.
+pub const ARG_TESTS_FILTER: &str = "filter";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_FILTER: &str = "FILTER";
+/// The filters the command line accepts.
+pub const TESTS_FILTERS: &[&str] = &["needs_test", "not_reached", "indirect", "all"];
+/// Option of `tests`: only symbols with this visibility.
+pub const ARG_TESTS_VISIBILITY: &str = "visibility";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_VISIBILITY: &str = "VISIBILITY";
+/// Option of `tests`: count only ways of certain references.
+pub const ARG_TESTS_ONLY_CHECKED: &str = "only-checked";
+/// Option of `tests`: the column to sort by.
+pub const ARG_TESTS_SORT: &str = "sort";
+/// Placeholder shown for it.
+pub const VALUE_TESTS_SORT: &str = "COLUMN";
+/// The columns the command line accepts.
+pub const TESTS_COLUMNS: &[&str] = &["name", "path", "visibility", "usages", "state"];
+/// Option of `tests`: the largest value first.
+pub const ARG_TESTS_DESCENDING: &str = "descending";
 /// Name of the command that shows the drift of the architecture (ADR 0219).
 pub const COMMAND_DRIFT: &str = "drift";
 /// Option: the last days the drift shows.

@@ -278,3 +278,7 @@ command-explain-ai-cache-clear-title = Gespeicherte Antworten der KI-Erklärung 
 command-explain-ai-cache-clear-description = Löscht die gespeicherten Erklärungen, die verhindern, dass ein unveränderter Code erneut gesendet wird. Nur die Seite im Browser darf ihn benutzen.
 command-symbols-sequence-title = Die Aufrufe eines Symbols der Reihe nach zeigen
 command-symbols-sequence-description = Listet die Aufrufe, die eine Funktion, Methode oder ein Konstruktor macht, in der Reihenfolge ihres Codes, und die Aufrufe, die diese ihrerseits machen, bis zu einer Tiefe. Jeder Aufruf nennt die Klasse, die er verlässt und betritt, die Stelle und ob der Auflöser sich sicher ist. Ein nur vermuteter Aufruf steht mit seinen möglichen Zielen da und wird nicht weiter verfolgt.
+command-tests-untested-title = Code ohne Test anzeigen
+command-tests-untested-description = Listet die Aufrufbaren des neuesten Snapshots danach, wie nah Tests sie erreichen: gar nicht, nur indirekt oder direkt. Das ist Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung.
+command-tests-for-symbol-title = Tests eines Symbols anzeigen
+command-tests-for-symbol-description = Listet die Tests, die ein Symbol erreichen, nächster zuerst, mit den Schritten und dem ersten Symbol auf dem Weg.

@@ -59,6 +59,7 @@ mod sweep;
 mod symbol_statistics;
 mod syntax_problems;
 mod temporary_statistics;
+mod test_reach;
 mod tools;
 mod trend;
 mod usages;

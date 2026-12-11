@@ -1069,6 +1069,7 @@ pub const STATISTICS_DELETE: &[&str] = &[
     "DELETE FROM statistics_complexity WHERE snapshot_id = ?1",
     "DELETE FROM statistics_languages WHERE snapshot_id = ?1",
     "DELETE FROM snapshot_statistics WHERE snapshot_id = ?1",
+    "DELETE FROM symbol_test_reach WHERE snapshot_id = ?1",
 ];
 /// The statements that create a table of the file and its indexes: table name. Tables first.
 pub const SCHEMA_OF_TABLE: &str = "SELECT sql FROM sqlite_master WHERE tbl_name = ?1 \
@@ -1450,3 +1451,39 @@ pub const CODE_MAP_FILES: &str = "SELECT f.path, f.language, f.loc, COALESCE(m.c
 pub const CODE_MAP_TOTALS: &str = "SELECT COUNT(*), COALESCE(SUM(loc), 0), \
     (SELECT MAX(id) FROM snapshots WHERE project_id = ?1) FROM files \
     WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1)";
+
+/// One row of `symbol_test_reach`: snapshot, symbol, distance, checked, test, first step.
+pub const TEST_REACH_INSERT: &str = "INSERT INTO symbol_test_reach VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+
+/// The number of references a snapshot holds, as the scan wrote it: snapshot.
+pub const SNAPSHOT_REFERENCES: &str = "SELECT refs FROM snapshots WHERE id = ?1";
+/// A page of the list: id, distance, checked. The statement is made of three parts in `queries/`:
+/// the callables with the distance of the nearest test (parameters: snapshot 1, only certain reach
+/// 2, direct reach limit 3, visibility or NULL 5, language or NULL 6), the filter (4: 0 all, 1 not
+/// reached, 2 indirect only, 3 both) and the order of ADR 0205 (9: column, 10: 1 for the largest
+/// first; 7 and 8: limit and offset).
+pub const TEST_REACH_LIST: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT id, dist, checked FROM reach ",
+    include_str!("../../queries/reach_filter.sql"),
+    include_str!("../../queries/reach_order.sql")
+);
+/// How many symbols the filter keeps.
+pub const TEST_REACH_MATCHING: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT COUNT(*) FROM reach ",
+    include_str!("../../queries/reach_filter.sql")
+);
+/// The sums over the callables: all, direct, indirect, not reached, not reached and public.
+pub const TEST_REACH_TOTALS: &str = concat!(
+    include_str!("../../queries/reach_cte.sql"),
+    "SELECT COUNT(*), COALESCE(SUM(dist <= ?3), 0), COALESCE(SUM(dist > ?3), 0), \
+     COALESCE(SUM(dist IS NULL), 0), COALESCE(SUM(dist IS NULL AND visibility = 'public'), 0) \
+     FROM reach"
+);
+/// The callables of test code: snapshot.
+pub const TEST_REACH_TESTS: &str = "SELECT COUNT(*) FROM symbol_statistics WHERE snapshot_id = ?1 \
+    AND test = 1 AND is_type = 0 AND kind IN ('function', 'method', 'constructor')";
+/// The symbols among `?2` (a JSON list) that are test code: snapshot, ids.
+pub const TEST_SYMBOLS_AMONG: &str = "SELECT symbol_id FROM symbol_statistics \
+    WHERE snapshot_id = ?1 AND test = 1 AND symbol_id IN (SELECT value FROM json_each(?2))";

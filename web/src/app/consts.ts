@@ -123,6 +123,14 @@ export const MCP_LOG_ROUTE: Route = {
   label: I18N_KEYS.NAV_MCP_LOG,
   icon: "mcp",
 };
+/** Which tests reach a symbol, and which code no test reaches (ADR 0218). */
+export const REACH_ROUTE: Route = {
+  path: "/tests",
+  label: I18N_KEYS.NAV_REACH,
+  icon: "tests",
+  needsProject: true,
+  scanLock: "first",
+};
 /** The files the newest scan read with syntax errors (`PRS-103`, ADR 0122). */
 export const SYNTAX_ROUTE: Route = {
   path: "/syntax-errors",
@@ -190,6 +198,7 @@ export const PROJECT_PATHS: readonly string[] = [
   BRIDGES_ROUTE.path,
   CONVENTIONS_ROUTE.path,
   SYNTAX_ROUTE.path,
+  REACH_ROUTE.path,
   LOOKUP_ROUTE.path,
   INSTRUCTIONS_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
@@ -212,6 +221,7 @@ export const MAIN_ROUTES: Route[] = [
   LAYERS_ROUTE,
   RULES_ROUTE,
   BRIDGES_ROUTE,
+  REACH_ROUTE,
   PATTERN_PLACES_ROUTE,
   LOOKUP_ROUTE,
 ];

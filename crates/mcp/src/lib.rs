@@ -21,8 +21,8 @@ pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
     DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, ImpactArgs, InstructionArgs,
     InstructionListArgs, InstructionsArgs, PatternsArgs, ProjectArgs, RenameArgs, RescanArgs,
-    RulesArgs, ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs,
-    UsagesArgs, WriteInstructionArgs,
+    RulesArgs, ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs,
+    UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};

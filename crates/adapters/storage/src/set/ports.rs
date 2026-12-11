@@ -19,8 +19,8 @@ use codeskimr_application::ports::{
     ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
     SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
     StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
-    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    UnusedCounts, UsageIndex, UsagePage,
+    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, TestHit, TestReachIndex,
+    ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -239,6 +239,13 @@ impl CodeStatistics for SqliteStore {
 
     fn ranked(&self, request: &RankingRequest<'_>) -> Result<RankedRows, CodedError> {
         CodeStatistics::ranked(&*self.of_snapshot(request.snapshot)?, request)
+    }
+}
+
+impl TestReachIndex for SqliteStore {
+    forward! { TestReachIndex via of_snapshot:
+        fn untested(&self, snapshot: SnapshotId, query: &UntestedQuery, setup: StatisticsSetup<'_>) -> Result<UntestedPage, CodedError>;
+        fn tests_for(&self, snapshot: SnapshotId, symbol: SymbolId, ask: (bool, usize), setup: StatisticsSetup<'_>) -> Result<(usize, Vec<TestHit>), CodedError>;
     }
 }
 

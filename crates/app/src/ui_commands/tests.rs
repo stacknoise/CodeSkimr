@@ -186,7 +186,7 @@ impl Fixture {
 }
 
 /// Every command of the registry, in the order the API lists them.
-const COMMAND_IDS: [&str; 139] = [
+const COMMAND_IDS: [&str; 141] = [
     "alerts.dismiss",
     "alerts.dismiss_all",
     "alerts.list",
@@ -318,6 +318,8 @@ const COMMAND_IDS: [&str; 139] = [
     "symbols.explain",
     "symbols.explain_ai",
     "symbols.sequence",
+    "tests.for_symbol",
+    "tests.untested",
     "tools.indexers",
     "ui_settings.get",
     "ui_settings.set_indexer_memory",
@@ -725,6 +727,8 @@ fn a_token_without_the_read_right_is_refused() {
         "stats.overview",
         "stats.ranking",
         "status.info",
+        "tests.for_symbol",
+        "tests.untested",
         "usages.code",
         "usages.query",
     ] {

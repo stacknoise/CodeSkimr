@@ -1071,6 +1071,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsHotspots>()?;
     api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
+    crate::screens_wiring::expose(api)?;
     api.expose::<StatsCodeMap>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
@@ -1602,12 +1603,7 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    codeskimr_screens::register_pages(
-        registry,
-        store,
-        config.metrics.clone(),
-        Arc::new(SystemClock),
-    )
+    crate::screens_wiring::register(registry, store, config)
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

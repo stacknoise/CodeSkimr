@@ -56,6 +56,7 @@ export const ICON_PATHS = {
     "M6 9v9M18 15V9a3 3 0 0 0-3-3h-3l2-2m-2 2l2 2",
   ],
   instructions: ["M5 3h11l3 3v15H5z", "M9 10h6M9 14h6M9 18h4"],
+  tests: ["M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3", "M8 15h8"],
   stats: ["M4 20V10", "M10 20V4", "M16 20v-8", "M2 20h20"],
   drift: ["M3 17l5-6 4 3 5-8 4 5", "M3 21h18"],
   mcp: ["M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z", "M12 18v3"],
