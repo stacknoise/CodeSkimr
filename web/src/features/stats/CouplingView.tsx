@@ -6,7 +6,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
-import { SortHead } from "../../shared/table/SortHead";
+import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
 import { LinkButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
@@ -240,20 +240,7 @@ function Table(props: { answer: CouplingAnswer }) {
     <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.STATS_CC_TABLE_LABEL)}>
       <ColumnWidths columns={columns} />
       <thead>
-        <tr>
-          <For each={CC_COLUMNS}>
-            {(column) => (
-              <SortHead
-                columns={columns}
-                id={column.id}
-                label={t(column.label)}
-                sort={ccSort()}
-                numeric={column.number}
-                onSort={sortCc}
-              />
-            )}
-          </For>
-        </tr>
+        <SortHeads columns={columns} heads={CC_COLUMNS} sort={ccSort()} onSort={sortCc} />
       </thead>
       <tbody>
         <For each={shown()}>{(pair) => <Row pair={pair} />}</For>

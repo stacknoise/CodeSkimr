@@ -50,6 +50,8 @@ pub enum QueryKind {
     Context,
     /// `unused`.
     Unused,
+    /// `tests`.
+    Tests,
     /// `rules`.
     Rules,
     /// `rules --explain`.
@@ -73,6 +75,8 @@ pub enum QueryKind {
     Scans,
     /// `snapshots`.
     Snapshots,
+    /// `drift`.
+    Drift,
     /// `patterns`.
     Patterns,
     /// `coupling`.
@@ -572,6 +576,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Impact => with_bridge_uses(speak, answer, (key::SYMBOLS, impact_line)),
         QueryKind::Context => context_lines(speak, answer),
         QueryKind::Unused => unused_lines(speak, answer),
+        QueryKind::Tests => crate::tests_query::tests_lines(speak, answer),
         QueryKind::Rules => rules_lines(speak, answer, false),
         QueryKind::RulesExplain => rules_lines(speak, answer, true),
         QueryKind::RulesHeld => held_lines(speak, answer),
@@ -584,6 +589,7 @@ fn body(speak: &Speaker<'_>, kind: QueryKind, answer: &Value) -> Result<Vec<Stri
         QueryKind::Similar => similar_lines(speak, answer),
         QueryKind::Scans => scans_lines(speak, answer),
         QueryKind::Snapshots => crate::snapshots_text::snapshots_lines(speak, answer),
+        QueryKind::Drift => crate::drift::drift_lines(speak, answer),
         QueryKind::Patterns => crate::patterns_text::patterns_lines(speak, answer),
         QueryKind::Coupling => crate::coupling_text::coupling_lines(speak, answer),
         QueryKind::SyntaxErrors => syntax_error_lines(speak, answer),

@@ -1,0 +1,12 @@
+[package]
+name = "codeskimr_shared"
+description = "Technical constants that several crates share: protocol and file names, routes, host names (ADR 0224)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true

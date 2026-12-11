@@ -2,8 +2,8 @@
 //! makes a place certain, and the cases that must not match.
 
 use codeskimr_domain::{
-    MemberFacts, PATTERN_RULES, PatternCertainty, PatternRole, PatternsFound, SymbolId, SymbolKind,
-    TypeFacts, Visibility, find_patterns,
+    MemberFacts, PATTERN_RULES, PatternCertainty, PatternRole, PatternRule, PatternsFound,
+    SymbolId, SymbolKind, TypeFacts, Visibility, find_patterns,
 };
 
 fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
@@ -15,6 +15,7 @@ fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
         path: format!("src/{name}.x"),
         bases: Vec::new(),
         held: Vec::new(),
+        kept: Vec::new(),
         members: Vec::new(),
     }
 }
@@ -27,11 +28,44 @@ fn member(id: u64, name: &str, kind: SymbolKind) -> MemberFacts {
         is_static: false,
         visibility: Some(Visibility::Public),
         overrides: Vec::new(),
+        returns: Vec::new(),
     }
 }
 
+/// The shared behaviour of a family: every base and every variant has a method `act`, and what a
+/// type holds it also keeps (the ADR 0227 rules ask for both).
+fn behave(types: &[TypeFacts]) -> Vec<TypeFacts> {
+    let bases: Vec<SymbolId> = types.iter().flat_map(|t| t.bases.clone()).collect();
+    types
+        .iter()
+        .cloned()
+        .map(|mut found| {
+            let plays = !found.bases.is_empty() || bases.contains(&found.id);
+            if plays && !found.members.iter().any(|m| m.name == "act") {
+                found
+                    .members
+                    .push(member(900 + found.id.get(), "act", SymbolKind::Method));
+            }
+            found.kept = found.held.clone();
+            found
+        })
+        .collect()
+}
+
+/// The same rules as if every one were measured: the places with a name hint become certain.
+fn measured_found_of(types: &[TypeFacts]) -> PatternsFound {
+    let rules: Vec<_> = PATTERN_RULES
+        .iter()
+        .map(|rule| PatternRule {
+            measured: true,
+            ..*rule
+        })
+        .collect();
+    find_patterns(&rules, &behave(types))
+}
+
 fn found_of(types: &[TypeFacts]) -> PatternsFound {
-    find_patterns(&PATTERN_RULES, types)
+    find_patterns(&PATTERN_RULES, &behave(types))
 }
 
 fn roles(found: &PatternsFound, pattern: &str) -> Vec<(String, PatternRole, PatternCertainty)> {
@@ -90,7 +124,7 @@ fn a_measured_rule_is_certain_with_the_name_hint_and_probable_without() {
         let mut wrapper = kind_type(2, "Plain", SymbolKind::Class);
         wrapper.bases = vec![SymbolId::new(1)];
         wrapper.held = vec![SymbolId::new(1)];
-        found_of(&[base, wrapper])
+        measured_found_of(&[base, wrapper])
     };
     let certain = hinted("CoffeeWrapper");
     assert_ne!(roles(&certain, "decorator"), Vec::new());
@@ -132,7 +166,7 @@ fn a_decorator_keeps_its_own_base() {
     let mut milk = kind_type(2, "MilkDecorator", SymbolKind::Class);
     milk.bases = vec![SymbolId::new(1)];
     milk.held = vec![SymbolId::new(1)];
-    let found = found_of(&[base, milk]);
+    let found = measured_found_of(&[base, milk]);
     let places = roles(&found, "decorator");
     assert!(places.contains(&(
         "demo.MilkDecorator".to_string(),
@@ -179,7 +213,7 @@ fn a_factory_method_is_a_member_that_two_variants_override() {
     let mut html = kind_type(3, "HtmlCreator", SymbolKind::Class);
     html.bases = vec![SymbolId::new(1)];
     html.members = vec![member(30, "createReport", SymbolKind::Method)];
-    let found = found_of(&[creator, pdf, html]);
+    let found = measured_found_of(&[creator, pdf, html]);
     let places = roles(&found, "factory-method");
     assert_eq!(places.len(), 3);
     assert!(places.contains(&(
@@ -333,4 +367,107 @@ fn a_composite_with_its_name_is_probable_and_experimental_until_it_is_measured()
             .filter(|place| place.pattern == "composite")
             .all(|place| place.certainty == PatternCertainty::Probable && place.experimental)
     );
+}
+
+/// A family of two variants of `base_kind` over a base that has a method `act`; `replace` says
+/// whether the variants replace it; a `Holder` keeps the base in its constructor.
+fn family_of(base_kind: SymbolKind, base_name: &str, replace: bool) -> Vec<TypeFacts> {
+    let mut base = kind_type(1, base_name, base_kind);
+    base.members = vec![member(10, "act", SymbolKind::Method)];
+    let variant = |id: u64, name: &str| {
+        let mut found = kind_type(id, name, SymbolKind::Class);
+        found.bases = vec![SymbolId::new(1)];
+        if replace {
+            found.members = vec![member(id * 10, "act", SymbolKind::Method)];
+        }
+        found
+    };
+    let mut holder = kind_type(4, "Checkout", SymbolKind::Class);
+    holder.held = vec![SymbolId::new(1)];
+    holder.kept = vec![SymbolId::new(1)];
+    vec![base, variant(2, "Flat"), variant(3, "Sale"), holder]
+}
+
+fn strategy_places(types: &[TypeFacts]) -> usize {
+    roles(&find_patterns(&PATTERN_RULES, types), "strategy").len()
+}
+
+#[test]
+fn a_family_that_replaces_no_method_is_no_strategy() {
+    // An exception or a data model: a shared base, nothing that is replaced.
+    assert_eq!(
+        strategy_places(&family_of(SymbolKind::Interface, "Rule", false)),
+        0
+    );
+    assert_eq!(
+        strategy_places(&family_of(SymbolKind::Interface, "Rule", true)),
+        4
+    );
+}
+
+#[test]
+fn a_plain_class_with_variants_is_a_strategy_only_with_the_name() {
+    assert_eq!(
+        strategy_places(&family_of(SymbolKind::Class, "Rule", true)),
+        0
+    );
+    assert_eq!(
+        strategy_places(&family_of(SymbolKind::Class, "RuleStrategy", true)),
+        4
+    );
+}
+
+#[test]
+fn a_holder_that_only_returns_the_base_is_no_strategy_holder() {
+    let mut types = family_of(SymbolKind::Interface, "Rule", true);
+    types[3].kept = Vec::new();
+    assert_eq!(strategy_places(&types), 0);
+}
+
+#[test]
+fn a_decorator_keeps_the_base_in_a_field_not_in_a_method_parameter() {
+    let mut types = family_of(SymbolKind::Interface, "Rule", true);
+    types[1].held = vec![SymbolId::new(1)];
+    let found = find_patterns(&PATTERN_RULES, &types);
+    assert_eq!(roles(&found, "decorator"), Vec::new());
+    types[1].kept = vec![SymbolId::new(1)];
+    let found = find_patterns(&PATTERN_RULES, &types);
+    assert_ne!(roles(&found, "decorator"), Vec::new());
+}
+
+#[test]
+fn a_factory_is_a_hinted_member_that_returns_a_base_with_variants() {
+    let mut types = family_of(SymbolKind::Interface, "Rule", true);
+    let mut maker = kind_type(5, "RuleFactory", SymbolKind::Class);
+    let mut create = member(50, "create", SymbolKind::Method);
+    create.returns = vec![SymbolId::new(1)];
+    maker.members = vec![create];
+    types.push(maker);
+    let found = find_patterns(&PATTERN_RULES, &types);
+    let places = roles(&found, "factory-method");
+    assert!(
+        places
+            .iter()
+            .any(|(name, role, _)| name == "demo.RuleFactory" && *role == PatternRole::Creator)
+    );
+    assert_eq!(places.len(), 4);
+    types[4].members[0].returns = Vec::new();
+    assert_eq!(
+        roles(&find_patterns(&PATTERN_RULES, &types), "factory-method"),
+        Vec::new()
+    );
+}
+
+#[test]
+fn a_repository_is_found_by_its_name_only() {
+    let named = find_patterns(
+        &PATTERN_RULES,
+        &behave(&family_of(SymbolKind::Interface, "OrderRepository", true)),
+    );
+    assert_eq!(roles(&named, "repository").len(), 4);
+    let plain = find_patterns(
+        &PATTERN_RULES,
+        &behave(&family_of(SymbolKind::Interface, "Rule", true)),
+    );
+    assert_eq!(roles(&plain, "repository"), Vec::new());
 }

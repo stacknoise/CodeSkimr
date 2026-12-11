@@ -42,3 +42,9 @@ Not measured yet. The set of known places per pattern (ADR 0152, "Accuracy is me
 ## Time
 
 `patterns/find_100k_loc`: about 65 ms against a budget of 1,000 ms (`docs/benchmarks.md`).
+
+## Second round: replaceable behaviour (ADR 0227, 2026-12-11)
+
+A review of a private Python and TypeScript project found nearly all places wrong. The rules were changed (see the ADR) and measured on synthetic corpora only (`corpus/patterns`, `tools/measure_patterns.py`); no private name, code or count is kept in the repository. On the corpora the strategy precision rose from 0 % (Python) and 22 % (TypeScript) to 100 %, the factory recall from 0 % to 100 %. These corpora do not count for `measured = true` (10 places, 2 projects, 90 %, decision of 2026-12-02): all places stay `probable` and experimental until a measurement on public projects.
+
+The decorator and factory method rules were measured on gson (2026-12-02) with the old rules. Their rules changed (ADR 0227), so that measurement no longer holds: both are set back to `measured = false` (probable, experimental) until they are measured again. The same round added the lesson repository (name hint required), judged JavaScript (only shapes that need no type annotation: template method, factory method, abstract factory, iterator, singleton, builder) and found free functions that return a family (`create_store`).

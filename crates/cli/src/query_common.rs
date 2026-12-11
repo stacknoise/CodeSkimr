@@ -3,13 +3,14 @@
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
-    CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_QUERY_PROJECT, CLI_ARG_QUERY_SYMBOL,
+    CLI_ARG_COMPARE_PROJECT, CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_MARKDOWN, CLI_ARG_QUERY_PROJECT,
+    CLI_ARG_QUERY_SYMBOL,
 };
 
 use crate::args::QueryTarget;
 use crate::consts::{
-    ARG_JSON, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_ROWS, VALUE_QUERY_PROJECT,
-    VALUE_QUERY_SYMBOL, VALUE_ROWS,
+    ARG_JSON, ARG_MARKDOWN, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_ROWS,
+    VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_ROWS,
 };
 use crate::error::CliError;
 
@@ -66,4 +67,34 @@ pub(crate) fn symbol(say: Say<'_>) -> Result<Arg, CliError> {
         .value_name(VALUE_QUERY_SYMBOL)
         .help(say(CLI_ARG_QUERY_SYMBOL)?)
         .required(true))
+}
+
+/// The project of `scans`, `compare` and `change` is the first argument, not an option.
+pub(crate) fn project_and_output(
+    command: Command,
+    say: Say<'_>,
+    markdown: bool,
+) -> Result<Command, CliError> {
+    let command = command
+        .arg(
+            Arg::new(ARG_QUERY_PROJECT)
+                .value_name(VALUE_QUERY_PROJECT)
+                .help(say(CLI_ARG_COMPARE_PROJECT)?),
+        )
+        .arg(
+            Arg::new(ARG_JSON)
+                .long(ARG_JSON)
+                .action(ArgAction::SetTrue)
+                .help(say(CLI_ARG_JSON)?),
+        );
+    if !markdown {
+        return Ok(command);
+    }
+    Ok(command.arg(
+        Arg::new(ARG_MARKDOWN)
+            .long(ARG_MARKDOWN)
+            .action(ArgAction::SetTrue)
+            .conflicts_with(ARG_JSON)
+            .help(say(CLI_ARG_MARKDOWN)?),
+    ))
 }

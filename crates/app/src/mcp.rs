@@ -38,6 +38,7 @@ use crate::wiring::{
     Analysis, Secrets, build_analysis, index_runner, open_store, os_secrets, scanner_over,
     tool_checker,
 };
+use codeskimr_application::test_reach::TestReach;
 
 /// Serves MCP until the client disconnects.
 ///
@@ -280,6 +281,21 @@ fn exclusive_scanner(
     ))
 }
 
+/// The scanner of `rescan` over the analysis ports: one scan per project at a time.
+fn rescan_scanner(
+    analysis: &Analysis,
+    context: (&Arc<SqliteStore>, &Config, &Locations),
+    channels: (EventBus, &Arc<Secrets>),
+    (limits, running): (Option<Arc<dyn LimitSource>>, RunningScans),
+) -> Arc<dyn ProjectScanner> {
+    let store = context.0;
+    exclusive_scanner(
+        scanner_over(analysis, context, channels, limits),
+        store,
+        running,
+    )
+}
+
 /// The ports of the tools: the store for everything it implements, the analysis ports the
 /// convention check and the snippet fingerprints read files and language packs through, and the
 /// scanner for `rescan`.
@@ -296,29 +312,24 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let scanner = exclusive_scanner(
-        scanner_over(
-            &analysis,
-            (&store, config, locations),
-            (events, secrets),
-            limits,
-        ),
-        &store,
-        running,
+    let scanner = rescan_scanner(
+        &analysis,
+        (&store, config, locations),
+        (events, secrets),
+        (limits, running),
     );
-    let tool_check = tool_checker(&store, (locations, runner))?;
     Ok(Ports {
-        checker: convention_checker(&analysis, config),
         projects: store.clone(),
         usages: store.clone(),
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
+        checker: convention_checker(&analysis, config),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
-        tool_check,
+        tool_check: tool_checker(&store, (locations, runner))?,
         messages,
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
@@ -327,12 +338,14 @@ fn build_ports(
         reports: store.clone(),
         history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
+        test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),
         bridges: Arc::new(StoredBridges::new(store.clone())),
         compare: Arc::new(scan_compare::comparer(&store, config)),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
+        drift: store.clone(),
         index: store,
     })
 }

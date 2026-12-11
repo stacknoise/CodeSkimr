@@ -14,19 +14,21 @@ use codeskimr_application::ports::{
     StatisticsSummary, UnusedCounts,
 };
 use codeskimr_domain::{
-    Assessment, KindGroup, Ranking, RankingQuery, SnapshotId, SymbolFacts, UsageOrder, Visibility,
-    complexity_bars,
+    Assessment, KindGroup, Ranking, RankingQuery, ReverseIndex, SnapshotId, SymbolFacts, SymbolId,
+    TestReach, UsageOrder, Visibility, complexity_bars, reach_from_tests,
 };
 use rusqlite::{Connection, params};
 
 use crate::codec::column_int;
 use crate::consts::{
-    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS,
-    LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION, STATE_CERTAIN_COLUMN,
-    STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN, STATE_TEST_PROBABLE_COLUMN,
+    COUNT_ATTEMPTS, FACET_FLAGS, LANGUAGE_FIRST_SUM_COLUMN, LANGUAGE_SUMS, LOG_REACH_NOT_COUNTED,
+    LOG_REACH_SKIPPED, LOG_STATISTICS_NOT_STORED, NAME_SEPARATOR, PRAGMA_DATA_VERSION,
+    STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
+    STATE_TEST_PROBABLE_COLUMN, TESTS_MAX_DEPTH, TESTS_MAX_REFERENCES,
 };
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
+use crate::references::load_references;
 use crate::sql;
 use crate::statistics::load_facts;
 use crate::store::{Build, ProjectDb};
@@ -56,11 +58,11 @@ impl ProjectDb {
     fn count_and_store(&self, snapshot: i64, names: &[String]) -> StorageResult<()> {
         for _ in 0..COUNT_ATTEMPTS {
             let (written, version) = (self.write_count(), self.data_version()?);
-            let facts = self.read_apart(|conn| count(conn, snapshot, names))?;
+            let counted = self.read_apart(|conn| count(conn, snapshot, names))?;
             let stored = self.write(|tx| {
                 let unchanged = self.unwritten_since(written) && tx_version(tx)? == version;
                 if unchanged {
-                    store(tx, snapshot, names, &facts)?;
+                    store(tx, snapshot, names, &counted)?;
                 }
                 Ok(unchanged)
             })?;
@@ -69,8 +71,8 @@ impl ProjectDb {
             }
         }
         self.write(|tx| {
-            let facts = count(tx, snapshot, names)?;
-            store(tx, snapshot, names, &facts)
+            let counted = count(tx, snapshot, names)?;
+            store(tx, snapshot, names, &counted)
         })
     }
 }
@@ -105,8 +107,8 @@ impl ProjectDb {
                 tracing::info!(event = LOG_STATISTICS_NOT_STORED);
                 let raw = column_int(snapshot.get())?;
                 self.read_apart(|conn| {
-                    let facts = count(conn, raw, names)?;
-                    with_temporary_tables(conn, |tx| store(tx, raw, names, &facts), &work)
+                    let counted = count(conn, raw, names)?;
+                    with_temporary_tables(conn, |tx| store(tx, raw, names, &counted), &work)
                 })
             }
             Err(error) => Err(error),
@@ -145,8 +147,51 @@ pub(crate) fn forget(conn: &Connection, snapshot: i64) -> StorageResult<()> {
 
 /// The symbols of a snapshot with their usage counts and measured values, test code marked for
 /// the test folders `names`.
-fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Vec<SymbolFacts>> {
-    load_facts(conn, snapshot, names)
+fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Counted> {
+    let facts = load_facts(conn, snapshot, names)?;
+    let reach = count_reach(conn, snapshot, &facts);
+    Ok(Counted { facts, reach })
+}
+
+/// What a count of a snapshot finds: its symbols with their numbers, and what the tests reach.
+struct Counted {
+    facts: Vec<SymbolFacts>,
+    reach: Vec<TestReach>,
+}
+
+/// Whether the snapshot has more references than the count of the reach walks, so that the reach
+/// was not counted (`TESTS_MAX_REFERENCES`).
+pub(crate) fn reach_skipped(conn: &Connection, snapshot: i64) -> StorageResult<bool> {
+    let references: i64 = conn
+        .prepare_cached(sql::SNAPSHOT_REFERENCES)?
+        .query_row(params![snapshot], |row| row.get(0))?;
+    Ok(references > TESTS_MAX_REFERENCES)
+}
+
+/// What the tests of the snapshot reach (ADR 0218): the callables of test code are the start. A
+/// snapshot over the limit of references is not counted, and a count that fails is only logged:
+/// the statistics and the scan do not depend on it, and the table stays empty.
+fn count_reach(conn: &Connection, snapshot: i64, facts: &[SymbolFacts]) -> Vec<TestReach> {
+    let tests: Vec<SymbolId> = facts
+        .iter()
+        .filter(|fact| fact.test && fact.kind.is_callable())
+        .map(|fact| fact.id)
+        .collect();
+    if tests.is_empty() {
+        return Vec::new();
+    }
+    let walk = || -> StorageResult<Vec<TestReach>> {
+        if reach_skipped(conn, snapshot)? {
+            tracing::info!(event = LOG_REACH_SKIPPED, snapshot);
+            return Ok(Vec::new());
+        }
+        let index = ReverseIndex::new(load_references(conn, snapshot)?);
+        Ok(reach_from_tests(&index, &tests, TESTS_MAX_DEPTH))
+    };
+    walk().unwrap_or_else(|cause| {
+        tracing::warn!(event = LOG_REACH_NOT_COUNTED, %cause);
+        Vec::new()
+    })
 }
 
 /// Stores the numbers of a snapshot, instead of the ones it had, as counted for `names`.
@@ -154,8 +199,9 @@ fn store(
     conn: &Connection,
     snapshot: i64,
     names: &[String],
-    facts: &[SymbolFacts],
+    counted: &Counted,
 ) -> StorageResult<()> {
+    let facts = &counted.facts;
     for delete in sql::STATISTICS_DELETE {
         conn.prepare_cached(delete)?.execute(params![snapshot])?;
     }
@@ -169,6 +215,7 @@ fn store(
         }
     }
     groups.store(conn, snapshot)?;
+    store_reach(conn, snapshot, &counted.reach)?;
     let sum = |part: fn(&SymbolFacts) -> u32| facts.iter().map(|fact| i64::from(part(fact))).sum();
     let (certain, probable): (i64, i64) = (
         sum(|fact| fact.usage.certain),
@@ -189,6 +236,22 @@ fn store(
             test_probable
         ],
     )?;
+    Ok(())
+}
+
+/// Stores the rows of what the tests reach.
+fn store_reach(conn: &Connection, snapshot: i64, reach: &[TestReach]) -> StorageResult<()> {
+    let mut insert = conn.prepare_cached(sql::TEST_REACH_INSERT)?;
+    for row in reach {
+        insert.execute(params![
+            snapshot,
+            column_int(row.symbol.get())?,
+            row.distance,
+            row.checked,
+            column_int(row.test.get())?,
+            column_int(row.first_step.get())?
+        ])?;
+    }
     Ok(())
 }
 
@@ -383,7 +446,9 @@ impl CodeStatistics for ProjectDb {
         let raw = column_int(snapshot.get())?;
         // The load takes long for a large project: it runs on a connection of its own, so the
         // other screens are not held up by it.
-        Ok(self.read_apart(|conn| count(conn, raw, setup.test_names))?)
+        Ok(self
+            .read_apart(|conn| count(conn, raw, setup.test_names))?
+            .facts)
     }
 
     fn prepare(&self, snapshot: SnapshotId, setup: StatisticsSetup<'_>) -> Result<(), CodedError> {

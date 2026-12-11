@@ -240,8 +240,8 @@ use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
-use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
@@ -1069,9 +1069,10 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
+    api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
+    crate::screens_wiring::expose(api)?;
     api.expose::<StatsCodeMap>()?;
-    api.expose::<StatsChangeCoupling>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1602,17 +1603,7 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    register_hotspots(registry, store, config)
-}
-
-/// The commands of the hotspots, the series of a file and the code map (ADR 0213: the page lives
-/// in `codeskimr_screens`; here only its ports are built).
-fn register_hotspots(
-    registry: &mut Registry,
-    store: &Arc<SqliteStore>,
-    config: &Config,
-) -> Result<(), CodedError> {
-    codeskimr_screens::register_hotspots(registry, store, config.metrics.clone())
+    crate::screens_wiring::register(registry, store, config)
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

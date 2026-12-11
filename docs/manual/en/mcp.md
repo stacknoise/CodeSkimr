@@ -58,17 +58,18 @@ The token is meant for HTTP clients that send it themselves. Agents that are sta
 
 You do not name tools. Ask in plain words; the agent picks the tool.
 
-| You ask                                                   | The agent uses                        | You get                                                                          |
-| --------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
-| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                           |
-| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is               |
-| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                     |
-| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code              |
-| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                        |
-| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                     |
-| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist               |
-| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed |
-| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol          |
+| You ask                                                   | The agent uses                        | You get                                                                            |
+| --------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                             |
+| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is                 |
+| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                       |
+| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code                |
+| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                          |
+| "Which tests reach `Submit`, and which code has no test?" | `find_tests`                          | the tests that reach a symbol, or the code that no test reaches; not line coverage |
+| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                       |
+| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist                 |
+| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed   |
+| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol            |
 
 ## An example session
 
@@ -95,6 +96,7 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 | `find_usages`        | who uses the symbol (`direction` `incoming`, default) or what it uses (`outgoing`); `depth`, `include_tests`. Links that bridge rules of the project declare across languages are listed apart, as `via_bridge`.              |
 | `get_context`        | everything about one symbol in one call: signature, callers, dependencies, files a change can reach and notes; `budget` `short`, `medium` (default) or `long` says how much                                                   |
 | `find_unused`        | which symbols have no usage, with the assessment and the reason; symbols that the exception list of the project (`[[unused.ignore]]` in `.codeskimr.toml`) takes out are listed apart with their reason                       |
+| `find_tests`         | which tests reach a symbol (nearest first, with the steps and whether the way is checked), or which code no test reaches or reaches only indirectly; reachability in the call graph, not line coverage                        |
 | `find_syntax_errors` | which files the parser read with syntax errors (warning `PRS-103`), with path, language, lines and the first symbol; symbols and usages after the error may be missing there, so check them before you trust "no usage found" |
 
 ### Impact and change

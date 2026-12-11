@@ -2,46 +2,28 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces};
+use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
+use codeskimr_application::test_reach::TestReach;
 
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
+use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
-use crate::ports::HotspotPorts;
-use codeskimr_application::config::MetricThresholds;
-use codeskimr_application::ports::{
-    CodeIndex, CodeMapRead, FileHistory, ProjectRepository, ReferencePlaces,
-};
+use crate::ports::{DriftPorts, HotspotPorts, TestReachPorts};
+use crate::test_reach::{TestsForSymbol, TestsUntested};
 
-/// What one store has to give for the pages of the statistics.
-pub trait StatsStore:
-    ProjectRepository + FileHistory + CodeMapRead + CodeIndex + ReferencePlaces + 'static
-{
-}
-
-impl<S> StatsStore for S where
-    S: ProjectRepository + FileHistory + CodeMapRead + CodeIndex + ReferencePlaces + 'static
-{
-}
-
-/// Registers the commands of the hotspots, the series of a file, the code map and the change
-/// coupling, all read from one store.
+/// Registers the commands of the hotspots, the series of a file and the code map.
 ///
 /// # Errors
 ///
 /// A coded error if the registry refuses a command (one registered twice).
-pub fn register_hotspots<S: StatsStore>(
-    registry: &mut Registry,
-    store: &Arc<S>,
-    thresholds: MetricThresholds,
-) -> Result<(), CodedError> {
-    let ports = Arc::new(HotspotPorts {
-        projects: store.clone(),
-        history: store.clone(),
-        code_map: store.clone(),
-        thresholds,
-    });
+pub fn register_hotspots(registry: &mut Registry, ports: HotspotPorts) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
     registry
         .register(StatsHotspots {
             ports: Arc::clone(&ports),
@@ -54,15 +36,122 @@ pub fn register_hotspots<S: StatsStore>(
         .map_err(CodedError::caused_by)?;
     registry
         .register(StatsCodeMap { ports })
-        .map_err(CodedError::caused_by)?;
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the change coupling (ADR 0220) over one store.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_change_coupling<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+) -> Result<(), CodedError>
+where
+    S: ProjectRepository + FileHistory + CodeIndex + ReferencePlaces + 'static,
+{
+    let ports = CouplingPorts {
+        projects: store.clone(),
+        history: store.clone(),
+        index: store.clone(),
+        references: store.clone(),
+    };
     registry
         .register(StatsChangeCoupling {
-            ports: Arc::new(CouplingPorts {
-                projects: store.clone(),
-                history: store.clone(),
-                index: store.clone(),
-                references: store.clone(),
-            }),
+            ports: Arc::new(ports),
         })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the architecture drift (ADR 0219).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_drift(registry: &mut Registry, ports: DriftPorts) -> Result<(), CodedError> {
+    registry
+        .register(StatsDrift {
+            ports: Arc::new(ports),
+        })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the commands of the view "Tests and code" (ADR 0218).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_test_reach(
+    registry: &mut Registry,
+    ports: TestReachPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    registry
+        .register(TestsUntested {
+            ports: Arc::clone(&ports),
+        })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(TestsForSymbol { ports })
+        .map_err(CodedError::caused_by)
+}
+
+/// What one store has to give for all pages of this crate.
+pub trait PageStore:
+    ProjectRepository + FileHistory + CodeMapRead + DriftHistory + CodeIndex + ReferencePlaces + 'static
+{
+}
+
+impl<S> PageStore for S where
+    S: ProjectRepository
+        + FileHistory
+        + CodeMapRead
+        + DriftHistory
+        + CodeIndex
+        + ReferencePlaces
+        + 'static
+{
+}
+
+/// Registers the commands of all pages of this crate over one store that implements their ports.
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_pages<S>(
+    registry: &mut Registry,
+    store: &Arc<S>,
+    thresholds: MetricThresholds,
+    (clock, reach): (Arc<dyn Clock>, Arc<TestReach>),
+) -> Result<(), CodedError>
+where
+    S: PageStore,
+{
+    register_hotspots(
+        registry,
+        HotspotPorts {
+            projects: store.clone(),
+            history: store.clone(),
+            code_map: store.clone(),
+            thresholds,
+        },
+    )?;
+    register_change_coupling(registry, store)?;
+    register_drift(
+        registry,
+        DriftPorts {
+            projects: store.clone(),
+            history: store.clone(),
+            clock,
+        },
+    )?;
+    register_test_reach(
+        registry,
+        TestReachPorts {
+            projects: store.clone(),
+            index: store.clone(),
+            reach,
+        },
+    )
 }

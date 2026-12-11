@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use codeskimr_domain::{Project, Snapshot, SnapshotId};
+use codeskimr_domain::{Project, ProjectId, Snapshot, SnapshotId};
 
 use crate::error::CodedError;
 use crate::rules::{Outcome, RuleKind, RulesReport};
@@ -139,5 +139,41 @@ impl DriftStep {
     }
 }
 
+/// One point of the drift: the figures of a scan that the report draws.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DriftPoint {
+    /// The time of the scan, seconds since the epoch.
+    pub created: i64,
+    /// The version of the program that made the scan.
+    pub program_version: String,
+    /// Layer violations not held by the baseline; `None` if they could not be counted.
+    pub layer_violations_new: Option<u32>,
+    /// Layer violations held by the baseline.
+    pub layer_violations_old: Option<u32>,
+    /// Rings of modules.
+    pub module_cycles: Option<u32>,
+    /// The sum of the efferent coupling of the snapshot.
+    pub ce_sum: u32,
+    /// The digest of the rules the figures were judged by.
+    pub rules_digest: Option<String>,
+}
+
+/// Reads the points of a project (adapter: `codeskimr_storage`).
+pub trait DriftHistory: Send + Sync {
+    /// Every point of `project`, one per scan, oldest first.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+    fn drift_points(&self, project: ProjectId) -> Result<Vec<DriftPoint>, CodedError>;
+}
+
+pub use report::{
+    DriftReport, DriftRequest, Figure, Grouping, Marker, MarkerKind, Row, Series, SeriesPoint,
+    Verdict, drift_report, report_of,
+};
+
+mod report;
+#[cfg(test)]
+mod report_tests;
 #[cfg(test)]
 mod tests;
