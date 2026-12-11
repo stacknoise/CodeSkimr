@@ -8,7 +8,8 @@ import { failed, type Failure } from "../explorer/failure";
 import type { ScanHistoryAnswer } from "../scan/types";
 import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
-import { sortCompareBy, sortImpactBy } from "./order";
+import { SORT_DIRECTION } from "../../shared/table/consts";
+import { compareOrder, impactOrder, sortCompareBy, sortImpactBy } from "./order";
 import { COMMAND, METRIC_ALL, METRICS_LEVEL, MIN_SCANS, TAB } from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
@@ -160,6 +161,23 @@ function snapshotOf(list: ScanHistoryAnswer, scan: number | null): number | null
   return list.scans.find((entry) => entry.scan === scan)?.snapshot ?? null;
 }
 
+/** The sort the server applies before it cuts the lists (ADR 0205): that of the table of the view
+ * that is shown. The view of the metrics has its own lists and its own request. */
+function sortInput(): { sort?: { column: string; descending: boolean } } {
+  const state =
+    tab() === TAB.impact ? impactOrder() : tab() === TAB.compare ? compareOrder() : null;
+  return state === null
+    ? {}
+    : {
+        sort: { column: state.column, descending: state.direction === SORT_DIRECTION.descending },
+      };
+}
+
+/** What the request holds back or orders: the filter and the sort. */
+function requestFilter() {
+  return { ...filterInput(changeFilter()), ...sortInput() };
+}
+
 /** The input of the comparison: only the scans that were picked, so the registry decides the rest.
  * The scans are named by their snapshot, which scans without a change share. */
 function inputOf(project: number, list: ScanHistoryAnswer, wanted: Selection) {
@@ -167,7 +185,7 @@ function inputOf(project: number, list: ScanHistoryAnswer, wanted: Selection) {
   const target = snapshotOf(list, wanted.target);
   return {
     project,
-    ...filterInput(changeFilter()),
+    ...requestFilter(),
     ...(base === null ? {} : { base }),
     ...(target === null ? {} : { target }),
   };
@@ -202,7 +220,7 @@ function shown(list: ScanHistoryAnswer, wanted: Selection, read: ChangeAnswer): 
  * both views). Without `wanted` the registry compares the newest scan with the one before it. */
 export async function loadChange(project: number, wanted: Selection = picked()): Promise<void> {
   const mine = ++latest;
-  loadedFilter = JSON.stringify(filterInput(changeFilter()));
+  loadedFilter = JSON.stringify(requestFilter());
   setReading(true);
   setFailure(null);
   try {
@@ -237,11 +255,11 @@ export async function loadChange(project: number, wanted: Selection = picked()):
   }
 }
 
-/** Reads the comparison again if the filter holds back other symbols than the answer that is shown
- * was read with. The server applies the filter before it cuts the lists, so a search also finds the
+/** Reads the comparison again if the filter or the sort holds back other symbols than the answer
+ * that is shown was read with. The server applies the filter before it cuts the lists, so a search also finds the
  * symbols that a cut list leaves out (#826). */
 export function reloadForFilter(project: number): void {
-  if (JSON.stringify(filterInput(changeFilter())) !== loadedFilter) {
+  if (JSON.stringify(requestFilter()) !== loadedFilter) {
     void loadChange(project);
   }
 }

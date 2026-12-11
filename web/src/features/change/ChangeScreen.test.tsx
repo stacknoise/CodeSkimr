@@ -547,6 +547,19 @@ describe("ChangeScreen, filter of the symbols", () => {
     });
   });
 
+  it("asks the server for the sort of a head, so a sort reaches the symbols a cut list leaves out (ADR 0205)", async () => {
+    serveChange();
+    render(() => <ChangeScreen />);
+    const grid = await screen.findByRole("grid", { name: "Symbols the change touches" });
+    expect(bodiesOf("scans.impact")).toEqual([{ project: 1 }]);
+    fireEvent.click(within(grid).getByRole("button", { name: "Path" }));
+    await waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(2));
+    expect(bodiesOf("scans.impact")[1]).toMatchObject({
+      project: 1,
+      sort: { column: "owner", descending: false },
+    });
+  });
+
   it("keeps the filter row and the kinds to choose from when the server finds nothing", async () => {
     const empty = { is_cut: false, total: 0, items: [] };
     serveChange({
