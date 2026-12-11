@@ -272,7 +272,9 @@ runtime = "native"
 [level2.indexer_memory_mb]
 rust-analyzer = 0
 scip-dotnet = 0
+scip-go = 0
 scip-java = 0
+scip-php = 0
 scip-python = 0
 scip-typescript = 0
 
