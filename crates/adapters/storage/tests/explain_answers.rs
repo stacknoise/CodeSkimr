@@ -196,7 +196,7 @@ fn an_answer_is_found_by_its_words_in_its_language_only() {
         found[0].snippet.contains('\u{1}'),
         "the hit words are marked"
     );
-    assert!(hits_for(&store, "numbers", AnswerLanguage::De).is_empty());
+    assert_eq!(hits_for(&store, "numbers", AnswerLanguage::De).len(), 0);
     assert_eq!(hits_for(&store, "zahlen", AnswerLanguage::De).len(), 1);
 }
 
@@ -249,7 +249,7 @@ fn a_forgotten_or_replaced_answer_is_gone_from_the_index_and_the_file() {
     store
         .keep_answer(&keep("k", &answer("new text"), 2))
         .unwrap();
-    assert!(hits_for(&store, canary, AnswerLanguage::En).is_empty());
+    assert_eq!(hits_for(&store, canary, AnswerLanguage::En).len(), 0);
     assert!(
         !holds(&bytes_of_file(&dir.0), canary),
         "a replaced text stays in the index"
@@ -258,7 +258,7 @@ fn a_forgotten_or_replaced_answer_is_gone_from_the_index_and_the_file() {
         .keep_answer(&keep("j", &answer(&format!("{canary} again")), 3))
         .unwrap();
     store.forget_answers(PROJECT).unwrap();
-    assert!(hits_for(&store, "again", AnswerLanguage::En).is_empty());
+    assert_eq!(hits_for(&store, "again", AnswerLanguage::En).len(), 0);
     assert!(
         !holds(&bytes_of_file(&dir.0), canary),
         "a forgotten text stays in the index"
