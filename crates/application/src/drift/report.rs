@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{DriftHistory, DriftPoint};
 use crate::consts::{
-    DRIFT_DAYS_HALF_YEAR, DRIFT_DAYS_MONTH, DRIFT_SAME_TOLERANCE_PERCENT, DRIFT_SCHEMA,
-    PERCENT_BASE, SECONDS_PER_DAY, WEEK_DAYS,
+    DRIFT_DAYS_HALF_YEAR, DRIFT_DAYS_MONTH, DRIFT_FIGURE_COUNT, DRIFT_GROUP_DAY, DRIFT_GROUP_SCAN,
+    DRIFT_GROUP_WEEK, DRIFT_PAIR, DRIFT_SAME_TOLERANCE_PERCENT, DRIFT_SCHEMA, PERCENT_BASE,
+    SECONDS_PER_DAY, WEEK_DAYS,
 };
 use crate::error::CodedError;
 use codeskimr_domain::ProjectId;
@@ -32,9 +33,9 @@ impl Grouping {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Scan => "scan",
-            Self::Day => "day",
-            Self::Week => "week",
+            Self::Scan => DRIFT_GROUP_SCAN,
+            Self::Day => DRIFT_GROUP_DAY,
+            Self::Week => DRIFT_GROUP_WEEK,
         }
     }
 
@@ -83,7 +84,7 @@ pub enum Figure {
 
 impl Figure {
     /// Every figure, in the order of the report.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; DRIFT_FIGURE_COUNT] = [
         Self::LayerViolationsNew,
         Self::LayerViolationsOld,
         Self::ModuleCycles,
@@ -258,7 +259,7 @@ fn grouped(window: &[DriftPoint], grouping: Grouping) -> Vec<&DriftPoint> {
 /// when that one lies before the window.
 fn markers(points: &[DriftPoint], first: usize) -> Vec<Marker> {
     let mut found = Vec::new();
-    for (at, pair) in points.windows(2).enumerate() {
+    for (at, pair) in points.windows(DRIFT_PAIR).enumerate() {
         let [before, point] = pair else {
             continue;
         };

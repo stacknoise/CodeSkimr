@@ -578,6 +578,16 @@ pub const RING_NODE: &str = "f";
 
 /// The version of the answer of the drift report (ADR 0219).
 pub const DRIFT_SCHEMA: u32 = 1;
+/// The word of the grouping "every scan" on the wire and the command line (ADR 0219).
+pub const DRIFT_GROUP_SCAN: &str = "scan";
+/// The word of the grouping "every day".
+pub const DRIFT_GROUP_DAY: &str = "day";
+/// The word of the grouping "every week".
+pub const DRIFT_GROUP_WEEK: &str = "week";
+/// The number of figures the drift follows.
+pub const DRIFT_FIGURE_COUNT: usize = 4;
+/// The size of the window that compares a point with the one before it.
+pub const DRIFT_PAIR: usize = 2;
 /// The column "30 days ago" of the drift table.
 pub const DRIFT_DAYS_MONTH: i64 = 30;
 /// The column "6 months ago" of the drift table.
