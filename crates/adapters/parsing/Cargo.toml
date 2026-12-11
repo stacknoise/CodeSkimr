@@ -54,3 +54,4 @@ codeskimr_grammar_abap = { path = "../grammar_abap", optional = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+proptest = { workspace = true }
