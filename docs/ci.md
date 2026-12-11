@@ -14,7 +14,7 @@ These names must be entered as required status checks in the ruleset `main` (nam
 | `clippy` | clippy with workspace lints, warnings are errors | 17.3 (2) |
 | `test` | `cargo test --workspace`, then the credential store tests against a real Secret Service (`gnome-keyring` inside `dbus-run-session`, switch `CODESKIMR_REAL_KEYSTORE`, issue #197) | 17.3 (8), 12.2 |
 | `deps` | `cargo audit` (`tools/ci/audit.sh`, all three lock files; a yanked crate only warns, ADR 0165), `cargo deny` (`deny.toml`) for the workspace and again for the lint workspace in `tools/lints/no_literals`, `cargo machete`, the same strict audit, deny and machete for `tools/accuracy/import_scip` (issue #243; its `Cargo.lock` follows the product crates it depends on, so a PR that changes their dependencies also runs `cargo update --workspace --manifest-path tools/accuracy/import_scip/Cargo.toml`), and a check that `http-client-insecure-credentials` (plain-HTTP logins, only for the login tests) is not in the product's feature tree | 17.3 (10), S-03 |
-| `build (ubuntu-latest)` | release build; the size of the program against `budgets.binary_size_mb` (`tools/ci/check_binary_size.sh`, only a warning until issue #1603 is decided) | 17.3 (11) |
+| `build (ubuntu-latest)` | release build; after the export page, the program is built again with the UI inside and its size is checked against `tools/ci/binary-size-reference.toml` (`tools/ci/check_binary_size.sh`, at most 5 % growth, ADR 0222) | 17.3 (11) |
 | `build (windows-latest)` | release build; the credential store tests against the real Credential Manager (issue #197) | 17.3 (11) |
 | `build (macos-latest)` | release build; the credential store tests against the real Keychain, and the connection and stream limit tests with `ulimit -n 4096` (the test holds about 512 sockets, macOS allows 256 by default; issue #320) | 17.3 (11) |
 | `test (windows-latest, indexer)` | `cargo test -p codeskimr_indexer` on Windows: process group (job object), timeout, cancel and limits of the level 2 runner (ADR 0033). Not in the ruleset yet. | 17.1, ADR 0033 |
@@ -22,7 +22,7 @@ These names must be entered as required status checks in the ruleset `main` (nam
 | `architecture` | crate dependency direction (`tools/ci/architecture.toml`, rule file must match the workspace) and module cycles between the top-level modules of each crate (`tools/ci/check_architecture.py`, own unit tests); also runs the unit tests of the changelog generator (`tools/release`); also lists every use of `expose_secret` and `expose_user` in product code (method call, path call or function reference) and fails on a use that is not in `tools/ci/expose-secret-approved.toml` (`tools/ci/check_expose_secret.py`, blueprint 12.4); fails if two tracked paths differ only in case, which Windows and macOS cannot check out; runs `codeskimr check --strict` on the repository, so a finding that `.codeskimr-conventions-baseline.toml` does not know fails the job (ADR 0216) | 4.2, R-04, 17.3 (5) |
 | `duplicates` | `jscpd`, threshold 0, 5 lines / 50 tokens (`.jscpd.json`); the screens of the manual exist and are written by an e2e test (not their age, ADR 0166) | R-01 |
 | `literals` | Dylint lint `no_literals` on the product crates (`tools/lints/no_literals`, own test cases), ESLint rules from `web/eslint.literals.config.js` once `web/package.json` exists | R-06, 3.2 |
-| `codegen` | regenerates the error code artifacts and fails on any diff; i18n keys, tokens and OpenAPI client follow | 17.3 (6) |
+| `codegen` | regenerates the error code artifacts and fails on any diff; i18n keys and tokens follow (there is no OpenAPI client, ADR 0215) | 17.3 (6) |
 | `bench` | skipped in pull requests and in the merge queue (ADR 0165), runs on request; the benchmarks run every night in `bench-nightly.yml` | 16.1 |
 | `e2e` | placeholder until the frontend project (`web/package.json`) exists | 17.3 |
 
@@ -32,6 +32,7 @@ As soon as `web/package.json` appears, the job fails on purpose until it is wire
 ## Scheduled runs and the merge queue (ADR 0165)
 
 - `bench-nightly.yml` (02:17 UTC): `tools/bench/ci.sh` on `main` against the last commit that is a day old. Failure: issue `bench-regression`.
+- `coverage-nightly.yml` (03:52 UTC): `cargo llvm-cov` over `codeskimr_domain` and `codeskimr_application`, compared with the target of 80 % lines (blueprint 17.1, ADR 0215) by `tools/ci/check_coverage.sh`. Only a warning and a line in the job summary until the figure is known (issue #1607).
 - `deps-daily.yml` (04:43 UTC): `tools/ci/audit.sh strict` and `cargo deny` for the three workspaces; yanked crates fail here. Failure: issue `deps-yanked`.
 - `screens-nightly.yml` (03:31 UTC): `node tools/manual/check-screens.mjs --age`, no screen of the manual older than its e2e test (ADR 0166). Failure: issue `screens-stale`. The Release workflow runs the same check first.
 - `ci.yml` reacts to `merge_group`. Turning the queue on, and taking `bench` out of the required checks, are changes of the ruleset (product owner). `pr-title` and `bench` are skipped in the queue.

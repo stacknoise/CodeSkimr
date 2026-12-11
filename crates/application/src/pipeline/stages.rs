@@ -1224,6 +1224,7 @@ fn scan_warnings(input: &Measured) -> (u64, Vec<ScanWarning>) {
     add_ambiguity_detail(&mut warnings, input);
     warnings.extend(left_out_warnings(&input.run.paths_report.left_out));
     warnings.extend(syntax_error_warning(&input.files, &input.carried.files));
+    warnings.extend(legacy_text_warning(&input.files, &input.carried.files));
     (ambiguous, warnings)
 }
 
@@ -1260,18 +1261,40 @@ fn add_ambiguity_detail(warnings: &mut [ScanWarning], input: &Measured) {
     });
 }
 
-/// The warning for the files of the snapshot that the parser read with syntax errors (`PRS-103`),
-/// changed and kept ones, or none if there are no such files.
-fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+/// The warning `code` for the files of the snapshot that `wanted` picks, changed and kept ones, or
+/// none if there are no such files.
+fn file_warning(
+    code: ErrorCode,
+    (changed, kept): (&[SourceFile], &[SourceFile]),
+    wanted: fn(&SourceFile) -> bool,
+) -> Option<ScanWarning> {
     let count = changed
         .iter()
         .chain(kept)
-        .filter(|file| file.has_syntax_errors())
+        .filter(|file| wanted(file))
         .count();
     (count > 0).then(|| ScanWarning {
-        code: ErrorCode::FileSyntaxErrors,
+        code,
         count: u64::try_from(count).unwrap_or(u64::MAX),
         detail: None,
+    })
+}
+
+/// The warning for the files that the parser read with syntax errors (`PRS-103`).
+fn syntax_error_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let files = (changed, kept);
+    file_warning(
+        ErrorCode::FileSyntaxErrors,
+        files,
+        SourceFile::has_syntax_errors,
+    )
+}
+
+/// The warning for the files that were read as Windows-1252 (`PRS-105`, ADR 0214).
+fn legacy_text_warning(changed: &[SourceFile], kept: &[SourceFile]) -> Option<ScanWarning> {
+    let files = (changed, kept);
+    file_warning(ErrorCode::FileReadAsWindows1252, files, |file| {
+        file.legacy_text
     })
 }
 

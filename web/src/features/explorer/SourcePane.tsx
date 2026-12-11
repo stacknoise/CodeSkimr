@@ -172,6 +172,9 @@ function Lines(props: { info: SourceInfo }) {
         <Note text={t(I18N_KEYS.EXPLORER_SOURCE_EMPTY)} />
       </Match>
       <Match when={true}>
+        <Show when={props.info.stale === true}>
+          <Note alert text={t(I18N_KEYS.SOURCE_STALE)} />
+        </Show>
         <Code info={props.info} />
         <Show when={props.info.truncated}>
           <Note text={t(I18N_KEYS.EXPLORER_SOURCE_TRUNCATED, { count: props.info.lines.length })} />

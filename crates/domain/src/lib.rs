@@ -45,6 +45,7 @@ mod snapshot;
 mod span;
 mod statistics;
 mod symbol;
+mod text;
 mod tool;
 mod type_neighbours;
 mod vocabulary;
@@ -130,6 +131,7 @@ pub use statistics::{
     mark_tests, rank,
 };
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
+pub use text::{DecodedText, TextEncoding, decode_source};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,
