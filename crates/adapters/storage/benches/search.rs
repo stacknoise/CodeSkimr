@@ -5,7 +5,11 @@
 use std::hint::black_box;
 use std::process::ExitCode;
 
-use codeskimr_domain::SnapshotId;
+use codeskimr_application::ports::{
+    AiAnswer, AiOutput, AnswerLanguage, AnswerQuery, AnswerToKeep, DetailLevel,
+    EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+};
+use codeskimr_domain::{ProjectId, SnapshotId, Timestamp};
 use codeskimr_storage::ProjectDb;
 use criterion::Criterion;
 
@@ -21,6 +25,10 @@ const PART_COUNT: usize = 8;
 const PARTS: [&str; PART_COUNT] = [
     "parse", "scan", "build", "index", "render", "load", "find", "check",
 ];
+/// Characters of one kept answer in the benchmark of the search over the answers.
+const ANSWER_CHARS: usize = 5_000;
+/// The words of the query over the kept answers.
+const ANSWER_QUERY: &str = "scan index";
 /// The longest query the benchmark types: a part of a name that exists many times.
 const TYPED: &str = "scanindex";
 
@@ -58,6 +66,67 @@ fn keystroke(store: &ProjectDb, typed: usize) -> Option<()> {
     Some(())
 }
 
+/// Every how many answers one holds the words of the query: a query of whole words matches a part
+/// of the answers, not all of them.
+const MATCH_EVERY: u64 = 4;
+/// The word the filler of an answer is made of.
+const FILLER: &str = "the ";
+
+/// The text of the kept answer number `id`: filler, and the words of the query in every
+/// `MATCH_EVERY`th answer.
+fn answer_text(id: u64) -> String {
+    let mut text = String::with_capacity(ANSWER_CHARS);
+    if id.is_multiple_of(MATCH_EVERY) {
+        text.push_str(ANSWER_QUERY);
+        text.push(' ');
+    }
+    while text.len() < ANSWER_CHARS {
+        text.push_str(FILLER);
+    }
+    text
+}
+
+/// A store with the most kept answers a project holds.
+fn answers_store(store: &ProjectDb) -> Option<()> {
+    for id in 0..u64::from(EXPLAIN_ANSWERS_MAX_PER_PROJECT) {
+        let key = format!("key-{id}");
+        let answer = AiAnswer {
+            text: answer_text(id),
+            model: "model".to_owned(),
+            cut_off: false,
+        };
+        store
+            .keep_answer(&AnswerToKeep {
+                project: ProjectId::new(1),
+                key: &key,
+                qualified_name: "a.B.c",
+                path: "src/b.rs",
+                text_digest: "digest",
+                output: AiOutput::Explanation,
+                level: DetailLevel::Simple,
+                language: AnswerLanguage::En,
+                answer: &answer,
+                now: Timestamp(i64::try_from(id).ok()?),
+            })
+            .ok()?;
+    }
+    Some(())
+}
+
+/// One search over the kept answers.
+fn answers(store: &ProjectDb) -> Option<()> {
+    black_box(
+        store
+            .search_answers(&AnswerQuery {
+                project: ProjectId::new(1),
+                text: ANSWER_QUERY,
+                language: AnswerLanguage::En,
+            })
+            .ok()?,
+    );
+    Some(())
+}
+
 fn searches(c: &mut Criterion) -> Option<()> {
     let store = store()?;
     keystroke(&store, 1)?;
@@ -65,6 +134,9 @@ fn searches(c: &mut Criterion) -> Option<()> {
     for (name, typed) in [("typed_1", 1), ("typed_3", 3), ("typed_9", TYPED.len())] {
         group.bench_function(name, |b| b.iter(|| keystroke(&store, typed)));
     }
+    answers_store(&store)?;
+    answers(&store)?;
+    group.bench_function("explanations_500", |b| b.iter(|| answers(&store)));
     group.finish();
     Some(())
 }

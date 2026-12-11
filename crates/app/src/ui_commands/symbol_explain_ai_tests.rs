@@ -532,3 +532,79 @@ fn the_explanation_is_the_default_output() {
     let call: AiExplainInput = serde_json::from_value(json!({"project": 1, "symbol": 2})).unwrap();
     assert_eq!(call.output, AiOutput::Explanation);
 }
+
+/// The quick search of the page in the browser, asking for the kept explanations too.
+fn search_explanations(
+    fixture: &Fixture,
+    who: Principal,
+    project: u64,
+    query: &str,
+) -> serde_json::Value {
+    fixture
+        .call_as(
+            who,
+            "search.query",
+            json!({
+                "project": project,
+                "query": query,
+                "explanations": true,
+                "explanation_language": "en",
+            }),
+        )
+        .unwrap()
+}
+
+#[test]
+fn a_kept_explanation_is_found_in_the_search_and_marked_outdated_after_the_code_changed() {
+    let (fixture, (project, add), (command, _recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let found = search_explanations(&fixture, principal::browser_client(), project, "numbers");
+    let hits = found["explanations"].as_array().unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0]["output"], "explanation");
+    assert_eq!(hits[0]["language"], "en");
+    assert_eq!(hits[0]["outdated"], false);
+    assert!(hits[0]["snippet"].as_str().unwrap().contains("numbers"));
+    let file = fixture.root.path().join("app/Calculator.cs");
+    let changed = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("a + b", "b + a + 0");
+    std::fs::write(&file, changed).unwrap();
+    let again = search_explanations(&fixture, principal::browser_client(), project, "numbers");
+    assert_eq!(again["explanations"][0]["outdated"], true);
+}
+
+#[test]
+fn a_caller_without_the_right_gets_the_answer_of_a_search_that_did_not_ask() {
+    let (fixture, (project, add), (command, _recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    for who in [principal::remote_client(), principal::reader()] {
+        let asked = search_explanations(&fixture, who, project, "numbers");
+        let plain = fixture
+            .call_as(
+                who,
+                "search.query",
+                json!({ "project": project, "query": "numbers" }),
+            )
+            .unwrap();
+        assert_eq!(
+            asked, plain,
+            "the answer tells nothing about kept explanations"
+        );
+        assert!(asked.get("explanations").is_none());
+    }
+}
+
+#[test]
+fn the_search_finds_only_the_language_of_the_app() {
+    let (fixture, (project, add), (command, _recorder)) = switched_on_project();
+    ask(&command, (project, &add), true).unwrap();
+    let german = fixture
+        .call_as(
+            principal::browser_client(),
+            "search.query",
+            json!({ "project": project, "query": "numbers", "explanations": true, "explanation_language": "de" }),
+        )
+        .unwrap();
+    assert!(german.get("explanations").is_none());
+}

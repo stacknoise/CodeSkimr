@@ -3,17 +3,21 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiAnswer, AiOutput, AnswerLanguage, AnswerToKeep, DetailLevel, EXPLAIN_ANSWER_MAX_CHARS,
-    EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore, KeptAnswers,
+    AiAnswer, AiOutput, AnswerHit, AnswerLanguage, AnswerQuery, AnswerToKeep, DetailLevel,
+    EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS,
+    EXPLAIN_SEARCH_MAX_HITS, EXPLAIN_SEARCH_MAX_WORDS, EXPLAIN_SEARCH_SNIPPET_WORDS,
+    EXPLAIN_SNIPPET_CLOSE, EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers,
 };
-use codeskimr_domain::ProjectId;
-use rusqlite::{OptionalExtension, params};
+use codeskimr_domain::{ProjectId, Timestamp};
+use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::codec::{column_int, small_from};
 use crate::consts::{
     ANSWER_LANGUAGE_DE, ANSWER_LANGUAGE_EN, ANSWER_LEVEL_PRECISE, ANSWER_LEVEL_SIMPLE,
-    ANSWER_OUTPUT_EXPLANATION, ANSWER_OUTPUT_PSEUDOCODE,
+    ANSWER_OUTPUT_EXPLANATION, ANSWER_OUTPUT_PSEUDOCODE, FTS_QUOTE, FTS_QUOTE_DOUBLED,
+    FTS_WORD_JOIN,
 };
+use crate::error::{StorageError, StorageResult};
 use crate::sql;
 use crate::store::ProjectDb;
 
@@ -41,6 +45,95 @@ const fn language_label(language: AnswerLanguage) -> &'static str {
     }
 }
 
+/// The output a stored label names.
+fn output_of(label: &str) -> StorageResult<AiOutput> {
+    match label {
+        ANSWER_OUTPUT_EXPLANATION => Ok(AiOutput::Explanation),
+        ANSWER_OUTPUT_PSEUDOCODE => Ok(AiOutput::Pseudocode),
+        _ => Err(StorageError::OutOfRange),
+    }
+}
+
+/// The level a stored label names.
+fn level_of(label: &str) -> StorageResult<DetailLevel> {
+    match label {
+        ANSWER_LEVEL_SIMPLE => Ok(DetailLevel::Simple),
+        ANSWER_LEVEL_PRECISE => Ok(DetailLevel::Precise),
+        _ => Err(StorageError::OutOfRange),
+    }
+}
+
+/// The answer language a stored label names.
+fn language_of(label: &str) -> StorageResult<AnswerLanguage> {
+    match label {
+        ANSWER_LANGUAGE_DE => Ok(AnswerLanguage::De),
+        ANSWER_LANGUAGE_EN => Ok(AnswerLanguage::En),
+        _ => Err(StorageError::OutOfRange),
+    }
+}
+
+/// One row of a search: name, path, output, level, language, snippet, digest, time.
+type HitRow = (String, String, String, String, String, String, String, i64);
+
+/// Reads a row of the search.
+fn read_hit_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HitRow> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+        row.get(5)?,
+        row.get(6)?,
+        row.get(7)?,
+    ))
+}
+
+/// Turns a row of the search into a hit.
+fn hit_of(row: HitRow) -> StorageResult<AnswerHit> {
+    let (qualified_name, path, output, level, language, snippet, text_digest, kept) = row;
+    Ok(AnswerHit {
+        qualified_name,
+        path,
+        output: output_of(&output)?,
+        level: level_of(&level)?,
+        language: language_of(&language)?,
+        snippet,
+        text_digest,
+        kept_at: Timestamp(kept),
+    })
+}
+
+/// What the user typed as a match expression of the index: every word a quoted phrase, so that no
+/// operator, column filter or `NEAR` can be written. Only the first characters and words count.
+/// `None` if there is no word.
+fn phrases(text: &str) -> Option<String> {
+    let cut: String = text.chars().take(EXPLAIN_SEARCH_MAX_CHARS).collect();
+    let words: Vec<String> = cut
+        .split_whitespace()
+        .take(EXPLAIN_SEARCH_MAX_WORDS)
+        .map(|word| {
+            let doubled = word.replace(FTS_QUOTE, FTS_QUOTE_DOUBLED);
+            format!("{FTS_QUOTE}{doubled}{FTS_QUOTE}")
+        })
+        .collect();
+    (!words.is_empty()).then(|| words.join(FTS_WORD_JOIN))
+}
+
+/// The text of an answer without the characters that mark a hit in a snippet, so that an answer
+/// cannot fake a mark.
+fn without_marks(text: &str) -> String {
+    text.replace([EXPLAIN_SNIPPET_OPEN, EXPLAIN_SNIPPET_CLOSE], FTS_WORD_JOIN)
+}
+
+/// Brings the index in step with the table after answers were replaced or deleted, and merges its
+/// segments, so that the text of an answer that is gone does not stay in a segment.
+fn tidy_index(tx: &Transaction<'_>) -> StorageResult<()> {
+    tx.execute(sql::EXPLAIN_FTS_DELETE_ORPHANS, [])?;
+    tx.execute(sql::EXPLAIN_FTS_OPTIMIZE, [])?;
+    Ok(())
+}
+
 impl ExplainAnswerStore for ProjectDb {
     fn kept_answer(&self, project: ProjectId, key: &str) -> Result<Option<AiAnswer>, CodedError> {
         self.read(|conn| {
@@ -65,6 +158,7 @@ impl ExplainAnswerStore for ProjectDb {
         if keep.answer.cut_off || keep.answer.text.chars().count() > EXPLAIN_ANSWER_MAX_CHARS {
             return Ok(());
         }
+        let text = without_marks(&keep.answer.text);
         self.write_erasing(|tx| {
             let project = column_int(keep.project.get())?;
             tx.execute(
@@ -79,7 +173,7 @@ impl ExplainAnswerStore for ProjectDb {
                     level_label(keep.level),
                     language_label(keep.language),
                     keep.answer.model,
-                    keep.answer.text,
+                    text,
                     keep.now.0,
                 ],
             )?;
@@ -87,7 +181,45 @@ impl ExplainAnswerStore for ProjectDb {
                 sql::EXPLAIN_ANSWER_TRIM,
                 params![project, EXPLAIN_ANSWERS_MAX_PER_PROJECT],
             )?;
-            Ok(())
+            let id: Option<i64> = tx
+                .query_row(sql::EXPLAIN_ANSWER_ID, params![project, keep.key], |row| {
+                    row.get(0)
+                })
+                .optional()?;
+            if let Some(id) = id {
+                tx.execute(
+                    sql::EXPLAIN_FTS_INSERT,
+                    params![id, text, language_label(keep.language)],
+                )?;
+            }
+            tidy_index(tx)
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError> {
+        let Some(matching) = phrases(query.text) else {
+            return Ok(Vec::new());
+        };
+        let marks = (
+            EXPLAIN_SNIPPET_OPEN.to_string(),
+            EXPLAIN_SNIPPET_CLOSE.to_string(),
+        );
+        self.read(|conn| {
+            let mut statement = conn.prepare_cached(sql::EXPLAIN_ANSWER_SEARCH)?;
+            let rows = statement.query_map(
+                params![
+                    matching,
+                    column_int(query.project.get())?,
+                    language_label(query.language),
+                    marks.0,
+                    marks.1,
+                    EXPLAIN_SEARCH_SNIPPET_WORDS,
+                    EXPLAIN_SEARCH_MAX_HITS,
+                ],
+                read_hit_row,
+            )?;
+            rows.map(|row| hit_of(row?)).collect()
         })
         .map_err(CodedError::from)
     }
@@ -110,7 +242,7 @@ impl ExplainAnswerStore for ProjectDb {
                 sql::EXPLAIN_ANSWER_DELETE_PROJECT,
                 params![column_int(project.get())?],
             )?;
-            Ok(())
+            tidy_index(tx)
         })
         .map_err(CodedError::from)
     }
@@ -129,6 +261,7 @@ impl ExplainAnswerStore for ProjectDb {
     fn forget_all_answers(&self) -> Result<u32, CodedError> {
         self.write_erasing(|tx| {
             tx.execute(sql::EXPLAIN_ANSWER_DELETE_ALL, [])?;
+            tidy_index(tx)?;
             Ok(0)
         })
         .map_err(CodedError::from)

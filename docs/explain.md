@@ -75,3 +75,14 @@ A request that runs is held in a list of the running requests under the same key
 ## The answer in parts (ADR 0200)
 
 The provider is asked to send the explanation as it writes it (`stream`): Anthropic as server-sent events, a local model in the chat form of the `OpenAI` API. The command `symbols.explain_ai` still answers once, when the explanation is complete; meanwhile the page looks at the preview of the same request every second and gets `partial_text`, the text so far (at most 256 KiB, never kept, never an answer). Three limits hold for every answer: no data for `explain.ai.timeout_seconds` gives it up (the wait counts from the sending of the request, so it also covers the time a model needs before its first word) (`XPL-601`, also when the connection ends before the provider said it was done), no answer is read beyond 4 MiB of data, and none takes longer than one hour; the last two end the reading with the text that is there, marked as cut off. A request that is given up is closed at once. Only a complete answer is kept; a part and a cut-off answer never are. A server that does not stream (it answers with plain JSON) is read as before.
+
+## Search in the kept explanations (ADR 0212)
+
+`search.query` takes the inputs `explanations` (default off) and `explanation_language` (`de` or `en`, default `en`; the screen sends the language of the app). With them, the answer holds the list `explanations` with the kept answers of the searched project (or of every project with `all_projects`) that hold the words, best first, at most 20 per project. A hit has the project, the qualified name and path of the symbol, the output (`explanation` or `pseudocode`), the language, a `snippet` and `outdated`.
+
+- **Right.** It needs the right `explain_ai` (the owner's browser). For every other caller (MCP channels, readers, tokens without it) the answer is the same as for a search that did not ask: no list, no count, no error, and the index is not asked.
+- **Words.** Every word the user types is quoted as a phrase, so there is no operator, no column filter and no `NEAR`; at most 8 words and 200 characters count. The standard tokenizer ignores case and diacritics; there is no stemming, and only answers in the asked language are found.
+- **Snippet.** Plain text, never markup. The hit words sit between the characters U+0001 and U+0002; an answer cannot carry them, because the store replaces them with a space.
+- **Outdated.** `outdated` is `true` if the text of the symbol differs from the text the answer was asked for (a digest over output and text, kept with the answer), `false` if it is the same and `null` if the symbol cannot be read now (for example a name that exists twice).
+- **Storage.** The index `explain_answers_fts` lies in the file of the project beside the table. Forgetting, replacing and making room overwrite the deleted text and merge the index; the log is cut after the write.
+
