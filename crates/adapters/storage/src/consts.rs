@@ -50,6 +50,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0046_member_links.sql"),
     include_str!("../migrations/0047_source_generation.sql"),
     include_str!("../migrations/0048_level2_language_time.sql"),
+    include_str!("../migrations/0049_explain_answers.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -384,3 +385,16 @@ pub const DISOWNED_CHUNK: usize = 10_000;
 pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
 /// The value of `level2_container.engine` for Podman.
 pub const CONTAINER_ENGINE_PODMAN: &str = "podman";
+
+/// Label of the output `explanation` in a kept answer.
+pub const ANSWER_OUTPUT_EXPLANATION: &str = "explanation";
+/// Label of the output `pseudocode` in a kept answer.
+pub const ANSWER_OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// Label of the level `simple` in a kept answer.
+pub const ANSWER_LEVEL_SIMPLE: &str = "simple";
+/// Label of the level `precise` in a kept answer.
+pub const ANSWER_LEVEL_PRECISE: &str = "precise";
+/// Label of the answer language German in a kept answer.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// Label of the answer language English in a kept answer.
+pub const ANSWER_LANGUAGE_EN: &str = "en";

@@ -439,6 +439,7 @@ projects-db-about-layer-uses = Welche Schichten eine Schicht verwenden darf.
 projects-db-about-layers = Die Schichten des Projekts, wie die Regeldatei sie festlegt.
 projects-db-about-level2-consent = Ob die Nutzung von Stufe 2 (Prüfung mit Sprachwerkzeugen) erlaubt wurde.
 projects-db-about-level2-container = Welche Container-Engine Stufe 2 für das Projekt ausführt und ob ein Daemon, der als root läuft, freigegeben wurde.
+projects-db-about-explain-answers = Die gespeicherten Antworten der KI-Erklärung (Text des Anbieters, mit Name und Pfad des Symbols). Nie der gesendete Quelltext.
 projects-db-about-trend-points = Die Kennzahlen jedes Scans (Größe, Komplexität, Kopplung, Syntaxprobleme), die nach dem Löschen der Snapshots bleiben, für die spätere Trend-Ansicht. Nur Zahlen.
 projects-db-about-file-trend = Der Verlauf einzelner Dateien über die Scans (geänderter Inhalt, Komplexität, Zeilen), der nach dem Löschen der Snapshots bleibt, für die Hotspot-Ansicht. Nur Dateinamen und Zahlen.
 projects-db-about-level2-languages = Die Sprachen, die Stufe 2 im letzten Scan geprüft hat.

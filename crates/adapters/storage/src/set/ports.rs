@@ -6,20 +6,21 @@ use std::sync::Arc;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
-    AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
-    AnnotationStore, AnnotationUpdate, BridgeSymbols, Changed, CodeIndex, CodeMapRead, CodeMapRows,
-    CodeOutline, CodeSpan, CodeStatistics, Compaction, ComparisonSource, Confirmation, Confirmed,
-    ConsentGrant, ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot,
-    DatabaseSizes, Decision, DependencyPage, DependencyQuery, FileEdge, FileHistory, FileHit,
-    FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
-    LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex,
-    PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows,
-    RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement,
-    ReportWrite, RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore,
-    SearchHit, SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore,
-    StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail,
-    SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus,
-    UnusedCounts, UsageIndex, UsagePage,
+    AiAnswer, AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation,
+    AnnotationFilter, AnnotationStore, AnnotationUpdate, AnswerToKeep, BridgeSymbols, Changed,
+    CodeIndex, CodeMapRead, CodeMapRows, CodeOutline, CodeSpan, CodeStatistics, Compaction,
+    ComparisonSource, Confirmation, Confirmed, ConsentGrant, ConsentRecord, ConsentStore,
+    ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes, Decision, DependencyPage,
+    DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit, FileOwner, FilePoint,
+    FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore, LanguageShare,
+    Level2Replacement, MemberRow, OutlineNode, PendingReference, PreviousIndex, PreviousState,
+    ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut, RankedRows, RankingRequest,
+    ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites, Replacement, ReportWrite,
+    RetentionStore, SameName, ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit,
+    SimilarHit, SimilarQuery, SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup,
+    StatisticsSummary, StoredNames, StoredReferences, StoredSymbol, SymbolDetail, SymbolKey,
+    SymbolState, SymbolStates, SyntaxErrorFile, ToolReportStore, TypeFocus, UnusedCounts,
+    UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -256,6 +257,24 @@ impl ConsentStore for SqliteStore {
 
     fn store_container(&self, grant: &ContainerGrant) -> Result<(), CodedError> {
         ConsentStore::store_container(&*self.of_project(grant.project())?, grant)
+    }
+}
+
+impl ExplainAnswerStore for SqliteStore {
+    fn kept_answer(&self, project: ProjectId, key: &str) -> Result<Option<AiAnswer>, CodedError> {
+        ExplainAnswerStore::kept_answer(&*self.of_project(project)?, project, key)
+    }
+
+    fn keep_answer(&self, keep: &AnswerToKeep<'_>) -> Result<(), CodedError> {
+        ExplainAnswerStore::keep_answer(&*self.of_project(keep.project)?, keep)
+    }
+
+    fn count_answers(&self, project: ProjectId) -> Result<u32, CodedError> {
+        ExplainAnswerStore::count_answers(&*self.of_project(project)?, project)
+    }
+
+    fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError> {
+        ExplainAnswerStore::forget_answers(&*self.of_project(project)?, project)
     }
 }
 
