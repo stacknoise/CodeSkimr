@@ -11,27 +11,10 @@ use codeskimr_domain::ProjectId;
 use crate::error::CodedError;
 use crate::ports::{CodeIndex, FileEdge, FileHistory, ReferencePlaces, ScanChange};
 
-/// The percent base of the coupling.
-const PERCENT: u32 = 100;
-/// How many shared scans a pair names in its detail.
-const RECENT_SCANS: usize = 3;
+mod consts;
 
-/// Scans read if the caller names no window.
-pub const WINDOW: u32 = 100;
-/// Most scans read, whatever the caller asks for.
-pub const WINDOW_MAX: u32 = 300;
-/// Shared scans a pair needs if the caller names no minimum.
-pub const MIN_SHARED: u32 = 5;
-/// Scans with more changed files than this are skipped if the caller names no limit.
-pub const MAX_FILES: u32 = 30;
-/// Pairs of the answer if the caller names no limit.
-pub const LIMIT: u32 = 200;
-/// Most pairs of the answer, whatever the caller asks for.
-pub const LIMIT_MAX: u32 = 1000;
-
-/// No scan with more changed files than this is read, whatever the caller asks for: the pairs of
-/// a scan grow with the square of its files.
-pub const HARD_MAX_FILES: u32 = 100;
+pub use consts::{HARD_MAX_FILES, LIMIT, LIMIT_MAX, MAX_FILES, MIN_SHARED, WINDOW, WINDOW_MAX};
+use consts::{PERCENT, RECENT_SCANS};
 
 /// What a caller asks for; every value left out takes its default.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
