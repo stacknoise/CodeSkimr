@@ -349,14 +349,17 @@ const fn typed_shape(field: u32) -> Option<(bool, usize)> {
     }
 }
 
-/// Stores a typed range in the range or the enclosing range of an occurrence, whichever its
-/// field is; `places` are the range and the enclosing range, in this order.
-fn put_typed(number: u32, bytes: &[u8], places: [&mut Placed; 2]) -> Result<(), Corruption> {
+/// Stores a typed range in the range or in the enclosing range of an occurrence, whichever its
+/// field is.
+fn put_typed(
+    number: u32,
+    bytes: &[u8],
+    range: &mut Placed,
+    enclosing: &mut Placed,
+) -> Result<(), Corruption> {
     let (is_enclosing, count) = typed_shape(number).unwrap_or_default();
-    let target = places.into_iter().nth(usize::from(is_enclosing));
-    if let Some(target) = target {
-        target.typed = Some(RangeNumbers::typed(bytes, count)?);
-    }
+    let target = if is_enclosing { enclosing } else { range };
+    target.typed = Some(RangeNumbers::typed(bytes, count)?);
     Ok(())
 }
 
@@ -375,7 +378,7 @@ fn decode_occurrence(
             (OCCURRENCE_RANGE, value) => range.plain.absorb(value)?,
             (OCCURRENCE_ENCLOSING_RANGE, value) => enclosing.plain.absorb(value)?,
             (number, Value::Bytes(bytes)) if typed_shape(number).is_some() => {
-                put_typed(number, bytes, [&mut range, &mut enclosing])?;
+                put_typed(number, bytes, &mut range, &mut enclosing)?;
             }
             (OCCURRENCE_SYMBOL, Value::Bytes(bytes)) => {
                 symbol = Some(symbols.intern(text(bytes, MAX_SYMBOL_BYTES)?)?);
