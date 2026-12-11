@@ -130,6 +130,7 @@ graph-view-matrix = Matrix
 graph-view-matrix-off = Die Matrix zeigt Module. Wähle zuerst die Ebene „Module“.
 graph-view-picture = Bild
 graph-view-picture-off = Das Bild zeigt die Schichten. Wähle zuerst die Ebene „Schichten“.
+graph-view-path = Pfad
 graph-matrix-aria = Abhängigkeitsmatrix der Module
 graph-matrix-search = Modul suchen
 graph-matrix-group = Nach Schichten gruppieren

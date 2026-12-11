@@ -191,6 +191,7 @@ const VIEW_PARTS: Record<string, readonly string[]> = {
   [VIEW.matrix]: Object.values(MATRIX_ADDRESS),
   [VIEW.bundled]: [VIEW_ADDRESS.strength, VIEW_ADDRESS.bundledViolations],
   [VIEW.picture]: [VIEW_ADDRESS.show],
+  [VIEW.path]: [],
 };
 
 /** Removes from the address the parts of every view but `shown`, so that a switch of the view does

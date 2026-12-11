@@ -1,0 +1,37 @@
+import type { PlaceOut } from "../../sequence/types";
+
+/** One call of a path (`Step` in crates/screens/src/symbol_path.rs). */
+export interface StepOut {
+  caller: PlaceOut;
+  callee: PlaceOut;
+  path: string;
+  line: number;
+  confidence: string;
+  verified: boolean;
+  alternatives: PlaceOut[];
+}
+
+/** One path, shortest first. */
+export interface RouteOut {
+  length: number;
+  confidence: string;
+  presumed_steps: number;
+  layers: string[];
+  steps: StepOut[];
+}
+
+/** The answer of `symbols.path`. */
+export interface PathAnswer {
+  snapshot: number;
+  from: PlaceOut;
+  to: PlaceOut;
+  depth: number;
+  routes: RouteOut[];
+  cut: boolean;
+}
+
+/** A symbol picked as one end of a path. */
+export interface PathEnd {
+  id: number;
+  name: string;
+}

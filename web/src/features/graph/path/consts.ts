@@ -1,0 +1,34 @@
+/** The command of the view (crates/screens/src/symbol_path.rs, ADR 0217). */
+export const COMMAND = "symbols.path";
+
+/** The depths the choice offers; the server keeps them within its own maximum of 12. */
+export const DEPTHS = [4, 6, 8, 10, 12] as const;
+export const DEFAULT_DEPTH = 8;
+/** How many paths the choice offers; the server lists at most five. */
+export const PATH_COUNTS = [1, 2, 3, 4, 5] as const;
+export const DEFAULT_PATHS = 3;
+
+/** How the server names the confidence of a step and of a path. */
+export const CERTAIN = "certain";
+export const PROBABLE = "probable";
+
+/** The way the paths are shown: as a list of steps or as the sequence diagram of the chosen path. */
+export const SHOWN = { list: "list", sequence: "sequence" } as const;
+export type Shown = (typeof SHOWN)[keyof typeof SHOWN];
+
+/** The two ends of a path. */
+export const END = { from: "from", to: "to" } as const;
+export type End = (typeof END)[keyof typeof END];
+
+/** The separators of the segments of a qualified name, as the sequence view cuts them. */
+export const OWNER_SEPARATORS = ["::", "."] as const;
+/** The index of the first path: the one that is chosen when a search ends. */
+export const FIRST = 0;
+/** The number of the first call of a diagram. */
+export const FIRST_CALL = 1;
+/** The text between the layers a path crosses. */
+export const LAYER_ARROW = " → ";
+/** The text between the caller and the callee of a step. */
+export const CALL_ARROW = " → ";
+/** The text between the file and the line of a call. */
+export const PLACE_JOIN = ":";

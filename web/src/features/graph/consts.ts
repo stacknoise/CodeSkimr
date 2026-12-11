@@ -239,6 +239,7 @@ export const VIEW = {
   matrix: "matrix",
   bundled: "bundled",
   picture: "picture",
+  path: "path",
 } as const;
 /** The level each view draws, `null` if it draws on every level (the map). */
 export const VIEW_LEVEL: Record<string, (typeof LEVEL)[keyof typeof LEVEL] | null> = {
@@ -246,6 +247,7 @@ export const VIEW_LEVEL: Record<string, (typeof LEVEL)[keyof typeof LEVEL] | nul
   [VIEW.matrix]: LEVEL.modules,
   [VIEW.bundled]: LEVEL.modules,
   [VIEW.picture]: LEVEL.layers,
+  [VIEW.path]: null,
 };
 /** The steps of the colour ramp of the matrix: a cell with the most uses gets the last one. */
 export const MATRIX_STEPS = 5;

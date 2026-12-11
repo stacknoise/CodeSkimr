@@ -1,0 +1,333 @@
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { t } from "../../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../../shared/i18n/keys";
+import { activeProject } from "../../../shared/project/active";
+import { BareButton, Button } from "../../../shared/ui/Button";
+import { ChoiceSelect } from "../../../shared/ui/ChoiceSelect";
+import { TONE } from "../../../shared/ui/consts";
+import { LoadFailure } from "../../../shared/ui/LoadFailure";
+import { Pill } from "../../../shared/ui/Pill";
+import { ToggleSwitch } from "../../../shared/ui/ToggleSwitch";
+import { SHOW } from "../../sequence/consts";
+import { CallPanel } from "../../sequence/CallPanel";
+import { place } from "../../sequence/layout";
+import { SequenceLink } from "../../sequence/SequenceLink";
+import { SequenceSvg } from "../../sequence/SequenceSvg";
+import { projectBusy } from "../../projects/busy";
+import { LEVEL } from "../consts";
+import { graphLevel, setGraphView } from "../graph";
+import { VIEW } from "../consts";
+import { ViewSwitch } from "../ViewSwitch";
+import {
+  DEPTHS,
+  END,
+  CALL_ARROW,
+  LAYER_ARROW,
+  PLACE_JOIN,
+  PATH_COUNTS,
+  SHOWN,
+  CERTAIN,
+  type End,
+  type Shown,
+} from "./consts";
+import { asSequence, stepPresumed } from "./model";
+import {
+  choosePath,
+  clearPath,
+  pathAnswer,
+  pathBusy,
+  pathChosen,
+  pathCount,
+  pathDepth,
+  pathFailure,
+  pathFrom,
+  pathShown,
+  pathTests,
+  pathTo,
+  pickEnd,
+  searchPath,
+  setPathCount,
+  setPathDepth,
+  setPathShown,
+  setPathTests,
+  swapEnds,
+} from "./path";
+import type { PathAnswer, RouteOut, StepOut } from "./types";
+import styles from "./Path.module.css";
+
+/** The chip of a step or a path: checked, or presumed with the tooltip that says why. */
+function Chip(props: { presumed: boolean }) {
+  return (
+    <Pill
+      tone={props.presumed ? TONE.warn : TONE.good}
+      title={t(props.presumed ? I18N_KEYS.CALLPATH_PRESUMED_TIP : I18N_KEYS.CALLPATH_CHECKED_TIP)}
+    >
+      {t(props.presumed ? I18N_KEYS.SEQUENCE_PRESUMED : I18N_KEYS.SEQUENCE_CHECKED)}
+    </Pill>
+  );
+}
+
+/** One end of the path: its name, and the button that picks another symbol. */
+function EndPicker(props: { end: End }) {
+  const chosen = () => (props.end === END.from ? pathFrom() : pathTo());
+  return (
+    <div class={styles.end}>
+      {t(props.end === END.from ? I18N_KEYS.CALLPATH_FROM : I18N_KEYS.CALLPATH_TO)}
+      <span class={styles.endName} title={chosen()?.name}>
+        {chosen()?.name ?? t(I18N_KEYS.CALLPATH_NONE)}
+      </span>
+      <Button small onClick={() => pickEnd(props.end)}>
+        {t(I18N_KEYS.CALLPATH_PICK)}
+      </Button>
+    </div>
+  );
+}
+
+/** The limits of the search and the way the result is shown. */
+function Choices() {
+  return (
+    <>
+      <ChoiceSelect
+        label={t(I18N_KEYS.SEQUENCE_DEPTH)}
+        options={DEPTHS.map((depth) => ({ id: String(depth), text: String(depth) }))}
+        value={String(pathDepth())}
+        onChange={(id) => setPathDepth(Number(id))}
+        ordered
+      />
+      <ChoiceSelect
+        label={t(I18N_KEYS.CALLPATH_COUNT)}
+        options={PATH_COUNTS.map((count) => ({ id: String(count), text: String(count) }))}
+        value={String(pathCount())}
+        onChange={(id) => setPathCount(Number(id))}
+        ordered
+      />
+      <ToggleSwitch checked={pathTests()} onChange={setPathTests}>
+        {t(I18N_KEYS.CALLPATH_TESTS)}
+      </ToggleSwitch>
+      <ChoiceSelect
+        label={t(I18N_KEYS.CALLPATH_SHOWN)}
+        options={[
+          { id: SHOWN.list, text: t(I18N_KEYS.CALLPATH_SHOWN_LIST) },
+          { id: SHOWN.sequence, text: t(I18N_KEYS.CALLPATH_SHOWN_SEQUENCE) },
+        ]}
+        value={pathShown()}
+        onChange={(id: Shown) => setPathShown(id)}
+        ordered
+      />
+    </>
+  );
+}
+
+/** The bar above the result: the view, both ends, the limits and the check with level 2, which is
+ * not available yet. */
+function Bar() {
+  return (
+    <div class={styles.toolbar}>
+      <ViewSwitch
+        view={VIEW.path}
+        matrixPossible={graphLevel() === LEVEL.modules}
+        pictureOk={graphLevel() === LEVEL.layers}
+        onView={setGraphView}
+      />
+      <EndPicker end={END.from} />
+      <Button small title={t(I18N_KEYS.CALLPATH_SWAP_TIP)} onClick={swapEnds}>
+        {t(I18N_KEYS.CALLPATH_SWAP)}
+      </Button>
+      <EndPicker end={END.to} />
+      <Choices />
+      <Button small disabled title={t(I18N_KEYS.CALLPATH_LEVEL2_OFF)}>
+        {t(I18N_KEYS.CALLPATH_LEVEL2)}
+      </Button>
+    </div>
+  );
+}
+
+/** The row of one step: the call, its place in the file and its chip. */
+function StepRow(props: { step: StepOut }) {
+  return (
+    <tr>
+      <td>
+        {props.step.caller.qualified_name}
+        {CALL_ARROW}
+        <SequenceLink place={props.step.callee}>{props.step.callee.qualified_name}</SequenceLink>
+        <Show when={props.step.alternatives.length > 0}>
+          <p class={styles.note}>{t(I18N_KEYS.CALLPATH_ALTERNATIVES)}</p>
+          <ul class={styles.alternatives}>
+            <For each={props.step.alternatives}>
+              {(other) => (
+                <li>
+                  <SequenceLink place={other}>{other.qualified_name}</SequenceLink>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </td>
+      <td class={styles.place}>{[props.step.path, props.step.line].join(PLACE_JOIN)}</td>
+      <td>
+        <Chip presumed={stepPresumed(props.step)} />
+      </td>
+    </tr>
+  );
+}
+
+/** The steps of one path as a table. table-plain: the steps are the order of the calls of one path, so there is nothing to sort or to widen. */
+function Steps(props: { steps: StepOut[] }) {
+  return (
+    <table class={styles.steps}>
+      <thead>
+        <tr>
+          <th>{t(I18N_KEYS.CALLPATH_COL_CALL)}</th>
+          <th>{t(I18N_KEYS.CALLPATH_COL_PLACE)}</th>
+          <th>{t(I18N_KEYS.CALLPATH_COL_CHECK)}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={props.steps}>{(step) => <StepRow step={step} />}</For>
+      </tbody>
+    </table>
+  );
+}
+
+/** The head of a path: its number, length, certainty and the layers it crosses. */
+function RouteHead(props: { route: RouteOut; number: number }) {
+  return (
+    <>
+      <strong>{t(I18N_KEYS.CALLPATH_ROUTE, { number: props.number })}</strong>
+      <span>{t(I18N_KEYS.CALLPATH_LENGTH, { count: props.route.length })}</span>
+      <Chip presumed={props.route.confidence !== CERTAIN} />
+      <Show when={props.route.presumed_steps > 0}>
+        <span class={styles.layers}>
+          {t(I18N_KEYS.CALLPATH_PRESUMED_COUNT, { count: props.route.presumed_steps })}
+        </span>
+      </Show>
+      <Show when={props.route.layers.length > 0}>
+        <span class={styles.layers}>{props.route.layers.join(LAYER_ARROW)}</span>
+      </Show>
+    </>
+  );
+}
+
+/** The sequence diagram of the chosen path: the layout of the sequence view, with the steps of the
+ * path as its calls (ADR 0217). */
+function Diagram(props: { route: RouteOut; answer: PathAnswer }) {
+  const [picked, setPicked] = createSignal<number | null>(null);
+  const placed = createMemo(() => place(asSequence(props.route, props.answer), SHOW.all));
+  const calls = () => asSequence(props.route, props.answer).calls;
+  createEffect(
+    on(
+      () => props.route,
+      () => setPicked(null),
+    ),
+  );
+  return (
+    <>
+      <SequenceSvg state={{ placed: placed(), picked: picked(), onPick: setPicked }} />
+      <CallPanel
+        call={calls().find((call) => call.number === picked()) ?? null}
+        total={calls().length}
+      />
+    </>
+  );
+}
+
+/** The paths of the answer: one row each, the chosen one opens its steps or its diagram. */
+function Routes(props: { answer: PathAnswer }) {
+  return (
+    <ul class={styles.routes}>
+      <For each={props.answer.routes}>
+        {(route, at) => (
+          <li>
+            <BareButton
+              class={styles.route}
+              aria-pressed={pathChosen() === at()}
+              onClick={() => choosePath(at())}
+            >
+              <RouteHead route={route} number={at() + 1} />
+            </BareButton>
+            <Show when={pathChosen() === at()}>
+              <Show
+                when={pathShown() === SHOWN.list}
+                fallback={<Diagram route={route} answer={props.answer} />}
+              >
+                <Steps steps={route.steps} />
+              </Show>
+            </Show>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+/** What the answer says in words: no path, the depth searched, and a limit that stopped the search. */
+function Notes(props: { answer: PathAnswer }) {
+  return (
+    <>
+      <Show
+        when={props.answer.routes.length > 0}
+        fallback={
+          <p class={styles.note}>
+            {t(I18N_KEYS.CALLPATH_NONE_FOUND, { depth: props.answer.depth })}
+          </p>
+        }
+      >
+        <p class={styles.note}>
+          {t(I18N_KEYS.CALLPATH_COUNT_LINE, {
+            count: props.answer.routes.length,
+            depth: props.answer.depth,
+          })}
+        </p>
+      </Show>
+      <Show when={props.answer.cut}>
+        <p class={styles.note}>{t(I18N_KEYS.CALLPATH_CUT)}</p>
+      </Show>
+    </>
+  );
+}
+
+/** What is under the bar: the hint while an end is missing, the failure, or the paths. */
+function Content() {
+  const waiting = () => pathFrom() === null || pathTo() === null;
+  return (
+    <div class={styles.body}>
+      <LoadFailure failure={pathFailure()} fallback={I18N_KEYS.CALLPATH_FAILED} />
+      <Show when={waiting()}>
+        <p class={styles.note}>{t(I18N_KEYS.CALLPATH_HINT)}</p>
+      </Show>
+      <Show when={!waiting() && pathBusy() && pathAnswer() === null}>
+        <p class={styles.note}>{t(I18N_KEYS.CALLPATH_LOADING)}</p>
+      </Show>
+      <Show when={pathAnswer()}>
+        {(answer) => (
+          <>
+            <Notes answer={answer()} />
+            <Routes answer={answer()} />
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** The tab "Path" of the dependencies page (ADR 0217, mock 88): the shortest call path between two
+ * symbols over the references, with the chips "Checked" and "Presumed" on each step. */
+export function PathView(props: { project: number }) {
+  createEffect(() => {
+    // Searches again when an end, a limit or the project changes, and when a scan starts or ends.
+    projectBusy(props.project);
+    pathDepth();
+    pathCount();
+    pathTests();
+    pathFrom();
+    pathTo();
+    void searchPath();
+  });
+  onCleanup(clearPath);
+  return (
+    <div class={styles.pane} aria-label={t(I18N_KEYS.CALLPATH_ARIA)}>
+      <Bar />
+      <Content />
+    </div>
+  );
+}
