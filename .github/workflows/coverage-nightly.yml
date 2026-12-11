@@ -1,0 +1,53 @@
+# ADR 0215: the line coverage of `domain` and `application` is measured every night on main
+# (blueprint 17.1, target 80 %). For now the run only warns: the figure was never measured, so a
+# failing limit would be a guess. It becomes a failing check once the figure is known (issue #1607).
+name: coverage-nightly
+
+on:
+  schedule:
+    - cron: "52 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-nightly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+  # Target of blueprint 17.1, in percent of the lines.
+  COVERAGE_TARGET: "80"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  coverage:
+    name: coverage (nightly)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Add the LLVM tools
+        run: rustup component add llvm-tools-preview
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-llvm-cov
+      - name: Measure the lines of domain and application
+        run: |
+          cargo llvm-cov --locked --package codeskimr_domain --package codeskimr_application \
+            --json --summary-only --output-path coverage.json
+      - name: Compare with the target (warning only)
+        run: tools/ci/check_coverage.sh coverage.json "$COVERAGE_TARGET"
