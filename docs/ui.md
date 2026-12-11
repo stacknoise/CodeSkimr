@@ -48,6 +48,14 @@ Every button and every dropdown looks the same everywhere: height 32 px (26 px w
 
 Why this is a rule: before 2026-12-03 every feature styled its buttons in its own style file (37 copies of `.primary` and `.secondary`, heights between 26 and 36 px), and a button written without a class showed the look of the browser. The ESLint rule `no-restricted-syntax` in `web/eslint.literals.config.js` (job `literals`) now refuses a raw `<button>` or `<select>` outside `shared/ui`, without a list of exceptions (the old list `eslint.controls-legacy.js` is gone since every screen moved to the components); `src/tests/controls-legacy.test.ts` checks the rule itself.
 
+## Heavier links lie on top (UI principle of 2026-12-11)
+
+In every diagram where several links can run between two nodes or cross each other (dependency map,
+layer picture, bundled edges), the links are drawn in the order of their weight (number of
+dependencies): the heaviest last, so it lies over the lighter ones. Use `byWeight` from
+`web/src/features/graph/weight.ts`. Numbers on links are drawn after all lines, and every link has
+a lane of its own where its span meets another, so no number sits under a line.
+
 ## Dropdowns are sorted alphabetically (UI principle of 2026-11-28)
 
 The values of every dropdown (`<select>`) are sorted alphabetically by the text the user reads, in the language of the screen, without regard to case and accents, digits counted as numbers. Use `sortedOptions(items, text)` from `shared/ui/sortedOptions.ts`; a choice such as "All" stays in front of the list. Exceptions need a reason and carry the marker `dropdown-order:` in a comment next to the `<select>`: the scan choices of the view "Change" keep time order (newest first) and the depth choices of the usages are numbers in ascending order. A test (`sortedOptions.test.ts`) fails for a dropdown that neither sorts nor names the marker.

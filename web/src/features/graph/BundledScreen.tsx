@@ -1,3 +1,4 @@
+import { byWeight } from "./weight";
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { LegendKey } from "../../shared/legend/LegendKey";
 import type { HiddenLines } from "../../shared/legend/hiddenLines";
@@ -142,7 +143,7 @@ function Picture(props: {
       aria-label={t(I18N_KEYS.GRAPH_BUNDLED_ARIA)}
     >
       <For each={props.circle.arcs}>{(arc) => <path d={arc.path} class={styles.arc} />}</For>
-      <For each={props.cells}>
+      <For each={byWeight(props.cells)}>
         {(cell) => (
           <Strand
             cell={cell}
