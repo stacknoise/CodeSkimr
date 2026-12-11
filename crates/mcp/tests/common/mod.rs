@@ -1022,6 +1022,7 @@ fn assemble_with(
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
+            drift: Arc::new(FakeDrift),
         },
         (limits, risks()),
         PROJECT,
@@ -1591,6 +1592,7 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
+            drift: Arc::new(FakeDrift),
         },
         (limits(), risks()),
         PROJECT,
@@ -1835,4 +1837,36 @@ fn judged_languages() -> codeskimr_application::ports::FixedPatternLanguages {
             .into_iter()
             .collect(),
     )
+}
+
+/// Two points of the drift: the newer scan has one layer violation less and a new program version.
+pub struct FakeDrift;
+
+impl codeskimr_application::drift::DriftHistory for FakeDrift {
+    fn drift_points(
+        &self,
+        project: codeskimr_domain::ProjectId,
+    ) -> Result<
+        Vec<codeskimr_application::drift::DriftPoint>,
+        codeskimr_application::error::CodedError,
+    > {
+        if project != PROJECT {
+            return Err(codeskimr_application::error::CodedError::new(
+                codeskimr_codes::ErrorCode::ProjectNotFound,
+            ));
+        }
+        let point = |created, version: &str, new| codeskimr_application::drift::DriftPoint {
+            created,
+            program_version: version.to_owned(),
+            layer_violations_new: new,
+            layer_violations_old: Some(3),
+            module_cycles: Some(1),
+            ce_sum: 40,
+            rules_digest: Some("d".to_owned()),
+        };
+        Ok(vec![
+            point(1_000, "1.0.0", Some(4)),
+            point(2_000, "1.1.0", Some(3)),
+        ])
+    }
 }

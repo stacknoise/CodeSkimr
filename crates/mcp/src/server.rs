@@ -12,10 +12,11 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
     MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS,
     MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
-    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
-    MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
-    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT, MCP_TOOL_GET_INSTRUCTION,
+    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
+    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
+    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
@@ -33,19 +34,19 @@ use serde_json::Value;
 
 use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs,
-    PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
-    SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    DependenciesArgs, DiffArgs, DriftArgs, ImpactArgs, InstructionArgs, InstructionListArgs,
+    InstructionsArgs, PatternsArgs, ProjectArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs,
+    SimilarArgs, SymbolArgs, SyntaxErrorsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
     READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
     TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS,
     TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES,
     TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
-    TOOL_GET_DEPENDENCIES, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT,
-    TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
-    TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
-    TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS,
+    TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF,
+    TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME,
+    TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
@@ -120,6 +121,7 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<ImpactArgs>(messages, TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_CHANGE)?,
         definition::<DiffArgs>(messages, TOOL_IMPACT_OF_DIFF, MCP_TOOL_IMPACT_OF_DIFF)?,
         definition::<ProjectArgs>(messages, TOOL_LIST_SNAPSHOTS, MCP_TOOL_LIST_SNAPSHOTS)?,
+        definition::<DriftArgs>(messages, TOOL_GET_DRIFT, MCP_TOOL_GET_DRIFT)?,
         definition::<ContextArgs>(messages, TOOL_GET_CONTEXT, MCP_TOOL_GET_CONTEXT)?,
         definition::<DependenciesArgs>(messages, TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DEPENDENCIES)?,
         definition::<SimilarArgs>(messages, TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SIMILAR_CODE)?,
@@ -263,6 +265,7 @@ impl McpServer {
             }
             TOOL_IMPACT_OF_DIFF => call(arguments, |args| tools.impact_of_diff(&principal, &args)),
             TOOL_LIST_SNAPSHOTS => call(arguments, |args| tools.list_snapshots(&principal, &args)),
+            TOOL_GET_DRIFT => call(arguments, |args| tools.get_drift(&principal, &args)),
             TOOL_GET_CONTEXT => call(arguments, |args| {
                 tools.get_context(&principal, &args, client)
             }),

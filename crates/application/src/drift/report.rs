@@ -209,7 +209,7 @@ pub fn report_of(points: &[DriftPoint], request: &DriftRequest) -> DriftReport {
         .iter()
         .position(|point| since.is_none_or(|from| point.created >= from))
         .unwrap_or(points.len());
-    let window = &points[first..];
+    let window = points.get(first..).unwrap_or_default();
     let grouped = grouped(window, request.grouping);
     DriftReport {
         schema: DRIFT_SCHEMA,
@@ -258,8 +258,13 @@ fn grouped(window: &[DriftPoint], grouping: Grouping) -> Vec<&DriftPoint> {
 /// when that one lies before the window.
 fn markers(points: &[DriftPoint], first: usize) -> Vec<Marker> {
     let mut found = Vec::new();
-    for at in first.max(1)..points.len() {
-        let (before, point) = (&points[at - 1], &points[at]);
+    for (at, pair) in points.windows(2).enumerate() {
+        let [before, point] = pair else {
+            continue;
+        };
+        if at + 1 < first {
+            continue;
+        }
         if before.program_version != point.program_version {
             found.push(Marker {
                 at: point.created,

@@ -16,8 +16,7 @@ use crate::consts::{
     VALUE_GROUPING, drift,
 };
 use crate::error::CliError;
-use crate::query::project_and_output;
-use crate::query_common::{Say, target};
+use crate::query_common::{Say, project_and_output, target};
 use crate::speech::{Speaker, count, entries, field, text};
 
 /// The definition of `drift`.

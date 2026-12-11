@@ -2178,6 +2178,7 @@ export const I18N_KEYS = {
   MCP_TOOL_CHECK_CONVENTIONS: "mcp-tool-check-conventions",
   MCP_TOOL_CHECK_RULES: "mcp-tool-check-rules",
   MCP_TOOL_GET_BRIDGES: "mcp-tool-get-bridges",
+  MCP_TOOL_GET_DRIFT: "mcp-tool-get-drift",
   MCP_TOOL_LIST_SNAPSHOTS: "mcp-tool-list-snapshots",
   MCP_TOOL_GET_PROJECT: "mcp-tool-get-project",
   MCP_TOOL_GET_DEPENDENCIES: "mcp-tool-get-dependencies",

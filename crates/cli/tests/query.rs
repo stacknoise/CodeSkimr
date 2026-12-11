@@ -335,9 +335,9 @@ fn drift_reads_the_window_and_the_grouping_and_refuses_another_grouping() {
     assert!(wrong.is_err(), "a grouping that does not exist is refused");
 }
 
-#[test]
-fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
-    let answer = json!({
+/// A drift answer with two rows, a gap, and a marker of each kind.
+fn drift_answer() -> Value {
+    json!({
         "schema": 1, "grouping": "scan", "scans": 5, "first_at": 1_700_000_000,
         "series": [],
         "markers": [
@@ -350,7 +350,12 @@ fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
             {"figure": "module_cycles", "now": null, "days_30": null, "days_180": null,
              "verdict": "unknown"}
         ]
-    });
+    })
+}
+
+#[test]
+fn the_drift_text_has_the_table_the_markers_and_a_gap_sign() {
+    let answer = drift_answer();
     let messages = Messages::load().unwrap();
     let text = query_text(&messages, "en", QueryKind::Drift, (&answer, None)).unwrap();
     assert!(text.contains("5 scans in the window"), "{text}");
