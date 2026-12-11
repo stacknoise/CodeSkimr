@@ -211,6 +211,36 @@ fn the_assessment_depends_on_visibility_and_on_the_language() {
 }
 
 #[test]
+fn a_symbol_that_only_tests_use_has_the_reason_tested_only() -> Result<(), ModelError> {
+    let mut only_tests = fact(1, SymbolKind::Function, "helper", "src/a.rs")?;
+    only_tests.test_usage = UsageTally {
+        certain: 1,
+        total: 1,
+    };
+    let mut both = only_tests.clone();
+    both.usage = UsageTally {
+        certain: 1,
+        total: 1,
+    };
+    let nobody = fact(2, SymbolKind::Function, "lonely", "src/a.rs")?;
+    assert_eq!(
+        UnusedReason::of_fact(&only_tests, false),
+        UnusedReason::TestedOnly
+    );
+    assert_eq!(
+        UnusedReason::of_fact(&only_tests, true),
+        UnusedReason::TestedOnly
+    );
+    assert_eq!(UnusedReason::of_fact(&both, false), UnusedReason::Public);
+    assert_eq!(UnusedReason::of_fact(&nobody, false), UnusedReason::Public);
+    assert_eq!(
+        "tested_only".parse::<UnusedReason>(),
+        Ok(UnusedReason::TestedOnly)
+    );
+    Ok(())
+}
+
+#[test]
 fn the_reason_agrees_with_the_assessment() {
     let cases = [
         (Some(Visibility::Private), false, UnusedReason::Private),

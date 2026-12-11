@@ -69,9 +69,9 @@ Der Scan sieht keine Aufrufe über Makros oder Reflection, keine Einstiegspunkte
 - **öffentlich**: kann von außerhalb des Projekts verwendet werden.
 - **unsicher**: Die Verwendungen dieser Sprache sind eine Näherung (Python, C#, Kotlin).
 
-Konstruktoren und Member, die ein anderes Member überschreiben oder implementieren, werden gar nicht aufgeführt: Sie werden über ihren Typ oder über das Member aufgerufen, für das sie stehen, und das kann die Zahl der direkten Verwendungen nicht zeigen.
+Konstruktoren und Member, die ein anderes Member überschreiben oder implementieren, werden gar nicht aufgeführt: Sie werden über ihren Typ oder über das Member aufgerufen, für das sie stehen, und das kann die Zahl der direkten Verwendungen nicht zeigen. Das gilt auch, wenn die Basis außerhalb des Projekts liegt (`override` in TypeScript), wenn ein Member nur durch seinen Namen ein Member der Basisklasse ersetzt, und für Klassen, die alle Methoden einer Schnittstelle haben, etwa ein Python-`Protocol`. Ebenfalls nicht aufgeführt werden die Methoden, die ein Framework beim Namen aufruft, zum Beispiel `connectedCallback` und `render` bei Web Components und Lit. Dateien mit der Endung `.testing.ts` gelten als Testcode.
 
-Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
+Symbole, die nur Testcode benutzt, tragen die Begründung „nur getestet“; sie sind nicht tot, aber im Produktionscode ohne Verwendung, und lassen sich mit dem Filter „Nur getestet“ einzeln anzeigen. Neben der Einschätzung steht die **Begründung** der Zeile, zum Beispiel „privat, keine Verwendung in der Klasse oder Datei“ oder „öffentlich: Nutzer außerhalb des Projekts möglich“.
 
 Prüfen Sie, bevor Sie löschen.
 
@@ -154,7 +154,9 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 ### Aufbau
 
-- Die Dateien sind nach Ordnern gruppiert (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“).
+- Die Karte öffnet mit der Übersicht: eine Fläche je Ordner (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“), soweit Platz ist mit Name, Zeilen und Zahl der Dateien. Ihre Farbe ist die nach Zeilen gemittelte Komplexität ihrer Dateien.
+- Ein Klick auf einen Ordner zeigt seinen Inhalt: die Unterordner als Rahmen mit ihren Dateien. Eine Überschrift, die nicht passt, wird gekürzt; ein Rahmen, der für eine Überschrift zu klein ist, hat keine, sein Tooltip nennt ihn.
+- Kleine Dateien sind je Ordner zu einer schraffierten Fläche „+ n“ gebündelt; sie behält ihre Zeilen und die höchste Komplexität darunter.
 - Die Größe einer Fläche sind die Zeilen der Datei.
 - Die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen.
 - Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität.
@@ -162,7 +164,8 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 ### Bedienung
 
-- Wählen Sie eine Fläche mit einem Klick oder mit Tab und `Enter`.
+- Öffnen Sie einen Ordner mit einem Klick auf seine Fläche oder Überschrift oder mit Tab und `Enter`. Über der Karte stehen die Ordner auf dem Weg als Knöpfe, `Esc` geht einen Ordner zurück, und das Dropdown „Ordner“ springt zu jedem Ordner.
+- Wählen Sie eine Datei mit einem Klick oder mit Tab und `Enter`.
 - Die Spalte rechts zeigt Datei, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
 - Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version.
 

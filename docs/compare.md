@@ -23,7 +23,7 @@ One use case, `codeskimr_application::compare::ScanComparer`, compares two retai
 | --- | --- |
 | `CMP-201` | a named scan is not retained, the project has fewer than two snapshots, or retention removed a scan while the comparison read it |
 | `CMP-101` | the base snapshot is newer than the target snapshot |
-| `CMP-301` | the two snapshots used other naming rules (retryable: a full scan makes them comparable); a scan without a record (written before ADR 0036) only matches another one without |
+| `CMP-301` | the two snapshots used other naming rules (retryable: a full scan makes them comparable); a scan without a record (written before ADR 0036) only matches another one without; the state of the `tsconfig.json` files does not count, because it changes which file an import names, not how a symbol is named (ADR 0146); the log line `naming_rules_differ` lists the parts that differ |
 
 A comparison that was cut (see below) is not an error: the answer says it.
 

@@ -12,7 +12,7 @@ use crate::consts::{
     ASSESSMENT_APPROXIMATE, ASSESSMENT_LIKELY, ASSESSMENT_PUBLIC, EXTENSION_SEPARATOR, GROUP_ALL,
     GROUP_FUNCTIONS, GROUP_TYPES, ORDER_ALL, ORDER_CERTAIN, PATH_SEPARATOR, RANKING_COMPLEXITY,
     RANKING_COUPLING, RANKING_MOST_USED, RANKING_SIZE, RANKING_UNUSED, REASON_APPROXIMATE,
-    REASON_INTERNAL, REASON_PRIVATE, REASON_PUBLIC, TEST_NAME_JOINT,
+    REASON_INTERNAL, REASON_PRIVATE, REASON_PUBLIC, REASON_TESTED_ONLY, TEST_NAME_JOINT,
 };
 use crate::file::{LanguageId, RelativePath};
 use crate::qualified_name::QualifiedName;
@@ -148,6 +148,13 @@ impl SymbolFacts {
         .counted(with_tests)
     }
 
+    /// Whether production code does not use the symbol but test code does: it is not unused, it
+    /// is only tested (ADR 0101).
+    #[must_use]
+    pub const fn is_tested_only(&self) -> bool {
+        self.usage.total == 0 && self.test_usage.total > 0
+    }
+
     /// Whether the symbol is used without a direct reference to it: a constructor runs when its
     /// type is built, an overriding member when the overridden one is called, an entry point when
     /// the runtime or a framework wants it. Only direct usages are counted, so "no usage found"
@@ -253,10 +260,23 @@ labeled_enum!(
         Public => REASON_PUBLIC,
         /// The language is read as an approximation: a usage may have been missed.
         Approximate => REASON_APPROXIMATE,
+        /// Production code does not use it, test code does (ADR 0101).
+        TestedOnly => REASON_TESTED_ONLY,
     }
 );
 
 impl UnusedReason {
+    /// The reason for an unused symbol: `TestedOnly` if only tests use it, else the one that
+    /// [`UnusedReason::of`] gives for its visibility. `approximate` tells whether the usages of
+    /// its language are an approximation.
+    #[must_use]
+    pub const fn of_fact(fact: &SymbolFacts, approximate: bool) -> Self {
+        if fact.is_tested_only() {
+            return Self::TestedOnly;
+        }
+        Self::of(fact.visibility, approximate)
+    }
+
     /// The reason for an unused symbol with `visibility` in a language whose usages are an
     /// approximation or not; it agrees with [`Assessment::of`].
     #[must_use]
