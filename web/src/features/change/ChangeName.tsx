@@ -11,7 +11,12 @@ import styles from "./ChangeName.module.css";
 /** The button with the name of a symbol. It shows the symbol in the explorer; a symbol that is
  * gone (`gone`) has no place in the newest scan, so the button is off, with the reason as its
  * tooltip. */
-function JumpButton(props: { name: string; kind: string; gone: boolean; line: number | null }) {
+function JumpButton(props: {
+  name: string;
+  kind: string;
+  gone: boolean;
+  lineInHolder: number | null;
+}) {
   const project = () => activeProject();
   const off = () => props.gone || project() === null;
   return (
@@ -25,7 +30,7 @@ function JumpButton(props: { name: string; kind: string; gone: boolean; line: nu
         event.stopPropagation();
         const id = project();
         if (id !== null) {
-          void showInExplorer(id, props.name, props.kind, props.line);
+          void showInExplorer(id, props.name, props.kind, null, props.lineInHolder);
         }
       }}
     >
@@ -41,8 +46,8 @@ export function ChangeName(props: {
   name: string;
   kind: string;
   gone?: boolean;
-  /** The line of a usage that the code view marks after the jump. */
-  line?: number | undefined;
+  /** How far below the start of the symbol the code view marks a line after the jump. */
+  lineInHolder?: number | undefined;
   lead?: JSX.Element;
   trail?: JSX.Element;
 }) {
@@ -57,7 +62,7 @@ export function ChangeName(props: {
             name={props.name}
             kind={props.kind}
             gone={props.gone === true}
-            line={props.line ?? null}
+            lineInHolder={props.lineInHolder ?? null}
           />
           {props.trail}
         </span>

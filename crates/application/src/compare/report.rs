@@ -138,6 +138,10 @@ pub struct ImpactUsage {
     pub reference: Reference,
     /// Adapted or not touched.
     pub status: UsageStatus,
+    /// How many lines the usage lies below the first line of the symbol that holds it, in the
+    /// base scan; `None` if the holder could not be read. The code of a holder that no change
+    /// touched is the same in the newest scan, but it may stand on another line there.
+    pub line_in_holder: Option<u32>,
 }
 
 /// A symbol of another language that uses a symbol of the base scan over a bridge rule (ADR 0126).
