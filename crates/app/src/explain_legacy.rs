@@ -22,6 +22,15 @@ pub(crate) fn forget_old_cache_file(data_dir: &Path) -> Result<(), CodedError> {
     }
 }
 
+/// The same for the folder of the settings file `file`, which lies in the data folder.
+///
+/// # Errors
+///
+/// `APP-201` if the file exists and cannot be removed.
+pub(crate) fn forget_old_cache_file_beside(file: &Path) -> Result<(), CodedError> {
+    forget_old_cache_file(file.parent().unwrap_or(file))
+}
+
 /// The same at the first start after the update; a file that cannot be removed is a warning, the
 /// next start (or "forget everything") tries again.
 pub(crate) fn remove_old_cache_file(data_dir: &Path) {

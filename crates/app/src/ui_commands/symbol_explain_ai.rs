@@ -463,10 +463,9 @@ impl SymbolFreshness for NowOfSymbols {
             mode: ExplainMode::Code,
         };
         let code = reader.read_symbol(principal, &input).ok()?;
-        let text = sent_text(&code, output);
         let symbol = &code.detail.symbol;
         Some(SymbolNow {
-            digest: answer_digest(self.digest.as_ref(), output, &text).ok(),
+            digest: answer_digest(self.digest.as_ref(), output, &sent_text(&code, output)).ok(),
             target: AnswerTarget {
                 id: symbol.id.get(),
                 parent: symbol.parent.map(codeskimr_domain::SymbolId::get),
