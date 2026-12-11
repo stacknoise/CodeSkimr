@@ -156,7 +156,7 @@ function RestArea(props: { rect: Rect; rest: Rest; limit: number; text: string }
         y={props.rect.y}
         width={props.rect.width}
         height={props.rect.height}
-        fill={`url(#${CODE_MAP.hatchId})`}
+        fill={CODE_MAP.hatchFill}
       />
       <Show when={fits()}>
         <text x={props.rect.x + CODE_MAP.textPadX} y={props.rect.y + CODE_MAP.textBaseline}>

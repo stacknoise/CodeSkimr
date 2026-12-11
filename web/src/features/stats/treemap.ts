@@ -6,6 +6,7 @@ import {
   NAME_CUT,
   NOT_FOUND,
   PARENT_STEP,
+  REST_FIELD,
   PATH_SEPARATOR,
 } from "./consts";
 import type { MapFile } from "./types";
@@ -123,7 +124,7 @@ export type Tile = MapFile | Rest;
 
 /** Whether a tile is the bundle of small areas. */
 export function isRest(tile: Tile | Group): tile is Rest {
-  return "count" in tile;
+  return REST_FIELD in tile;
 }
 
 /** The groups of files that `keyOf` names, in the order of their first file. */

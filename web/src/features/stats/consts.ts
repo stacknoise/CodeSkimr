@@ -390,6 +390,7 @@ export const CODE_MAP = {
   minFolderWidth: 60,
   minFolderHeight: 34,
   hatchId: "code-map-hatch",
+  hatchFill: "url(#code-map-hatch)",
   hatchStep: 6,
   hatchTurn: "rotate(45)",
 } as const;
@@ -422,3 +423,5 @@ export const NOT_FOUND = -1;
 export const ESCAPE_KEY = "Escape";
 /** The step from the last folder of a way to the one before it. */
 export const PARENT_STEP = 2;
+/** The field that only a bundle of small areas has. */
+export const REST_FIELD = "count";
