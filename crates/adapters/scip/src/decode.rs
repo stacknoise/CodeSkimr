@@ -14,8 +14,9 @@ use crate::consts::{
     DOCUMENT_OCCURRENCES, DOCUMENT_POSITION_ENCODING, DOCUMENT_RELATIVE_PATH, DOCUMENT_SYMBOLS,
     ENCODING_UTF8, ENCODING_UTF16, ENCODING_UTF32, INDEX_DOCUMENTS, INDEX_METADATA, MAX_DOCUMENTS,
     MAX_OCCURRENCES, MAX_PATH_BYTES, MAX_SYMBOL_BYTES, MAX_SYMBOLS, METADATA_PROJECT_ROOT,
-    OCCURRENCE_ENCLOSING_RANGE, OCCURRENCE_RANGE, OCCURRENCE_ROLES, OCCURRENCE_SYMBOL,
-    RANGE_MULTI_LINE,
+    OCCURRENCE_ENCLOSING_RANGE, OCCURRENCE_MULTI_LINE_ENCLOSING_RANGE, OCCURRENCE_MULTI_LINE_RANGE,
+    OCCURRENCE_RANGE, OCCURRENCE_ROLES, OCCURRENCE_SINGLE_LINE_ENCLOSING_RANGE,
+    OCCURRENCE_SINGLE_LINE_RANGE, OCCURRENCE_SYMBOL, RANGE_MULTI_LINE, RANGE_SINGLE_LINE,
 };
 use crate::error::{Corruption, ScipError};
 use crate::info::{InfoBudget, decode_info};
@@ -290,6 +291,28 @@ impl RangeNumbers {
         }
     }
 
+    /// Takes the typed form of a range (`single_line_range`, `multi_line_range`): a message whose
+    /// numbered fields are the numbers in order, `count` of them. A number of zero is not written.
+    /// It takes precedence over the plain list.
+    fn typed(bytes: &[u8], count: usize) -> Result<Self, Corruption> {
+        let mut numbers = Self {
+            len: count,
+            ..Self::default()
+        };
+        for field in Fields::new(bytes) {
+            if let (number, Value::Varint(raw)) = field? {
+                let slot = usize::try_from(number)
+                    .ok()
+                    .and_then(|number| number.checked_sub(1))
+                    .and_then(|index| numbers.values.get_mut(..count)?.get_mut(index));
+                if let Some(slot) = slot {
+                    *slot = u32::try_from(raw).map_err(|_| Corruption::NumberOutOfRange)?;
+                }
+            }
+        }
+        Ok(numbers)
+    }
+
     fn span(&self) -> Result<Span, Corruption> {
         let at = |line, column| Position { line, column };
         let (start, end) = match self.values.get(..self.len) {
@@ -301,20 +324,59 @@ impl RangeNumbers {
     }
 }
 
+/// The range of an occurrence, or its enclosing range, in both forms of the schema.
+#[derive(Default)]
+struct Placed {
+    plain: RangeNumbers,
+    typed: Option<RangeNumbers>,
+}
+
+impl Placed {
+    /// The typed form wins over the plain one, as the schema says.
+    fn span(self) -> Result<Span, Corruption> {
+        self.typed.unwrap_or(self.plain).span()
+    }
+}
+
+/// For a field of the typed ranges: whether it is an enclosing range, and how many numbers it has.
+const fn typed_shape(field: u32) -> Option<(bool, usize)> {
+    match field {
+        OCCURRENCE_SINGLE_LINE_RANGE => Some((false, RANGE_SINGLE_LINE)),
+        OCCURRENCE_MULTI_LINE_RANGE => Some((false, RANGE_MULTI_LINE)),
+        OCCURRENCE_SINGLE_LINE_ENCLOSING_RANGE => Some((true, RANGE_SINGLE_LINE)),
+        OCCURRENCE_MULTI_LINE_ENCLOSING_RANGE => Some((true, RANGE_MULTI_LINE)),
+        _ => None,
+    }
+}
+
+/// Stores a typed range in the range or the enclosing range of an occurrence, whichever its
+/// field is; `places` are the range and the enclosing range, in this order.
+fn put_typed(number: u32, bytes: &[u8], places: [&mut Placed; 2]) -> Result<(), Corruption> {
+    let (is_enclosing, count) = typed_shape(number).unwrap_or_default();
+    let target = places.into_iter().nth(usize::from(is_enclosing));
+    if let Some(target) = target {
+        target.typed = Some(RangeNumbers::typed(bytes, count)?);
+    }
+    Ok(())
+}
+
 /// An occurrence without a symbol says nothing and is dropped; `None` then. The second part is
 /// its `enclosing_range`, if it has one: the range of the whole definition.
 fn decode_occurrence(
     message: &[u8],
     symbols: &mut Interner,
 ) -> Result<Option<(Occurrence, Option<Span>)>, Corruption> {
-    let mut range = RangeNumbers::default();
-    let mut enclosing = RangeNumbers::default();
+    let mut range = Placed::default();
+    let mut enclosing = Placed::default();
     let mut symbol = None;
     let mut roles = 0;
     for field in Fields::new(message) {
         match field? {
-            (OCCURRENCE_RANGE, value) => range.absorb(value)?,
-            (OCCURRENCE_ENCLOSING_RANGE, value) => enclosing.absorb(value)?,
+            (OCCURRENCE_RANGE, value) => range.plain.absorb(value)?,
+            (OCCURRENCE_ENCLOSING_RANGE, value) => enclosing.plain.absorb(value)?,
+            (number, Value::Bytes(bytes)) if typed_shape(number).is_some() => {
+                put_typed(number, bytes, [&mut range, &mut enclosing])?;
+            }
             (OCCURRENCE_SYMBOL, Value::Bytes(bytes)) => {
                 symbol = Some(symbols.intern(text(bytes, MAX_SYMBOL_BYTES)?)?);
             }

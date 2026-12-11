@@ -54,3 +54,11 @@ Checked on 2026-12-10 in the cloud container (Go 1.24): `scip-go` 0.2.10 (Apache
 - No new symbol kind, no new dependency of the program (`scip-go` is a tool of the user, the reference tool only uses the Go standard library). A new grammar is not needed: `tree-sitter-go` is already part of the pack.
 - Blueprint 8.2 and 17.2, the README, `docs/language-packs.md` and ADR 0011 (its Go line) are amended in package 4 together with the switch of the tier.
 - Swift (ADR 0208) and R (ADR 0209) follow the same shape and are decided separately.
+
+## Amendment of 2026-12-11 (package 5, what the real run showed)
+
+- **Typed ranges.** scip-go 0.2.10 writes `single_line_range` and `multi_line_range` (fields 8 and 9 of `Occurrence`, enclosing ranges 10 and 11) and no plain `range`. The decoder of `codeskimr_scip` refused such an index as corrupt (`RES-101`). It now reads both forms and lets the typed one win, as the schema says. This is the only change of the import; the mapping by the name of the last descriptor needed nothing for Go.
+- **Version of `go`.** `go version` prints `go1.24.7`; the reader of tool versions drops the prefix `go`.
+- **No network key.** The key `network` of point 6 is not merged yet. The indexer is therefore started as every other one, and the install hint tells the user to run `go mod download` in the project first (as for `composer install` with PHP); a project whose modules are missing is reported as a failed run and level 1 stays.
+- **Arguments.** `scip-go index --output {output} --quiet` in the project folder. Implementation edges stay on (scip-go computes them over the packages of the module).
+- **What stays unmapped.** The package symbol is the whole import path and package-level variables are no symbols of the pack (the `var` of point 1 is not listed); the uses of both keep their level 1 references (cobra: 3.2 % of the occurrences of project symbols). Numbers in `docs/accuracy.md`.

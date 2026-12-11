@@ -30,6 +30,7 @@ mod tests {
             [
                 "abap",
                 "csharp",
+                "go",
                 "java",
                 "javascript",
                 "kotlin",

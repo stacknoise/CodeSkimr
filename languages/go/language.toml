@@ -55,3 +55,26 @@ visibility = "public"
 [entry_points]
 names = ["main", "init", "TestMain"]
 prefixes = ["Test", "Benchmark", "Fuzz", "Example"]
+
+# Level 2 (ADR 0033, ADR 0207): scip-go indexes the packages of the module in the project folder
+# with the Go toolchain. Only runs when the user enabled and confirmed level 2 for the project.
+# CodeSkimr never downloads, installs or runs `go mod download`: the user installs the indexer and
+# fetches the modules of the project first.
+[indexer]
+name = "scip-go"
+install_hint = "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10 (needs Go 1.24 or newer; the modules of the project must be downloaded first: go mod download)"
+args = ["index", "--output", "{output}", "--quiet"]
+env_allow = ["GOPATH", "GOMODCACHE", "GOCACHE", "GOROOT", "GOFLAGS", "GOPROXY", "GONOSUMDB", "GOPRIVATE", "GOTOOLCHAIN"]
+home_dirs = { GOPATH = "go", GOCACHE = ".cache/go-build" }
+env = { GOTELEMETRY = "off" }
+project_files = ["go.mod", "go.work"]
+
+[indexer.tool]
+program = "scip-go"
+version_args = ["--version"]
+min_version = "0.2.10"
+
+[[indexer.toolchain]]
+program = "go"
+version_args = ["version"]
+min_version = "1.24.0"

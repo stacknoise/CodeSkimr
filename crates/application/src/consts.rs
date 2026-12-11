@@ -126,6 +126,8 @@ pub const PRERELEASE_STAGES: &[&str] = &["alpha", "beta", "preview", "rc"];
 
 /// The word before the version in the output of `java -version`.
 pub const VERSION_WORD: &str = "version";
+/// What the Go tools put before the number of a version (`go1.24.7`).
+pub const GO_VERSION_PREFIX: &str = "go";
 
 /// In front of the name of a tool in the message keys of its purpose and install hint.
 pub const TOOL_KEY_PREFIX: &str = "tool-";
