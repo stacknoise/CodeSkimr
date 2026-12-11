@@ -14,6 +14,7 @@ mod cases {
         SourceFile {
             loc: Loc(10),
             syntax_problems: Vec::new(),
+            legacy_text: false,
             language: LanguageId::new(language).unwrap(),
             path: RelativePath::new(path).unwrap(),
             snapshot: SnapshotId::new(1),

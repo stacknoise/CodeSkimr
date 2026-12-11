@@ -185,15 +185,15 @@ projects-report-group-failed-count = { $count ->
     [one] 1 language needs attention
    *[other] { $count } languages need attention
   }
-projects-report-group-skipped = Skipped
+projects-report-group-skipped = Stage 2 skipped
 projects-report-group-skipped-count = { $count ->
-    [one] 1 language, a requirement is missing
-   *[other] { $count } languages, a requirement is missing
+    [one] 1 language: stage 1 is done, a requirement for stage 2 is missing
+   *[other] { $count } languages: stage 1 is done, a requirement for stage 2 is missing
   }
-projects-report-group-waiting = Waiting
+projects-report-group-waiting = Stage 2 waiting
 projects-report-group-waiting-count = { $count ->
-    [one] 1 language, not started again
-   *[other] { $count } languages, not started again
+    [one] 1 language: stage 1 is done, stage 2 not started again
+   *[other] { $count } languages: stage 1 is done, stage 2 not started again
   }
 projects-report-group-checked = Checked
 projects-report-group-checked-count = { $count ->
