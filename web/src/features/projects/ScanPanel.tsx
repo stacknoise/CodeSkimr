@@ -300,7 +300,10 @@ function Report(props: { row: ProjectRow }) {
           <SwitchedOff lines={skippedFor(SKIP_REASON.notConfirmed)} />
           <Group row={props.row} kind={OUTCOME.skipped} lines={skippedFor(OUTCOME.skipped)} />
           <Group row={props.row} kind={WAITING_GROUP} lines={skippedFor(WAITING_GROUP)} />
-          <CheckedGroup lines={lines(OUTCOME.checked)} scanAt={props.row.report?.last_scan.changed_at} />
+          <CheckedGroup
+            lines={lines(OUTCOME.checked)}
+            scanAt={props.row.report?.last_scan.changed_at}
+          />
           <NoLevel2Group languages={uncovered()} />
         </div>
       )}

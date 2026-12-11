@@ -52,7 +52,9 @@ describe("the chip of a checked language", () => {
 
   it("says why a language with no checked file has none, instead of a bare zero", () => {
     const none = { language: "javascript", outcome: "checked", files: 0, stale: 0 } as const;
-    expect(checkedChip(none)).toMatch(/probably not covered by a configuration file of the tool.*stays on level 1/);
+    expect(checkedChip(none)).toMatch(
+      /probably not covered by a configuration file of the tool.*stays on level 1/,
+    );
     expect(checkedChip({ ...none, files: 3 })).toBe("JavaScript · 3 files");
   });
 });
