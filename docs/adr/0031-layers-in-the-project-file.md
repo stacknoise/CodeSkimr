@@ -1,6 +1,6 @@
 # 0031 – Layers of a project come from `.codeskimr.toml`
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 Narrowed by ADR 0145: decision 5 ("no detection") stays for guessing from folders and names; a suggestion from the measured dependencies on request, never stored without confirmation, is allowed.
 
