@@ -419,6 +419,8 @@ pub const REASON_INTERNAL: &str = "internal";
 pub const REASON_PUBLIC: &str = "public";
 /// Label of `UnusedReason::Approximate`.
 pub const REASON_APPROXIMATE: &str = "approximate";
+/// Label of `UnusedReason::TestedOnly`.
+pub const REASON_TESTED_ONLY: &str = "tested_only";
 /// Label of `Assessment::Likely`.
 pub const ASSESSMENT_LIKELY: &str = "likely";
 /// Label of `Assessment::Public`.

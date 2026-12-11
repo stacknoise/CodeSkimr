@@ -386,6 +386,7 @@ describe("StatsScreen: rankings", () => {
     ).toEqual([
       "All",
       "Internal or protected",
+      "Only tested",
       "Private",
       "Public: may be used from outside",
       "Uncertain: usages are an approximation",
@@ -400,6 +401,7 @@ describe("StatsScreen: rankings", () => {
       ).toEqual([
         "Alle",
         "Intern oder geschützt",
+        "Nur getestet",
         "Öffentlich: von außen möglich",
         "Privat",
         "Sehr wahrscheinlich ungenutzt",
@@ -415,6 +417,13 @@ describe("StatsScreen: rankings", () => {
     fireEvent.change(filter, { target: { value: "private" } });
     await waitFor(() =>
       expect(inputs("stats.ranking").at(-1)).toMatchObject({ assessment: null, reason: "private" }),
+    );
+    fireEvent.change(filter, { target: { value: "tested_only" } });
+    await waitFor(() =>
+      expect(inputs("stats.ranking").at(-1)).toMatchObject({
+        assessment: null,
+        reason: "tested_only",
+      }),
     );
     fireEvent.change(filter, { target: { value: "" } });
     await waitFor(() =>
