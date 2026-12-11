@@ -1,6 +1,6 @@
 # 0186 – scip-clang as the level 2 indexer for C and C++
 
-Status: proposed (to be decided by the product owner). Related: ADR 0033 (level 2), 0057 (sandbox), 0128 (`no_language` until this ADR is built), 0138 (container runner), 0174 (C and C++ full tier; an amendment records that they have level 2 once package B is merged), 0177 (tool check of pre-releases), 0182 (level 2 drops level 1 guesses it contradicts). Label `blueprint-change`: a new external tool and a new level 2 language.
+Status: accepted in direction (decision card of the product owner on 2026-12-11: the container path first, option 3; the Beta state of `scip-clang` is judged with the numbers of the spike, package A). Related: ADR 0033 (level 2), 0057 (sandbox), 0128 (`no_language` until this ADR is built), 0138 (container runner), 0174 (C and C++ full tier; an amendment records that they have level 2 once package B is merged), 0177 (tool check of pre-releases), 0182 (level 2 drops level 1 guesses it contradicts). Label `blueprint-change`: a new external tool and a new level 2 language.
 
 ## Context
 
@@ -21,9 +21,9 @@ The hard part is not the SCIP import (the library `codeskimr_scip` and the mappi
 3. **scip-clang inside the container runner (ADR 0138)**, with an image that holds clang, CMake and `scip-clang`; the configure step runs inside the container with the network filtered (ADR 0185 and the egress proxy). Works on Windows through the engine's VM, needs the engine and an image we publish.
 4. **A clangd-based path** (clangd already reads `compile_commands.json` and answers references). Rejected for now: it is a language server, not an indexer; a batch run over every file is not its use, and a new protocol client would be needed.
 
-## Proposal (to be decided)
+## Decision
 
-Option 2 first, option 3 as the second package; option 1 stays the fallback for every project without a database.
+The product owner chose on 2026-12-11 to start with the container path (option 3), so that Windows works from the start. Option 1 stays the fallback for every project without a database; option 2 (native runner, database made by the user) is not built first and may follow later for Linux and macOS users who do not want an engine. The points below that speak of the native runner apply to the container runner in the same way (the flag check, the root check of the database, consent, identity, acceptance); the container runner of ADR 0138 supplies the sandbox and the filtered network, and the image holds clang, CMake, Bear and `scip-clang` at pinned versions (digest, ADR 0138). The configure step may then run inside the container (no network except the allowed hosts of the package) instead of being left to the user; a database that already exists is still preferred.
 
 1. **Pack entry.** `languages/c/language.toml` and `languages/cpp/language.toml` get an `[indexer]` table for `scip-clang` with the pinned version that passed the corpus check, `needs = ["compile_commands.json"]`, and the install hint. The user downloads the release binary; CodeSkimr names the source and the expected hash, checks the hash of the file it finds and refuses a version that the pack does not pin (ADR 0033 decision 1 and ADR 0177); there is no install by click.
 2. **Level 2 confirms or corrects, never removes what it did not see.** `scip-clang` sees only the files of the database in one configuration; ADR 0174 lets the code of every `#if` branch count. ADR 0182 (level 2 drops level 1 guesses it contradicts) applies to C and C++ only to places inside a translated file that the index covers and only where level 2 names another symbol at that place. Level 1 results in files that are not in the database, and in branches the configuration did not compile, stay as they are (`probable`). The acceptance (point 6) records the share of level 1 results in untranslated files that stay.
@@ -36,7 +36,7 @@ Option 2 first, option 3 as the second package; option 1 stays the fallback for 
 
 ## Work packages
 
-(A) spike on Linux with the two corpora, no product code in `main`: build the database, run `scip-clang`, import with `tools/accuracy/import_scip`, measure the numbers of point 7 and the time; (B) pack entries, tool check, database lookup, the flag check, the report text, and the setting `level2.compile_commands` in `config/default.toml` with its explanation and in the settings of the UI (ADR 0103; what the console can do the UI can do); (C) acceptance numbers and manual text; (D) container image and configure step (after ADR 0138 packages b and b2).
+(A) spike on Linux with the two corpora, no product code in `main`: build the database, run `scip-clang`, import with `tools/accuracy/import_scip`, measure the numbers of point 7 and the time; (B) pack entries, tool check, database lookup, the flag check, the report text, and the setting `level2.compile_commands` in `config/default.toml` with its explanation and in the settings of the UI (ADR 0103; what the console can do the UI can do); (C) acceptance numbers and manual text; (D) container image and configure step; with the decision of 2026-12-11 this is the main path and follows package A directly (the container runner of ADR 0138 is built).
 
 Where the spike runs: in the cloud container (Linux, network for the release binary and the corpora), because the product owner has neither a Mac nor `scip-clang` on Windows; the source and the hash of the binary are part of package A. Packages B and C are not merged without the measurement of A. Option 2 can be tried by the product owner only through the cloud or CI; that is one reason to approve the spike first.
 
@@ -51,5 +51,5 @@ In the container path (option 3) the absolute paths of the database fit only if 
 ## Open points for the product owner
 
 - Approve only package A (the spike, measurement without product code) now and choose the variant afterwards with numbers?
-- Go on with option 2 first, or wait for option 3 so that Windows works from the start?
+- Answered on 2026-12-11: container first.
 - Accept the Beta state of `scip-clang` for an optional indexer (it is only used with consent)?
