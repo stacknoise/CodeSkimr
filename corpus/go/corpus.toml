@@ -1,0 +1,70 @@
+# Public Go reference of CI (blueprint 17.2, ADR 0207). Updating the commit is a deliberate change
+# with new expected values. The product owner has no Go project of his own (ADR 0011), so the corpus
+# is a well-known, permissively licensed one: `spf13/cobra` (Apache-2.0), the library without its
+# tests (`*_test.go`).
+
+[project]
+repository = "https://github.com/spf13/cobra"
+commit = "adbc8813901bba65827259daa8e22ff94ec1f30e"
+skip_folders = [".github", "assets"]
+skip_suffixes = ["_test.go"]
+language = "go"
+extensions = ["go"]
+
+[counts]
+files = 19
+module = 19
+namespace = 19
+struct = 9
+interface = 1
+type_alias = 7
+function = 107
+method = 164
+field = 100
+constant = 43
+
+# Counts measured with the Go pack on 2026-12-10 and compared with the declarations that
+# `tools/accuracy/truth_go` lists (Go standard library, `go/parser`): every kind agrees, 450 of 450
+# (`tools/accuracy/compare_go.py`); see docs/accuracy.md.
+
+[[sample]]
+file = "command.go"
+kind = "struct"
+name = "Command"
+visibility = "public"
+parent = "cobra"
+
+[[sample]]
+file = "command.go"
+kind = "field"
+name = "Use"
+visibility = "public"
+parent = "Command"
+
+[[sample]]
+file = "command.go"
+kind = "method"
+name = "Execute"
+visibility = "public"
+parent = "Command"
+
+[[sample]]
+file = "args.go"
+kind = "type_alias"
+name = "PositionalArgs"
+visibility = "public"
+parent = "cobra"
+
+[[sample]]
+file = "args.go"
+kind = "function"
+name = "legacyArgs"
+visibility = "internal"
+parent = "cobra"
+
+[[sample]]
+file = "completions.go"
+kind = "constant"
+name = "ShellCompDirectiveError"
+visibility = "public"
+parent = "cobra"

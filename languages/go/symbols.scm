@@ -16,7 +16,7 @@
 (type_alias name: (type_identifier) @name) @symbol.type_alias
 
 ; Callables
-(function_declaration name: (identifier) @name) @symbol.function
+((function_declaration name: (identifier) @name) @symbol.function (#not-eq? @name "_"))
 (method_elem name: (field_identifier) @name) @symbol.method
 
 ; A method belongs to the type of its receiver (`func (a *A) Run()` is `A.Run`), also a pointer or
@@ -30,19 +30,19 @@
   name: (field_identifier) @name) @symbol.method
 
 ; Fields. A declaration with one name is the symbol; with several names (`A, B int`) every name is.
-(field_declaration . name: (field_identifier) @name . type: (_)) @symbol.field
-(field_declaration name: (field_identifier) @name @symbol.field . name: (field_identifier))
-(field_declaration name: (field_identifier) . name: (field_identifier) @name @symbol.field)
+((field_declaration . name: (field_identifier) @name . type: (_)) @symbol.field (#not-eq? @name "_"))
+((field_declaration name: (field_identifier) @name @symbol.field . name: (field_identifier)) (#not-eq? @name "_"))
+((field_declaration name: (field_identifier) . name: (field_identifier) @name @symbol.field) (#not-eq? @name "_"))
 ; An embedded field is named after its type.
-(field_declaration !name type: [
+((field_declaration !name type: [
   (type_identifier) @name
   (pointer_type [(type_identifier) @name (qualified_type name: (type_identifier) @name)])
   (qualified_type name: (type_identifier) @name)
-  (generic_type type: [(type_identifier) @name (qualified_type name: (type_identifier) @name)])]) @symbol.field
+  (generic_type type: [(type_identifier) @name (qualified_type name: (type_identifier) @name)])]) @symbol.field (#not-eq? @name "_"))
 
 ; Constants, with the same treatment of several names (`const A, B = 1, 2`).
-(const_spec . name: (identifier) @name .) @symbol.constant
-(const_spec . name: (identifier) @name . type: (_)) @symbol.constant
-(const_spec . name: (identifier) @name . value: (_)) @symbol.constant
-(const_spec name: (identifier) @name @symbol.constant . (identifier))
-(const_spec "," . name: (identifier) @name @symbol.constant)
+((const_spec . name: (identifier) @name .) @symbol.constant (#not-eq? @name "_"))
+((const_spec . name: (identifier) @name . type: (_)) @symbol.constant (#not-eq? @name "_"))
+((const_spec . name: (identifier) @name . value: (_)) @symbol.constant (#not-eq? @name "_"))
+((const_spec name: (identifier) @name @symbol.constant . (identifier)) (#not-eq? @name "_"))
+((const_spec "," . name: (identifier) @name @symbol.constant) (#not-eq? @name "_"))
