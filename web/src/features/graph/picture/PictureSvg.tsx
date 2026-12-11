@@ -185,13 +185,19 @@ function stemEnd(box: PlacedArrow): number {
   return box.toY > box.fromY ? box.toY - G.headLength : box.toY + G.headLength;
 }
 
-function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
+/** What the line and the number of one arrow share: its place, its data, the press and its kind. */
+function arrowParts(props: { placed: PlacedArrow; state: PictureState }) {
   const [box, arrow] = [() => props.placed, () => props.placed.arrow];
   const pick = toggler(
     () => props.state,
     () => arrow().group,
   );
   const kind = () => (arrow().violation ? ARROW.violation : ARROW.allowed);
+  return { box, arrow, pick, kind };
+}
+
+function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
+  const { box, arrow, pick, kind } = arrowParts(props);
   const label = () =>
     t(
       arrow().violation
@@ -223,12 +229,7 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
 /** The number of an arrow. All numbers are drawn after all lines, so that no line covers one; the
  * pill takes the press of its arrow but is no second button for the keyboard. */
 function ArrowNumber(props: { placed: PlacedArrow; state: PictureState }) {
-  const [box, arrow] = [() => props.placed, () => props.placed.arrow];
-  const pick = toggler(
-    () => props.state,
-    () => arrow().group,
-  );
-  const kind = () => (arrow().violation ? ARROW.violation : ARROW.allowed);
+  const { box, arrow, pick, kind } = arrowParts(props);
   return (
     <Show when={!props.state.isHidden(kind())}>
       <g
