@@ -13,6 +13,7 @@ import { GraphScreen } from "../features/graph/GraphScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
 import { listenToScans } from "../features/scan/events";
 import { refreshJobs } from "../features/scan/jobs";
+import { DriftScreen } from "../features/drift/DriftScreen";
 import { ChangeScreen } from "../features/change/ChangeScreen";
 import { McpLogScreen } from "../features/mcplog/McpLogScreen";
 import { ConventionsScreen } from "../features/conventions/ConventionsScreen";
@@ -54,6 +55,7 @@ import {
   LEGACY_SCAN_PATH,
   MAIN_SCROLL_NAME,
   CHANGE_ROUTE,
+  DRIFT_ROUTE,
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
   MCP_LOG_ROUTE,
@@ -81,6 +83,7 @@ const SCREENS: ScreenTable = [
   [CODES_ROUTE.path, CodesScreen],
   [GRAPH_ROUTE.path, GraphScreen],
   [STATS_ROUTE.path, StatsScreen],
+  [DRIFT_ROUTE.path, DriftScreen],
   [CHANGE_ROUTE.path, ChangeScreen],
   [LAYERS_ROUTE.path, LayersScreen],
   [RULES_ROUTE.path, RulesScreen],
