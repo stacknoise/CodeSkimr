@@ -1,3 +1,4 @@
+import { byWeight } from "../weight";
 import { moduleLabel } from "../../../shared/i18n/moduleName";
 import { For, Show, type JSX } from "solid-js";
 import { t } from "../../../shared/i18n/i18n";
@@ -214,6 +215,27 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
           y2={stemEnd(box())}
         />
         <polygon points={headVertical(box().x, box().toY, box().toY > box().fromY)} />
+      </g>
+    </Show>
+  );
+}
+
+/** The number of an arrow. All numbers are drawn after all lines, so that no line covers one; the
+ * pill takes the press of its arrow but is no second button for the keyboard. */
+function ArrowNumber(props: { placed: PlacedArrow; state: PictureState }) {
+  const [box, arrow] = [() => props.placed, () => props.placed.arrow];
+  const pick = toggler(
+    () => props.state,
+    () => arrow().group,
+  );
+  const kind = () => (arrow().violation ? ARROW.violation : ARROW.allowed);
+  return (
+    <Show when={!props.state.isHidden(kind())}>
+      <g
+        class={cx(styles.arrow, styles[kind()], pick.on() && styles.on)}
+        aria-hidden="true"
+        onClick={pick.press}
+      >
         <Pill x={box().x} y={box().pillY} count={arrow().count} />
       </g>
     </Show>
@@ -276,7 +298,12 @@ export function PictureSvg(props: { state: PictureState }): JSX.Element {
       <For each={placed().bands}>{(band) => <Band placed={band} state={props.state} />}</For>
       <Show when={placed().column}>{(column) => <Column placed={column()} />}</Show>
       <For each={placed().links}>{(link) => <Loose placed={link} state={props.state} />}</For>
-      <For each={placed().arrows}>{(arrow) => <Arrow placed={arrow} state={props.state} />}</For>
+      <For each={byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count })))}>
+        {(arrow) => <Arrow placed={arrow} state={props.state} />}
+      </For>
+      <For each={byWeight(placed().arrows.map((one) => ({ ...one, count: one.arrow.count })))}>
+        {(arrow) => <ArrowNumber placed={arrow} state={props.state} />}
+      </For>
     </SvgCanvas>
   );
 }
