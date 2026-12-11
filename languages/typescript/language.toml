@@ -30,6 +30,7 @@ test_patterns = [
     "**/test/**/*.ts",
     "**/tests/**/*.ts",
     "**/e2e/**/*.ts",
+    "**/*.testing.ts",
 ]
 # Syntax fingerprints: all names alike, literals by kind only.
 identifier_nodes = [
@@ -123,3 +124,34 @@ index = "index"
 # edges (ADR 0185).
 [patterns]
 judged = true
+
+# Methods that a framework calls on the instance by their name (ADR 0151, ADR 0223): the life cycle of
+# web components, Lit elements and Lit reactive controllers. Only methods count, a free function
+# of the same name is not one.
+# A method with the keyword `override` replaces a member of a base type, also one of a library.
+[entry_points]
+members_only = true
+modifiers = ["override"]
+names = [
+    # Web components (custom elements).
+    "connectedCallback",
+    "disconnectedCallback",
+    "adoptedCallback",
+    "attributeChangedCallback",
+    # Lit elements.
+    "render",
+    "willUpdate",
+    "update",
+    "updated",
+    "firstUpdated",
+    "shouldUpdate",
+    "createRenderRoot",
+    "performUpdate",
+    "scheduleUpdate",
+    "getUpdateComplete",
+    # Lit reactive controllers.
+    "hostConnected",
+    "hostDisconnected",
+    "hostUpdate",
+    "hostUpdated",
+]

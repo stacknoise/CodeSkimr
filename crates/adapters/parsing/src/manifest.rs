@@ -218,6 +218,15 @@ pub struct EntryPointRules {
     /// Beginnings of names of entry points of a framework (`async_step_` of Home Assistant).
     #[serde(default)]
     pub prefixes: Vec<String>,
+    /// Whether only methods count (default `false`): a framework hook such as `render` is called
+    /// on a member of a class, and a free function of the same name is not one (ADR 0223).
+    #[serde(default)]
+    pub members_only: bool,
+    /// Modifier keywords that make a method or property an entry point (`override` in
+    /// TypeScript): a member that says it replaces one of a base type is called through that
+    /// member, also when the base type stands outside the project (ADR 0223).
+    #[serde(default)]
+    pub modifiers: Vec<String>,
 }
 
 /// How a pack reads the parameter list of a callable for the number of arguments a call can pass

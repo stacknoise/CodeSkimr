@@ -53,7 +53,37 @@ mod tests {
 
     #[test]
     fn a_pack_without_the_table_marks_nothing() {
-        let source = "export class A {\n  __proto__() {}\n  async_step_x() {}\n}\n";
+        let source =
+            "struct A;\nimpl A {\n    fn __proto__(&self) {}\n    fn async_step_x(&self) {}\n}\n";
+        assert_eq!(entries("rust", "a.rs", source), Vec::<String>::new());
+    }
+
+    const LIT: &str = "export class Wheel extends LitElement {\n  connectedCallback() {}\n  \
+        render() {}\n  updated() {}\n  spin() {}\n  override reset() {}\n  \
+        override get label() { return ''; }\n}\n\
+        export function render() {}\n";
+
+    #[test]
+    fn typescript_marks_lifecycle_methods_and_members_that_say_override() {
+        assert_eq!(
+            entries("typescript", "wheel.ts", LIT),
+            ["connectedCallback", "label", "render", "reset", "updated"]
+        );
+    }
+
+    #[test]
+    fn a_free_function_of_a_lifecycle_name_is_no_entry_point() {
+        let source = "export function render() {}\nexport function updated() {}\n";
         assert_eq!(entries("typescript", "a.ts", source), Vec::<String>::new());
+    }
+
+    #[test]
+    fn javascript_marks_lifecycle_methods_but_has_no_override_keyword() {
+        let source = "export class W {\n  disconnectedCallback() {}\n  hostDisconnected() {}\n  \
+            spin() {}\n}\n";
+        assert_eq!(
+            entries("javascript", "w.js", source),
+            ["disconnectedCallback", "hostDisconnected"]
+        );
     }
 }

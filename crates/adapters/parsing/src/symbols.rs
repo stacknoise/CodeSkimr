@@ -463,8 +463,17 @@ struct NewSymbol {
     signature: Option<String>,
     doc: Option<String>,
     has_body: bool,
-    /// Whether what is written at the declaration marks it as test code (ADR 0141).
+    /// What is written at the declaration: test code, entry point.
+    written: Written,
+}
+
+/// What the text of a declaration says about it.
+#[derive(Clone, Copy, Default)]
+struct Written {
+    /// It marks the declaration as test code (ADR 0141).
     is_test: bool,
+    /// A modifier keyword of the pack makes it an entry point (ADR 0223).
+    is_entry: bool,
 }
 
 struct Builder<'a, 'c> {
@@ -542,7 +551,7 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
-                is_test: false,
+                written: Written::default(),
             },
         )
     }
@@ -582,7 +591,7 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
-                is_test: false,
+                written: Written::default(),
             },
         )?;
         self.stack.pop();
@@ -717,9 +726,9 @@ impl Builder<'_, '_> {
 
     /// Whether the new symbol is test code and whether it is an entry point of its pack.
     fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
-        let is_test = new.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
-        let is_entry =
-            (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+        let is_test = new.written.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
+        let is_entry = new.written.is_entry
+            || (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
         (is_test, is_entry)
     }
 
@@ -839,7 +848,7 @@ fn new_symbol(
         .collect();
     let kind = kind_of(pack, declaration, &words, parent);
     let visibility = pack.visibility.of(kind, &name, &words, parent);
-    let is_test = is_test_declaration(ctx, declaration, kind, &name);
+    let written = written_of(ctx, declaration, (kind, &name, &words));
     Ok(NewSymbol {
         kind,
         name,
@@ -854,8 +863,23 @@ fn new_symbol(
         signature: signature_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
-        is_test,
+        written,
     })
+}
+
+/// What the text of the declaration says: test code (ADR 0141), an entry point by a modifier
+/// keyword (ADR 0223).
+fn written_of(
+    ctx: &SymbolContext<'_>,
+    declaration: &Declaration<'_>,
+    (kind, name, words): (SymbolKind, &str, &[&str]),
+) -> Written {
+    let by_modifier =
+        (ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks_by_modifier(kind, words));
+    Written {
+        is_test: is_test_declaration(ctx, declaration, kind, name),
+        is_entry: by_modifier,
+    }
 }
 
 /// The signature text: the `@signature` capture of the pack. A constant without one gets its whole
