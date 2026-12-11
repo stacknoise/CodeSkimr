@@ -626,3 +626,30 @@ pub(crate) const WINDOWS_1252_HIGH: [char; 32] = [
     '\u{0090}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
 ];
+
+/// Separates what a constant is declared as from its initializer in a signature (`MAX: number = 5`).
+pub const INITIALIZER_MARK: char = '=';
+/// Ends the initializer in some languages, and is no part of the value.
+pub const STATEMENT_END: char = ';';
+/// Quote characters of a text value.
+pub const TEXT_QUOTES: [char; 3] = ['\'', '"', '`'];
+/// Opens a list value.
+pub const LIST_OPEN: char = '[';
+/// Closes a list value.
+pub const LIST_CLOSE: char = ']';
+/// Words of a truth value, in the spellings of the languages.
+pub const TRUTH_WORDS: [&str; 4] = ["true", "false", "True", "False"];
+/// Tail of a TypeScript value that freezes its type; it is kept apart from the value.
+pub const CONST_ASSERTION: &str = " as const";
+/// Opens an object value.
+pub const OBJECT_OPEN: char = '{';
+/// Closes an object value.
+pub const OBJECT_CLOSE: char = '}';
+/// Characters that open a nested group inside a value.
+pub const GROUP_OPENERS: [char; 3] = ['(', '[', '{'];
+/// Characters that close a nested group inside a value.
+pub const GROUP_CLOSERS: [char; 3] = [')', ']', '}'];
+/// Separates the parts of an object or a list.
+pub const PART_SEPARATOR: char = ',';
+/// Separates a key from its value in an object.
+pub const KEY_MARK: char = ':';

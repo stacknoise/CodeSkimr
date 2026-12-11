@@ -333,10 +333,14 @@ pub const REASON_SIGNATURE: &str = "signature";
 pub const REASON_VISIBILITY: &str = "visibility";
 /// Reason of a change: only the content hash differs.
 pub const REASON_CONTENT: &str = "content";
+/// Reason of a change: a constant has another value of the same kind (ADR 0225).
+pub const REASON_VALUE: &str = "value";
 /// Cause of an impact: the symbol is removed.
 pub const CAUSE_REMOVED: &str = "removed";
 /// Cause of an impact: the signature or the visibility changed.
 pub const CAUSE_CHANGED: &str = "changed";
+/// Cause of an impact: the symbol moved to another name, found by name and shape (ADR 0225).
+pub const CAUSE_MOVED: &str = "moved";
 /// Status of a usage whose holder is changed, moved or removed too.
 pub const STATUS_ADAPTED: &str = "adapted";
 /// Status of a usage whose holder is untouched: it is on the checklist.
