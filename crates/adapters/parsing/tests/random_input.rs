@@ -51,6 +51,8 @@ mod tests {
     const MAX_SEED_BYTES: usize = 6000;
     const MAX_NOISE_CHARS: usize = 400;
     const MAX_EDITS: usize = 6;
+    const FIRST_ID: u64 = 1;
+    const HASH_TEXT: &str = "hash";
     const FILE_STEM: &str = "random_input";
     /// Characters that make the grammars of programming languages do something.
     const SYNTAX_CHARS: &str = "{}()[]<>;:,.=+-*/%&|!?@#$\\\"'`~^_ \t\n\r0123456789abcXYZ";
@@ -218,6 +220,15 @@ mod tests {
         proptest::collection::vec(any::<u8>(), 0..MAX_NOISE_CHARS)
     }
 
+    fn discovered(name: &str, language: &str) -> DiscoveredFile {
+        DiscoveredFile {
+            changed: true,
+            language: LanguageId::new(language).expect("language"),
+            content_hash: ContentHash::new(HASH_TEXT).expect("hash"),
+            path: RelativePath::new(name).expect("path"),
+        }
+    }
+
     fn analyze(
         folder: &Path,
         language: &str,
@@ -226,20 +237,15 @@ mod tests {
     ) -> Result<FileFacts, ErrorCode> {
         let name = format!("{FILE_STEM}.{extension}");
         fs::write(folder.join(&name), content).expect("write");
-        let file = DiscoveredFile {
-            path: RelativePath::new(&name).expect("path"),
-            language: LanguageId::new(language).expect("language"),
-            content_hash: ContentHash::new("hash").expect("hash"),
-            changed: true,
-        };
+        let file = discovered(&name, language);
+        let ids = IdSequence::starting_at(FIRST_ID);
         let root = FolderPath::new(folder.to_string_lossy()).expect("root");
-        let ids = IdSequence::starting_at(1);
         let request = AnalyzeRequest {
-            root: &root,
-            snapshot: SnapshotId::new(1),
-            file: &file,
-            ids: &ids,
             starting_folder: None,
+            ids: &ids,
+            file: &file,
+            snapshot: SnapshotId::new(FIRST_ID),
+            root: &root,
         };
         analyzer().analyze(&request).map_err(|error| error.code())
     }
