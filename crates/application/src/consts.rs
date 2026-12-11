@@ -165,6 +165,8 @@ pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
+/// Log event of a scan whose naming rules differ from those of the newest snapshot.
+pub const LOG_NAMING_RULES_CHANGED: &str = "naming_rules_changed";
 /// Log event of a comparison refused because the two scans used other naming rules (`CMP-301`).
 pub const LOG_NAMING_RULES_DIFFER: &str = "naming_rules_differ";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
