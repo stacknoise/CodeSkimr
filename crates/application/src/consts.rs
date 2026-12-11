@@ -581,3 +581,22 @@ pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
 
 /// Most answers of the AI explanation kept for one project; the oldest make room (ADR 0212).
 pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
+
+/// Most words of a search over the kept answers; the rest of the words are left out (ADR 0212).
+pub const EXPLAIN_SEARCH_MAX_WORDS: usize = 8;
+
+/// Most characters of a search over the kept answers; the rest is cut off (ADR 0212).
+pub const EXPLAIN_SEARCH_MAX_CHARS: usize = 200;
+
+/// Most hits of a search over the kept answers in one project (ADR 0212).
+pub const EXPLAIN_SEARCH_MAX_HITS: u32 = 20;
+
+/// Most words of the snippet that shows a hit of a search over the kept answers (ADR 0212).
+pub const EXPLAIN_SEARCH_SNIPPET_WORDS: u32 = 24;
+
+/// The character that opens a marked word in a snippet; the answer text itself never carries it,
+/// because the store cuts it out of an answer (ADR 0212).
+pub const EXPLAIN_SNIPPET_OPEN: char = '\u{1}';
+
+/// The character that closes a marked word in a snippet.
+pub const EXPLAIN_SNIPPET_CLOSE: char = '\u{2}';

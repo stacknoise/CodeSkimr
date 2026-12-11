@@ -12,7 +12,47 @@ use codeskimr_domain::{ProjectId, Timestamp};
 use crate::error::CodedError;
 use crate::ports::{AiAnswer, AiOutput, AnswerLanguage, DetailLevel};
 
-pub use crate::consts::{EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT};
+pub use crate::consts::{
+    EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS,
+    EXPLAIN_SEARCH_MAX_HITS, EXPLAIN_SEARCH_MAX_WORDS, EXPLAIN_SEARCH_SNIPPET_WORDS,
+    EXPLAIN_SNIPPET_CLOSE, EXPLAIN_SNIPPET_OPEN,
+};
+
+/// One search over the answers kept for a project.
+#[derive(Debug, Clone, Copy)]
+pub struct AnswerQuery<'a> {
+    /// The project whose answers are searched.
+    pub project: ProjectId,
+    /// What the user typed. The store turns every word into a quoted phrase, so no operator of the
+    /// index can be written, and it keeps only the first words and characters (see
+    /// `EXPLAIN_SEARCH_MAX_WORDS`).
+    pub text: &'a str,
+    /// Only answers written in this language.
+    pub language: AnswerLanguage,
+}
+
+/// One hit of a search over the kept answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnswerHit {
+    /// Qualified name of the symbol the answer explains.
+    pub qualified_name: String,
+    /// Path of the file that declares the symbol.
+    pub path: String,
+    /// What the model wrote.
+    pub output: AiOutput,
+    /// How much the answer says.
+    pub level: DetailLevel,
+    /// The language of the answer.
+    pub language: AnswerLanguage,
+    /// The place of the answer where the words are, plain text; the hit words sit between
+    /// `EXPLAIN_SNIPPET_OPEN` and `EXPLAIN_SNIPPET_CLOSE`. Never rendered as markup.
+    pub snippet: String,
+    /// Digest of the text that was sent when the answer was asked for; a later digest of the same
+    /// symbol that differs says the answer is outdated.
+    pub text_digest: String,
+    /// The time the answer was kept.
+    pub kept_at: Timestamp,
+}
 
 /// An answer to keep, with what the store needs to know about it.
 #[derive(Debug, Clone, Copy)]
@@ -64,6 +104,13 @@ pub trait ExplainAnswerStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn keep_answer(&self, keep: &AnswerToKeep<'_>) -> Result<(), CodedError>;
+
+    /// The answers of one project that hold the words of the query, the best first. At most
+    /// `EXPLAIN_SEARCH_MAX_HITS`. A query without a word has no hits.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError>;
 
     /// Number of answers kept for `project`.
     ///

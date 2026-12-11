@@ -246,10 +246,7 @@ impl SymbolExplainAi {
             ports: Arc::clone(&self.ports.explain),
         };
         let code = reader.read_symbol(principal, &read_input(input))?;
-        let text = match input.output {
-            AiOutput::Explanation => code.text(),
-            AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
-        };
+        let text = sent_text(&code, input.output);
         check_sendable(&text, settings.max_chars)?;
         let digest = self.digest_of(&code, (&text, input.output), settings)?;
         let mut out = preview(&code, &text, (settings.provider, digest));
@@ -402,16 +399,13 @@ impl SymbolExplainAi {
         (input, key): (&AiExplainInput, &str),
         answer: &AiAnswer,
     ) -> Result<(), CodedError> {
-        let text_digest = self
-            .ports
-            .digest
-            .digest(&[output_label(input.output), text])?;
+        let text_digest = answer_digest(self.ports.digest.as_ref(), input.output, text)?;
         self.ports.cache.put(&AnswerToKeep {
             project: ProjectId::new(input.project),
             key,
             qualified_name: &out.name,
             path,
-            text_digest: text_digest.as_str(),
+            text_digest: &text_digest,
             output: input.output,
             level: input.level,
             language: input.answer_language,
@@ -420,6 +414,28 @@ impl SymbolExplainAi {
         });
         Ok(())
     }
+}
+
+/// The text that is sent for `code`: the code itself, or its lines with their numbers in the file
+/// for the pseudocode.
+pub(super) fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
+    match output {
+        AiOutput::Explanation => code.text(),
+        AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
+    }
+}
+
+/// The digest that is kept with an answer: over the output and the text that was sent. The same
+/// call on the symbol as it is now tells whether the answer is outdated (ADR 0212).
+pub(super) fn answer_digest(
+    digest: &dyn ContentDigest,
+    output: AiOutput,
+    text: &str,
+) -> Result<String, CodedError> {
+    Ok(digest
+        .digest(&[output_label(output), text])?
+        .as_str()
+        .to_owned())
 }
 
 /// The answer that says what would be sent, before anything is.
@@ -474,7 +490,7 @@ fn check_sendable(text: &str, max_chars: u32) -> Result<(), CodedError> {
 }
 
 /// The word the answer names the output by.
-const fn output_label(output: AiOutput) -> &'static str {
+pub(super) const fn output_label(output: AiOutput) -> &'static str {
     match output {
         AiOutput::Explanation => OUTPUT_EXPLANATION,
         AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,

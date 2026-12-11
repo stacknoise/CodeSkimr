@@ -52,6 +52,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0048_level2_language_time.sql"),
     include_str!("../migrations/0049_drift_figures.sql"),
     include_str!("../migrations/0052_explain_answers.sql"),
+    include_str!("../migrations/0053_explain_answers_fts.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -402,3 +403,10 @@ pub const ANSWER_LANGUAGE_EN: &str = "en";
 
 /// The pragma that overwrites deleted content with zeros.
 pub const PRAGMA_SECURE_DELETE: &str = "secure_delete";
+
+/// The character that quotes a word of a search over the kept answers.
+pub const FTS_QUOTE: char = '"';
+/// A quote inside a word, doubled as the match syntax wants it.
+pub const FTS_QUOTE_DOUBLED: &str = "\"\"";
+/// What joins the quoted words of a search, and what replaces a mark character in an answer.
+pub const FTS_WORD_JOIN: &str = " ";

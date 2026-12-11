@@ -94,3 +94,6 @@ The number of analysis threads is `scan.max_workers` (0 means one per core). Lan
 ## Binary size
 
 The release program must stay under `budgets.binary_size_mb` (60, blueprint 16.1). The release profile in `Cargo.toml` strips the symbols (`strip = "symbols"`, 12 MiB less on Linux), and the job `build (ubuntu-latest)` runs `tools/ci/check_binary_size.sh` after the build. A megabyte is 1 MiB there. Measured on 2026-12-10 with the UI inside (`npm run build` first): 79 MiB stripped, so the budget is exceeded; 20 MiB of it are the manual images. Until issue #1603 is decided the step only warns (`warn`); without that argument the script fails. Locally: `tools/ci/check_binary_size.sh [warn] [path]`. A build without the UI (no `web/dist`) is about 56 MiB and says nothing about the real size.
+
+`search/explanations_500` (same file) runs the search over the kept AI explanations of ADR 0212 on a project with the most answers it keeps, 500 answers of 5,000 characters, where a quarter of them hold the words of the query. It is checked against `search_keystroke_ms` too, because the filter "Explanations" asks on the same keystroke. If every answer holds the words the ranking reads them all and takes about 8 ms, which is why the benchmark uses a query of whole words that match a part of them.
+

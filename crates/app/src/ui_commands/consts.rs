@@ -1280,3 +1280,8 @@ pub const FENCE_MARK: &str = "```";
 pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
 /// Most characters one sentence of a pseudocode answer may have.
 pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+
+/// The label of the answer language German in a search hit.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// The label of the answer language English in a search hit.
+pub const ANSWER_LANGUAGE_EN: &str = "en";

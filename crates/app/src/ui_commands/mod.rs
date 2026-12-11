@@ -136,6 +136,7 @@ mod scope;
 #[cfg(test)]
 mod scope_tests;
 mod search;
+mod search_explanations;
 mod settings;
 mod settings_preview;
 #[cfg(test)]
@@ -310,6 +311,7 @@ pub(crate) use scope::{
     SetInput as ScopeSetInput,
 };
 use search::{SearchPorts, SearchQuery};
+use search_explanations::ExplanationSearch;
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
 use snapshots::{SnapshotListPorts, SnapshotsList};
@@ -578,7 +580,7 @@ fn register_views(
 ) -> Result<(), CodedError> {
     let activity = &job_list(context);
     crate::sweep_jobs::show_sweeps(catalog, activity.clone());
-    register_search(registry, catalog)?;
+    register_search(registry, catalog, (config, locations))?;
     register_usages(registry, catalog, config.mcp.max_depth)?;
     add(
         registry,
@@ -1443,11 +1445,20 @@ fn register_lookup(
     add(registry, SearchSimilar { tools })
 }
 
-fn register_search(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+fn register_search(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+) -> Result<(), CodedError> {
     let ports = Arc::new(SearchPorts {
         projects: store.clone(),
         index: store.clone(),
         catalog: store.clone(),
+        explanations: ExplanationSearch {
+            answers: store.clone(),
+            reader: symbol_explain_ports(store, config, locations),
+            digest: Arc::new(Blake3Digest),
+        },
     });
     add(registry, SearchQuery { ports })
 }
