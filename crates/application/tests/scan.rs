@@ -314,6 +314,7 @@ impl FileAnalyzer for World {
             content_hash: request.file.content_hash.clone(),
             loc: Loc(3),
             syntax_problems: Vec::new(),
+            legacy_text: false,
         };
         let symbol = stem_symbol(request, &file)?;
         let pending = vec![call_of(&symbol, &file)?];
@@ -1136,6 +1137,7 @@ fn old_file(id: u64, path: &str) -> Result<SourceFile, CodedError> {
         content_hash: model(ContentHash::new("old"))?,
         loc: Loc(3),
         syntax_problems: Vec::new(),
+        legacy_text: false,
     })
 }
 

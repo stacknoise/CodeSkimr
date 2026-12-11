@@ -11,6 +11,7 @@ use codeskimr_cli::{
     UsagesQuery,
 };
 use codeskimr_codes::ErrorCode;
+use codeskimr_domain::ScanMode;
 use codeskimr_i18n::Messages;
 use serde_json::Value;
 
@@ -711,4 +712,15 @@ fn path_finds_the_call_between_two_symbols_and_tells_it_in_both_languages() {
     });
     let text = world.run(&found, "en").unwrap();
     assert!(text.contains("Demo.Caller.Run -> Demo.Target.Do"), "{text}");
+}
+
+#[test]
+fn a_file_left_out_for_good_does_not_make_every_answer_stale() {
+    let world = World::new();
+    let left_out = world.folder.join("Binary.cs");
+    fs::write(&left_out, [0xff_u8, 0x00, 0xfe, 0x00]).unwrap();
+    world.session.scan_quick(ScanMode::Incremental).unwrap();
+    assert_eq!(world.json(&context(true))["stale"], false);
+    fs::write(&left_out, [0xff_u8, 0x00, 0xfd, 0x00]).unwrap();
+    assert_eq!(world.json(&context(true))["stale"], true);
 }
