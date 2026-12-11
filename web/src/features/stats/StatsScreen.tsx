@@ -17,6 +17,8 @@ import { Histogram, Hotspots } from "./Charts";
 import { CodeMapView } from "./CodeMapView";
 import { codeMap } from "./codeMap";
 import { HotspotsView } from "./HotspotsView";
+import { ccHidden, ccMin, ccSkipLarge, ccSkipUpdates, ccWindow, coupling } from "./coupling";
+import { CouplingView } from "./CouplingView";
 import { hotspots, hotWindow } from "./hotspots";
 import {
   COUNTER_TONE,
@@ -313,7 +315,7 @@ function useRankingKeys(project: () => number | null) {
     if (event.defaultPrevented || modified || isTyping(event.target)) {
       return;
     }
-    if (statsTab() === TAB.overview || statsTab() === TAB.hotspots || statsTab() === TAB.codeMap) {
+    if (OWN_TABS.includes(statsTab())) {
       return;
     }
     if (event.key === KEY.up || event.key === KEY.down) {
@@ -344,6 +346,11 @@ function useLoading(project: () => number | null) {
     statsAssessment(),
     statsSort(),
     hotWindow(),
+    ccWindow(),
+    ccMin(),
+    ccHidden(),
+    ccSkipLarge(),
+    ccSkipUpdates(),
   ];
   createEffect(
     on(wanted, () => {
@@ -434,7 +441,7 @@ function OverviewBody(props: { project: number; data: Overview }) {
 }
 
 /** The tabs that have a view of their own, not a ranking. */
-const OWN_TABS: readonly Tab[] = [TAB.overview, TAB.hotspots, TAB.codeMap];
+const OWN_TABS: readonly Tab[] = [TAB.overview, TAB.hotspots, TAB.codeMap, TAB.changeCoupling];
 
 function Body(props: { project: number; tab: Tab }) {
   return (
@@ -447,6 +454,9 @@ function Body(props: { project: number; tab: Tab }) {
       </Match>
       <Match when={props.tab === TAB.hotspots && hotspots()}>
         {(answer) => <HotspotsView project={props.project} answer={answer()} />}
+      </Match>
+      <Match when={props.tab === TAB.changeCoupling && coupling()}>
+        {(answer) => <CouplingView answer={answer()} />}
       </Match>
       <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (

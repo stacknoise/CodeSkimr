@@ -143,6 +143,41 @@ Open **Statistics** and choose the tab "Hotspots".
 
 `order_service.rs` sits at the top right, changed in 14 of 30 scans, complexity 31 against a limit of 10, and the trend says "getting harder". It is the best candidate to split its hardest function into smaller ones before the next task touches it again.
 
+## Change coupling
+
+The tab "Change coupling" shows which files change in the same scans, even though no code connects them. Such hidden dependencies are where a change in one place is forgotten in the other.
+
+### How to open
+
+Open **Statistics** and choose the tab "Change coupling".
+
+### Layout
+
+- Every row is a pair of files. "Shared scans" counts the scans in which both files had other content than in the scan before. "Coupling" is the share of the scans of the less changed file in which the other file changed too.
+- "Dependency in the code" says whether the files refer to each other. "Hidden" means that no reference connects them in either direction, also none across bridges.
+- The source is the history of the files that every scan keeps. CodeSkimr does not read the history of Git. One scan can bundle several commits, so two files that were changed one after the other can look coupled: read the list as a hint, not as proof. The more often a project is scanned, the sharper it gets.
+- Scans in which many files changed (from 30) and scans after a program update are left out, because they would couple everything; scans with more than 100 changed files are always left out. A pair needs at least five shared scans.
+
+### Controls
+
+- The time span is the last 30, 100 or 300 scans; the minimum of shared scans is 3, 5, 10 or 20.
+- "Only without a dependency in the code" keeps the hidden pairs. Two more switches turn the skipping of large scans and of scans after an update on or off.
+- The columns can be sorted. The name of a file opens its first type in the explorer.
+- The panel at the right shows the numbers of the selected pair and its latest shared scans with the number of files that changed in them.
+
+### What you can read
+
+| Question                                            | Answer                                                                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Which files are connected without the code?         | The pairs marked "hidden" with a high coupling: they were changed together in most scans.                                        |
+| Which pairs are expected?                           | Pairs marked "dependency": the files refer to each other, so changing together is natural.                                       |
+| Is the list reliable?                               | The more shared scans and the more scans in total, the more reliable; the card "Resolution" reminds you that it counts per scan. |
+| Why is a pair missing that I know belongs together? | It may have fewer shared scans than the minimum, or the scans in which it changed were left out as large scans.                  |
+
+### Example
+
+`OrderService.cs` and `InvoiceTemplate.cs` changed together in 37 of the 43 scans in which the template changed, and no code connects them. When you change the order, check the invoice template as well.
+
 ## Code map
 
 The tab "Code map" shows the whole project at a glance. Every file is an area.

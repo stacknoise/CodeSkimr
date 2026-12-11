@@ -348,7 +348,12 @@ impl Scanner {
         }
         self.record_drift(&snapshot, persisted.unchanged);
         let mut warnings = persisted.warnings;
-        warnings.extend(self.store_report(&snapshot, job.origin(), level2.as_deref(), false));
+        warnings.extend(self.store_report(
+            &snapshot,
+            job.origin(),
+            level2.as_deref(),
+            (!persisted.unchanged, false),
+        ));
         JobResult::Finished(job.finish(
             snapshot,
             level2.unwrap_or_default(),
@@ -428,7 +433,7 @@ impl Scanner {
             &done.snapshot,
             run.origin,
             Some(&done.reports),
-            run.only.is_some(),
+            (false, run.only.is_some()),
         );
         self.finished_level2(run.snapshot, tally(&done.reports), None);
         done.reports
@@ -459,7 +464,8 @@ impl Scanner {
         let count = u32::try_from(lines.len()).unwrap_or(u32::MAX);
         let failed = matches!(outcome, LanguageOutcome::Failed(_));
         if let Some(step) = &self.reports
-            && let Err(code) = step.store_lines(snapshot, origin, Some(lines), only.is_some())
+            && let Err(code) =
+                step.store_lines(snapshot, origin, Some(lines), (false, only.is_some()))
         {
             tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
         }
@@ -487,16 +493,17 @@ impl Scanner {
         }));
     }
 
-    /// Stores the report of the scan. A failure is a warning of the scan, never the end of it.
+    /// Stores the report of the scan. `flags` are `(changed, partial)` as `ReportStep::store` takes
+    /// them. A failure is a warning of the scan, never the end of it.
     fn store_report(
         &self,
         snapshot: &Snapshot,
         origin: ScanOrigin,
         level2: Option<&[LanguageReport]>,
-        partial: bool,
+        flags: (bool, bool),
     ) -> Option<ScanWarning> {
         let step = self.reports.as_ref()?;
-        let code = step.store(snapshot, origin, level2, partial).err()?;
+        let code = step.store(snapshot, origin, level2, flags).err()?;
         tracing::warn!(event = LOG_REPORT_NOT_STORED, code = code.id());
         Some(ScanWarning {
             code,

@@ -99,6 +99,18 @@ export function reportRow(line: LanguageReport): ReportRow {
   };
 }
 
+/** The first part of the chip: the files that level 2 checked. A run that was successful but
+ * checked no file (a configuration file of the indexer probably covers none of the files of the language, for
+ * example a `tsconfig.json` without `allowJs` for JavaScript) says so instead of a bare 0. */
+function chipText(language: string, files: number, stale: number): string {
+  if (files === 0 && stale === 0) {
+    return t(I18N_KEYS.PROJECTS_REPORT_CHIP_NONE, { language });
+  }
+  return stale > 0
+    ? t(I18N_KEYS.PROJECTS_REPORT_CHIP_STALE, { language, files, stale })
+    : t(I18N_KEYS.PROJECTS_REPORT_CHIP, { language, files });
+}
+
 /** The chip of a checked language. With `older` (the time of the newest scan in seconds and the
  * language of the screen) it says when a result comes from a run before that scan. */
 export function checkedChip(
@@ -108,10 +120,7 @@ export function checkedChip(
   const language = languageName(line.language);
   const files = line.files ?? 0;
   const stale = line.stale ?? 0;
-  const chip =
-    stale > 0
-      ? t(I18N_KEYS.PROJECTS_REPORT_CHIP_STALE, { language, files, stale })
-      : t(I18N_KEYS.PROJECTS_REPORT_CHIP, { language, files });
+  const chip = chipText(language, files, stale);
   const failed = line.failed_workspaces ?? 0;
   const parts = [chip];
   if (failed > 0) {

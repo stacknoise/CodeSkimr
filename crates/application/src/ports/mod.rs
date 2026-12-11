@@ -18,6 +18,7 @@ mod consent;
 mod container;
 mod credentials;
 mod digest;
+mod explain_answers;
 mod flow;
 mod highlight;
 mod hotspots;
@@ -78,9 +79,13 @@ pub use container::{
 };
 pub use credentials::{AuthError, Credential, CredentialStore, FIELD_SEPARATOR, LockedSecret};
 pub use digest::ContentDigest;
+pub use explain_answers::{
+    AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+    KeptAnswers,
+};
 pub use flow::FlowReader;
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
-pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots};
+pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{
     ContainerPlan, ImportLimits, IndexArtifact, IndexJob, IndexLimits, IndexRunner, IndexerSpec,
     IndexerStatus, PLACEHOLDER_FILES, PLACEHOLDER_OUTPUT, PLACEHOLDER_PACKAGE, PLACEHOLDER_PROJECT,

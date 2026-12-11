@@ -71,6 +71,7 @@ mod tests {
             Ok(self.0.then_some(ScanReport {
                 last: LastScan {
                     at: Timestamp(0),
+                    changed_at: Timestamp(0),
                     level: ScanLevel::One,
                     origin: ScanOrigin::Terminal,
                 },

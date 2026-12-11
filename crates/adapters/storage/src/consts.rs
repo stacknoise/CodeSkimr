@@ -55,6 +55,8 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0049_drift_figures.sql"),
     include_str!("../migrations/0050_file_legacy_text.sql"),
     include_str!("../migrations/0051_symbol_test_reach.sql"),
+    include_str!("../migrations/0052_explain_answers.sql"),
+    include_str!("../migrations/0053_scan_report_changed_at.sql"),
 ];
 
 /// The key of the number of scans a project keeps in `project_settings` (ADR 0133).
@@ -422,3 +424,18 @@ pub const COLUMN_THIRD: usize = 2;
 pub const COLUMN_FOURTH: usize = 3;
 /// The fifth column of a row.
 pub const COLUMN_FIFTH: usize = 4;
+/// Label of the output `explanation` in a kept answer.
+pub const ANSWER_OUTPUT_EXPLANATION: &str = "explanation";
+/// Label of the output `pseudocode` in a kept answer.
+pub const ANSWER_OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// Label of the level `simple` in a kept answer.
+pub const ANSWER_LEVEL_SIMPLE: &str = "simple";
+/// Label of the level `precise` in a kept answer.
+pub const ANSWER_LEVEL_PRECISE: &str = "precise";
+/// Label of the answer language German in a kept answer.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// Label of the answer language English in a kept answer.
+pub const ANSWER_LANGUAGE_EN: &str = "en";
+
+/// The pragma that overwrites deleted content with zeros.
+pub const PRAGMA_SECURE_DELETE: &str = "secure_delete";

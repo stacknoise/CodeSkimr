@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 51));
+    assert_eq!((mode.as_str(), version), ("wal", 53));
 }
 
 #[test]
@@ -286,6 +286,45 @@ fn the_hotspots_count_the_changes_of_the_files_in_the_window() {
     let series = store.file_series(project, &all.files[0].path, 30).unwrap();
     assert_eq!(series.len(), 2);
     assert!(series[1].changed || times[0] == times[1]);
+}
+
+#[test]
+fn the_scan_changes_group_the_changed_files_by_scan_and_mark_vanished_ones() {
+    use codeskimr_application::ports::FileHistory;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(2)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let conn = Connection::open(&db.0).unwrap();
+    let time: i64 = conn
+        .query_row("SELECT MAX(created) FROM trend_points", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         SELECT project_id, path, 20, ?1, 'other', loc, 9, 0 FROM file_trend ORDER BY id LIMIT 1",
+        [time],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO file_trend (project_id, path, snapshot_id, created, content_hash, loc, cc_max, baseline) \
+         VALUES (1, 'gone.rs', 20, ?1, 'x', 1, 1, 0)",
+        [time],
+    )
+    .unwrap();
+    let project = codeskimr_domain::ProjectId::new(1);
+    let scans = store.scan_changes(project, 30).unwrap();
+    let changed = scans.iter().find(|scan| scan.snapshot == 20).unwrap();
+    assert_eq!(changed.changed, 2, "the vanished file counts as changed");
+    assert_eq!(
+        changed.paths.len(),
+        1,
+        "but only the existing one is listed"
+    );
+    assert!(!changed.after_update);
+    let gone = store.first_types(project, &["gone.rs".to_owned()]).unwrap();
+    assert_eq!(gone.len(), 0, "a vanished file has no first type");
 }
 
 #[test]
@@ -729,7 +768,7 @@ fn a_version_eleven_database_keeps_its_layers_without_a_limit() {
          ALTER TABLE snapshots DROP COLUMN expired;
          ALTER TABLE snapshots DROP COLUMN ambiguous_places;
                  DROP TABLE snapshot_left_out;
-         DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
+         DROP TABLE explain_answers; DROP TABLE level2_languages; DROP TABLE level2_container; DROP TABLE trend_points; DROP TABLE file_trend;
          DROP TABLE level2_reports;
          DROP TABLE scan_reports;
          DROP TABLE instruction_proposal; DROP TABLE instruction; DROP TABLE alert;

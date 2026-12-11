@@ -8,37 +8,39 @@ use codeskimr_codes::i18n::{
     CLI_ARG_ASSESSMENT, CLI_ARG_BUDGET, CLI_ARG_CERTAINTY, CLI_ARG_CHANGE_CAUSE,
     CLI_ARG_CHANGE_KIND, CLI_ARG_CHANGE_MATCH, CLI_ARG_CHANGE_ONLY_OPEN, CLI_ARG_CHANGE_PUBLIC,
     CLI_ARG_COMPARE_BASE, CLI_ARG_COMPARE_METRICS, CLI_ARG_COMPARE_TARGET, CLI_ARG_DEPTH,
-    CLI_ARG_DIRECTION, CLI_ARG_EXPLAIN, CLI_ARG_HOLD, CLI_ARG_INCLUDE_TESTS, CLI_ARG_KIND_FILTER,
-    CLI_ARG_LANGUAGE_FILTER, CLI_ARG_MARKDOWN, CLI_ARG_METRICS_BETTER, CLI_ARG_METRICS_LEVEL,
-    CLI_ARG_METRICS_METRIC, CLI_ARG_METRICS_WORSE, CLI_ARG_MODULES_DEPTH, CLI_ARG_MODULES_FROM,
-    CLI_ARG_MODULES_TO, CLI_ARG_PATTERN, CLI_ARG_QUERY_NEW_NAME, CLI_ARG_QUERY_TEXT,
-    CLI_ARG_REASON, CLI_ARG_UNUSED_KIND, CLI_CMD_BRIDGES, CLI_CMD_CHANGE, CLI_CMD_COMPACT,
-    CLI_CMD_COMPARE, CLI_CMD_CONTEXT, CLI_CMD_DB_SIZES, CLI_CMD_IMPACT, CLI_CMD_MODULES,
-    CLI_CMD_PATTERNS, CLI_CMD_PREVIEW_RENAME, CLI_CMD_RULES, CLI_CMD_SCANS, CLI_CMD_SNAPSHOTS,
-    CLI_CMD_SYMBOLS, CLI_CMD_SYNTAX_ERRORS, CLI_CMD_UNUSED, CLI_CMD_USAGES,
+    CLI_ARG_DIRECTION, CLI_ARG_EXPLAIN, CLI_ARG_HIDDEN, CLI_ARG_HOLD, CLI_ARG_INCLUDE_TESTS,
+    CLI_ARG_KIND_FILTER, CLI_ARG_LANGUAGE_FILTER, CLI_ARG_MARKDOWN, CLI_ARG_METRICS_BETTER,
+    CLI_ARG_METRICS_LEVEL, CLI_ARG_METRICS_METRIC, CLI_ARG_METRICS_WORSE, CLI_ARG_MIN_SHARED,
+    CLI_ARG_MODULES_DEPTH, CLI_ARG_MODULES_FROM, CLI_ARG_MODULES_TO, CLI_ARG_PATTERN,
+    CLI_ARG_QUERY_NEW_NAME, CLI_ARG_QUERY_TEXT, CLI_ARG_REASON, CLI_ARG_UNUSED_KIND,
+    CLI_CMD_BRIDGES, CLI_CMD_CHANGE, CLI_CMD_COMPACT, CLI_CMD_COMPARE, CLI_CMD_CONTEXT,
+    CLI_CMD_COUPLING, CLI_CMD_DB_SIZES, CLI_CMD_IMPACT, CLI_CMD_MODULES, CLI_CMD_PATTERNS,
+    CLI_CMD_PREVIEW_RENAME, CLI_CMD_RULES, CLI_CMD_SCANS, CLI_CMD_SNAPSHOTS, CLI_CMD_SYMBOLS,
+    CLI_CMD_SYNTAX_ERRORS, CLI_CMD_UNUSED, CLI_CMD_USAGES,
 };
 
 use crate::args::{
-    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, ContextQuery, DbSizesQuery,
-    ImpactQuery, MetricsOptions, MetricsSide, ModulesQuery, PatternsQuery, QueryAction,
-    RenameQuery, RulesQuery, ScansQuery, SnapshotsQuery, SymbolsQuery, SyntaxErrorsQuery,
-    UnusedQuery, UsagesQuery,
+    BridgesQuery, ChangeFilterArgs, CompactQuery, CompareQuery, ContextQuery, CouplingQuery,
+    DbSizesQuery, ImpactQuery, MetricsOptions, MetricsSide, ModulesQuery, PatternsQuery,
+    QueryAction, RenameQuery, RulesQuery, ScansQuery, SnapshotsQuery, SymbolsQuery,
+    SyntaxErrorsQuery, UnusedQuery, UsagesQuery,
 };
 use crate::consts::{
     ARG_ASSESSMENT, ARG_BASE, ARG_BETTER, ARG_BUDGET, ARG_CAUSE, ARG_CERTAINTY, ARG_DEPTH,
-    ARG_DIRECTION, ARG_EXPLAIN, ARG_HOLD, ARG_INCLUDE_TESTS, ARG_JSON, ARG_KIND, ARG_LANGUAGE,
-    ARG_LEVEL, ARG_MARKDOWN, ARG_MATCH, ARG_METRIC, ARG_METRICS, ARG_MODULE_FROM, ARG_MODULE_TO,
-    ARG_ONLY_OPEN, ARG_PATTERN, ARG_PUBLIC, ARG_QUERY_NEW_NAME, ARG_QUERY_SYMBOL, ARG_QUERY_TEXT,
-    ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE, ASSESSMENTS, BUDGETS, CAUSES, CERTAINTIES,
-    COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT, COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS,
-    COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_DB_SIZES, COMMAND_DRIFT, COMMAND_EXPLAIN,
-    COMMAND_IMPACT, COMMAND_LAYERS, COMMAND_MODULES, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME,
-    COMMAND_RETENTION, COMMAND_RULES, COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS,
-    COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS, COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES,
-    DIRECTIONS, METRIC_LIST_DELIMITER, REASONS, UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET,
-    VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION, VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL,
-    VALUE_METRICS, VALUE_MODULE, VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT,
-    VALUE_REASON, VALUE_ROWS, VALUE_SNAPSHOT,
+    ARG_DIRECTION, ARG_EXPLAIN, ARG_HIDDEN, ARG_HOLD, ARG_INCLUDE_TESTS, ARG_JSON, ARG_KIND,
+    ARG_LANGUAGE, ARG_LEVEL, ARG_MARKDOWN, ARG_MATCH, ARG_METRIC, ARG_METRICS, ARG_MIN_SHARED,
+    ARG_MODULE_FROM, ARG_MODULE_TO, ARG_ONLY_OPEN, ARG_PATTERN, ARG_PUBLIC, ARG_QUERY_NEW_NAME,
+    ARG_QUERY_SYMBOL, ARG_QUERY_TEXT, ARG_REASON, ARG_ROWS, ARG_SCAN_TARGET, ARG_WORSE,
+    ASSESSMENTS, BUDGETS, CAUSES, CERTAINTIES, COMMAND_BRIDGES, COMMAND_CHANGE, COMMAND_COMPACT,
+    COMMAND_COMPARE, COMMAND_COMPARE_SYMBOLS, COMMAND_CONSTANTS, COMMAND_CONTEXT, COMMAND_COUPLING,
+    COMMAND_DB_SIZES, COMMAND_DRIFT, COMMAND_EXPLAIN, COMMAND_IMPACT, COMMAND_LAYERS,
+    COMMAND_MODULES, COMMAND_PATTERNS, COMMAND_PREVIEW_RENAME, COMMAND_RETENTION, COMMAND_RULES,
+    COMMAND_SCANS, COMMAND_SIMILAR, COMMAND_SNAPSHOTS, COMMAND_SYMBOLS, COMMAND_SYNTAX_ERRORS,
+    COMMAND_TESTS, COMMAND_UNUSED, COMMAND_USAGES, DIRECTIONS, METRIC_LIST_DELIMITER, REASONS,
+    UNUSED_KINDS, VALUE_ASSESSMENT, VALUE_BUDGET, VALUE_CAUSE, VALUE_CERTAINTY, VALUE_DIRECTION,
+    VALUE_KIND, VALUE_LANGUAGE, VALUE_LEVEL, VALUE_METRICS, VALUE_MIN_SHARED, VALUE_MODULE,
+    VALUE_PATTERN, VALUE_QUERY_NEW_NAME, VALUE_QUERY_TEXT, VALUE_REASON, VALUE_ROWS,
+    VALUE_SNAPSHOT,
 };
 use crate::error::CliError;
 use crate::query_common::{
@@ -170,6 +172,29 @@ fn patterns_command(say: Say<'_>) -> Result<Command, CliError> {
         )
         .arg(limit(say)?);
     project_and_json(command, say)
+}
+
+fn coupling_command(say: Say<'_>) -> Result<Command, CliError> {
+    let command = Command::new(COMMAND_COUPLING)
+        .about(say(CLI_CMD_COUPLING)?)
+        .args([
+            count_option(ARG_MIN_SHARED, VALUE_MIN_SHARED, say(CLI_ARG_MIN_SHARED)?),
+            Arg::new(ARG_HIDDEN)
+                .long(ARG_HIDDEN)
+                .action(ArgAction::SetTrue)
+                .help(say(CLI_ARG_HIDDEN)?),
+            limit(say)?,
+        ]);
+    project_and_json(command, say)
+}
+
+/// An option that takes a whole number.
+fn count_option(id: &'static str, value: &'static str, help: String) -> Arg {
+    Arg::new(id)
+        .long(id)
+        .value_name(value)
+        .value_parser(clap::value_parser!(u32))
+        .help(help)
 }
 
 fn rules_command(say: Say<'_>) -> Result<Command, CliError> {
@@ -379,6 +404,7 @@ pub fn commands(say: Say<'_>) -> Result<Vec<Command>, CliError> {
         constants_command(say)?,
         similar_command(say)?,
         patterns_command(say)?,
+        coupling_command(say)?,
         scans_command(say)?,
         snapshots_command(say)?,
         crate::drift::drift_command(say)?,
@@ -410,6 +436,7 @@ pub fn is_query(name: &str) -> bool {
         COMMAND_CONSTANTS,
         COMMAND_SIMILAR,
         COMMAND_PATTERNS,
+        COMMAND_COUPLING,
         COMMAND_SCANS,
         COMMAND_SNAPSHOTS,
         COMMAND_DRIFT,
@@ -548,6 +575,15 @@ fn rules_action(matches: &ArgMatches) -> QueryAction {
     })
 }
 
+fn coupling_action(matches: &ArgMatches) -> QueryAction {
+    QueryAction::Coupling(CouplingQuery {
+        min_shared: matches.get_one::<u32>(ARG_MIN_SHARED).copied(),
+        hidden: matches.get_flag(ARG_HIDDEN),
+        limit: matches.get_one::<u32>(ARG_ROWS).copied(),
+        target: target(matches),
+    })
+}
+
 fn patterns_action(matches: &ArgMatches) -> QueryAction {
     QueryAction::Patterns(PatternsQuery {
         pattern: matches.get_one::<String>(ARG_PATTERN).cloned(),
@@ -604,6 +640,7 @@ pub fn action(name: &str, matches: &ArgMatches) -> QueryAction {
         COMMAND_UNUSED => unused_action(matches),
         COMMAND_TESTS => QueryAction::Tests(crate::tests_query::tests_action(matches)),
         COMMAND_PATTERNS => patterns_action(matches),
+        COMMAND_COUPLING => coupling_action(matches),
         COMMAND_RULES => rules_action(matches),
         COMMAND_PREVIEW_RENAME => rename_action(matches),
         COMMAND_MODULES => modules_action(matches),

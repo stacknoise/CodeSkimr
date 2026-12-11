@@ -19,7 +19,7 @@ mod tools;
 
 pub use args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, ImpactArgs, InstructionArgs,
+    CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, DriftGroup, ImpactArgs, InstructionArgs,
     InstructionListArgs, InstructionsArgs, PatternsArgs, ProjectArgs, RenameArgs, RescanArgs,
     RulesArgs, ScopeArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs, TestsArgs,
     UnusedArgs, UsagesArgs, WriteInstructionArgs,
