@@ -1,7 +1,12 @@
 ; JavaScript syntax highlighting for the UI (capture names follow the usual Tree-sitter convention).
 
 (comment) @comment
-[(string) (template_string) (regex)] @string
+[(string) (regex)] @string
+; A template string is coloured only in its literal parts, so that the code of a ${...}
+; substitution gets the colours of code and not those of a string.
+(template_string "`" @string)
+(template_string (string_fragment) @string)
+(template_string (escape_sequence) @string)
 (number) @number
 [(true) (false) (null) (undefined)] @constant.builtin
 (function_declaration name: (identifier) @function)

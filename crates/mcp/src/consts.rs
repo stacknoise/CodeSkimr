@@ -255,3 +255,21 @@ pub use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET};
 
 /// What the answers of `find_tests` mean; the same words as the screen and the manual.
 pub const TESTS_NOTE: &str = "Reachability in the call graph, not line coverage: a test reaches code that it calls, directly or through other code. It says nothing about what the test checks. Dynamic calls, reflection and calls through configuration are not seen, so a symbol that no test reaches may still be tested.";
+/// Scheme of the URI of a resource: `codeskimr://<project>/<name>` (blueprint 10.4).
+pub const RESOURCE_SCHEME: &str = "codeskimr://";
+/// Separates the parts of the path of a resource URI.
+pub const RESOURCE_PATH_SEPARATOR: char = '/';
+/// Name of the resource that holds the architecture of a project.
+pub const RESOURCE_ARCHITECTURE: &str = "architecture";
+/// Name of the resource that holds the code rules a project is checked against.
+pub const RESOURCE_CONVENTIONS: &str = "conventions";
+/// Name of the resource that holds the catalogue of error codes.
+pub const RESOURCE_ERRORS: &str = "errors";
+/// Media type of every resource: one JSON document.
+pub const RESOURCE_MIME_TYPE: &str = "application/json";
+/// Placeholder of the project in the URI template of a resource.
+pub const RESOURCE_PROJECT_PLACEHOLDER: &str = "{project}";
+/// Between the name of a project and the name of a resource in a title.
+pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
+/// How many kinds of resource there are.
+pub const RESOURCE_KIND_COUNT: usize = 3;

@@ -6,7 +6,6 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{McpObserver, McpTransport};
-use codeskimr_codes::ErrorCode;
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
     MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
@@ -17,13 +16,16 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
     MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
+use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal};
 use codeskimr_i18n::Messages;
 use rmcp::ErrorData;
 use rmcp::ServerHandler;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-    JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+    JsonObject, ListResourceTemplatesResult, ListResourcesResult, ListToolsResult,
+    PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult,
+    Resource, ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig, Tool,
     ToolAnnotations,
 };
 use rmcp::schemars::JsonSchema;
@@ -38,17 +40,19 @@ use crate::args::{
     SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
-    READ_TOOL_PERMISSION, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
-    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS,
-    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED,
-    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
-    TOOL_GET_DEPENDENCIES, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT,
-    TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS,
-    TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN,
-    TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    READ_TOOL_PERMISSION, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION,
+    SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES,
+    TOOL_FIND_CONSTANTS, TOOL_FIND_PATTERNS, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS,
+    TOOL_FIND_TESTS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE,
+    TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES, TOOL_GET_INSTRUCTION,
+    TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE,
+    TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS,
+    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION,
+    WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
+use crate::resources::{self, ResourceKind};
 use crate::tools::Tools;
 
 /// The MCP server: the tools plus the texts it announces to clients. Cloning is cheap: the tools
@@ -58,6 +62,7 @@ pub struct McpServer {
     tools: Arc<Tools>,
     definitions: Vec<Tool>,
     instructions: String,
+    resource_texts: Vec<(ResourceKind, String)>,
     principal: Principal,
     observed: Option<Observed>,
 }
@@ -166,6 +171,31 @@ fn instruction_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError>
     ])
 }
 
+/// The texts that tell an agent what each resource holds, in the order of [`ResourceKind::ALL`].
+fn resource_texts(messages: &Messages) -> Result<Vec<(ResourceKind, String)>, CodedError> {
+    ResourceKind::ALL
+        .into_iter()
+        .map(|kind| {
+            messages
+                .format(TEXT_LANGUAGE, kind.description_key(), None)
+                .map(|text| (kind, text))
+                .map_err(CodedError::caused_by)
+        })
+        .collect()
+}
+
+/// The answer to a resource request that failed. A caller who may not read, a URI that names no
+/// resource and a project that does not exist all look alike (ADR 0044); the report carries the
+/// code, as the error of a tool does.
+fn resource_failure(error: &McpError) -> ErrorData {
+    let report = error.report();
+    let data = serde_json::to_value(&report).ok();
+    if error.code() == ErrorCode::UnexpectedInternalError {
+        return ErrorData::internal_error(report.description, data);
+    }
+    ErrorData::resource_not_found(report.description, data)
+}
+
 /// The permission a call of the tool needs. An unknown name needs `read`, like most tools, so a
 /// caller who may read learns nothing from the permission check alone.
 fn required_permission(name: &str) -> Permission {
@@ -198,6 +228,7 @@ impl McpServer {
             observed: None,
             tools: Arc::new(tools),
             definitions: definitions(messages)?,
+            resource_texts: resource_texts(messages)?,
             instructions: messages
                 .format(TEXT_LANGUAGE, MCP_SERVER_INSTRUCTIONS, None)
                 .map_err(CodedError::caused_by)?,
@@ -334,6 +365,55 @@ impl McpServer {
 }
 
 impl McpServer {
+    /// Whether this caller may see resources at all: the switch is on and the right to read is held.
+    fn resources_allowed(&self) -> bool {
+        self.switched_on() && access::require(&self.principal, READ_TOOL_PERMISSION).is_ok()
+    }
+
+    /// Reads one resource on a blocking thread.
+    async fn read_blocking(&self, uri: String) -> Result<ReadResourceResult, ErrorData> {
+        if !self.switched_on() {
+            return Err(resource_failure(&McpError::SwitchedOff));
+        }
+        let tools = Arc::clone(&self.tools);
+        let principal = self.principal;
+        let document = tokio::task::spawn_blocking(move || {
+            // The right comes first and a denial answers like an unknown resource (ADR 0044).
+            access::require(&principal, READ_TOOL_PERMISSION).map_err(|_| unknown_tool())?;
+            let (project, kind) = resources::parse(&uri).ok_or_else(unknown_tool)?;
+            let value = tools.read_resource(&principal, project, kind)?;
+            Ok::<_, McpError>(ResourceContents::text(value.to_string(), uri))
+        })
+        .await
+        .map_err(|_| {
+            ErrorData::internal_error(ErrorCode::UnexpectedInternalError.description(), None)
+        })?
+        .map_err(|error| resource_failure(&error))?;
+        Ok(ReadResourceResult::new(vec![
+            document.with_mime_type(RESOURCE_MIME_TYPE),
+        ]))
+    }
+
+    /// The resources of every project the caller may see.
+    fn resource_entries(&self) -> Result<Vec<Resource>, ErrorData> {
+        let projects = self
+            .tools
+            .resource_projects(&self.principal)
+            .map_err(|error| resource_failure(&error))?;
+        Ok(projects
+            .iter()
+            .flat_map(|project| {
+                self.resource_texts.iter().map(move |(kind, text)| {
+                    let title = [project.name.as_str(), kind.name()].join(RESOURCE_TITLE_SEPARATOR);
+                    Resource::new(kind.uri(project.id), kind.name())
+                        .with_title(title)
+                        .with_description(text.clone())
+                        .with_mime_type(RESOURCE_MIME_TYPE)
+                })
+            })
+            .collect())
+    }
+
     /// Runs the call on a blocking thread, so a slow query never stalls the protocol loop.
     async fn run_blocking(
         &self,
@@ -365,9 +445,14 @@ impl McpServer {
 
 impl ServerHandler for McpServer {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(SERVER_NAME, SERVER_VERSION))
-            .with_instructions(self.instructions.clone())
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build(),
+        )
+        .with_server_info(Implementation::new(SERVER_NAME, SERVER_VERSION))
+        .with_instructions(self.instructions.clone())
     }
 
     fn list_tools(
@@ -389,6 +474,54 @@ impl ServerHandler for McpServer {
             tools,
             ..ListToolsResult::default()
         }))
+    }
+
+    fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListResourcesResult, ErrorData>> + Send + '_ {
+        // Nothing while the switch is off or without the right to read, like the tool list.
+        let listed = if self.resources_allowed() {
+            self.resource_entries()
+        } else {
+            Ok(Vec::new())
+        };
+        std::future::ready(listed.map(|resources| ListResourcesResult {
+            resources,
+            ..ListResourcesResult::default()
+        }))
+    }
+
+    fn list_resource_templates(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListResourceTemplatesResult, ErrorData>> + Send + '_ {
+        let templates = if self.resources_allowed() {
+            self.resource_texts
+                .iter()
+                .map(|(kind, text)| {
+                    ResourceTemplate::new(kind.template(), kind.name())
+                        .with_description(text.clone())
+                        .with_mime_type(RESOURCE_MIME_TYPE)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        std::future::ready(Ok(ListResourceTemplatesResult {
+            resource_templates: templates,
+            ..ListResourceTemplatesResult::default()
+        }))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        self.read_blocking(request.uri).await.map(Into::into)
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {

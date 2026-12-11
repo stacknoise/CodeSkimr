@@ -160,6 +160,8 @@ pub(crate) struct ReferenceFacts {
     pub(crate) usages: Vec<Usage>,
     pub(crate) test_files: HashSet<FileId>,
     pub(crate) overriding: HashSet<SymbolId>,
+    /// The pairs (type, base type) of the references of kind `inherit` and `implement`.
+    pub(crate) bases: Vec<(SymbolId, SymbolId)>,
 }
 
 /// Reads the references of a snapshot: those whose file and target it holds. References of a symbol
@@ -198,11 +200,22 @@ pub(crate) fn reference_facts(conn: &Connection, snapshot: i64) -> StorageResult
                 test_kind,
             });
         }
-        if kind == ReferenceKind::Override {
-            facts.overriding.insert(from);
-        }
+        facts.note_kind(kind, (from, to));
     }
     Ok(facts)
+}
+
+impl ReferenceFacts {
+    /// Keeps what the kind of a reference says about its ends: an override, a base type.
+    fn note_kind(&mut self, kind: ReferenceKind, (from, to): (SymbolId, SymbolId)) {
+        match kind {
+            ReferenceKind::Override => {
+                self.overriding.insert(from);
+            }
+            ReferenceKind::Inherit | ReferenceKind::Implement => self.bases.push((from, to)),
+            _ => {}
+        }
+    }
 }
 
 /// The statement that reads the references of a snapshot: narrowed to the files of the snapshot,
