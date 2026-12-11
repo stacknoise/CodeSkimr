@@ -179,6 +179,17 @@ fn content_counts(
     Ok(counts)
 }
 
+/// The usages and the bridge places of one subject.
+fn places_of(
+    (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
+    (base, target): (SnapshotId, SnapshotId),
+    (subject, touched, limit): (&ImpactSubject, &HashSet<SymbolId>, u32),
+) -> Result<(Listed<ImpactUsage>, Listed<BridgedUsage>), CodedError> {
+    let listed = usages_of((usages, index), (base, target), (subject, touched), limit)?;
+    let bridged = bridged_of((index, view), base, (subject, touched), limit)?;
+    Ok((listed, bridged))
+}
+
 /// The direct usages of the symbols whose usages a change can break, read in `base`. The symbols
 /// are those of `kept`, the part of `whole` that the filter kept; `whole` tells which usages count
 /// as adapted. With `only_open` a symbol without a place on the checklist is left out and the
@@ -202,13 +213,11 @@ pub(super) fn read(
             total += 1;
             continue;
         }
-        let listed = usages_of(
-            (usages, index),
+        let (listed, bridged) = places_of(
+            (usages, index, view),
             (base, target),
-            (&subject, &touched),
-            window.usages,
+            (&subject, &touched, window.usages),
         )?;
-        let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
         if only_open && !has_open_place(&listed, &bridged) {
             continue;
         }
