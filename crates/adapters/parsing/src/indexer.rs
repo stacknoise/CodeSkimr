@@ -16,9 +16,10 @@ use std::path::{Component, Path};
 use serde::Deserialize;
 
 use crate::consts::{
-    IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
-    INDEXER_BAD_PROGRAM, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION, INDEXER_NO_OUTPUT,
-    INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN,
+    DRIVE_MARK, IMAGE_DIGEST_HEX_CHARS, IMAGE_DIGEST_MARK, INDEXER_BAD_HOME_DIR, INDEXER_BAD_IMAGE,
+    INDEXER_BAD_PROGRAM, INDEXER_BAD_SCRATCH_FILE, INDEXER_BAD_SYMBOL_KIND, INDEXER_BAD_VERSION,
+    INDEXER_NO_OUTPUT, INDEXER_UNKNOWN_PLACEHOLDER, NOTHING, PATH_SEPARATORS, PLACEHOLDER_CLOSE,
+    PLACEHOLDER_OPEN,
 };
 
 /// The file in which a project names the version of a tool it needs, such as `global.json`.
@@ -257,6 +258,27 @@ impl IndexerManifest {
             .collect()
     }
 
+    /// `scratch_files` as written: each entry is the name of one file in the project folder, so
+    /// no empty name, no `.` or `..`, no separator and no drive or root (the runner removes the
+    /// file after the run).
+    fn scratch_files(&self) -> Result<Vec<String>, String> {
+        self.scratch_files
+            .iter()
+            .map(|name| {
+                let mut parts = Path::new(name).components();
+                let plain = matches!(parts.next(), Some(Component::Normal(_)))
+                    && parts.next().is_none()
+                    && !name.contains(PATH_SEPARATORS)
+                    && !name.contains(DRIVE_MARK);
+                if plain {
+                    Ok(name.clone())
+                } else {
+                    Err([INDEXER_BAD_SCRATCH_FILE, name.as_str()].concat())
+                }
+            })
+            .collect()
+    }
+
     /// `symbol_kinds` as pairs.
     fn symbol_kinds(&self) -> Result<Vec<(String, SymbolKind)>, String> {
         self.symbol_kinds
@@ -332,7 +354,7 @@ impl IndexerManifest {
             empty_markers: self.empty_markers.clone(),
             project_files: self.project_files.clone(),
             writes_folders: self.writes_folders.clone(),
-            scratch_files: self.scratch_files.clone(),
+            scratch_files: self.scratch_files()?,
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
             script: self.script.clone(),

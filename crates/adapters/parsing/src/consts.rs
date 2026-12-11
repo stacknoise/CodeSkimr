@@ -300,6 +300,12 @@ pub const INDEXER_NO_OUTPUT: &str = "indexer args must contain {output}";
 pub const PLACEHOLDER_OPEN: char = '{';
 /// Closes a placeholder in an indexer argument.
 pub const PLACEHOLDER_CLOSE: char = '}';
+/// What `scratch_files` of an indexer says when an entry is not the name of one file.
+pub const INDEXER_BAD_SCRATCH_FILE: &str =
+    "indexer scratch_files must name files in the project folder, without a folder part: ";
+/// The mark of a drive (`C:`) or of an alternate stream of a file on Windows; no file name of a
+/// manifest has it.
+pub const DRIVE_MARK: char = ':';
 /// Characters that make a program name a path.
 pub const PATH_SEPARATORS: [char; 2] = ['/', '\\'];
 /// Character that a folder name taken from a manifest must not contain (no `..`).

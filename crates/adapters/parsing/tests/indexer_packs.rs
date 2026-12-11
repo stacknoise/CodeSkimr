@@ -151,6 +151,25 @@ mod tests {
     }
 
     #[test]
+    fn a_scratch_file_of_a_pack_is_one_file_name() {
+        for name in ["", "..", ".", "../x", "/etc/x", "a/b", "a\\\\b", "C:x"] {
+            let text = format!(
+                "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\nscratch_files = [\"{name}\"]\n{TOOL}"
+            );
+            let root = pack_with(&text);
+            let error = LanguagePacks::load(&root).err().expect("invalid");
+            assert_eq!(error.code(), ErrorCode::LanguagePackInvalid, "{name:?}");
+            fs::remove_dir_all(root).ok();
+        }
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\nscratch_files = [\"tsconfig.json\"]\n{TOOL}"
+        );
+        let root = pack_with(&text);
+        assert!(LanguagePacks::load(&root).is_ok());
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn the_rust_pack_names_the_kinds_level_two_may_create() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
         let pack = packs

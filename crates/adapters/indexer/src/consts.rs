@@ -102,6 +102,11 @@ pub const LOG_EXCERPT: &str = "excerpt";
 pub const LOG_INDEXER: &str = "indexer";
 /// Name of the log field that carries the error code.
 pub const LOG_CODE: &str = "code";
+/// Log field: the name of a file (without a folder).
+pub const LOG_FILE: &str = "file";
+/// The largest file the runner removes as a scratch file of an indexer: what an indexer writes
+/// for its own use is a few lines, a larger file is the work of a person.
+pub const SCRATCH_FILE_MAX_BYTES: u64 = 65_536;
 /// Log event: a file that the indexer left in the project folder was removed.
 pub const SCRATCH_REMOVED_EVENT: &str = "scratch_file_removed";
 /// Joins the console streams of a version probe.

@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::time::SystemTime;
 
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
@@ -18,10 +19,10 @@ use tempfile::TempDir;
 
 use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
-    LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
+    LOG_EXCERPT, LOG_FILE, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
     PERMISSION_GRANT_ASSIGN, PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS,
-    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SCRATCH_REMOVED_EVENT,
-    SURVIVED_CODE,
+    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SCRATCH_FILE_MAX_BYTES,
+    SCRATCH_REMOVED_EVENT, SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
@@ -562,8 +563,9 @@ impl IndexRunner for ProcessIndexRunner {
 
     fn run(&self, job: &IndexJob<'_>, cancel: &CancelToken) -> Result<IndexArtifact, CodedError> {
         let absent = absent_scratch_files(job);
+        let began = SystemTime::now();
         let result = self.execute(job, cancel);
-        remove_scratch_files(&absent);
+        remove_scratch_files(&absent, began);
         result.map_err(|error| {
             Self::log(job.spec, &error);
             CodedError::caused_by(error)
@@ -585,13 +587,19 @@ fn absent_scratch_files(job: &IndexJob<'_>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Removes the scratch files that the run left in the project folder; a link or a folder in their
-/// place is left alone. A failure to remove one is no failure of the run.
-fn remove_scratch_files(places: &[PathBuf]) {
+/// Removes the scratch files that the run left in the project folder. Only a small regular file
+/// that was written after the run began goes: a link, a folder, a large file or one that is older
+/// than the run is not the indexer's. A failure to remove one is no failure of the run.
+fn remove_scratch_files(places: &[PathBuf], began: SystemTime) {
     for place in places {
-        let regular = place.symlink_metadata().is_ok_and(|meta| meta.is_file());
-        if regular && std::fs::remove_file(place).is_ok() {
-            tracing::info!({ LOG_CODE } = SCRATCH_REMOVED_EVENT);
+        let written_by_the_run = place.symlink_metadata().is_ok_and(|meta| {
+            meta.is_file()
+                && meta.len() <= SCRATCH_FILE_MAX_BYTES
+                && meta.modified().is_ok_and(|time| time >= began)
+        });
+        if written_by_the_run && std::fs::remove_file(place).is_ok() {
+            let name = place.file_name().map(|name| name.to_string_lossy());
+            tracing::info!({ LOG_CODE } = SCRATCH_REMOVED_EVENT, { LOG_FILE } = %name.as_deref().unwrap_or_default());
         }
     }
 }
