@@ -53,12 +53,12 @@
       "decisions": 0,
       "loc": 6,
       "operands": [
-        0,
-        0
+        8,
+        13
       ],
       "operators": [
-        0,
-        0
+        5,
+        10
       ],
       "symbol": "shop.Item.Name"
     },
@@ -66,12 +66,12 @@
       "decisions": 0,
       "loc": 1,
       "operands": [
-        0,
-        0
+        1,
+        1
       ],
       "operators": [
-        0,
-        0
+        1,
+        1
       ],
       "symbol": "shop.helper"
     }
@@ -201,91 +201,91 @@
       "at": "43:17",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "i"
     },
     {
       "at": "43:19",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Base"
     },
     {
       "at": "44:1",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "base"
     },
     {
       "at": "44:6",
       "from": "shop.Item.Name",
       "kind": "write",
-      "receiver": null,
+      "receiver": "free",
       "target": "ID"
     },
     {
       "at": "45:1",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "i"
     },
     {
       "at": "45:3",
       "from": "shop.Item.Name",
       "kind": "write",
-      "receiver": null,
+      "receiver": "free",
       "target": "name"
     },
     {
       "at": "45:10",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "fmt"
     },
     {
       "at": "45:14",
       "from": "shop.Item.Name",
       "kind": "call",
-      "receiver": null,
+      "receiver": "free",
       "target": "Sprint"
     },
     {
       "at": "45:21",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "Limit"
     },
     {
       "at": "45:28",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "base"
     },
     {
       "at": "45:33",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "ID"
     },
     {
       "at": "46:8",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "i"
     },
     {
       "at": "46:10",
       "from": "shop.Item.Name",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "name"
     },
     {
@@ -313,7 +313,7 @@
       "at": "49:35",
       "from": "shop.helper",
       "kind": "read",
-      "receiver": null,
+      "receiver": "free",
       "target": "x"
     }
   ],
