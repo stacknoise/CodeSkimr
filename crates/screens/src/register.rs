@@ -7,7 +7,7 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead};
 use codeskimr_application::ports::{FileHistory, ProjectRepository};
-use codeskimr_application::registry::Registry;
+use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
@@ -123,12 +123,16 @@ pub fn register_architecture(
     ports: ArchitecturePorts,
 ) -> Result<(), CodedError> {
     let ports = Arc::new(ports);
-    registry
-        .register(ArchitectureSettingsGet {
+    add(
+        registry,
+        ArchitectureSettingsGet {
             ports: Arc::clone(&ports),
-        })
-        .map_err(CodedError::caused_by)?;
-    registry
-        .register(ArchitectureSettingsSet { ports })
-        .map_err(CodedError::caused_by)
+        },
+    )?;
+    add(registry, ArchitectureSettingsSet { ports })
+}
+
+/// Registers one command; a command registered twice is a coded error.
+fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError> {
+    registry.register(command).map_err(CodedError::caused_by)
 }
