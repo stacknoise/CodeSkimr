@@ -1,6 +1,6 @@
 # 0221 – Fixed limits and times stay in `consts.rs`, tunable ones move to the configuration
 
-Status: proposed. Label `blueprint-change` (touches blueprint 3.2, "Where values live instead"). Source: code review of 10 December 2026, finding L-1.
+Status: accepted (Anton, 11 December 2026, decision card). Label `blueprint-change` (touches blueprint 3.2, "Where values live instead"). Source: code review of 10 December 2026, finding L-1.
 
 ## Context
 
