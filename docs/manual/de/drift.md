@@ -12,7 +12,7 @@ Die Diagramme und die Tabelle lesen die Kennzahlen, die jeder Scan des Projekts 
 
 ### Aufbau
 
-Drei Diagramme stehen nebeneinander: Schichtverstöße, Zyklen zwischen Modulen und Kopplung (die Summe der ausgehenden Abhängigkeiten). Darunter listet eine Tabelle jede Kennzahl jetzt, vor 30 Tagen und vor 6 Monaten, mit einem Urteil. Ein Hinweis unter der Tabelle erklärt, wie die Reihe zu lesen ist.
+Drei Diagramme stehen nebeneinander (in einem schmalen Fenster brechen sie in Zeilen um): Schichtverstöße, Zyklen zwischen Modulen und Kopplung (die Summe der ausgehenden Abhängigkeiten). Darunter listet eine Tabelle jede Kennzahl jetzt, vor 30 Tagen und vor 6 Monaten, mit einem Urteil. Ein Hinweis unter der Tabelle erklärt, wie die Reihe zu lesen ist.
 
 - Eine gestrichelte senkrechte Linie ist eine Markierung: „Version …“ dort, wo eine neue Programmversion den Scan gemacht hat, „Regeln geändert“ dort, wo Schichten, Regeln oder Baseline sich geändert haben. An einer solchen Linie kann eine Kennzahl springen, ohne dass sich der Code geändert hat.
 - Eine Lücke in einer Linie ist ein Scan ohne Kennzahl; die Linie fällt dort nie auf null.

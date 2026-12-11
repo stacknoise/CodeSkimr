@@ -12,7 +12,7 @@ Open **Architecture drift** in the left bar (available as soon as a project is o
 
 ### Layout
 
-Three charts stand side by side: layer violations, cycles between modules and coupling (the sum of the outgoing dependencies). Below them a table lists every figure now, 30 days ago and 6 months ago, with a verdict. A note under the table explains how to read the series.
+Three charts stand side by side (on a narrow window they wrap into rows): layer violations, cycles between modules and coupling (the sum of the outgoing dependencies). Below them a table lists every figure now, 30 days ago and 6 months ago, with a verdict. A note under the table explains how to read the series.
 
 - A dashed vertical line is a marker: "Version …" where a new program version did the scan, "Rules changed" where the layers, the rules or the baseline changed. A figure can jump at such a line without a change in the code.
 - A gap in a line is a scan without a figure; the line is never drawn down to zero there.
