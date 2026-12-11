@@ -184,6 +184,7 @@ codeskimr/
 │  │  ├─ auth/                 codeskimr_auth          users, login, tokens (after 1.0, ADR 0019)
 │  │  └─ i18n/                 codeskimr_i18n          Fluent bundles
 │  ├─ egress/                  codeskimr_egress        the egress proxy of the container network: rules and the program `codeskimr-egress-proxy` (ADR 0138)
+│  ├─ screens/                 codeskimr_screens       the commands of the pages: read ports, no adapter (ADR 0213)
 │  ├─ server/                  codeskimr_server        axum: REST, WebSocket, embedded UI
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
@@ -218,9 +219,10 @@ codeskimr/
 | `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
 | `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
 | `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
-| `server`, `cli` | `application`, `domain`, `codes`, `i18n` |
-| `mcp` | `application`, `domain`, `codes`, `i18n` – **never** `secrets` |
-| `app` (binary) | everything; the only place where adapters are wired |
+| `screens` | `application`, `domain`, `codes`, `i18n` – **no** adapter, and never `server`, `cli`, `mcp` or `app` (ADR 0213) |
+| `server`, `cli` | `application`, `domain`, `codes`, `i18n`, `screens` |
+| `mcp` | `application`, `domain`, `codes`, `i18n`, `screens` – **never** `secrets` |
+| `app` (binary) | everything; the only place where adapters are wired. It wires adapters and builds the ports of the pages, and holds no page logic (ADR 0213) |
 
 ### 4.3 Runtime model
 
