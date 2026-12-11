@@ -48,7 +48,7 @@ A usage is "adapted" when the symbol that holds it is itself changed, moved or r
 - The places are counted, not the lines: "3 places open" can be two lines. The answer of REST and MCP stays a list with every place and its column.
 - Places that use a symbol only over a [bridge rule](bridges.md) are counted apart by the view ("+ n via bridge"). They are declared, not found, and neither "sure" nor "probable".
 
-**When there is no checklist.** A symbol whose content changed, and a new symbol, have no checklist, because their usages cannot break by this change. The screen explains this itself: every chip of the kind of change has a tooltip. For a content-only row the tooltips say why there is no checklist and no number of usages ("—") and why the detail is empty: only a hash of the content is stored, so it is known that the body changed, but not what changed.
+**When there is no checklist.** A symbol whose content changed, a constant that only has another value of the same kind (chip "Value": the text in front of the equals sign is the same and both values are a text, a number, a truth value, a list or an object with the same top-level keys), and a new symbol have no checklist, because their usages cannot break by this change. The screen explains this itself: every chip of the kind of change has a tooltip. For a content-only row the tooltips say why there is no checklist and no number of usages ("—") and why the detail is empty: only a hash of the content is stored, so it is known that the body changed, but not what changed.
 
 Under the table the screen names new layer violations and new layer cycles (dependencies between layers that the target scan has and the base scan did not have) and the critical symbols the difference touches.
 
@@ -114,7 +114,7 @@ In the screen "Change" choose the tab **Comparison** and there the two snapshots
 
 ### Layout
 
-The two selectors choose the scans; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal; a renamed symbol therefore shows as removed and new.
+The two selectors choose the scans; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
 
 ### Controls
 
@@ -124,7 +124,7 @@ The list has the same filter row, with "Only with open places" greyed out and ex
 
 | Question                                | Answer                                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| What is new, changed, removed or moved? | The four figures at the top and the list with the reason (signature, visibility or content).    |
+| What is new, changed, removed or moved? | The four figures at the top and the list with the reason (signature, visibility, value or content).    |
 | Where did a symbol go?                  | A moved symbol shows its old and its new file.                                                  |
 | Was a symbol renamed?                   | It shows as removed and new, because kind, qualified name and parameter types have to be equal. |
 

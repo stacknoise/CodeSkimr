@@ -3,17 +3,16 @@
 
 use std::sync::Arc;
 
+use crate::clock::SystemClock;
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_screens::ports::{HotspotPorts, TestReachPorts};
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
 
-/// Registers the commands of the hotspots, the series of a file, the code map and the view "Tests
-/// and code" (ADR 0218).
+/// Registers the commands of all pages of `codeskimr_screens` over the store.
 ///
 /// # Errors
 ///
@@ -23,22 +22,14 @@ pub(crate) fn register(
     store: &Arc<SqliteStore>,
     config: &Config,
 ) -> Result<(), CodedError> {
-    codeskimr_screens::register_hotspots(
+    codeskimr_screens::register_pages(
         registry,
-        HotspotPorts {
-            projects: store.clone(),
-            history: store.clone(),
-            code_map: store.clone(),
-            thresholds: config.metrics.clone(),
-        },
-    )?;
-    codeskimr_screens::register_test_reach(
-        registry,
-        TestReachPorts {
-            projects: store.clone(),
-            index: store.clone(),
-            reach: Arc::new(TestReach::new(store.clone(), config)),
-        },
+        store,
+        config.metrics.clone(),
+        (
+            Arc::new(SystemClock),
+            Arc::new(TestReach::new(store.clone(), config)),
+        ),
     )
 }
 

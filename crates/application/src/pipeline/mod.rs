@@ -6,6 +6,7 @@
 mod carry;
 mod flow;
 mod job;
+mod naming_log;
 mod report_step;
 mod scanner;
 mod shape;

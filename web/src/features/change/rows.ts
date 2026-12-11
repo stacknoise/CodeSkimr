@@ -5,6 +5,7 @@ import {
   LINE_KEY_SEPARATOR,
   MOVE_ARROW,
   REASON,
+  BY_SHAPE_PILL,
   REASON_PILL,
   ROW_KEY,
   SIGN,
@@ -62,7 +63,8 @@ function movedRow(answer: ChangeAnswer, matched: MatchedOut): ImpactRow {
     reasons: matched.reasons,
     narrowed: matched.narrowed,
     before: matched.base,
-    impact: impactOf(answer, CAUSE.changed, matched.base),
+    impact:
+      impactOf(answer, CAUSE.changed, matched.base) ?? impactOf(answer, CAUSE_MOVED, matched.base),
   };
 }
 
@@ -351,7 +353,11 @@ function matchedRow(kind: MatchedCause, matched: MatchedOut): CompareRow {
   const moved = kind === CAUSE_MOVED;
   return {
     key: `${kind}:${matched.target.id}`,
-    pills: [...(moved ? causePill(CAUSE_MOVED) : []), ...reasonPills(matched.reasons)],
+    pills: [
+      ...(moved ? causePill(CAUSE_MOVED) : []),
+      ...(matched.by_shape ? [BY_SHAPE_PILL] : []),
+      ...reasonPills(matched.reasons),
+    ],
     name: matched.target.qualified_name,
     kind: matched.target.kind,
     signature: matched.target.signature,

@@ -6,10 +6,11 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::consts::{MANIFEST_FILE, TIER_BASIC, TIER_FULL};
+use crate::consts::{TIER_BASIC, TIER_FULL};
 use crate::error::ParsingError;
 use crate::indexer::IndexerManifest;
 use crate::modules::ModulePaths;
+use codeskimr_shared::MANIFEST_FILE;
 
 /// How the names of a language are compared (ADR 0113).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]

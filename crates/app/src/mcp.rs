@@ -297,7 +297,6 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let checker = convention_checker(&analysis, config);
     let scanner = exclusive_scanner(
         scanner_over(
             &analysis,
@@ -314,8 +313,8 @@ fn build_ports(
         similarity: store.clone(),
         references: store.clone(),
         places: store.clone(),
+        checker: convention_checker(&analysis, config),
         snippets: analysis.snippets,
-        checker,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
@@ -334,6 +333,7 @@ fn build_ports(
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),
+        drift: store.clone(),
         index: store,
     })
 }

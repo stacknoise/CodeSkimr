@@ -15,6 +15,7 @@ mod consent;
 mod consts;
 mod credential;
 mod db_sizes_text;
+mod drift;
 mod error;
 mod find_text;
 mod layers_suggest;
@@ -43,7 +44,7 @@ pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery, CompareQuery,
     CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery, CredentialAction,
-    DbSizesQuery, DismissAlerts, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
+    DbSizesQuery, DismissAlerts, DriftQuery, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
     InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
     ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
     Parsed, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,

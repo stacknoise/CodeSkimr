@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeIndex, CodeMapRead, FileHistory, ProjectRepository};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository};
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_domain::{Permission, Principal, ProjectId, Snapshot};
 
@@ -57,4 +58,14 @@ impl TestReachPorts {
         self.projects.project(id)?;
         self.index.latest_snapshot(id)
     }
+}
+
+/// What the command of the architecture drift reads (ADR 0219).
+pub struct DriftPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The figures of the scans.
+    pub history: Arc<dyn DriftHistory>,
+    /// The time, to count the windows back from now.
+    pub clock: Arc<dyn Clock>,
 }

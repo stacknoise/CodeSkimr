@@ -101,6 +101,32 @@ pub struct ProjectArgs {
     pub project: Option<u64>,
 }
 
+/// How the points of the drift are put together (`get_drift`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(crate = "rmcp::schemars")]
+pub enum DriftGroup {
+    /// One point for every scan.
+    Scan,
+    /// The last scan of each day.
+    Day,
+    /// The last scan of each week.
+    Week,
+}
+
+/// Arguments of `get_drift`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct DriftArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Only the scans of the last days; all scans if left out.
+    pub window_days: Option<u32>,
+    /// `scan` (default), `day` or `week`: how the points of the series are put together.
+    pub group: Option<DriftGroup>,
+}
+
 /// Arguments of `find_usages`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -235,7 +261,7 @@ pub struct UnusedArgs {
     pub language: Option<String>,
     /// `likely`, `public` or `approximate`: only symbols with this assessment.
     pub assessment: Option<String>,
-    /// `private`, `internal`, `public` or `approximate`: only symbols with this reason.
+    /// `private`, `internal`, `public`, `approximate` or `tested_only`: only symbols with this reason.
     pub reason: Option<String>,
     /// Whether test code counts; `false` if left out.
     pub include_tests: Option<bool>,

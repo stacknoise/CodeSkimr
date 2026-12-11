@@ -113,6 +113,7 @@ codeskimr impact <symbol> [--limit N] [--project ID|FOLDER] [--json]
 codeskimr context <symbol> [--budget short|medium|long] [--project ID|FOLDER] [--json]
 codeskimr unused [--kind all|types|functions] [--language ID] [--assessment likely|public|approximate] [--reason private|internal|public|approximate] [--include-tests] [--limit N] [--project ID|FOLDER] [--json]
 codeskimr tests [--symbol SYMBOL] [--filter needs_test|not_reached|indirect|all] [--visibility VISIBILITY] [--language ID] [--only-checked] [--sort name|path|visibility|usages|state [--descending]] [--limit N] [--project ID|FOLDER] [--json]
+codeskimr unused [--kind all|types|functions] [--language ID] [--assessment likely|public|approximate] [--reason private|internal|public|approximate|tested_only] [--include-tests] [--limit N] [--project ID|FOLDER] [--json]
 codeskimr rules [--limit N] [--hold] [--explain] [--project ID|FOLDER] [--json]
 codeskimr constants <query> [--limit N] [--project ID|FOLDER] [--json]
 codeskimr similar <symbol> [--min-similarity PERCENT] [--limit N] [--project ID|FOLDER] [--json]
@@ -203,6 +204,14 @@ codeskimr compare-symbols <a> <b> [--ignore-whitespace] [--project ID|FOLDER] [-
 Shows the code of two symbols, or of two places in files, side by side with the lines that differ (ADR 0154; `compare` is already the comparison of two snapshots). A side is the id of a symbol, a qualified name (the first symbol with that name if several have it; an unknown name is `MCP-202`) or `path:first-last` (`path:line` for one line): the lines of a file of the newest snapshot, which is what a finding of the convention check names. A place in a file the scan does not read (`.git`, an excluded folder, an ignored file) is refused like a missing file, `SRC-201`. The same side twice is `CMP-401`, lines a file does not have are `CMP-402`. The command needs the right to read source, which the console has.
 
 The text prints the head with the number of lines only on the left, only on the right and changed, one line per side with its measured values, the similarity in percent (the measure of `CHK-102`, only for two symbols with stored fingerprints) and then the rows in two columns, marked with a space (equal), `-` (only left), `+` (only right) or `~` (changed). A side longer than `compare.max_lines` is shown without rows, and the text says so. `--ignore-whitespace` counts lines that differ only in white space as equal. `--json` prints the answer of the REST command `symbols.compare` with `schema` and `stale`. The counterpart in the UI is the button "Compare" at a symbol.
+
+## `codeskimr drift`
+
+```text
+codeskimr drift [project] [--window DAYS] [--group scan|day|week] [--json]
+```
+
+Shows how the architecture develops from scan to scan (ADR 0219): the layer violations (new ones and old burdens apart), the cycles between modules and the coupling (Ce, sum), as the numbers now, 30 days ago and 6 months ago with a verdict (better, worse, the same; lower is better), and the markers for a new program version and for changed layers, rules or baseline. Git is not read. A figure that could not be counted at a scan (no layers, the cycle rule is off) is a gap, never a zero, and the series starts with the first scan after the update that added the figures. `--window` limits the scans to the last days, `--group` puts the points together per scan (default), day or week (the last scan of each). `--json` prints the answer of the REST command `stats.drift` (the MCP tool is `get_drift`) with `series`, `markers` and `rows`. `[project]` as for `scans`.
 
 ## `codeskimr scans`, `snapshots`, `compare` and `change`
 

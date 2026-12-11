@@ -15,13 +15,14 @@ use codeskimr_cli::{GlobalOptions, OpenArgs};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::CredentialId;
 use codeskimr_secrets::{OsCredentialStore, OsKeystore};
+use codeskimr_shared::{LAUNCH_CODE_PATH, LOOPBACK_HOST};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
 use crate::consts::{
     APP_DIR, CODE_POLL_MS, ENV_XDG_RUNTIME_DIR, FIELD_CODE, FIELD_PENDING, LAUNCH_CODE_CHARS,
-    LAUNCH_CODE_PATH, LAUNCH_DIR, LAUNCH_FRAGMENT, LOOPBACK_HOST, METHOD_GET, METHOD_POST,
-    PORT_SEPARATOR, TOKEN_CREDENTIAL_ID, URL_SCHEME,
+    LAUNCH_DIR, LAUNCH_FRAGMENT, METHOD_GET, METHOD_POST, PORT_SEPARATOR, TOKEN_CREDENTIAL_ID,
+    URL_SCHEME,
 };
 use crate::launch_file::LaunchFile;
 use crate::local_http::{Call, call};

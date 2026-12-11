@@ -151,6 +151,25 @@ mod tests {
     }
 
     #[test]
+    fn a_scratch_file_of_a_pack_is_one_file_name() {
+        for name in ["", "..", ".", "../x", "/etc/x", "a/b", "a\\\\b", "C:x"] {
+            let text = format!(
+                "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\nscratch_files = [\"{name}\"]\n{TOOL}"
+            );
+            let root = pack_with(&text);
+            let error = LanguagePacks::load(&root).err().expect("invalid");
+            assert_eq!(error.code(), ErrorCode::LanguagePackInvalid, "{name:?}");
+            fs::remove_dir_all(root).ok();
+        }
+        let text = format!(
+            "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{{output}}\"]\nscratch_files = [\"tsconfig.json\"]\n{TOOL}"
+        );
+        let root = pack_with(&text);
+        assert!(LanguagePacks::load(&root).is_ok());
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn the_rust_pack_names_the_kinds_level_two_may_create() {
         let packs = LanguagePacks::load(&languages()).expect("packs load");
         let pack = packs
@@ -217,5 +236,36 @@ mod tests {
             .filter(|arg| arg.starts_with("--allow-fs-write="))
             .collect();
         assert_eq!(writes, ["--allow-fs-write={output}"]);
+    }
+
+    const DIGEST: &str =
+        "img@sha256:0000000000000000000000000000000000000000000000000000000000000000";
+
+    #[test]
+    fn only_the_abap_pack_switches_the_network_off() {
+        let packs = LanguagePacks::load(&languages()).expect("packs load");
+        for pack in packs.iter().filter(|pack| pack.indexer().is_some()) {
+            let id = pack.id().to_string();
+            let off = pack.indexer().expect("indexer").network_off;
+            assert_eq!(off, id == "abap", "{id}");
+        }
+    }
+
+    #[test]
+    fn the_network_key_takes_off_and_refuses_everything_else_and_off_with_hosts() {
+        let head = "[indexer]\nname = \"x\"\ninstall_hint = \"y\"\nargs = [\"{output}\"]\n";
+        let container = format!("[indexer.container]\nimage = \"{DIGEST}\"\n");
+        let hosts = format!("{container}allowed_hosts = [\"example.org\"]\n");
+        let cases = [
+            (format!("{head}network = \"off\"\n{TOOL}"), true),
+            (format!("{head}network = \"off\"\n{TOOL}{container}"), true),
+            (format!("{head}network = \"on\"\n{TOOL}"), false),
+            (format!("{head}network = \"off\"\n{TOOL}{hosts}"), false),
+        ];
+        for (text, valid) in cases {
+            let root = pack_with(&text);
+            assert_eq!(LanguagePacks::load(&root).is_ok(), valid, "{text}");
+            fs::remove_dir_all(root).ok();
+        }
     }
 }

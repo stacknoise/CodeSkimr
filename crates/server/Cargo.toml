@@ -15,6 +15,7 @@ workspace = true
 codeskimr_application = { path = "../application" }
 codeskimr_domain = { path = "../domain" }
 codeskimr_codes = { path = "../codes" }
+codeskimr_shared = { path = "../shared" }
 axum.workspace = true
 http-body-util.workspace = true
 tower-service.workspace = true

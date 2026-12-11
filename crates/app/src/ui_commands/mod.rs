@@ -241,6 +241,7 @@ use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
 use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
@@ -1068,6 +1069,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsOverview>()?;
     api.expose::<StatsRanking>()?;
     api.expose::<StatsHotspots>()?;
+    api.expose::<StatsDrift>()?;
     api.expose::<StatsHotspotSeries>()?;
     crate::screens_wiring::expose(api)?;
     api.expose::<StatsCodeMap>()?;

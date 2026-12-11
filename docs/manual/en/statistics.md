@@ -71,7 +71,7 @@ The scan does not see calls through macros or reflection, entry points that a fr
 
 Constructors and members that override or implement another member are not listed at all: they are called through their type or through the member they stand in for, which the count of direct usages cannot show. This also holds when the base type is outside the project (`override` in TypeScript), when a member replaces a member of a base class by its name only, and for classes that hold every method of an interface, such as a Python `Protocol`. Methods that a framework calls by name, such as `connectedCallback` and `render` of web components and Lit, are not listed either. Files that end in `.testing.ts` count as test code.
 
-Next to the assessment each row shows its **reason**, for example "private, no usage in its class or file" or "public: users outside the project are possible".
+Symbols that only test code uses carry the reason "only tested"; they are not dead, but nothing in production code uses them, and the filter "Only tested" shows them alone. Next to the assessment each row shows its **reason**, for example "private, no usage in its class or file" or "public: users outside the project are possible".
 
 Check before you delete.
 

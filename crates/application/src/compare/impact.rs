@@ -32,13 +32,39 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
     }
 }
 
-/// The direct usages of one subject in `base`, as adapted or not touched.
+/// The qualified names of the symbols that use `moved_to` in `target`: a usage of the old symbol
+/// whose holder is among them has found the symbol in its new home (ADR 0225).
+fn holders_in_target(
+    usages: &dyn UsageIndex,
+    target: SnapshotId,
+    moved_to: SymbolId,
+) -> Result<HashSet<String>, CodedError> {
+    let query = UsageQuery {
+        symbol: moved_to,
+        direction: Direction::Incoming,
+        depth: DIRECT,
+        include_tests: true,
+    };
+    let page = usages.usages(target, &query, u32::MAX)?;
+    Ok(page
+        .entries
+        .into_iter()
+        .map(|entry| entry.from.qualified_name.as_str().to_owned())
+        .collect())
+}
+
+/// The direct usages of one subject in `base`, as adapted or not touched. For a symbol that moved
+/// by name and shape, a usage whose holder uses the symbol in `target` too is adapted.
 fn usages_of(
     usages: &dyn UsageIndex,
-    base: SnapshotId,
+    (base, target): (SnapshotId, SnapshotId),
     (subject, touched): (&ImpactSubject, &HashSet<SymbolId>),
     max_usages: u32,
 ) -> Result<Listed<ImpactUsage>, CodedError> {
+    let still_used = match &subject.moved_to {
+        Some(moved_to) => holders_in_target(usages, target, moved_to.id)?,
+        None => HashSet::new(),
+    };
     let query = UsageQuery {
         symbol: subject.symbol.id,
         direction: Direction::Incoming,
@@ -51,7 +77,14 @@ fn usages_of(
         items: page
             .entries
             .into_iter()
-            .map(|entry| dress(entry, touched))
+            .map(|entry| {
+                let found = still_used.contains(entry.from.qualified_name.as_str());
+                let mut usage = dress(entry, touched);
+                if found {
+                    usage.status = UsageStatus::Adapted;
+                }
+                usage
+            })
             .collect(),
     })
 }
@@ -137,7 +170,7 @@ fn content_counts(
 /// A coded failure of the `STO` group.
 pub(super) fn read(
     (usages, index, view): (&dyn UsageIndex, &dyn CodeIndex, &BridgeView),
-    base: SnapshotId,
+    (base, target): (SnapshotId, SnapshotId),
     (whole, kept): (&Comparison, &Comparison),
     (window, only_open): (&ListWindow, bool),
 ) -> Result<Impact, CodedError> {
@@ -150,7 +183,7 @@ pub(super) fn read(
             total += 1;
             continue;
         }
-        let listed = usages_of(usages, base, (&subject, &touched), window.usages)?;
+        let listed = usages_of(usages, (base, target), (&subject, &touched), window.usages)?;
         let bridged = bridged_of((index, view), base, (&subject, &touched), window.usages)?;
         if only_open && !has_open_place(&listed, &bridged) {
             continue;

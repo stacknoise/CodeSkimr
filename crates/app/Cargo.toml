@@ -15,6 +15,7 @@ workspace = true
 codeskimr_application = { path = "../application" }
 codeskimr_domain = { path = "../domain", features = ["issue-principals"] }
 codeskimr_codes = { path = "../codes" }
+codeskimr_shared = { path = "../shared" }
 codeskimr_parsing = { path = "../adapters/parsing" }
 codeskimr_storage = { path = "../adapters/storage" }
 codeskimr_indexer = { path = "../adapters/indexer" }

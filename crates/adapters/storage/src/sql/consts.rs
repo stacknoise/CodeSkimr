@@ -1357,6 +1357,11 @@ pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, sna
     layer_violations_new, layer_violations_old, module_cycles, rules_digest \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
 
+/// Every point of a project, oldest first (ADR 0219): project.
+pub const DRIFT_POINTS: &str = "SELECT created, program_version, layer_violations_new, \
+    layer_violations_old, module_cycles, ce_sum, rules_digest FROM trend_points \
+    WHERE project_id = ?1 ORDER BY created, id";
+
 /// The digest of the rules that the newest point of a snapshot was judged with: snapshot.
 pub const DRIFT_DIGEST: &str = "SELECT rules_digest FROM trend_points WHERE snapshot_id = ?1 \
     ORDER BY id DESC LIMIT 1";

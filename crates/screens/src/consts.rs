@@ -8,6 +8,12 @@ pub const STATS_HOTSPOTS: &str = "stats.hotspots";
 pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
 /// Description key of `stats.hotspots`.
 pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
+/// Id of the command that gives the drift of the architecture over the scans (ADR 0219).
+pub const STATS_DRIFT: &str = "stats.drift";
+/// Title key of `stats.drift`.
+pub const STATS_DRIFT_TITLE: &str = i18n::COMMAND_STATS_DRIFT_TITLE;
+/// Description key of `stats.drift`.
+pub const STATS_DRIFT_DESCRIPTION: &str = i18n::COMMAND_STATS_DRIFT_DESCRIPTION;
 /// Id of the command that gives the series of one file over the scans (ADR 0194).
 pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
 /// Title key of `stats.hotspot_series`.

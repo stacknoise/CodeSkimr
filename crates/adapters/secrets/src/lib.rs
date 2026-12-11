@@ -21,7 +21,6 @@ mod memory;
 mod provider;
 mod store;
 
-pub use consts::LOOPBACK_HOST;
 pub use device_flow::{DeviceFlow, DeviceFlowError, Prompt, SignedIn};
 pub use encoding::credential;
 pub use keystore::{Keystore, OsKeystore};
