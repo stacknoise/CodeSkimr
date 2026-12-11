@@ -219,6 +219,39 @@ fn members_of(symbols: &[Symbol], found: &Relations) -> HashMap<SymbolId, Vec<Me
     members
 }
 
+/// The free functions that name a return type, as types of the kind function with the function
+/// itself as their only member (ADR 0227): a `create_store` that returns a family is a factory.
+fn function_facts(symbols: &[Symbol], source: &Source<'_>, found: &Relations) -> Vec<TypeFacts> {
+    let free = |symbol: &Symbol| {
+        symbol.parent.is_none_or(|parent| {
+            matches!(
+                source.kind_of(parent),
+                Some(SymbolKind::Module | SymbolKind::Namespace)
+            )
+        })
+    };
+    symbols
+        .iter()
+        .filter(|s| s.kind == SymbolKind::Function && !s.is_test && source.judged(s) && free(s))
+        .filter(|s| found.returns.contains_key(&s.id))
+        .map(|symbol| TypeFacts {
+            id: symbol.id,
+            name: symbol.name.as_str().to_owned(),
+            qualified_name: symbol.qualified_name.as_str().to_owned(),
+            kind: symbol.kind,
+            path: source
+                .files
+                .get(&symbol.file)
+                .map(|file| file.path.as_str().to_owned())
+                .unwrap_or_default(),
+            bases: Vec::new(),
+            held: Vec::new(),
+            kept: Vec::new(),
+            members: vec![member_facts(symbol, &found.overrides, &found.returns)],
+        })
+        .collect()
+}
+
 /// The id of the language of the file of every symbol.
 fn languages_of(symbols: &[Symbol], source: &Source<'_>) -> HashMap<SymbolId, String> {
     symbols
@@ -263,6 +296,7 @@ fn type_facts(
             members: members.remove(&symbol.id).unwrap_or_default(),
         })
         .collect();
+    types.extend(function_facts(symbols, &source, &found));
     let language_of = languages_of(symbols, &source);
     add_structural_bases(&mut types, &language_of, structural);
     types

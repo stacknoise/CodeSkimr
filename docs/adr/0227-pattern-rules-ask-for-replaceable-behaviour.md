@@ -1,6 +1,6 @@
 # 0227 – Pattern rules ask for replaceable behaviour
 
-Status: proposed (a decision card for the product owner is open; the parts 1 to 4 are implemented, the parts 5 to 7 wait for the answer). Refines ADR 0152. Source: a review of the page "Patterns in the project" on a project of the product owner (private; nothing of it is kept here).
+Status: accepted (the product owner accepted it on a decision card on 2026-12-11 and chose to do the open parts in the same package). Refines ADR 0152. Source: a review of the page "Patterns in the project" on a project of the product owner (private; nothing of it is kept here).
 
 ## Context
 
@@ -20,9 +20,13 @@ The review found that nearly all of 100 places were wrong and that factory, stra
 2. **A plain class is no strategy by structure.** `plain_class_needs_hint` (strategy): a base of the kind class counts only with a type hint (`*Strategy`, `*Policy`); interfaces, traits and protocols do not need it.
 3. **Keeping is not passing.** The facts get `kept`: the types of fields and of constructor parameters. A decorator keeps its base (`kept`), a method that only takes it as a parameter does not. A holder of a strategy keeps the base; a type that only returns it does not.
 4. **Structural typing.** `[patterns] structural = true` in the packs of Python, TypeScript and TSX. A Python class that lists `Protocol` as a base is an `interface` (new modifier kind in the pack). A class that has all methods of an interface of the same language and does not name it gets the interface as a base before the rules run (`crates/application/src/pattern_structural.rs`). An interface without a method claims nothing. These places are `probable` like all others.
-5. **Factory by return type.** `also = "producer"` for factory-method: a class with a `create*`, `make*` or `build*` member whose declared return type is a base with two variants is a creator; the registry or branch behind it is not read. Free `create_*` functions are not found yet (the facts are about types).
+5. **Factory by return type.** `also = "producer"` for factory-method: a class with a `create*`, `make*` or `build*` member whose declared return type is a base with two variants is a creator; the registry or branch behind it is not read. Free functions with a declared return type count too (part 7).
 6. **Measurement.** `corpus/patterns/{python,typescript}` are synthetic projects with `expected.toml`; `tools/measure_patterns.py` prints precision and recall per pattern. They guard against regressions. They cannot set `measured = true`: the bar of 2026-12-02 asks for real projects, so places stay `probable` (and "experimental") until issue #1131 is measured on public projects.
-7. **Not done here, for the product owner to decide:** a lesson and a rule for the Repository pattern (it is not one of the 16 lessons), judging JavaScript (it has no type annotations, so no holder or return type is known), and free factory functions.
+7. **Repository, JavaScript and factory functions** (the product owner chose to do them in the same package):
+   - `repository` is the 17th lesson (`patterns/repository.toml`, texts de and en). The rule is the shape `family` with the name hints `*Repository`, `*Repo`, `*Store`, `*Dao` and `hint_required`: a base with variants and a holder is too common without the name.
+   - The JavaScript pack says `[patterns] judged = true`. JavaScript has no type annotations, so a holder or a return type cannot be seen: only the shapes that inheritance, overrides and static members show are found (template method, factory method, abstract factory, iterator, singleton, builder). The manual says so.
+   - A free function that declares a return type is a candidate factory: the facts give it as a type of the kind function with itself as its only member, and the `producer` shape treats it like a creator class (`create_store` returning a protocol with two implementers).
+8. **Set back to not measured.** The rules of decorator and factory method were measured on gson with the old rules (2026-12-02). They changed, so both are `measured = false` again until a new measurement.
 
 ## Measurement (synthetic corpora, 2026-12-11)
 
@@ -33,6 +37,8 @@ The review found that nearly all of 100 places were wrong and that factory, stra
 | factory method, both | 0 % recall | 100 % / 100 % |
 | observer, TypeScript | 100 % / 100 % | 100 % / 100 % |
 | decorator, both | (no positive case before) | 100 % / 100 % |
+| repository, both | not a lesson before | 100 % / 100 % |
+| template method, JavaScript | not judged | 100 % / 100 % |
 
 The numbers show that the known wrong classes are gone and the known right ones are found; they say nothing about other code, which is why the places stay experimental.
 

@@ -409,10 +409,12 @@ fn hub(rule: &PatternRule, types: &[TypeFacts]) -> Vec<PatternPlace> {
 /// is not looked at.
 fn producer(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<PatternPlace> {
     let mut places = Vec::new();
-    for maker in types
-        .iter()
-        .filter(|found| matches!(found.kind, SymbolKind::Class | SymbolKind::Struct))
-    {
+    for maker in types.iter().filter(|found| {
+        matches!(
+            found.kind,
+            SymbolKind::Class | SymbolKind::Struct | SymbolKind::Function
+        )
+    }) {
         let returned = maker
             .members
             .iter()

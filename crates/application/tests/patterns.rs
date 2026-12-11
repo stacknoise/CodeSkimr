@@ -162,10 +162,12 @@ mod cases {
             symbol(8, "__init__", SymbolKind::Constructor, Some(7)),
             symbol(9, "RuleFactory", SymbolKind::Class, None),
             symbol(10, "create", SymbolKind::Method, Some(9)),
+            symbol(11, "make_rule", SymbolKind::Function, None),
         ];
         let references = vec![
             reference(1, 8, 1, ReferenceKind::TypeUse, Confidence::Certain),
             reference(2, 10, 1, ReferenceKind::TypeUse, Confidence::Certain),
+            reference(3, 11, 1, ReferenceKind::TypeUse, Confidence::Certain),
         ];
         (symbols, references)
     }
@@ -203,5 +205,11 @@ mod cases {
         let factory = places_of((&["python"], &["python"]), "factory-method");
         assert!(factory.contains(&("RuleFactory".to_owned(), "creator".to_owned())));
         assert!(factory.contains(&("Rule".to_owned(), "base".to_owned())));
+    }
+
+    #[test]
+    fn a_free_function_that_returns_a_family_is_a_factory() {
+        let factory = places_of((&["python"], &["python"]), "factory-method");
+        assert!(factory.contains(&("make_rule".to_owned(), "creator".to_owned())));
     }
 }

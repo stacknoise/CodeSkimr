@@ -5,10 +5,13 @@ pattern = "strategy"
 symbols = ["PriceRule", "FlatRate", "SaleRate", "BulkRate", "Checkout", "LoggedRate"]
 [[true]]
 pattern = "factory-method"
-symbols = ["PriceRuleFactory", "PriceRule", "FlatRate", "SaleRate", "BulkRate", "LoggedRate"]
+symbols = ["PriceRuleFactory", "PriceRule", "FlatRate", "SaleRate", "BulkRate", "LoggedRate", "create_item_store", "ItemRepository", "MemoryItemStore", "FileItemStore"]
 [[true]]
 pattern = "decorator"
 symbols = ["LoggedRate", "PriceRule"]
+[[true]]
+pattern = "repository"
+symbols = ["ItemRepository", "MemoryItemStore", "FileItemStore", "ItemService"]
 [[false]]
 pattern = "strategy"
 symbols = ["DemoError", "Model", "Person", "Task", "Round", "Wire", "StageWidget"]

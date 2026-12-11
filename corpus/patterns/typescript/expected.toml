@@ -3,13 +3,16 @@ pattern = "strategy"
 symbols = ["PriceRule", "FlatRate", "SaleRate", "BulkRate", "Checkout", "LoggedRate"]
 [[true]]
 pattern = "factory-method"
-symbols = ["PriceRuleFactory", "PriceRule", "FlatRate", "SaleRate", "BulkRate", "LoggedRate"]
+symbols = ["PriceRuleFactory", "createRule", "PriceRule", "FlatRate", "SaleRate", "BulkRate", "LoggedRate"]
 [[true]]
 pattern = "observer"
 symbols = ["Listener", "MailListener", "AuditListener", "EventBus"]
 [[true]]
 pattern = "decorator"
 symbols = ["LoggedRate", "PriceRule"]
+[[true]]
+pattern = "repository"
+symbols = ["ItemRepository", "MemoryItemStore", "FileItemStore", "ItemService"]
 [[false]]
 pattern = "strategy"
 symbols = ["DemoError", "Wire", "UserWire", "TaskWire", "StageElement"]
@@ -21,4 +24,4 @@ pattern = "observer"
 symbols = ["ApiClient", "Wire"]
 [[tolerated]]
 pattern = "strategy"
-symbols = ["Listener", "MailListener", "AuditListener", "EventBus"]
+symbols = ["Listener", "MailListener", "AuditListener", "EventBus", "ItemRepository", "MemoryItemStore", "FileItemStore", "ItemService"]

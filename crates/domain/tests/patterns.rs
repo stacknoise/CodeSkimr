@@ -2,8 +2,8 @@
 //! makes a place certain, and the cases that must not match.
 
 use codeskimr_domain::{
-    MemberFacts, PATTERN_RULES, PatternCertainty, PatternRole, PatternsFound, SymbolId, SymbolKind,
-    TypeFacts, Visibility, find_patterns,
+    MemberFacts, PATTERN_RULES, PatternCertainty, PatternRole, PatternRule, PatternsFound,
+    SymbolId, SymbolKind, TypeFacts, Visibility, find_patterns,
 };
 
 fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
@@ -50,6 +50,18 @@ fn behave(types: &[TypeFacts]) -> Vec<TypeFacts> {
             found
         })
         .collect()
+}
+
+/// The same rules as if every one were measured: the places with a name hint become certain.
+fn measured_found_of(types: &[TypeFacts]) -> PatternsFound {
+    let rules: Vec<_> = PATTERN_RULES
+        .iter()
+        .map(|rule| PatternRule {
+            measured: true,
+            ..*rule
+        })
+        .collect();
+    find_patterns(&rules, &behave(types))
 }
 
 fn found_of(types: &[TypeFacts]) -> PatternsFound {
@@ -112,7 +124,7 @@ fn a_measured_rule_is_certain_with_the_name_hint_and_probable_without() {
         let mut wrapper = kind_type(2, "Plain", SymbolKind::Class);
         wrapper.bases = vec![SymbolId::new(1)];
         wrapper.held = vec![SymbolId::new(1)];
-        found_of(&[base, wrapper])
+        measured_found_of(&[base, wrapper])
     };
     let certain = hinted("CoffeeWrapper");
     assert_ne!(roles(&certain, "decorator"), Vec::new());
@@ -154,7 +166,7 @@ fn a_decorator_keeps_its_own_base() {
     let mut milk = kind_type(2, "MilkDecorator", SymbolKind::Class);
     milk.bases = vec![SymbolId::new(1)];
     milk.held = vec![SymbolId::new(1)];
-    let found = found_of(&[base, milk]);
+    let found = measured_found_of(&[base, milk]);
     let places = roles(&found, "decorator");
     assert!(places.contains(&(
         "demo.MilkDecorator".to_string(),
@@ -201,7 +213,7 @@ fn a_factory_method_is_a_member_that_two_variants_override() {
     let mut html = kind_type(3, "HtmlCreator", SymbolKind::Class);
     html.bases = vec![SymbolId::new(1)];
     html.members = vec![member(30, "createReport", SymbolKind::Method)];
-    let found = found_of(&[creator, pdf, html]);
+    let found = measured_found_of(&[creator, pdf, html]);
     let places = roles(&found, "factory-method");
     assert_eq!(places.len(), 3);
     assert!(places.contains(&(
@@ -444,4 +456,18 @@ fn a_factory_is_a_hinted_member_that_returns_a_base_with_variants() {
         roles(&find_patterns(&PATTERN_RULES, &types), "factory-method"),
         Vec::new()
     );
+}
+
+#[test]
+fn a_repository_is_found_by_its_name_only() {
+    let named = find_patterns(
+        &PATTERN_RULES,
+        &behave(&family_of(SymbolKind::Interface, "OrderRepository", true)),
+    );
+    assert_eq!(roles(&named, "repository").len(), 4);
+    let plain = find_patterns(
+        &PATTERN_RULES,
+        &behave(&family_of(SymbolKind::Interface, "Rule", true)),
+    );
+    assert_eq!(roles(&plain, "repository"), Vec::new());
 }
