@@ -142,6 +142,10 @@ pub struct IndexerManifest {
     /// Texts of the console output of a failed run that mean the indexer found nothing to index.
     #[serde(default)]
     pub empty_markers: Vec<String>,
+    /// Files the indexer writes into the folder of the run for its own use (`tsconfig.json` with
+    /// `--infer-tsconfig`); the runner removes one that was not there before the run.
+    #[serde(default)]
+    pub scratch_files: Vec<String>,
     /// File names the indexer needs in the project folder; `*` at the start matches any prefix.
     #[serde(default)]
     pub project_files: Vec<String>,
@@ -328,6 +332,7 @@ impl IndexerManifest {
             empty_markers: self.empty_markers.clone(),
             project_files: self.project_files.clone(),
             writes_folders: self.writes_folders.clone(),
+            scratch_files: self.scratch_files.clone(),
             install_hint: self.install_hint.clone(),
             symbol_kinds: self.symbol_kinds()?,
             script: self.script.clone(),

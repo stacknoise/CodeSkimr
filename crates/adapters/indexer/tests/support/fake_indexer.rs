@@ -33,6 +33,11 @@ fn run(mode: &str, output: &Path, pid_file: &Path) -> io::Result<ExitCode> {
         "--version" => writeln!(io::stdout(), "fake-indexer 1.2.3")?,
         "ok" => fs::write(output, b"index")?,
         "no-index" => {}
+        // Leaves a file of its own in the project folder and stops with an error.
+        "leave-scratch" => {
+            fs::write(pid_file, b"scratch")?;
+            return fail();
+        }
         "hang" | "child" => thread::sleep(HANG),
         "hang-with-child" => hang_with_child(pid_file)?,
         "flood" => flood()?,

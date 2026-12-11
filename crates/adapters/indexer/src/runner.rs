@@ -20,7 +20,8 @@ use crate::consts::{
     BYTES_PER_MB, EXCERPT_BYTES, HEAP_SHARE_PERCENT, HOME_DIR_NAME, INDEX_FILE_NAME, LOG_CODE,
     LOG_EXCERPT, LOG_INDEXER, NODE_PATH_ENV, OUTPUT_DIR_PREFIX, PATH_ENV, PERCENT,
     PERMISSION_GRANT_ASSIGN, PERMISSION_GRANT_PREFIX, PERMISSION_LIST_MARKS,
-    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SURVIVED_CODE,
+    PERMISSION_PATH_REFUSED, PLACEHOLDER_HEAP_MB, SCRATCH_DIR_NAME, SCRATCH_REMOVED_EVENT,
+    SURVIVED_CODE,
 };
 use crate::env::{self, Environment, Folders};
 use crate::error::{FailureReason, IndexerError};
@@ -560,10 +561,38 @@ impl IndexRunner for ProcessIndexRunner {
     }
 
     fn run(&self, job: &IndexJob<'_>, cancel: &CancelToken) -> Result<IndexArtifact, CodedError> {
-        self.execute(job, cancel).map_err(|error| {
+        let absent = absent_scratch_files(job);
+        let result = self.execute(job, cancel);
+        remove_scratch_files(&absent);
+        result.map_err(|error| {
             Self::log(job.spec, &error);
             CodedError::caused_by(error)
         })
+    }
+}
+
+/// The places of the scratch files of the indexer (`scratch_files` of the pack) that do not exist
+/// in the folder of the run yet: only a file that the run itself made may be removed afterwards.
+fn absent_scratch_files(job: &IndexJob<'_>) -> Vec<PathBuf> {
+    let Ok(workdir) = workdir_of(job) else {
+        return Vec::new();
+    };
+    job.spec
+        .scratch_files
+        .iter()
+        .map(|name| workdir.join(name))
+        .filter(|place| place.symlink_metadata().is_err())
+        .collect()
+}
+
+/// Removes the scratch files that the run left in the project folder; a link or a folder in their
+/// place is left alone. A failure to remove one is no failure of the run.
+fn remove_scratch_files(places: &[PathBuf]) {
+    for place in places {
+        let regular = place.symlink_metadata().is_ok_and(|meta| meta.is_file());
+        if regular && std::fs::remove_file(place).is_ok() {
+            tracing::info!({ LOG_CODE } = SCRATCH_REMOVED_EVENT);
+        }
     }
 }
 

@@ -77,6 +77,12 @@ pub struct IndexerSpec {
     /// Folders of the project that the indexer or its build tool writes into (`obj`, `bin`); the
     /// scan summary names them (ADR 0164). Empty: it writes nowhere into the project.
     pub writes_folders: Vec<String>,
+    /// Files that the indexer writes into the folder of the run for its own use and removes at the
+    /// end (`tsconfig.json` of `--infer-tsconfig`). A run that did not end normally leaves them
+    /// behind, and they would count as part of the project (the state of the `tsconfig.json`
+    /// files is part of the naming rules of a scan, ADR 0146), so the runner removes a file of
+    /// this list that was not there before the run. Empty: the indexer leaves no such file.
+    pub scratch_files: Vec<String>,
     /// How the user installs the indexer, shown when it is missing.
     pub install_hint: String,
     /// What the index says a definition is, by the name of its SCIP kind (`SymbolInformation.kind`),

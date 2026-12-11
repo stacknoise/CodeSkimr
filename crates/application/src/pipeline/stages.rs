@@ -18,6 +18,7 @@ use codeskimr_codes::{Coded, ErrorCode};
 
 use super::carry::Carried;
 use super::flow::{Interruption, Stage, StageContext};
+use super::naming_log;
 use super::workspace::Workspace;
 use crate::consts::{
     AMBIGUOUS_NAMES_LISTED, DONE_STEP, FILE_ID_BLOCK, FIRST_INDEX, INDEX_STEP, LEFT_OUT_STEP,
@@ -284,7 +285,10 @@ impl DiscoverStage {
         }
         run.naming_rules = self.with_module_configs(run.naming_rules.clone(), &run.root);
         let kept = self.projects.latest_naming_rules(run.project.id)?;
-        run.naming_changed = kept.unwrap_or_default() != run.naming_rules;
+        run.naming_changed = kept.clone().unwrap_or_default() != run.naming_rules;
+        if run.naming_changed {
+            naming_log::log_change(kept.as_deref(), &run.naming_rules);
+        }
         if run.naming_changed && run.mode == ScanMode::Incremental {
             run.mode = ScanMode::Full;
         }

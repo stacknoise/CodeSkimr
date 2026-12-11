@@ -102,6 +102,8 @@ pub const LOG_EXCERPT: &str = "excerpt";
 pub const LOG_INDEXER: &str = "indexer";
 /// Name of the log field that carries the error code.
 pub const LOG_CODE: &str = "code";
+/// Log event: a file that the indexer left in the project folder was removed.
+pub const SCRATCH_REMOVED_EVENT: &str = "scratch_file_removed";
 /// Joins the console streams of a version probe.
 pub const WORD_SEPARATOR: &str = " ";
 

@@ -103,6 +103,8 @@ memory_env = { NODE_OPTIONS = "--max-old-space-size={heap_mb}" }
 memory_markers = ["JavaScript heap out of memory"]
 # A project of a few scripts that the inferred configuration does not cover: nothing to index, no error.
 empty_markers = ["no files got indexed"]
+# --infer-tsconfig writes a tsconfig.json into the project folder and removes it at the end; a run that is stopped leaves it behind.
+scratch_files = ["tsconfig.json"]
 
 [indexer.tool]
 program = "scip-typescript"

@@ -564,6 +564,29 @@ fn a_failed_run_whose_output_says_nothing_to_index_is_a_hint_not_a_failure() {
 }
 
 #[test]
+fn a_scratch_file_the_run_left_behind_is_removed_but_one_that_was_there_stays() {
+    let fixture = Fixture::new();
+    let scratch = fixture.project.path().join("child.pid");
+    let marked = IndexerSpec {
+        scratch_files: vec!["child.pid".to_owned()],
+        ..spec("leave-scratch")
+    };
+    assert!(
+        fixture
+            .run_with(&marked, limits(), &CancelToken::new())
+            .is_err()
+    );
+    assert!(!scratch.exists(), "the run made it, so it goes");
+    std::fs::write(&scratch, b"mine").unwrap();
+    assert!(
+        fixture
+            .run_with(&marked, limits(), &CancelToken::new())
+            .is_err()
+    );
+    assert!(scratch.exists(), "it was there before the run");
+}
+
+#[test]
 fn an_indexer_that_writes_no_index_fails() {
     let fixture = Fixture::new();
     let error = fixture.run("no-index").unwrap_err();
