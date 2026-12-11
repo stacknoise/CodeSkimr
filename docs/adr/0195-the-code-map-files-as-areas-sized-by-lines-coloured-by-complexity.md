@@ -15,6 +15,16 @@ The rankings of the statistics screen show the heaviest files one by one. They d
 5. **Not in the first step** (the mock names them as choices): the colour "violations of the convention check" (shown greyed out with the tooltip "This colour follows in a later version", because no check result is stored with a scan yet), the colours "age" and "change frequency", the level "symbols", and the list of the heaviest symbols in the panel. Each needs figures or a stored check that do not exist yet; they are separate decisions. The area stays "lines".
 6. **Limits of the layout**: the layout is computed in the browser from the answer; 2000 areas stay responsive. A project with more files shows the largest 2000 and says so.
 
+## Change of 2026-12-11
+
+With a real project of some thousand files the map showed hundreds of areas without a name, and the headings of narrow folders ran into their neighbours (decision 2 and 4 above). The product owner chose, from mocks 96 to 99, to look into one folder at a time (mock 97, variant B). Decisions 2 and 4 change, the rest stays:
+
+1. **One folder at a time.** The map opens on the overview: one area for every folder group, sized by its lines, coloured by the complexity of its files weighted by their lines, with name, lines and number of files as far as they fit. A click on a folder (or `Enter`) opens it: the map then shows the subfolders as frames with their files inside, and the files lying directly in the folder as a frame of the folder's own name. A folder that holds nothing but one subfolder is passed.
+2. **Way back.** Above the map the folders on the way are buttons (the last one is plain text), `Esc` goes one folder back, and a dropdown "Folder" (sorted alphabetically, "All folders" first) jumps to any group. The shown folder is kept while the tab is left and is forgotten when the project changes or when a new scan no longer has the folder.
+3. **No text over text.** A heading is cut to the width of its frame (first "name · lines", then the name, then the name with "…"); a frame that is too small for a heading (under 84 × 40 units) has none, and its tooltip names it. A number is shown whole or not at all, never cut.
+4. **Small areas are bundled.** Files (or, in the overview, folders) whose area would be under 34 × 16 units (60 × 34 for folders) become one hatched area per frame with the label "+ n". It keeps their lines and the highest complexity among them, and its tooltip names the count. The bundle is not a button.
+5. No new command and no new table: the layout is still computed in the browser from `stats.code_map`. Zooming with the mouse wheel (mock 98) is not part of this step.
+
 ## Consequences
 
 - No new table, no migration: the answer is read from `files` and the metrics of the newest snapshot.

@@ -44,8 +44,17 @@ describe("resizable table", () => {
     expect(screen.getByTestId("table")).toHaveAttribute("data-fixed");
   });
 
+  it("ends with its last column when it has no column of buttons (no empty column behind it)", () => {
+    render(() => <Sample name="plain" />);
+    fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
+    const table = screen.getByTestId("table");
+    expect(table.querySelectorAll("col")).toHaveLength(IDS.length);
+    expect(table.style.width).toMatch(/^\d+px$/);
+    expect(table.style.minWidth).toBe("");
+  });
+
   it("fixes the widths of all columns at the first change and widens the one that moved", () => {
-    render(() => <Sample name="second" />);
+    render(() => <Sample name="second" action />);
     fireEvent.keyDown(grip("three"), { key: "ArrowRight" });
     const table = screen.getByTestId("table");
     expect(table.style.tableLayout).toBe("fixed");
@@ -57,8 +66,8 @@ describe("resizable table", () => {
     expect(Number(grip("one").getAttribute("aria-valuenow"))).toBeGreaterThan(0);
   });
 
-  it("leaves the rest of the width to an empty column behind the last one and still widens the table", () => {
-    render(() => <Sample name="last" />);
+  it("leaves the rest of the width to the column of buttons behind the last one and still widens the table", () => {
+    render(() => <Sample name="last" action />);
     fireEvent.keyDown(grip("one"), { key: "ArrowRight" });
     const table = screen.getByTestId("table");
     expect(table.style.width).toBe("100%");

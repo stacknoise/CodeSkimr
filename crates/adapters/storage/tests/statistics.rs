@@ -90,6 +90,39 @@ mod tests {
         assert_eq!(marked, [false, true, false]);
     }
 
+    /// A base type with a member and a subtype that holds a member of that name, an interface with
+    /// a method and a class that holds it without naming the interface, and an outsider.
+    fn standing_in_store() -> codeskimr_storage::ProjectDb {
+        let symbols = vec![
+            symbol(30, 11, SymbolKind::Class, "App.Base", None),
+            symbol(31, 11, SymbolKind::Method, "App.Base.Run", Some(30)),
+            symbol(32, 11, SymbolKind::Class, "App.Sub", None),
+            symbol(33, 11, SymbolKind::Method, "App.Sub.Run", Some(32)),
+            symbol(34, 11, SymbolKind::Interface, "App.IStore", None),
+            symbol(35, 11, SymbolKind::Method, "App.IStore.Put", Some(34)),
+            symbol(36, 11, SymbolKind::Class, "App.Memory", None),
+            symbol(37, 11, SymbolKind::Method, "App.Memory.Put", Some(36)),
+            symbol(38, 11, SymbolKind::Class, "App.Lone", None),
+            symbol(39, 11, SymbolKind::Method, "App.Lone.Run", Some(38)),
+        ];
+        let mut inherit = reference(40, 11, 32, 30);
+        inherit.kind = ReferenceKind::Inherit;
+        scanned(&[], symbols, vec![inherit], Vec::new())
+    }
+
+    #[test]
+    fn members_that_stand_in_for_a_base_member_or_an_interface_are_marked_as_overriding() {
+        let facts = standing_in_store()
+            .symbol_facts(SNAPSHOT, setup(&[], &[]))
+            .unwrap();
+        let marked: Vec<u64> = facts
+            .iter()
+            .filter(|fact| fact.overrides)
+            .map(|fact| fact.id.get())
+            .collect();
+        assert_eq!(marked, [33, 37]);
+    }
+
     #[test]
     fn the_symbols_of_a_file_with_a_test_reference_are_test_code() {
         let facts = store().symbol_facts(SNAPSHOT, setup(&[], &[])).unwrap();

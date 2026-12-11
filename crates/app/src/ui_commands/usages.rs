@@ -8,6 +8,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::bridge_uses::{BridgeNeighbour, BridgeSource, neighbours};
 use codeskimr_application::config::BridgeKind;
+use codeskimr_application::current::current_snapshot;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     CodeIndex, ProjectRepository, ScanReportStore, SourceText, SymbolKey, SymbolLabel, UsageEntry,
@@ -374,13 +375,7 @@ pub struct UsagesQuery {
 impl UsagesPorts {
     /// The project and the id of its newest snapshot; `ProjectNotScanned` if there is none.
     pub(super) fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
-        let project = self.projects.project(id)?;
-        let snapshot = self
-            .index
-            .latest_snapshot(id)?
-            .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))?
-            .id;
-        Ok((project, snapshot))
+        current_snapshot(self.projects.as_ref(), self.index.as_ref(), id)
     }
 
     /// The depth a request walks: the maximum if none is asked for, never more than the maximum.

@@ -711,52 +711,6 @@ pub const STATS_RANKING: &str = "stats.ranking";
 pub const STATS_RANKING_TITLE: &str = i18n::COMMAND_STATS_RANKING_TITLE;
 /// Description key of `stats.ranking`.
 pub const STATS_RANKING_DESCRIPTION: &str = i18n::COMMAND_STATS_RANKING_DESCRIPTION;
-/// Id of the command that lists the files by changes and complexity (ADR 0194).
-pub const STATS_HOTSPOTS: &str = "stats.hotspots";
-/// Title key of `stats.hotspots`.
-pub const STATS_HOTSPOTS_TITLE: &str = i18n::COMMAND_STATS_HOTSPOTS_TITLE;
-/// Description key of `stats.hotspots`.
-pub const STATS_HOTSPOTS_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOTS_DESCRIPTION;
-/// Id of the command that gives the series of one file over the scans (ADR 0194).
-pub const HOTSPOT_SERIES: &str = "stats.hotspot_series";
-/// Title key of `stats.hotspot_series`.
-pub const HOTSPOT_SERIES_TITLE: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_TITLE;
-/// Description key of `stats.hotspot_series`.
-pub const HOTSPOT_SERIES_DESCRIPTION: &str = i18n::COMMAND_STATS_HOTSPOT_SERIES_DESCRIPTION;
-/// Id of the command that gives the files of the code map (ADR 0195).
-pub const STATS_CODE_MAP: &str = "stats.code_map";
-/// Title key of `stats.code_map`.
-pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
-/// Description key of `stats.code_map`.
-pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
-/// Files of the code map if the caller names no limit, and the most it ever holds.
-pub const CODE_MAP_LIMIT: u32 = 2000;
-/// How many folders of a path make the group of a file in the code map.
-pub const CODE_MAP_GROUP_DEPTH: usize = 2;
-/// The group of a file that lies in no folder.
-pub const CODE_MAP_ROOT_GROUP: &str = ".";
-/// The separator of the parts of a path.
-pub const CODE_MAP_PATH_SEPARATOR: char = '/';
-/// Scans the hotspots count over if the caller names no window.
-pub const HOTSPOT_WINDOW: u32 = 30;
-/// Most scans of the window, whatever the caller asks for.
-pub const HOTSPOT_WINDOW_MAX: u32 = 100;
-/// Files of the hotspot view if the caller names no limit.
-pub const HOTSPOT_LIMIT: u32 = 300;
-/// Most files of the hotspot view, whatever the caller asks for.
-pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
-/// Fewer scans with a history than this give no picture, only a hint.
-pub const HOTSPOT_MIN_SCANS: u32 = 5;
-/// The whole in percent.
-pub const PERCENT: u32 = 100;
-/// A file counts as often changed from this share of the scans of the window, in percent.
-pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
-/// The complexity of a file is higher than at the start of the window.
-pub const TREND_WORSE: &str = "worse";
-/// The complexity of a file is lower than at the start of the window.
-pub const TREND_BETTER: &str = "better";
-/// The complexity of a file is the same as at the start of the window.
-pub const TREND_SAME: &str = "same";
 /// Rows of a ranking if the caller names no limit.
 pub const STATS_LIMIT: u32 = 100;
 /// Most rows of a ranking, whatever the caller asks for.
@@ -1273,12 +1227,6 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
-/// Id of the command that finds the shortest call path between two symbols (ADR 0217).
-pub const SYMBOLS_PATH: &str = "symbols.path";
-/// Title key of `symbols.path`.
-pub const SYMBOLS_PATH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_TITLE;
-/// Description key of `symbols.path`.
-pub const SYMBOLS_PATH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_DESCRIPTION;
 
 /// The word the answer names the output "explanation" by.
 pub const OUTPUT_EXPLANATION: &str = "explanation";

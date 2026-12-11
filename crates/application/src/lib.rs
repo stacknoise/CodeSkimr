@@ -17,6 +17,7 @@ pub mod compare;
 pub mod config;
 mod consts;
 pub mod conventions;
+pub mod current;
 pub mod drift;
 pub mod error;
 pub mod events;

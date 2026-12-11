@@ -98,9 +98,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
-mod code_map;
 mod freshness;
-mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -172,9 +170,6 @@ mod symbol_explain_ai;
 mod symbol_explain_ai_tests;
 #[cfg(test)]
 mod symbol_explain_tests;
-mod symbol_path;
-#[cfg(test)]
-mod symbol_path_tests;
 mod symbol_sequence;
 #[cfg(test)]
 mod symbol_sequence_tests;
@@ -243,9 +238,10 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
-use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
+use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -271,7 +267,6 @@ use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
-use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -334,7 +329,6 @@ use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
 use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
-use symbol_path::SymbolPath;
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -1122,7 +1116,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
     api.expose::<SymbolSequence>()?;
-    api.expose::<SymbolPath>()?;
+    api.expose::<codeskimr_screens::symbol_path::SymbolPath>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())
@@ -1369,7 +1363,7 @@ fn register_usages(
     max_depth: u32,
 ) -> Result<(), CodedError> {
     let ports = usages_ports(store, max_depth);
-    add_shared!(registry, ports: ports, [UsagesQuery, SymbolSequence, SymbolPath, UsagesCode]);
+    add_shared!(registry, ports: ports, [UsagesQuery, SymbolSequence, UsagesCode]);
     Ok(())
 }
 
@@ -1610,20 +1604,14 @@ fn register_stats(
     register_hotspots(registry, store, config)
 }
 
-/// The commands of the hotspots, the series of a file and the code map.
+/// The commands of the hotspots, the series of a file and the code map (ADR 0213: the page lives
+/// in `codeskimr_screens`; here only its ports are built).
 fn register_hotspots(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     config: &Config,
 ) -> Result<(), CodedError> {
-    let hotspots = Arc::new(HotspotPorts {
-        projects: store.clone(),
-        history: store.clone(),
-        code_map: store.clone(),
-        thresholds: config.metrics.clone(),
-    });
-    add_shared!(registry, ports: hotspots, [StatsHotspots, StatsHotspotSeries, StatsCodeMap]);
-    Ok(())
+    codeskimr_screens::register_pages(registry, store, config.metrics.clone())
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {
