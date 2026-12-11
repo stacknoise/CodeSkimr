@@ -59,4 +59,31 @@ describe("place", () => {
   it("has no column without modules that have no layer", () => {
     expect(place({ ...MODEL, loose: [], looseLinks: [] }, TEXT).column).toBeNull();
   });
+
+  it("gives arrows whose spans meet a lane each, also those that skip a band", () => {
+    const names = ["A", "B", "C", "D"];
+    const bands = names.map((name) => ({ name, mayUse: null, cells: [cell(name)], chips: [] }));
+    const arrow = (from: string, to: string, at: number) => ({
+      id: `${from}${to}${at}`,
+      from,
+      to,
+      count: at + 1,
+      violation: false,
+      group: null,
+    });
+    const arrows = [
+      ...Array.from({ length: 4 }, (_, at) => arrow("A", "C", at)),
+      ...Array.from({ length: 14 }, (_, at) => arrow("B", "C", at)),
+    ];
+    const many = place({ ...MODEL, bands, arrows, loose: [], looseLinks: [] }, TEXT);
+    const xs = many.arrows.slice(0, 3).map((one) => one.x);
+    expect(new Set(xs).size).toBe(3);
+    const near = many.arrows.slice(4, 14).map((one) => one.x);
+    expect(new Set(near).size).toBe(10);
+    // no number sits on the line of an arrow that skips a band
+    const strip = Math.min(...xs);
+    for (const x of near) {
+      expect(x + GEOMETRY.pillWidth / 2).toBeLessThan(strip);
+    }
+  });
 });
