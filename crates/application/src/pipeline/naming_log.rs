@@ -32,6 +32,6 @@ mod tests {
     fn the_parts_on_each_side_are_named() {
         assert_eq!(parts_missing_in("a;b;c=1", "a;b;c=2"), ["c=1"]);
         assert_eq!(parts_missing_in("a;b;c=2", "a;b;c=1"), ["c=2"]);
-        assert!(parts_missing_in("a;b", "b;a").is_empty());
+        assert_eq!(parts_missing_in("a;b", "b;a"), Vec::<&str>::new());
     }
 }
