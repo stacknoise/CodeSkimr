@@ -320,12 +320,8 @@ fn the_scan_changes_group_the_changed_files_by_scan_and_mark_vanished_ones() {
         "but only the existing one is listed"
     );
     assert!(!changed.after_update);
-    assert!(
-        store
-            .first_types(project, &["gone.rs".to_owned()])
-            .unwrap()
-            .is_empty()
-    );
+    let gone = store.first_types(project, &["gone.rs".to_owned()]).unwrap();
+    assert_eq!(gone.len(), 0, "a vanished file has no first type");
 }
 
 #[test]
