@@ -266,6 +266,7 @@ function whySkipped(line: LanguageReport) {
  * skipped, then checked (mock 25, variant B). */
 function Report(props: { row: ProjectRow }) {
   const second = () => props.row.report?.level2 ?? null;
+  const changedAt = () => props.row.report?.last_scan.changed_at;
   const lines = (outcome: LanguageReport["outcome"]) =>
     second()?.languages.filter((line) => line.outcome === outcome) ?? [];
   const skippedFor = (why: string) =>
@@ -300,10 +301,7 @@ function Report(props: { row: ProjectRow }) {
           <SwitchedOff lines={skippedFor(SKIP_REASON.notConfirmed)} />
           <Group row={props.row} kind={OUTCOME.skipped} lines={skippedFor(OUTCOME.skipped)} />
           <Group row={props.row} kind={WAITING_GROUP} lines={skippedFor(WAITING_GROUP)} />
-          <CheckedGroup
-            lines={lines(OUTCOME.checked)}
-            scanAt={props.row.report?.last_scan.changed_at}
-          />
+          <CheckedGroup lines={lines(OUTCOME.checked)} scanAt={changedAt()} />
           <NoLevel2Group languages={uncovered()} />
         </div>
       )}
