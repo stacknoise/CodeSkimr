@@ -9,7 +9,7 @@ Status: proposed (feedback on `find_unused` after a check at a TypeScript and Py
 1. **Hooks that a framework calls by name**: the life cycle of web components (`connectedCallback`, `disconnectedCallback`), of Lit elements (`render`, `willUpdate`, `updated`, `firstUpdated`) and of Lit reactive controllers (`hostConnected`, `hostDisconnected`).
 2. **Members that stand in for a member of a base type, without saying so.** TypeScript before 4.3 and a project without `noImplicitOverride` write no `override`; Python has no keyword; a base type that stands outside the project (`LitElement`) gives the keyword nothing to point at. A call goes through the base type, so no usage of the member itself is found.
 3. **Implementations of interfaces by structure**: a Python `Protocol` or a Go or TypeScript interface is met by every class that has the methods, without naming it. Calls go through the interface.
-4. **Helpers that only tests use**: files such as `wheel.testing.ts` hold fakes and builders and no pack knows them as test files.
+4. **Helpers that only tests use**: files such as `dial.testing.ts` hold fakes and builders and no pack knows them as test files.
 
 ## Decision
 
@@ -20,7 +20,7 @@ Status: proposed (feedback on `find_unused` after a check at a TypeScript and Py
 
 ## Not decided here
 
-- A public symbol that production code does not use but a test does (a helper that only `wheel.test.ts` calls) is still listed as unused in production code. That is the meaning of the ranking (ADR 0081: usages of production code count, tests only with `include_tests`), and the answer to the finding is a different one: the symbol is *only tested*. A separate reason for such rows is proposed to the product owner and not part of this change.
+- A public symbol that production code does not use but a test does (a helper that only `dial.test.ts` calls) is still listed as unused in production code. That is the meaning of the ranking (ADR 0081: usages of production code count, tests only with `include_tests`), and the answer to the finding is a different one: the symbol is *only tested*. A separate reason for such rows is proposed to the product owner and not part of this change.
 - A framework outside the list (Vue, Angular, Django): a pack file gets the names it needs; the project exception list (ADR 0101) covers one-off cases.
 
 ## Consequences
