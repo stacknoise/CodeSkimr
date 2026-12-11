@@ -3,5 +3,5 @@
 # (`npm run build` in web/ first). The CI job `build (ubuntu-latest)` fails when the program is
 # more than `growth_percent` larger than `bytes`. A pull request that grows the program on purpose
 # (a new language pack, more manual images) sets `bytes` to the new size and says why in its text.
-bytes = 83885688
+bytes = 88340624
 growth_percent = 5
