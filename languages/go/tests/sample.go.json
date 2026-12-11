@@ -206,20 +206,6 @@
       "target": "Order"
     },
     {
-      "at": "19:4",
-      "from": "shop.NewOrder",
-      "kind": "read",
-      "receiver": "free",
-      "target": "id"
-    },
-    {
-      "at": "19:14",
-      "from": "shop.NewOrder",
-      "kind": "read",
-      "receiver": "free",
-      "target": "id"
-    },
-    {
       "at": "20:10",
       "from": "shop.NewOrder",
       "kind": "type_use",
@@ -230,29 +216,8 @@
       "at": "20:16",
       "from": "shop.NewOrder",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "typed Order",
       "target": "ID"
-    },
-    {
-      "at": "20:20",
-      "from": "shop.NewOrder",
-      "kind": "read",
-      "receiver": "free",
-      "target": "id"
-    },
-    {
-      "at": "22:13",
-      "from": "shop.NewOrder",
-      "kind": "read",
-      "receiver": "free",
-      "target": "i"
-    },
-    {
-      "at": "22:20",
-      "from": "shop.NewOrder",
-      "kind": "write",
-      "receiver": "free",
-      "target": "i"
     },
     {
       "at": "28:9",
@@ -286,36 +251,15 @@
       "at": "29:21",
       "from": "shop.Order.Add",
       "kind": "read",
-      "receiver": "free",
+      "receiver": "unknown",
       "target": "Total"
-    },
-    {
-      "at": "31:6",
-      "from": "shop.Order.Add",
-      "kind": "read",
-      "receiver": "free",
-      "target": "x"
-    },
-    {
-      "at": "32:2",
-      "from": "shop.Order.Add",
-      "kind": "read",
-      "receiver": "free",
-      "target": "o"
     },
     {
       "at": "32:4",
       "from": "shop.Order.Add",
       "kind": "write",
-      "receiver": "free",
+      "receiver": "typed Order",
       "target": "Total"
-    },
-    {
-      "at": "32:13",
-      "from": "shop.Order.Add",
-      "kind": "read",
-      "receiver": "free",
-      "target": "x"
     },
     {
       "at": "38:8",
@@ -372,13 +316,6 @@
       "kind": "type_use",
       "receiver": null,
       "target": "T"
-    },
-    {
-      "at": "44:46",
-      "from": "shop.Box.Get",
-      "kind": "read",
-      "receiver": "free",
-      "target": "zero"
     },
     {
       "at": "46:8",
