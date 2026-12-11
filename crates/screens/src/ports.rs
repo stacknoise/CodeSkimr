@@ -5,11 +5,13 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::current::current_snapshot;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    CodeIndex, CodeMapRead, FileHistory, ProjectRepository, UsageIndex,
+    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, UsageIndex,
 };
-use codeskimr_domain::{Permission, Principal, Project, ProjectId, SnapshotId};
+use codeskimr_application::test_reach::TestReach;
+use codeskimr_domain::{Permission, Principal, Project, ProjectId, Snapshot, SnapshotId};
 
 /// What the hotspot commands read, and the thresholds they judge by.
 pub struct HotspotPorts {
@@ -52,4 +54,38 @@ impl PathPorts {
     pub(crate) fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
         current_snapshot(self.projects.as_ref(), self.index.as_ref(), id)
     }
+}
+
+/// What the commands of the view "Tests and code" (ADR 0218) read.
+pub struct TestReachPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The snapshots of the projects.
+    pub index: Arc<dyn CodeIndex>,
+    /// The reach of the tests, read and computed.
+    pub reach: Arc<TestReach>,
+}
+
+impl TestReachPorts {
+    /// The newest snapshot of a project the caller may read; `None` before the first scan.
+    pub(crate) fn newest(
+        &self,
+        principal: Principal,
+        project: u64,
+    ) -> Result<Option<Snapshot>, CodedError> {
+        access::require(&principal, Permission::Read)?;
+        let id = ProjectId::new(project);
+        self.projects.project(id)?;
+        self.index.latest_snapshot(id)
+    }
+}
+
+/// What the command of the architecture drift reads (ADR 0219).
+pub struct DriftPorts {
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The figures of the scans.
+    pub history: Arc<dyn DriftHistory>,
+    /// The time, to count the windows back from now.
+    pub clock: Arc<dyn Clock>,
 }

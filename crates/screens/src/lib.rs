@@ -8,11 +8,15 @@
 pub mod code_map;
 pub mod consts;
 mod descriptor;
+pub mod drift;
 pub mod hotspots;
 pub mod place;
 pub mod ports;
 pub mod register;
 pub mod symbol_path;
+pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
-pub use register::{register_hotspots, register_pages, register_symbol_path};
+pub use register::{
+    register_drift, register_hotspots, register_pages, register_symbol_path, register_test_reach,
+};

@@ -4,10 +4,13 @@
 //! same symbol when kind, qualified name and parameter types are equal (the key of ADR 0068).
 //! The result tells which symbols were *added*, *removed*, *changed* (signature, visibility or
 //! content) or *moved* (the same key in another file). A renamed symbol has another key, so it is
-//! removed and added; the comparison never guesses.
+//! removed and added. What is left after that is paired once more by name and shape, but only
+//! where the pair is unique (ADR 0225); anything less clear stays removed and added.
 
 use std::collections::{HashMap, HashSet};
 
+use crate::compare_value::differs_in_value_only;
+use crate::consts::NAME_SEPARATOR;
 use crate::file::{ContentHash, RelativePath};
 use crate::qualified_name::QualifiedName;
 use crate::signature::signature_parameters;
@@ -86,6 +89,17 @@ impl SymbolFact {
         compares_kind(self.kind)
     }
 
+    /// The key under which the comparison pairs the symbol: the identity, but only a callable has
+    /// parameter types. The brackets in the initializer of a constant (`LIMITS = f(1)`) are no
+    /// parameters, and a changed value must not make the constant a removed and a new one.
+    fn pairing_key(&self) -> SymbolIdentity {
+        let mut key = self.identity();
+        if !self.kind.is_callable() {
+            key.parameters.clear();
+        }
+        key
+    }
+
     /// The place of the symbol in the output: file, name, then id.
     fn place(&self) -> (&str, &str, SymbolId) {
         (self.path.as_str(), self.qualified_name.as_str(), self.id)
@@ -104,14 +118,17 @@ pub enum ChangeReason {
     },
     /// Only the content hash differs: the signature and the visibility are the same.
     Content,
+    /// A constant has another value of the same kind and nothing else differs (ADR 0225): its
+    /// usages cannot break, and are a hint at most.
+    Value,
 }
 
 impl ChangeReason {
     /// Whether usages of the symbol can break by this reason: a signature or a visibility
-    /// change does, a change of the body does not.
+    /// change does, a change of the body or of the value of a constant does not.
     #[must_use]
     pub const fn can_break_usages(self) -> bool {
-        !matches!(self, Self::Content)
+        !matches!(self, Self::Content | Self::Value)
     }
 }
 
@@ -124,6 +141,9 @@ pub struct Matched {
     pub target: SymbolFact,
     /// What differs; empty for a symbol that only moved.
     pub reasons: Vec<ChangeReason>,
+    /// Whether the pair was found by name and shape, not by the key (ADR 0225): the qualified
+    /// name differs, so the pair is a well-founded guess and the screens say so.
+    pub by_shape: bool,
 }
 
 /// Why the usages of a base symbol are looked at (ADR 0097, decision 4).
@@ -133,6 +153,9 @@ pub enum ImpactCause {
     Removed,
     /// The signature or the visibility changed.
     Changed(Vec<ChangeReason>),
+    /// The symbol moved to another name by name and shape and changed in nothing else (ADR 0225):
+    /// its usages must still find it, which the target scan tells.
+    Moved,
 }
 
 /// A symbol of the base snapshot whose usages a change can break.
@@ -142,6 +165,8 @@ pub struct ImpactSubject {
     pub symbol: SymbolFact,
     /// Why its usages are looked at.
     pub cause: ImpactCause,
+    /// The symbol as the target snapshot has it, for the cause [`ImpactCause::Moved`].
+    pub moved_to: Option<SymbolFact>,
 }
 
 /// The difference between two snapshots, every list in the order of file, name and id.
@@ -176,9 +201,12 @@ impl Comparison {
         let removed = self.removed.iter().map(|fact| ImpactSubject {
             symbol: fact.clone(),
             cause: ImpactCause::Removed,
+            moved_to: None,
         });
         let changed = self.changed.iter().filter_map(breaking);
-        let moved = self.moved.iter().filter_map(breaking);
+        let moved = self.moved.iter().filter_map(|matched| {
+            breaking(matched).or_else(|| matched.by_shape.then(|| moved_by_shape(matched)))
+        });
         removed.chain(changed).chain(moved).collect()
     }
 
@@ -212,7 +240,17 @@ fn breaking(matched: &Matched) -> Option<ImpactSubject> {
     (!reasons.is_empty()).then(|| ImpactSubject {
         symbol: matched.base.clone(),
         cause: ImpactCause::Changed(reasons),
+        moved_to: None,
     })
+}
+
+/// The subject of a pair found by name and shape that changed in nothing a usage can break.
+fn moved_by_shape(matched: &Matched) -> ImpactSubject {
+    ImpactSubject {
+        symbol: matched.base.clone(),
+        cause: ImpactCause::Moved,
+        moved_to: Some(matched.target.clone()),
+    }
 }
 
 /// Whether `to` shows the symbol to fewer than `from` did; the order of [`Visibility::ALL`] runs
@@ -225,11 +263,21 @@ fn narrows(from: Option<Visibility>, to: Option<Visibility>) -> bool {
     }
 }
 
+/// `Value` for a constant that has another value of the same kind, else `Signature`.
+fn signature_reason(base: &SymbolFact, target: &SymbolFact) -> ChangeReason {
+    match (&base.signature, &target.signature) {
+        (Some(before), Some(after)) if differs_in_value_only(base.kind, before, after) => {
+            ChangeReason::Value
+        }
+        _ => ChangeReason::Signature,
+    }
+}
+
 /// What differs between the two sides of a pair.
 fn reasons_of(base: &SymbolFact, target: &SymbolFact) -> Vec<ChangeReason> {
     let mut reasons = Vec::new();
     if base.signature != target.signature {
-        reasons.push(ChangeReason::Signature);
+        reasons.push(signature_reason(base, target));
     }
     if base.visibility != target.visibility {
         reasons.push(ChangeReason::Visibility {
@@ -249,7 +297,7 @@ type Group<'a> = Vec<&'a SymbolFact>;
 fn group_by_identity(facts: &[SymbolFact]) -> HashMap<SymbolIdentity, Group<'_>> {
     let mut groups: HashMap<SymbolIdentity, Group<'_>> = HashMap::new();
     for fact in facts.iter().filter(|fact| fact.takes_part()) {
-        groups.entry(fact.identity()).or_default().push(fact);
+        groups.entry(fact.pairing_key()).or_default().push(fact);
     }
     for group in groups.values_mut() {
         group.sort_by_key(|fact| fact.id);
@@ -304,6 +352,7 @@ pub fn compare_symbols(base: &[SymbolFact], target: &[SymbolFact]) -> Comparison
         paired.added.extend(found.added);
     }
     paired.added.extend(targets.into_values().flatten());
+    let by_shape = pair_by_shape(&mut paired.removed, &mut paired.added);
     let mut comparison = Comparison {
         added: paired.added.into_iter().cloned().collect(),
         removed: paired.removed.into_iter().cloned().collect(),
@@ -311,6 +360,14 @@ pub fn compare_symbols(base: &[SymbolFact], target: &[SymbolFact]) -> Comparison
     };
     for (base, target) in paired.pairs {
         sort_pair(&mut comparison, base, target);
+    }
+    for (base, target) in by_shape {
+        comparison.moved.push(Matched {
+            base: base.clone(),
+            target: target.clone(),
+            reasons: reasons_of(base, target),
+            by_shape: true,
+        });
     }
     comparison.sort();
     comparison
@@ -323,10 +380,121 @@ fn sort_pair(comparison: &mut Comparison, base: &SymbolFact, target: &SymbolFact
         base: base.clone(),
         target: target.clone(),
         reasons: reasons_of(base, target),
+        by_shape: false,
     };
     if base.path != target.path {
         comparison.moved.push(matched);
     } else if !matched.reasons.is_empty() {
         comparison.changed.push(matched);
+    }
+}
+
+/// What a type or a function has to share with its other side to be paired by shape: its kind, its
+/// last name, its parameter types and its signature text.
+#[derive(PartialEq, Eq, Hash)]
+struct ShapeKey<'a> {
+    kind: SymbolKind,
+    name: &'a str,
+    parameters: Vec<String>,
+    signature: Option<&'a str>,
+}
+
+/// The last segment of a qualified name.
+fn simple_name(name: &QualifiedName) -> &str {
+    name.as_str()
+        .rsplit_once(NAME_SEPARATOR)
+        .map_or(name.as_str(), |(_, last)| last)
+}
+
+/// Whether a symbol of this kind is paired on its own; a member is paired through its holder.
+const fn pairs_alone(kind: SymbolKind) -> bool {
+    kind.is_type() || matches!(kind, SymbolKind::Function)
+}
+
+fn shape_key(fact: &SymbolFact) -> ShapeKey<'_> {
+    ShapeKey {
+        kind: fact.kind,
+        name: simple_name(&fact.qualified_name),
+        parameters: fact.pairing_key().parameters,
+        signature: fact.signature.as_deref(),
+    }
+}
+
+/// The types and functions that exist once among `removed` and once among `added` under the same
+/// shape: the pairs, taken out of both lists.
+fn unique_by_shape<'a>(
+    removed: &mut Group<'a>,
+    added: &mut Group<'a>,
+) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
+    let mut counts: HashMap<ShapeKey<'_>, (Group<'a>, Group<'a>)> = HashMap::new();
+    for fact in removed
+        .iter()
+        .copied()
+        .filter(|fact| pairs_alone(fact.kind))
+    {
+        counts.entry(shape_key(fact)).or_default().0.push(fact);
+    }
+    for fact in added.iter().copied().filter(|fact| pairs_alone(fact.kind)) {
+        counts.entry(shape_key(fact)).or_default().1.push(fact);
+    }
+    let pairs: Vec<_> = counts
+        .into_values()
+        .filter_map(|sides| match sides {
+            (before, after) if before.len() == 1 && after.len() == 1 => {
+                before.first().copied().zip(after.first().copied())
+            }
+            _ => None,
+        })
+        .collect();
+    removed.retain(|fact| !pairs.iter().any(|(base, _)| base.id == fact.id));
+    added.retain(|fact| !pairs.iter().any(|(_, target)| target.id == fact.id));
+    pairs
+}
+
+/// The pair for a symbol whose holder was paired: the added symbol of the same kind and parameters
+/// that has the name the member would have in the holder's new home.
+fn follow_holder<'a>(
+    base: &SymbolFact,
+    homes: &HashMap<&'a str, &'a str>,
+    added: &Group<'a>,
+) -> Option<&'a SymbolFact> {
+    let home = homes.get(base.qualified_name.enclosing()?)?;
+    let name = format!(
+        "{home}{NAME_SEPARATOR}{}",
+        simple_name(&base.qualified_name)
+    );
+    let parameters = base.pairing_key().parameters;
+    added.iter().copied().find(|target| {
+        target.kind == base.kind
+            && target.qualified_name.as_str() == name
+            && target.pairing_key().parameters == parameters
+    })
+}
+
+/// Pairs what the key left over (ADR 0225): a type or function that is unique by name and shape,
+/// then, over and over, the members and nested types of the pairs, by the name they have in the
+/// new home. A pair is a move; the lists lose both symbols.
+fn pair_by_shape<'a>(
+    removed: &mut Group<'a>,
+    added: &mut Group<'a>,
+) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
+    let mut pairs = unique_by_shape(removed, added);
+    loop {
+        let homes: HashMap<&str, &str> = pairs
+            .iter()
+            .filter(|(base, _)| base.kind.is_type())
+            .map(|(base, target)| (base.qualified_name.as_str(), target.qualified_name.as_str()))
+            .collect();
+        let found: Vec<_> = removed
+            .iter()
+            .copied()
+            .filter_map(|base| Some((base, follow_holder(base, &homes, added)?)))
+            .collect();
+        if found.is_empty() {
+            return pairs;
+        }
+        removed.retain(|fact| !found.iter().any(|(base, _)| base.id == fact.id));
+        added.retain(|fact| !found.iter().any(|(_, target)| target.id == fact.id));
+        pairs.extend(found);
     }
 }

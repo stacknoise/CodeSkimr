@@ -15,16 +15,17 @@ use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
     ScanListAnswer, change_filter, metrics_request, snapshot_list,
 };
+use codeskimr_application::drift::{DriftReport, DriftRequest, Grouping, drift_report};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     Clock, CodeIndex, DiscoveredFile, FileDiscovery, PreviousState, ProjectRepository,
 };
 use codeskimr_cli::{
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, ExplainQuery, ImpactQuery,
-    LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery, PatternsQuery, QueryAction,
-    QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery,
-    UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
-    query_error_json, query_json, query_text,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, DriftQuery, ExplainQuery,
+    ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery, PatternsQuery,
+    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery,
+    SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown,
+    query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -35,7 +36,8 @@ use codeskimr_domain::{
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
     ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PathArgs,
-    PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, Tools, UnusedArgs, UsagesArgs,
+    PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools, UnusedArgs,
+    UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -125,6 +127,25 @@ fn open(
     })
 }
 
+/// The answer of `drift`, in the shape of `stats.drift`.
+fn drift_answer(
+    session: &Session,
+    project: ProjectId,
+    query: &DriftQuery,
+) -> Result<DriftReport, CodedError> {
+    let grouping = query
+        .grouping
+        .as_deref()
+        .and_then(Grouping::from_label)
+        .unwrap_or_default();
+    let request = DriftRequest {
+        window_days: query.window_days,
+        grouping,
+        now: SystemClock.now().0,
+    };
+    drift_report(session.store.as_ref(), project, &request)
+}
+
 /// The answer of `scans`, `compare` and `change`, in the shape of `scans.list`, `scans.compare` and
 /// `scans.impact`; the note about what the comparison does not see is in the language of the user.
 fn ask_scans(
@@ -143,6 +164,7 @@ fn ask_scans(
             ))
         }
         QueryAction::Snapshots(_) => as_json(&snapshot_list(session.store.as_ref(), project)?),
+        QueryAction::Drift(query) => as_json(&drift_answer(session, project, query)?),
         QueryAction::SyntaxErrors(_) => as_json(&syntax_errors_answer(
             session.store.as_ref(),
             project,
@@ -331,6 +353,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
     match action {
         QueryAction::Scans(_)
         | QueryAction::Snapshots(_)
+        | QueryAction::Drift(_)
         | QueryAction::SyntaxErrors(_)
         | QueryAction::DbSizes(_)
         | QueryAction::Compact(_)
@@ -351,6 +374,7 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
             tools.get_context(&principal, &context_args(query), QUERY_CLI_CLIENT)
         }
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
+        QueryAction::Tests(query) => tools.find_tests(&principal, &tests_args(query)),
         QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
@@ -427,6 +451,21 @@ fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
         pattern: query.pattern.clone(),
         certainty: query.certainty.clone(),
         limit: query.limit,
+    }
+}
+
+fn tests_args(query: &TestsQuery) -> TestsArgs {
+    TestsArgs {
+        symbol: query.symbol.clone(),
+        filter: query.filter.clone(),
+        visibility: query.visibility.clone(),
+        language: query.language.clone(),
+        only_checked: Some(query.only_checked),
+        sort: query.sort.clone(),
+        descending: Some(query.descending),
+        project: None,
+        limit: query.limit,
+        offset: None,
     }
 }
 
@@ -541,6 +580,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Impact(_) => QueryKind::Impact,
         QueryAction::Context(_) => QueryKind::Context,
         QueryAction::Unused(_) => QueryKind::Unused,
+        QueryAction::Tests(_) => QueryKind::Tests,
         QueryAction::Patterns(_) => QueryKind::Patterns,
         QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
@@ -553,6 +593,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Similar(_) => QueryKind::Similar,
         QueryAction::Scans(_) => QueryKind::Scans,
         QueryAction::Snapshots(_) => QueryKind::Snapshots,
+        QueryAction::Drift(_) => QueryKind::Drift,
         QueryAction::SyntaxErrors(_) => QueryKind::SyntaxErrors,
         QueryAction::DbSizes(_) => QueryKind::DbSizes,
         QueryAction::Compact(_) => QueryKind::Compact,
@@ -617,6 +658,7 @@ const fn is_history(action: &QueryAction) -> bool {
             | QueryAction::Retention(_)
             | QueryAction::Scans(_)
             | QueryAction::Snapshots(_)
+            | QueryAction::Drift(_)
             | QueryAction::SyntaxErrors(_)
             | QueryAction::DbSizes(_)
             | QueryAction::Bridges(_)

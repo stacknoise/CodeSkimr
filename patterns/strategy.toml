@@ -141,3 +141,4 @@ type_hints = ["*Strategy", "*Policy"]
 member_hints = []
 # Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
 measured = false
+demands = ["override", "hinted_class"]

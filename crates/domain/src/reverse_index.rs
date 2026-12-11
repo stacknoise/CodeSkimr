@@ -159,6 +159,20 @@ impl ReverseIndex {
             .collect()
     }
 
+    /// The symbols that `symbol` refers to, in the order of file and position; with
+    /// `certain_only` only along references that are verified or whose resolution is certain.
+    pub fn targets(
+        &self,
+        symbol: SymbolId,
+        certain_only: bool,
+    ) -> impl Iterator<Item = SymbolId> + '_ {
+        self.neighbours(symbol, Direction::Outgoing)
+            .filter(move |reference| {
+                !certain_only || reference.verified || !reference.confidence.is_probable()
+            })
+            .map(|reference| reference.to)
+    }
+
     /// The references a walk finds: the verified ones first, then, within each group, step by
     /// step (first those of the start symbol, then those of the symbols reached by the first
     /// step, and so on) and in the order of file and position. The order is fixed here so that a

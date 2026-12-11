@@ -318,4 +318,254 @@ mod tests {
         assert_eq!(kept.impact_subjects().len(), 1);
         assert!(found.touched_in_base().len() > kept.touched_in_base().len());
     }
+
+    fn kind_of(id: u64, kind: SymbolKind, name: &str, signature: &str) -> SymbolFact {
+        fact(id, kind, name, Some(signature))
+    }
+
+    #[test]
+    fn a_type_that_got_a_new_home_is_a_move_with_its_members() {
+        let base = vec![
+            kind_of(
+                1,
+                SymbolKind::Interface,
+                "api.types.Order",
+                "interface Order",
+            ),
+            kind_of(
+                2,
+                SymbolKind::Property,
+                "api.types.Order.quantity",
+                "quantity: number",
+            ),
+        ];
+        let target = vec![
+            kind_of(
+                11,
+                SymbolKind::Interface,
+                "domain.order.Order",
+                "interface Order",
+            ),
+            kind_of(
+                12,
+                SymbolKind::Property,
+                "domain.order.Order.quantity",
+                "quantity: number",
+            ),
+        ];
+        let found = compare_symbols(&base, &target);
+        assert!(found.removed.is_empty() && found.added.is_empty());
+        assert_eq!(found.moved.len(), 2);
+        assert!(found.moved.iter().all(|matched| matched.by_shape));
+    }
+
+    #[test]
+    fn a_pair_by_shape_needs_to_be_unique_on_both_sides() {
+        let base = vec![kind_of(
+            1,
+            SymbolKind::Interface,
+            "a.Order",
+            "interface Order",
+        )];
+        let target = vec![
+            kind_of(11, SymbolKind::Interface, "b.Order", "interface Order"),
+            kind_of(12, SymbolKind::Interface, "c.Order", "interface Order"),
+        ];
+        let found = compare_symbols(&base, &target);
+        assert!(found.moved.is_empty() && (found.removed.len(), found.added.len()) == (1, 2));
+    }
+
+    #[test]
+    fn another_signature_is_no_pair_for_a_type() {
+        let base = vec![kind_of(
+            1,
+            SymbolKind::Interface,
+            "a.Order",
+            "interface Order",
+        )];
+        let target = vec![kind_of(
+            2,
+            SymbolKind::Interface,
+            "b.Order",
+            "interface Order<T>",
+        )];
+        let found = compare_symbols(&base, &target);
+        assert_eq!((found.removed.len(), found.added.len()), (1, 1));
+    }
+
+    #[test]
+    fn a_member_is_not_paired_without_its_holder() {
+        let base = vec![kind_of(
+            1,
+            SymbolKind::Property,
+            "a.Order.quantity",
+            "quantity: number",
+        )];
+        let target = vec![kind_of(
+            2,
+            SymbolKind::Property,
+            "b.Order.quantity",
+            "quantity: number",
+        )];
+        let found = compare_symbols(&base, &target);
+        assert!(found.moved.is_empty() && (found.removed.len(), found.added.len()) == (1, 1));
+    }
+
+    #[test]
+    fn a_member_that_changed_on_the_way_carries_its_reasons() {
+        let base = vec![
+            kind_of(1, SymbolKind::Interface, "a.Order", "interface Order"),
+            kind_of(
+                2,
+                SymbolKind::Property,
+                "a.Order.quantity",
+                "quantity: number",
+            ),
+        ];
+        let target = vec![
+            kind_of(11, SymbolKind::Interface, "b.Order", "interface Order"),
+            kind_of(
+                12,
+                SymbolKind::Property,
+                "b.Order.quantity",
+                "quantity: string",
+            ),
+        ];
+        let found = compare_symbols(&base, &target);
+        let member = found.moved.iter().find(|m| m.base.id.get() == 2).unwrap();
+        assert_eq!(member.reasons, vec![ChangeReason::Signature]);
+    }
+
+    #[test]
+    fn a_pair_by_key_is_not_marked_as_by_shape() {
+        let base = vec![in_file(method(1, "A.f", "void f()"), "src/a.rs")];
+        let target = vec![in_file(method(2, "A.f", "void f()"), "src/b.rs")];
+        let found = compare_symbols(&base, &target);
+        assert!(!found.moved[0].by_shape);
+    }
+
+    fn constant(id: u64, signature: &str) -> SymbolFact {
+        kind_of(id, SymbolKind::Constant, "app.ALLOWED", signature)
+    }
+
+    fn reasons_of_constant(before: &str, after: &str) -> Vec<ChangeReason> {
+        let found = compare_symbols(&[constant(1, before)], &[constant(2, after)]);
+        assert!(!found.changed.is_empty(), "{before} -> {after}: {found:?}");
+        found.changed[0].reasons.clone()
+    }
+
+    #[test]
+    fn a_constant_with_another_value_of_the_same_kind_changed_in_value_only() {
+        let value = vec![ChangeReason::Value];
+        assert_eq!(reasons_of_constant("ALLOWED = 'a'", "ALLOWED = 'b'"), value);
+        assert_eq!(reasons_of_constant("ALLOWED = 1", "ALLOWED = 2.5"), value);
+        assert_eq!(
+            reasons_of_constant("ALLOWED = true", "ALLOWED = false"),
+            value
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = ['a'] as const", "ALLOWED = ['a', 'b'] as const"),
+            value
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED: number = 1;", "ALLOWED: number = 2;"),
+            value
+        );
+    }
+
+    #[test]
+    fn an_object_with_the_same_keys_changed_in_value_only() {
+        let value = vec![ChangeReason::Value];
+        assert_eq!(
+            reasons_of_constant(
+                "ALLOWED = { a: 1, 'b': [1, 2] }",
+                "ALLOWED = { a: 3, b: [4] }"
+            ),
+            value
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = { a, b: f(1, 2) }", "ALLOWED = { a, b: f(3) }"),
+            value
+        );
+    }
+
+    #[test]
+    fn an_expression_or_a_word_is_no_text_and_no_number() {
+        let signature = vec![ChangeReason::Signature];
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 'a'", "ALLOWED = 'a' + x"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 'a' + 'b'", "ALLOWED = 'c' + f()"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 5", "ALLOWED = inf"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 5", "ALLOWED = nan"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 1_000", "ALLOWED = 2_000"),
+            vec![ChangeReason::Value]
+        );
+    }
+
+    #[test]
+    fn another_type_or_kind_of_value_stays_a_signature_change() {
+        let signature = vec![ChangeReason::Signature];
+        assert_eq!(
+            reasons_of_constant("ALLOWED = 'a'", "ALLOWED = 5"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED: number = 1", "ALLOWED: string = 1"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = {a: 1}", "ALLOWED = {b: 1}"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = f(1)", "ALLOWED = f(2)"),
+            signature
+        );
+        assert_eq!(
+            reasons_of_constant("ALLOWED = ['a'] as const", "ALLOWED = ['a']"),
+            signature
+        );
+    }
+
+    #[test]
+    fn a_value_change_cannot_break_usages_and_is_no_impact_subject() {
+        let found = compare_symbols(
+            &[constant(1, "ALLOWED = 'a'")],
+            &[constant(2, "ALLOWED = 'b'")],
+        );
+        assert!(!ChangeReason::Value.can_break_usages() && found.impact_subjects().is_empty());
+    }
+
+    #[test]
+    fn a_function_is_paired_by_shape_and_is_an_impact_subject_of_the_cause_moved() {
+        let base = vec![kind_of(
+            1,
+            SymbolKind::Function,
+            "a.parse",
+            "parse(x: string)",
+        )];
+        let target = vec![kind_of(
+            2,
+            SymbolKind::Function,
+            "b.parse",
+            "parse(x: string)",
+        )];
+        let found = compare_symbols(&base, &target);
+        let subjects = found.impact_subjects();
+        assert_eq!(subjects.len(), 1);
+        assert_eq!(subjects[0].cause, ImpactCause::Moved);
+        assert_eq!(subjects[0].moved_to.as_ref().map(|t| t.id.get()), Some(2));
+    }
 }

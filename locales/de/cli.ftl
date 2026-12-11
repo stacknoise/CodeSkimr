@@ -543,4 +543,15 @@ cli-path-step =   { $from } -> { $to } bei { $path }:{ $line } ({ $confidence }{
  })
 cli-path-none = Kein Weg gefunden bis zur Tiefe { $depth }. Das heißt nicht, dass es zur Laufzeit keinen gibt (Reflection, Konfiguration und Ereignisse bilden keine Kante).
 cli-path-cut = Eine Grenze hat die Suche beendet, bevor sie fertig war.
+cli-cmd-tests = Sagen, welche Tests ein Symbol erreichen oder welcher Code von keinem Test erreicht wird (die Antwort von find_tests; Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung)
+cli-arg-tests-symbol = Das Symbol, dessen Tests aufgelistet werden (Id oder qualifizierter Name); ohne Angabe wird der Code gelistet, den kein Test erreicht
+cli-arg-tests-filter = Welche Symbole die Liste enthält: needs_test (Standard), not_reached, indirect oder all
+cli-arg-tests-visibility = Nur Symbole mit dieser Sichtbarkeit, etwa public
+cli-arg-tests-only-checked = Nur Wege aus sicheren Verweisen zählen; ein vermuteter Weg zählt als keiner
+cli-arg-tests-sort = Die Liste vor dem Kürzen nach dieser Spalte sortieren: name, path, visibility, usages oder state
+cli-arg-tests-descending = Mit --sort: größter Wert (oder letzter Text) zuerst
+cli-query-tests-not-counted = Die Erreichbarkeit wurde nicht gezählt: das Projekt hat mehr Verweise, als die Zählung durchläuft, deshalb zeigt jedes Symbol „nicht erreicht“.
+cli-query-tests-head = { $shown } Aufrufbare, { $total } von keinem Test erreicht, { $count } nur indirekt, { $kept } Tests
+cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })
+cli-query-tests-symbol-line = { $name }  { $path }  ({ $count } Schritte, geprüft: { $reason })
 cli-compare-symbols-stale = Die Datei von { $side } hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.

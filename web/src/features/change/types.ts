@@ -23,6 +23,8 @@ export interface MatchedOut {
   target: SymbolOut;
   reasons: string[];
   narrowed: boolean;
+  /** Whether the pair was found by name and shape, not by the key (ADR 0225). */
+  by_shape?: boolean;
   /** Direct usages of a symbol whose content alone changed (no checklist); absent otherwise. */
   usages?: number | null;
 }

@@ -470,7 +470,7 @@ fn pattern_file() -> SourceFile {
     }
 }
 
-/// `OrderObserver` (an interface) with two implementers and an `EventBus` whose method
+/// `OrderObserver` (an interface with a method `notify`) with two implementers that replace it and an `EventBus` whose method
 /// `subscribe` takes an observer.
 fn pattern_symbols() -> Vec<Symbol> {
     let make = |id: u64, name: &str, kind: SymbolKind, parent: Option<u64>| Symbol {
@@ -503,6 +503,9 @@ fn pattern_symbols() -> Vec<Symbol> {
         make(4, "EventBus", SymbolKind::Class, None),
         make(5, "subscribe", SymbolKind::Method, Some(4)),
         make(6, "observer", SymbolKind::Parameter, Some(5)),
+        make(7, "notify", SymbolKind::Method, Some(1)),
+        make(8, "notify", SymbolKind::Method, Some(2)),
+        make(9, "notify", SymbolKind::Method, Some(3)),
     ]
 }
 
@@ -1046,12 +1049,14 @@ fn assemble_with(
             instructions: instruction_service(&Arc::new(MemoryInstructions::default())),
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
+            test_reach: reach(),
             rules: Arc::new(FakeRules),
             bridges: Arc::new(FakeBridges),
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
+            drift: Arc::new(FakeDrift),
         },
         (limits, risks()),
         PROJECT,
@@ -1245,6 +1250,110 @@ pub fn key_sources() -> KeySources {
 /// The symbols without a usage: a private function, a public class, one that the exception list
 /// takes out, and one test symbol that is only there when the question asks for test code.
 pub struct FakeUnused;
+
+/// The questions about the reach of the tests, answered by `FakeReach`.
+fn reach() -> Arc<codeskimr_application::test_reach::TestReach> {
+    Arc::new(codeskimr_application::test_reach::TestReach::new(
+        Arc::new(FakeReach),
+        &Config::resolve(&[]).unwrap(),
+    ))
+}
+
+/// Two symbols by reach, and one test that reaches the symbol 7 in three steps.
+pub struct FakeReach;
+
+fn reach_fact(id: u64, name: &str) -> codeskimr_domain::SymbolFacts {
+    codeskimr_domain::SymbolFacts {
+        id: SymbolId::new(id),
+        name: SymbolName::new(name).unwrap(),
+        qualified_name: QualifiedName::new(format!("App.{name}")).unwrap(),
+        kind: SymbolKind::Method,
+        parent: None,
+        visibility: Some(Visibility::Public),
+        path: RelativePath::new("src/app.cs").unwrap(),
+        language: LanguageId::new("csharp").unwrap(),
+        test: false,
+        overrides: false,
+        entry: false,
+        usage: codeskimr_domain::UsageTally {
+            certain: 2,
+            total: 3,
+        },
+        test_usage: codeskimr_domain::UsageTally::default(),
+        measures: codeskimr_domain::Measures::default(),
+    }
+}
+
+impl codeskimr_application::ports::TestReachIndex for FakeReach {
+    fn untested(
+        &self,
+        _: SnapshotId,
+        query: &codeskimr_application::ports::UntestedQuery,
+        _: codeskimr_application::ports::StatisticsSetup<'_>,
+    ) -> Result<codeskimr_application::ports::UntestedPage, CodedError> {
+        use codeskimr_application::ports::{ReachFilter, UntestedRow};
+        let all = [
+            (1, "Orphan", None),
+            (2, "Far", Some(4)),
+            (3, "Near", Some(1)),
+        ];
+        let rows: Vec<UntestedRow> = all
+            .iter()
+            .filter(|(.., distance)| match query.filter {
+                ReachFilter::All => true,
+                ReachFilter::NotReached => distance.is_none(),
+                ReachFilter::IndirectOnly => distance.is_some_and(|steps| steps > 2),
+                ReachFilter::NeedsTest => distance.is_none_or(|steps| steps > 2),
+            })
+            .map(|(id, name, distance)| UntestedRow {
+                facts: reach_fact(*id, name),
+                distance: *distance,
+                checked: distance.is_some(),
+                state: codeskimr_domain::ReachState::of(*distance, 2),
+            })
+            .collect();
+        Ok(codeskimr_application::ports::UntestedPage {
+            not_counted: false,
+            totals: codeskimr_application::ports::ReachTotals {
+                symbols: 3,
+                direct: 1,
+                indirect: 1,
+                not_reached: 1,
+                not_reached_public: 1,
+                tests: 5,
+            },
+            matching: rows.len(),
+            rows: rows
+                .into_iter()
+                .skip(query.offset)
+                .take(query.limit)
+                .collect(),
+        })
+    }
+
+    fn tests_for(
+        &self,
+        _: SnapshotId,
+        symbol: SymbolId,
+        _: (bool, usize),
+        _: codeskimr_application::ports::StatisticsSetup<'_>,
+    ) -> Result<(usize, Vec<codeskimr_application::ports::TestHit>), CodedError> {
+        if symbol.get() != 7 {
+            return Ok((0, Vec::new()));
+        }
+        Ok((
+            1,
+            vec![codeskimr_application::ports::TestHit {
+                id: SymbolId::new(90),
+                qualified_name: QualifiedName::new("AppTests.Runs").unwrap(),
+                path: RelativePath::new("tests/app_tests.cs").unwrap(),
+                distance: 3,
+                checked: true,
+                first_step: Some(QualifiedName::new("App.Entry").unwrap()),
+            }],
+        ))
+    }
+}
 
 /// The language whose question the fake answers with the failure of a broken exception list.
 pub const BROKEN_LIST: &str = "brokenlist";
@@ -1624,12 +1733,14 @@ pub fn tools_over(annotations: FakeAnnotations, instructions: Arc<InstructionSer
             instructions,
             reports: Arc::new(FakeReports),
             unused: Arc::new(FakeUnused),
+            test_reach: reach(),
             rules: Arc::new(FakeRules),
             bridges: Arc::new(FakeBridges),
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
+            drift: Arc::new(FakeDrift),
         },
         (limits(), risks()),
         PROJECT,
@@ -1763,6 +1874,7 @@ fn sample_impact(
         subject: ImpactSubject {
             symbol: removed,
             cause: ImpactCause::Removed,
+            moved_to: None,
         },
         usages: Listed::cut(usages, 1),
         bridged: Listed::cut(Vec::new(), 1),
@@ -1874,4 +1986,36 @@ fn judged_languages() -> codeskimr_application::ports::FixedPatternLanguages {
             .into_iter()
             .collect(),
     )
+}
+
+/// Two points of the drift: the newer scan has one layer violation less and a new program version.
+pub struct FakeDrift;
+
+impl codeskimr_application::drift::DriftHistory for FakeDrift {
+    fn drift_points(
+        &self,
+        project: codeskimr_domain::ProjectId,
+    ) -> Result<
+        Vec<codeskimr_application::drift::DriftPoint>,
+        codeskimr_application::error::CodedError,
+    > {
+        if project != PROJECT {
+            return Err(codeskimr_application::error::CodedError::new(
+                codeskimr_codes::ErrorCode::ProjectNotFound,
+            ));
+        }
+        let point = |created, version: &str, new| codeskimr_application::drift::DriftPoint {
+            created,
+            program_version: version.to_owned(),
+            layer_violations_new: new,
+            layer_violations_old: Some(3),
+            module_cycles: Some(1),
+            ce_sum: 40,
+            rules_digest: Some("d".to_owned()),
+        };
+        Ok(vec![
+            point(1_000, "1.0.0", Some(4)),
+            point(2_000, "1.1.0", Some(3)),
+        ])
+    }
 }

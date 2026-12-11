@@ -15,6 +15,7 @@ mod consent;
 mod consts;
 mod credential;
 mod db_sizes_text;
+mod drift;
 mod error;
 mod find_text;
 mod layers_suggest;
@@ -37,19 +38,20 @@ mod snapshots_text;
 mod speech;
 mod symbol_compare;
 mod symbol_explain;
+mod tests_query;
 mod warning;
 
 pub use args::{
     Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
     ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery, CompareQuery,
     CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery, CredentialAction,
-    DbSizesQuery, DismissAlerts, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
+    DbSizesQuery, DismissAlerts, DriftQuery, ExplainQuery, ExportArgs, GlobalOptions, ImpactQuery,
     InstructionsAction, Invocation, LayersSuggestQuery, Level2Action, ListAlerts, ListAnnotations,
     ListInstructions, McpArgs, MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs,
     Parsed, PathQuery, PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery,
     RetentionChange, RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs,
     SideArg, SimilarQuery, SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery,
-    UnusedQuery, UpdateAnnotation, UsagesQuery,
+    TestsQuery, UnusedQuery, UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;
 pub use check::{baseline_written_text, check_json, check_text};

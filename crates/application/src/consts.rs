@@ -165,6 +165,8 @@ pub const NAMING_MODULE_CONFIGS: &str = "module_configs=";
 
 /// The event name of the log line for a warning of a scan.
 pub const LOG_SCAN_WARNING: &str = "scan_warning";
+/// Log event of a scan whose naming rules differ from those of the newest snapshot.
+pub const LOG_NAMING_RULES_CHANGED: &str = "naming_rules_changed";
 /// Log event of a comparison refused because the two scans used other naming rules (`CMP-301`).
 pub const LOG_NAMING_RULES_DIFFER: &str = "naming_rules_differ";
 /// Log event: the import of a level 2 index failed; the line has the code and the counts behind it.
@@ -335,10 +337,14 @@ pub const REASON_SIGNATURE: &str = "signature";
 pub const REASON_VISIBILITY: &str = "visibility";
 /// Reason of a change: only the content hash differs.
 pub const REASON_CONTENT: &str = "content";
+/// Reason of a change: a constant has another value of the same kind (ADR 0225).
+pub const REASON_VALUE: &str = "value";
 /// Cause of an impact: the symbol is removed.
 pub const CAUSE_REMOVED: &str = "removed";
 /// Cause of an impact: the signature or the visibility changed.
 pub const CAUSE_CHANGED: &str = "changed";
+/// Cause of an impact: the symbol moved to another name, found by name and shape (ADR 0225).
+pub const CAUSE_MOVED: &str = "moved";
 /// Status of a usage whose holder is changed, moved or removed too.
 pub const STATUS_ADAPTED: &str = "adapted";
 /// Status of a usage whose holder is untouched: it is on the checklist.
@@ -592,3 +598,45 @@ pub const PATH_MAX_EXPANSIONS: usize = 2_000;
 pub const PATH_EXTRA_STEPS: u32 = 2;
 /// How many paths the enumeration looks at before it stops, so a dense graph stays bounded.
 pub const PATH_MAX_CANDIDATES: usize = 5_000;
+/// The label of the reach filter that holds every symbol (ADR 0218).
+pub(crate) const REACH_FILTER_ALL: &str = "all";
+/// The label of the reach filter for symbols no test reaches.
+pub(crate) const REACH_FILTER_NOT_REACHED: &str = "not_reached";
+/// The label of the reach filter for symbols that tests reach only indirectly.
+pub(crate) const REACH_FILTER_INDIRECT: &str = "indirect";
+/// The label of the reach filter for the code that deserves a test.
+pub(crate) const REACH_FILTER_NEEDS_TEST: &str = "needs_test";
+/// The label of the reach sort by name.
+pub(crate) const REACH_SORT_NAME: &str = "name";
+/// The label of the reach sort by file.
+pub(crate) const REACH_SORT_PATH: &str = "path";
+/// The label of the reach sort by visibility.
+pub(crate) const REACH_SORT_VISIBILITY: &str = "visibility";
+/// The label of the reach sort by usages.
+pub(crate) const REACH_SORT_USAGES: &str = "usages";
+/// The label of the reach sort by state.
+pub(crate) const REACH_SORT_STATE: &str = "state";
+/// The version of the answer of the drift report (ADR 0219).
+pub const DRIFT_SCHEMA: u32 = 1;
+/// The word of the grouping "every scan" on the wire and the command line (ADR 0219).
+pub const DRIFT_GROUP_SCAN: &str = "scan";
+/// The word of the grouping "every day".
+pub const DRIFT_GROUP_DAY: &str = "day";
+/// The word of the grouping "every week".
+pub const DRIFT_GROUP_WEEK: &str = "week";
+/// The number of figures the drift follows.
+pub const DRIFT_FIGURE_COUNT: usize = 4;
+/// The size of the window that compares a point with the one before it.
+pub const DRIFT_PAIR: usize = 2;
+/// The column "30 days ago" of the drift table.
+pub const DRIFT_DAYS_MONTH: i64 = 30;
+/// The column "6 months ago" of the drift table.
+pub const DRIFT_DAYS_HALF_YEAR: i64 = 180;
+/// A figure that moved by at most this share of its older value is "the same".
+pub const DRIFT_SAME_TOLERANCE_PERCENT: u64 = 5;
+/// The base of a share in percent.
+pub const PERCENT_BASE: u64 = 100;
+/// Seconds of a day, for the windows of the drift report.
+pub const SECONDS_PER_DAY: i64 = 86_400;
+/// Days of a week, for the grouping of the drift report.
+pub const WEEK_DAYS: i64 = 7;

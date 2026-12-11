@@ -543,4 +543,15 @@ cli-path-step =   { $from } -> { $to } at { $path }:{ $line } ({ $confidence }{ 
  })
 cli-path-none = No path found down to depth { $depth }. That does not mean there is none at run time (reflection, configuration and events form no edge).
 cli-path-cut = A limit stopped the search before it was done.
+cli-cmd-tests = Say which tests reach a symbol, or which code no test reaches (the answer of find_tests; reachability in the call graph, not line coverage)
+cli-arg-tests-symbol = The symbol whose tests are listed (id or qualified name); without it the code no test reaches is listed
+cli-arg-tests-filter = Which symbols the list holds: needs_test (default), not_reached, indirect or all
+cli-arg-tests-visibility = Only symbols with this visibility, such as public
+cli-arg-tests-only-checked = Count only ways of certain references; an assumed way counts as none
+cli-arg-tests-sort = Sort the list by this column before it is cut: name, path, visibility, usages or state
+cli-arg-tests-descending = With --sort: the largest value (or last text) first
+cli-query-tests-not-counted = The reach was not counted: the project has more references than the count walks, so every symbol shows as not reached.
+cli-query-tests-head = { $shown } callables, { $total } not reached by any test, { $count } only indirectly, { $kept } tests
+cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })
+cli-query-tests-symbol-line = { $name }  { $path }  ({ $count } steps, checked: { $reason })
 cli-compare-symbols-stale = The file of { $side } changed since the last scan; the lines may not fit the symbol any more.

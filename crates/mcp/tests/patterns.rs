@@ -24,7 +24,7 @@ fn the_places_come_with_role_certainty_and_path() {
         .find_patterns(&Principal::local_owner(), &args())
         .unwrap();
     assert_eq!(answer["snapshot"]["id"], 10);
-    assert_eq!(answer["total"], 8);
+    assert_eq!(answer["total"], 4);
     assert_eq!(answer["places"][0]["pattern"], "observer");
     assert_eq!(answer["places"][0]["certainty"], "probable");
     assert_eq!(answer["places"][0]["experimental"], true);
@@ -52,7 +52,7 @@ fn a_filter_narrows_the_list() {
     assert_eq!(answer["total"], 0);
     let probable = PatternsArgs {
         certainty: Some("probable".to_owned()),
-        pattern: Some("strategy".to_owned()),
+        pattern: Some("observer".to_owned()),
         ..args()
     };
     let answer = tools()

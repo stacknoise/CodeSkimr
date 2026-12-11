@@ -3,16 +3,19 @@
 use std::sync::Arc;
 
 use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{
-    CodeIndex, CodeMapRead, FileHistory, ProjectRepository, UsageIndex,
-};
+use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, UsageIndex};
+use codeskimr_application::ports::{FileHistory, ProjectRepository};
 use codeskimr_application::registry::Registry;
+use codeskimr_application::test_reach::TestReach;
 
 use crate::code_map::StatsCodeMap;
+use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
-use crate::ports::{HotspotPorts, PathPorts};
+use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::symbol_path::SymbolPath;
+use crate::test_reach::{TestsForSymbol, TestsUntested};
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
 ///
@@ -33,6 +36,39 @@ pub fn register_hotspots(registry: &mut Registry, ports: HotspotPorts) -> Result
         .map_err(CodedError::caused_by)?;
     registry
         .register(StatsCodeMap { ports })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the architecture drift (ADR 0219).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_drift(registry: &mut Registry, ports: DriftPorts) -> Result<(), CodedError> {
+    registry
+        .register(StatsDrift {
+            ports: Arc::new(ports),
+        })
+        .map_err(CodedError::caused_by)
+}
+
+/// Registers the commands of the view "Tests and code" (ADR 0218).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_test_reach(
+    registry: &mut Registry,
+    ports: TestReachPorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    registry
+        .register(TestsUntested {
+            ports: Arc::clone(&ports),
+        })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(TestsForSymbol { ports })
         .map_err(CodedError::caused_by)
 }
 
@@ -57,8 +93,7 @@ where
         .map_err(CodedError::caused_by)
 }
 
-/// Registers the commands of all pages of this crate; the composition root gives it the one store
-/// that implements their ports and the thresholds of the metrics.
+/// Registers the commands of all pages of this crate over one store that implements their ports.
 ///
 /// # Errors
 ///
@@ -67,9 +102,16 @@ pub fn register_pages<S>(
     registry: &mut Registry,
     store: &Arc<S>,
     thresholds: MetricThresholds,
+    (clock, reach): (Arc<dyn Clock>, Arc<TestReach>),
 ) -> Result<(), CodedError>
 where
-    S: ProjectRepository + CodeIndex + UsageIndex + FileHistory + CodeMapRead + 'static,
+    S: ProjectRepository
+        + FileHistory
+        + CodeMapRead
+        + DriftHistory
+        + CodeIndex
+        + UsageIndex
+        + 'static,
 {
     register_symbol_path(registry, store)?;
     register_hotspots(
@@ -79,6 +121,22 @@ where
             history: store.clone(),
             code_map: store.clone(),
             thresholds,
+        },
+    )?;
+    register_drift(
+        registry,
+        DriftPorts {
+            projects: store.clone(),
+            history: store.clone(),
+            clock,
+        },
+    )?;
+    register_test_reach(
+        registry,
+        TestReachPorts {
+            projects: store.clone(),
+            index: store.clone(),
+            reach,
         },
     )
 }
