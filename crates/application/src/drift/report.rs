@@ -164,7 +164,7 @@ pub struct Row {
     pub days_30: Option<u32>,
     /// The value of the last scan 180 days ago or before.
     pub days_180: Option<u32>,
-    /// `now` against `days_30`, or against `days_180` if there is no scan that old.
+    /// `now` against `days_30`, or against `days_180` if there is no value 30 days ago.
     pub verdict: Verdict,
 }
 
