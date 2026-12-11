@@ -1,6 +1,7 @@
 //! Which projects are being scanned right now.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -26,6 +27,10 @@ pub struct RunningScans {
     register: Arc<Mutex<Option<RegisterHandle>>>,
     /// The list of the jobs of this process, when there is one (ADR 0123).
     activity: Arc<Mutex<Option<Activity>>>,
+    /// The scans that wait for their turn, oldest first (ADR 0222).
+    queue: Arc<Mutex<VecDeque<u64>>>,
+    /// The number of the next ticket in the queue.
+    tickets: Arc<AtomicU64>,
 }
 
 /// The job register that `start` reads before it lets a scan or a removal go on.
@@ -52,6 +57,17 @@ pub struct ScanGuard {
     project: ProjectId,
     /// The row of the job list, for a scan; it closes with the guard at the latest.
     job: Option<JobHandle>,
+}
+
+impl ScanGuard {
+    /// Shows a run of level 2 that waits for a place as a waiting row of the job list; `cancel`
+    /// ends the wait. The events of the run take the row over when it starts.
+    #[must_use]
+    pub fn show_level2_waiting(&self, cancel: CancelToken) -> Option<JobHandle> {
+        self.scans
+            .activity_list()
+            .map(|activity| activity.begin_waiting(JobKind::Level2, self.project, Some(cancel)))
+    }
 }
 
 impl RunningScans {
@@ -107,16 +123,62 @@ impl RunningScans {
         })
     }
 
-    /// Like [`RunningScans::start`], and the scan shows in the list of jobs (ADR 0123).
+    /// Like [`RunningScans::start`], and the scan shows in the list of jobs (ADR 0123). A scan
+    /// that cannot start now, because its project is scanned or `MAX_PARALLEL_SCANS` run, waits
+    /// in the queue of this process, oldest first, and shows as waiting until its turn (ADR 0222).
+    /// Whoever cancels the waiting row ends the wait with `PRJ-303`.
     ///
     /// # Errors
-    /// The same as `start`.
+    /// `PRJ-303` if the wait was cancelled.
     pub fn start_scan(&self, project: ProjectId) -> Result<ScanGuard, CodedError> {
-        let mut guard = self.start(project)?;
-        guard.job = self
+        let ticket = self.tickets.fetch_add(1, Ordering::Relaxed);
+        if self.queue_lock().is_empty()
+            && let Ok(guard) = self.start(project)
+        {
+            return Ok(self.with_row(guard, None));
+        }
+        self.queue_lock().push_back(ticket);
+        let token = CancelToken::new();
+        let row = self
             .activity_list()
-            .map(|activity| activity.begin(JobKind::Scan, project, None));
-        Ok(guard)
+            .map(|activity| activity.begin_waiting(JobKind::Scan, project, Some(token.clone())));
+        let guard = loop {
+            if token.is_cancelled() {
+                self.leave_queue(ticket);
+                return Err(CodedError::new(ErrorCode::ScanCancelled));
+            }
+            if self.queue_lock().front() == Some(&ticket)
+                && let Ok(guard) = self.start(project)
+            {
+                self.leave_queue(ticket);
+                break guard;
+            }
+            std::thread::sleep(IDLE_POLL);
+        };
+        Ok(self.with_row(guard, row))
+    }
+
+    /// Puts the row of the scan into the guard: a waiting row starts to run, any other scan gets
+    /// a new one.
+    fn with_row(&self, mut guard: ScanGuard, waiting: Option<JobHandle>) -> ScanGuard {
+        guard.job = match waiting {
+            Some(handle) => {
+                handle.promote(false);
+                Some(handle)
+            }
+            None => self
+                .activity_list()
+                .map(|activity| activity.begin(JobKind::Scan, guard.project, None)),
+        };
+        guard
+    }
+
+    fn queue_lock(&self) -> MutexGuard<'_, VecDeque<u64>> {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn leave_queue(&self, ticket: u64) {
+        self.queue_lock().retain(|queued| *queued != ticket);
     }
 
     /// Lets scans started with `start_scan` and `attach` show in `activity`.
@@ -400,5 +462,44 @@ mod tests {
         scans.attach(id, token.clone());
         assert!(scans.cancel(id));
         assert!(token.is_cancelled());
+    }
+
+    #[test]
+    fn a_scan_of_a_scanned_project_waits_for_its_turn() {
+        let scans = RunningScans::default();
+        let id = ProjectId::new(7);
+        let first = scans.start_scan(id).unwrap();
+        let waiting = scans.clone();
+        let second = std::thread::spawn(move || waiting.start_scan(id).map(drop));
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!second.is_finished(), "it waits instead of PRJ-302");
+        drop(first);
+        assert!(second.join().unwrap().is_ok());
+        assert!(!scans.is_running(id));
+    }
+
+    #[test]
+    fn scans_over_the_limit_wait_in_the_order_they_came() {
+        let scans = RunningScans::default();
+        let held: Vec<_> = (0..MAX_PARALLEL_SCANS as u64)
+            .map(|id| scans.start_scan(ProjectId::new(id)).unwrap())
+            .collect();
+        let extra = ProjectId::new(MAX_PARALLEL_SCANS as u64);
+        let (order, seen) = std::sync::mpsc::channel();
+        let mut threads = Vec::new();
+        for turn in 0..2_u64 {
+            let (waiting, order) = (scans.clone(), order.clone());
+            threads.push(std::thread::spawn(move || {
+                let _guard = waiting.start_scan(extra).unwrap();
+                order.send(turn).unwrap();
+                std::thread::sleep(Duration::from_millis(100));
+            }));
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        drop(held);
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        assert_eq!(seen.try_iter().collect::<Vec<_>>(), [0, 1]);
     }
 }

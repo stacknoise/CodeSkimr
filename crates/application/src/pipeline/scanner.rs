@@ -21,7 +21,7 @@ use crate::alerts::AlertStep;
 use crate::cancel::CancelToken;
 use crate::consts::{
     LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED,
-    LOG_SCAN_LOCK_TAKEN,
+    LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED, SCAN_LOCK_POLL,
 };
 use crate::error::CodedError;
 use crate::events::{
@@ -208,10 +208,13 @@ impl Scanner {
         // A clock of the whole analyzer: scans that run at the same time can count each other's
         // loads, so the value can be a little too long (see `FileAnalyzer::pack_load_time`).
         let loading_before = self.analyzer.pack_load_time();
-        // Nothing is published when the caller is denied or the lock is taken: the scan that holds
-        // it is not this one.
-        let _lock = match self.admit(*principal, project_id) {
+        // Nothing is published when the caller is denied: the scan that holds the lock is not
+        // this one. A scan whose project is scanned already waits for its turn (ADR 0222).
+        let _lock = match self.admit(*principal, project_id, job.token()) {
             Ok(lock) => lock,
+            Err(cause) if cause.code() == ErrorCode::ScanCancelled => {
+                return JobResult::Cancelled(job.cancel());
+            }
             Err(cause) => return JobResult::Failed(job.fail(cause.code())),
         };
         let (project, sequence) = match self.load(project_id) {
@@ -243,14 +246,42 @@ impl Scanner {
         }
     }
 
-    /// Checks the permission to scan, then takes the scan lock of `project`.
+    /// Checks the permission to scan, then takes the scan lock of `project`, waiting for it while
+    /// another scan of the project runs.
     fn admit(
         &self,
         principal: Principal,
         project: ProjectId,
+        cancel: &CancelToken,
     ) -> Result<Option<ScanLockGuard>, CodedError> {
         access::require(&principal, Permission::Scan)?;
-        self.lock(project)
+        self.lock_waiting(project, cancel)
+    }
+
+    /// Like [`Scanner::lock`], but a lock that another scan holds is waited for, every
+    /// `SCAN_LOCK_POLL`, until it is free or `cancel` is raised (`PRJ-303`). The lock is a file
+    /// lock, so the wait holds across programs and ends when the holder crashes too.
+    fn lock_waiting(
+        &self,
+        project: ProjectId,
+        cancel: &CancelToken,
+    ) -> Result<Option<ScanLockGuard>, CodedError> {
+        let mut announced = false;
+        loop {
+            match self.lock(project) {
+                Err(cause) if cause.code() == ErrorCode::SnapshotInProgress => {
+                    if !announced {
+                        tracing::info!(event = LOG_SCAN_QUEUED);
+                        announced = true;
+                    }
+                    if cancel.is_cancelled() {
+                        return Err(CodedError::new(ErrorCode::ScanCancelled));
+                    }
+                    std::thread::sleep(SCAN_LOCK_POLL);
+                }
+                other => return other,
+            }
+        }
     }
 
     /// Starts to watch the memory of the scan of `job`, if a limit is set.
@@ -353,7 +384,7 @@ impl Scanner {
             return Vec::new();
         };
         let project = run.snapshot.project;
-        let _lock = match self.lock(project) {
+        let _lock = match self.lock_waiting(project, run.cancel) {
             Ok(lock) => lock,
             Err(cause) => {
                 tracing::warn!(event = LOG_SCAN_LOCK_TAKEN, code = cause.code().id());

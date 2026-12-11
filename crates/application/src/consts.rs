@@ -196,6 +196,10 @@ pub const LOG_REPORT_NOT_READ: &str = "scan_report_not_read";
 pub const LOG_IDS_NOT_CAUGHT_UP: &str = "ids_not_caught_up";
 /// Log event: the second pass did not run because another program scans the project.
 pub const LOG_SCAN_LOCK_TAKEN: &str = "scan_lock_taken";
+/// Log event: a scan found its project scanned by another scan and waits for it (ADR 0222).
+pub const LOG_SCAN_QUEUED: &str = "scan_queued";
+/// How often a scan that waits for the lock of its project tries the lock again.
+pub const SCAN_LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(250);
 /// Log event: a snapshot stores fewer ambiguous places than its references show (ADR 0086).
 pub const LOG_AMBIGUOUS_COUNT_TOO_LOW: &str = "ambiguous_count_too_low";
 /// Log event: the system gave no memory reading, so the memory limit of a scan does not protect (ADR 0087).

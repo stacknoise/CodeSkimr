@@ -7,6 +7,8 @@ import { moveAlongTabs } from "../../shared/keys/tabs";
 import { cx } from "../../shared/ui/cx";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
 import { stopFailed } from "../scan/jobs";
+import type { JobInfo } from "../scan/jobs";
+import type { MessageKey } from "../../shared/i18n/i18n";
 import {
   CLOCK_TICK_MS,
   ENDED_KEPT,
@@ -29,14 +31,26 @@ import {
   jobsShown,
   jobsTab,
   openJobs,
+  runningJobs,
   selectJobsTab,
+  waitingJobs,
 } from "./store";
 import { tickJobsClock } from "../scan/jobs";
 import { CountTab } from "../../shared/ui/CountTab";
 import { Button } from "../../shared/ui/Button";
 import styles from "./JobsPanel.module.css";
 
-const jobsOfTab = (id: TabId) => (id === TAB.running ? openJobs() : endedJobs());
+const JOBS_OF_TAB: Record<TabId, () => JobInfo[]> = {
+  running: runningJobs,
+  waiting: waitingJobs,
+  ended: endedJobs,
+};
+const EMPTY_NOTE: Record<TabId, MessageKey> = {
+  running: I18N_KEYS.JOBS_EMPTY_RUNNING,
+  waiting: I18N_KEYS.JOBS_EMPTY_WAITING,
+  ended: I18N_KEYS.JOBS_EMPTY_ENDED,
+};
+const jobsOfTab = (id: TabId) => JOBS_OF_TAB[id]();
 
 function TabButton(props: { id: TabId }) {
   return (
@@ -73,7 +87,7 @@ function List() {
       when={items().length > 0}
       fallback={
         <p class={styles.note}>
-          {t(jobsTab() === TAB.running ? I18N_KEYS.JOBS_EMPTY_RUNNING : I18N_KEYS.JOBS_EMPTY_ENDED)}
+          {t(EMPTY_NOTE[jobsTab()])}
         </p>
       }
     >

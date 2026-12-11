@@ -334,7 +334,12 @@ impl Session {
     ) -> Level2Start {
         let origin = ScanOrigin::Browser;
         match self.take_place(&handoff, &runs) {
-            Ok(slot) => self.spawn_level2(handoff, (guard, slot)),
+            Ok(slot) => self.spawn_level2(handoff, (guard, Place::Held(slot))),
+            // No place is free now: the run waits for one in the queue (ADR 0222).
+            Err(SkipReason::Busy) => {
+                let waiting = Place::Queued(runs, self.level2_limits());
+                self.spawn_level2(handoff, (guard, waiting))
+            }
             Err(reason) => {
                 self.scanner.skip_level2(
                     &handoff.snapshot,
@@ -366,17 +371,20 @@ impl Session {
         if let Some(reason) = gate.or(switched_off) {
             return Err(reason);
         }
-        let limits = RunLimits {
+        runs.begin(self.project.id, self.level2_limits(), Instant::now())
+    }
+
+    fn level2_limits(&self) -> RunLimits {
+        RunLimits {
             max_parallel: self.config.level2.max_parallel_runs,
             cooldown: Duration::from_secs(u64::from(self.config.level2.ui_cooldown_seconds)),
-        };
-        runs.begin(self.project.id, limits, Instant::now())
+        }
     }
 
     fn spawn_level2(
         self,
         handoff: Level2Handoff,
-        (guard, slot): (ScanGuard, RunSlot),
+        (guard, place): (ScanGuard, Place),
     ) -> Level2Start {
         let snapshot = handoff.snapshot.clone();
         let only = handoff.only.clone();
@@ -385,7 +393,9 @@ impl Session {
         let spawned = std::thread::Builder::new()
             .name(LEVEL2_THREAD_NAME.to_owned())
             .spawn(move || {
-                let _slot = slot;
+                let Some(_slot) = worker.await_place(place, &guard, &handoff) else {
+                    return;
+                };
                 let _guard = guard;
                 let _ = worker.scanner.run_level2(&Level2Run {
                     principal: &worker.principal,
@@ -409,6 +419,43 @@ impl Session {
             only.as_ref(),
         );
         Level2Start::NotStarted(SkipReason::Busy)
+    }
+
+    /// The place of a run of level 2: held already, or waited for in the queue. A wait that is
+    /// cancelled stores the report "not run" and gives `None`.
+    fn await_place(
+        &self,
+        place: Place,
+        guard: &ScanGuard,
+        handoff: &Level2Handoff,
+    ) -> Option<RunSlot> {
+        let (runs, limits) = match place {
+            Place::Held(slot) => return Some(slot),
+            Place::Queued(runs, limits) => (runs, limits),
+        };
+        let row = guard.show_level2_waiting(handoff.cancel.clone());
+        let waited = runs.wait_for_place(self.project.id, limits, &handoff.cancel);
+        match waited {
+            Ok(slot) => {
+                // The events of the run take the row over when it starts.
+                if let Some(row) = row {
+                    row.hand_over();
+                }
+                Some(slot)
+            }
+            Err(reason) => {
+                if let Some(row) = row {
+                    row.finish(Err(ErrorCode::ScanCancelled));
+                }
+                self.scanner.skip_level2(
+                    &handoff.snapshot,
+                    ScanOrigin::Browser,
+                    LanguageOutcome::Skipped(reason),
+                    handoff.only.as_ref(),
+                );
+                None
+            }
+        }
     }
 
     /// The folders that the indexer of `language` writes into; none if the pack names none.
@@ -463,6 +510,14 @@ impl Session {
             JobResult::Cancelled(_) => Err(CodedError::new(ErrorCode::ScanCancelled)),
         }
     }
+}
+
+/// Where the run of level 2 of a scan gets its place.
+enum Place {
+    /// A place that is taken already.
+    Held(RunSlot),
+    /// No place was free; the run waits for one, under these limits (ADR 0222).
+    Queued(Level2Runs, RunLimits),
 }
 
 /// The time each stage of the scan of `project` took, in the order the stages run: the last report

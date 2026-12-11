@@ -119,14 +119,37 @@ impl Activity {
         project: ProjectId,
         token: Option<CancelToken>,
     ) -> JobHandle {
+        self.open(kind, project, token, JobStatus::Running)
+    }
+
+    /// Opens a job that waits for its turn (ADR 0222). `token` stops the wait; [`Activity::promote`]
+    /// turns the row into a running one.
+    #[must_use]
+    pub fn begin_waiting(
+        &self,
+        kind: JobKind,
+        project: ProjectId,
+        token: Option<CancelToken>,
+    ) -> JobHandle {
+        self.open(kind, project, token, JobStatus::Waiting)
+    }
+
+    fn open(
+        &self,
+        kind: JobKind,
+        project: ProjectId,
+        token: Option<CancelToken>,
+        status: JobStatus,
+    ) -> JobHandle {
         let announced = {
             let mut state = self.lock();
             state.next += 1;
             let id = state.next;
             let now = (self.clock)();
-            let row = running_row((id, kind, project), now, token.is_some());
+            let mut row = running_row((id, kind, project), now, token.is_some());
+            row.status = status;
             let event = changed(&row);
-            if let (JobKind::Scan, Some(token)) = (kind, &token) {
+            if let (JobKind::Scan, Some(token), JobStatus::Running) = (kind, &token, status) {
                 state.scan_tokens.insert(project.get(), token.clone());
             }
             state.slots.insert(
@@ -145,6 +168,28 @@ impl Activity {
             id: announced.0,
             token,
         }
+    }
+
+    /// Turns a waiting row into a running one. With `keep_token` false the row loses the token
+    /// that stopped the wait, so that the token of the work itself can be attached.
+    pub fn promote(&self, id: u64, keep_token: bool) {
+        let event = {
+            let mut state = self.lock();
+            let Some(slot) = state
+                .slots
+                .get_mut(&id)
+                .filter(|slot| slot.row.status == JobStatus::Waiting)
+            else {
+                return;
+            };
+            slot.row.status = JobStatus::Running;
+            if !keep_token {
+                slot.token = None;
+                slot.row.cancelable = false;
+            }
+            changed(&slot.row)
+        };
+        self.bus.publish(&event);
     }
 
     /// Gives the open jobs of `project` the token that stops them, once it exists (a scan has
@@ -311,7 +356,8 @@ impl Activity {
             }
             Event::ScanStopped(stopped) => self.scan_stopped(stopped),
             Event::Level2Started(started) => {
-                self.level2_row(started.project);
+                let id = self.level2_row(started.project);
+                self.promote(id, true);
             }
             Event::Level2Progressed(progress) => self.level2_progressed(progress),
             Event::Level2Finished(done) => self.level2_finished(done),
@@ -455,6 +501,16 @@ impl JobHandle {
     #[must_use]
     pub fn id(&self) -> u64 {
         self.id
+    }
+
+    /// Lets the handle go without closing the row: the events of the job close it.
+    pub fn hand_over(self) {
+        self.leave_open();
+    }
+
+    /// The waiting row starts to work (see [`Activity::promote`]).
+    pub fn promote(&self, keep_token: bool) {
+        self.activity.promote(self.id, keep_token);
     }
 
     /// Reports how far the job is; `total` 0 says that the amount is not known.
@@ -660,6 +716,20 @@ mod tests {
         assert_eq!(ids(first), vec!["rust"]);
         assert_eq!(second.status, JobStatus::Running);
         assert_eq!(ids(second), shared);
+    }
+
+    #[test]
+    fn a_waiting_row_is_open_and_runs_after_its_promotion() {
+        let (activity, _bus) = list();
+        let token = CancelToken::new();
+        let handle = activity.begin_waiting(JobKind::Scan, project(), Some(token.clone()));
+        assert_eq!(activity.list()[0].status, JobStatus::Waiting);
+        assert!(activity.cancel(handle.id()), "a waiting row can be stopped");
+        assert!(token.is_cancelled());
+        handle.promote(false);
+        let row = &activity.list()[0];
+        assert_eq!(row.status, JobStatus::Running);
+        assert!(!row.cancelable, "the token of the work is attached later");
     }
 
     #[test]

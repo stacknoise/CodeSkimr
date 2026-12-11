@@ -2,11 +2,14 @@
 //! `level2.max_parallel_runs` runs at the same time over all projects, and a pause after a run
 //! that the browser started has ended, before the same project may start another one.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use codeskimr_application::cancel::CancelToken;
 use codeskimr_domain::{ProjectId, SkipReason};
+
+use crate::consts::IDLE_POLL;
 
 /// The two limits, from the user configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +24,9 @@ pub struct RunLimits {
 struct State {
     active: u32,
     ended: BTreeMap<u64, Instant>,
+    /// The runs that wait for a place, oldest first (ADR 0222), and the next ticket.
+    queue: VecDeque<u64>,
+    next_ticket: u64,
 }
 
 /// The registry of level 2 runs, shared by every command of the UI.
@@ -52,6 +58,20 @@ impl Level2Runs {
         now: Instant,
     ) -> Result<RunSlot, SkipReason> {
         let mut state = self.lock();
+        // A run that comes later does not pass the ones that wait.
+        if !state.queue.is_empty() {
+            return Err(SkipReason::Busy);
+        }
+        self.take(&mut state, project, limits, now)
+    }
+
+    fn take(
+        &self,
+        state: &mut State,
+        project: ProjectId,
+        limits: RunLimits,
+        now: Instant,
+    ) -> Result<RunSlot, SkipReason> {
         let paused = state
             .ended
             .get(&project.get())
@@ -67,6 +87,45 @@ impl Level2Runs {
             runs: self.clone(),
             project,
         })
+    }
+
+    /// Waits in the queue for a place, oldest first, until one is free (ADR 0222). `ticking`
+    /// is called on every turn of the wait.
+    ///
+    /// # Errors
+    /// `paused` if the pause of the project holds when its turn comes; `busy` if `cancel` was
+    /// raised while it waited.
+    pub fn wait_for_place(
+        &self,
+        project: ProjectId,
+        limits: RunLimits,
+        cancel: &CancelToken,
+    ) -> Result<RunSlot, SkipReason> {
+        let ticket = {
+            let mut state = self.lock();
+            state.next_ticket += 1;
+            let ticket = state.next_ticket;
+            state.queue.push_back(ticket);
+            ticket
+        };
+        loop {
+            {
+                let mut state = self.lock();
+                let cancelled = cancel.is_cancelled();
+                if cancelled || state.queue.front() == Some(&ticket) {
+                    let taken = if cancelled {
+                        Err(SkipReason::Busy)
+                    } else {
+                        self.take(&mut state, project, limits, Instant::now())
+                    };
+                    if !matches!(taken, Err(SkipReason::Busy)) || cancelled {
+                        state.queue.retain(|queued| *queued != ticket);
+                        return taken;
+                    }
+                }
+            }
+            std::thread::sleep(IDLE_POLL);
+        }
     }
 }
 
@@ -150,6 +209,37 @@ mod tests {
             runs.begin(ProjectId::new(1), limits(60), Instant::now())
                 .unwrap_err(),
             SkipReason::Paused
+        );
+    }
+
+    #[test]
+    fn a_run_waits_for_a_place_and_a_cancel_ends_the_wait() {
+        let runs = Level2Runs::default();
+        let held = runs
+            .begin(ProjectId::new(1), limits(0), Instant::now())
+            .unwrap();
+        let cancel = CancelToken::new();
+        let (waiting, token) = (runs.clone(), cancel.clone());
+        let waiter = std::thread::spawn(move || {
+            waiting
+                .wait_for_place(ProjectId::new(2), limits(0), &token)
+                .map(drop)
+        });
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(!waiter.is_finished());
+        // A run that comes later does not pass the one that waits.
+        assert!(
+            runs.begin(ProjectId::new(3), limits(0), Instant::now())
+                .is_err()
+        );
+        cancel.cancel();
+        assert_eq!(waiter.join().unwrap(), Err(SkipReason::Busy));
+        drop(held);
+        let (again, token) = (runs.clone(), CancelToken::new());
+        assert!(
+            again
+                .wait_for_place(ProjectId::new(2), limits(0), &token)
+                .is_ok()
         );
     }
 }
