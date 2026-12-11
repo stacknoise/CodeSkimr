@@ -564,6 +564,7 @@ fn a_kept_explanation_is_found_in_the_search_and_marked_outdated_after_the_code_
     assert_eq!(hits[0]["output"], "explanation");
     assert_eq!(hits[0]["language"], "en");
     assert_eq!(hits[0]["outdated"], false);
+    assert!(hits[0]["target"]["id"].is_u64());
     assert!(hits[0]["snippet"].as_str().unwrap().contains("numbers"));
     let file = fixture.root.path().join("app/Calculator.cs");
     let changed = std::fs::read_to_string(&file)
