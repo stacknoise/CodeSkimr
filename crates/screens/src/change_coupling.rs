@@ -13,17 +13,21 @@ use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     STATS_CHANGE_COUPLING, STATS_CHANGE_COUPLING_DESCRIPTION, STATS_CHANGE_COUPLING_TITLE,
 };
-use super::scans::diff_descriptor;
+use crate::diff_descriptor;
 
 /// What the change coupling command reads.
 pub struct CouplingPorts {
-    pub(super) projects: Arc<dyn ProjectRepository>,
-    pub(super) history: Arc<dyn FileHistory>,
-    pub(super) index: Arc<dyn CodeIndex>,
-    pub(super) references: Arc<dyn ReferencePlaces>,
+    /// The projects, to check that the one asked for exists.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The history of the files over the scans.
+    pub history: Arc<dyn FileHistory>,
+    /// The files and types of the newest snapshot.
+    pub index: Arc<dyn CodeIndex>,
+    /// The certain references between files, to tell hidden pairs from linked ones.
+    pub references: Arc<dyn ReferencePlaces>,
 }
 
 /// The input of `stats.change_coupling`.
@@ -80,7 +84,7 @@ pub struct CouplingOut {
 
 /// Lists the files that change in the same scans.
 pub struct StatsChangeCoupling {
-    pub(super) ports: Arc<CouplingPorts>,
+    pub(crate) ports: Arc<CouplingPorts>,
 }
 
 impl Command for StatsChangeCoupling {

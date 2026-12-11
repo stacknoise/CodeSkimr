@@ -69,7 +69,7 @@ The scan does not see calls through macros or reflection, entry points that a fr
 - **public**: may be used from outside the project.
 - **uncertain**: the usages of this language are an approximation (Python, C#, Kotlin).
 
-Constructors and members that override or implement another member are not listed at all: they are called through their type or through the member they stand in for, which the count of direct usages cannot show.
+Constructors and members that override or implement another member are not listed at all: they are called through their type or through the member they stand in for, which the count of direct usages cannot show. This also holds when the base type is outside the project (`override` in TypeScript), when a member replaces a member of a base class by its name only, and for classes that hold every method of an interface, such as a Python `Protocol`. Methods that a framework calls by name, such as `connectedCallback` and `render` of web components and Lit, are not listed either. Files that end in `.testing.ts` count as test code.
 
 Next to the assessment each row shows its **reason**, for example "private, no usage in its class or file" or "public: users outside the project are possible".
 
@@ -189,7 +189,9 @@ Open **Statistics** and choose the tab "Code map".
 
 ### Layout
 
-- The files are grouped by folder (the first two folders of the path; a file in no folder stands in the group ".").
+- The map opens on the overview: one area for every folder (the first two folders of the path; a file in no folder stands in the group "."), with its name, its lines and its number of files as far as they fit. Its colour is the complexity of its files, averaged by lines.
+- A click on a folder shows what is inside: the subfolders as frames with their files. A heading that does not fit is cut, a frame too small for a heading has none; its tooltip names it.
+- Small files are bundled per folder into one hatched area with the label "+ n"; it keeps their lines and the highest complexity among them.
 - The size of an area is the number of lines of the file.
 - The colour is the highest cyclomatic complexity of its functions and methods, in six steps relative to the limit (`metrics.cyclomatic_medium_max`): the darker the area, the harder the file. The legend above the picture names the steps.
 - Large areas show the name of the file, the tooltip of every area names the file with its lines and complexity.
@@ -197,7 +199,8 @@ Open **Statistics** and choose the tab "Code map".
 
 ### Controls
 
-- Select an area with a click, or with Tab and `Enter`.
+- Open a folder with a click on its area or its heading, or with Tab and `Enter`. Above the map the folders on the way are buttons, `Esc` goes one folder back, and the dropdown "Folder" jumps to any folder.
+- Select a file with a click, or with Tab and `Enter`.
 - The panel at the right shows the file, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer.
 - The colour "Violations" is greyed out; it follows in a later version.
 

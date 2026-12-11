@@ -98,10 +98,7 @@ use person::AuthMe;
 pub(crate) use person::current_person;
 #[cfg(test)]
 pub(crate) use person::person_name;
-mod change_coupling;
-mod code_map;
 mod freshness;
-mod hotspots;
 #[cfg(test)]
 mod person_tests;
 mod preferences;
@@ -241,10 +238,11 @@ use bridges::BridgesShow;
 pub(crate) use bridges::bridges_answer;
 use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
-use change_coupling::{CouplingPorts, StatsChangeCoupling};
-use code_map::StatsCodeMap;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
+use codeskimr_screens::change_coupling::StatsChangeCoupling;
+use codeskimr_screens::code_map::StatsCodeMap;
+use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -270,7 +268,6 @@ use graph_files::GraphFiles;
 use graph_module_places::GraphModulePlaces;
 use graph_modules::GraphModules;
 use highlight::CodeHighlight;
-use hotspots::{HotspotPorts, StatsHotspotSeries, StatsHotspots};
 use indexers::ListIndexers;
 pub(crate) use instructions::{
     GetInput, GetOut, InstructionPorts, InstructionsGet, InstructionsList,
@@ -1074,6 +1071,7 @@ fn expose_scans(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsHotspots>()?;
     api.expose::<StatsHotspotSeries>()?;
     api.expose::<StatsCodeMap>()?;
+    api.expose::<StatsChangeCoupling>()?;
     api.expose::<ScansList>()?;
     api.expose::<SnapshotsList>()?;
     api.expose::<ScansCompare>()?;
@@ -1607,30 +1605,14 @@ fn register_stats(
     register_hotspots(registry, store, config)
 }
 
-/// The commands of the hotspots, the series of a file and the code map.
+/// The commands of the hotspots, the series of a file and the code map (ADR 0213: the page lives
+/// in `codeskimr_screens`; here only its ports are built).
 fn register_hotspots(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     config: &Config,
 ) -> Result<(), CodedError> {
-    let hotspots = Arc::new(HotspotPorts {
-        projects: store.clone(),
-        history: store.clone(),
-        code_map: store.clone(),
-        thresholds: config.metrics.clone(),
-    });
-    add_shared!(registry, ports: hotspots, [StatsHotspots, StatsHotspotSeries, StatsCodeMap]);
-    add(
-        registry,
-        StatsChangeCoupling {
-            ports: Arc::new(CouplingPorts {
-                projects: store.clone(),
-                history: store.clone(),
-                index: store.clone(),
-                references: store.clone(),
-            }),
-        },
-    )
+    codeskimr_screens::register_hotspots(registry, store, config.metrics.clone())
 }
 
 fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {

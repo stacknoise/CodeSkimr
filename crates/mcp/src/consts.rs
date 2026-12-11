@@ -242,3 +242,22 @@ pub const ARG_PATTERN: &str = "pattern";
 
 /// Zero-based lines and columns of the domain are one-based in the answers (one value for every crate, issue #784).
 pub use codeskimr_domain::{COLUMN_OFFSET, LINE_OFFSET};
+
+/// Scheme of the URI of a resource: `codeskimr://<project>/<name>` (blueprint 10.4).
+pub const RESOURCE_SCHEME: &str = "codeskimr://";
+/// Separates the parts of the path of a resource URI.
+pub const RESOURCE_PATH_SEPARATOR: char = '/';
+/// Name of the resource that holds the architecture of a project.
+pub const RESOURCE_ARCHITECTURE: &str = "architecture";
+/// Name of the resource that holds the code rules a project is checked against.
+pub const RESOURCE_CONVENTIONS: &str = "conventions";
+/// Name of the resource that holds the catalogue of error codes.
+pub const RESOURCE_ERRORS: &str = "errors";
+/// Media type of every resource: one JSON document.
+pub const RESOURCE_MIME_TYPE: &str = "application/json";
+/// Placeholder of the project in the URI template of a resource.
+pub const RESOURCE_PROJECT_PLACEHOLDER: &str = "{project}";
+/// Between the name of a project and the name of a resource in a title.
+pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
+/// How many kinds of resource there are.
+pub const RESOURCE_KIND_COUNT: usize = 3;

@@ -384,7 +384,28 @@ export const CODE_MAP = {
   minNameWidth: 56,
   minNameHeight: 18,
   charWidth: 6.2,
+  /** An area below this size is not drawn alone: the small ones of a folder are bundled. */
+  minTileWidth: 34,
+  minTileHeight: 16,
+  /** A folder frame below this size has no heading (its tooltip names it). */
+  minGroupWidth: 84,
+  minGroupHeight: 40,
+  /** The height of one text line inside a folder tile of the overview. */
+  lineHeight: 14,
+  /** The size under which a folder tile of the overview is bundled with the small ones. */
+  minFolderWidth: 60,
+  minFolderHeight: 34,
+  hatchId: "code-map-hatch",
+  hatchFill: "url(#code-map-hatch)",
+  hatchStep: 6,
+  hatchTurn: "rotate(45)",
 } as const;
+/** What separates the folders of the way above the map. */
+export const CRUMB_SEPARATOR = "›";
+/** The view of the map that shows all folders; any other view is a folder path. */
+export const MAP_ROOT = "";
+/** The group of the files that lie in the root of the project. */
+export const MAP_TOP_GROUP = ".";
 /** The bands of the colour: a file is in the first band whose share of the complexity limit it
  * does not exceed; above the last share it is in the last band. */
 export const CODE_MAP_BANDS = [0.25, 0.5, 0.75, 1, 1.5] as const;
@@ -443,3 +464,9 @@ export const CC_PERCENT_UNIT = "%";
 export const CC_PAIR_ARROW = " ↔ ";
 /** What stands between the two paths of the key of a pair. */
 export const CC_KEY_SEPARATOR = "\n";
+/** The key that goes one folder back on the code map. */
+export const ESCAPE_KEY = "Escape";
+/** The step from the last folder of a way to the one before it. */
+export const PARENT_STEP = 2;
+/** The field that only a bundle of small areas has. */
+export const REST_FIELD = "count";
