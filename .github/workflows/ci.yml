@@ -264,6 +264,13 @@ jobs:
           ./target/release/codeskimr --set "ui.dir='$UI_DIR'" export "$PROJECT" --html "$CODESKIMR_EXPORT_FILE"
           cd web
           npx playwright test --config playwright.export.config.ts
+      # ADR 0222: the program may grow by at most `growth_percent` over the reference size. Only the program with
+      # the UI inside means something, so it is built again now that web/dist exists (the build script embeds it).
+      - name: Binary size against the reference
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p codeskimr
+          tools/ci/check_binary_size.sh
 
   # ADR 0033: the level 2 runner kills a process group on Unix and a job object on Windows. The test job
   # runs on Linux only, so the tests of the runner (timeout, cancel, child processes, limits) run on

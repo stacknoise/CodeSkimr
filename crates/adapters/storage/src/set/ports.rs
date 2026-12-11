@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::drift::{DriftFigures, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
 use codeskimr_application::ports::{
@@ -293,6 +294,13 @@ impl ToolReportStore for SqliteStore {
     forward! { ToolReportStore via of_project:
         fn load(&self, project: ProjectId) -> Result<Option<ToolReport>, CodedError>;
         fn replace(&self, project: ProjectId, report: &ToolReport) -> Result<(), CodedError>;
+    }
+}
+
+impl DriftStore for SqliteStore {
+    forward! { DriftStore via of_snapshot:
+        fn stored_digest(&self, snapshot: SnapshotId) -> Result<Option<String>, CodedError>;
+        fn record_drift(&self, snapshot: SnapshotId, figures: &DriftFigures) -> Result<(), CodedError>;
     }
 }
 

@@ -63,7 +63,7 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: [...TEST_FILES, ...CONST_FILES, ...GENERATED_FILES],
     languageOptions: { parser: tseslint.parser },
-    plugins: { i18next },
+    plugins: { i18next, "@typescript-eslint": tseslint.plugin },
     rules: {
       // Only 0 and 1 are allowed, exactly as in the Rust lint.
       "no-magic-numbers": [
@@ -77,6 +77,8 @@ export default tseslint.config(
       "i18next/no-literal-string": ["error", { mode: "all" }],
       // Functions of at most 40 lines of code (blueprint section 3), like CHK-104.
       "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
+      // R-10: no non-null assertion (`value!`); narrow the type instead.
+      "@typescript-eslint/no-non-null-assertion": "error",
     },
   },
   {

@@ -16,7 +16,7 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiExplainer, AiRequest, AnswerLanguage, ContentDigest, DetailLevel,
+    AiExplainer, AiOutput, AiRequest, AnswerLanguage, ContentDigest, DetailLevel,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
@@ -24,11 +24,13 @@ use codeskimr_domain::{JobKind, Permission, Principal};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    LOG_AI_EXPLAIN_SENT, MODE_AI, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE,
-    SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
+    LINE_OFFSET, LOG_AI_EXPLAIN_SENT, MODE_AI, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
+    PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
+    SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
 use super::explain_ai_cache::AiCache;
 use super::explain_ai_inflight::{AiInflight, Refused};
+use super::explain_ai_pseudocode::{PseudoLine, Span, numbered, parse};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
@@ -71,6 +73,9 @@ pub struct AiExplainInput {
     /// The language of the answer; English if absent.
     #[serde(default = "default_language")]
     pub answer_language: AnswerLanguage,
+    /// What the model writes: the explanation (default) or the pseudocode.
+    #[serde(default)]
+    pub output: AiOutput,
     /// Whether to send. Without it nothing leaves the machine and the answer only says what would
     /// be sent.
     #[serde(default)]
@@ -97,6 +102,8 @@ const fn default_language() -> AnswerLanguage {
 pub struct AiExplainOut {
     /// Always `ai`.
     pub mode: &'static str,
+    /// What the model writes: `explanation` or `pseudocode`.
+    pub output: &'static str,
     /// Id of the symbol.
     pub symbol: u64,
     /// Qualified name.
@@ -125,12 +132,19 @@ pub struct AiExplainOut {
     pub partial_text: Option<String>,
     /// The explanation; if the text was sent now or an answer is kept.
     pub text: Option<String>,
+    /// The pseudocode, for the output `pseudocode` once there is an answer: the sentences, each
+    /// with the lines of the symbol it describes (none if the model named lines outside the
+    /// symbol).
+    pub pseudocode: Option<Vec<PseudoLine>>,
     /// The model that wrote it; only if the text was sent.
     pub model: Option<String>,
     /// The explanation stops at the token limit of the model, not where it ended. Such an answer is
     /// shown with a note and never kept.
     pub cut_off: bool,
 }
+
+/// What is sent: the text, the settings that count and the lines of the symbol.
+type Sending<'a> = (&'a str, &'a ExplainAi, Span);
 
 /// The explanation of a symbol by an AI provider.
 pub struct SymbolExplainAi {
@@ -174,21 +188,21 @@ impl SymbolExplainAi {
         input: &AiExplainInput,
     ) -> Result<AiExplainOut, CodedError> {
         let settings = self.settings_in_use(principal)?;
-        let (mut out, text) = self.preview_of(principal, input, &settings)?;
+        let (mut out, text, span) = self.preview_of(principal, input, &settings)?;
         let key = self.cache_key(&out, input)?;
         out.running_since_ms = self.ports.inflight.since(&key);
         out.partial_text = self.ports.inflight.partial(&key);
         if !input.send {
-            self.keep_into(&mut out, &key);
+            self.keep_into(&mut out, &key, span);
             return Ok(out);
         }
         if input.confirm.as_deref() != Some(out.digest.as_str()) {
             return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
         }
-        if !input.refresh && self.keep_into(&mut out, &key) {
+        if !input.refresh && self.keep_into(&mut out, &key, span) {
             return Ok(out);
         }
-        self.send(&mut out, (&text, &settings), (input, &key))?;
+        self.send(&mut out, (&text, &settings, span), (input, &key))?;
         Ok(out)
     }
 
@@ -212,22 +226,34 @@ impl SymbolExplainAi {
         principal: Principal,
         input: &AiExplainInput,
         settings: &ExplainAi,
-    ) -> Result<(AiExplainOut, String), CodedError> {
+    ) -> Result<(AiExplainOut, String, Span), CodedError> {
         let reader = SymbolExplain {
             ports: Arc::clone(&self.ports.explain),
         };
         let code = reader.read_symbol(principal, &read_input(input))?;
-        let text = code.text();
+        let text = match input.output {
+            AiOutput::Explanation => code.text(),
+            AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
+        };
         check_sendable(&text, settings.max_chars)?;
-        let digest = self.digest_of(&code, &text, settings)?;
-        Ok((preview(&code, &text, (settings.provider, digest)), text))
+        let digest = self.digest_of(&code, (&text, input.output), settings)?;
+        let mut out = preview(&code, &text, (settings.provider, digest));
+        out.output = output_label(input.output);
+        let span = Span {
+            first: code.span.0.saturating_add(LINE_OFFSET),
+            last: code.span.1.saturating_add(LINE_OFFSET),
+        };
+        Ok((out, text, span))
     }
 
     /// Puts the kept answer for `key` into `out`; `false` if none is kept.
-    fn keep_into(&self, out: &mut AiExplainOut, key: &str) -> bool {
+    fn keep_into(&self, out: &mut AiExplainOut, key: &str, span: Span) -> bool {
         let Some(kept) = self.ports.cache.get(key) else {
             return false;
         };
+        if !fill_pseudocode(out, &kept.text, span) {
+            return false;
+        }
         out.cached = true;
         out.text = Some(kept.text);
         out.model = Some(kept.model);
@@ -238,7 +264,7 @@ impl SymbolExplainAi {
     fn digest_of(
         &self,
         code: &SymbolCode,
-        text: &str,
+        (text, output): (&str, AiOutput),
         settings: &ExplainAi,
     ) -> Result<String, CodedError> {
         let provider = provider_label(settings.provider);
@@ -250,10 +276,14 @@ impl SymbolExplainAi {
             _ => (settings.anthropic_model.as_str(), <&str>::default()),
         };
         let language = code.detail.language.to_string();
-        let hash = self
-            .ports
-            .digest
-            .digest(&[provider, model, endpoint, &language, text])?;
+        let hash = self.ports.digest.digest(&[
+            provider,
+            model,
+            endpoint,
+            &language,
+            output_label(output),
+            text,
+        ])?;
         Ok(hash.as_str().to_owned())
     }
 
@@ -267,10 +297,13 @@ impl SymbolExplainAi {
         let symbol = out.symbol.to_string();
         let level = serde_json::to_string(&input.level).unwrap_or_default();
         let language = serde_json::to_string(&input.answer_language).unwrap_or_default();
-        let hash = self
-            .ports
-            .digest
-            .digest(&[&out.digest, &symbol, &level, &language])?;
+        let hash = self.ports.digest.digest(&[
+            &out.digest,
+            &symbol,
+            &level,
+            &language,
+            output_label(input.output),
+        ])?;
         Ok(hash.as_str().to_owned())
     }
 
@@ -279,7 +312,7 @@ impl SymbolExplainAi {
     fn send(
         &self,
         out: &mut AiExplainOut,
-        (text, settings): (&str, &ExplainAi),
+        sending: Sending<'_>,
         (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
         let _guard = match self.ports.inflight.begin(key, now_ms()) {
@@ -296,19 +329,20 @@ impl SymbolExplainAi {
             JobKind::AiExplain,
             input.project,
         );
-        job.finish(self.ask(out, (text, settings), (input, key)))
+        job.finish(self.ask(out, sending, (input, key)))
     }
 
     /// The request to the provider and the keeping of its answer.
     fn ask(
         &self,
         out: &mut AiExplainOut,
-        (text, settings): (&str, &ExplainAi),
+        (text, settings, span): Sending<'_>,
         (input, key): (&AiExplainInput, &str),
     ) -> Result<(), CodedError> {
         let request = AiRequest {
             language: &out.language,
             code: text,
+            output: input.output,
             level: input.level,
             answer_language: input.answer_language,
         };
@@ -325,6 +359,9 @@ impl SymbolExplainAi {
             .explain_in_parts(settings, &request, &mut |text| {
                 self.ports.inflight.set_partial(key, text);
             })?;
+        if !fill_pseudocode(out, &answer.text, span) {
+            return Err(CodedError::new(ErrorCode::AiProviderRefused));
+        }
         self.ports.cache.put(key, &answer);
         out.sent = true;
         out.cut_off = answer.cut_off;
@@ -342,6 +379,8 @@ fn preview(
 ) -> AiExplainOut {
     AiExplainOut {
         mode: MODE_AI,
+        output: OUTPUT_EXPLANATION,
+        pseudocode: None,
         symbol: code.detail.symbol.id.get(),
         name: code.detail.symbol.qualified_name.to_string(),
         language: code.detail.language.to_string(),
@@ -381,4 +420,27 @@ fn check_sendable(text: &str, max_chars: u32) -> Result<(), CodedError> {
         return Err(CodedError::new(ErrorCode::CodeHoldsASecret));
     }
     Ok(())
+}
+
+/// The word the answer names the output by.
+const fn output_label(output: AiOutput) -> &'static str {
+    match output {
+        AiOutput::Explanation => OUTPUT_EXPLANATION,
+        AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,
+    }
+}
+
+/// For the output `pseudocode`, parses `text` into the entries of `out`; `false` if it is not a
+/// list of entries. The output `explanation` needs nothing and is always fine.
+fn fill_pseudocode(out: &mut AiExplainOut, text: &str, span: Span) -> bool {
+    if out.output != OUTPUT_PSEUDOCODE {
+        return true;
+    }
+    match parse(text, span) {
+        Ok(lines) => {
+            out.pseudocode = Some(lines);
+            true
+        }
+        Err(_) => false,
+    }
 }

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VIEW, VIEW_STORAGE_KEY } from "./consts";
 
+/** A view that existed once (the local pseudocode) and is gone. */
+const DROPPED_VIEW = "pseudo";
+
 beforeEach(() => {
   window.localStorage.clear();
   vi.resetModules();
@@ -22,8 +25,8 @@ describe("the chosen view", () => {
     expect(window.localStorage.getItem(VIEW_STORAGE_KEY)).toBe(VIEW.flow);
   });
 
-  it("falls back to the flow diagram for a view that cannot be chosen yet", async () => {
-    window.localStorage.setItem(VIEW_STORAGE_KEY, VIEW.pseudo);
+  it("falls back to the flow diagram for a view that does not exist any more", async () => {
+    window.localStorage.setItem(VIEW_STORAGE_KEY, DROPPED_VIEW);
     expect((await reload()).explainView()).toBe(VIEW.flow);
   });
 });

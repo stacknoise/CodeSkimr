@@ -18,6 +18,7 @@ pub mod compare;
 pub mod config;
 mod consts;
 pub mod conventions;
+pub mod drift;
 pub mod error;
 pub mod events;
 pub mod file_report;

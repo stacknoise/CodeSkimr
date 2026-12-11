@@ -5,24 +5,32 @@ import { activeProject } from "../../shared/project/active";
 import { PrimaryButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import {
   aiAnswer,
   aiBusy,
   aiFailure,
   aiLevel,
+  aiOutput,
   aiPartialText,
   aiWaitingSince,
+  markedPseudo,
+  markPseudo,
   previewAi,
   sendAi,
   setAiLevel,
+  setAiOutput,
   stopAiPolling,
   type AiAnswer,
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
-import { AI_LEVEL, AI_TICK_MS, type AiLevel } from "./consts";
+import { AI_LEVEL, AI_OUTPUT, AI_TICK_MS, type AiLevel, type AiOutput } from "./consts";
+import { CodeLines } from "./CodeLines";
 import { InlineText } from "./InlineText";
 import { SplitColumns } from "./SplitColumns";
+import { inPseudo, pseudoAtLine } from "./link";
+import { PseudoBlock } from "./PseudoBlock";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
 import ai from "./Ai.module.css";
@@ -30,6 +38,11 @@ import ai from "./Ai.module.css";
 const LEVELS = [
   { id: AI_LEVEL.simple, key: I18N_KEYS.EXPLAIN_AI_LEVEL_SIMPLE },
   { id: AI_LEVEL.precise, key: I18N_KEYS.EXPLAIN_AI_LEVEL_PRECISE },
+] as const;
+
+const OUTPUTS = [
+  { id: AI_OUTPUT.explanation, key: I18N_KEYS.EXPLAIN_AI_OUTPUT_EXPLANATION },
+  { id: AI_OUTPUT.pseudocode, key: I18N_KEYS.EXPLAIN_AI_OUTPUT_PSEUDOCODE },
 ] as const;
 
 /** The hint beside the title: what is sent, or that the explanation was kept and nothing is. */
@@ -53,6 +66,16 @@ function Actions(props: { project: number; symbol: number; answer: AiAnswer | nu
   const explained = () => props.answer?.text != null;
   return (
     <div class={ai.row}>
+      <ChoiceSelect<AiOutput>
+        label={t(I18N_KEYS.EXPLAIN_AI_OUTPUT)}
+        options={OUTPUTS.map((output) => ({ id: output.id, text: t(output.key) }))}
+        value={aiOutput()}
+        onChange={(next) => {
+          setAiOutput(next);
+          // What is sent and what comes back depend on the output, so the preview is read anew.
+          void previewAi(props.project, props.symbol);
+        }}
+      />
       <span class={styles.dim}>{t(I18N_KEYS.EXPLAIN_AI_LEVEL)}</span>
       <ToggleGroup<AiLevel>
         label={t(I18N_KEYS.EXPLAIN_AI_LEVEL)}
@@ -83,7 +106,7 @@ function Waiting(props: { since: number; max: number }) {
       <p class={styles.dim} role="timer">
         {t(I18N_KEYS.EXPLAIN_AI_WAITING, { seconds: seconds(), max: props.max })}
       </p>
-      <Show when={aiPartialText()}>
+      <Show when={aiOutput() === AI_OUTPUT.explanation ? aiPartialText() : null}>
         {(part) => (
           <p class={ai.text}>
             <InlineText text={part()} />
@@ -118,9 +141,19 @@ function ContentOf(props: { answer: AiAnswer | null }) {
         >
           {(text) => (
             <>
-              <p class={ai.text} aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}>
-                <InlineText text={text()} />
-              </p>
+              <Show
+                when={shown().pseudocode}
+                fallback={
+                  <p
+                    class={ai.text}
+                    aria-label={t(I18N_KEYS.EXPLAIN_AI_LABEL, { name: shown().name })}
+                  >
+                    <InlineText text={text()} />
+                  </p>
+                }
+              >
+                {(entries) => <PseudoBlock entries={entries()} name={shown().name} />}
+              </Show>
               <Show when={shown().cut_off}>
                 <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
               </Show>
@@ -158,6 +191,24 @@ function AiColumn(props: { project: number; symbol: number; stale: boolean; stat
   );
 }
 
+/** The code next to the AI. For the pseudocode its lines are linked with the lines of the
+ * pseudocode (a click on one marks the other); for the explanation the given source is shown. */
+function sourceOf(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.Element {
+  const entries = () => aiAnswer()?.pseudocode ?? [];
+  return (
+    <Show when={aiOutput() === AI_OUTPUT.pseudocode} fallback={props.source}>
+      <CodeLines
+        answer={props.answer}
+        links={{
+          on: (line) => inPseudo(entries(), markedPseudo(), line),
+          head: () => false,
+          pick: (line) => markPseudo(pseudoAtLine(entries(), line)),
+        }}
+      />
+    </Show>
+  );
+}
+
 /** The view "AI explanation" (mock 53b): the source next to the explanation of the AI. Opening it
  * sends nothing; the button "Send" does, after the preview told what goes out. */
 export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.Element {
@@ -173,7 +224,7 @@ export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): J
   return (
     <Show when={aiStatus()?.ready === true ? aiStatus() : null}>
       {(status) => (
-        <SplitColumns language={props.answer.language} source={props.source}>
+        <SplitColumns language={props.answer.language} source={sourceOf(props)}>
           <Show when={activeProject()}>
             {(project) => (
               <AiColumn
