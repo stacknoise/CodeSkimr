@@ -19,6 +19,7 @@ basic-grammars = [
     "dep:tree-sitter-ruby",
     "dep:tree-sitter-dart",
     "dep:tree-sitter-r",
+    "dep:tree-sitter-swift",
     "dep:codeskimr_grammar_abap",
 ]
 
@@ -48,6 +49,7 @@ tree-sitter-ruby = { workspace = true, optional = true }
 tree-sitter-php = { workspace = true }
 tree-sitter-dart = { workspace = true, optional = true }
 tree-sitter-r = { workspace = true, optional = true }
+tree-sitter-swift = { workspace = true, optional = true }
 codeskimr_grammar_abap = { path = "../grammar_abap", optional = true }
 
 [dev-dependencies]
