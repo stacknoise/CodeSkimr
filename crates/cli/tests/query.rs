@@ -161,6 +161,18 @@ fn unused_reads_its_options_and_refuses_values_outside_its_lists() {
             target: QueryTarget::default(),
         })
     );
+    assert_eq!(
+        action(&["codeskimr", "unused", "--reason", "tested_only"]),
+        QueryAction::Unused(UnusedQuery {
+            kind: None,
+            language: None,
+            assessment: None,
+            reason: Some("tested_only".to_owned()),
+            include_tests: false,
+            limit: None,
+            target: QueryTarget::default(),
+        })
+    );
     let messages = Messages::load().unwrap();
     for arguments in [
         ["codeskimr", "unused", "--assessment", "dead"],
