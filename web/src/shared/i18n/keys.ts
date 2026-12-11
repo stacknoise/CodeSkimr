@@ -2385,7 +2385,6 @@ export const I18N_KEYS = {
   PARAMETER_BUDGETS_PATTERNS_FIND_MS: "parameter-budgets-patterns-find-ms",
   PARAMETER_BUDGETS_IDLE_CPU_PERCENT: "parameter-budgets-idle-cpu-percent",
   PARAMETER_BUDGETS_MEMORY_1M_LOC_MB: "parameter-budgets-memory-1m-loc-mb",
-  PARAMETER_BUDGETS_BINARY_SIZE_MB: "parameter-budgets-binary-size-mb",
   PARAMETER_BUDGETS_REGRESSION_TOLERANCE_PERCENT: "parameter-budgets-regression-tolerance-percent",
   PARAMETER_EXPLAIN_AI_ENABLED: "parameter-explain-ai-enabled",
   PARAMETER_EXPLAIN_AI_PROVIDER: "parameter-explain-ai-provider",
