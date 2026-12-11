@@ -1077,6 +1077,7 @@ pub mod symbols_compare {
         pub const KIND: &str = "kind";
         pub const VALUE: &str = "value";
         pub const SIMILARITY: &str = "similarity_percent";
+        pub const STALE: &str = "stale";
         pub const ROWS: &str = "rows";
         pub const ROWS_SKIPPED: &str = "rows_skipped";
         pub const REMOVED: &str = "removed";

@@ -165,6 +165,10 @@ cli-scan-warning-syntax-errors = { $count ->
     [one] Warning PRS-103: the parser read one file with syntax errors. Symbols and usages after the error may be missing.
    *[other] Warning PRS-103: the parser read { $count } files with syntax errors. Symbols and usages after the error may be missing.
 }
+cli-scan-warning-legacy-text = { $count ->
+    [one] Warning PRS-105: one file is neither UTF-8 nor UTF-16 and was read as Windows-1252.
+   *[other] Warning PRS-105: { $count } files are neither UTF-8 nor UTF-16 and were read as Windows-1252.
+}
 cli-scan-left-out-file = {"  "}{ $path } ({ $code }): missing in the result
 cli-scan-left-out-file-kept = {"  "}{ $path } ({ $code }): shown as the previous snapshot saw it
 cli-scan-left-out-more = { $count ->
@@ -539,3 +543,4 @@ cli-query-tests-not-counted = The reach was not counted: the project has more re
 cli-query-tests-head = { $shown } callables, { $total } not reached by any test, { $count } only indirectly, { $kept } tests
 cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })
 cli-query-tests-symbol-line = { $name }  { $path }  ({ $count } steps, checked: { $reason })
+cli-compare-symbols-stale = The file of { $side } changed since the last scan; the lines may not fit the symbol any more.

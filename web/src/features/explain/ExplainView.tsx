@@ -1,23 +1,20 @@
-import { createEffect, createMemo, For, type JSX, onMount, Show } from "solid-js";
-import syntax from "../../shared/code/Syntax.module.css";
+import { createEffect, type JSX, onMount, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { activeProject } from "../../shared/project/active";
-import { cx } from "../../shared/ui/cx";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
-import type { Segment } from "../explorer/segments";
 import { Button } from "../../shared/ui/Button";
 import { AiView } from "./AiView";
+import { CodeLines } from "./CodeLines";
 import { SplitColumns } from "./SplitColumns";
 import { aiStatus, loadAiStatus } from "./aiSetup";
 import { ChooseView } from "./ChooseView";
 import {
-  ATTRIBUTE,
   CALLABLE_KINDS,
   PANE_WIDTH_VAR,
   PART,
@@ -43,49 +40,22 @@ import {
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
-import { inHead, inNode, linePieces, nodeAtLine } from "./link";
+import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
 
-/** The colour class of a piece; plain code has none. */
-const colourOf = (piece: Segment): string | undefined =>
-  piece.tokenClass === null ? undefined : syntax[piece.tokenClass];
-
-/** The text of one line in the colours of its tokens. */
-function Pieces(props: { line: Segment[] }) {
-  return (
-    <span class={styles.text}>
-      <For each={props.line}>{(piece) => <span class={colourOf(piece)}>{piece.text}</span>}</For>
-    </span>
-  );
-}
-
-/** The code of the symbol, line by line; the lines of the marked node are marked, a click on a line
- * marks its node. */
+/** The code of the symbol; the lines of the marked node are marked, a click on a line marks its
+ * node. */
 function Code(props: { answer: ExplainAnswer }) {
-  const pieces = createMemo(() => linePieces(props.answer.lines, props.answer.tokens));
   return (
-    <div class={styles.code}>
-      <For each={pieces()}>
-        {(line, index) => {
-          const number = () => props.answer.first_line + index();
-          return (
-            <div
-              class={cx(
-                styles.line,
-                inNode(props.answer.flow.nodes, markedNode(), number()) && styles.lineOn,
-                inHead(props.answer.flow.nodes, markedNode(), number()) && styles.lineHead,
-              )}
-              {...{ [ATTRIBUTE.line]: number() }}
-              onClick={() => markNode(nodeAtLine(props.answer.flow.nodes, number()))}
-            >
-              <span class={styles.number}>{number()}</span>
-              <Pieces line={line} />
-            </div>
-          );
-        }}
-      </For>
-    </div>
+    <CodeLines
+      answer={props.answer}
+      links={{
+        on: (line) => inNode(props.answer.flow.nodes, markedNode(), line),
+        head: (line) => inHead(props.answer.flow.nodes, markedNode(), line),
+        pick: (line) => markNode(nodeAtLine(props.answer.flow.nodes, line)),
+      }}
+    />
   );
 }
 

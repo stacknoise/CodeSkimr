@@ -1296,3 +1296,16 @@ pub const REACH_DIRECT: &str = "direct";
 pub const REACH_INDIRECT: &str = "indirect";
 /// How near the tests reach a symbol: not at all.
 pub const REACH_NOT_REACHED: &str = "not_reached";
+/// The word the answer names the output "explanation" by.
+pub const OUTPUT_EXPLANATION: &str = "explanation";
+/// The word the answer names the output "pseudocode" by.
+pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// What stands between the number of a line and the line in the text that is sent as pseudocode
+/// input.
+pub const NUMBER_SEPARATOR: &str = ": ";
+/// The mark of a code fence.
+pub const FENCE_MARK: &str = "```";
+/// Most entries a pseudocode answer may have; more is not an answer to take.
+pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
+/// Most characters one sentence of a pseudocode answer may have.
+pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;

@@ -6,7 +6,7 @@ use codeskimr_codes::i18n::{
     CLI_ARG_COMPARE_IGNORE_WHITESPACE, CLI_ARG_COMPARE_LEFT, CLI_ARG_COMPARE_RIGHT,
     CLI_CMD_COMPARE_SYMBOLS, CLI_COMPARE_SYMBOLS_HEAD, CLI_COMPARE_SYMBOLS_LEFT,
     CLI_COMPARE_SYMBOLS_RIGHT, CLI_COMPARE_SYMBOLS_SAME, CLI_COMPARE_SYMBOLS_SIDE,
-    CLI_COMPARE_SYMBOLS_SIMILARITY, CLI_COMPARE_SYMBOLS_SKIPPED,
+    CLI_COMPARE_SYMBOLS_SIMILARITY, CLI_COMPARE_SYMBOLS_SKIPPED, CLI_COMPARE_SYMBOLS_STALE,
 };
 use codeskimr_i18n::I18nError;
 use serde_json::Value;
@@ -210,6 +210,17 @@ fn differences(answer: &Value) -> u64 {
         .sum()
 }
 
+/// The note that the file of a side changed since the scan, if it did (ADR 0214).
+fn stale_line(speak: &Speaker<'_>, label: &str, side: &Value) -> Result<Option<String>, I18nError> {
+    if side.get(field::STALE).and_then(Value::as_bool) != Some(true) {
+        return Ok(None);
+    }
+    let named = speak.say(label, &[])?;
+    speak
+        .say(CLI_COMPARE_SYMBOLS_STALE, &[(name::SIDE, text(named))])
+        .map(Some)
+}
+
 /// `compare-symbols`: the figures of both sides, the similarity, then the rows in two columns.
 pub(crate) fn compare_symbols_lines(
     speak: &Speaker<'_>,
@@ -228,6 +239,12 @@ pub(crate) fn compare_symbols_lines(
     )?];
     lines.push(side_line(speak, CLI_COMPARE_SYMBOLS_LEFT, &left)?);
     lines.push(side_line(speak, CLI_COMPARE_SYMBOLS_RIGHT, &right)?);
+    for (label, side) in [
+        (CLI_COMPARE_SYMBOLS_LEFT, &left),
+        (CLI_COMPARE_SYMBOLS_RIGHT, &right),
+    ] {
+        lines.extend(stale_line(speak, label, side)?);
+    }
     if answer.get(field::SIMILARITY).is_some_and(|v| !v.is_null()) {
         lines.push(speak.say(
             CLI_COMPARE_SYMBOLS_SIMILARITY,
