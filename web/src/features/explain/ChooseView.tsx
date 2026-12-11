@@ -32,13 +32,6 @@ const OPTIONS: readonly Option[] = [
     badge: I18N_KEYS.EXPLAIN_OPTION_FLOW_BADGE,
   },
   {
-    id: VIEW.pseudo,
-    name: I18N_KEYS.EXPLAIN_VIEW_PSEUDO,
-    text: null,
-    off: I18N_KEYS.EXPLAIN_OPTION_PSEUDO_OFF,
-    badge: null,
-  },
-  {
     id: VIEW.ai,
     name: I18N_KEYS.EXPLAIN_VIEW_AI,
     text: I18N_KEYS.EXPLAIN_OPTION_AI,

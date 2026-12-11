@@ -1,10 +1,8 @@
 # Parameters
 
-<!-- Generated from `config/default.toml` and the texts of the program (`node tools/manual/parameters.mjs --write`); do not edit by hand. -->
-
 ## The list
 
-The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list is generated from the program, so it always matches the version you run.
+The parameters are the settings of CodeSkimr: limits of a scan, thresholds of the convention checks, ports, timeouts and more. This chapter lists every one of them with its meaning, its possible values and its default. The list always matches the version you run.
 
 ### How to open
 
@@ -229,7 +227,6 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in |
 | --- | --- | --- | --- | --- |
-| `budgets.binary_size_mb` | Target for the size of the program file, in megabytes. | whole number | `60` | user file, project file, command line; app (next start) |
 | `budgets.cold_start_ms` | Target for the time from starting the program to the first usable screen, in milliseconds. The performance screen and the benchmarks compare against it. | whole number | `300` | user file, project file, command line; app (next start) |
 | `budgets.conventions_check_ms` | Target for checking the conventions of a whole project of 100,000 lines, in milliseconds. | whole number | `3000` | user file, project file, command line; app (next start) |
 | `budgets.explorer_switch_ms` | Target for switching the symbol in the Explorer, in milliseconds. | whole number | `16` | user file, project file, command line; app (next start) |

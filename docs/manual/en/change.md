@@ -196,8 +196,6 @@ The filter of the screen is applied on the server before the lists are cut, so a
 codeskimr change --match Price --cause removed --public --only-open
 ```
 
-See the [command line](../../cli.md) and [comparison](../../compare.md) references.
-
 The screen remembers what you set: the view, the filter, the search text, the sort and the chosen snapshots are part of the address, and the selected row and the scroll position are kept for the browser's Back button, so a jump into the explorer and back finds the list as you left it. After a new scan the selected row and the scroll position are not restored (the rows may be gone); the filter stays.
 
 ## Keys

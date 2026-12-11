@@ -176,7 +176,7 @@ const columnsOf = Object.fromEntries(
       ...(ranking === TAB.unused ? [STATS_COLUMN.keep] : []),
     ]),
   ]),
-);
+) as Record<RankingName, TableColumns>;
 
 /** A head without a text over a column of buttons or of the position: it has the handle only. */
 function PlainHead(props: { columns: TableColumns; id: string; name: MessageKey }) {
@@ -190,7 +190,7 @@ function PlainHead(props: { columns: TableColumns; id: string; name: MessageKey 
 /** The header row of a ranking: the columns with a value sort when they are pressed, every column
  * has a handle for its width. */
 function Head(props: { ranking: RankingName }) {
-  const columns = () => columnsOf[props.ranking]!;
+  const columns = () => columnsOf[props.ranking];
   return (
     <thead>
       <tr>
@@ -235,7 +235,7 @@ export function RankingTable(props: {
 }) {
   const most = () => mostUsages(props.rows);
   const shown = () => props.rows;
-  const columns = () => columnsOf[props.ranking]!;
+  const columns = () => columnsOf[props.ranking];
   return (
     <table class={styles.table} {...columns().attrs()} aria-label={t(I18N_KEYS.STATS_TABLE_LABEL)}>
       <ColumnWidths columns={columns()} />

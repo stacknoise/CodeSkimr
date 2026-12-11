@@ -117,7 +117,7 @@ function Row(props: { tool: ToolInfo }) {
 }
 
 function CheckedAt() {
-  const now = useNow();
+  const now = useNow(indexersChecking);
   return (
     <Show when={indexers()?.checked_at}>
       {(seconds) => (

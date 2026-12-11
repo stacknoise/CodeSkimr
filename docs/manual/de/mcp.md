@@ -186,8 +186,6 @@ Skripte, CI und Agenten ohne MCP bekommen dieselben Antworten über die Konsole:
 - Das Projekt ist das des aktuellen Ordners, oder `--project <ID oder Ordner>`.
 - Die Befehle lesen den letzten Scan; sie scannen nie von selbst.
 
-Siehe `docs/cli.md`.
-
 ## Gibt es das schon? in der App
 
 Die Seite „Gibt es das schon?“ in der Navigation stellt dieselben Fragen wie `find_constants` und `find_similar_code`: Gib einen Teil eines Namens ein, um Konstanten und die Schlüssel von Konfigurations- und Übersetzungsdateien zu sehen, oder füge Code (mit seiner Sprache) ein oder nenne eine Funktion, um die ähnlichen Funktionen des Projekts zu sehen. Ein Klick auf einen Namen zeigt ihn im Explorer. Die Antworten kommen aus dem letzten Scan und sagen, wie alt er ist.

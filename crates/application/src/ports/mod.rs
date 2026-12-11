@@ -36,6 +36,7 @@ mod references;
 mod report;
 mod rescan;
 mod retention;
+mod scan_lock;
 mod scope;
 mod similarity;
 mod source;
@@ -47,7 +48,7 @@ mod usages;
 mod version;
 
 pub use ai::{
-    AiAnswer, AiExplainer, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
+    AiAnswer, AiExplainer, AiOutput, AiProvider, AiRequest, AnswerLanguage, DetailLevel, ExplainAi,
 };
 pub use analysis::{
     AnalyzeRequest, FileAnalyzer, FileFacts, MetricsCalculator, PendingReference, Reach, Receiver,
@@ -112,6 +113,7 @@ pub use report::{
 };
 pub use rescan::{LeftOut, PathsReport, ProjectScanner, Rescanned, SkippedFile};
 pub use retention::RetentionStore;
+pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{

@@ -175,14 +175,6 @@ pub const PACKAGE_SCOPE: &str = "::";
 pub const PACKAGE_FORBIDDEN: [char; 5] = ['.', ':', '=', '>', ' '];
 /// What replaces such a character in a part of a package name.
 pub const PACKAGE_REPLACEMENT: char = '_';
-/// Byte order mark of UTF-8 files.
-pub const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
-/// Byte order mark of little-endian UTF-16 files.
-pub const UTF16_LE_BOM: &[u8] = &[0xFF, 0xFE];
-/// Byte order mark of big-endian UTF-16 files.
-pub const UTF16_BE_BOM: &[u8] = &[0xFE, 0xFF];
-/// Bytes per UTF-16 code unit.
-pub const UTF16_UNIT_BYTES: usize = 2;
 
 /// Grammar name of Rust in `language.toml`.
 pub const GRAMMAR_RUST: &str = "rust";
@@ -206,8 +198,7 @@ pub const GRAMMAR_XML: &str = "xml";
 /// Grammar name of ABAP in `language.toml` (basic tier, ADR 0113).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_ABAP: &str = "abap";
-/// Grammar name of Go in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of Go in `language.toml` (always built in, ADR 0207).
 pub const GRAMMAR_GO: &str = "go";
 /// Grammar name of C in `language.toml` (always built in, ADR 0174).
 pub const GRAMMAR_C: &str = "c";
@@ -216,12 +207,17 @@ pub const GRAMMAR_CPP: &str = "cpp";
 /// Grammar name of Ruby in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_RUBY: &str = "ruby";
-/// Grammar name of PHP in `language.toml` (basic tier).
-#[cfg(feature = "basic-grammars")]
+/// Grammar name of PHP in `language.toml` (always built in, ADR 0210).
 pub const GRAMMAR_PHP: &str = "php";
 /// Grammar name of Dart in `language.toml` (basic tier).
 #[cfg(feature = "basic-grammars")]
 pub const GRAMMAR_DART: &str = "dart";
+/// Grammar name of R in `language.toml` (basic tier).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_R: &str = "r";
+/// Grammar name of Swift in `language.toml` (basic tier, ADR 0208).
+#[cfg(feature = "basic-grammars")]
+pub const GRAMMAR_SWIFT: &str = "swift";
 
 /// Start of the reason when the `id` of a pack differs from its folder name.
 pub const ID_MISMATCH: &str = "id differs from the folder name: ";

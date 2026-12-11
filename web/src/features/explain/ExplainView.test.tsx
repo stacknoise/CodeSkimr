@@ -153,11 +153,11 @@ describe("the tab Explanation", () => {
     expect(screen.getByText("the source")).toBeTruthy();
   });
 
-  it("opens the dialog with the views; only the flow diagram can be chosen yet", async () => {
+  it("opens the dialog with the two views; only the flow diagram can be chosen until the AI is set up", async () => {
     await openDialog();
     const radios = screen.getAllByRole("radio");
-    expect(radios.length).toBe(3);
-    expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(2);
+    expect(radios.length).toBe(2);
+    expect(radios.filter((radio) => radio.getAttribute("aria-disabled") === "true").length).toBe(1);
   });
 });
 

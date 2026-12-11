@@ -23,6 +23,33 @@ export const AI_PROVIDER = { none: "none", anthropic: "anthropic", local: "local
 /** How much the AI explanation says, as the server names it. */
 export const AI_LEVEL = { simple: "simple", precise: "precise" } as const;
 export type AiLevel = (typeof AI_LEVEL)[keyof typeof AI_LEVEL];
+/** What the AI writes, as the server names it (ADR 0187 point 12). */
+export const AI_OUTPUT = { explanation: "explanation", pseudocode: "pseudocode" } as const;
+export type AiOutput = (typeof AI_OUTPUT)[keyof typeof AI_OUTPUT];
+/** The words that open a line of pseudocode and are drawn like keywords, in the languages of the
+ * answer. */
+export const PSEUDO_KEYWORDS: readonly string[] = [
+  "if",
+  "else",
+  "for each",
+  "for",
+  "while",
+  "return",
+  "throw",
+  "try",
+  "catch",
+  "finally",
+  "wenn",
+  "sonst",
+  "für jedes",
+  "für",
+  "solange",
+  "gib zurück",
+  "werfe",
+  "versuche",
+  "fange",
+  "schließlich",
+];
 export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
@@ -34,8 +61,8 @@ export const FLOW_OFF_CODE = "XPL-202";
 /** The mode of `symbols.explain` that answers with the code alone. */
 export const MODE_CODE = "code";
 
-/** The views of the tab; only the flow diagram exists so far (ADR 0158). */
-export const VIEW = { flow: "flow", pseudo: "pseudo", ai: "ai" } as const;
+/** The views of the tab: the flow diagram and the AI explanation (ADR 0158). */
+export const VIEW = { flow: "flow", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
 /** The parts of the explorer's detail pane for a callable member. */

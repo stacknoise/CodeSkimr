@@ -47,6 +47,7 @@ export type ErrorCode =
   | "PRS-102"
   | "PRS-103"
   | "PRS-104"
+  | "PRS-105"
   | "PRS-201"
   | "PRS-301"
   | "PRS-501"
@@ -200,7 +201,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
-  "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
+  "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
   "PRJ-303": { id: "PRJ-303", name: "scan_cancelled", group: "PRJ", class: "conflict", severity: "info", retryable: true, description: "The scan was cancelled by the user; no snapshot was written.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-303" },
   "PRJ-304": { id: "PRJ-304", name: "check_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: true, description: "A convention check for this project is already running.", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-304" },
   "PRJ-501": { id: "PRJ-501", name: "too_many_scans", group: "PRJ", class: "limit", severity: "error", retryable: true, description: "As many scans run at the same time as the server allows; try again when one has ended.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-501" },
@@ -217,6 +218,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRS-102": { id: "PRS-102", name: "file_unreadable", group: "PRS", class: "invalid_input", severity: "error", retryable: true, description: "A source file could not be read during the scan (gone or locked) and was skipped.", since: "1.0.0", deprecated: false, messageKey: "error-PRS-102" },
   "PRS-103": { id: "PRS-103", name: "file_syntax_errors", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "The parser read a source file with syntax errors; symbols and usages after the error may be missing.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-103" },
   "PRS-104": { id: "PRS-104", name: "tsconfig_unreadable", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "A tsconfig.json that decides what the imports of TypeScript files name could not be read or is invalid; its aliases are ignored and those imports stay plain names.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-104" },
+  "PRS-105": { id: "PRS-105", name: "file_read_as_windows_1252", group: "PRS", class: "invalid_input", severity: "warning", retryable: false, description: "A source file is neither UTF-8 nor UTF-16 and was read as Windows-1252; columns of its places count the bytes of that decoded text.", since: "1.1.0", deprecated: false, messageKey: "error-PRS-105" },
   "PRS-201": { id: "PRS-201", name: "language_pack_missing", group: "PRS", class: "not_found", severity: "error", retryable: false, description: "No language pack is installed for this file type.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-201" },
   "PRS-301": { id: "PRS-301", name: "language_pack_invalid", group: "PRS", class: "conflict", severity: "error", retryable: false, description: "A language pack's TOML or query files are invalid.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-301" },
   "PRS-501": { id: "PRS-501", name: "parse_timeout", group: "PRS", class: "limit", severity: "error", retryable: false, description: "Parsing a single file exceeded the configured time limit.", since: "0.1.0", deprecated: false, messageKey: "error-PRS-501" },

@@ -32,7 +32,7 @@ CodeSkimr scans code repositories, either a local folder or a Git repository, an
 - Local single-user application: one executable, local web server, UI in the browser. Every action already carries the caller's identity (a `Principal`, always the local owner in 1.0), so the team edition needs no signature changes (section 10.1, ADR 0019).
 - Sources: local folders and Git repositories (clone, branch, update).
 - Languages:
-  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C and C++ (ADR 0174). Go follows in the full tier after 1.0 (ADR 0011); in 1.0 it has the basic tier.
+  - Full tier for C#, TypeScript/JavaScript, Python, Java, Kotlin, Rust, C, C++ (ADR 0174), PHP (ADR 0210) and Go (ADR 0207; in 1.0 Go had the basic tier, ADR 0011).
   - Basic tier for every language with a Tree-sitter grammar.
 - Explorer, dependency map, usages per symbol, quick search, projects with their scan and performance tab (ADR 0096).
 - MCP server (stdio and HTTP).
@@ -71,7 +71,7 @@ All rules in this section are **MUST** and are enforced in CI (section 17.3).
 ### 3.1 Structure
 
 - **R-01 No duplication.** Any block of logic that is needed more than once MUST be a function, trait or generic. CI runs a duplicate detector with zero tolerance (threshold: 5 lines / 50 tokens).
-- **R-02 Small functions.** At most 40 lines per function, cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
+- **R-02 Small functions.** At most 40 lines per function (counted from the signature to the closing brace, without blank lines and comments, ADR 0216), cognitive complexity at most 15, at most 5 parameters. Above that, use a parameter struct.
 - **R-03 One concept per module.** Modules are named after domain concepts (`symbol`, `reference`, `snapshot`), never after technical buckets (`utils`, `helpers`, `misc`, `common`).
 - **R-04 Dependency direction.** Dependencies follow section 4.2. Cycles between modules are forbidden.
 - **R-05 No global mutable state.** No `static mut`, no lazily initialised mutable singletons. Dependencies are passed in through the composition root (section 5).
@@ -177,9 +177,12 @@ codeskimr/
 │  │  ├─ secrets/              codeskimr_secrets       credential store, vault (later)
 │  │  ├─ explain_ai/           codeskimr_explain_ai    asks an AI provider to explain one symbol; the only crate that sends source text out (ADR 0187)
 │  │  ├─ indexer/              codeskimr_indexer       starts the indexers of level 2 under limits (ADR 0033)
+│  │  ├─ container/            codeskimr_container     runs an indexer of level 2 in a container: engine check, argument lists, egress rules (ADR 0138)
+│  │  ├─ grammar_abap/         codeskimr_grammar_abap  vendored C grammar of ABAP, compiled with `unsafe` for the FFI (ADR 0113)
 │  │  ├─ scip/                 codeskimr_scip          decodes SCIP indexes, maps them to references (ADR 0033)
 │  │  ├─ auth/                 codeskimr_auth          users, login, tokens (after 1.0, ADR 0019)
 │  │  └─ i18n/                 codeskimr_i18n          Fluent bundles
+│  ├─ egress/                  codeskimr_egress        the egress proxy of the container network: rules and the program `codeskimr-egress-proxy` (ADR 0138)
 │  ├─ server/                  codeskimr_server        axum: REST, WebSocket, embedded UI
 │  ├─ cli/                     codeskimr_cli           clap
 │  ├─ mcp/                     codeskimr_mcp           rmcp: stdio + streamable HTTP
@@ -204,10 +207,14 @@ codeskimr/
 |---|---|
 | `domain` | `codes`, std, `thiserror` |
 | `application` | `domain`, `codes` |
-| `parsing`, `storage`, `i18n` | `application`, `domain`, `codes` |
+| `parsing` | `application`, `domain`, `codes`, `grammar_abap` |
+| `storage`, `i18n` | `application`, `domain`, `codes` |
 | `source` | `application`, `domain`, `codes`, `fsguard` |
 | `fsguard` | no workspace crate; opens files without following links or waiting on pipes (ADR 0033) |
 | `secrets`, `indexer`, `explain_ai` | `application`, `domain`, `codes` – and **no** other adapter |
+| `container` | `application`, `domain`, `codes`, `egress` – and **no** other adapter (ADR 0138) |
+| `egress` | no workspace crate; the rules and the proxy program that runs inside the container network (ADR 0138) |
+| `grammar_abap` | no workspace crate; only `parsing` uses it (ADR 0113) |
 | `scip` | `application`, `domain`, `codes`, `fsguard` – and **no** other adapter; it reads source lines through the `SourceText` port |
 | `auth` (after 1.0) | `application`, `domain`, `codes` – and **no** other adapter; password hashing and OIDC libraries stay inside it |
 | `server`, `cli` | `application`, `domain`, `codes`, `i18n` |
@@ -218,7 +225,7 @@ codeskimr/
 
 - **One process.** `codeskimr` starts the local server, opens the browser and keeps the index in memory. `codeskimr mcp` and `codeskimr scan` reuse a running instance if there is one; otherwise they run standalone.
 - **Async for I/O** (Tokio): HTTP, WebSocket, Git, file watching, database.
-- **Parallel for CPU** (Rayon): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated pool.
+- **Parallel for CPU** (`std::thread::scope` workers, ADR 0215): parsing, resolving, metrics. CPU work never blocks the async runtime; the boundary is a dedicated set of worker threads whose number the setting `max_workers` limits.
 - **Bind address:** `127.0.0.1` only in 1.0. Remote access exists only in the team server's server mode, with TLS or a trusted reverse proxy (ADR 0019, S-04). Server mode is chosen at start and cannot be switched at runtime.
 - **Caller identity:** the composition root resolves the `Principal` once (single-user: the local owner; team server: from the request's credentials through the `Authenticator`). Adapters receive it and never create one.
 
@@ -228,24 +235,24 @@ codeskimr/
 |---|---|---|
 | Language (core) | Rust, stable, edition 2024 | speed, safety, single binary |
 | Parsing | `tree-sitter` + grammar crates | 150+ languages, error-tolerant |
-| Parallelism | `rayon` | data parallelism without boilerplate |
+| Parallelism | `std::thread::scope` (no `rayon`, ADR 0215) | scoped workers over the due files, limited by `max_workers`; no extra dependency |
 | Async / HTTP | `tokio`, `axum` | standard, fast |
 | Storage | SQLite via `rusqlite` (WAL mode) | embedded, zero setup; PostgreSQL later for the team server |
-| Fuzzy search | `nucleo` | fast, used in production editors |
+| Search | SQL `LIKE` over the search index; no `nucleo` (ADR 0215) | meets the search budget without another dependency |
 | File walking | `ignore` | `.gitignore`-aware, parallel |
 | Git | `gix` | pure Rust |
 | File watching | `notify` | OS events, no polling |
 | Hashing | `blake3` | fast content hashes for incremental scans |
 | CLI | `clap` | standard |
 | MCP | `rmcp` (official Rust SDK) | protocol compliance |
-| OpenAPI | `utoipa` | generates the TypeScript API client |
+| REST client | hand-written TypeScript client over the command registry; no `utoipa` (ADR 0215) | the registry is the single source; a comparing test is planned (ADR 0215) |
 | i18n | `fluent-bundle`, `icu4x` | shared `.ftl` files with the frontend |
 | Secrets | `keyring-core` with the native stores, `secrecy`, `zeroize`, `memsec` | section 12, ADR 0018 |
 | Errors | `thiserror` | typed errors per crate |
 | Logging | `tracing` | structured, with secret redaction |
 | Frontend | TypeScript, **SolidJS**, Vite | fine-grained reactivity, small bundle (ADR 0028) |
-| Frontend virtualisation | `@tanstack/solid-virtual` | trees and tables with 100k rows |
-| Graph drawing | Canvas 2D (WebGL above 2,000 nodes); layout computed in Rust | fast, lean frontend |
+| Frontend virtualisation | own windowing (`useWindow.ts` of the explorer, the shared table) instead of `@tanstack/solid-virtual` | trees and tables with 100k rows without a dependency (ADR 0215) |
+| Graph drawing | SVG up to 200 nodes (canvas beyond that is planned, issue #625); layout computed in Rust | real elements for keyboard and screen readers (ADR 0080) |
 | E2E tests | Playwright | UI behaviour and visual comparison |
 
 ---
@@ -271,7 +278,7 @@ codeskimr/
 
 **Generated, never hand-written:**
 
-- TypeScript API types and client, from OpenAPI.
+- TypeScript error codes, i18n keys and design tokens (the API client is hand-written, ADR 0215).
 - Error code enum and constants, from `errors/error-codes.toml`.
 - i18n key constants for Rust and TypeScript, from `locales/en/*.ftl`.
 - Design tokens for TypeScript and CSS, from `design/tokens.toml`.
@@ -459,7 +466,7 @@ The registry generates:
 
 - quick-search entries and keyboard shortcuts (UI)
 - CLI sub-commands
-- REST endpoints (OpenAPI)
+- REST endpoints (one per command of the registry)
 - MCP tools
 
 **No action is implemented twice.**
@@ -498,7 +505,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 
 ### 10.3 REST and WebSocket
 
-- **REST** under `/api/v1`, described by OpenAPI (generated by `utoipa`). The TypeScript client is generated from it.
+- **REST** under `/api/v1`, one endpoint per command of the registry. The TypeScript client is hand-written; a test that compares it with the registry is planned (ADR 0215, no OpenAPI).
 - **WebSocket** at `/api/v1/events` streams domain events: scan progress, snapshot created, files changed, alerts changed (`alerts_changed`: project id and number of open alerts only, ADR 0068), job state (`job_changed`: job id, kind, project, origin, state; the progress of a scan of another process is the ordinary `scan_progressed`; ADR 0120; ADR 0123 adds the state `waiting` (reserved), the kinds `level2`, `stats` and `export`, and the message `job_progressed`: job id, done and total only), level 2 progress (`level2_progressed`: project, language id and stage label; `level2_finished`: project, snapshot and counts of languages checked, skipped and failed; ADR 0072).
 - Every error response carries the error code (section 11).
 - **Token for the UI:** the browser UI obtains the installation token through a one-time launch code in the URL fragment, exchanged once at `/api/v1/session/exchange` and kept in `sessionStorage` (ADR 0028). The token is never embedded in served pages.
@@ -978,7 +985,7 @@ Reference: the budgets are meant for a mid-range developer laptop (class recorde
 | Questions of one statistics overview, from the stored numbers (benchmark `statistics/overview`, 20,000 symbols and 100,000 references; ADR 0121) | < 20 ms |
 | Idle CPU (app open, nothing happening) | 0 % (no timers, no polling; the one exception is a read of the job register every 10 s, ADR 0120) |
 | Memory for 1M LOC indexed | < 500 MB |
-| Binary size (full-tier languages built in) | < 60 MB |
+| Binary size (with the UI inside) | growth of at most 5 % over the reference in `tools/ci/binary-size-reference.toml`; no absolute limit (ADR 0222) |
 
 **Level 2 (ADR 0033) is not part of this table.** The budgets above are for level 1: the scan is complete and usable before level 2 starts, and the second pass (section 9.3) runs external indexers, whose time and memory depend on the project and its build tools and cannot be measured by the benchmark of CI. Level 2 is bounded by limits instead, which are configuration keys with defaults in `config/default.toml` (section 14): `level2.timeout_seconds` 900, `level2.max_memory_mb` 4096 (per indexer by `level2.indexer_memory_mb`, ADR 0100), `level2.max_output_bytes` 512 MiB, `level2.max_index_bytes` 256 MiB. Since ADR 0072 level 2 also runs in the background after a scan from the browser; it stays outside the budgets (the scan has returned by then), is bounded by the same limits and by `level2.max_parallel_runs` 1 and `level2.ui_cooldown_seconds` 60. Exceeding one stops the indexer and keeps level 1 (`RES-502`, `RES-504`, `RES-503`, `RES-501`). What the indexers cost on the pinned corpora (one cold run each on the measuring machine, measured by hand, `docs/accuracy.md`) is the reference for choosing those limits:
 
@@ -998,7 +1005,7 @@ The time and memory of the import itself (decoding, mapping, replacing) are not 
 - **Do not poll:** OS file events, WebSocket push.
 - **Do not over-fetch:** paginated APIs, virtualised UI, compact MCP responses (green for tokens too).
 - **Respect the device:** background work is throttled on battery power and when the window is hidden.
-- **Lean dependencies:** `cargo-machete` (unused dependencies) and `cargo-bloat` (size) run in CI; every new dependency needs a sentence of justification in the PR.
+- **Lean dependencies:** `cargo-machete` (unused dependencies) runs in CI and the size budget of the release binary fails the release (no `cargo-bloat`, ADR 0215); every new dependency needs a sentence of justification in the PR.
 - **Measure energy:** CPU time per scan is tracked as an energy proxy next to wall time in the benchmark report.
 
 ---
@@ -1018,13 +1025,13 @@ The time and memory of the import itself (decoding, mapping, replacing) are not 
 | Security | canary-secret suite (S-02), path traversal, token checks | `cargo test` |
 | Performance | budgets of 16.1 | `criterion`, `tools/bench` |
 
-Coverage target: ≥ 80 % lines for `domain` and `application`; adapters are covered by integration tests.
+Coverage target: ≥ 80 % lines for `domain` and `application`, measured by `cargo-llvm-cov` in the nightly workflow, first as a warning (ADR 0215); adapters are covered by integration tests.
 
 ### 17.2 Corpus and accuracy
 
 - `corpus/` holds pinned versions of real repositories per full-tier language, with expected results (counts and a sample of exact symbols and references).
 - There are two C# references. The **private reference** is the product owner's own C# application, available only on the product owner's machine and never copied into this repository. Its expected counts are the baseline measured with the counting rule of ADR 0017 (types, methods, properties, fields, events and enum members of `src`), kept by the product owner and compared locally; a later scan MUST reproduce them or document every difference as an improvement. The **public reference** is a pinned public C# project chosen by ADR with its expected counts recorded in `corpus/`; CI uses only this one.
-- Corpus projects follow the product owner's own repositories (ADR 0011): TypeScript/JavaScript, Python, Kotlin and Java use public repositories of the product owner; Rust uses CodeSkimr itself at a pinned commit, with part of the expected values checked by hand. Only public projects are used in CI.
+- Corpus projects follow the product owner's own repositories (ADR 0011): TypeScript/JavaScript, Python, Kotlin and Java use public repositories of the product owner; Rust uses CodeSkimr itself at a pinned commit, with part of the expected values checked by hand; Go uses `spf13/cobra` (Apache-2.0, ADR 0207), whose declarations are counted independently with the Go standard library. Only public projects are used in CI.
 - Accuracy targets per full-tier language:
   - symbols ≥ 99 %
   - **level 1** (ADR 0033, decisions 6, 7 and 14): level 1 keeps every match and marks it unchecked, so the old target "references marked `certain` ≥ 98 % correct" no longer applies to it. What counts is that recall is not lower than before PR #133 (measured for every language with a reference tool) and that the share of unchecked results is reported per language
@@ -1048,7 +1055,7 @@ Coverage target: ≥ 80 % lines for `domain` and `application`; adapters are cov
 3. Dylint `no_literals`; ESLint (`no-magic-numbers`, `i18next/no-literal-string`)
 4. Duplicate detection `jscpd` (Rust + TS), threshold 0
 5. Crate dependency check (table 4.2) and module cycle check
-6. Code generation up to date (error codes, i18n keys, tokens, OpenAPI client): regenerate, then `git diff --exit-code`
+6. Code generation up to date (error codes, i18n keys, tokens): regenerate, then `git diff --exit-code`
 7. Error-code registry checks (E-02); i18n completeness
 8. Tests: unit, golden, integration, security
 9. Benchmarks against baseline (16.1): every night on `main`, not in every PR (ADR 0165)
@@ -1190,7 +1197,7 @@ This is the catalogue of `errors/error-codes.toml` as of 2026-11-21 (`docs/error
 | PRJ-105 | `project_recent_scans_invalid` | The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count). |
 | PRJ-201 | `project_not_found` | No project with this id exists. |
 | PRJ-301 | `project_already_registered` | A project with the same source is already registered. |
-| PRJ-302 | `snapshot_in_progress` | A scan for this project is already running. |
+| PRJ-302 | `snapshot_in_progress` | A scan for this project is already running, in this or in another program. |
 | PRJ-303 | `scan_cancelled` | The scan was cancelled by the user; no snapshot was written. (info) |
 | PRJ-501 | `too_many_scans` | As many scans run at the same time as the server allows; try again when one has ended. |
 | PRJ-502 | `scan_report_not_stored` | The report of the scan (its level and what level 2 did per language) could not be stored; the scan and its snapshot are stored. (warning) |

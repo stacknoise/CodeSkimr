@@ -89,7 +89,7 @@ If port 7421 is taken, the server stops with `API-301`; set another one with `--
 
 ## Configuration
 
-Settings are applied in this order, later wins: the defaults built into the program, your user configuration file, the file `.codeskimr.toml` in the scanned folder, and `--set key=value` on the command line (the value is TOML, for example `--set scan.excluded_folders=["a","b"]`). A key that does not exist is refused with `CFG-103`, a value outside its range with `CFG-101`. The complete list of keys with explanations is `config/default.toml`.
+Settings are applied in this order, later wins: the defaults built into the program, your user configuration file, the file `.codeskimr.toml` in the scanned folder, and `--set key=value` on the command line (the value is TOML, for example `--set scan.excluded_folders=["a","b"]`). A key that does not exist is refused with `CFG-103`, a value outside its range with `CFG-101`. The complete list of keys with explanations is in the chapter [Parameters](parameters.md).
 
 ## Uninstalling
 

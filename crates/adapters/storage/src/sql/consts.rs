@@ -60,7 +60,7 @@ pub const MAX_SNAPSHOT_ID: &str = "SELECT MAX(id) FROM snapshots";
 pub const MAX_PROJECT_ID: &str = "SELECT MAX(id) FROM projects";
 
 /// Files of the newest snapshot of a project: project id.
-pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc, syntax_errors \
+pub const LATEST_FILES: &str = "SELECT snapshot_id, id, path, language, content_hash, loc, syntax_errors, legacy_text \
     FROM files WHERE snapshot_id = (SELECT MAX(id) FROM snapshots WHERE project_id = ?1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = ?1 AND p.removing = 1)) \
     ORDER BY path";
 /// Id of the newest snapshot of a project, null without one: project id.
@@ -274,10 +274,10 @@ pub const ORIGIN_REFERENCES_DELETE: &str = "DELETE FROM symbol_references WHERE 
 pub const ORIGIN_SYMBOLS_DELETE: &str =
     "DELETE FROM symbol_rows WHERE file_id = ?1 AND origin = ?2";
 
-/// Adds a file: snapshot, id, path, language, hash, loc, syntax errors.
+/// Adds a file: snapshot, id, path, language, hash, loc, syntax errors, read as Windows-1252.
 pub const FILE_INSERT: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors, legacy_text) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
 /// start line and column, end line and column, signature, doc, origin, content hash, test mark,
 /// entry point mark, fewest and most arguments, extension mark.
@@ -393,8 +393,8 @@ pub const SYNTAX_PROBLEMS: &str = "SELECT file_id, kind, start_line, start_colum
 pub const FILE_REMOVE: &str = "DELETE FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Copies the files of the previous snapshot that were not analysed again: previous, new.
 pub const CARRY_FILES: &str = "INSERT INTO files \
-    (snapshot_id, id, path, language, content_hash, loc, syntax_errors) \
-    SELECT ?2, id, path, language, content_hash, loc, syntax_errors FROM files \
+    (snapshot_id, id, path, language, content_hash, loc, syntax_errors, legacy_text) \
+    SELECT ?2, id, path, language, content_hash, loc, syntax_errors, legacy_text FROM files \
     WHERE snapshot_id = ?1 AND path NOT IN (SELECT path FROM files WHERE snapshot_id = ?2)";
 /// Number of files, symbols and references of a snapshot: snapshot, number of references of kind
 /// `test` that the snapshot holds (counted by `read_models::rebuild`). The references are the sum
@@ -1349,10 +1349,22 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
 /// it confirmed with the time, commit and mode of this scan: snapshot, created, commit, mode.
 pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
     commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
-    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems) \
+    mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, layer_violations_new, \
+    layer_violations_old, module_cycles, rules_digest) \
     SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
-    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems \
+    loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, \
+    layer_violations_new, layer_violations_old, module_cycles, rules_digest \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
+
+/// The digest of the rules that the newest point of a snapshot was judged with: snapshot.
+pub const DRIFT_DIGEST: &str = "SELECT rules_digest FROM trend_points WHERE snapshot_id = ?1 \
+    ORDER BY id DESC LIMIT 1";
+
+/// Writes the drift figures into the newest point of a snapshot (ADR 0219): snapshot, layer
+/// violations new, layer violations old, rings, digest.
+pub const DRIFT_RECORD: &str = "UPDATE trend_points SET layer_violations_new = ?2, \
+    layer_violations_old = ?3, module_cycles = ?4, rules_digest = ?5 WHERE id = \
+    (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
 /// Stores a row for every file of the snapshot whose content hash differs from the newest row of
 /// its path (or that has no row yet, then it is the baseline), with the highest cyclomatic

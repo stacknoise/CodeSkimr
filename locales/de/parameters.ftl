@@ -99,7 +99,6 @@ parameter-budgets-scan-compare-ms = Ziel für den Vergleich zweier Scans samt Ve
 parameter-budgets-patterns-find-ms = Ziel für das Finden der Entwurfsmuster in einem Projekt mit 100.000 Zeilen, in Millisekunden.
 parameter-budgets-idle-cpu-percent = Ziel für die Prozessorlast des Programms im Leerlauf, in Prozent.
 parameter-budgets-memory-1m-loc-mb = Ziel für den Speicher des Programms bei einem Projekt mit einer Million Zeilen, in Megabyte.
-parameter-budgets-binary-size-mb = Ziel für die Größe der Programmdatei, in Megabyte.
 parameter-budgets-regression-tolerance-percent = Um wie viel langsamer als das gespeicherte Ergebnis ein Benchmark werden darf, bevor er als Verschlechterung gilt, in Prozent.
 parameter-explain-ai-enabled = Ob der Quelltext eines Symbols zur Erklärung an einen KI-Anbieter gesendet werden darf. Standardmäßig aus. Ändern geht nur in der Konfigurationsdatei oder in den Einstellungen der Erklärung, nie über diese Liste.
 parameter-explain-ai-provider = Der Anbieter, der erklärt: none, anthropic (API mit einem Schlüssel aus dem Schlüsselbund des Systems) oder local (ein Modell hinter einer Loopback-Adresse).

@@ -29,15 +29,15 @@ Der Baum ist virtualisiert: Er bleibt auch bei Hunderttausenden Einträgen schne
 
 Für den gewählten Typ: Brotkrumenpfad, Name mit Art und Sichtbarkeit, Dokumentation, zehn Metrik-Kacheln und eine Tabelle der Member (Chips Alle, Eigenschaften, Methoden, „nur öffentlich“).
 
-Die Metriken sind unter anderem Codezeilen, zyklomatische Komplexität, Wartbarkeitsindex und Instabilität. Jede ist gegen Grenzwerte aus der Konfiguration (`metrics.*` in `config/default.toml`) als gut, mittel oder schlecht gefärbt. **Neben der Farbe steht immer die Zahl**; der Tooltip einer Spalte nennt die Grenzen.
+Die Metriken sind unter anderem Codezeilen, zyklomatische Komplexität, Wartbarkeitsindex und Instabilität. Jede ist gegen Grenzwerte aus der Konfiguration (Gruppe `metrics.*`, siehe [Parameter](parameter.md)) als gut, mittel oder schlecht gefärbt. **Neben der Farbe steht immer die Zahl**; der Tooltip einer Spalte nennt die Grenzen.
 
-Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex und keine Dokumentation und keine Sichtbarkeit, außer Dart: Dort ist ein Name mit `_` privat.
+Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex und keine Dokumentation und keine Sichtbarkeit, außer Dart und Swift: In Dart ist ein Name mit `_` privat. In Swift geben die Schlüsselwörter `open`, `public`, `package`, `internal`, `fileprivate` und `private` die Sichtbarkeit an (ohne Schlüsselwort gilt `internal`; die Fälle eines Enums haben keine). Eine `extension` ist in Swift kein eigener Eintrag: Ihre Mitglieder stehen unter dem erweiterten Typ, als `Typ.Mitglied`. In R ist eine Funktion ein Name, dem eine Funktion zugewiesen wird (`f <- function(...)`); R6-, Reference- und S4-Klassen mit ihren Methoden werden gefunden, wo der Code sie im Aufruf benennt, andere Werte sind keine Symbole.
 
 ## Quelltext-Spalte
 
 Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder des Typs).
 
-- Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan. Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein.
+- Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan. Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein. Ein Hinweis über dem Code sagt es, wenn sich die Datei seit dem letzten Scan geändert hat; scannen Sie das Projekt dann neu.
 - Nur ein Projekt, das ein Ordner auf Ihrem Rechner ist, hat Quelltext. Bei einem Git-Projekt sagt die Spalte das.
 - Eine fehlende Datei ergibt `SRC-201`, eine Datei über 16 MiB `SRC-501`. Pfade außerhalb des Projektordners werden abgelehnt, auch über Verknüpfungen.
 - Eine Deklaration wird immer ganz gezeigt; nur eine Sicherheitsgrenze von 100 000 Zeilen kürzt, mit Hinweis.
@@ -101,7 +101,6 @@ Wie es gezeichnet wird:
 Im Dialog „Darstellung wählen“:
 
 - Das Ablaufdiagramm ist der Standard.
-- Pseudocode (lokal) steht in der Liste, ist aber ausgegraut, mit dem Grund als Tooltip, bis es ihn gibt.
 - Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten …“.
 - Die Grenze `explain.flow.max_nodes` lässt sich im Dialog „Parameter“ ändern (sie gilt ab dem nächsten Start des Programms).
 
@@ -168,6 +167,7 @@ Die Seite **Symbole vergleichen** zeigt zwei Symbole nebeneinander: ihre Kennzah
 - **Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite.
 - Aus der Konventionsprüfung kommen Sie ohne Suche in den Vergleich: Jeder Fund zu doppeltem Code (`CHK-102`) hat dort den Icon-Knopf **Vergleichen** neben dem Stift (ausgegraut mit Tooltip bei anderen Funden). Er zeigt die Stelle der Kopie links und die des Originals rechts.
 - Auf der Konsole gibt `codeskimr compare-symbols <a> <b>` dasselbe aus.
+- Hat sich die Datei einer Seite seit dem letzten Scan geändert, sagt das ein Hinweis über den Kennzahlen, weil die Zeilen vielleicht nicht mehr zum Symbol passen; die Konsole gibt denselben Hinweis aus.
 
 ### Aufbau
 
@@ -260,10 +260,22 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 - Die Ansicht zählt die Sekunden, zeigt den Text, wie die KI ihn schreibt, und nennt, nach wie vielen Sekunden ohne Daten das Programm aufgibt. Auch die Zeit bis zum ersten Wort zählt; ein großes lokales Modell braucht also eine längere Wartezeit.
 - Verlassen Sie die Methode und kommen zurück, läuft die Anfrage weiter (und steht im Panel Hintergrundprozesse). Die Ansicht zeigt den Zähler wieder und, sobald die Antwort da ist, die Antwort. „Senden“ wartet solange, so wird dieselbe Anfrage nie doppelt gestartet.
 
+**Ausgabe: Erklärung oder Pseudocode**
+
+- Im Auswahlfeld **Ausgabe** wählen Sie, was die KI schreibt: eine **Erklärung** in Worten oder **Pseudocode**, also den Ablauf der Methode in kurzen Zeilen. Ein Wechsel liest die Vorschau neu, gesendet wird erst wieder mit **Senden**.
+- Beim Pseudocode bekommt die KI den Code mit Zeilennummern und sagt zu jeder Pseudocode-Zeile, welche Codezeilen sie beschreibt. Ein Klick auf eine Pseudocode-Zeile markiert diese Codezeilen, ein Klick auf eine Codezeile markiert die passende Pseudocode-Zeile.
+- Nennt die KI Zeilen, die nicht zur Methode gehören, bleibt die Pseudocode-Zeile ohne Verknüpfung (ausgegraut, der Tooltip sagt warum). Es wird nie Code außerhalb der Methode markiert.
+
+| Frage | Antwort |
+|---|---|
+| Wo stehen die Zeilennummern? | Links im Code; dieselben Nummern gehen an die KI. |
+| Warum ist eine Pseudocode-Zeile ausgegraut? | Die KI hat Zeilen genannt, die nicht zur Methode gehören. |
+| Ist der Pseudocode genau? | Er stammt von der KI und kann Fehler enthalten; prüfen Sie ihn am Code. |
+
 **Gespeicherte Erklärungen**
 
 - Eine gespeicherte Erklärung erscheint sofort. **Neu erklären** fragt die KI noch einmal.
-- Eine Erklärung bleibt auf diesem Rechner gespeichert, solange Text der Methode, Anbieter, Modell, Detailgrad und Sprache gleich bleiben. Wer eine solche Methode noch einmal erklären lässt, sieht die gespeicherte Erklärung (Hinweis „Gespeicherte Erklärung, nichts wurde gesendet“), und es wird nichts gesendet.
+- Eine Erklärung bleibt auf diesem Rechner gespeichert, solange Text der Methode, Anbieter, Modell, Detailgrad, Sprache und Ausgabe gleich bleiben. Wer eine solche Methode noch einmal erklären lässt, sieht die gespeicherte Erklärung (Hinweis „Gespeicherte Erklärung, nichts wurde gesendet“), und es wird nichts gesendet.
 - Der Reiter in den Einstellungen zeigt, wie viele gespeichert sind, und hat den Knopf **Vergessen**.
 
 Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört am Code geprüft. Die KI-Erklärung gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.

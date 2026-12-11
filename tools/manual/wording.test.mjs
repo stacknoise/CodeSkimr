@@ -28,3 +28,19 @@ test("skips exempt lines and fenced code", () => {
   assert.equal(findForbidden("```\nTODO\n```").length, 0);
   assert.equal(findForbidden("```\nx\n```\nTODO").length, 1);
 });
+
+test("finds internal notes", () => {
+  assert.equal(findForbidden("<!-- Generated from the program -->").length >= 2, true);
+  assert.equal(findForbidden("Erzeugt mit `node tools/manual/parameters.mjs --write`").length >= 1, true);
+  assert.equal(findForbidden("Siehe `docs/cli.md`.").length, 1);
+  assert.equal(findForbidden("Die Werte stehen in `config/default.toml`.").length, 1);
+  assert.equal(findForbidden("Do not edit it by hand.").length, 1);
+  assert.equal(findForbidden("Nicht von Hand ändern.").length, 1);
+  assert.equal(findForbidden("Der RC wird gebaut.").length, 1);
+});
+
+test("leaves product paths alone", () => {
+  assert.equal(findForbidden("`codeskimr export shop --html docs/shop.html`").length, 0);
+  assert.equal(findForbidden("Pfad `web/src/api/*`").length, 0);
+  assert.equal(findForbidden("Die Regel wird von Hand geschrieben.").length, 0);
+});

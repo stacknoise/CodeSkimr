@@ -73,6 +73,7 @@ pub struct LanguagePack {
     pub(crate) block_nodes: HashSet<String>,
     pub(crate) doc_prefixes: Vec<String>,
     pub(crate) doc_before_declaration: Option<HashSet<String>>,
+    pub(crate) doc_wrappers: HashSet<String>,
     pub(crate) static_keywords: HashSet<String>,
     /// Kind a declaration gets inside a parent: (parent kind, kind) to kind.
     kinds_by_parent: HashMap<(SymbolKind, SymbolKind), SymbolKind>,
@@ -224,6 +225,7 @@ impl LanguagePack {
             block_nodes: manifest.block_nodes.into_iter().collect(),
             doc_prefixes: manifest.doc_prefixes,
             doc_before_declaration: manifest.doc_before_declaration.map(into_set),
+            doc_wrappers: into_set(manifest.doc_wrappers),
             static_keywords: manifest.static_keywords.into_iter().collect(),
             doc_summary: manifest.doc_summary,
             doc_block: manifest.doc_block,

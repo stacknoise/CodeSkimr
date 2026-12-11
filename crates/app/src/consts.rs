@@ -39,14 +39,18 @@ pub const TOKEN_LOCK_WAIT: Duration = Duration::from_secs(10);
 /// How often it looks at the lock while it waits.
 pub const TOKEN_LOCK_POLL: Duration = Duration::from_millis(50);
 pub const TOKEN_LOCK_FILE: &str = "token.lock";
+/// The folder inside the data folder that holds the scan locks of the projects.
+pub const SCAN_LOCK_DIR: &str = "scan-locks";
+/// The ending of a scan lock file, after the number of the project.
+pub const SCAN_LOCK_SUFFIX: &str = ".lock";
 /// The folder of the Git clones inside the data folder.
 pub const GIT_CACHE_DIR: &str = "git";
 /// The user configuration file inside the configuration folder.
 pub const USER_CONFIG_FILE: &str = "config.toml";
 /// The folder of the language packs next to the executable or the current folder.
 pub const LANGUAGES_DIR: &str = "languages";
-/// The file that makes a folder a language pack.
-pub const PACK_FILE: &str = "language.toml";
+/// The file that makes a folder a language pack (one source: the parsing crate).
+pub use codeskimr_parsing::MANIFEST_FILE as PACK_FILE;
 /// The folder inside the data folder that holds the language packs written from the program.
 pub const PACKS_CACHE_DIR: &str = "languages";
 /// The file that says a folder of embedded packs was written completely.
@@ -405,8 +409,8 @@ pub const LAUNCH_PAGE_TAIL: &str = "\">\n";
 pub const LAUNCH_FRAGMENT: &str = "/#code=";
 /// Characters of a launch code: 128 bits as hexadecimal digits.
 pub const LAUNCH_CODE_CHARS: usize = 32;
-/// Path of the launch code route on the local server.
-pub const LAUNCH_CODE_PATH: &str = "/api/v1/session/launch-code";
+/// Path of the launch code route on the local server (one source: the server crate).
+pub use codeskimr_server::LAUNCH_CODE_PATH;
 /// Name of the field with the code in the answer.
 pub const FIELD_CODE: &str = "code";
 /// Name of the field that says whether a code is still waiting.
@@ -415,8 +419,8 @@ pub const FIELD_PENDING: &str = "pending";
 pub const HTTP_OK: u16 = 200;
 /// Status of an answer that refuses the token.
 pub const HTTP_UNAUTHORIZED: u16 = 401;
-/// Loopback address the local server listens on.
-pub const LOOPBACK_HOST: &str = "127.0.0.1";
+/// Loopback address the local server listens on (one source: the secrets crate).
+pub use codeskimr_secrets::LOOPBACK_HOST;
 /// Longest wait for a connection to the local server, in milliseconds.
 pub const CONNECT_TIMEOUT_MS: u64 = 2_000;
 /// Longest wait for an answer of the local server, in milliseconds.

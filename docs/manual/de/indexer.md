@@ -4,9 +4,9 @@
 
 Ebene 2 macht Verwendungen **exakt**: Statt zu raten, welches `Save()` ein Aufruf meint, übernimmt CodeSkimr die Antwort des Werkzeugs der Sprache, das die Typen kennt, und markiert diese Verwendungen als **geprüft**. Dieses Kapitel erklärt, was Sie installieren, wie Sie es einschalten und was beim Scan passiert.
 
-> **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java und Kotlin gebaut und standardmäßig **aus**.
+> **Stand:** Ebene 2 ist für C#, TypeScript, JavaScript, Python, Rust, Java, Kotlin, PHP und Go gebaut und standardmäßig **aus**.
 
-Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole, `docs/accuracy.md` im Quellcode-Repository) zeigen, wie weit „geprüft“ heute trägt:
+Die Messungen an öffentlichen Beispielprojekten (je 150 Symbole) zeigen, wie weit „geprüft“ heute trägt:
 
 | Sprache    | Genauigkeit | Trefferquote | Anmerkung                                                                                                                                             |
 | ---------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,9 +38,11 @@ CodeSkimr **lädt nie einen Indexer herunter oder installiert ihn** und führt n
 | Python                 | `scip-python` (`npm install --global @sourcegraph/scip-python`)                                                                      | Node.js, die Python-Umgebung des Projekts                                         |
 | Rust                   | `rust-analyzer` (`rustup component add rust-analyzer`)                                                                               | Cargo und die Werkzeugkette, die das Projekt verlangt (`rust-toolchain.toml`)     |
 | Java, Kotlin           | `scip-java` (siehe seine Installationsanleitung)                                                                                     | ein JDK, der Maven- oder Gradle-Build des Projekts                                |
+| Go                     | `scip-go` (`go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10`)                                                  | Go 1.24 oder neuer, die Module des Projekts heruntergeladen (`go mod download`) |
+| PHP                    | `scip-php` (Version 0.0.2: mit `git clone` holen, darin `composer install --no-dev` ausführen und seine `bin/scip-php` in den `PATH` legen; CodeSkimr startet es mit einem eigenen kleinen Skript) | PHP 8.2 oder neuer, Composer, ein Projekt mit `composer.lock` und installiertem Ordner `vendor/` |
 | ABAP                   | `abaplint` (`npm install --global --ignore-scripts @abaplint/core@2.120.132`; CodeSkimr startet es mit einem eigenen kleinen Skript) | Node.js 22.13 oder neuer; vom Projekt wird nichts gebaut oder wiederhergestellt   |
 
-Go, PHP und Ruby (Basis-Stufe) sowie C und C++ (volle Stufe, Ebene 2 folgt später) haben keine Ebene 2; ihre Verwendungen bleiben ungeprüft. ABAP nutzt abaplint, das die Dateien liest und keinen Code des Projekts ausführt; Node.js startet mit seinem Berechtigungsmodell (Projekt lesen, den Index schreiben, kein Kindprozess), das Netz ist aber nicht eingeschränkt. Jeder Indexer hat eine Mindestversion, die die Prüfung unten meldet.
+R, Ruby und Swift (Basis-Stufe) sowie C und C++ (volle Stufe, Ebene 2 folgt später) haben keine Ebene 2; ihre Verwendungen bleiben ungeprüft. Bei Go lädt CodeSkimr nie selbst Module: Führen Sie zuerst `go mod download` im Projekt aus. Go übersetzt die Pakete des Projekts; mit cgo laufen dabei auch C-Compiler und `pkg-config` mit Ihren Rechten und ohne Netzsperre, bestätigen Sie Ebene 2 für Go deshalb nur für Projekte, denen Sie vertrauen. CodeSkimr benutzt das auf Ihrem Rechner installierte Go und nie eine neuere Toolchain, die eine `go.mod` nennen kann, und Go lädt kein Modul aus dem Netz (ein fehlendes Modul oder ein zu altes Go ist ein Fehler, führen Sie deshalb zuerst `go mod download` aus). Eine `go.work`-Datei kann Ordner außerhalb des Projekts einbinden; Go liest auch deren Quelltext. Pakete und Variablen auf Paketebene sind in der Go-Unterstützung von CodeSkimr keine Symbole; ihre Verwendungen bleiben so, wie die erste Ebene sie beurteilt hat. Im nativen Modus lädt scip-php die Datei `vendor/autoload.php` des Projekts und führt dabei PHP-Code des Projekts mit Ihren Rechten und ohne Netzsperre aus; bestätigen Sie Ebene 2 für PHP deshalb nur für Projekte, denen Sie vertrauen. CodeSkimr ruft `composer` nie selbst auf: Führen Sie zuerst `composer install` aus (ein Projekt ohne `composer.lock` oder `vendor/` wird als nicht vorbereitet gemeldet, Ebene 1 bleibt). scip-php schreibt kurz eine Datei `index.scip` in den Projektordner, die das Skript sofort wegräumt; hat das Projekt schon eine solche Datei, wird es nicht indiziert. ABAP nutzt abaplint, das die Dateien liest und keinen Code des Projekts ausführt; Node.js startet mit seinem Berechtigungsmodell (Projekt lesen, den Index schreiben, kein Kindprozess), das Netz ist aber nicht eingeschränkt. Jeder Indexer hat eine Mindestversion, die die Prüfung unten meldet.
 
 Der Indexer wird im `PATH` Ihres Benutzers gesucht. Ordner innerhalb des Projekts werden aus dem `PATH` entfernt, ein Repository kann sich also kein eigenes `dotnet` oder `node` unterschieben. Eine virtuelle Umgebung im Projekt (`.venv`) wird deshalb für `scip-python` **nicht** gefunden: Aktivieren Sie sie außerhalb des Projekts oder installieren Sie die Werkzeuge global.
 
@@ -97,7 +99,7 @@ Einen Indexer auszuführen heißt, Build-Werkzeuge Ihres Projekts auszuführen, 
 - Nach einem geöffneten Fenster gilt eine Pause von `level2.confirm_window_cooldown_seconds` (Standard 30), bevor ein weiteres öffnet (`API-504`). In dieser Zeit ist der Schalter ausgegraut, und sein Tooltip nennt die Wartezeit.
 - Eingeschaltet wird nur mit dem Schalter; einen zweiten Knopf „Einschalten“ gibt es nicht. Die Ansicht fragt alle `ui.level2_poll_seconds` (2) nach dem Zustand, höchstens `ui.level2_poll_max_seconds` (300) lang.
 
-Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an einen Commit**: Wird das Projekt auf einen anderen Ordner oder ein anderes Repository gelegt, ist es wieder unbestätigt, ein `git pull` am selben Ort bleibt aber bestätigt. Eine Einstellung `level2` in der `.codeskimr.toml` des Projekts selbst wird **ignoriert**, damit ein gescanntes Repository weder einschalten kann, dass seine eigenen Build-Skripte laufen, noch eine Grenze anheben.
+Die Bestätigung ist an Name, Ort und Branch des Projekts gebunden, **nicht an einen Commit**: Wird das Projekt auf einen anderen Ordner oder ein anderes Repository gelegt, ist es wieder unbestätigt, ein `git pull` am selben Ort bleibt aber bestätigt. Stellen Sie ein Projekt auf eine andere Quelle um und später zurück, gilt die alte Bestätigung (ebenso die Wahl der Engine und die Freigabe des Root-Daemons) nicht mehr: Sie bestätigen neu, weil dazwischen fremder Code im Projekt lag. Bestätigungen, die schon bestehen, bleiben gültig. Eine Einstellung `level2` in der `.codeskimr.toml` des Projekts selbst wird **ignoriert**, damit ein gescanntes Repository weder einschalten kann, dass seine eigenen Build-Skripte laufen, noch eine Grenze anheben.
 
 ## Wann es läuft
 
@@ -121,7 +123,7 @@ Was auch schiefgeht: Der Scan ist fertig, und Ebene 1 bleibt. Ein fehlschlagende
 
 ## Grenzen
 
-Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen in der Datei `config/default.toml` im Quellcode-Repository, Abschnitt `[level2]` (Sie können sie in Ihrer Benutzerkonfiguration setzen):
+Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt allen Kindprozessen beendet, und Ebene 1 bleibt. Die Werte stehen im Abschnitt `[level2]` der Einstellungen (Sie können sie in Ihrer Benutzerkonfiguration setzen, siehe [Parameter](parameter.md)):
 
 | Einstellung                                                                                                                                   | Vorgabe | Fehler                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------- |
@@ -134,7 +136,7 @@ Jeder Lauf ist begrenzt; ein Indexer, der eine Grenze überschreitet, wird samt 
 | `min_project_uses` (wenigste Verwendungen von Projekt-Symbolen, ab denen Ebene 2 ein Urteil abgibt; 0 schaltet es ab)                         | 20      | `RES-305` (Hinweis, kein Fehler) |
 | `max_created_symbols` (Höchstzahl der Symbole, die Ebene 2 selbst anlegt, z. B. durch Makros erzeugte Typen)                                  | 100000  | `RES-303`                        |
 
-Ein großes TypeScript-Projekt braucht viel mehr Speicher als die anderen Indexer. Deshalb können Sie einem Indexer über seinen Namen eine eigene Grenze geben (`rust-analyzer`, `scip-dotnet`, `scip-java`, `scip-python`, `scip-typescript`; TypeScript, JavaScript und TSX teilen sich `scip-typescript`, Java und Kotlin `scip-java`), zum Beispiel in Ihrer Benutzerkonfiguration:
+Ein großes TypeScript-Projekt braucht viel mehr Speicher als die anderen Indexer. Deshalb können Sie einem Indexer über seinen Namen eine eigene Grenze geben (`rust-analyzer`, `scip-dotnet`, `scip-go`, `scip-java`, `scip-php`, `scip-python`, `scip-typescript`; TypeScript, JavaScript und TSX teilen sich `scip-typescript`, Java und Kotlin `scip-java`), zum Beispiel in Ihrer Benutzerkonfiguration:
 
 ```toml
 [level2.indexer_memory_mb]
@@ -173,7 +175,7 @@ Braucht ein Paket Hosts (etwa um Pakete zu laden), bekommt der Container keine d
 
 **Warum Engine, Root-Daemon und die Bestätigung nur in der Konsole gehen.** Ebene 2 startet Programme auf Ihrem Rechner, mit Ihren Rechten; die Wahl der Engine und erst recht die Freigabe eines Root-Daemons bestimmen, womit und mit welchen Rechten sie laufen. Eine Webseite, auch die von CodeSkimr, kann nicht sicher unterscheiden, ob Sie klicken oder ob ein anderes Programm oder eine fremde Seite im Browser in Ihrem Namen klickt. Deshalb gibt der Browser diese Entscheidungen nie: Sie fallen in einem Terminal, in dem Sie bewusst einen Befehl ausführen und bei der Freigabe den Namen des Projekts selbst eintippen. In der Projekte-Ansicht kopiert der Button **Befehl kopieren** den passenden Befehl für Sie in die Zwischenablage; bei der Engine tippen Sie `docker`, `podman` oder `none` dahinter. Ausschalten ist dagegen ungefährlich (es nimmt nur etwas zurück) und geht deshalb auch im Browser.
 
-Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird. Siehe `docs/cli.md` und `docs/level2-container.md`.
+Wahl und Freigabe sind an Quelle, Ort und Branch des Projekts gebunden und enden, wenn das Projekt umgehängt wird.
 
 ## Fehler
 

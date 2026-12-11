@@ -1,10 +1,8 @@
 # Parameter
 
-<!-- Erzeugt aus `config/default.toml` und den Texten des Programms (`node tools/manual/parameters.mjs --write`); nicht von Hand ändern. -->
-
 ## Die Liste
 
-Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste wird aus dem Programm erzeugt und passt deshalb immer zur Version, die Sie benutzen.
+Die Parameter sind die Einstellungen von CodeSkimr: Grenzen eines Scans, Schwellen der Konventionsprüfung, Ports, Zeitgrenzen und mehr. Dieses Kapitel listet jeden einzelnen mit Bedeutung, möglichen Werten und Standardwert. Die Liste passt immer zur Version, die Sie benutzen.
 
 ### So öffnen
 
@@ -175,7 +173,6 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in |
 | --- | --- | --- | --- | --- |
-| `budgets.binary_size_mb` | Ziel für die Größe der Programmdatei, in Megabyte. | ganze Zahl | `60` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
 | `budgets.cold_start_ms` | Ziel für die Zeit vom Programmstart bis zum ersten bedienbaren Bildschirm, in Millisekunden. Die Leistungsanzeige und die Benchmarks vergleichen damit. | ganze Zahl | `300` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
 | `budgets.conventions_check_ms` | Ziel für die Konventionsprüfung eines ganzen Projekts von 100.000 Zeilen, in Millisekunden. | ganze Zahl | `3000` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |
 | `budgets.explorer_switch_ms` | Ziel für das Wechseln des Symbols im Explorer, in Millisekunden. | ganze Zahl | `16` | Benutzerdatei, Projektdatei, Kommandozeile; App (ab nächstem Start) |

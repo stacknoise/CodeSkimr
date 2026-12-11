@@ -1,6 +1,6 @@
 # 0065 – Setting layers from the UI: a confirmed choice is written to `.codeskimr.toml`
 
-Status: proposed
+Status: accepted (Anton, 2026-12-10, decision card in the project thread "Blueprint und ADR-Status angleichen")
 
 Narrowed by ADR 0145: the remark that suggesting layers stays ruled out no longer holds for a suggestion from the measured dependencies that the user confirms; `layers.set` takes an optional `may_use` per layer for it.
 

@@ -89,7 +89,7 @@ Ist Port 7421 belegt, bricht der Server mit `API-301` ab; einen anderen Port ste
 
 ## Konfiguration
 
-Einstellungen gelten in dieser Reihenfolge, später gewinnt: die ins Programm eingebauten Vorgaben, Ihre Benutzerkonfiguration, die Datei `.codeskimr.toml` im gescannten Ordner und `--set key=value` auf der Kommandozeile (der Wert ist TOML, zum Beispiel `--set scan.excluded_folders=["a","b"]`). Ein Schlüssel, den es nicht gibt, wird mit `CFG-103` abgelehnt, ein Wert außerhalb seines Bereichs mit `CFG-101`. Die vollständige Liste der Schlüssel mit Erklärungen ist `config/default.toml`.
+Einstellungen gelten in dieser Reihenfolge, später gewinnt: die ins Programm eingebauten Vorgaben, Ihre Benutzerkonfiguration, die Datei `.codeskimr.toml` im gescannten Ordner und `--set key=value` auf der Kommandozeile (der Wert ist TOML, zum Beispiel `--set scan.excluded_folders=["a","b"]`). Ein Schlüssel, den es nicht gibt, wird mit `CFG-103` abgelehnt, ein Wert außerhalb seines Bereichs mit `CFG-101`. Die vollständige Liste der Schlüssel mit Erklärungen steht im Kapitel [Parameter](parameter.md).
 
 ## Deinstallieren
 

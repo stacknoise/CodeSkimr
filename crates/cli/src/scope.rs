@@ -13,6 +13,7 @@ use crate::consts::{
     ARG_WITHOUT_LANGUAGE, COMMAND_SCOPE, VALUE_EXPORT_PROJECT, VALUE_FOLDER, VALUE_LANGUAGE,
 };
 use crate::error::CliError;
+use crate::query_common::texts_of;
 
 fn repeated(id: &'static str, value: &'static str, help: String) -> Arg {
     Arg::new(id)
@@ -59,15 +60,6 @@ pub fn command(say: &impl Fn(&str) -> Result<String, CliError>) -> Result<Comman
         .arg(flag(ARG_JSON, say(CLI_ARG_JSON)?)))
 }
 
-fn values(matches: &ArgMatches, id: &str) -> Vec<String> {
-    matches
-        .get_many::<String>(id)
-        .into_iter()
-        .flatten()
-        .cloned()
-        .collect()
-}
-
 /// The arguments of `scope` as the request that runs it.
 pub fn args(matches: &ArgMatches) -> ScopeArgs {
     ScopeArgs {
@@ -75,10 +67,10 @@ pub fn args(matches: &ArgMatches) -> ScopeArgs {
             .get_one::<String>(ARG_SCOPE_PROJECT)
             .cloned()
             .unwrap_or_default(),
-        without_languages: values(matches, ARG_WITHOUT_LANGUAGE),
-        with_languages: values(matches, ARG_WITH_LANGUAGE),
-        without_folders: values(matches, ARG_WITHOUT_FOLDER),
-        with_folders: values(matches, ARG_WITH_FOLDER),
+        without_languages: texts_of(matches, ARG_WITHOUT_LANGUAGE),
+        with_languages: texts_of(matches, ARG_WITH_LANGUAGE),
+        without_folders: texts_of(matches, ARG_WITHOUT_FOLDER),
+        with_folders: texts_of(matches, ARG_WITH_FOLDER),
         reset: matches.get_flag(ARG_RESET),
         json: matches.get_flag(ARG_JSON),
     }

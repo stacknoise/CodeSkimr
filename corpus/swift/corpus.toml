@@ -1,0 +1,94 @@
+# Public Swift reference of CI (blueprint 17.2, ADR 0208). Updating the commit is a deliberate
+# change with new expected values. The product owner has no Swift project at hand (and no Mac), so
+# ADR 0011 allows a well-known permissively licensed one: `Alamofire/Alamofire` (MIT), the library
+# sources in `Source/`.
+
+[project]
+repository = "https://github.com/Alamofire/Alamofire"
+commit = "e2b7fd322870326a017e5612c99d66862e4256d2"
+skip_folders = ["Tests", "Example", "Documentation", "docs", "Resources", "watchOS Example", ".build", ".swiftpm"]
+language = "swift"
+extensions = ["swift"]
+
+[counts]
+files = 47
+module = 47
+class = 49           # `class` and `actor`; 49 counted in the text of the sources
+struct = 64          # 64 counted in the text of the sources
+enum = 47            # 47 counted in the text of the sources
+trait = 27           # protocols; 27 counted in the text of the sources
+type_alias = 39      # 39 counted in the text of the sources
+constructor = 116    # `init`; 116 counted in the text of the sources
+method = 797         # `func` in types and protocols; 797 `func` declarations counted in the text of the sources, none is local or at the top of a file
+enum_member = 167
+property = 218       # computed properties and protocol properties
+field = 359
+constant = 81
+
+[[sample]]
+file = "Source/Core/Session.swift"
+kind = "class"
+name = "Session"
+visibility = "public"
+parent = "Session"
+
+[[sample]]
+file = "Source/Core/Session.swift"
+kind = "constructor"
+name = "init"
+visibility = "public"
+parent = "Session"
+
+[[sample]]
+file = "Source/Core/Session.swift"
+kind = "method"
+name = "request"
+visibility = "public"
+parent = "Session"
+
+[[sample]]
+file = "Source/Core/HTTPMethod.swift"
+kind = "struct"
+name = "HTTPMethod"
+visibility = "public"
+parent = "HTTPMethod"
+
+[[sample]]
+file = "Source/Core/HTTPMethod.swift"
+kind = "constant"
+name = "get"
+visibility = "public"
+parent = "HTTPMethod"
+
+[[sample]]
+file = "Source/Core/AFError.swift"
+kind = "enum"
+name = "AFError"
+visibility = "public"
+parent = "AFError"
+
+[[sample]]
+file = "Source/Core/AFError.swift"
+kind = "enum_member"
+name = "invalidURL"
+parent = "AFError"
+
+[[sample]]
+file = "Source/Features/RequestInterceptor.swift"
+kind = "trait"
+name = "RequestAdapter"
+visibility = "public"
+parent = "RequestInterceptor"
+
+[[sample]]
+file = "Source/Core/ParameterEncoding.swift"
+kind = "type_alias"
+name = "Parameters"
+visibility = "public"
+parent = "ParameterEncoding"
+
+[[references]]
+file = "Source/Core/Session.swift"
+kind = "call"
+target = "DataRequest"
+line = 396
