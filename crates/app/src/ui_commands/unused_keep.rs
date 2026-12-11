@@ -59,7 +59,15 @@ pub(super) fn project_file(
     ports: &ExplorerPorts,
     project: u64,
 ) -> Result<std::path::PathBuf, CodedError> {
-    let project = ports.projects.project(ProjectId::new(project))?;
+    project_file_of(ports.projects.as_ref(), ProjectId::new(project))
+}
+
+/// The project file of a folder project, asked of the catalog that knows the projects.
+pub(super) fn project_file_of(
+    projects: &dyn codeskimr_application::ports::ProjectRepository,
+    project: ProjectId,
+) -> Result<std::path::PathBuf, CodedError> {
+    let project = projects.project(project)?;
     let ProjectSource::Folder(folder) = &project.source else {
         return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
     };

@@ -124,6 +124,7 @@ mod shared_keystore;
 mod source_arg;
 mod start;
 mod starting_folders;
+mod store_service;
 mod sweep_jobs;
 #[cfg(test)]
 mod tool_check_tests;

@@ -22,16 +22,19 @@ fn set(project: u64, value: &str) -> Value {
 fn nobody_sets_the_setting_without_the_proof_of_the_ui() {
     let fixture = Fixture::installed(None);
     let project = fixture.scanned();
-    let callers = [
-        ("owner", principal::resolve()),
-        ("mcp client", principal::remote_client()),
-        ("browser client", principal::browser_client()),
-        ("nobody", principal::nobody()),
-    ];
-    for (who, caller) in callers {
-        let answer = fixture.call_as(caller, "architecture.settings_set", set(project, "full"));
-        assert_eq!(answer, Err(NO_PROOF), "{who} sets the setting");
-    }
+    let answers: Vec<_> = [
+        principal::resolve(),
+        principal::remote_client(),
+        principal::browser_client(),
+        principal::nobody(),
+    ]
+    .into_iter()
+    .map(|caller| fixture.call_as(caller, "architecture.settings_set", set(project, "full")))
+    .collect();
+    assert!(
+        answers.iter().all(|answer| *answer == Err(NO_PROOF)),
+        "{answers:?}"
+    );
 }
 
 #[test]
@@ -87,6 +90,12 @@ mod files {
         (ArchitectureEdits::new(store, files), id)
     }
 
+    fn installed() -> (Fixture, u64) {
+        let fixture = Fixture::installed(None);
+        let project = fixture.scanned();
+        (fixture, project)
+    }
+
     fn rules() -> ArchitectureEdit {
         ArchitectureEdit {
             layers: None,
@@ -122,16 +131,19 @@ mod files {
     #[cfg(unix)]
     #[test]
     fn a_link_as_project_file_is_neither_read_nor_replaced() {
-        let fixture = Fixture::installed(None);
-        let project = fixture.scanned();
+        let (fixture, project) = installed();
         let target = fixture.root.path().join("elsewhere.toml");
         fs::write(&target, "").unwrap();
-        let path = fixture.root.path().join("app").join(FILE);
-        std::os::unix::fs::symlink(&target, &path).unwrap();
+        link_to(&target, &fixture.root.path().join("app").join(FILE));
         let (edits, id) = edits(&fixture, project);
-        let refused = edits.preview(id, &rules()).unwrap_err();
-        assert_eq!(refused.code().entry().id, "CFG-102");
+        let code = edits.preview(id, &rules()).unwrap_err().code();
+        assert_eq!(code.entry().id, "CFG-102");
         assert_eq!(fs::read_to_string(&target).unwrap(), "");
+    }
+
+    #[cfg(unix)]
+    fn link_to(target: &std::path::Path, at: &std::path::Path) {
+        std::os::unix::fs::symlink(target, at).unwrap();
     }
 
     #[test]
