@@ -435,6 +435,20 @@ cli-patterns-line = { $pattern }  { $role }  { $name }  { $path }  ({ $certainty
 cli-patterns-truncated = Die Suche hat an ihrer Grenze aufgehört: { $count } weitere Fundstellen stehen nicht in der Liste.
 cli-patterns-not-judged = Für diese Sprachen nicht beurteilt: { $languages }.
 
+# The command coupling (ADR 0220).
+cli-cmd-coupling = Listet Dateipaare, deren Inhalt sich in denselben Scans geändert hat, mit der Kopplung in Prozent und ob der Code eine Abhängigkeit zwischen ihnen kennt (die Antwort des MCP-Werkzeugs find_change_coupling); beruht auf Scans, nicht auf Git, also ein Hinweis und kein Beweis
+cli-arg-min-shared = Gemeinsame Scans, die ein Paar mindestens braucht
+cli-arg-hidden = Nur Paare ohne Abhängigkeit im Code
+cli-coupling-none = Kein Dateipaar mit genug gemeinsamen Scans gefunden.
+cli-coupling-head = { $count ->
+    [one] Ein Dateipaar, das sich in denselben Scans geändert hat:
+   *[other] { $count } Dateipaare, die sich in denselben Scans geändert haben:
+}
+cli-coupling-line = { $a }  { $b }  { $shared } gemeinsame Scans  { $coupling } %  ({ $kind })
+cli-coupling-hidden = versteckt: keine Abhängigkeit im Code
+cli-coupling-in-code = Abhängigkeit im Code
+cli-coupling-scans = { $scans } Scans gelesen, { $skipped } übersprungen (Massenänderungen und Scans nach einem Update). Ein Scan kann mehrere Commits bündeln.
+
 # The command db-sizes (ADR 0125).
 cli-cmd-db-sizes = Zeigen, wie viel Platz jede Tabelle und jeder Index der Datenbankdatei eines Projekts belegt (die Antwort des Befehls projects.database_sizes); bei einer Datei von vielen Gigabyte dauert das Minuten und sollte nicht neben einem Scan laufen (die Protokolldatei wächst dabei)
 cli-db-sizes-head = Datenbankdatei: { $used } belegt, { $free } frei (Seite { $page })

@@ -21,11 +21,11 @@ use codeskimr_application::ports::{
     Clock, CodeIndex, DiscoveredFile, FileDiscovery, PreviousState, ProjectRepository,
 };
 use codeskimr_cli::{
-    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, DriftQuery, ExplainQuery,
-    ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery, QueryAction,
-    QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery, SymbolsQuery,
-    TestsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown, query_code_report,
-    query_error_json, query_json, query_text,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery, DriftQuery,
+    ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PatternsQuery,
+    QueryAction, QueryKind, RenameQuery, RetentionQuery, RulesQuery, SideArg, SimilarQuery,
+    SymbolsQuery, TestsQuery, UnusedQuery, UsagesQuery, change_markdown, metrics_markdown,
+    query_code_report, query_error_json, query_json, query_text,
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
@@ -35,8 +35,9 @@ use codeskimr_domain::{
 };
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
-    ConstantsArgs, ContextArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError, PatternsArgs,
-    RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools, UnusedArgs, UsagesArgs,
+    ConstantsArgs, ContextArgs, CouplingArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError,
+    PatternsArgs, RenameArgs, RulesArgs, SearchArgs, SimilarArgs, TestsArgs, Tools, UnusedArgs,
+    UsagesArgs,
 };
 use codeskimr_storage::SqliteStore;
 use serde_json::Value;
@@ -375,6 +376,9 @@ fn ask(tools: &Tools, principal: Principal, action: &QueryAction) -> Result<Valu
         QueryAction::Unused(query) => tools.find_unused(&principal, &unused_args(query)),
         QueryAction::Tests(query) => tools.find_tests(&principal, &tests_args(query)),
         QueryAction::Patterns(query) => tools.find_patterns(&principal, &patterns_args(query)),
+        QueryAction::Coupling(query) => {
+            tools.find_change_coupling(&principal, &coupling_args(query))
+        }
         QueryAction::Rules(query) => tools.check_rules(&principal, &rules_args(query)),
         QueryAction::Rename(query) => tools.preview_rename(&principal, &rename_args(query)),
         QueryAction::Modules(query) => tools.get_dependencies(&principal, &modules_args(query)),
@@ -440,6 +444,16 @@ fn modules_args(query: &ModulesQuery) -> DependenciesArgs {
 fn rules_args(query: &RulesQuery) -> RulesArgs {
     RulesArgs {
         project: None,
+        limit: query.limit,
+    }
+}
+
+fn coupling_args(query: &CouplingQuery) -> CouplingArgs {
+    CouplingArgs {
+        project: None,
+        window: None,
+        min_shared: query.min_shared,
+        only_hidden: Some(query.hidden),
         limit: query.limit,
     }
 }
@@ -569,6 +583,7 @@ const fn kind_of(action: &QueryAction) -> QueryKind {
         QueryAction::Unused(_) => QueryKind::Unused,
         QueryAction::Tests(_) => QueryKind::Tests,
         QueryAction::Patterns(_) => QueryKind::Patterns,
+        QueryAction::Coupling(_) => QueryKind::Coupling,
         QueryAction::Rules(RulesQuery { explain: true, .. }) => QueryKind::RulesExplain,
         QueryAction::Rules(_) => QueryKind::Rules,
         QueryAction::Rename(_) => QueryKind::Rename,

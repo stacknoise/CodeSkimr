@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readStatsAddress, writeStatsAddress } from "./address";
-import { HOT_VIEW, HOT_WINDOW_DEFAULT, KINDS_ALL, ORDER_CERTAIN, TAB } from "./consts";
+import {
+  CC_MIN_DEFAULT,
+  CC_WINDOW_DEFAULT,
+  HOT_VIEW,
+  HOT_WINDOW_DEFAULT,
+  KINDS_ALL,
+  ORDER_CERTAIN,
+  TAB,
+} from "./consts";
 
 describe("address of the screen Statistics (ADR 0157)", () => {
   it("reads the defaults from an empty query", () => {
@@ -16,6 +24,9 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       sort: null,
       hotWindow: HOT_WINDOW_DEFAULT,
       hotView: HOT_VIEW.map,
+      ccWindow: CC_WINDOW_DEFAULT,
+      ccMin: CC_MIN_DEFAULT,
+      ccHidden: false,
     });
   });
 
@@ -32,6 +43,9 @@ describe("address of the screen Statistics (ADR 0157)", () => {
       sort: { column: "name", direction: "descending" },
       hotWindow: 100,
       hotView: HOT_VIEW.table,
+      ccWindow: 300,
+      ccMin: 10,
+      ccHidden: true,
     } as const;
     writeStatsAddress(now);
     expect(readStatsAddress()).toEqual(now);
@@ -47,6 +61,10 @@ describe("address of the screen Statistics (ADR 0157)", () => {
     expect(readStatsAddress(new URLSearchParams("window=7&view=x"))).toMatchObject({
       hotWindow: HOT_WINDOW_DEFAULT,
       hotView: HOT_VIEW.map,
+    });
+    expect(readStatsAddress(new URLSearchParams("cc_window=7&cc_min=2"))).toMatchObject({
+      ccWindow: CC_WINDOW_DEFAULT,
+      ccMin: CC_MIN_DEFAULT,
     });
   });
 });

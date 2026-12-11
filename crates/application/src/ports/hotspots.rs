@@ -44,6 +44,21 @@ pub struct FilePoint {
     pub changed: bool,
 }
 
+/// The files that had other content in one scan than before (ADR 0220).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScanChange {
+    /// Id of the snapshot the scan wrote (a plain number, the snapshot may be gone).
+    pub snapshot: u64,
+    /// The time of the scan, seconds since the epoch.
+    pub created: i64,
+    /// How many files changed in the scan, also those that no longer exist.
+    pub changed: u32,
+    /// The scan was made by another version of the program than the scan before it.
+    pub after_update: bool,
+    /// The changed files that still exist in the newest snapshot.
+    pub paths: Vec<String>,
+}
+
 /// Reads the history of files that every scan keeps (adapter: `codeskimr_storage`).
 pub trait FileHistory: Send + Sync {
     /// The files of the newest snapshot with their changes over the last `window` scans, most
@@ -64,4 +79,21 @@ pub trait FileHistory: Send + Sync {
         path: &str,
         window: u32,
     ) -> Result<Vec<FilePoint>, CodedError>;
+
+    /// The scans of the last `window` scans with their changed files, oldest first (ADR 0220).
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+    fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+
+    /// The first type of each given file in the newest snapshot, which the explorer opens; files
+    /// without a type are left out.
+    ///
+    /// # Errors
+    /// `PRJ-201` for an unknown project, otherwise a coded failure of the `STO` group.
+    fn first_types(
+        &self,
+        project: ProjectId,
+        paths: &[String],
+    ) -> Result<Vec<(String, u64)>, CodedError>;
 }

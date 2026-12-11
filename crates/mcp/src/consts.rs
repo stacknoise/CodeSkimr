@@ -33,6 +33,8 @@ pub const TOOL_FIND_SIMILAR_CODE: &str = "find_similar_code";
 pub const TOOL_FIND_CONSTANTS: &str = "find_constants";
 /// Name of the tool that finds design patterns.
 pub const TOOL_FIND_PATTERNS: &str = "find_patterns";
+/// Name of the tool that lists files that change in the same scans (ADR 0220).
+pub const TOOL_FIND_COUPLING: &str = "find_change_coupling";
 /// Name of the tool that checks code against the rules of blueprint section 3.
 pub const TOOL_CHECK_CONVENTIONS: &str = "check_conventions";
 /// Name of the tool that lists the dependencies of a symbol, namespace or layer.

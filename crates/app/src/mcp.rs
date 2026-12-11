@@ -281,6 +281,21 @@ fn exclusive_scanner(
     ))
 }
 
+/// The scanner of `rescan` over the analysis ports: one scan per project at a time.
+fn rescan_scanner(
+    analysis: &Analysis,
+    context: (&Arc<SqliteStore>, &Config, &Locations),
+    channels: (EventBus, &Arc<Secrets>),
+    (limits, running): (Option<Arc<dyn LimitSource>>, RunningScans),
+) -> Arc<dyn ProjectScanner> {
+    let store = context.0;
+    exclusive_scanner(
+        scanner_over(analysis, context, channels, limits),
+        store,
+        running,
+    )
+}
+
 /// The ports of the tools: the store for everything it implements, the analysis ports the
 /// convention check and the snippet fingerprints read files and language packs through, and the
 /// scanner for `rescan`.
@@ -297,15 +312,11 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let analysis = build_analysis(config, locations)?;
-    let scanner = exclusive_scanner(
-        scanner_over(
-            &analysis,
-            (&store, config, locations),
-            (events, secrets),
-            limits,
-        ),
-        &store,
-        running,
+    let scanner = rescan_scanner(
+        &analysis,
+        (&store, config, locations),
+        (events, secrets),
+        (limits, running),
     );
     Ok(Ports {
         projects: store.clone(),
@@ -325,6 +336,7 @@ fn build_ports(
         annotations: store.clone(),
         instructions: instruction_service(&store),
         reports: store.clone(),
+        history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),
         test_reach: Arc::new(TestReach::new(store.clone(), config)),
         rules: Arc::new(StoredRules::new(store.clone())),

@@ -894,6 +894,49 @@ pub const ARG_CERTAINTY: &str = "certainty";
 pub const VALUE_CERTAINTY: &str = "CERTAINTY";
 /// The certainties the command line accepts.
 pub const CERTAINTIES: [&str; 2] = ["certain", "probable"];
+/// Name of the command that lists files that change in the same scans (ADR 0220).
+pub const COMMAND_COUPLING: &str = "coupling";
+/// Option of `coupling`: shared scans a pair needs at least.
+pub const ARG_MIN_SHARED: &str = "min-shared";
+/// Placeholder shown for the number of shared scans.
+pub const VALUE_MIN_SHARED: &str = "SCANS";
+/// Option of `coupling`: only pairs without a dependency in the code.
+pub const ARG_HIDDEN: &str = "hidden";
+/// Names in the answer of `coupling` and in its messages.
+pub mod coupling {
+    /// The list of pairs.
+    pub const PAIRS: &str = "pairs";
+    /// The first file of a pair.
+    pub const FILE_A: &str = "a";
+    /// The second file of a pair.
+    pub const FILE_B: &str = "b";
+    /// The shared scans of a pair.
+    pub const SHARED: &str = "shared";
+    /// The coupling of a pair in percent.
+    pub const COUPLING: &str = "coupling";
+    /// Whether the code has no dependency between the two files.
+    pub const HIDDEN: &str = "hidden";
+    /// The number of scans that were counted.
+    pub const SCANS: &str = "scans";
+    /// The number of scans that were skipped.
+    pub const SKIPPED: &str = "skipped";
+    /// `{ $a }` of the line of a pair.
+    pub const ARG_A: &str = "a";
+    /// `{ $b }` of the line of a pair.
+    pub const ARG_B: &str = "b";
+    /// `{ $shared }` of the line of a pair.
+    pub const ARG_SHARED: &str = "shared";
+    /// `{ $coupling }` of the line of a pair.
+    pub const ARG_COUPLING: &str = "coupling";
+    /// `{ $kind }` of the line of a pair: hidden or in the code.
+    pub const ARG_KIND: &str = "kind";
+    /// `{ $count }` of the head.
+    pub const ARG_COUNT: &str = "count";
+    /// `{ $scans }` of the note.
+    pub const ARG_SCANS: &str = "scans";
+    /// `{ $skipped }` of the note.
+    pub const ARG_SKIPPED: &str = "skipped";
+}
 /// Names in the answer of `patterns` and in its messages.
 pub mod patterns {
     /// The list of places.
