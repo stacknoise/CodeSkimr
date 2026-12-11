@@ -6,8 +6,8 @@ use std::fmt;
 use codeskimr_domain::Ceiling;
 
 use crate::consts::{
-    DATE_MIN_DIGITS, DATE_SEPARATORS, FEATURE_BAND_SIZE, PRERELEASE_MARK, PRERELEASE_STAGES,
-    VERSION_DECORATION, VERSION_SEPARATOR, VERSION_WORD,
+    DATE_MIN_DIGITS, DATE_SEPARATORS, FEATURE_BAND_SIZE, GO_VERSION_PREFIX, PRERELEASE_MARK,
+    PRERELEASE_STAGES, VERSION_DECORATION, VERSION_SEPARATOR, VERSION_WORD,
 };
 
 /// The prerelease part of a version such as `-preview.1`: the stage (position in
@@ -50,17 +50,24 @@ impl ToolVersion {
         Self::read(text, true)
     }
 
-    /// The first version in the output of a tool. Every word is tried in turn; failing that, the
+    /// The first version in the output of a tool. Every word is tried in turn (`go1.24.7` of
+    /// `go version` too: the prefix of Go is dropped); failing that, the
     /// word after `version` may be a single number, as in `openjdk version "21"`, which the JDK
     /// prints for the first release of a line (`17-ea` and `21` too).
     #[must_use]
     pub fn find_in(output: &str) -> Option<Self> {
-        output.split_whitespace().find_map(Self::parse).or_else(|| {
-            let mut words = output.split_whitespace();
-            words.find(|word| word.eq_ignore_ascii_case(VERSION_WORD))?;
-            let word = words.next()?;
-            (!looks_like_date(word)).then(|| Self::read(word, false))?
-        })
+        let word_version = |word: &str| {
+            Self::parse(word).or_else(|| Self::parse(word.strip_prefix(GO_VERSION_PREFIX)?))
+        };
+        output
+            .split_whitespace()
+            .find_map(word_version)
+            .or_else(|| {
+                let mut words = output.split_whitespace();
+                words.find(|word| word.eq_ignore_ascii_case(VERSION_WORD))?;
+                let word = words.next()?;
+                (!looks_like_date(word)).then(|| Self::read(word, false))?
+            })
     }
 
     /// Whether `found` lies within what a project that names `self` lets through under `ceiling`.

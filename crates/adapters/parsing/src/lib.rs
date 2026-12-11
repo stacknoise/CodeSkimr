@@ -66,6 +66,7 @@ mod visibility;
 mod workspace;
 
 pub use analyzer::TreeSitterAnalyzer;
+pub use consts::MANIFEST_FILE;
 pub use digest::Blake3Digest;
 pub use error::ParsingError;
 pub use flow::TreeSitterFlowReader;

@@ -210,7 +210,8 @@ mod tests {
         let tiers = codeskimr_parsing::tiers(&languages()).expect("tiers");
         let tier_of = |id: &str| tiers.iter().find(|(found, _)| found == id).map(|(_, t)| *t);
         assert_eq!(tier_of("csharp"), Some(Tier::Full));
-        assert_eq!(tier_of("go"), Some(Tier::Basic));
+        assert_eq!(tier_of("go"), Some(Tier::Full));
+        assert_eq!(tier_of("ruby"), Some(Tier::Basic));
         assert_eq!(Tier::Full.label(), "full");
         assert_eq!(Tier::Basic.label(), "basic");
     }
