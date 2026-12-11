@@ -151,3 +151,45 @@
 .over {
     color: var(--bad);
 }
+
+.folderBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    margin-bottom: var(--space-8);
+}
+
+.crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.separator {
+    color: var(--muted);
+}
+
+.here {
+    font-weight: 600;
+}
+
+.headHit {
+    fill: transparent;
+}
+
+.clickable {
+    cursor: pointer;
+}
+
+.hatch {
+    pointer-events: none;
+}
+
+.hatchLine {
+    stroke: var(--surface);
+    stroke-opacity: 0.55;
+    stroke-width: 2px;
+}

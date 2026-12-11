@@ -1045,7 +1045,16 @@ pub struct FakeCatalog;
 
 impl ProjectCatalog for FakeCatalog {
     fn overviews(&self) -> Result<Vec<ProjectOverview>, CodedError> {
-        Ok(Vec::new())
+        Ok(vec![ProjectOverview {
+            project: FakeProjects.project(PROJECT)?,
+            latest: None,
+            types: 0,
+            languages: Vec::new(),
+            warnings: Vec::new(),
+            left_out: Vec::new(),
+            removing: false,
+            database: None,
+        }])
     }
 
     fn languages(&self, _id: ProjectId) -> Result<Vec<LanguageShare>, CodedError> {

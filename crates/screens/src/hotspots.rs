@@ -5,29 +5,19 @@
 use std::cmp::Reverse;
 use std::sync::Arc;
 
-use codeskimr_application::access;
-use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{CodeMapRead, FileHistory, HotspotFile, ProjectRepository};
+use codeskimr_application::ports::HotspotFile;
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
-use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     HOTSPOT_CHANGE_SHARE_PERCENT, HOTSPOT_LIMIT, HOTSPOT_LIMIT_MAX, HOTSPOT_MIN_SCANS,
     HOTSPOT_SERIES, HOTSPOT_SERIES_DESCRIPTION, HOTSPOT_SERIES_TITLE, HOTSPOT_WINDOW,
     HOTSPOT_WINDOW_MAX, PERCENT, STATS_HOTSPOTS, STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
     TREND_BETTER, TREND_SAME, TREND_WORSE,
 };
-use super::scans::diff_descriptor;
-
-/// What the hotspot commands read, and the thresholds they judge by.
-pub struct HotspotPorts {
-    pub(super) projects: Arc<dyn ProjectRepository>,
-    pub(super) history: Arc<dyn FileHistory>,
-    pub(super) code_map: Arc<dyn CodeMapRead>,
-    pub(super) thresholds: MetricThresholds,
-}
+use crate::diff_descriptor;
+use crate::ports::HotspotPorts;
 
 /// The input of `stats.hotspots`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -112,23 +102,9 @@ fn score(file: &HotspotFile) -> u64 {
     u64::from(file.changes) * u64::from(file.complexity)
 }
 
-impl HotspotPorts {
-    /// The project a caller may read: `PRJ-201` if it does not exist.
-    pub(super) fn readable(
-        &self,
-        principal: Principal,
-        project: u64,
-    ) -> Result<ProjectId, CodedError> {
-        access::require(&principal, Permission::Read)?;
-        let id = ProjectId::new(project);
-        self.projects.project(id)?;
-        Ok(id)
-    }
-}
-
 /// Lists the files by how often they change and how complex they are.
 pub struct StatsHotspots {
-    pub(super) ports: Arc<HotspotPorts>,
+    pub(crate) ports: Arc<HotspotPorts>,
 }
 
 impl Command for StatsHotspots {
@@ -213,7 +189,7 @@ pub struct SeriesOut {
 
 /// Gives the series of one file over the last scans.
 pub struct StatsHotspotSeries {
-    pub(super) ports: Arc<HotspotPorts>,
+    pub(crate) ports: Arc<HotspotPorts>,
 }
 
 impl Command for StatsHotspotSeries {
