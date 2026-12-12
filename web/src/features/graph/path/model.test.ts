@@ -75,9 +75,7 @@ describe("asSequence", () => {
 
 describe("shortEnd", () => {
   it("keeps the owner and the name and drops the namespace in front", () => {
-    expect(shortEnd("custom_components.task_wheel.domain.dates.week_start")).toBe(
-      "dates.week_start",
-    );
+    expect(shortEnd("shop.domain.dates.week_start")).toBe("dates.week_start");
     expect(shortEnd("crate::mod::func")).toBe("mod.func");
     expect(shortEnd("Alone")).toBe("Alone");
   });

@@ -71,10 +71,10 @@ describe("PathView", () => {
   });
 
   it("shows only the owner and the name of an end, the whole name is its tooltip", () => {
-    setEnd(END.from, { id: 1, name: "custom_components.task_wheel.domain.dates.week_start" });
+    setEnd(END.from, { id: 1, name: "shop.domain.dates.week_start" });
     render(() => <PathView project={1} />);
     const name = screen.getByText("dates.week_start");
-    expect(name).toHaveAttribute("title", "custom_components.task_wheel.domain.dates.week_start");
+    expect(name).toHaveAttribute("title", "shop.domain.dates.week_start");
   });
 
   it("lists the steps of the path with a chip on each and says the path is presumed", async () => {
