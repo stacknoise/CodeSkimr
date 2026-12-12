@@ -6,6 +6,7 @@ import { FILTER } from "./consts";
 import { buildEntries, listRows } from "./entries";
 import { moveChoice, nextChip, onSearchKey } from "./keys";
 import { parseQuery, snippetParts, splitMatch } from "./parse";
+import { closeSearch, openSearchToPick, searchHits, searchText, typeSearch } from "./search";
 import type { AnswerHit, Hit } from "./types";
 
 const BASE_HIT = { path: "Shop.cs", parent: null, project: 1, project_name: "shop" };
@@ -208,5 +209,22 @@ describe("explanations", () => {
     expect(nextChip(FILTER.projects, 1, usable)).toBe(FILTER.all);
     expect(nextChip(FILTER.all, -1, usable)).toBe(FILTER.projects);
     expect(nextChip(FILTER.projects, 1)).toBe(FILTER.explanations);
+  });
+});
+
+describe("a search that picks from a list", () => {
+  it("narrows the given symbols by the text on the client, without asking the server", () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    openSearchToPick({ title: "Pick", onPick: vi.fn(), candidates: HITS });
+    expect(searchHits().map((one) => one.id)).toEqual([1, 2, 3]);
+    typeSearch("cart");
+    expect(searchText()).toBe("cart");
+    expect(searchHits().map((one) => one.id)).toEqual([1, 3]);
+    expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith("search.query"))).toEqual(
+      [],
+    );
+    closeSearch();
+    vi.unstubAllGlobals();
   });
 });

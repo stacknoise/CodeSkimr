@@ -669,3 +669,6 @@ pub const EXPLAIN_SNIPPET_OPEN: char = '\u{1}';
 
 /// The character that closes a marked word in a snippet.
 pub const EXPLAIN_SNIPPET_CLOSE: char = '\u{2}';
+
+/// Most symbols the list of the symbols a call path can start from or lead to holds (ADR 0217).
+pub const REACH_MAX_SYMBOLS: usize = 300;

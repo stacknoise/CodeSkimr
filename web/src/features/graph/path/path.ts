@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 import { GRAPH_ROUTE } from "../../../app/consts";
 import { navigate } from "../../../app/router";
 import { runCommand } from "../../../shared/api/commands";
@@ -12,6 +12,9 @@ import { VIEW } from "../consts";
 import {
   COMMAND,
   DEFAULT_DEPTH,
+  REACH_COMMAND,
+  REACH_WAY,
+  type ReachWay,
   DEFAULT_PATHS,
   END,
   FIRST,
@@ -19,7 +22,8 @@ import {
   type End,
   type Shown,
 } from "./consts";
-import type { PathAnswer, PathEnd } from "./types";
+import type { Hit } from "../../search/types";
+import type { PathAnswer, PathEnd, ReachAnswer, ReachItem } from "./types";
 
 const [from, setFrom] = createSignal<PathEnd | null>(null);
 const [to, setTo] = createSignal<PathEnd | null>(null);
@@ -31,6 +35,11 @@ const [paths, setPaths] = createSignal(DEFAULT_PATHS);
 const [tests, setTests] = createSignal(false);
 const [chosen, setChosen] = createSignal(FIRST);
 const [shown, setShown] = createSignal<Shown>(SHOWN.list);
+const [reach, setReach] = createSignal<ReachAnswer | null>(null);
+const [reachFailed, setReachFailed] = createSignal(false);
+const [reverse, setReverse] = createSignal(false);
+/** Counts the reads of the symbols a path can lead to or from. */
+let latestReach = 0;
 /** Counts the searches, so that the answer of an earlier one is dropped. */
 let latest = 0;
 
@@ -40,6 +49,11 @@ export const pathTo = to;
 /** The answer of the last search, `null` while there is none. */
 export const pathAnswer = answer;
 export const pathBusy = busy;
+/** The symbols the one set end can reach or be reached from, while only one end is set. */
+export const pathReach = reach;
+export const pathReachFailed = reachFailed;
+/** Whether the answer holds no path but the other direction has one. */
+export const pathReverse = reverse;
 export const pathFailure = failure;
 /** The limits of the search and whether test code counts. */
 export const pathDepth = depth;
@@ -58,9 +72,32 @@ export const setPathShown = setShown;
 export function clearPath(): void {
   latest += 1;
   setAnswer(null);
+  setReverse(false);
   setFailure(null);
   setBusy(false);
   setChosen(FIRST);
+}
+
+/** Asks the server for the paths from `start` to `target`. */
+function readPaths(project: number, start: PathEnd, target: PathEnd, count: number) {
+  return runCommand<PathAnswer>(COMMAND, {
+    project,
+    from: start.id,
+    to: target.id,
+    depth: depth(),
+    paths: count,
+    include_tests: tests(),
+  });
+}
+
+/** Whether a path exists the other way round: only asked when there is none in the asked
+ * direction, so that the page can offer to swap the ends. */
+async function readReverse(project: number, start: PathEnd, target: PathEnd): Promise<boolean> {
+  try {
+    return (await readPaths(project, target, start, FIRST + 1)).routes.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Searches the path between the two ends, if both are chosen. */
@@ -76,16 +113,11 @@ export async function searchPath(): Promise<void> {
   setBusy(true);
   setFailure(null);
   try {
-    const read = await runCommand<PathAnswer>(COMMAND, {
-      project,
-      from: start.id,
-      to: target.id,
-      depth: depth(),
-      paths: paths(),
-      include_tests: tests(),
-    });
+    const read = await readPaths(project, start, target, paths());
+    const other = read.routes.length === 0 && (await readReverse(project, start, target));
     if (mine === latest) {
       setAnswer(read);
+      setReverse(other);
       setChosen(FIRST);
     }
   } catch (error) {
@@ -100,30 +132,123 @@ export async function searchPath(): Promise<void> {
   }
 }
 
-/** Sets one end of the path; the answer of the old ends is dropped. */
+/** Reads the symbols that make a path possible with `symbol`: what it reaches when it is the
+ * start, what reaches it when it is the target. */
+function readReach(project: number, symbol: PathEnd, way: ReachWay): Promise<ReachAnswer> {
+  return runCommand<ReachAnswer>(REACH_COMMAND, {
+    project,
+    symbol: symbol.id,
+    way,
+    depth: depth(),
+    include_tests: tests(),
+  });
+}
+
+/** Reads the symbols the one end that is set can reach, or be reached from, while the other end is
+ * missing; with both or none set there is nothing to offer. */
+export async function loadReach(): Promise<void> {
+  const project = activeProject();
+  const start = from();
+  const target = to();
+  const mine = ++latestReach;
+  const set = start ?? target;
+  if (project === null || set === null || (start !== null && target !== null)) {
+    setReach(null);
+    setReachFailed(false);
+    return;
+  }
+  setReach(null);
+  setReachFailed(false);
+  try {
+    const read = await readReach(
+      project,
+      set,
+      start === null ? REACH_WAY.backward : REACH_WAY.forward,
+    );
+    if (mine === latestReach) {
+      setReach(read);
+    }
+  } catch {
+    if (mine === latestReach) {
+      setReachFailed(true);
+    }
+  }
+}
+
+/** Sets one end of the path; the answer of the old ends is dropped. All in one batch: the search
+ * that the page starts at once for the new ends must not be dropped by the clearing after it. An end that is already the
+ * other end empties the other one, because a path from a symbol to itself says nothing. */
 export function setEnd(end: End, symbol: PathEnd | null): void {
-  (end === END.from ? setFrom : setTo)(symbol);
-  clearPath();
+  const [set, setOther, other] = end === END.from ? [setFrom, setTo, to] : [setTo, setFrom, from];
+  batch(() => {
+    set(symbol);
+    if (symbol !== null && other()?.id === symbol.id) {
+      setOther(null);
+    }
+    clearPath();
+  });
 }
 
 /** Swaps start and target. */
 export function swapEnds(): void {
   const old = { from: from(), to: to() };
-  setFrom(old.to);
-  setTo(old.from);
-  clearPath();
+  batch(() => {
+    setFrom(old.to);
+    setTo(old.from);
+    clearPath();
+  });
 }
 
-/** Opens the search to pick the symbol of one end. */
-export function pickEnd(end: End): void {
+/** A symbol of the list of the reachable ones as a hit of the search, which the dialog lists. */
+export function asHit(item: ReachItem, project: number): Hit {
+  return {
+    id: item.id,
+    name: item.name,
+    qualified_name: item.qualified_name,
+    kind: item.kind,
+    path: item.path,
+    parent: item.parent,
+    project,
+    project_name: "",
+  };
+}
+
+/** Takes a symbol of the list of the reachable ones as the end that is missing. */
+export function takeReached(item: ReachItem): void {
+  setEnd(from() === null ? END.from : END.to, { id: item.id, name: item.qualified_name });
+}
+
+/** The symbols the dialog may offer for `end`: those that make a path possible with the other
+ * end, or `undefined` if the other end is not set or cannot be read (the search then offers all
+ * symbols). */
+async function offered(end: End): Promise<Hit[] | undefined> {
+  const project = activeProject();
+  const other = end === END.from ? to() : from();
+  if (project === null || other === null) {
+    return undefined;
+  }
+  try {
+    const way = end === END.from ? REACH_WAY.backward : REACH_WAY.forward;
+    const read = await readReach(project, other, way);
+    return read.symbols.map((item) => asHit(item, project));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Opens the search to pick the symbol of one end; if the other end is set, only the symbols that
+ * make a path possible with it can be picked. */
+export async function pickEnd(end: End): Promise<void> {
+  const candidates = await offered(end);
   openSearchToPick({
     title: t(end === END.from ? I18N_KEYS.CALLPATH_PICK_FROM : I18N_KEYS.CALLPATH_PICK_TO),
     onPick: (hit) => setEnd(end, { id: hit.id, name: hit.qualified_name }),
+    candidates,
   });
 }
 
 /** The action of the explorer: fills one end with the shown symbol and opens the page. The other
- * end stays as it is; the page asks for it if it is missing. */
+ * end stays as it is, unless it is the same symbol; the page offers the symbols that fit it. */
 export function startPath(end: End, symbol: PathEnd): void {
   setEnd(end, symbol);
   setGraphView(VIEW.path);

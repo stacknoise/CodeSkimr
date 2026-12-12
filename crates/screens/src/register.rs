@@ -17,6 +17,7 @@ use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::symbol_path::SymbolPath;
+use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
@@ -99,7 +100,7 @@ pub fn register_test_reach(
         .map_err(CodedError::caused_by)
 }
 
-/// Registers the command of the shortest call path between two symbols (ADR 0217), reading
+/// Registers the commands of the shortest call path between two symbols and of the symbols a path can start from or lead to (ADR 0217), reading
 /// everything from one store.
 ///
 /// # Errors
@@ -109,14 +110,18 @@ pub fn register_symbol_path<S>(registry: &mut Registry, store: &Arc<S>) -> Resul
 where
     S: ProjectRepository + CodeIndex + UsageIndex + 'static,
 {
+    let ports = Arc::new(PathPorts {
+        projects: store.clone(),
+        index: store.clone(),
+        usages: store.clone(),
+    });
     registry
         .register(SymbolPath {
-            ports: Arc::new(PathPorts {
-                projects: store.clone(),
-                index: store.clone(),
-                usages: store.clone(),
-            }),
+            ports: ports.clone(),
         })
+        .map_err(CodedError::caused_by)?;
+    registry
+        .register(SymbolPathReach { ports })
         .map_err(CodedError::caused_by)
 }
 

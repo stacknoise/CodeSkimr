@@ -23,7 +23,11 @@ export function activeCount(items: readonly SwitchMenuItem[]): number {
 }
 
 /** Closes the menu with Esc and with a press outside it. */
-function useClosing(open: () => boolean, close: () => void, root: () => HTMLElement | undefined) {
+export function useClosing(
+  open: () => boolean,
+  close: () => void,
+  root: () => HTMLElement | undefined,
+) {
   useLayer(open);
   useKeydown((event) => {
     if (open() && event.key === ESCAPE_KEY) {
