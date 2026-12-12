@@ -32,3 +32,5 @@ export const LAYER_ARROW = " → ";
 export const CALL_ARROW = " → ";
 /** The text between the file and the line of a call. */
 export const PLACE_JOIN = ":";
+/** The text between the owner and the name in the short form of a symbol. */
+export const END_JOIN = ".";

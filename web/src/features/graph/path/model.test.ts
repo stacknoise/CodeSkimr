@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { place } from "../../sequence/layout";
 import { SHOW } from "../../sequence/consts";
-import { asSequence, columnOf, ownerOf } from "./model";
+import { asSequence, columnOf, ownerOf, shortEnd } from "./model";
 import type { PathAnswer, RouteOut } from "./types";
 
 const at = (id: number, name: string) => ({
@@ -70,5 +70,13 @@ describe("asSequence", () => {
     expect(placed.calls.map((one) => one.presumed)).toEqual([false, true, false]);
     expect(placed.participants.length).toBe(3);
     expect(placed.calls[2]?.self).toBe(true);
+  });
+});
+
+describe("shortEnd", () => {
+  it("keeps the owner and the name and drops the namespace in front", () => {
+    expect(shortEnd("shop.domain.dates.week_start")).toBe("dates.week_start");
+    expect(shortEnd("crate::mod::func")).toBe("mod.func");
+    expect(shortEnd("Alone")).toBe("Alone");
   });
 });
