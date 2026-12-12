@@ -33,7 +33,6 @@ import { NamespacePicker } from "./NamespacePicker";
 import { openSuggest, suggestOpen } from "./suggest";
 import { SuggestDialog } from "./SuggestDialog";
 import type { LayersData } from "./types";
-import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import styles from "./LayersScreen.module.css";
@@ -205,7 +204,6 @@ function ProjectView(props: { project: number }) {
           </Show>
         )}
       </Show>
-      <JudgedOn project={props.project} />
     </>
   );
 }
