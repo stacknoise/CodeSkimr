@@ -69,7 +69,7 @@ async function draftDomainLayer() {
 }
 
 describe("LayersScreen", () => {
-  it("puts the card on how sure the result is below the editor", async () => {
+  it("does not show the card on how sure the result is (only the screen Rules does)", async () => {
     server();
     const layers = fetchMock.getMockImplementation() as (path: string) => Promise<Response>;
     fetchMock.mockImplementation((path: string) =>
@@ -79,8 +79,8 @@ describe("LayersScreen", () => {
     );
     render(() => <LayersScreen />);
     const editor = await screen.findByRole("checkbox", { name: "Select Shop.Domain" });
-    const card = await screen.findByRole("region", { name: "How sure is this result?" });
-    expect(editor.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(editor).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "How sure is this result?" })).toBeNull();
   });
 
   it("builds a layer from the ticked namespaces and saves it with a new scan", async () => {

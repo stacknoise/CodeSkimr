@@ -21,6 +21,6 @@ The architecture rules and the layer dependencies are judged only over reference
 
 ## Consequences
 
-- `web/src/shared/certainty`: `JudgedOn.tsx`, `judged.ts`, a style module; `RulesScreen.tsx` and `LayersScreen.tsx` show the card.
+- `web/src/shared/certainty`: `JudgedOn.tsx`, `judged.ts`, a style module; `RulesScreen.tsx` shows the card (the screen Layers no longer does, Anton 12.12.2026).
 - New text keys `certainty-judged-*` in de and en; `web/src/shared/i18n/keys.ts` is regenerated.
 - `docs/ui.md` describes the card. No server, command or storage change.
