@@ -311,7 +311,7 @@ fn the_reach_lists_what_a_symbol_can_reach_and_what_can_reach_it() {
     assert!(!forward.iter().any(|name| name.ends_with("Chain.Island")));
     let backward = reach(&fixture, project, &leaf, "backward");
     assert!(backward.iter().any(|name| name.ends_with("Chain.Run")));
-    assert!(reach(&fixture, project, &leaf, "forward").is_empty());
+    assert_eq!(reach(&fixture, project, &leaf, "forward").len(), 0);
 }
 
 #[test]
