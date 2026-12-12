@@ -92,6 +92,28 @@ pub const REACH_DIRECT: &str = "direct";
 pub const REACH_INDIRECT: &str = "indirect";
 /// How near the tests reach a symbol: not at all.
 pub const REACH_NOT_REACHED: &str = "not_reached";
+
+/// The label of an answer that is an explanation, in a search hit.
+pub const OUTPUT_EXPLANATION: &str = "explanation";
+/// The label of an answer that is a pseudocode, in a search hit.
+pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
+/// The label of the answer language German in a search hit.
+pub const ANSWER_LANGUAGE_DE: &str = "de";
+/// The label of the answer language English in a search hit.
+pub const ANSWER_LANGUAGE_EN: &str = "en";
+
+/// Id of the command of the quick search.
+pub const SEARCH_QUERY: &str = "search.query";
+/// Most hits the quick search returns.
+pub const SEARCH_LIMIT: u32 = 50;
+/// The fewest hits a project gets in a search over all projects.
+pub const SEARCH_MIN_SHARE: u32 = 5;
+/// The most files a search returns.
+pub const SEARCH_FILE_LIMIT: u32 = 10;
+/// Title key of `search.query`.
+pub const SEARCH_TITLE: &str = i18n::COMMAND_SEARCH_QUERY_TITLE;
+/// Description key of `search.query`.
+pub const SEARCH_DESCRIPTION: &str = i18n::COMMAND_SEARCH_QUERY_DESCRIPTION;
 /// Id of the command `architecture.settings_get` (ADR 0188).
 pub const ARCHITECTURE_SETTINGS_GET: &str = "architecture.settings_get";
 /// Title key of `architecture.settings_get`.

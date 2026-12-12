@@ -5,8 +5,8 @@
 mod common;
 
 use codeskimr_application::ports::{
-    AiAnswer, AiOutput, AnswerLanguage, AnswerToKeep, DetailLevel, EXPLAIN_ANSWER_MAX_CHARS,
-    EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
+    AiAnswer, AiOutput, AnswerLanguage, AnswerQuery, AnswerToKeep, DetailLevel,
+    EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, ExplainAnswerStore,
 };
 use codeskimr_domain::Timestamp;
 use common::{PROJECT, registered_store};
@@ -156,5 +156,111 @@ fn the_text_of_a_replaced_answer_is_gone_from_the_file_and_its_log() {
     assert!(
         !holds(&bytes_of_file(&dir.0), canary),
         "the old text is still in the file"
+    );
+}
+
+fn hits_for(
+    store: &codeskimr_storage::ProjectDb,
+    text: &str,
+    language: AnswerLanguage,
+) -> Vec<codeskimr_application::ports::AnswerHit> {
+    store
+        .search_answers(&AnswerQuery {
+            project: PROJECT,
+            text,
+            language,
+        })
+        .unwrap()
+}
+
+#[test]
+fn an_answer_is_found_by_its_words_in_its_language_only() {
+    let store = registered_store();
+    store
+        .keep_answer(&keep(
+            "a",
+            &answer("Adds two numbers and returns the sum."),
+            1,
+        ))
+        .unwrap();
+    let text = answer("Addiert zwei Zahlen.");
+    let german = AnswerToKeep {
+        language: AnswerLanguage::De,
+        ..keep("b", &text, 2)
+    };
+    store.keep_answer(&german).unwrap();
+    let found = hits_for(&store, "numbers SUM", AnswerLanguage::En);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].qualified_name, "a.B.c");
+    assert!(
+        found[0].snippet.contains('\u{1}'),
+        "the hit words are marked"
+    );
+    assert_eq!(hits_for(&store, "numbers", AnswerLanguage::De).len(), 0);
+    assert_eq!(hits_for(&store, "zahlen", AnswerLanguage::De).len(), 1);
+}
+
+#[test]
+fn what_the_user_types_is_never_an_operator_of_the_index() {
+    let store = registered_store();
+    store
+        .keep_answer(&keep("a", &answer("Adds two numbers."), 1))
+        .unwrap();
+    for text in [
+        "numbers OR",
+        "NEAR(numbers adds)",
+        "answer:numbers",
+        "\"unbalanced",
+        "numbers*",
+        "-numbers",
+        "( ) ^",
+        "",
+    ] {
+        let _ = hits_for(&store, text, AnswerLanguage::En);
+    }
+    assert_eq!(
+        hits_for(&store, "numbers OR adds", AnswerLanguage::En).len(),
+        0
+    );
+}
+
+#[test]
+fn an_answer_cannot_carry_the_marks_of_a_snippet() {
+    let store = registered_store();
+    store
+        .keep_answer(&keep("a", &answer("Adds \u{1}fake\u{2} numbers."), 1))
+        .unwrap();
+    let kept = store.kept_answer(PROJECT, "a").unwrap().unwrap();
+    assert!(!kept.text.contains('\u{1}') && !kept.text.contains('\u{2}'));
+}
+
+#[test]
+fn a_forgotten_or_replaced_answer_is_gone_from_the_index_and_the_file() {
+    let (dir, store) = file_store();
+    let canary = "CANARYINDEXWORD73";
+    store
+        .keep_answer(&keep(
+            "k",
+            &answer(&format!("{canary} {}", "z".repeat(3000))),
+            1,
+        ))
+        .unwrap();
+    assert_eq!(hits_for(&store, canary, AnswerLanguage::En).len(), 1);
+    store
+        .keep_answer(&keep("k", &answer("new text"), 2))
+        .unwrap();
+    assert_eq!(hits_for(&store, canary, AnswerLanguage::En).len(), 0);
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "a replaced text stays in the index"
+    );
+    store
+        .keep_answer(&keep("j", &answer(&format!("{canary} again")), 3))
+        .unwrap();
+    store.forget_answers(PROJECT).unwrap();
+    assert_eq!(hits_for(&store, "again", AnswerLanguage::En).len(), 0);
+    assert!(
+        !holds(&bytes_of_file(&dir.0), canary),
+        "a forgotten text stays in the index"
     );
 }

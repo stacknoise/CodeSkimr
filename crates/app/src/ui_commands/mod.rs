@@ -141,7 +141,6 @@ mod scans_tests;
 mod scope;
 #[cfg(test)]
 mod scope_tests;
-mod search;
 mod settings;
 mod settings_preview;
 #[cfg(test)]
@@ -243,7 +242,9 @@ use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
 use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::search::{SearchPorts, SearchQuery};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -317,7 +318,6 @@ pub(crate) use scope::{
     GetInput as ScopeGetInput, ScopeAnswer, ScopeGet, ScopeInspect, ScopeSet,
     SetInput as ScopeSetInput,
 };
-use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
 use snapshots::{SnapshotListPorts, SnapshotsList};
@@ -329,7 +329,7 @@ pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
 use symbol_explain::{SymbolExplain, SymbolExplainPorts};
-use symbol_explain_ai::{SymbolExplainAi, SymbolExplainAiPorts};
+use symbol_explain_ai::{NowOfSymbols, SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
 pub(crate) use syntax_errors::syntax_errors_answer;
@@ -586,7 +586,7 @@ fn register_views(
 ) -> Result<(), CodedError> {
     let activity = &job_list(context);
     crate::sweep_jobs::show_sweeps(catalog, activity.clone());
-    register_search(registry, catalog)?;
+    register_search(registry, catalog, (config, locations))?;
     register_usages(registry, catalog, config.mcp.max_depth)?;
     add(
         registry,
@@ -1354,11 +1354,22 @@ fn register_lookup(
     Ok(())
 }
 
-fn register_search(registry: &mut Registry, store: &Arc<SqliteStore>) -> Result<(), CodedError> {
+fn register_search(
+    registry: &mut Registry,
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+) -> Result<(), CodedError> {
     let ports = Arc::new(SearchPorts {
         projects: store.clone(),
         index: store.clone(),
         catalog: store.clone(),
+        explanations: ExplanationSearch {
+            answers: store.clone(),
+            fresh: Arc::new(NowOfSymbols {
+                reader: symbol_explain_ports(store, config, locations),
+                digest: Arc::new(Blake3Digest),
+            }),
+        },
     });
     add(registry, SearchQuery { ports })
 }

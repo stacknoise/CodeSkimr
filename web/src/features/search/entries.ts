@@ -2,7 +2,7 @@ import { t } from "../../shared/i18n/i18n";
 import { TYPE_KINDS } from "../explorer/consts";
 import type { UiCommand } from "./commands";
 import { FILTER, GROUP, NONE, type Filter, type GroupId } from "./consts";
-import type { FileHit, Hit } from "./types";
+import type { AnswerHit, FileHit, Hit } from "./types";
 
 /** A line of the list that can be chosen: a symbol, a file or a command. */
 export interface Entry {
@@ -13,6 +13,8 @@ export interface Entry {
   hit: Hit | null;
   file: FileHit | null;
   command: UiCommand | null;
+  /** A kept AI explanation (ADR 0212). */
+  answer: AnswerHit | null;
 }
 
 /** A row of the list: the title of a group (no entry) or an entry. */
@@ -34,8 +36,8 @@ export function buildEntries(
   hits: Hit[],
   files: FileHit[],
   commands: readonly UiCommand[],
-  filter: Filter,
-  text: string,
+  { filter, text }: { filter: Filter; text: string },
+  answers: readonly AnswerHit[] = [],
 ): Entry[] {
   const symbol = (group: GroupId, hit: Hit): Entry => ({
     key: `${group}-${hit.project}-${hit.id}`,
@@ -44,6 +46,7 @@ export function buildEntries(
     hit,
     file: null,
     command: null,
+    answer: null,
   });
   const isType = (hit: Hit) => TYPE_KINDS.includes(hit.kind);
   const wide = filter === FILTER.projects;
@@ -55,18 +58,43 @@ export function buildEntries(
     shows(filter, FILTER.members) || wide
       ? hits.filter((hit) => !isType(hit)).map((hit) => symbol(GROUP.members, hit))
       : [];
-  const named: Entry[] =
-    shows(filter, FILTER.files) || wide
-      ? files.map((file) => ({
-          key: `${GROUP.files}-${file.project}-${file.path}`,
-          group: GROUP.files,
-          label: file.path,
-          hit: null,
-          file,
-          command: null,
-        }))
-      : [];
-  return [...types, ...members, ...named, ...commandEntries(commands, filter, text)];
+  return [
+    ...types,
+    ...members,
+    ...fileEntries(files, shows(filter, FILTER.files) || wide),
+    ...commandEntries(commands, filter, text),
+    ...answerEntries(answers, filter),
+  ];
+}
+
+function fileEntries(files: FileHit[], wanted: boolean): Entry[] {
+  return wanted
+    ? files.map((file) => ({
+        key: `${GROUP.files}-${file.project}-${file.path}`,
+        group: GROUP.files,
+        label: file.path,
+        hit: null,
+        file,
+        command: null,
+        answer: null,
+      }))
+    : [];
+}
+
+/** The kept explanations, only for the filter "Explanations": the server searches them only then. */
+function answerEntries(answers: readonly AnswerHit[], filter: Filter): Entry[] {
+  if (filter !== FILTER.explanations) {
+    return [];
+  }
+  return answers.map((answer, index) => ({
+    key: `${GROUP.explanations}-${answer.project}-${index}`,
+    group: GROUP.explanations,
+    label: answer.qualified_name,
+    hit: null,
+    file: null,
+    command: null,
+    answer,
+  }));
 }
 
 function commandEntries(commands: readonly UiCommand[], filter: Filter, text: string): Entry[] {
@@ -86,6 +114,7 @@ function commandEntries(commands: readonly UiCommand[], filter: Filter, text: st
       hit: null,
       file: null,
       command,
+      answer: null,
     }));
 }
 

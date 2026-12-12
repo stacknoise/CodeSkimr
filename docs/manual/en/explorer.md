@@ -54,6 +54,7 @@ Reading source text needs the installation token. The browser has it after `code
 `Ctrl+K` (`Cmd+K` on a Mac) or the search field in the top bar opens the search over the active project.
 
 - Type to find types and members by name (fuzzy). A prefix narrows it: `t:` types, `m:` members, `>` commands (go to a screen, scan the project again). The chips All, Types, Members and Commands do the same.
+- The chip **Explanations** (prefix `e:`) searches the words of the AI explanations that were kept for symbols of the project, in the language of the app. Each hit shows the symbol, whether it is an explanation or a pseudocode, whether it is **Current** or **Outdated** (the code of the symbol changed since the answer was written), and the place of the answer where the words are, marked. `Enter` opens the symbol in the explorer, also when the answer is outdated. The chip is greyed out when you do not have the right to use the AI explanation. Only the words you type are looked for, as words; no operators.
 - `↑` `↓` choose, `Enter` opens the hit in the explorer, `Tab` and `Shift+Tab` change the chip, `Ctrl+C` copies the qualified name when no text of the input is selected, `Esc` closes.
 - At most 50 hits are shown, best first. A project without a scan gives no hits.
 

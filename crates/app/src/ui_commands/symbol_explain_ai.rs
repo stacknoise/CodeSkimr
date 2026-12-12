@@ -38,6 +38,7 @@ use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
 use codeskimr_screens::explain_cache::AiCache;
+use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
 
 /// What the command needs.
 pub struct SymbolExplainAiPorts {
@@ -246,10 +247,7 @@ impl SymbolExplainAi {
             ports: Arc::clone(&self.ports.explain),
         };
         let code = reader.read_symbol(principal, &read_input(input))?;
-        let text = match input.output {
-            AiOutput::Explanation => code.text(),
-            AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
-        };
+        let text = sent_text(&code, input.output);
         check_sendable(&text, settings.max_chars)?;
         let digest = self.digest_of(&code, (&text, input.output), settings)?;
         let mut out = preview(&code, &text, (settings.provider, digest));
@@ -402,16 +400,13 @@ impl SymbolExplainAi {
         (input, key): (&AiExplainInput, &str),
         answer: &AiAnswer,
     ) -> Result<(), CodedError> {
-        let text_digest = self
-            .ports
-            .digest
-            .digest(&[output_label(input.output), text])?;
+        let text_digest = answer_digest(self.ports.digest.as_ref(), input.output, text)?;
         self.ports.cache.put(&AnswerToKeep {
             project: ProjectId::new(input.project),
             key,
             qualified_name: &out.name,
             path,
-            text_digest: text_digest.as_str(),
+            text_digest: &text_digest,
             output: input.output,
             level: input.level,
             language: input.answer_language,
@@ -419,6 +414,65 @@ impl SymbolExplainAi {
             now: Timestamp(now_ms()),
         });
         Ok(())
+    }
+}
+
+/// The text that is sent for `code`: the code itself, or its lines with their numbers in the file
+/// for the pseudocode.
+fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
+    match output {
+        AiOutput::Explanation => code.text(),
+        AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
+    }
+}
+
+/// The digest that is kept with an answer: over the output and the text that was sent. The same
+/// call on the symbol as it is now tells whether the answer is outdated (ADR 0212).
+fn answer_digest(
+    digest: &dyn ContentDigest,
+    output: AiOutput,
+    text: &str,
+) -> Result<String, CodedError> {
+    Ok(digest
+        .digest(&[output_label(output), text])?
+        .as_str()
+        .to_owned())
+}
+
+/// The symbols of the kept answers as they are now, for the search over the answers (ADR 0212).
+pub(super) struct NowOfSymbols {
+    pub(super) reader: Arc<SymbolExplainPorts>,
+    pub(super) digest: Arc<dyn ContentDigest>,
+}
+
+impl SymbolFreshness for NowOfSymbols {
+    fn now(
+        &self,
+        principal: Principal,
+        project: ProjectId,
+        qualified_name: &str,
+        output: AiOutput,
+    ) -> Option<SymbolNow> {
+        let reader = SymbolExplain {
+            ports: Arc::clone(&self.reader),
+        };
+        let input = ExplainInput {
+            project: project.get(),
+            symbol: None,
+            name: Some(qualified_name.to_owned()),
+            mode: ExplainMode::Code,
+        };
+        let code = reader.read_symbol(principal, &input).ok()?;
+        let text = sent_text(&code, output);
+        let symbol = &code.detail.symbol;
+        Some(SymbolNow {
+            digest: answer_digest(self.digest.as_ref(), output, &text).ok(),
+            target: AnswerTarget {
+                id: symbol.id.get(),
+                parent: symbol.parent.map(codeskimr_domain::SymbolId::get),
+                kind: symbol.kind.label(),
+            },
+        })
     }
 }
 
@@ -474,7 +528,7 @@ fn check_sendable(text: &str, max_chars: u32) -> Result<(), CodedError> {
 }
 
 /// The word the answer names the output by.
-const fn output_label(output: AiOutput) -> &'static str {
+pub(super) const fn output_label(output: AiOutput) -> &'static str {
     match output {
         AiOutput::Explanation => OUTPUT_EXPLANATION,
         AiOutput::Pseudocode => OUTPUT_PSEUDOCODE,

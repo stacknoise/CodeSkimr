@@ -13,10 +13,12 @@ mod descriptor;
 pub mod explain_cache;
 
 pub mod drift;
+pub mod explain_search;
 pub mod hotspots;
 pub mod place;
 pub mod ports;
 pub mod register;
+pub mod search;
 pub mod symbol_path;
 pub mod test_reach;
 

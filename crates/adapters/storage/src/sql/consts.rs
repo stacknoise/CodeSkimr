@@ -1534,3 +1534,25 @@ pub const TEST_REACH_TESTS: &str = "SELECT COUNT(*) FROM symbol_statistics WHERE
 /// The symbols among `?2` (a JSON list) that are test code: snapshot, ids.
 pub const TEST_SYMBOLS_AMONG: &str = "SELECT symbol_id FROM symbol_statistics \
     WHERE snapshot_id = ?1 AND test = 1 AND symbol_id IN (SELECT value FROM json_each(?2))";
+
+/// The id of a kept answer: project id, key.
+pub const EXPLAIN_ANSWER_ID: &str =
+    "SELECT id FROM explain_answers WHERE project_id = ?1 AND answer_key = ?2";
+/// Replaces the index entry of an answer: id, text, language.
+pub const EXPLAIN_FTS_INSERT: &str =
+    "INSERT OR REPLACE INTO explain_answers_fts (rowid, answer, lang) VALUES (?1, ?2, ?3)";
+/// Deletes the index entries of answers that are gone.
+pub const EXPLAIN_FTS_DELETE_ORPHANS: &str =
+    "DELETE FROM explain_answers_fts WHERE rowid NOT IN (SELECT id FROM explain_answers)";
+/// Merges the segments of the index into one, so no old text stays in a segment that was
+/// deleted from.
+pub const EXPLAIN_FTS_OPTIMIZE: &str =
+    "INSERT INTO explain_answers_fts (explain_answers_fts) VALUES ('optimize')";
+/// The answers of a project that hold the words, best first: match, project id, language, open
+/// and close marker, words of the snippet, limit. With the order by rank and the limit the index
+/// gives the snippet to the best answers only, which is the costly part.
+pub const EXPLAIN_ANSWER_SEARCH: &str = "SELECT a.qualified_name, a.path, a.output, a.level, a.lang, \
+    snippet(explain_answers_fts, 0, ?4, ?5, '…', ?6), a.text_digest, a.created_at \
+    FROM explain_answers_fts f JOIN explain_answers a ON a.id = f.rowid \
+    WHERE explain_answers_fts MATCH ?1 AND a.project_id = ?2 AND a.lang = ?3 \
+    ORDER BY rank LIMIT ?7";

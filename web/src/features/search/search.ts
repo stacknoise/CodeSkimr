@@ -2,19 +2,23 @@ import { createSignal } from "solid-js";
 import { navigate } from "../../app/router";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { runCommand } from "../../shared/api/commands";
+import { currentLanguage } from "../../shared/i18n/i18n";
 import { activeProject, openProject } from "../../shared/project/active";
 import { TYPE_KINDS } from "../explorer/consts";
+import { AI_COMMAND } from "../explain/consts";
 import { requestFocus } from "../../shared/navigation/navigation";
 import { FILTER, MS_DIGITS, SEARCH_COMMAND, type Filter } from "./consts";
 import { parseQuery } from "./parse";
 import { resetPreview } from "./previewState";
-import type { FileHit, Hit, SearchResult } from "./types";
+import type { AnswerHit, AnswerTarget, FileHit, Hit, SearchResult } from "./types";
 
 const [open, setOpen] = createSignal(false);
 const [raw, setRaw] = createSignal("");
 const [chip, setChip] = createSignal<Filter>(FILTER.all);
 const [hits, setHits] = createSignal<Hit[]>([]);
 const [foundFiles, setFoundFiles] = createSignal<FileHit[]>([]);
+const [foundAnswers, setFoundAnswers] = createSignal<AnswerHit[]>([]);
+const [allowed, setAllowed] = createSignal(false);
 const [scanned, setScanned] = createSignal(true);
 const [failed, setFailed] = createSignal(false);
 const [took, setTook] = createSignal<number | null>(null);
@@ -50,6 +54,24 @@ export const searchEntries = entries;
 export const searchHits = hits;
 /** The files found, best first. */
 export const searchFiles = foundFiles;
+/** The kept AI explanations found, only for the filter "Explanations". */
+export const searchAnswers = foundAnswers;
+/** Whether the filter can be used: the explanations can be searched only by a caller that holds
+ * the right to use the AI explanation, which the status of it shows (ADR 0212). */
+export function filterUsable(filter: Filter): boolean {
+  return filter !== FILTER.explanations || allowed();
+}
+
+/** Asks whether the caller holds the right to use the AI explanation: its status is refused
+ * without it. Any failure counts as no right, the filter is then greyed out. */
+async function askRight(): Promise<void> {
+  try {
+    await runCommand(AI_COMMAND.status);
+    setAllowed(true);
+  } catch {
+    setAllowed(false);
+  }
+}
 /** Whether the project has a scan to search. */
 export const searchScanned = scanned;
 /** Whether the last search failed. */
@@ -70,11 +92,13 @@ export function openSearch(): void {
   setChip(FILTER.all);
   setHits([]);
   setFoundFiles([]);
+  setFoundAnswers([]);
   setTook(null);
   setEntries(null);
   setFailed(false);
   setSelected(0);
   setOpen(true);
+  void askRight();
 }
 
 /** Shows the overlay to pick one symbol of the open project for `request`. */
@@ -98,6 +122,13 @@ export function closeSearch(): void {
   setOpen(false);
 }
 
+/** Forgets what the last search found. */
+function clearFound(): void {
+  setHits([]);
+  setFoundFiles([]);
+  setFoundAnswers([]);
+}
+
 /** Searches for what the input holds. Only a text without the `>` prefix goes to the server. */
 export async function runSearch(): Promise<void> {
   const { filter, text } = parseQuery(raw(), chip());
@@ -106,8 +137,7 @@ export async function runSearch(): Promise<void> {
   const mine = sequence;
   setSelected(0);
   if (project === null || text === "" || filter === FILTER.commands) {
-    setHits([]);
-    setFoundFiles([]);
+    clearFound();
     setTook(null);
     return;
   }
@@ -117,10 +147,13 @@ export async function runSearch(): Promise<void> {
       project,
       query: text,
       all_projects: filter === FILTER.projects,
+      explanations: filter === FILTER.explanations,
+      explanation_language: currentLanguage(),
     });
     if (mine === sequence) {
       setHits(found.hits);
       setFoundFiles(found.files);
+      setFoundAnswers(found.explanations ?? []);
       setScanned(found.snapshot !== null);
       setEntries(found.entries ?? null);
       setFailed(false);
@@ -128,8 +161,7 @@ export async function runSearch(): Promise<void> {
     }
   } catch {
     if (mine === sequence) {
-      setHits([]);
-      setFoundFiles([]);
+      clearFound();
       setTook(null);
       setFailed(true);
     }
@@ -166,11 +198,23 @@ export function openFile(file: FileHit): void {
 /** Shows a hit in the explorer: the type, or the type that holds the member. External navigation
  * opens the rows down to it (blueprint 15.4). */
 export function openHit(hit: Hit): void {
-  const isType = TYPE_KINDS.includes(hit.kind);
-  const owner = isType ? hit.id : (hit.parent ?? hit.id);
-  const member = owner === hit.id ? null : hit.id;
-  showInProject(hit.project);
-  requestFocus({ type: owner, member, kind: member === null ? null : hit.kind });
+  openSymbol(hit.project, { id: hit.id, parent: hit.parent, kind: hit.kind });
+}
+
+/** Shows the symbol of a kept explanation in the explorer, outdated or not; nothing happens if the
+ * snapshot does not hold the symbol any more. */
+export function openAnswer(answer: AnswerHit): void {
+  if (answer.target !== null) {
+    openSymbol(answer.project, answer.target);
+  }
+}
+
+function openSymbol(project: number, symbol: AnswerTarget): void {
+  const isType = TYPE_KINDS.includes(symbol.kind);
+  const owner = isType ? symbol.id : (symbol.parent ?? symbol.id);
+  const member = owner === symbol.id ? null : symbol.id;
+  showInProject(project);
+  requestFocus({ type: owner, member, kind: member === null ? null : symbol.kind });
   closeSearch();
   navigate(EXPLORER_ROUTE.path);
 }

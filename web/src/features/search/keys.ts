@@ -24,11 +24,21 @@ export function moveChoice(key: string, at: number, count: number): number {
   return key === KEY.up ? Math.max(0, at + STEP_UP) : NONE;
 }
 
-/** The chip after the current one, wrapping around; `STEP_UP` goes backwards. */
-export function nextChip(current: Filter, step: number): Filter {
+/** The chip after the current one, wrapping around; `STEP_UP` goes backwards. A chip that is not
+ * usable (greyed out) is skipped. */
+export function nextChip(
+  current: Filter,
+  step: number,
+  usable: (filter: Filter) => boolean = () => true,
+): Filter {
   const at = CHIPS.findIndex((chip) => chip.filter === current);
-  const next = (at + step + CHIPS.length) % CHIPS.length;
-  return CHIPS[next]?.filter ?? current;
+  for (let moved = 1; moved <= CHIPS.length; moved += 1) {
+    const next = CHIPS[(at + step * moved + CHIPS.length * moved) % CHIPS.length]?.filter;
+    if (next !== undefined && usable(next)) {
+      return next;
+    }
+  }
+  return current;
 }
 
 /** What the keys of the overlay ask for. */
