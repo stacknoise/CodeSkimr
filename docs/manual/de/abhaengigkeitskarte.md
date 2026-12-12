@@ -13,6 +13,7 @@ Die Seite hat mehrere Ansichten, die alle gleich beschrieben sind: Wozu sie dien
 | [Matrix](#matrix)                                     | Module (oder Dateien) | Welches Modul nutzt welches, mit genauen Zahlen?                     |
 | [Gebündelte Kanten](#gebündelte-kanten)               | Module (oder Dateien) | Wie sieht die Kopplung im ganzen Projekt aus?                        |
 | [Bild der Schichten](#bild-der-schichten)             | Schichten             | Welche Schicht darf was, für Menschen, die nicht in Tabellen denken? |
+| [Pfad](#pfad)                                         | Jede                  | Wie kommt der Code von einem Symbol zu einem anderen?                |
 | [Namespaces und Typ-Fokus](#namespaces-und-typ-fokus) | Namespaces, Typ-Fokus | Wer nutzt einen Namensraum oder Typ, und was nutzt er?               |
 
 ## Karte
@@ -251,6 +252,49 @@ Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bil
 ### Beispiel
 
 Sie sehen einen roten Pfeil von `Oberfläche` nach `Daten` mit der Zahl 3 und der Regel „Oberfläche darf Daten nicht nutzen“. Ein Klick listet drei Paare, etwa `OrderView.load` nutzt `OrderTable.read`. Ein Klick auf `OrderView.load` öffnet es im Explorer, und Sie leiten den Zugriff über die Dienstschicht.
+
+## Pfad
+
+Der Pfad zeigt die kürzeste Kette von Aufrufen von einem Symbol zu einem anderen: Wie kommt der Code von hier nach dort? Er folgt Schritt für Schritt den Verweisen, die der Scan gefunden hat, und sagt zu jedem Schritt, wie sicher er ist.
+
+### So öffnen
+
+- Öffnen Sie im Explorer eine Funktion oder Methode und drücken Sie **Pfad von hier** oder **Pfad hierhin**. Die Schaltfläche füllt ein Ende und öffnet diese Ansicht; das andere Ende wählen Sie mit **Wählen …**.
+- Oder wählen Sie im Umschalter „Ansicht“ der Abhängigkeitskarte **Pfad** und wählen dort beide Enden. Die Ansicht funktioniert auf jeder Ebene.
+
+### Bedienung
+
+- **Von** und **Nach** nennen die beiden Symbole. **Wählen …** öffnet die Suche; **Tauschen** vertauscht die Enden.
+- **Tiefe** begrenzt, wie viele Schritte die Suche geht (bis 12), **Pfade**, wie viele Pfade sie auflistet (bis 5). Der kürzeste Pfad steht vorn.
+- **Testcode mitzählen** lässt Aufrufe aus Tests als Schritte zählen; standardmäßig zählen sie nicht.
+- **Zeigen** schaltet zwischen den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Diagramm zeichnet nur die Aufrufe des Pfads; ein vermuteter Aufruf ist gestrichelt.
+- Ein Klick auf eine Pfadzeile wählt sie aus. Ein Name in der Tabelle öffnet das Symbol im Explorer.
+- **Mit Stufe 2 prüfen** ist ausgegraut, wenn Stufe 2 für das Projekt nicht verfügbar ist oder jeder Schritt schon geprüft ist; der Tooltip sagt, was zutrifft.
+
+| Wo            | Wie                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| Kommandozeile | `codeskimr path --from <Symbol> --to <Symbol>`; `--depth`, `--paths`, `--include-tests`, `--json` |
+| Agenten (MCP) | `find_path` mit `from`, `to`, `depth`, `paths` und `include_tests`                                |
+
+### Was Sie ablesen können
+
+| Frage                                                   | Antwort                                                                                                                                                                                                                       |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kommt der Code von A nach B?                            | Eine Pfadzeile sagt ja. Sie listet die Aufrufe der Reihe nach mit Datei und Zeile.                                                                                                                                            |
+| Wie sicher ist der Pfad?                                | Ein Schritt ist **Geprüft**, wenn der Verweis sicher ist oder Stufe 2 ihn erzeugt hat, und **Vermutet**, wenn der Scan nicht sicher ist, welches Symbol aufgerufen wird. Ein Pfad ist so sicher wie sein schwächster Schritt. |
+| Welche Symbole könnte ein vermuteter Schritt erreichen? | Der Schritt listet die anderen Symbole, die die Stelle aufrufen kann. Eines davon kann das richtige sein.                                                                                                                     |
+| Welche Schichten durchläuft der Pfad?                   | Die Zeile nennt die Schichten in der Reihenfolge, in der der Pfad sie durchläuft.                                                                                                                                             |
+| Was heißt „kein Pfad“?                                  | Nur, dass der Scan innerhalb der Tiefe keine Kette gefunden hat. Aufrufe über Reflection, von außerhalb des Projekts oder über Namenstexte stehen nicht im Index, ein Pfad kann trotzdem existieren.                          |
+| Was bedeutet der Hinweis auf die Grenze?                | Die Suche hat ihre Grenze erreicht. Ein kürzerer oder anderer Pfad kann existieren; erhöhen Sie die Tiefe oder engen Sie die Frage ein.                                                                                       |
+
+### Beispiel
+
+Sie wollen wissen, ob der Web-Controller die Datenbank erreicht. Sie drücken **Pfad von hier** bei `Shop.OrderController.Place` und wählen `Shop.OrderTable.Insert` als Ziel. Die Ansicht listet einen Pfad mit drei Schritten über `Shop.OrderService.Place`, als **Vermutet** gekennzeichnet, weil der zweite Schritt auch einen anderen Speicher aufrufen könnte. Ein Klick auf den Namen dieses Schritts listet die Alternativen; den richtigen öffnen Sie im Explorer.
+
+### Grenzen
+
+- Durchsucht wird nur das aktive Projekt, nicht mehrere zugleich.
+- Der Pfad folgt Verweisen, nicht einem Lauf des Programms: Er zeigt, dass ein Aufruf möglich ist, nicht, dass er stattfindet.
 
 ## Namespaces und Typ-Fokus
 

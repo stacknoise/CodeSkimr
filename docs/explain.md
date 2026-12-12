@@ -62,6 +62,12 @@ The calls come in the order of the code (line and column), depth first: the call
 
 The frames of the picture (loops and branches) are not part of this answer: the page reads `symbols.explain` for every function in the picture (at most 24) and frames the calls on the lines of its loops and the two ways of its branches (ADR 0197). Without the right `read_source` or for a function without a flow, there is no frame.
 
+## Call path (`symbols.path`, ADR 0217)
+
+The shortest chain of calls between two symbols, as data for the tab "Path" of the dependencies page. Input: `project`, `from` and `to` (symbol ids), `depth` (default 8, at most 12; 0 means the default), `paths` (default 3, at most 5; 0 means the default) and `include_tests` (default false). Permission `read`, read only; it reads the usage index only. The same search is the CLI command `path` and the MCP tool `find_path` (see `docs/cli.md`, `docs/mcp.md`).
+
+Answer: `snapshot`, `from` and `to` (places), `depth` (the depth searched), `routes` (shortest first) and `cut` (a limit stopped the search). A route has `length`, `confidence` (`certain` only if every step is), `presumed_steps`, `layers` and `steps`; a step has `caller`, `callee`, `path`, `line`, `confidence`, `verified` and the other `alternatives` of a presumed call. The page hands the steps of the chosen route to the pure layout of the sequence diagram (`graph/path/model.ts`), so only the calls of the path are drawn.
+
 ## The wait, the running request and the list of jobs (ADR 0199)
 
 `explain.ai.timeout_seconds` (default 60) is the longest the program waits without any data from the provider (ADR 0200): the provider is asked to send the answer in parts, every part starts the wait again, and a server that sends nothing until the answer is whole is waited for in one piece, as before. The tab "AI explanation" saves a value of 5 to 3600 seconds in `explain-ai.json` (`timeout_seconds`; a file without it keeps the value of the configuration); the dialog "Parameter" still cannot change it, and the project file is never read for it.

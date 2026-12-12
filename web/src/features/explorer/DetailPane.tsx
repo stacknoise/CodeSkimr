@@ -20,6 +20,8 @@ import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
 import { pickSecond } from "../compare/compare";
+import { END } from "../graph/path/consts";
+import { startPath } from "../graph/path/path";
 import { Button } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
 import styles from "./DetailPane.module.css";
@@ -98,8 +100,38 @@ function CompareAction(props: { symbol: number; qualified: string }) {
   );
 }
 
-/** The five buttons of the header: usages, the layer on the dependency map, the editor, the
- * comparison with another symbol and the check of a rename (which changes nothing). */
+/** The buttons "Path from here" and "Path to here": each fills one end of a call path with the
+ * shown symbol and opens the tab "Path" of the dependencies page (ADR 0217). */
+function PathActions(props: { symbol: number; qualified: string }) {
+  const end = () => ({ id: props.symbol, name: props.qualified });
+  return (
+    <>
+      <Button
+        title={t(I18N_KEYS.CALLPATH_ACTION_FROM_TIP)}
+        onClick={() => startPath(END.from, end())}
+      >
+        {t(I18N_KEYS.CALLPATH_ACTION_FROM)}
+      </Button>
+      <Button title={t(I18N_KEYS.CALLPATH_ACTION_TO_TIP)} onClick={() => startPath(END.to, end())}>
+        {t(I18N_KEYS.CALLPATH_ACTION_TO)}
+      </Button>
+    </>
+  );
+}
+
+/** The buttons that relate the shown symbol to another one: the comparison and the call path. */
+function OtherSymbolActions(props: { symbol: number; qualified: string }) {
+  return (
+    <>
+      <CompareAction symbol={props.symbol} qualified={props.qualified} />
+      <PathActions symbol={props.symbol} qualified={props.qualified} />
+    </>
+  );
+}
+
+/** The seven buttons of the header: usages, the layer on the dependency map, the editor, the
+ * comparison with another symbol, the two ends of a call path and the check of a rename (which
+ * changes nothing). */
 function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
     <div class={styles.actions}>
@@ -130,7 +162,7 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
           }
         }}
       />
-      <CompareAction symbol={props.symbol} qualified={props.qualified} />
+      <OtherSymbolActions symbol={props.symbol} qualified={props.qualified} />
       <RenameAction
         symbol={props.symbol}
         name={props.name}

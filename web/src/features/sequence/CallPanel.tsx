@@ -5,13 +5,13 @@ import { Facts } from "../../shared/ui/Facts";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { SequenceLink } from "./SequenceLink";
-import { shortName } from "./layout";
+import { isPresumed, shortName } from "./layout";
 import type { CallOut } from "./types";
 import styles from "./Sequence.module.css";
 
 /** The label and value rows of a selected call. */
 function CallFacts(props: { call: CallOut }) {
-  const presumed = () => props.call.candidates.length > 0;
+  const presumed = () => props.call.candidates.length > 0 || isPresumed(props.call);
   return (
     <Facts
       items={[
