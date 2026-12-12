@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
-import { isOpen, jobList, refreshJobs } from "../scan/jobs";
+import { isOpen, isRunning, jobList, refreshJobs } from "../scan/jobs";
 import type { JobInfo } from "../scan/jobs";
 import { JOB_STATUS } from "../scan/consts";
 import { COMMAND_JOBS_CLEAR, TAB, type TabId } from "./consts";
@@ -21,6 +21,13 @@ export const jobsClearFailed = clearFailed;
 /** The open jobs: what runs and what waits, newest first. */
 export const openJobs = (): JobInfo[] => jobList().filter(isOpen);
 
+/** The jobs that run now. */
+export const runningJobs = (): JobInfo[] => jobList().filter(isRunning);
+
+/** The jobs that wait for their turn in the queue (ADR 0223). */
+export const waitingJobs = (): JobInfo[] =>
+  jobList().filter((job) => job.status === JOB_STATUS.waiting);
+
 /** The closed jobs, newest first. */
 export const endedJobs = (): JobInfo[] => jobList().filter((job) => !isOpen(job));
 
@@ -35,6 +42,8 @@ export function showJobs(): void {
   setClearFailed(false);
   if (openJobs().length === 0 && endedJobs().length > 0) {
     setTab(TAB.ended);
+  } else if (runningJobs().length === 0 && waitingJobs().length > 0) {
+    setTab(TAB.waiting);
   } else {
     setTab(TAB.running);
   }

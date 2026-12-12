@@ -12,11 +12,12 @@ export const JOBS_BODY_ID = "jobs-body";
 export const JOBS_TAB_PREFIX = "jobs-tab-";
 
 /** The tabs of the panel, in the order of the mock. */
-export const TAB = { running: "running", ended: "ended" } as const;
+export const TAB = { running: "running", waiting: "waiting", ended: "ended" } as const;
 export type TabId = (typeof TAB)[keyof typeof TAB];
-export const TABS: readonly TabId[] = [TAB.running, TAB.ended];
+export const TABS: readonly TabId[] = [TAB.running, TAB.waiting, TAB.ended];
 export const TAB_NAME: Record<TabId, MessageKey> = {
   running: I18N_KEYS.JOBS_TAB_RUNNING,
+  waiting: I18N_KEYS.JOBS_TAB_WAITING,
   ended: I18N_KEYS.JOBS_TAB_ENDED,
 };
 

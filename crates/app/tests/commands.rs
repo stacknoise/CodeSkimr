@@ -421,10 +421,10 @@ fn mcp_rescan_works_after_another_process_scanned_into_the_same_database() {
     );
 }
 
-/// A scan of a project that another program is scanning is refused with `PRJ-302`, and it goes
-/// through once the other one has let go: nobody gets a failure of the database.
+/// A scan of a project that another program is scanning waits for it (ADR 0223) and goes through
+/// once the other one has let go: nobody gets a failure of the database.
 #[test]
-fn a_scan_of_a_project_another_program_scans_is_refused_until_it_has_ended() {
+fn a_scan_of_a_project_another_program_scans_waits_until_it_has_ended() {
     let workspace = Workspace::new();
     json_of(&workspace.scan(&[]));
     // The first scan left the lock file of its project, the only one in the folder.
@@ -441,19 +441,28 @@ fn a_scan_of_a_project_another_program_scans_is_refused_until_it_has_ended() {
         .open(&lock)
         .unwrap();
     fs4::FileExt::try_lock(&held).unwrap();
-    let refused = workspace.scan(&[]);
-    assert!(!refused.status.success());
-    let message = stderr(&refused);
+    let mut waiting = workspace
+        .command()
+        .args(["scan", "--json"])
+        .arg(workspace.project())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    thread::sleep(Duration::from_millis(1500));
     assert!(
-        message.contains("PRJ-302") && !message.contains("STO-601"),
-        "{message}"
+        waiting.try_wait().unwrap().is_none(),
+        "the scan waits for the lock instead of ending"
     );
     fs4::FileExt::unlock(&held).unwrap();
-    assert_eq!(json_of(&workspace.scan(&[]))["files"], 1);
+    let done = waiting.wait_with_output().unwrap();
+    assert!(done.status.success(), "{}", stderr(&done));
+    assert!(!stderr(&done).contains("STO-601"));
+    assert_eq!(json_of(&done)["files"], 1);
 }
 
-/// Several programs that scan the same project at the very same moment: each one ends with a
-/// snapshot or with `PRJ-302`, never with `STO-601`.
+/// Several programs that scan the same project at the very same moment: each one waits for its
+/// turn and ends with a snapshot, never with `STO-601`.
 #[test]
 fn programs_that_scan_the_same_project_together_never_fail_with_a_database_error() {
     let workspace = Workspace::new();
