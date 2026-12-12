@@ -35,3 +35,23 @@ export interface PathEnd {
   id: number;
   name: string;
 }
+
+/** One symbol a path can lead to or from (`Reach` in crates/screens/src/symbol_path_reach.rs). */
+export interface ReachItem {
+  id: number;
+  name: string;
+  qualified_name: string;
+  kind: string;
+  path: string;
+  parent: number | null;
+  distance: number;
+  confidence: string;
+}
+
+/** The answer of `symbols.path_reach`. */
+export interface ReachAnswer {
+  snapshot: number;
+  depth: number;
+  symbols: ReachItem[];
+  cut: boolean;
+}

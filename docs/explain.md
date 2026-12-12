@@ -68,6 +68,10 @@ The shortest chain of calls between two symbols, as data for the tab "Path" of t
 
 Answer: `snapshot`, `from` and `to` (places), `depth` (the depth searched), `routes` (shortest first) and `cut` (a limit stopped the search). A route has `length`, `confidence` (`certain` only if every step is), `presumed_steps`, `layers` and `steps`; a step has `caller`, `callee`, `path`, `line`, `confidence`, `verified` and the other `alternatives` of a presumed call. The page hands the steps of the chosen route to the pure layout of the sequence diagram (`graph/path/model.ts`), so only the calls of the path are drawn.
 
+### Symbols a path can start from or lead to (`symbols.path_reach`, ADR 0217)
+
+Input: `project`, `symbol`, `way` (`forward`: the symbol is the start and the answer lists what it reaches; `backward`: it is the target and the answer lists what reaches it), `depth` (as above) and `include_tests`. Permission `read`, read only. Answer: `snapshot`, `depth`, `symbols` (nearest first, at most 300; each with `id`, `name`, `qualified_name`, `kind`, `path`, `parent`, `distance` and `confidence`, `certain` only if every step of the shortest path is) and `cut` (a limit stopped the search or cut the list). The tab "Path" lists them while one end is missing, and the dialog "Choose …" of the tab offers only them.
+
 ## The wait, the running request and the list of jobs (ADR 0199)
 
 `explain.ai.timeout_seconds` (default 60) is the longest the program waits without any data from the provider (ADR 0200): the provider is asked to send the answer in parts, every part starts the wait again, and a server that sends nothing until the answer is whole is waited for in one piece, as before. The tab "AI explanation" saves a value of 5 to 3600 seconds in `explain-ai.json` (`timeout_seconds`; a file without it keeps the value of the configuration); the dialog "Parameter" still cannot change it, and the project file is never read for it.

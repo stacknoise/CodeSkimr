@@ -33,6 +33,7 @@ pub mod locate;
 pub mod metrics;
 pub mod module_places;
 pub mod module_report;
+pub mod path_reach;
 pub mod path_search;
 mod pattern_structural;
 pub mod patterns;

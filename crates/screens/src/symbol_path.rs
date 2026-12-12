@@ -7,17 +7,11 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::path_search::{FoundPath, PathLimits, PathStep, find_paths};
-use codeskimr_application::ports::{SymbolKey, SymbolLabel};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{
-    Direction, LINE_OFFSET, Permission, Project, ProjectId, SymbolId, UsageQuery,
-};
+use codeskimr_domain::{Direction, LINE_OFFSET, Permission, Project, ProjectId};
 use serde::{Deserialize, Serialize};
 
-use crate::consts::{
-    DIRECT_DEPTH, SYMBOLS_PATH, SYMBOLS_PATH_DESCRIPTION, SYMBOLS_PATH_TITLE, USAGES_LIMIT,
-};
+use crate::consts::{SYMBOLS_PATH, SYMBOLS_PATH_DESCRIPTION, SYMBOLS_PATH_TITLE};
 use crate::place::{Place, place};
 use crate::ports::PathPorts;
 
@@ -92,14 +86,6 @@ pub struct PathOut {
     pub cut: bool,
 }
 
-fn label_of(detail: &codeskimr_application::ports::SymbolDetail) -> SymbolLabel {
-    SymbolLabel {
-        id: detail.symbol.id,
-        qualified_name: detail.symbol.qualified_name.clone(),
-        kind: detail.symbol.kind,
-    }
-}
-
 fn step_of(project: &Project, step: &PathStep) -> Step {
     Step {
         caller: place(project, &step.from),
@@ -143,37 +129,19 @@ pub struct SymbolPath {
 }
 
 impl SymbolPath {
-    fn symbol(
-        &self,
-        snapshot: codeskimr_domain::SnapshotId,
-        id: u64,
-    ) -> Result<SymbolLabel, CodedError> {
-        let detail = self
-            .ports
-            .index
-            .symbol(snapshot, &SymbolKey::Id(SymbolId::new(id)))?
-            .ok_or_else(|| CodedError::new(ErrorCode::SymbolNotFound))?;
-        Ok(label_of(&detail))
-    }
-
     fn path(&self, input: PathInput) -> Result<PathOut, CodedError> {
         let ports = &self.ports;
         let (project, snapshot) = ports.current(ProjectId::new(input.project))?;
-        let from = self.symbol(snapshot, input.from)?;
-        let to = self.symbol(snapshot, input.to)?;
+        let from = ports.symbol_label(snapshot, input.from)?;
+        let to = ports.symbol_label(snapshot, input.to)?;
         let limits = PathLimits {
             depth: input.depth,
             paths: input.paths,
         };
         let clipped = Cell::new(false);
         let outcome = find_paths(&from, to.id, limits, |at| {
-            let query = UsageQuery {
-                symbol: at.id,
-                direction: Direction::Outgoing,
-                depth: DIRECT_DEPTH,
-                include_tests: input.include_tests,
-            };
-            let page = ports.usages.usages(snapshot, &query, USAGES_LIMIT)?;
+            let page =
+                ports.references(snapshot, (at.id, Direction::Outgoing), input.include_tests)?;
             clipped.set(clipped.get() || page.total > page.entries.len());
             Ok(page.entries)
         })?;

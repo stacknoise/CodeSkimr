@@ -121,3 +121,6 @@ export const PREVIEW_TILES: readonly string[] = ["loc", "members", "mi"];
 
 /** Separates the folders of a path; the name of a file is what follows the last one. */
 export const PATH_SEPARATOR = "/";
+
+/** How many of the candidates of a search that picks from a list are shown at once. */
+export const CANDIDATES_SHOWN = 50;

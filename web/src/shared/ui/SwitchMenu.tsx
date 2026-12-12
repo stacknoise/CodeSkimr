@@ -23,7 +23,11 @@ export function activeCount(items: readonly SwitchMenuItem[]): number {
 }
 
 /** Closes the menu with Esc and with a press outside it. */
-function useClosing(open: () => boolean, close: () => void, root: () => HTMLElement | undefined) {
+export function useClosing(
+  open: () => boolean,
+  close: () => void,
+  root: () => HTMLElement | undefined,
+) {
   useLayer(open);
   useKeydown((event) => {
     if (open() && event.key === ESCAPE_KEY) {
@@ -44,11 +48,9 @@ function useClosing(open: () => boolean, close: () => void, root: () => HTMLElem
   });
 }
 
-/** Several on/off options of a toolbar behind one button, for example "Display (3)": the menu has
- * one switch per row, stays open while switching, and shows an option that cannot be used now
- * greyed out with its reason. `label` is the full text of the button, the caller adds the count
- * (`activeCount`). Shared by the toolbars of the diagrams. */
-export function SwitchMenu(props: { label: string; items: readonly SwitchMenuItem[] }) {
+/** The state of a menu under a button: whether it is open and the element that holds both. It
+ * closes with Esc and with a press outside. */
+export function useMenu() {
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
   useClosing(
@@ -56,8 +58,23 @@ export function SwitchMenu(props: { label: string; items: readonly SwitchMenuIte
     () => setOpen(false),
     () => root,
   );
+  return {
+    open,
+    setOpen,
+    bind: (element: HTMLDivElement) => {
+      root = element;
+    },
+  };
+}
+
+/** Several on/off options of a toolbar behind one button, for example "Display (3)": the menu has
+ * one switch per row, stays open while switching, and shows an option that cannot be used now
+ * greyed out with its reason. `label` is the full text of the button, the caller adds the count
+ * (`activeCount`). Shared by the toolbars of the diagrams. */
+export function SwitchMenu(props: { label: string; items: readonly SwitchMenuItem[] }) {
+  const { open, setOpen, bind } = useMenu();
   return (
-    <div class={styles.root} ref={root}>
+    <div class={styles.root} ref={bind}>
       <Button
         small
         class={styles.button}

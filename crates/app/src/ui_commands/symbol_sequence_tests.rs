@@ -285,3 +285,44 @@ fn an_unknown_symbol_is_refused() {
     assert!(call_path(&fixture, project, &run, &json!(999_999)).is_err());
     assert!(call_path(&fixture, project, &json!(999_999), &run).is_err());
 }
+
+fn reach(fixture: &Fixture, project: u64, symbol: &Value, way: &str) -> Vec<String> {
+    let found = fixture
+        .call(
+            "symbols.path_reach",
+            json!({ "project": project, "symbol": symbol, "way": way }),
+        )
+        .unwrap();
+    found["symbols"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["qualified_name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn the_reach_lists_what_a_symbol_can_reach_and_what_can_reach_it() {
+    let (fixture, project) = with_chain();
+    let run = chain_member(&fixture, project, "Run");
+    let leaf = chain_member(&fixture, project, "Leaf");
+    let forward = reach(&fixture, project, &run, "forward");
+    assert!(forward.iter().any(|name| name.ends_with("Chain.Leaf")));
+    assert!(!forward.iter().any(|name| name.ends_with("Chain.Island")));
+    let backward = reach(&fixture, project, &leaf, "backward");
+    assert!(backward.iter().any(|name| name.ends_with("Chain.Run")));
+    assert_eq!(reach(&fixture, project, &leaf, "forward").len(), 0);
+}
+
+#[test]
+fn the_reach_of_an_unknown_symbol_is_refused() {
+    let (fixture, project) = with_chain();
+    assert!(
+        fixture
+            .call(
+                "symbols.path_reach",
+                json!({ "project": project, "symbol": 999_999, "way": "forward" }),
+            )
+            .is_err()
+    );
+}

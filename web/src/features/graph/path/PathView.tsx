@@ -30,7 +30,7 @@ import {
   type End,
   type Shown,
 } from "./consts";
-import { asSequence, stepPresumed } from "./model";
+import { asSequence, shortEnd, stepPresumed } from "./model";
 import {
   choosePath,
   clearPath,
@@ -41,6 +41,11 @@ import {
   pathDepth,
   pathFailure,
   pathFrom,
+  pathReach,
+  pathReachFailed,
+  pathReverse,
+  loadReach,
+  takeReached,
   pathShown,
   pathTests,
   pathTo,
@@ -52,7 +57,7 @@ import {
   setPathTests,
   swapEnds,
 } from "./path";
-import type { PathAnswer, RouteOut, StepOut } from "./types";
+import type { PathAnswer, ReachAnswer, RouteOut, StepOut } from "./types";
 import styles from "./Path.module.css";
 
 /** The chip of a step or a path: checked, or presumed with the tooltip that says why. */
@@ -70,11 +75,15 @@ function Chip(props: { presumed: boolean }) {
 /** One end of the path: its name, and the button that picks another symbol. */
 function EndPicker(props: { end: End }) {
   const chosen = () => (props.end === END.from ? pathFrom() : pathTo());
+  const chosenText = () => {
+    const end = chosen();
+    return end === null ? t(I18N_KEYS.CALLPATH_NONE) : shortEnd(end.name);
+  };
   return (
     <div class={styles.end}>
       {t(props.end === END.from ? I18N_KEYS.CALLPATH_FROM : I18N_KEYS.CALLPATH_TO)}
       <span class={styles.endName} title={chosen()?.name}>
-        {chosen()?.name ?? t(I18N_KEYS.CALLPATH_NONE)}
+        {chosenText()}
       </span>
       <Button small onClick={() => pickEnd(props.end)}>
         {t(I18N_KEYS.CALLPATH_PICK)}
@@ -260,6 +269,73 @@ function Routes(props: { answer: PathAnswer }) {
   );
 }
 
+/** The hint that a path exists the other way round, with the button that swaps the ends. */
+function Reverse() {
+  return (
+    <Show when={pathReverse()}>
+      <p class={styles.note}>
+        <span class={styles.reverse}>{t(I18N_KEYS.CALLPATH_REVERSE)}</span>
+        <Button small title={t(I18N_KEYS.CALLPATH_REVERSE_SWAP_TIP)} onClick={swapEnds}>
+          {t(I18N_KEYS.CALLPATH_REVERSE_SWAP)}
+        </Button>
+      </p>
+    </Show>
+  );
+}
+
+/** The list of the symbols that make a path possible, nearest first; a click takes one. */
+function ReachList(props: { answer: ReachAnswer; start: boolean }) {
+  return (
+    <>
+      <h3 class={styles.note}>
+        {t(props.start ? I18N_KEYS.CALLPATH_REACH_FROM_TITLE : I18N_KEYS.CALLPATH_REACH_TO_TITLE)}
+      </h3>
+      <Show
+        when={props.answer.symbols.length > 0}
+        fallback={
+          <p class={styles.note}>
+            {t(props.start ? I18N_KEYS.CALLPATH_REACH_EMPTY : I18N_KEYS.CALLPATH_REACH_EMPTY_TO, {
+              depth: props.answer.depth,
+            })}
+          </p>
+        }
+      >
+        <ul class={styles.routes}>
+          <For each={props.answer.symbols}>
+            {(item) => (
+              <li>
+                <BareButton class={styles.route} onClick={() => takeReached(item)}>
+                  <span title={item.qualified_name}>{shortEnd(item.qualified_name)}</span>
+                  <span class={styles.place}>{item.path}</span>
+                  <span>{t(I18N_KEYS.CALLPATH_REACH_STEPS, { count: item.distance })}</span>
+                  <Chip presumed={item.confidence !== CERTAIN} />
+                </BareButton>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+      <Show when={props.answer.cut}>
+        <p class={styles.note}>{t(I18N_KEYS.CALLPATH_REACH_CUT)}</p>
+      </Show>
+    </>
+  );
+}
+
+/** What fits the one end that is set: the symbols it reaches, or that reach it. */
+function Reachable(props: { start: boolean }) {
+  return (
+    <>
+      <Show when={pathReachFailed()}>
+        <p class={styles.note}>{t(I18N_KEYS.CALLPATH_REACH_FAILED)}</p>
+      </Show>
+      <Show when={pathReach()}>
+        {(answer) => <ReachList answer={answer()} start={props.start} />}
+      </Show>
+    </>
+  );
+}
+
 /** What the answer says in words: no path, the depth searched, and a limit that stopped the search. */
 function Notes(props: { answer: PathAnswer }) {
   return (
@@ -267,9 +343,12 @@ function Notes(props: { answer: PathAnswer }) {
       <Show
         when={props.answer.routes.length > 0}
         fallback={
-          <p class={styles.note}>
-            {t(I18N_KEYS.CALLPATH_NONE_FOUND, { depth: props.answer.depth })}
-          </p>
+          <>
+            <p class={styles.note}>
+              {t(I18N_KEYS.CALLPATH_NONE_FOUND, { depth: props.answer.depth })}
+            </p>
+            <Reverse />
+          </>
         }
       >
         <p class={styles.note}>
@@ -294,6 +373,9 @@ function Content() {
       <LoadFailure failure={pathFailure()} fallback={I18N_KEYS.CALLPATH_FAILED} />
       <Show when={waiting()}>
         <p class={styles.note}>{t(I18N_KEYS.CALLPATH_HINT)}</p>
+        <Show when={pathFrom() !== null || pathTo() !== null}>
+          <Reachable start={pathFrom() !== null} />
+        </Show>
       </Show>
       <Show when={!waiting() && pathBusy() && pathAnswer() === null}>
         <p class={styles.note}>{t(I18N_KEYS.CALLPATH_LOADING)}</p>
@@ -322,6 +404,7 @@ export function PathView(props: { project: number }) {
     pathFrom();
     pathTo();
     void searchPath();
+    void loadReach();
   });
   onCleanup(clearPath);
   return (

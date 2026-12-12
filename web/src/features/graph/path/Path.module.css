@@ -99,3 +99,7 @@
     margin: 0;
     padding-left: var(--space-16);
 }
+
+.reverse {
+    margin-right: var(--space-8);
+}

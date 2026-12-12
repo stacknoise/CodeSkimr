@@ -1,6 +1,12 @@
 /** The command of the view (crates/screens/src/symbol_path.rs, ADR 0217). */
 export const COMMAND = "symbols.path";
 
+/** The command that lists the symbols a path can start from or lead to (ADR 0217). */
+export const REACH_COMMAND = "symbols.path_reach";
+/** The way the list is read: from the start forwards, or from the target backwards. */
+export const REACH_WAY = { forward: "forward", backward: "backward" } as const;
+export type ReachWay = (typeof REACH_WAY)[keyof typeof REACH_WAY];
+
 /** The depths the choice offers; the server keeps them within its own maximum of 12. */
 export const DEPTHS = [4, 6, 8, 10, 12] as const;
 export const DEFAULT_DEPTH = 8;
@@ -32,3 +38,5 @@ export const LAYER_ARROW = " → ";
 export const CALL_ARROW = " → ";
 /** The text between the file and the line of a call. */
 export const PLACE_JOIN = ":";
+/** The text between the owner and the name in the short form of a symbol. */
+export const END_JOIN = ".";

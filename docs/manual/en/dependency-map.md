@@ -259,12 +259,14 @@ The path shows the shortest chain of calls from one symbol to another: how does 
 
 ### How to open
 
-- In the Explorer, open a function or method and press **Path from here** or **Path to here**. The button fills one end and opens this view; choose the other end with **Choose…**.
+- In the Explorer, open a function or method and open the dropdown **Path** and choose **Path from here** or **Path to here**. The entry fills one end and opens this view. The view then lists the symbols that fit the other end; a press on one takes it.
 - Or choose **Path** in the switch "View" of the dependency map and choose both ends there. The view works on every level.
 
 ### Controls
 
-- **From** and **To** name the two symbols. **Choose…** opens the search; **Swap** exchanges the ends.
+- **From** and **To** name the two symbols, shortened to the owner and the name; the whole name is the tooltip. **Choose…** opens the search; **Swap** exchanges the ends.
+- While only one end is set, the view lists the symbols that can be reached from it, or that reach it, nearest first with the number of steps. **Choose…** then offers only these symbols; the search field narrows them by name. If both ends would be the same symbol, the other end is emptied.
+- If there is no path in the chosen direction but one the other way round, the view says so and offers **Swap start and target**.
 - **Depth** limits how many steps the search goes (up to 12), **Paths** how many paths it lists (up to 5). The shortest path comes first.
 - **Count test code** lets calls from tests count as steps; by default they do not.
 - **Show** switches between the steps as a table and the sequence diagram of the chosen path. The diagram draws only the calls of the path; a presumed call is dashed.

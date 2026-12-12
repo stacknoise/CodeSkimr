@@ -7,7 +7,7 @@ import { activeProject, openProject } from "../../shared/project/active";
 import { TYPE_KINDS } from "../explorer/consts";
 import { AI_COMMAND } from "../explain/consts";
 import { requestFocus } from "../../shared/navigation/navigation";
-import { FILTER, MS_DIGITS, SEARCH_COMMAND, type Filter } from "./consts";
+import { CANDIDATES_SHOWN, FILTER, MS_DIGITS, SEARCH_COMMAND, type Filter } from "./consts";
 import { parseQuery } from "./parse";
 import { resetPreview } from "./previewState";
 import type { AnswerHit, AnswerTarget, FileHit, Hit, SearchResult } from "./types";
@@ -32,6 +32,9 @@ export interface PickRequest {
   title: string;
   /** Called with the symbol that was chosen, after the dialog was closed. */
   onPick: (hit: Hit) => void;
+  /** If set, only these symbols can be chosen: the typed text filters this list on the client
+   * and the search of the server is not asked (the call path, ADR 0217). */
+  candidates?: Hit[] | undefined;
 }
 
 const [pick, setPick] = createSignal<PickRequest | null>(null);
@@ -105,6 +108,9 @@ export function openSearch(): void {
 export function openSearchToPick(request: PickRequest): void {
   openSearch();
   setPick(request);
+  if (request.candidates !== undefined) {
+    void runSearch();
+  }
 }
 
 /** Closes the overlay and hands the symbol to the caller that asked for one. */
@@ -129,8 +135,29 @@ function clearFound(): void {
   setFoundAnswers([]);
 }
 
+/** The symbols of `list` whose qualified name holds `text`, the nearest ones first as listed. */
+function narrow(list: Hit[], text: string): Hit[] {
+  const needle = text.trim().toLowerCase();
+  return list
+    .filter((hit) => hit.qualified_name.toLowerCase().includes(needle))
+    .slice(0, CANDIDATES_SHOWN);
+}
+
+/** Lists the candidates of the search that picks from a list that the input matches, without
+ * asking the server. */
+function showCandidates(): void {
+  sequence += 1;
+  setSelected(0);
+  setScanned(true);
+  setFailed(false);
+  setHits(narrow(pick()?.candidates ?? [], raw()));
+}
+
 /** Searches for what the input holds. Only a text without the `>` prefix goes to the server. */
 export async function runSearch(): Promise<void> {
+  if (pick()?.candidates !== undefined) {
+    return showCandidates();
+  }
   const { filter, text } = parseQuery(raw(), chip());
   const project = activeProject();
   sequence += 1;

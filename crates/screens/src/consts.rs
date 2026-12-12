@@ -66,6 +66,12 @@ pub const SYMBOLS_PATH: &str = "symbols.path";
 pub const SYMBOLS_PATH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_TITLE;
 /// Description key of `symbols.path`.
 pub const SYMBOLS_PATH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_DESCRIPTION;
+/// Id of the command that lists the symbols a call path can start from or lead to (ADR 0217).
+pub const SYMBOLS_PATH_REACH: &str = "symbols.path_reach";
+/// Title key of `symbols.path_reach`.
+pub const SYMBOLS_PATH_REACH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_REACH_TITLE;
+/// Description key of `symbols.path_reach`.
+pub const SYMBOLS_PATH_REACH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_REACH_DESCRIPTION;
 /// Steps of one read of the calls of a symbol: the direct ones.
 pub const DIRECT_DEPTH: u32 = 1;
 /// The most references one read of a symbol returns.

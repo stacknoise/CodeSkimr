@@ -23,3 +23,15 @@ Status: accepted (the product owner chose "Pfad zwischen Symbolen" from the anal
 - Cost: `depth × fan-out` index reads, bounded by the limit. A hub symbol as start can reach the limit; the screen says so.
 - Packages: (1) use case, command, CLI, MCP with tests; (2) web tab, explorer actions, hand-over to the sequence view; (3) manual `docs/explain.md` and `docs/mcp.md`, CLI doc.
 - The manual says in one table what the chips mean and what a missing path does not mean.
+
+## Addendum 2026-12-12: choosing the other end
+
+The product owner asked for help to find the second end (messages of 2026-12-12). Changes, all on the screen and in one new read command; the search of point 2 and the answer of `symbols.path` stay as they are.
+
+1. **The command `symbols.path_reach`** (permission `read`, read only) takes the project, one symbol, the way (`forward`: the symbol is the start, list what it reaches; `backward`: it is the target, list what reaches it), the depth and whether test code counts. It answers with the symbols nearest first, each with its name, qualified name, kind, file, parent, the steps of the shortest path and the certainty of that path (as point 3), at most 300, and says when a limit cut the list. It follows the same edges as the search (calls only, presumed steps included).
+2. **While one end is set**, the tab "Path" lists these symbols with the steps and a chip; a press takes one as the other end and the search starts. If none is reachable, the tab says so and names the depth.
+3. **The dialog "Choose …"**, when the other end is set, offers only these symbols. The typed text narrows that list by the qualified name, on the client. The ordinary search (Ctrl+K, the comparison) is not changed. If the list cannot be read, the dialog searches all symbols.
+4. **The same symbol as both ends** is refused by emptying the other end, because a path from a symbol to itself says nothing.
+5. **No path in the asked direction** but one the other way: the tab says so and offers "Swap start and target".
+6. **The explorer** has one dropdown button "Path" with the entries "Path from here" and "Path to here" (UI principle: option groups are dropdowns).
+7. Fields read and type use as steps stay open (not decided here).
