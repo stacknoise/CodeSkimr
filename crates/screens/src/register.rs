@@ -100,8 +100,8 @@ pub fn register_test_reach(
         .map_err(CodedError::caused_by)
 }
 
-/// Registers the commands of the shortest call path between two symbols and of the symbols a path can start from or lead to (ADR 0217), reading
-/// everything from one store.
+/// Registers the commands of the shortest call path between two symbols and of the symbols a path
+/// can start from or lead to (ADR 0217), reading everything from one store.
 ///
 /// # Errors
 ///
