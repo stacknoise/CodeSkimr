@@ -92,3 +92,19 @@ pub const REACH_DIRECT: &str = "direct";
 pub const REACH_INDIRECT: &str = "indirect";
 /// How near the tests reach a symbol: not at all.
 pub const REACH_NOT_REACHED: &str = "not_reached";
+/// Id of the command `architecture.settings_get` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_GET: &str = "architecture.settings_get";
+/// Title key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_TITLE;
+/// Description key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `architecture.settings_set` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_SET: &str = "architecture.settings_set";
+/// Title key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_TITLE;
+/// Description key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_DESCRIPTION;
+/// Version of the answers of the commands of the setting `architecture.agent_write`.
+pub const ARCHITECTURE_SCHEMA: u32 = 1;

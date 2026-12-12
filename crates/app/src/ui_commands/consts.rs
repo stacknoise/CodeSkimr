@@ -457,8 +457,6 @@ pub const EDIT_START: &str = "start";
 pub const EDIT_CLI: &str = "cli";
 /// Only the configuration file may change it.
 pub const EDIT_LOCKED: &str = "locked";
-/// Ending of the file a content is written to before it replaces the real one.
-pub const TEMP_SUFFIX: &str = ".tmp";
 /// Longest name of a theme or a language that is stored.
 pub const PREFERENCE_MAX_CHARS: usize = 32;
 /// Characters besides lower-case letters and digits that a stored name may contain.
@@ -468,8 +466,6 @@ pub const PREFERENCES_MAX_BYTES: u64 = 4096;
 /// Mode of the preferences file: the owner may read and write, nobody else.
 #[cfg(unix)]
 pub const PREFERENCES_FILE_MODE: u32 = 0o600;
-/// Separator in the name of that file.
-pub const TEMP_SEPARATOR: &str = ".";
 
 /// Id of the command that proposes layers from the measured dependencies (ADR 0145).
 pub const LAYERS_SUGGEST: &str = "layers.suggest";

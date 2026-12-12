@@ -5,6 +5,7 @@
 //! may depend on `application`, `domain`, `codes` and `i18n` only, never on `cli`, `mcp` or
 //! `server`, because they use it.
 
+pub mod architecture;
 pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
@@ -21,6 +22,6 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_change_coupling, register_drift, register_hotspots, register_pages,
-    register_symbol_path, register_test_reach,
+    register_architecture, register_change_coupling, register_drift, register_hotspots,
+    register_pages, register_symbol_path, register_test_reach,
 };

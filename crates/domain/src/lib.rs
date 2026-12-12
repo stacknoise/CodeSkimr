@@ -6,6 +6,7 @@
 mod access;
 mod alert;
 mod annotation;
+mod architecture_write;
 mod compare;
 mod compare_filter;
 mod compare_sort;
@@ -63,6 +64,7 @@ pub use annotation::{
     Annotation, AnnotationContent, AnnotationId, AnnotationKind, AnnotationLimits,
     AnnotationTarget, AnnotationText, AnnotationTitle, Assignee, Author, NewAnnotation, TaskStatus,
 };
+pub use architecture_write::ArchitectureWrite;
 pub use compare::{
     ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact, SymbolIdentity,
     compare_symbols, compares_kind,

@@ -1011,3 +1011,7 @@ pub const ENGINE_NAME_PODMAN: &str = "podman";
 
 /// File in the data folder that held the kept answers of the AI explanation before ADR 0212.
 pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
+/// Ending of the file a content is written to before it replaces the real one.
+pub const TEMP_SUFFIX: &str = ".tmp";
+/// Separator in the name of that file.
+pub const TEMP_SEPARATOR: &str = ".";

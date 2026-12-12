@@ -20,6 +20,7 @@ use codeskimr_parsing::PackPatternLanguages;
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
 
+use crate::architecture_service::architecture_edits;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
@@ -335,6 +336,7 @@ fn build_ports(
         key_sources: config.keys.clone(),
         annotations: store.clone(),
         instructions: instruction_service(&store),
+        architecture: architecture_edits(&store),
         reports: store.clone(),
         history: store.clone(),
         unused: Arc::new(JudgedUnused::new(store.clone(), config)),

@@ -1,17 +1,14 @@
 //! The commands behind "Keep on purpose" and "Lift": they write an entry into the exception list
 //! `[[unused.ignore]]` of the project file of a folder project, or take it out again (ADR 0101).
 
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::config::{
-    PROJECT_CONFIG_FILE, UnusedIgnore, unused_ignore_in, with_unused_ignore,
-};
+use codeskimr_application::config::{UnusedIgnore, unused_ignore_in, with_unused_ignore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, ProjectId, ProjectSource, has_wildcard};
+use codeskimr_domain::{Permission, ProjectId, has_wildcard};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
@@ -20,6 +17,7 @@ use super::consts::{
 };
 use super::explorer::ExplorerPorts;
 use super::layers::update_project_file;
+use crate::project_file::project_file_of;
 
 /// The input of `unused.keep`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -59,11 +57,7 @@ pub(super) fn project_file(
     ports: &ExplorerPorts,
     project: u64,
 ) -> Result<std::path::PathBuf, CodedError> {
-    let project = ports.projects.project(ProjectId::new(project))?;
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    Ok(Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE))
+    project_file_of(ports.projects.as_ref(), ProjectId::new(project))
 }
 
 /// Reads the list of the project file, lets `change` edit it and writes it back.

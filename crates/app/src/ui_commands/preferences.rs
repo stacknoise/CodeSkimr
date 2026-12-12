@@ -105,7 +105,7 @@ pub(super) fn write_private(path: &Path, text: &str) -> Result<(), CodedError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|_| unavailable())?;
     }
-    let temp = super::temp_file::beside(path);
+    let temp = crate::temp_file::beside(path);
     let written = create_private(&temp).and_then(|mut file| file.write_all(text.as_bytes()));
     let moved = written.and_then(|()| fs::rename(&temp, path));
     if moved.is_err() {

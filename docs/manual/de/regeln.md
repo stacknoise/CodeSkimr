@@ -183,3 +183,11 @@ codeskimr check --include-known       # die bekannten Funde nach den neuen aufli
 ## Brücken-Regeln
 
 Ein Projekt kann festlegen, dass Symbole zweier Sprachen einen Vertrag teilen, zum Beispiel eine Route, die ein C#-Dienst anbietet und ein TypeScript-Client aufruft. Die Regeln stehen in `.codeskimr.toml` als `[[bridges.rule]]`. Die Seite [Brücken](bruecken.md) zeigt, legt an, ändert und löscht sie; die Seite „Verwendungen“, die Ansicht „Änderung“ und `find_usages` zeigen die Verknüpfungen, die sie ergibt, als „über Brücke“. Die Prüfungen dieser Seite (Regeln, Schichten, Konventionen) lesen Brücken nicht.
+
+## Agenten Schichten und Regeln ändern lassen
+
+Ein Agent kann Schichten und Architekturregeln über das MCP-Werkzeug `edit_architecture` selbst schreiben, du musst sie nicht für ihn eintragen. Das ist standardmäßig aus. Auf der Seite „Regeln“ stellst du je Projekt ein, was ein Agent darf: **gar nicht**, **nur verschärfen** (Schichten und Regeln hinzufügen, enger fassen, was eine Schicht benutzen darf) oder **alles** (auch Regeln entfernen, erweitern, was eine Schicht benutzen darf, oder die Zyklenprüfung ausschalten). Die Einstellung lässt sich nur hier ändern, nie durch eine Projektdatei oder durch einen Agenten.
+
+Das Werkzeug zeigt zuerst, was es ändern würde: die Schichten und Regeln jetzt und danach, jede Änderung (lockernde sind markiert) und die geänderten Zeilen der `.codeskimr.toml`. Erst ein zweiter Aufruf mit dem Schlüssel dieser Vorschau schreibt die Datei. Ersetzt werden nur die Tabellen `layers` und `rules`, andere Einstellungen in der Datei bleiben; Kommentare innerhalb der ersetzten Tabellen gehen verloren. Jeder Aufruf steht im MCP-Log.
+
+CodeSkimr committet nie. Die Änderung ist in Git eine ungespeicherte Änderung der `.codeskimr.toml`; der Agent committet sie mit der Arbeit, zu der sie gehört, und du siehst im Diff genau, was sich geändert hat, und kannst es verwerfen.

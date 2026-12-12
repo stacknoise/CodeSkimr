@@ -126,7 +126,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 30] = [
+const TOOL_NAMES: [&str; 31] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -153,14 +153,18 @@ const TOOL_NAMES: [&str; 30] = [
     "list_annotations",
     "get_alerts",
     "rescan",
+    "edit_architecture",
     "get_instructions",
     "list_instructions",
     "get_instruction",
     "write_instruction",
 ];
 
+/// The tools that change something.
+const WRITING_TOOLS: [&str; 3] = ["rescan", "edit_architecture", "write_instruction"];
+
 #[tokio::test]
-async fn lists_exactly_the_twenty_nine_tools_with_schemas_and_only_two_write() {
+async fn lists_exactly_the_thirty_one_tools_with_schemas_and_only_three_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -169,7 +173,8 @@ async fn lists_exactly_the_twenty_nine_tools_with_schemas_and_only_two_write() {
     for tool in tools {
         assert_eq!(
             tool["annotations"]["readOnlyHint"],
-            tool["name"] != "rescan" && tool["name"] != "write_instruction"
+            ![WRITING_TOOLS[0], WRITING_TOOLS[1], WRITING_TOOLS[2]]
+                .contains(&tool["name"].as_str().unwrap())
         );
         assert_eq!(tool["inputSchema"]["type"], "object");
         assert_ne!(tool["description"].as_str().unwrap(), "");
