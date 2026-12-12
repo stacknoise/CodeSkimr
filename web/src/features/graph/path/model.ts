@@ -1,5 +1,6 @@
 import type { CallOut, Participant, PlaceOut, SequenceAnswer } from "../../sequence/types";
-import { FIRST_CALL, OWNER_SEPARATORS, PROBABLE } from "./consts";
+import { shortName } from "../../sequence/layout";
+import { END_JOIN, FIRST_CALL, OWNER_SEPARATORS, PROBABLE } from "./consts";
 import type { PathAnswer, RouteOut } from "./types";
 
 /** Where the last separator of a name stands and how long it is; `null` for a name without one. */
@@ -85,4 +86,13 @@ export function asSequence(route: RouteOut, answer: PathAnswer): SequenceAnswer 
 /** Whether a step is only presumed. */
 export function stepPresumed(step: { confidence: string }): boolean {
   return step.confidence === PROBABLE;
+}
+
+/** The short form of a qualified name for a narrow place: the owner and the name (`Class.method`),
+ * without the namespace in front. The whole name belongs in the tooltip. */
+export function shortEnd(qualified: string): string {
+  const owner = ownerOf(qualified);
+  return owner === qualified
+    ? qualified
+    : [columnOf(owner).name, shortName(qualified)].join(END_JOIN);
 }

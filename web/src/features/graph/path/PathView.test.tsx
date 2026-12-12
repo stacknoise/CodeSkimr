@@ -70,6 +70,13 @@ describe("PathView", () => {
     expect(button).toHaveAttribute("title", expect.stringContaining("Level 2"));
   });
 
+  it("shows only the owner and the name of an end, the whole name is its tooltip", () => {
+    setEnd(END.from, { id: 1, name: "custom_components.task_wheel.domain.dates.week_start" });
+    render(() => <PathView project={1} />);
+    const name = screen.getByText("dates.week_start");
+    expect(name).toHaveAttribute("title", "custom_components.task_wheel.domain.dates.week_start");
+  });
+
   it("lists the steps of the path with a chip on each and says the path is presumed", async () => {
     setEnd(END.from, { id: 1, name: "Shop.Ctl.Run" });
     setEnd(END.to, { id: 3, name: "Shop.Repo.Read" });

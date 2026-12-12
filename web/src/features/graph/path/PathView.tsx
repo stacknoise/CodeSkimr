@@ -30,7 +30,7 @@ import {
   type End,
   type Shown,
 } from "./consts";
-import { asSequence, stepPresumed } from "./model";
+import { asSequence, shortEnd, stepPresumed } from "./model";
 import {
   choosePath,
   clearPath,
@@ -70,11 +70,15 @@ function Chip(props: { presumed: boolean }) {
 /** One end of the path: its name, and the button that picks another symbol. */
 function EndPicker(props: { end: End }) {
   const chosen = () => (props.end === END.from ? pathFrom() : pathTo());
+  const chosenText = () => {
+    const end = chosen();
+    return end === null ? t(I18N_KEYS.CALLPATH_NONE) : shortEnd(end.name);
+  };
   return (
     <div class={styles.end}>
       {t(props.end === END.from ? I18N_KEYS.CALLPATH_FROM : I18N_KEYS.CALLPATH_TO)}
       <span class={styles.endName} title={chosen()?.name}>
-        {chosen()?.name ?? t(I18N_KEYS.CALLPATH_NONE)}
+        {chosenText()}
       </span>
       <Button small onClick={() => pickEnd(props.end)}>
         {t(I18N_KEYS.CALLPATH_PICK)}
