@@ -71,11 +71,11 @@ export const setPathShown = setShown;
 /** Forgets the answer, as when an end changes or the project is left. */
 export function clearPath(): void {
   latest += 1;
-  setAnswer(null);
-  setReverse(false);
-  setFailure(null);
   setBusy(false);
   setChosen(FIRST);
+  setReverse(false);
+  setAnswer(null);
+  setFailure(null);
 }
 
 /** Asks the server for the paths from `start` to `target`. */

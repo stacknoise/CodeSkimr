@@ -8,10 +8,17 @@ use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, UsageIndex,
+    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, SymbolKey, SymbolLabel,
+    UsageIndex, UsagePage,
 };
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::{Permission, Principal, Project, ProjectId, Snapshot, SnapshotId};
+use codeskimr_codes::ErrorCode;
+use codeskimr_domain::{
+    Direction, Permission, Principal, Project, ProjectId, Snapshot, SnapshotId, SymbolId,
+    UsageQuery,
+};
+
+use crate::consts::{DIRECT_DEPTH, USAGES_LIMIT};
 
 /// What the hotspot commands read, and the thresholds they judge by.
 pub struct HotspotPorts {
@@ -53,6 +60,39 @@ impl PathPorts {
     /// The project and the id of its newest snapshot; `ProjectNotScanned` if there is none.
     pub(crate) fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
         current_snapshot(self.projects.as_ref(), self.index.as_ref(), id)
+    }
+
+    /// The label of a symbol of the snapshot; `SymbolNotFound` if the snapshot has none with the id.
+    pub(crate) fn symbol_label(
+        &self,
+        snapshot: SnapshotId,
+        id: u64,
+    ) -> Result<SymbolLabel, CodedError> {
+        let detail = self
+            .index
+            .symbol(snapshot, &SymbolKey::Id(SymbolId::new(id)))?
+            .ok_or_else(|| CodedError::new(ErrorCode::SymbolNotFound))?;
+        Ok(SymbolLabel {
+            id: detail.symbol.id,
+            qualified_name: detail.symbol.qualified_name,
+            kind: detail.symbol.kind,
+        })
+    }
+
+    /// The direct references out of or into one symbol, the first `USAGES_LIMIT` of them.
+    pub(crate) fn references(
+        &self,
+        snapshot: SnapshotId,
+        (symbol, direction): (SymbolId, Direction),
+        include_tests: bool,
+    ) -> Result<UsagePage, CodedError> {
+        let query = UsageQuery {
+            symbol,
+            direction,
+            depth: DIRECT_DEPTH,
+            include_tests,
+        };
+        self.usages.usages(snapshot, &query, USAGES_LIMIT)
     }
 }
 

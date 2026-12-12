@@ -1,7 +1,7 @@
-import { createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { ARIA_POPUP, ARIA_ROLE } from "./consts";
 import { Button } from "./Button";
-import { useClosing } from "./SwitchMenu";
+import { useMenu } from "./SwitchMenu";
 import styles from "./SwitchMenu.module.css";
 
 /** One entry of an `ActionMenu`: the text, the tooltip that says what it does, and what it does. */
@@ -43,15 +43,9 @@ export function ActionMenu(props: {
   title?: string | undefined;
   items: readonly ActionMenuItem[];
 }) {
-  const [open, setOpen] = createSignal(false);
-  let root: HTMLDivElement | undefined;
-  useClosing(
-    open,
-    () => setOpen(false),
-    () => root,
-  );
+  const { open, setOpen, bind } = useMenu();
   return (
-    <div class={styles.root} ref={root}>
+    <div class={styles.root} ref={bind}>
       <Button
         class={styles.button}
         title={props.title}

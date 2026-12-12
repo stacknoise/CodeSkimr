@@ -354,14 +354,14 @@ where
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     use codeskimr_domain::{
         FileId, Position, QualifiedName, Reference, ReferenceId, Span, SymbolKind,
     };
 
-    fn label(id: u64) -> SymbolLabel {
+    pub(crate) fn label(id: u64) -> SymbolLabel {
         SymbolLabel {
             id: SymbolId::new(id),
             qualified_name: QualifiedName::new(format!("Demo.S{id}")).unwrap(),
@@ -369,7 +369,7 @@ mod tests {
         }
     }
 
-    fn call(from: u64, to: u64, confidence: Confidence, line: u32) -> UsageEntry {
+    pub(crate) fn call(from: u64, to: u64, confidence: Confidence, line: u32) -> UsageEntry {
         let at = |column| Position { line, column };
         UsageEntry {
             depth: 1,

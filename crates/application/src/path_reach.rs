@@ -55,6 +55,44 @@ fn far_end(entry: UsageEntry, way: Way) -> Option<(SymbolLabel, bool)> {
     Some((end, presumed))
 }
 
+/// The state of the walk: what was seen, what is still to expand and what was reached.
+struct Walk {
+    seen: BTreeSet<SymbolId>,
+    queue: VecDeque<(SymbolLabel, u32, bool)>,
+    reached: Vec<Reached>,
+}
+
+impl Walk {
+    /// Notes the symbols at the far end of the calls of a symbol that is `level` steps away.
+    fn visit(&mut self, entries: Vec<UsageEntry>, (way, level, weak): (Way, u32, bool)) {
+        for (end, presumed) in entries.into_iter().filter_map(|entry| far_end(entry, way)) {
+            if self.seen.insert(end.id) {
+                self.reached.push(Reached {
+                    symbol: end.clone(),
+                    distance: level + 1,
+                    presumed: weak || presumed,
+                });
+                self.queue.push_back((end, level + 1, weak || presumed));
+            }
+        }
+    }
+}
+
+/// The symbols nearest first, cut to the largest list.
+fn outcome_of(mut reached: Vec<Reached>, depth: u32, mut cut: bool) -> ReachOutcome {
+    reached.sort_by(|a, b| {
+        (a.distance, a.symbol.qualified_name.as_str())
+            .cmp(&(b.distance, b.symbol.qualified_name.as_str()))
+    });
+    cut |= reached.len() > REACH_MAX_SYMBOLS;
+    reached.truncate(REACH_MAX_SYMBOLS);
+    ReachOutcome {
+        reached,
+        depth,
+        cut,
+    }
+}
+
 /// Finds the symbols reached from `start` in `way`, up to `depth` steps (the default for zero,
 /// never more than the largest depth). `neighbours` lists the references out of (forwards) or
 /// into (backwards) one symbol.
@@ -74,81 +112,35 @@ where
         0 => PATH_DEFAULT_DEPTH,
         asked => asked.min(PATH_MAX_DEPTH),
     };
-    let mut seen: BTreeSet<SymbolId> = BTreeSet::from([start.id]);
-    let mut queue: VecDeque<(SymbolLabel, u32, bool)> = VecDeque::from([(start.clone(), 0, false)]);
-    let mut reached: Vec<Reached> = Vec::new();
+    let mut walk = Walk {
+        seen: BTreeSet::from([start.id]),
+        queue: VecDeque::from([(start.clone(), 0, false)]),
+        reached: Vec::new(),
+    };
     let mut expansions = usize::default();
-    let mut cut = false;
-    while let Some((symbol, level, weak)) = queue.pop_front() {
+    while let Some((symbol, level, weak)) = walk.queue.pop_front() {
         if level >= depth {
             continue;
         }
         if expansions >= PATH_MAX_EXPANSIONS {
-            cut = true;
-            break;
+            return Ok(outcome_of(walk.reached, depth, true));
         }
         expansions += 1;
-        for (end, presumed) in neighbours(&symbol)?
-            .into_iter()
-            .filter_map(|entry| far_end(entry, way))
-        {
-            if seen.insert(end.id) {
-                reached.push(Reached {
-                    symbol: end.clone(),
-                    distance: level + 1,
-                    presumed: weak || presumed,
-                });
-                queue.push_back((end, level + 1, weak || presumed));
-            }
-        }
+        walk.visit(neighbours(&symbol)?, (way, level, weak));
     }
-    reached.sort_by(|a, b| {
-        (a.distance, a.symbol.qualified_name.as_str())
-            .cmp(&(b.distance, b.symbol.qualified_name.as_str()))
-    });
-    cut |= reached.len() > REACH_MAX_SYMBOLS;
-    reached.truncate(REACH_MAX_SYMBOLS);
-    Ok(ReachOutcome {
-        reached,
-        depth,
-        cut,
-    })
+    Ok(outcome_of(walk.reached, depth, false))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use codeskimr_domain::{
-        FileId, Position, QualifiedName, Reference, ReferenceId, RelativePath, Span, SymbolKind,
-    };
-
-    fn label(id: u64) -> SymbolLabel {
-        SymbolLabel {
-            id: SymbolId::new(id),
-            qualified_name: QualifiedName::new(format!("Demo.S{id}")).unwrap(),
-            kind: SymbolKind::Method,
-        }
-    }
+    use crate::path_search::tests::{call, label};
 
     fn entry(from: u64, to: u64, kind: ReferenceKind, confidence: Confidence) -> UsageEntry {
-        let at = |column| Position { line: 1, column };
-        UsageEntry {
-            depth: 1,
-            reference: Reference {
-                id: ReferenceId::new(from * 100 + to),
-                from: SymbolId::new(from),
-                to: SymbolId::new(to),
-                file: FileId::new(1),
-                span: Span::new(at(1), at(5)).unwrap(),
-                kind,
-                confidence,
-                verified: false,
-            },
-            path: RelativePath::new("a.cs").unwrap(),
-            from: label(from),
-            to: label(to),
-        }
+        let mut one = call(from, to, confidence, 1);
+        one.reference.kind = kind;
+        one
     }
 
     /// The references among `edges`, out of the symbol (forwards) or into it (backwards).

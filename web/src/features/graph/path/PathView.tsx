@@ -274,7 +274,7 @@ function Reverse() {
   return (
     <Show when={pathReverse()}>
       <p class={styles.note}>
-        {t(I18N_KEYS.CALLPATH_REVERSE)}{" "}
+        <span class={styles.reverse}>{t(I18N_KEYS.CALLPATH_REVERSE)}</span>
         <Button small title={t(I18N_KEYS.CALLPATH_REVERSE_SWAP_TIP)} onClick={swapEnds}>
           {t(I18N_KEYS.CALLPATH_REVERSE_SWAP)}
         </Button>

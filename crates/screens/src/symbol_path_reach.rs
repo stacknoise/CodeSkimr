@@ -6,16 +6,12 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::path_reach::{Reached, Way, find_reachable};
-use codeskimr_application::ports::{SymbolKey, SymbolLabel};
+use codeskimr_application::ports::SymbolKey;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Direction, Permission, ProjectId, SymbolId, UsageQuery};
+use codeskimr_domain::{Direction, Permission, ProjectId, SymbolId};
 use serde::{Deserialize, Serialize};
 
-use crate::consts::{
-    DIRECT_DEPTH, SYMBOLS_PATH_REACH, SYMBOLS_PATH_REACH_DESCRIPTION, SYMBOLS_PATH_REACH_TITLE,
-    USAGES_LIMIT,
-};
+use crate::consts::{SYMBOLS_PATH_REACH, SYMBOLS_PATH_REACH_DESCRIPTION, SYMBOLS_PATH_REACH_TITLE};
 use crate::ports::PathPorts;
 
 /// The way the calls are followed from the symbol that is set.
@@ -112,27 +108,15 @@ impl SymbolPathReach {
     fn reach(&self, input: ReachInput) -> Result<ReachOut, CodedError> {
         let ports = &self.ports;
         let (_, snapshot) = ports.current(ProjectId::new(input.project))?;
-        let detail = ports
-            .index
-            .symbol(snapshot, &SymbolKey::Id(SymbolId::new(input.symbol)))?
-            .ok_or_else(|| CodedError::new(ErrorCode::SymbolNotFound))?;
-        let start = SymbolLabel {
-            id: detail.symbol.id,
-            qualified_name: detail.symbol.qualified_name.clone(),
-            kind: detail.symbol.kind,
-        };
+        let start = ports.symbol_label(snapshot, input.symbol)?;
         let (way, direction) = match input.way {
             ReachWay::Forward => (Way::Forward, Direction::Outgoing),
             ReachWay::Backward => (Way::Backward, Direction::Incoming),
         };
         let outcome = find_reachable(&start, way, input.depth, |at| {
-            let query = UsageQuery {
-                symbol: at.id,
-                direction,
-                depth: DIRECT_DEPTH,
-                include_tests: input.include_tests,
-            };
-            Ok(ports.usages.usages(snapshot, &query, USAGES_LIMIT)?.entries)
+            Ok(ports
+                .references(snapshot, (at.id, direction), input.include_tests)?
+                .entries)
         })?;
         let mut symbols = Vec::with_capacity(outcome.reached.len());
         for reached in &outcome.reached {
