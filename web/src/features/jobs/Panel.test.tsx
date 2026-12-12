@@ -165,6 +165,17 @@ describe("the panel", () => {
     expect(jobsShown()).toBe(false);
   });
 
+  it("lists the queued scans on their own tab, apart from the running ones", async () => {
+    const queued: JobInfo = { ...RUNNING, id: "s9", origin: "browser", status: "waiting" };
+    await renderPanel([RUNNING, queued]);
+    showJobs();
+    const panel = await screen.findByRole("dialog", { name: "Background processes" });
+    expect(within(panel).getAllByRole("progressbar").length).toBe(1);
+    fireEvent.click(within(panel).getByRole("tab", { name: /Waiting/ }));
+    expect(within(panel).getByText("Scan (full)")).toBeTruthy();
+    expect(within(panel).getByRole("tab", { name: /Waiting/ }).textContent).toContain("1");
+  });
+
   it("opens on the ended tab when nothing runs, and clears the list", async () => {
     await renderPanel([DONE, FAILED]);
     showJobs();

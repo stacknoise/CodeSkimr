@@ -19,9 +19,10 @@ Click the button with the turning symbol in the top bar, or the message about ba
 
 ### Layout
 
-Two tabs:
+Three tabs:
 
-- **Running** holds what runs or waits. Each row has the kind of work, its state, the project, the stage it is in, a bar (a moving stripe while the total is not known yet), how long it has run and how far it is.
+- **Running** holds what works right now. Each row has the kind of work, its state, the project, the stage it is in, a bar (a moving stripe while the total is not known yet), how long it has run and how far it is.
+- **Waiting** holds the scans and level 2 runs that wait in the queue for their turn: because the project is being scanned (also in the console), because as many scans as allowed run already, or because `level2.max_parallel_runs` level 2 runs work already. They run one after the other in the order they were started and start by themselves when their turn comes. "Cancel" takes a waiting scan out of the queue.
 - **Ended** holds what is done: finished, skipped, failed, cancelled or lost (a program that died without a word). A failed row shows the error code; see [Error codes](errors.md).
 
 ![The tab "Ended"](../../screenshots/background-jobs/ended-petrol.png)

@@ -1,0 +1,26 @@
+.setting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-12);
+    margin-bottom: var(--space-12);
+}
+
+.choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.warning {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    margin: 0;
+    padding: var(--space-4) var(--space-12);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-button);
+    background: var(--warn-bg);
+}

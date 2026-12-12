@@ -4,11 +4,11 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use super::consts::{TEMP_SEPARATOR, TEMP_SUFFIX};
+use crate::consts::{TEMP_SEPARATOR, TEMP_SUFFIX};
 
 /// A name beside `path` that no other call and no earlier run has used. A random part keeps a
 /// leftover of a crashed run from blocking the same pid and counter later.
-pub(super) fn beside(path: &Path) -> PathBuf {
+pub(crate) fn beside(path: &Path) -> PathBuf {
     static COUNTER: AtomicU64 = AtomicU64::new(u64::MIN);
     let mut bytes = [u8::MIN; size_of::<u64>()];
     let random = getrandom::fill(&mut bytes)

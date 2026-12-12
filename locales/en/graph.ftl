@@ -130,6 +130,7 @@ graph-view-matrix = Matrix
 graph-view-matrix-off = The matrix shows modules. Choose the level "Modules" first.
 graph-view-picture = Picture
 graph-view-picture-off = The picture shows the layers. Choose the level "Layers" first.
+graph-view-path = Path
 graph-matrix-aria = Dependency matrix of the modules
 graph-matrix-search = Search module
 graph-matrix-group = Group by layers

@@ -31,6 +31,7 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
+import { PathView } from "./path/PathView";
 import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
@@ -367,6 +368,9 @@ function Views(props: { state: MapState; actions: Actions; current: GraphData })
         <BundledScreen />
       </Match>
       <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
+      <Match when={graphView() === VIEW.path && project()}>
+        {(id) => <PathView project={id()} />}
+      </Match>
     </Switch>
   );
 }

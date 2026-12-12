@@ -174,7 +174,6 @@ mod symbol_sequence_tests;
 mod syntax_errors;
 #[cfg(test)]
 mod syntax_errors_tests;
-mod temp_file;
 #[cfg(test)]
 pub(crate) mod tests;
 mod tracked;
@@ -238,6 +237,7 @@ use bridges_edit::{BridgesPreview, BridgesSet};
 use bridges_suggest::BridgesSuggest;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::bridge_uses::ProjectBridges;
+use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSettingsSet};
 use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
@@ -831,6 +831,7 @@ fn register_notes(
     events: &EventBus,
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
+    crate::architecture_service::register(registry, catalog)?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -1133,6 +1134,8 @@ fn expose_instructions(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<InstructionsApprove>()?;
     api.expose::<InstructionsReject>()?;
     api.expose::<InstructionsDelete>()?;
+    api.expose::<ArchitectureSettingsGet>()?;
+    api.expose::<ArchitectureSettingsSet>()?;
     api.expose::<InstructionsSettingsGet>()?;
     api.expose::<InstructionsSettingsSet>()?;
     api.expose::<InstructionsForPlace>()?;

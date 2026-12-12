@@ -19,9 +19,10 @@ Klicken Sie in der Kopfzeile auf den Knopf mit dem drehenden Symbol oder in der 
 
 ### Aufbau
 
-Zwei Reiter:
+Drei Reiter:
 
-- **Laufend** enthält, was läuft oder wartet. Jede Zeile zeigt die Art der Arbeit, den Zustand, das Projekt, die aktuelle Stufe, einen Balken (ein wandernder Streifen, solange die Gesamtmenge noch nicht bekannt ist), wie lange es läuft und wie weit es ist.
+- **Laufend** enthält, was gerade arbeitet. Jede Zeile zeigt die Art der Arbeit, den Zustand, das Projekt, die aktuelle Stufe, einen Balken (ein wandernder Streifen, solange die Gesamtmenge noch nicht bekannt ist), wie lange es läuft und wie weit es ist.
+- **Wartend** enthält die Scans und Läufe der Stufe 2, die in der Warteschlange auf ihren Platz warten: weil das Projekt gerade gescannt wird (auch in der Konsole), weil schon so viele Scans wie erlaubt laufen oder weil schon `level2.max_parallel_runs` Läufe der Stufe 2 arbeiten. Sie laufen nacheinander in der Reihenfolge, in der sie gestartet wurden, und starten von selbst, sobald sie an der Reihe sind. „Abbrechen“ nimmt einen wartenden Scan aus der Schlange.
 - **Beendet** enthält, was fertig ist: abgeschlossen, übersprungen, fehlgeschlagen, abgebrochen oder verloren (ein Programm, das sang- und klanglos beendet wurde). Bei einem Fehler steht der Fehlercode in der Zeile; siehe [Fehlercodes](fehler.md).
 
 ![Der Reiter „Beendet“](../../screenshots/background-jobs/ended-petrol.png)

@@ -12,6 +12,9 @@ mod alert_tests;
 mod annotations_cli;
 #[cfg(test)]
 mod annotations_cli_tests;
+mod architecture_service;
+#[cfg(test)]
+mod architecture_ui_tests;
 mod bridge_links;
 #[cfg(test)]
 mod bridge_links_tests;
@@ -127,7 +130,9 @@ mod shared_keystore;
 mod source_arg;
 mod start;
 mod starting_folders;
+mod store_service;
 mod sweep_jobs;
+mod temp_file;
 #[cfg(test)]
 mod tool_check_tests;
 mod tray;

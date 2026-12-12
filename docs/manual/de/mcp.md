@@ -141,9 +141,10 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 
 ### Aktualisieren
 
-| Werkzeug | Wofür                                                                                                |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| `rescan` | geänderte Dateien neu einlesen (inkrementell); braucht das Recht zum Scannen. Es startet nie Ebene 2 |
+| Werkzeug            | Wofür                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rescan`            | geänderte Dateien neu einlesen (inkrementell); braucht das Recht zum Scannen. Es startet nie Ebene 2                                                                                                    |
+| `edit_architecture` | Schichten und Architekturregeln eines Projekts ändern, erst als Vorschau, dann mit deren Schlüssel; braucht das Recht `annotate` und die Einstellung des Projekts (standardmäßig aus). Es committet nie |
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.
 

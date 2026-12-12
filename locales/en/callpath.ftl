@@ -1,0 +1,46 @@
+# The tab "Path" of the dependencies page and its actions in the explorer: the shortest call path between two symbols (ADR 0217, mock 88).
+
+callpath-aria = Shortest call path between two symbols
+callpath-from = From
+callpath-to = To
+callpath-none = not chosen
+callpath-pick = Choose…
+callpath-pick-from = Choose the symbol the path starts at
+callpath-pick-to = Choose the symbol the path ends at
+callpath-swap = Swap
+callpath-count = Paths
+callpath-tests = Count test code
+callpath-shown = Show
+callpath-shown-list = Steps
+callpath-shown-sequence = Sequence diagram
+callpath-level2 = Check with level 2
+callpath-level2-off = Level 2 is not available for this project, or every step is already checked.
+callpath-hint = Choose a start and a target symbol. In the explorer, "Path from here" and "Path to here" fill one end.
+callpath-loading = The path is being searched …
+callpath-failed = The path could not be searched.
+callpath-count-line = { $count ->
+    [one] 1 path
+   *[other] { $count } paths
+  }, searched { $depth } steps deep. The shortest comes first.
+callpath-none-found = No path within { $depth } steps. That does not mean there is none: calls the scan cannot see, such as calls through reflection or from outside the project, are not in the index.
+callpath-cut = The search stopped at its limit, so a shorter or another path may exist.
+callpath-route = Path { $number }
+callpath-length = { $count ->
+    [one] 1 step
+   *[other] { $count } steps
+  }
+callpath-presumed-count = { $count ->
+    [one] 1 step is presumed
+   *[other] { $count } steps are presumed
+  }
+callpath-col-call = Call
+callpath-col-place = Place
+callpath-col-check = Check
+callpath-checked-tip = The reference is certain, or level 2 produced it.
+callpath-presumed-tip = The resolver is not sure which symbol is called. A path is as certain as its weakest step.
+callpath-alternatives = Other symbols this place may call:
+callpath-action-from = Path from here
+callpath-action-from-tip = Fills the start of a call path with this symbol and opens the page "Dependencies".
+callpath-action-to = Path to here
+callpath-action-to-tip = Fills the target of a call path with this symbol and opens the page "Dependencies".
+callpath-swap-tip = Swaps the start and the target of the path.

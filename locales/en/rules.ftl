@@ -121,3 +121,12 @@ rules-delete-confirm = Delete
 rules-save-failed = The rules could not be saved.
 rules-toml-label = Text written into the file
 rules-save-off = The rule is not complete yet.
+
+# The setting that lets agents change layers and rules (ADR 0188).
+arch-agent-write = Agents may change layers and rules
+arch-agent-write-hint = Whether coding agents may change the layers and the architecture rules of this project through MCP. Nothing is committed: the agent commits the changed .codeskimr.toml itself.
+arch-agent-write-off = not at all
+arch-agent-write-strengthen = only tighten
+arch-agent-write-full = everything
+arch-agent-write-warning = Everything: an agent may also remove rules, widen what a layer may use or switch the cycle check off. The change is written to .codeskimr.toml in the project folder and is visible in Git and in the MCP log. Choose it only if you trust every agent here.
+arch-agent-write-unset = The setting could not be read or changed.

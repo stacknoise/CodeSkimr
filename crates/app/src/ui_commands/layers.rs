@@ -2,8 +2,6 @@
 //! writing of the choice into the project file (ADR 0065).
 
 use std::collections::{BTreeMap, HashMap};
-use std::fs;
-use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -25,8 +23,8 @@ use super::consts::{
     LAYERS_SET_TITLE,
 };
 use super::explorer::{ExplorerPorts, namespace_of};
-use crate::consts::PROJECT_FILE_MAX_BYTES;
-use crate::project_file::{lock_project_files, read_project_file, require_version};
+use crate::project_file::require_version;
+pub(super) use crate::project_file::{update_project_file, write_project_file, write_temp};
 use crate::rules_check::project_files;
 
 /// The input of `layers.get`.
@@ -185,47 +183,6 @@ fn limits_of(entries: &[LayerEntry]) -> Vec<LayerLimit> {
         .filter(|entry| entry.may_use.is_some())
         .map(|entry| (entry.name.clone(), entry.may_use.clone()))
         .collect()
-}
-
-/// Writes `text` to the new file `temp`, gives it the mode of the file it replaces and makes sure
-/// it is on disk.
-pub(super) fn write_temp(temp: &Path, path: &Path, text: &str) -> std::io::Result<()> {
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(temp)?;
-    file.write_all(text.as_bytes())?;
-    if let Ok(old) = fs::metadata(path) {
-        fs::set_permissions(temp, old.permissions())?;
-    }
-    file.sync_all()
-}
-
-/// Replaces the file: the text goes to a new file beside it (created exclusively, so a link
-/// someone put there is never followed) that is renamed over it, so a reader never sees half a
-/// file. A text over the limit is refused, because the next read would refuse the file.
-pub(super) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedError> {
-    if text.len() as u64 > PROJECT_FILE_MAX_BYTES {
-        return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
-    }
-    let temp = super::temp_file::beside(path);
-    let moved = write_temp(&temp, path, text).and_then(|()| fs::rename(&temp, path));
-    if moved.is_err() {
-        let _ = fs::remove_file(&temp);
-    }
-    moved.map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
-}
-
-/// Reads the project file, lets `change` build the new text (and an answer) from it and writes
-/// that text, all under one process-wide lock (ADR 0112). A failed `change` writes nothing.
-pub(super) fn update_project_file<T>(
-    path: &Path,
-    change: impl FnOnce(&str) -> Result<(String, T), CodedError>,
-) -> Result<T, CodedError> {
-    let _held = lock_project_files();
-    let (text, answer) = change(&read_project_file(path)?)?;
-    write_project_file(path, &text)?;
-    Ok(answer)
 }
 
 /// Writes the layers of a folder project into its `.codeskimr.toml`.

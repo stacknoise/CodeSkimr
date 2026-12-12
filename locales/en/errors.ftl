@@ -20,6 +20,10 @@ error-CFG-106 = The file `.codeskimr.toml` was changed while you edited it, so n
 error-CFG-107 = A bridge rule of the project would link too many places, so it links none. Narrow its patterns in `.codeskimr.toml`.
 error-CFG-108 = The baseline file `.codeskimr-conventions-baseline.toml` in the project folder could not be written. Check that the folder is writable.
 error-CFG-109 = The layers in `.codeskimr.toml` are written as an inline array (`layers = [ ... ]`), which the editor cannot replace. Write them as `[[layers]]` tables or remove the array, then save again.
+error-CFG-110 = An agent may not change the layers and rules of this project. The setting for it is off; a person can switch it on in the project settings.
+error-CFG-111 = This change would loosen the layers or rules. The project only allows agents to strengthen them. A person can change the setting in the project settings.
+error-CFG-112 = The change was not written because it does not match the preview. Ask for a new preview and apply exactly that.
+error-CFG-113 = Agents changed the layers and rules too often in the last minute. Wait a moment and try again.
 error-PRJ-101 = The source is neither an existing folder nor a valid Git URL. A command for an existing project also takes its id or its name from the project list.
 error-PRJ-102 = The display name is empty, has control or invisible characters or is too long.
 error-PRJ-103 = The scope names a folder that is not inside the project, a language with an invalid name, or more entries than `scan.max_scope_entries` allows.

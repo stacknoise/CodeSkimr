@@ -20,6 +20,10 @@ error-CFG-106 = Die Datei `.codeskimr.toml` wurde geändert, während du sie bea
 error-CFG-107 = Eine Brücken-Regel des Projekts würde zu viele Stellen verknüpfen und verknüpft deshalb nichts. Fasse ihre Muster in `.codeskimr.toml` enger.
 error-CFG-108 = Die Datei `.codeskimr-conventions-baseline.toml` im Projektordner konnte nicht geschrieben werden. Prüfe, ob der Ordner beschreibbar ist.
 error-CFG-109 = Die Schichten in `.codeskimr.toml` stehen als Inline-Array (`layers = [ ... ]`), das der Editor nicht ersetzen kann. Schreibe sie als `[[layers]]`-Tabellen oder entferne das Array und speichere dann erneut.
+error-CFG-110 = Ein Agent darf die Schichten und Regeln dieses Projekts nicht ändern. Die Einstellung dafür ist aus; eine Person kann sie in den Projekteinstellungen einschalten.
+error-CFG-111 = Diese Änderung würde Schichten oder Regeln lockern. Das Projekt erlaubt Agenten nur, sie zu verschärfen. Eine Person kann die Einstellung in den Projekteinstellungen ändern.
+error-CFG-112 = Die Änderung wurde nicht geschrieben, weil sie nicht zur Vorschau passt. Frage eine neue Vorschau ab und wende genau diese an.
+error-CFG-113 = Agenten haben die Schichten und Regeln in der letzten Minute zu oft geändert. Warte einen Moment und versuche es erneut.
 error-PRJ-101 = Die Quelle ist weder ein vorhandener Ordner noch eine gültige Git-Adresse. Ein Befehl für ein vorhandenes Projekt nimmt auch dessen Id oder dessen Namen aus der Projektliste.
 error-PRJ-102 = Der Anzeigename ist leer, enthält Steuer- oder unsichtbare Zeichen oder ist zu lang.
 error-PRJ-103 = Der Umfang nennt einen Ordner, der nicht im Projekt liegt, eine Sprache mit ungültigem Namen oder mehr Einträge, als `scan.max_scope_entries` erlaubt.

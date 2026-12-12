@@ -7,9 +7,10 @@ use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
 use codeskimr_application::ports::{FileHistory, ProjectRepository};
-use codeskimr_application::registry::Registry;
+use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
+use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::drift::StatsDrift;
@@ -190,4 +191,28 @@ where
             reach,
         },
     )
+}
+
+/// Registers the two commands of the setting that lets agents write layers and rules (ADR 0188).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses a command (one registered twice).
+pub fn register_architecture(
+    registry: &mut Registry,
+    ports: ArchitecturePorts,
+) -> Result<(), CodedError> {
+    let ports = Arc::new(ports);
+    add(
+        registry,
+        ArchitectureSettingsGet {
+            ports: Arc::clone(&ports),
+        },
+    )?;
+    add(registry, ArchitectureSettingsSet { ports })
+}
+
+/// Registers one command; a command registered twice is a coded error.
+fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError> {
+    registry.register(command).map_err(CodedError::caused_by)
 }

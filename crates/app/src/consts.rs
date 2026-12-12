@@ -527,6 +527,12 @@ pub const CONSOLE_OUTPUT: &str = "CONOUT$";
 
 /// Pause between two looks at whether the runs have ended.
 pub const IDLE_POLL: Duration = Duration::from_millis(50);
+/// The first turn of a wait in a queue, for the growing sleep between two looks.
+pub const QUEUE_FIRST_TURN: u32 = 0;
+/// What the sleep of a queued job is multiplied with on turn 0 (it doubles with each turn).
+pub const QUEUE_SLEEP_UNIT: u32 = 1;
+/// The longest sleep between two looks of a scan or run that waits in a queue (ADR 0223).
+pub const QUEUE_POLL_MAX: Duration = Duration::from_millis(500);
 /// How long the end of the server waits for the runs it cancelled (ADR 0072).
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// Name of the thread that deletes the dismissed alerts that are past their retention (ADR 0068).
@@ -1011,3 +1017,7 @@ pub const ENGINE_NAME_PODMAN: &str = "podman";
 
 /// File in the data folder that held the kept answers of the AI explanation before ADR 0212.
 pub const EXPLAIN_AI_CACHE_FILE: &str = "explain-ai-cache.json";
+/// Ending of the file a content is written to before it replaces the real one.
+pub const TEMP_SUFFIX: &str = ".tmp";
+/// Separator in the name of that file.
+pub const TEMP_SEPARATOR: &str = ".";

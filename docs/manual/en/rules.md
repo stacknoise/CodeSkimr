@@ -176,3 +176,11 @@ codeskimr check --include-known       # list the known findings after the new on
 ## Bridge rules
 
 A project can declare that symbols of two languages share a contract, such as a route that a C# service offers and a TypeScript client calls. The rules are written in `.codeskimr.toml` as `[[bridges.rule]]`. The screen [Bridges](bridges.md) shows, adds, changes and deletes them; the screen "Usages", the view "Change" and `find_usages` show the links it makes, marked "via bridge". The checks of this page (rules, layers, conventions) do not read bridges.
+
+## Letting agents change layers and rules
+
+An agent can write layers and architecture rules itself through the MCP tool `edit_architecture`, so you do not have to type them in for it. This is off by default. On the page "Rules" you choose per project what an agent may do: **not at all**, **only tighten** (add layers and rules, narrow what a layer may use) or **everything** (also remove rules, widen what a layer may use or switch the cycle check off). The setting can only be changed here, never by a project file or by an agent.
+
+The tool first shows what it would change: the layers and rules now and afterwards, every change (the ones that loosen the architecture are marked) and the changed lines of `.codeskimr.toml`. Only a second call with the key of that preview writes the file. Only the `layers` and `rules` tables are replaced, so other settings in the file stay; comments inside the replaced tables are lost. Every call appears in the MCP log.
+
+CodeSkimr never commits. The change is an unsaved change of `.codeskimr.toml` in Git; the agent commits it with the work it belongs to, and you can see exactly what changed in the diff and discard it.

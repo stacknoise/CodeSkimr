@@ -207,6 +207,8 @@ pub const MCP_VALUE_OFF: &str = "off";
 
 /// The key of the setting `instructions.agent_write` in `instruction_state` (ADR 0153).
 pub const INSTRUCTION_KEY_AGENT_WRITE: &str = "agent_write";
+/// The key of the setting `architecture.agent_write` in `instruction_state` (ADR 0188).
+pub const INSTRUCTION_KEY_ARCHITECTURE_WRITE: &str = "architecture_write";
 /// The value of a setting of a project: project, key.
 pub const INSTRUCTION_STATE_GET: &str =
     "SELECT value FROM instruction_state WHERE project = ?1 AND key = ?2";

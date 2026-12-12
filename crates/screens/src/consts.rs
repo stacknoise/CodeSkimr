@@ -114,3 +114,19 @@ pub const SEARCH_FILE_LIMIT: u32 = 10;
 pub const SEARCH_TITLE: &str = i18n::COMMAND_SEARCH_QUERY_TITLE;
 /// Description key of `search.query`.
 pub const SEARCH_DESCRIPTION: &str = i18n::COMMAND_SEARCH_QUERY_DESCRIPTION;
+/// Id of the command `architecture.settings_get` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_GET: &str = "architecture.settings_get";
+/// Title key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_TITLE;
+/// Description key of `architecture.settings_get`.
+pub const ARCHITECTURE_SETTINGS_GET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_GET_DESCRIPTION;
+/// Id of the command `architecture.settings_set` (ADR 0188).
+pub const ARCHITECTURE_SETTINGS_SET: &str = "architecture.settings_set";
+/// Title key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_TITLE: &str = i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_TITLE;
+/// Description key of `architecture.settings_set`.
+pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
+    i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_DESCRIPTION;
+/// Version of the answers of the commands of the setting `architecture.agent_write`.
+pub const ARCHITECTURE_SCHEMA: u32 = 1;

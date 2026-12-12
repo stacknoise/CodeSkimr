@@ -9,6 +9,7 @@ pub mod access;
 pub mod activity;
 pub mod alerts;
 pub mod annotations;
+pub mod architecture_edit;
 pub mod bridge_report;
 pub mod bridge_uses;
 pub mod bridges;

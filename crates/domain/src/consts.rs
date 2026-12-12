@@ -580,6 +580,13 @@ pub const AGENT_WRITE_PROPOSAL: &str = "proposal";
 /// Label of `AgentWrite::Direct`.
 pub const AGENT_WRITE_DIRECT: &str = "direct";
 
+/// Label of `ArchitectureWrite::Off`.
+pub const ARCHITECTURE_WRITE_OFF: &str = "off";
+/// Label of `ArchitectureWrite::Strengthen`.
+pub const ARCHITECTURE_WRITE_STRENGTHEN: &str = "strengthen";
+/// Label of `ArchitectureWrite::Full`.
+pub const ARCHITECTURE_WRITE_FULL: &str = "full";
+
 /// Label of `Trust::Approved`.
 pub const TRUST_APPROVED: &str = "approved";
 /// Label of `Trust::UnreviewedOwn`.

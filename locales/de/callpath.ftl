@@ -1,0 +1,46 @@
+# Der Reiter „Pfad“ der Seite Abhängigkeiten und seine Aktionen im Explorer: der kürzeste Aufrufpfad zwischen zwei Symbolen (ADR 0217, Mock 88).
+
+callpath-aria = Kürzester Aufrufpfad zwischen zwei Symbolen
+callpath-from = Von
+callpath-to = Nach
+callpath-none = nicht gewählt
+callpath-pick = Wählen …
+callpath-pick-from = Symbol wählen, bei dem der Pfad beginnt
+callpath-pick-to = Symbol wählen, bei dem der Pfad endet
+callpath-swap = Tauschen
+callpath-count = Pfade
+callpath-tests = Testcode mitzählen
+callpath-shown = Zeigen
+callpath-shown-list = Schritte
+callpath-shown-sequence = Sequenzdiagramm
+callpath-level2 = Mit Stufe 2 prüfen
+callpath-level2-off = Stufe 2 ist für dieses Projekt nicht verfügbar, oder jeder Schritt ist schon geprüft.
+callpath-hint = Wähle ein Start- und ein Zielsymbol. Im Explorer füllen „Pfad von hier“ und „Pfad hierhin“ je ein Ende.
+callpath-loading = Der Pfad wird gesucht …
+callpath-failed = Der Pfad konnte nicht gesucht werden.
+callpath-count-line = { $count ->
+    [one] 1 Pfad
+   *[other] { $count } Pfade
+  }, { $depth } Schritte tief gesucht. Der kürzeste steht vorn.
+callpath-none-found = Kein Pfad innerhalb von { $depth } Schritten. Das heißt nicht, dass es keinen gibt: Aufrufe, die der Scan nicht sieht, etwa über Reflection oder von außerhalb des Projekts, stehen nicht im Index.
+callpath-cut = Die Suche hat ihre Grenze erreicht, deshalb kann es einen kürzeren oder anderen Pfad geben.
+callpath-route = Pfad { $number }
+callpath-length = { $count ->
+    [one] 1 Schritt
+   *[other] { $count } Schritte
+  }
+callpath-presumed-count = { $count ->
+    [one] 1 Schritt ist vermutet
+   *[other] { $count } Schritte sind vermutet
+  }
+callpath-col-call = Aufruf
+callpath-col-place = Stelle
+callpath-col-check = Prüfung
+callpath-checked-tip = Der Verweis ist sicher, oder Stufe 2 hat ihn erzeugt.
+callpath-presumed-tip = Der Auflöser ist nicht sicher, welches Symbol aufgerufen wird. Ein Pfad ist so sicher wie sein schwächster Schritt.
+callpath-alternatives = Andere Symbole, die diese Stelle aufrufen kann:
+callpath-action-from = Pfad von hier
+callpath-action-from-tip = Setzt dieses Symbol als Start eines Aufrufpfads und öffnet die Seite „Abhängigkeiten“.
+callpath-action-to = Pfad hierhin
+callpath-action-to-tip = Setzt dieses Symbol als Ziel eines Aufrufpfads und öffnet die Seite „Abhängigkeiten“.
+callpath-swap-tip = Tauscht Start und Ziel des Pfads.

@@ -13,6 +13,7 @@ The page has several views, and each one is described the same way: what it is f
 | [Matrix](#matrix)                                       | Modules (or files)     | Which module uses which, with exact numbers?                    |
 | [Bundled edges](#bundled-edges)                         | Modules (or files)     | What does the coupling of the whole project look like?          |
 | [Picture of the layers](#picture-of-the-layers)         | Layers                 | What may each layer use, for people who do not think in tables? |
+| [Path](#path)                                           | Any                    | How does the code get from one symbol to another?               |
 | [Namespaces and type focus](#namespaces-and-type-focus) | Namespaces, Type focus | Who uses a namespace or type, and what does it use?             |
 
 ## Map
@@ -251,6 +252,49 @@ The switch "View" also offers the **picture** of the layers on the level "Layers
 ### Example
 
 You see a red arrow from `Interface` to `Data` with the number 3 and the rule "Interface may not use Data". A press lists three pairs, for instance `OrderView.load` uses `OrderTable.read`. A press on `OrderView.load` opens it in the Explorer, and you route the access through the service layer.
+
+## Path
+
+The path shows the shortest chain of calls from one symbol to another: how does the code get from here to there? It follows the references the scan found, step by step, and says for every step how sure it is.
+
+### How to open
+
+- In the Explorer, open a function or method and press **Path from here** or **Path to here**. The button fills one end and opens this view; choose the other end with **Choose…**.
+- Or choose **Path** in the switch "View" of the dependency map and choose both ends there. The view works on every level.
+
+### Controls
+
+- **From** and **To** name the two symbols. **Choose…** opens the search; **Swap** exchanges the ends.
+- **Depth** limits how many steps the search goes (up to 12), **Paths** how many paths it lists (up to 5). The shortest path comes first.
+- **Count test code** lets calls from tests count as steps; by default they do not.
+- **Show** switches between the steps as a table and the sequence diagram of the chosen path. The diagram draws only the calls of the path; a presumed call is dashed.
+- A press on a path row chooses it. A name in the table opens the symbol in the Explorer.
+- **Check with level 2** is greyed out when level 2 is not available for the project or every step is already checked; the tooltip says which.
+
+| Where        | How                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| Command line | `codeskimr path --from <symbol> --to <symbol>`; `--depth`, `--paths`, `--include-tests`, `--json` |
+| Agents (MCP) | `find_path` with `from`, `to`, `depth`, `paths` and `include_tests`                               |
+
+### What you can read
+
+| Question                                   | Answer                                                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the code get from A to B?             | A path row says yes. It lists the calls in order with their file and line.                                                                                                            |
+| How sure is the path?                      | A step is **Checked** when the reference is certain or level 2 produced it, and **Presumed** when the scan is not sure which symbol is called. A path is as sure as its weakest step. |
+| Which symbols could a presumed step reach? | The step lists the other symbols the place may call. One of them may be the real one.                                                                                                 |
+| Which layers does the path cross?          | The row names the layers in the order the path passes them.                                                                                                                           |
+| What does "no path" mean?                  | Only that the scan found no chain within the depth. Calls through reflection, from outside the project or by name strings are not in the index, so a path may exist anyway.           |
+| What does the note about the limit mean?   | The search stopped at its limit. A shorter or another path may exist; raise the depth or narrow the question.                                                                         |
+
+### Example
+
+You want to know whether the web controller reaches the database. You press **Path from here** at `Shop.OrderController.Place` and choose `Shop.OrderTable.Insert` as the target. The view lists one path of three steps through `Shop.OrderService.Place`, marked **Presumed** because the second step could also call another store. A press on the name of that step lists the alternatives; you open the real one in the Explorer.
+
+### Limits
+
+- Only the active project is searched, not several at once.
+- The path follows references, not a run of the program: it shows that a call is possible, not that it happens.
 
 ## Namespaces and type focus
 
