@@ -60,6 +60,16 @@ pub const TREND_WORSE: &str = "worse";
 pub const TREND_BETTER: &str = "better";
 /// The complexity of a file is the same as at the start of the window.
 pub const TREND_SAME: &str = "same";
+/// Id of the command that finds the shortest call path between two symbols (ADR 0217).
+pub const SYMBOLS_PATH: &str = "symbols.path";
+/// Title key of `symbols.path`.
+pub const SYMBOLS_PATH_TITLE: &str = i18n::COMMAND_SYMBOLS_PATH_TITLE;
+/// Description key of `symbols.path`.
+pub const SYMBOLS_PATH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_DESCRIPTION;
+/// Steps of one read of the calls of a symbol: the direct ones.
+pub const DIRECT_DEPTH: u32 = 1;
+/// The most references one read of a symbol returns.
+pub const USAGES_LIMIT: u32 = 500;
 /// Id of the command that lists the code no test reaches (ADR 0218).
 pub const TESTS_UNTESTED: &str = "tests.untested";
 /// Title key of `tests.untested`.
@@ -91,3 +101,16 @@ pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
 pub const ANSWER_LANGUAGE_DE: &str = "de";
 /// The label of the answer language English in a search hit.
 pub const ANSWER_LANGUAGE_EN: &str = "en";
+
+/// Id of the command of the quick search.
+pub const SEARCH_QUERY: &str = "search.query";
+/// Most hits the quick search returns.
+pub const SEARCH_LIMIT: u32 = 50;
+/// The fewest hits a project gets in a search over all projects.
+pub const SEARCH_MIN_SHARE: u32 = 5;
+/// The most files a search returns.
+pub const SEARCH_FILE_LIMIT: u32 = 10;
+/// Title key of `search.query`.
+pub const SEARCH_TITLE: &str = i18n::COMMAND_SEARCH_QUERY_TITLE;
+/// Description key of `search.query`.
+pub const SEARCH_DESCRIPTION: &str = i18n::COMMAND_SEARCH_QUERY_DESCRIPTION;

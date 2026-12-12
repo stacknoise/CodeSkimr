@@ -14,12 +14,15 @@ pub mod explain_cache;
 pub mod drift;
 pub mod explain_search;
 pub mod hotspots;
+pub mod place;
 pub mod ports;
 pub mod register;
+pub mod search;
+pub mod symbol_path;
 pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
     register_change_coupling, register_drift, register_hotspots, register_pages,
-    register_test_reach,
+    register_symbol_path, register_test_reach,
 };

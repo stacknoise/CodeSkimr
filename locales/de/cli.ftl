@@ -546,6 +546,17 @@ cli-explain-way-no = falsch
 cli-explain-way-case = Fall
 cli-explain-way-handler = Handler
 cli-explain-way-back = zurück
+cli-cmd-path = Den kürzesten Aufrufweg von einem Symbol zu einem anderen finden (die Antwort von find_path)
+cli-arg-path-from = Das Symbol, bei dem der Weg beginnt: Id oder qualifizierter Name
+cli-arg-path-to = Das Symbol, bei dem der Weg endet: Id oder qualifizierter Name
+cli-arg-path-count = Wie viele Wege gelistet werden (3 ohne Angabe, höchstens 5)
+cli-path-route = Weg { $number }: { $length } Schritte, { $confidence }: { $chain } (Schichten: { $layers })
+cli-path-step =   { $from } -> { $to } bei { $path }:{ $line } ({ $confidence }{ $alternatives ->
+    [0] {""}
+   *[other] , { $alternatives } weitere mögliche Ziele
+ })
+cli-path-none = Kein Weg gefunden bis zur Tiefe { $depth }. Das heißt nicht, dass es zur Laufzeit keinen gibt (Reflection, Konfiguration und Ereignisse bilden keine Kante).
+cli-path-cut = Eine Grenze hat die Suche beendet, bevor sie fertig war.
 cli-cmd-tests = Sagen, welche Tests ein Symbol erreichen oder welcher Code von keinem Test erreicht wird (die Antwort von find_tests; Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung)
 cli-arg-tests-symbol = Das Symbol, dessen Tests aufgelistet werden (Id oder qualifizierter Name); ohne Angabe wird der Code gelistet, den kein Test erreicht
 cli-arg-tests-filter = Welche Symbole die Liste enthält: needs_test (Standard), not_reached, indirect oder all

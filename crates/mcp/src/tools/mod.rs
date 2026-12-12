@@ -14,6 +14,7 @@ mod diff;
 mod drift;
 mod instructions;
 mod modules;
+mod path;
 mod patterns;
 mod project;
 mod rename;

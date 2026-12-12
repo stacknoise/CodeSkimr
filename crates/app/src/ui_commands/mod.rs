@@ -141,7 +141,6 @@ mod scans_tests;
 mod scope;
 #[cfg(test)]
 mod scope_tests;
-mod search;
 mod settings;
 mod settings_preview;
 #[cfg(test)]
@@ -245,6 +244,7 @@ use codeskimr_screens::explain_cache::AiCache;
 use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::search::{SearchPorts, SearchQuery};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
@@ -318,7 +318,6 @@ pub(crate) use scope::{
     GetInput as ScopeGetInput, ScopeAnswer, ScopeGet, ScopeInspect, ScopeSet,
     SetInput as ScopeSetInput,
 };
-use search::{SearchPorts, SearchQuery};
 use settings::EffectiveSettings;
 use settings_preview::SettingsListPreview;
 use snapshots::{SnapshotListPorts, SnapshotsList};
@@ -1120,6 +1119,7 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SearchSimilar>()?;
     api.expose::<UsagesQuery>()?;
     api.expose::<SymbolSequence>()?;
+    api.expose::<codeskimr_screens::symbol_path::SymbolPath>()?;
     api.expose::<UsagesCode>()?;
     api.expose::<RenamePreviewCommand>()?;
     Ok(())

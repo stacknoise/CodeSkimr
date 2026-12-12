@@ -173,19 +173,6 @@ pub const GRAPH_MODULE_PLACES_TITLE: &str = i18n::COMMAND_GRAPH_MODULE_PLACES_TI
 /// Description key of `graph.module_places`.
 pub const GRAPH_MODULE_PLACES_DESCRIPTION: &str = i18n::COMMAND_GRAPH_MODULE_PLACES_DESCRIPTION;
 
-/// Id of the command of the quick search.
-pub const SEARCH_QUERY: &str = "search.query";
-/// Most hits the quick search returns.
-pub const SEARCH_LIMIT: u32 = 50;
-/// The fewest hits a project gets in a search over all projects.
-pub const SEARCH_MIN_SHARE: u32 = 5;
-/// The most files a search returns.
-pub const SEARCH_FILE_LIMIT: u32 = 10;
-/// Title key of `search.query`.
-pub const SEARCH_TITLE: &str = i18n::COMMAND_SEARCH_QUERY_TITLE;
-/// Description key of `search.query`.
-pub const SEARCH_DESCRIPTION: &str = i18n::COMMAND_SEARCH_QUERY_DESCRIPTION;
-
 /// Id of the command of the usages screen.
 pub const USAGES_QUERY: &str = "usages.query";
 /// Title key of `usages.query`.
@@ -1219,6 +1206,7 @@ pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
 /// The most calls one sequence lists; the rest is counted as cut.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
+
 /// The word the answer names the output "explanation" by.
 pub const OUTPUT_EXPLANATION: &str = "explanation";
 /// The word the answer names the output "pseudocode" by.

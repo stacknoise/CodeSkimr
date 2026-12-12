@@ -3,7 +3,7 @@
 # pull request; raising them needs a new ADR (CLAUDE.md rule 5).
 
 # Lines of crates/app/src/ui_commands without tests (see the script for what counts).
-ceiling = 21214
+ceiling = 20949
 
 # The files of crates/app/src/ui_commands/ that may exist. A file that moved is taken out; a new one
 # is never put in.
@@ -106,7 +106,6 @@ known_files = [
     "scans_tests.rs",
     "scope.rs",
     "scope_tests.rs",
-    "search.rs",
     "settings.rs",
     "settings_preview.rs",
     "settings_preview_tests.rs",

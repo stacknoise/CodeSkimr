@@ -4,11 +4,14 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::config::MetricThresholds;
+use codeskimr_application::current::current_snapshot;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository};
+use codeskimr_application::ports::{
+    Clock, CodeIndex, CodeMapRead, FileHistory, ProjectRepository, UsageIndex,
+};
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::{Permission, Principal, ProjectId, Snapshot};
+use codeskimr_domain::{Permission, Principal, Project, ProjectId, Snapshot, SnapshotId};
 
 /// What the hotspot commands read, and the thresholds they judge by.
 pub struct HotspotPorts {
@@ -33,6 +36,23 @@ impl HotspotPorts {
         let id = ProjectId::new(project);
         self.projects.project(id)?;
         Ok(id)
+    }
+}
+
+/// What the command of the call path reads.
+pub struct PathPorts {
+    /// The projects.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The symbols of a snapshot.
+    pub index: Arc<dyn CodeIndex>,
+    /// The references between them.
+    pub usages: Arc<dyn UsageIndex>,
+}
+
+impl PathPorts {
+    /// The project and the id of its newest snapshot; `ProjectNotScanned` if there is none.
+    pub(crate) fn current(&self, id: ProjectId) -> Result<(Project, SnapshotId), CodedError> {
+        current_snapshot(self.projects.as_ref(), self.index.as_ref(), id)
     }
 }
 

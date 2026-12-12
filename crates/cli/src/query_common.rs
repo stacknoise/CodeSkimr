@@ -3,14 +3,14 @@
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
-    CLI_ARG_COMPARE_PROJECT, CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_MARKDOWN, CLI_ARG_QUERY_PROJECT,
-    CLI_ARG_QUERY_SYMBOL,
+    CLI_ARG_COMPARE_PROJECT, CLI_ARG_INCLUDE_TESTS, CLI_ARG_JSON, CLI_ARG_LIMIT, CLI_ARG_MARKDOWN,
+    CLI_ARG_QUERY_PROJECT, CLI_ARG_QUERY_SYMBOL,
 };
 
 use crate::args::QueryTarget;
 use crate::consts::{
-    ARG_JSON, ARG_MARKDOWN, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL, ARG_ROWS,
-    VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_ROWS,
+    ARG_INCLUDE_TESTS, ARG_JSON, ARG_MARKDOWN, ARG_PROJECT, ARG_QUERY_PROJECT, ARG_QUERY_SYMBOL,
+    ARG_ROWS, VALUE_QUERY_PROJECT, VALUE_QUERY_SYMBOL, VALUE_ROWS,
 };
 use crate::error::CliError;
 
@@ -67,6 +67,14 @@ pub(crate) fn symbol(say: Say<'_>) -> Result<Arg, CliError> {
         .value_name(VALUE_QUERY_SYMBOL)
         .help(say(CLI_ARG_QUERY_SYMBOL)?)
         .required(true))
+}
+
+/// The flag that lets references from test code count.
+pub(crate) fn include_tests(say: Say<'_>) -> Result<Arg, CliError> {
+    Ok(Arg::new(ARG_INCLUDE_TESTS)
+        .long(ARG_INCLUDE_TESTS)
+        .action(ArgAction::SetTrue)
+        .help(say(CLI_ARG_INCLUDE_TESTS)?))
 }
 
 /// The project of `scans`, `compare` and `change` is the first argument, not an option.

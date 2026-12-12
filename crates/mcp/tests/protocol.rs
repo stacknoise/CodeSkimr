@@ -126,13 +126,14 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 29] = [
+const TOOL_NAMES: [&str; 30] = [
     "search_symbols",
     "get_symbol",
     "get_project",
     "get_bridges",
     "get_architecture",
     "find_usages",
+    "find_path",
     "impact_of_change",
     "impact_of_diff",
     "list_snapshots",
@@ -306,7 +307,7 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 27);
+    assert_eq!(names.len(), 28);
     assert!(!names.iter().any(|name| name == "rescan"));
     assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;

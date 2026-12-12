@@ -11,11 +11,11 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_domain::{Permission, ProjectId, SymbolId};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     SEARCH_DESCRIPTION, SEARCH_FILE_LIMIT, SEARCH_LIMIT, SEARCH_MIN_SHARE, SEARCH_QUERY,
     SEARCH_TITLE,
 };
-use codeskimr_screens::explain_search::{AnswerHitOut, ExplanationSearch};
+use crate::explain_search::{AnswerHitOut, ExplanationSearch};
 
 /// One hit of the quick search.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -96,10 +96,14 @@ const fn default_language() -> AnswerLanguage {
 
 /// What the search reads: the project repository and the index.
 pub struct SearchPorts {
-    pub(super) projects: Arc<dyn ProjectRepository>,
-    pub(super) index: Arc<dyn CodeIndex>,
-    pub(super) catalog: Arc<dyn ProjectCatalog>,
-    pub(super) explanations: ExplanationSearch,
+    /// The projects, to read the name of the one asked for.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// The index of the newest scan of a project.
+    pub index: Arc<dyn CodeIndex>,
+    /// Every registered project, for a search over all of them.
+    pub catalog: Arc<dyn ProjectCatalog>,
+    /// The kept AI explanations (ADR 0212).
+    pub explanations: ExplanationSearch,
 }
 
 /// The project a hit belongs to, for the mixed list of a search over all projects.
@@ -178,7 +182,8 @@ impl SearchPorts {
 
 /// Fuzzy search over the names of the newest scan of a project.
 pub struct SearchQuery {
-    pub(super) ports: Arc<SearchPorts>,
+    /// What the search reads.
+    pub ports: Arc<SearchPorts>,
 }
 
 impl Command for SearchQuery {
