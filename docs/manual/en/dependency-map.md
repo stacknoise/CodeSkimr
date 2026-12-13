@@ -257,6 +257,8 @@ You see a red arrow from `Interface` to `Data` with the number 3 and the rule "I
 
 The path shows the shortest chain from one symbol to another: how does the code get from here to there? It follows the references the scan found, step by step: calls, reads and writes of fields and the use of types. It says for every step how it is used and how sure it is.
 
+![The path from `Basket.Total` to `Pricing.Price` with its step](../../screenshots/call-path/call-path-petrol.png)
+
 ### How to open
 
 - In the Explorer, open a function or method and open the dropdown **Path** and choose **Path from here** or **Path to here**. The entry fills one end and opens this view. The view then lists the symbols that fit the other end; a press on one takes it.

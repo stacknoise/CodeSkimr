@@ -69,7 +69,7 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
-- For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
+- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules both are greyed out; the tooltip says why and the source stays.
 - The chosen tab stays when you select another method.
 
 ### Layout
@@ -288,3 +288,5 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.
 
 ![The view "AI explanation" with the explanation next to the code](../../screenshots/explain-ai/answer-petrol.png)
+
+![The AI explanation of a constant: the tab "Explanation" is on, "Sequence" is greyed out](../../screenshots/explain-ai/declaration-petrol.png)
