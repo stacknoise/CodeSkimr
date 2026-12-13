@@ -67,6 +67,26 @@ describe("the board of the tasks", () => {
     expect(within(other).queryByRole("img", { name: "Critical" })).toBeNull();
   });
 
+  it("shows the name of the symbol with the path as tooltip, the whole text, and a trash icon", async () => {
+    serveBodies({
+      "annotations.list": (body) =>
+        answer(
+          body.kind === "task"
+            ? page([{ ...OTHER, text: "A long text that must not be cut off." }])
+            : page([], null),
+        ),
+      "annotations.summary": () => answer(page([])),
+      "auth.me": () => answer({ name: "Mara" }),
+    });
+    render(() => <BoardScreen />);
+    const card = (await screen.findByText("Check the XML output")).closest("li")!;
+    const name = within(card).getByText("InvoiceWriter");
+    expect(name.getAttribute("title")).toBe("Shop.Billing.InvoiceWriter");
+    expect(within(card).queryByText("Shop.Billing.InvoiceWriter")).toBeNull();
+    expect(within(card).getByText("A long text that must not be cut off.")).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Delete" }).textContent).toBe("");
+  });
+
   it("filters with switches that say whether they are on", async () => {
     serveBoard();
     render(() => <BoardScreen />);

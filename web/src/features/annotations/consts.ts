@@ -167,3 +167,6 @@ export const BOX_DONE = "\u2611";
 export const TEXT_ROWS = 3;
 /** The tab stops of the tab list: only the selected tab is reached with Tab, the arrows do the rest. */
 export const TAB_STOP = { reachable: 0, skipped: -1 } as const;
+
+/** The icon of the delete button of a card on the board. */
+export const ICON_TRASH = "trash";

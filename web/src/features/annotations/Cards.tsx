@@ -3,9 +3,10 @@ import { createSignal, Show, type JSX } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
+import { Icon } from "../../shared/ui/Icon";
 import { BareButton, Button, DangerButton } from "../../shared/ui/Button";
 import { deleteAnnotation, updateAnnotation } from "./api";
-import { MS_PER_SECOND, STATUS } from "./consts";
+import { ICON_TRASH, MS_PER_SECOND, STATUS } from "./consts";
 import { dueDate, isLate, shortDate } from "./format";
 import { NoteForm, TaskForm } from "./Forms";
 import { RichText } from "./RichText";
@@ -14,8 +15,36 @@ import { useScanLock } from "./InProject";
 import type { Annotation, Draft } from "./types";
 import styles from "./Cards.module.css";
 
+/** The first click of "Delete": a text button, or a trash icon with the text as its tooltip. */
+function DeleteTrigger(props: { icon: boolean; onAsk: () => void }) {
+  const lock = useScanLock();
+  return (
+    <Show
+      when={props.icon}
+      fallback={
+        <Button small {...lock} onClick={props.onAsk}>
+          {t(I18N_KEYS.ANNOTATIONS_DELETE)}
+        </Button>
+      }
+    >
+      <Button
+        icon
+        small
+        {...lock}
+        title={lock.title ?? t(I18N_KEYS.ANNOTATIONS_DELETE)}
+        aria-label={t(I18N_KEYS.ANNOTATIONS_DELETE)}
+        onClick={props.onAsk}
+      >
+        <Icon name={ICON_TRASH} />
+      </Button>
+    </Show>
+  );
+}
+
 /** "Delete" of a card: it asks once more before it deletes. Also used by the board. */
 export function DeleteAction(props: {
+  /** The button is a trash icon (with the text as its tooltip) and not a text button. */
+  icon?: boolean;
   onDelete: () => Promise<ChangeFailure | null>;
   onFailed: (failure: ChangeFailure) => void;
 }) {
@@ -31,11 +60,7 @@ export function DeleteAction(props: {
   return (
     <Show
       when={asking()}
-      fallback={
-        <Button small {...lock} onClick={() => setAsking(true)}>
-          {t(I18N_KEYS.ANNOTATIONS_DELETE)}
-        </Button>
-      }
+      fallback={<DeleteTrigger icon={props.icon === true} onAsk={() => setAsking(true)} />}
     >
       <DangerButton small {...lock} onClick={() => void remove()}>
         {t(I18N_KEYS.ANNOTATIONS_DELETE_CONFIRM)}
