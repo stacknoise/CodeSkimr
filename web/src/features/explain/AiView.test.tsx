@@ -60,6 +60,7 @@ const PREVIEW: AiAnswer = {
   digest: "d1g3st",
   sent: false,
   cached: false,
+  text_form: "whole",
   cut_off: false,
   running_since_ms: null,
   partial_text: null,
@@ -103,9 +104,27 @@ describe("the view AI explanation", () => {
   it("asks for the preview first and sends nothing", async () => {
     await openAiView(STATUS);
     expect(await screen.findByText(/Nothing sent yet/)).toBeInTheDocument();
-    expect(screen.getByText("Source text of this method (2 lines) is sent")).toBeInTheDocument();
+    expect(screen.getByText("Source text of this symbol (2 lines) is sent")).toBeInTheDocument();
     expect(screen.getByText("AI · may contain mistakes")).toBeInTheDocument();
     expect(bodies().every((body) => body.send === false)).toBe(true);
+  });
+
+  it("explains a long type from an outline and offers no pseudocode for it", async () => {
+    openProject(1);
+    serve({
+      [COMMAND.explain]: () => answer({ ...FLOW, mode: "code", kind: "class" }),
+      [AI_COMMAND.status]: () => answer(STATUS),
+      [COMMAND.explainAi]: () => answer({ ...PREVIEW, text_form: "outline" }),
+    });
+    render(() => <CodeParts symbol={4} kind="class" source={<p>the source</p>} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
+    await screen.findAllByText("return sum;");
+    chooseView(VIEW.ai);
+    expect(
+      await screen.findByText(/only its first line and the first line of each member/),
+    ).toBeVisible();
+    const pseudocode = screen.getByRole("option", { name: "Pseudocode" });
+    expect(pseudocode).toBeDisabled();
   });
 
   it("warns when the file changed since the scan, and only then", async () => {

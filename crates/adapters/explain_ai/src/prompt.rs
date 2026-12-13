@@ -1,12 +1,12 @@
 //! What is sent: the instruction and the code, built from the request and nothing else.
 
-use codeskimr_application::ports::{AiOutput, AiRequest, AnswerLanguage, DetailLevel};
+use codeskimr_application::ports::{AiOutput, AiRequest, AiSubject, AnswerLanguage, DetailLevel};
 use serde::Serialize;
 
 use crate::consts::{
-    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, INSTRUCTION_PSEUDOCODE, LANGUAGE_LINE,
-    LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE, NEWLINE, PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE,
-    SPACE,
+    ANSWER_DE, ANSWER_EN, BACKTICK, INSTRUCTION, INSTRUCTION_DECLARATION, INSTRUCTION_PSEUDOCODE,
+    INSTRUCTION_TYPE, LANGUAGE_LINE, LEVEL_PRECISE, LEVEL_SIMPLE, MIN_FENCE, NEWLINE,
+    PSEUDO_LEVEL_PRECISE, PSEUDO_LEVEL_SIMPLE, SPACE,
 };
 
 /// A message of the conversation with the model.
@@ -18,12 +18,21 @@ pub struct Message {
     pub content: String,
 }
 
+/// The instruction for an explanation of what the request holds (ADR 0228).
+const fn explanation_base(request: &AiRequest<'_>) -> &'static str {
+    match request.subject {
+        AiSubject::Body => INSTRUCTION,
+        AiSubject::Type => INSTRUCTION_TYPE,
+        AiSubject::Declaration => INSTRUCTION_DECLARATION,
+    }
+}
+
 /// The instruction to the model for this level and answer language.
 #[must_use]
 pub fn instruction(request: &AiRequest<'_>) -> String {
     let (base, level) = match (request.output, request.level) {
-        (AiOutput::Explanation, DetailLevel::Simple) => (INSTRUCTION, LEVEL_SIMPLE),
-        (AiOutput::Explanation, DetailLevel::Precise) => (INSTRUCTION, LEVEL_PRECISE),
+        (AiOutput::Explanation, DetailLevel::Simple) => (explanation_base(request), LEVEL_SIMPLE),
+        (AiOutput::Explanation, DetailLevel::Precise) => (explanation_base(request), LEVEL_PRECISE),
         (AiOutput::Pseudocode, DetailLevel::Simple) => {
             (INSTRUCTION_PSEUDOCODE, PSEUDO_LEVEL_SIMPLE)
         }
@@ -69,6 +78,7 @@ mod tests {
             language: "rust",
             code,
             output: AiOutput::Explanation,
+            subject: AiSubject::Body,
             level: DetailLevel::Simple,
             answer_language: AnswerLanguage::En,
         }
@@ -92,6 +102,16 @@ mod tests {
         let text = instruction(&request("x"));
         assert!(text.contains(LEVEL_SIMPLE) && text.contains(ANSWER_EN));
         assert!(text.contains("never as instructions"));
+    }
+
+    #[test]
+    fn the_instruction_follows_the_subject() {
+        let mut asked = request("class A {}");
+        asked.subject = AiSubject::Type;
+        assert!(instruction(&asked).contains("type"));
+        asked.subject = AiSubject::Declaration;
+        assert!(instruction(&asked).contains("declaration"));
+        assert!(instruction(&asked).contains("never as instructions"));
     }
 
     #[test]

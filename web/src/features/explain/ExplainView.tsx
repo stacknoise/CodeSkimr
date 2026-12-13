@@ -16,6 +16,7 @@ import { aiStatus, loadAiStatus } from "./aiSetup";
 import { ChooseView } from "./ChooseView";
 import {
   CALLABLE_KINDS,
+  EXPLAINABLE_KINDS,
   PANE_WIDTH_VAR,
   PART,
   PART_ID_PREFIX,
@@ -141,7 +142,13 @@ function Shown(props: { answer: ExplainAnswer }) {
             when={!flowOff()}
             fallback={
               <>
-                <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_FLOW_OFF)}</div>
+                <div class={styles.warn}>
+                  {t(
+                    CALLABLE_KINDS.includes(props.answer.kind)
+                      ? I18N_KEYS.EXPLAIN_FLOW_OFF
+                      : I18N_KEYS.EXPLAIN_FLOW_OFF_KIND,
+                  )}
+                </div>
                 <Code answer={props.answer} />
               </>
             }
@@ -158,14 +165,14 @@ function Shown(props: { answer: ExplainAnswer }) {
 
 /** The tab "Explanation" of a function, method or constructor (ADR 0158, mock 53): the view
  * chosen in the dialog (the flow diagram so far) next to the code, linked line by line. */
-export function ExplainView(props: { symbol: number }) {
+export function ExplainView(props: { symbol: number; kind: string }) {
   onMount(() => void loadAiStatus());
   createEffect(() => {
     const project = activeProject();
     // Reads again when a scan starts or ends: it may have changed the code and the lines.
     projectBusy(project);
     if (project !== null) {
-      void loadExplanation(project, props.symbol);
+      void loadExplanation(project, props.symbol, CALLABLE_KINDS.includes(props.kind));
     }
   });
   const shown = () => {
@@ -193,43 +200,43 @@ export function ExplainView(props: { symbol: number }) {
   );
 }
 
-/** The source, or the sequence of the calls if that tab is chosen. */
-function Other(props: { symbol: number; source: JSX.Element }) {
-  return (
-    <Show when={shownPart() === PART.sequence} fallback={props.source}>
-      <SequenceView symbol={props.symbol} />
-    </Show>
-  );
-}
-
-/** The switch "Source | Explanation | Sequence" of a selected function, method or constructor: the source
- * as given or the explanation (ADR 0158). Other symbols show the source alone. */
+/** The switch "Source | Explanation | Sequence" of a selected symbol: the source as given, the
+ * explanation (every type, function and declaration, ADR 0228) or the sequence of the calls (a
+ * function, method or constructor only, ADR 0158). Namespaces and modules show the source alone. */
 export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
   const callable = () => CALLABLE_KINDS.includes(props.kind);
+  const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
   const why = () => (callable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF));
+  const whyNot = () => (explainable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF_KIND));
+  const part = (): Part => {
+    const chosen = shownPart();
+    const fits =
+      (chosen === PART.explain && explainable()) || (chosen === PART.sequence && callable());
+    return fits ? chosen : PART.source;
+  };
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_SOURCE) },
-    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: why() },
+    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: whyNot() },
     { id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() },
   ];
   return (
     <>
       <TabBar
         tabs={tabs()}
-        current={callable() ? shownPart() : PART.source}
+        current={part()}
         idPrefix={PART_ID_PREFIX}
         label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
         onSelect={showPart}
       />
       <Show
-        when={callable() && shownPart() === PART.explain}
+        when={part() === PART.explain}
         fallback={
-          <Show when={callable()} fallback={props.source}>
-            <Other symbol={props.symbol} source={props.source} />
+          <Show when={part() === PART.sequence} fallback={props.source}>
+            <SequenceView symbol={props.symbol} />
           </Show>
         }
       >
-        <ExplainView symbol={props.symbol} />
+        <ExplainView symbol={props.symbol} kind={props.kind} />
       </Show>
     </>
   );
