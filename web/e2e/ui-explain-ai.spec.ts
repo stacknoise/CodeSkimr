@@ -87,6 +87,8 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   spoken = LIMIT_EXPLANATION;
   const tree = page.getByRole("tree", { name: "Structure" });
   await tree.getByText("Basket", { exact: true }).click();
+  // The page of the type keeps the tab "Explanation" of the member; the table of members is on "Overview".
+  await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("button", { name: /Limit/ }).first().click();
   await page.getByRole("tab", { name: "Explanation" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
