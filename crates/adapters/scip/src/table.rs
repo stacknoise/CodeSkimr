@@ -50,7 +50,7 @@ fn contains(span: Span, at: Position) -> bool {
 /// a variable name that starts with `$` (PHP properties) matches the name without it, and
 /// constructors match the constructor names of the indexers, as the project names them like
 /// their type.
-fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
+pub(crate) fn name_matches(symbol: &Symbol, scip_name: &str) -> bool {
     let name = symbol.name.as_str();
     let scip_name = ACCESSOR_PREFIXES
         .iter()

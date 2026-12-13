@@ -1,6 +1,8 @@
 //! Mapping of occurrences onto project symbols.
 
-use codeskimr_domain::{Confidence, Reference, ReferenceKind, SourceFile, Symbol, SymbolKind};
+use codeskimr_domain::{
+    Confidence, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind,
+};
 use codeskimr_scip::{
     Creation, ImportOutcome, ScipError, SnapshotView, convert_columns, decode_index,
     import_references, import_with_sites,
@@ -326,6 +328,38 @@ fn a_guess_of_level_one_goes_where_the_index_names_a_symbol_outside_the_project(
     let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
     let ids: Vec<u64> = outcome.disowned.iter().map(|id| id.get()).collect();
     assert_eq!(ids, [7, 8]);
+}
+
+#[test]
+fn a_guess_stays_where_the_index_names_a_symbol_of_a_project_that_it_did_not_take_in() {
+    // `ns/Svc#Run().` is defined by no document of this index (another project of the folder, run
+    // apart from this one), and the guess points at the project method of that name in `Svc`.
+    let (files, mut symbols) = service_world();
+    for member in &mut symbols[1..3] {
+        member.parent = Some(SymbolId::new(1));
+    }
+    let bytes = index(
+        "",
+        &[
+            document(
+                "src/a.cs",
+                &[definition(&[7, 8, 12], &scip("ns/Svc#Stop()."))],
+            ),
+            document(
+                "src/b.cs",
+                &[
+                    usage(&[3, 12, 15], &scip("ns/Svc#Run().")),
+                    usage(&[4, 12, 15], &scip("ns/Other#Run().")),
+                    usage(&[6, 12, 16], &scip("ns/Svc#Stop().")),
+                ],
+            ),
+        ],
+    );
+    let guess = |id, line| level_one(id, (5, 2), 2, (line, 12), ReferenceKind::Call);
+    let old = [guess(7, 3), guess(8, 4)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.0).expect("imports");
+    let ids: Vec<u64> = outcome.disowned.iter().map(|id| id.get()).collect();
+    assert_eq!(ids, [8]);
 }
 
 #[test]
