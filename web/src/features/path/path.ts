@@ -253,16 +253,14 @@ export function startPath(end: End, symbol: PathEnd): void {
   navigate(PATH_ROUTE.path);
 }
 
-/** The question the page holds now, for the address (ADR 0157). */
+/** The limits of the search that the address keeps. */
+function limitsNow(): Pick<PathAddress, "depth" | "count" | "tests" | "shown"> {
+  return { depth: depth(), count: paths(), tests: tests(), shown: shown() };
+}
+
+/** The question the page holds now, for the address (ADR 0157): both ends and the limits. */
 export function pathAddress(): PathAddress {
-  return {
-    from: from(),
-    to: to(),
-    depth: depth(),
-    count: paths(),
-    tests: tests(),
-    shown: shown(),
-  };
+  return Object.assign({ from: from(), to: to() }, limitsNow());
 }
 
 /** Puts the question of an address into the page, when it opens with one. */
