@@ -6,7 +6,7 @@ use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{Scope, SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::HotspotsArgs;
 use crate::consts::READ_TOOL_PERMISSION;
 use crate::error::{CodeReport, McpError};
@@ -72,11 +72,17 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let scope = self.scope(args.project)?;
+        to_json(&self.hotspot_answer(scope, args)?)
+    }
+
+    /// The ranked files of the newest snapshot of `scope`, cut to the limit of the call.
+    fn hotspot_answer(&self, scope: Scope, args: &HotspotsArgs) -> Result<Answer, McpError> {
         let limit = self.apply_limit(args.limit);
+        let window = window_of(args.window);
         let found = self
             .history
-            .hotspots(scope.project.id, window_of(args.window), limit.value)?;
-        to_json(&Answer {
+            .hotspots(scope.project.id, window, limit.value)?;
+        Ok(Answer {
             snapshot: scope.info,
             scans: found.scans,
             enough: found.scans >= MIN_SCANS,
