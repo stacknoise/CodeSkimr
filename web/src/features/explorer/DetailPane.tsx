@@ -216,6 +216,21 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   );
 }
 
+/** The facts of a type: its documentation, metrics and member table (mock 2). */
+function TypeOverview(props: {
+  info: SymbolInfo;
+  thresholds: Thresholds | null;
+  onPickMember: (row: MemberRow) => void;
+}) {
+  return (
+    <>
+      <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
+      <MetricStrip info={props.info} thresholds={props.thresholds} />
+      <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />
+    </>
+  );
+}
+
 /** The middle column: breadcrumb, name and buttons, and for a type its documentation, metrics and
  * member table (mock 2). With a member selected the source takes the place of the facts and the member table. */
 export function DetailPane(props: {
@@ -246,15 +261,8 @@ export function DetailPane(props: {
         <TypeParts
           symbol={props.info.id}
           kind={props.info.kind}
-          overview={
-            <>
-              <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
-              <MetricStrip info={props.info} thresholds={props.thresholds} />
-              <MemberTable
-                info={props.info}
-                thresholds={props.thresholds}
-                onPick={props.onPickMember}
-              />
+          overview={<TypeOverview {...props} />}
+        />
             </>
           }
         />
