@@ -69,7 +69,7 @@ The tab **Explanation** shows the code with line numbers next to a **flow diagra
 Select a function, method or constructor in the explorer; the switch for the explanation then appears above the source column.
 
 - For a selected function, method or constructor the source column has a switch **Source | Explanation**.
-- For types and other symbols the tabs **Explanation** and **Sequence** are greyed out; the tooltip says why and the source stays.
+- For a member that is not a function (field, property, constant, event, enum value, type alias, nested type) **Explanation** can be chosen, but only as the AI explanation; **Sequence** is greyed out. For namespaces and modules both are greyed out; the tooltip says why and the source stays.
 - The chosen tab stays when you select another method.
 
 ### Layout
@@ -102,7 +102,7 @@ How it is drawn:
 In the dialog "Choose view":
 
 - The flow diagram is the default.
-- The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …".
+- The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI".
 - The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
 ### What you can read
@@ -165,7 +165,7 @@ The page **Compare symbols** shows two symbols next to each other: their key fig
 
 ### How to open
 
-- **Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
+- **Compare** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
 - From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right.
 - On the console, `codeskimr compare-symbols <a> <b>` prints the same.
 - If the file of a side changed since the last scan, a note above the figures says so, because the lines may not fit the symbol any more; the console prints the same note.
@@ -227,7 +227,7 @@ The explorer can open a member in your editor through a link. The template is `e
 
 ## Check a rename
 
-"Check a rename…" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows three things:
+"Check a rename" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows three things:
 
 - **Places in the code that would change:** declarations and direct usages, each with the line of code it stands on, sure, probable or preliminary, counted by file and layer.
 - **Symbols that already have the new name:** with a note if the signature is the same (they clash) or different (it may be an overload).
@@ -252,8 +252,15 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 **What is sent**
 
 - Opening it sends nothing: the view first says how many lines and characters would go to whom.
-- Only the button **Send** sends the text of that one method and the name of the language. File names, paths, the project name and other files never go along.
+- Only the button **Send** sends the text of that one symbol and the name of the language. File names, paths, the project name and other files never go along.
 - Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent.
+
+**Which symbols can be explained**
+
+- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
+- If you choose a type in the tree, its page shows two tabs: **Overview** (documentation, metrics and the table of members) and **Explanation** (the AI explains the whole type). For namespaces and modules **Explanation** is greyed out.
+- If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so. A type just below the limit goes out whole, with all its bodies.
+- Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 
 **While the AI works**
 
@@ -267,11 +274,11 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 - For the pseudocode the AI gets the code with line numbers and says for every line of pseudocode which lines of code it describes. A click on a line of pseudocode marks those lines of code, a click on a line of code marks the matching line of pseudocode.
 - If the AI names lines that are not part of the method, that line of pseudocode has no link (greyed out, the tooltip says why). Code outside the method is never marked.
 
-| Question | Answer |
-|---|---|
-| Where are the line numbers? | To the left of the code; the same numbers go to the AI. |
-| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method. |
-| Is the pseudocode exact? | It comes from the AI and may contain mistakes; check it against the code. |
+| Question                                | Answer                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| Where are the line numbers?             | To the left of the code; the same numbers go to the AI.                   |
+| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method.                       |
+| Is the pseudocode exact?                | It comes from the AI and may contain mistakes; check it against the code. |
 
 **Kept explanations**
 
@@ -282,3 +289,5 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 Every explanation carries the note "AI · may contain mistakes" and should be checked against the code. The AI explanation exists in the interface only, not on the console and not through MCP.
 
 ![The view "AI explanation" with the explanation next to the code](../../screenshots/explain-ai/answer-petrol.png)
+
+![The AI explanation of a constant: the tab "Explanation" is on, "Sequence" is greyed out](../../screenshots/explain-ai/declaration-petrol.png)

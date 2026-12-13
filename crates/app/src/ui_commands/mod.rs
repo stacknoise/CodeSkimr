@@ -45,7 +45,6 @@ mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
 mod explain_ai_inflight;
-mod explain_ai_pseudocode;
 mod explain_ai_settings;
 #[cfg(test)]
 mod explain_ai_settings_tests;

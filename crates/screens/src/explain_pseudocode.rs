@@ -10,7 +10,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
+use crate::consts::{
     FENCE_MARK, LINE_JOIN, NUMBER_SEPARATOR, PSEUDOCODE_MAX_ENTRIES, PSEUDOCODE_MAX_TEXT_CHARS,
 };
 
@@ -36,13 +36,16 @@ pub struct PseudoLine {
 
 /// The lines of the symbol, `first` to `last`, counted from 1 in the file.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Span {
-    pub(super) first: u32,
-    pub(super) last: u32,
+pub struct Span {
+    /// First line, counted from 1.
+    pub first: u32,
+    /// Last line, counted from 1.
+    pub last: u32,
 }
 
 /// The text that is sent: every line with its number in the file and a separator.
-pub(super) fn numbered(lines: &[String], first: u32) -> String {
+#[must_use]
+pub fn numbered(lines: &[String], first: u32) -> String {
     lines
         .iter()
         .zip(first..)
@@ -55,7 +58,7 @@ pub(super) fn numbered(lines: &[String], first: u32) -> String {
 ///
 /// # Errors
 /// `XPL-602` if the text is not a list of entries.
-pub(super) fn parse(text: &str, span: Span) -> Result<Vec<PseudoLine>, CodedError> {
+pub fn parse(text: &str, span: Span) -> Result<Vec<PseudoLine>, CodedError> {
     let written: Vec<Written> = serde_json::from_str(strip_fence(text))
         .map_err(|_| CodedError::new(ErrorCode::AiProviderRefused))?;
     let too_many = written.len() > PSEUDOCODE_MAX_ENTRIES;

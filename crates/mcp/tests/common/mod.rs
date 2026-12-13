@@ -26,7 +26,7 @@ use codeskimr_application::ports::{
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
 use codeskimr_application::ports::{
-    ArchitectureSettings, FileHistory, FilePoint, FileText, Hotspots, PreviousState,
+    ArchitectureSettings, FileHistory, FilePoint, FileText, HotspotFile, Hotspots, PreviousState,
     ProjectFileText, ScanChange, StoredReferences,
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
@@ -323,7 +323,23 @@ pub struct FakeHistory;
 
 impl FileHistory for FakeHistory {
     fn hotspots(&self, _: ProjectId, _: u32, _: u32) -> Result<Hotspots, CodedError> {
-        Ok(Hotspots::default())
+        let file = |path: &str, changes, complexity, before| HotspotFile {
+            path: path.to_owned(),
+            changes,
+            complexity,
+            complexity_before: before,
+            loc: 120,
+            first_type: None,
+        };
+        Ok(Hotspots {
+            scans: 10,
+            total: 3,
+            files: vec![
+                file("src/Cart.cs", 1, 40, Some(40)),
+                file("src/Order.cs", 6, 12, Some(8)),
+                file("src/Invoice.cs", 4, 5, None),
+            ],
+        })
     }
 
     fn file_series(&self, _: ProjectId, _: &str, _: u32) -> Result<Vec<FilePoint>, CodedError> {

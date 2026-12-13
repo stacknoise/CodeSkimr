@@ -31,6 +31,7 @@ const SEQUENCE = path.join(ROOT, "docs/screenshots/sequence");
 const HOTSPOTS = path.join(ROOT, "docs/screenshots/hotspots");
 const BUNDLED = path.join(ROOT, "docs/screenshots/bundled");
 const CODE_MAP = path.join(ROOT, "docs/screenshots/code-map");
+const CALL_PATH = path.join(ROOT, "docs/screenshots/call-path");
 
 const SOURCE = [
   "namespace Shop;",
@@ -112,6 +113,17 @@ inEachTheme("draws the calls of a method as a sequence", async (page, harness, i
   await expect(arrow).toBeVisible({ timeout: SCAN_MS });
   await arrow.click();
   await shot(page, SEQUENCE, `sequence-${theme}`, info);
+});
+
+inEachTheme("shows the call path between two symbols", async (page, harness, info, theme) => {
+  const row = await addScannedProject(page, harness, `callpath${theme}`, SOURCE);
+  await selectMember(page, row, { namespace: "Shop", type: "Basket", member: /Total/ });
+  await page.getByRole("button", { name: "Path", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Path from here" }).click();
+  await expect(page.getByText("Symbols this one can reach")).toBeVisible({ timeout: SCAN_MS });
+  await page.getByRole("button", { name: /Price/ }).first().click();
+  await expect(page.getByText(/1 path, searched/)).toBeVisible({ timeout: SCAN_MS });
+  await shot(page, CALL_PATH, `call-path-${theme}`, info);
 });
 
 /** One C# file whose body changes with `round`, so that each scan records a change. */

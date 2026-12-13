@@ -68,7 +68,14 @@ export const setChoosingView = setChoosing;
 
 /** The answer for a symbol: with its flow diagram, or, for a language that has none (XPL-202), the
  * code alone, which the AI explanation needs just the same. */
-async function readAnswer(project: number, symbol: number): Promise<ExplainAnswer> {
+async function readAnswer(
+  project: number,
+  symbol: number,
+  hasFlow: boolean,
+): Promise<ExplainAnswer> {
+  if (!hasFlow) {
+    return runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol, mode: MODE_CODE });
+  }
   try {
     return await runCommand<ExplainAnswer>(COMMAND.explain, { project, symbol });
   } catch (error) {
@@ -85,7 +92,11 @@ export function flowOff(): boolean {
 }
 
 /** Reads the explanation of a symbol; an earlier read that is still running is dropped. */
-export async function loadExplanation(project: number, symbol: number): Promise<void> {
+export async function loadExplanation(
+  project: number,
+  symbol: number,
+  hasFlow = true,
+): Promise<void> {
   sequence += 1;
   const mine = sequence;
   setBusy(true);
@@ -93,7 +104,7 @@ export async function loadExplanation(project: number, symbol: number): Promise<
   setNode(null);
   setOpen(new Set<number>());
   try {
-    const read = await readAnswer(project, symbol);
+    const read = await readAnswer(project, symbol, hasFlow);
     if (mine === sequence) {
       setAnswer(read);
     }

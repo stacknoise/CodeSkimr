@@ -22,3 +22,7 @@ CodeSkimr does not read Git history. "Changed" here means: the file had a differ
 - The write of a scan runs one more insert over the files of the snapshot (compared by hash against the newest row of the path, index on `project_id, path, id`); to be measured on vscode-main with the next release candidate. The size is about the number of changed files per scan, not the number of files.
 - Renamed or moved files start a new series; this is named in the manual.
 - A full scan after an update of the program (new hashing or configuration) may mark many files as changed once; the screen shows no special case, the manual names it.
+
+## Addendum: MCP tool `get_hotspots`
+
+The ranking, the trend and the limits live in `codeskimr_application::hotspot_rank`; the view and the read-only MCP tool `get_hotspots` (permission `read`) use the same code, so both give the same order. The tool judges nothing by thresholds of its own: it lists `changes`, `complexity` and `trend` and leaves "hot" to the reader.

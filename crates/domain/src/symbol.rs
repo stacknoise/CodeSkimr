@@ -112,8 +112,8 @@ impl SymbolKind {
         )
     }
 
-    /// Whether the parse stage takes a content hash of the symbol (ADR 0068): a type and every
-    /// member. A namespace has no hash of its own, it is derived from its children; a module (the
+    /// Whether the symbol has a text of its own, so that the parse stage takes a content hash of it
+    /// (ADR 0068) and the AI can explain it (ADR 0228): a type and every member. A namespace has no hash of its own, it is derived from its children; a module (the
     /// whole file) and a parameter have none.
     #[must_use]
     pub const fn has_content_hash(self) -> bool {
@@ -128,6 +128,12 @@ impl SymbolKind {
                     | Self::EnumMember
                     | Self::TypeAlias
             )
+    }
+
+    /// Whether the AI can explain the symbol (ADR 0228): the symbols with a text of their own.
+    #[must_use]
+    pub const fn is_explainable(self) -> bool {
+        self.has_content_hash()
     }
 
     /// Whether callables roll up into the symbol: a type, module or namespace (ADR 0015).
@@ -192,4 +198,31 @@ pub struct Symbol {
     /// parameter is the receiver (`this string text` in C#): a call `value.Name()` that no member
     /// of the type of `value` answers reaches it (ADR 0191, amendment of 2026-12-07).
     pub form: CallForm,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SymbolKind;
+
+    #[test]
+    fn the_ai_explains_bodies_types_and_declarations_but_not_containers() {
+        for kind in [
+            SymbolKind::Function,
+            SymbolKind::Class,
+            SymbolKind::Enum,
+            SymbolKind::Field,
+            SymbolKind::Property,
+            SymbolKind::EnumMember,
+            SymbolKind::TypeAlias,
+        ] {
+            assert!(kind.is_explainable(), "{kind:?}");
+        }
+        for kind in [
+            SymbolKind::Module,
+            SymbolKind::Namespace,
+            SymbolKind::Parameter,
+        ] {
+            assert!(!kind.is_explainable(), "{kind:?}");
+        }
+    }
 }

@@ -131,5 +131,5 @@ min_variants = 2
 type_hints = ["*State"]
 member_hints = ["set*state*", "change*", "transition*", "press*", "handle*"]
 measured = false
-demands = ["override"]
+demands = ["override", "named_base"]
 hint_required = true

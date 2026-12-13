@@ -110,3 +110,23 @@
   "static"? @modifier
   property: [(property_identifier) (private_property_identifier)] @name
   value: [(arrow_function) (function_expression) (generator_function)] @symbol.method))
+
+; Test cases of a test framework (`it("adds up", () => { ... })`, also `test`, `specify` and their
+; `.only` and `.skip` forms): the callback has no name, so the title of the case names the test and
+; the call is its body. Without it the calls inside the callback belong to the module and no test
+; reaches the code they call.
+(call_expression
+  function: (identifier) @_runner
+  arguments: (arguments
+    . (string (string_fragment) @name)
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(it|test|specify)$")) @symbol.function
+(call_expression
+  function: (member_expression
+    object: (identifier) @_runner
+    property: (property_identifier) @_variant)
+  arguments: (arguments
+    . (string (string_fragment) @name)
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(it|test|specify)$")
+  (#match? @_variant "^(only|skip|concurrent)$")) @symbol.function

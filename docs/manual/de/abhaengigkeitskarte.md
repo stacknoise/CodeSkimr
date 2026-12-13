@@ -255,7 +255,9 @@ Sie sehen einen roten Pfeil von `Oberfläche` nach `Daten` mit der Zahl 3 und de
 
 ## Pfad
 
-Der Pfad zeigt die kürzeste Kette von Aufrufen von einem Symbol zu einem anderen: Wie kommt der Code von hier nach dort? Er folgt Schritt für Schritt den Verweisen, die der Scan gefunden hat, und sagt zu jedem Schritt, wie sicher er ist.
+Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt der Code von hier nach dort? Er folgt Schritt für Schritt den Verweisen, die der Scan gefunden hat: Aufrufen, Lese- und Schreibzugriffen auf Felder und der Verwendung von Typen. Er sagt zu jedem Schritt, wie er verwendet wird und wie sicher er ist.
+
+![Der Pfad von `Basket.Total` nach `Pricing.Price` mit seinem Schritt](../../screenshots/call-path/call-path-petrol.png)
 
 ### So öffnen
 
@@ -264,11 +266,11 @@ Der Pfad zeigt die kürzeste Kette von Aufrufen von einem Symbol zu einem andere
 
 ### Bedienung
 
-- **Von** und **Nach** nennen die beiden Symbole, gekürzt auf Besitzer und Name; der ganze Name steht im Tooltip. **Wählen …** öffnet die Suche; **Tauschen** vertauscht die Enden.
-- Solange nur ein Ende gesetzt ist, listet die Ansicht die Symbole auf, die von ihm erreichbar sind oder es erreichen, die nächsten zuerst mit der Zahl der Schritte. **Wählen …** bietet dann nur diese Symbole an; das Suchfeld grenzt sie nach dem Namen ein. Wären beide Enden dasselbe Symbol, wird das andere Ende geleert.
+- **Von** und **Nach** nennen die beiden Symbole, gekürzt auf den Namen des Symbols; der ganze Pfad steht im Tooltip. **Wählen** öffnet die Suche; **Tauschen** vertauscht die Enden.
+- Solange nur ein Ende gesetzt ist, listet die Ansicht die Symbole auf, die von ihm erreichbar sind oder es erreichen, die nächsten zuerst mit der Zahl der Schritte. **Wählen** bietet dann nur diese Symbole an; das Suchfeld grenzt sie nach dem Namen ein. Wären beide Enden dasselbe Symbol, wird das andere Ende geleert.
 - Gibt es in der gewählten Richtung keinen Pfad, aber in der Gegenrichtung, sagt die Ansicht das und bietet **Start und Ziel tauschen** an.
 - **Tiefe** begrenzt, wie viele Schritte die Suche geht (bis 12), **Pfade**, wie viele Pfade sie auflistet (bis 5). Der kürzeste Pfad steht vorn.
-- **Testcode mitzählen** lässt Aufrufe aus Tests als Schritte zählen; standardmäßig zählen sie nicht.
+- **Testcode mitzählen** lässt Verweise aus Tests als Schritte zählen; standardmäßig zählen sie nicht.
 - **Zeigen** schaltet zwischen den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Diagramm zeichnet nur die Aufrufe des Pfads; ein vermuteter Aufruf ist gestrichelt.
 - Ein Klick auf eine Pfadzeile wählt sie aus. Ein Name in der Tabelle öffnet das Symbol im Explorer.
 - **Mit Stufe 2 prüfen** ist ausgegraut, wenn Stufe 2 für das Projekt nicht verfügbar ist oder jeder Schritt schon geprüft ist; der Tooltip sagt, was zutrifft.
@@ -282,7 +284,7 @@ Der Pfad zeigt die kürzeste Kette von Aufrufen von einem Symbol zu einem andere
 
 | Frage                                                   | Antwort                                                                                                                                                                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kommt der Code von A nach B?                            | Eine Pfadzeile sagt ja. Sie listet die Aufrufe der Reihe nach mit Datei und Zeile.                                                                                                                                            |
+| Kommt der Code von A nach B?                            | Eine Pfadzeile sagt ja. Sie listet die Schritte der Reihe nach mit Datei und Zeile und sagt in der Spalte **Verwendung**, ob ein Schritt ein Aufruf, ein Lesen, ein Schreiben oder die Verwendung eines Typs ist.             |
 | Wie sicher ist der Pfad?                                | Ein Schritt ist **Geprüft**, wenn der Verweis sicher ist oder Stufe 2 ihn erzeugt hat, und **Vermutet**, wenn der Scan nicht sicher ist, welches Symbol aufgerufen wird. Ein Pfad ist so sicher wie sein schwächster Schritt. |
 | Welche Symbole könnte ein vermuteter Schritt erreichen? | Der Schritt listet die anderen Symbole, die die Stelle aufrufen kann. Eines davon kann das richtige sein.                                                                                                                     |
 | Welche Schichten durchläuft der Pfad?                   | Die Zeile nennt die Schichten in der Reihenfolge, in der der Pfad sie durchläuft.                                                                                                                                             |

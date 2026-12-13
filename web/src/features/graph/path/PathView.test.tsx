@@ -33,6 +33,7 @@ const ANSWER = {
           callee: at(2, "Shop.Svc.Do"),
           path: "Ctl.cs",
           line: 4,
+          kind: "call",
           confidence: "certain",
           verified: false,
           alternatives: [],
@@ -42,6 +43,7 @@ const ANSWER = {
           callee: at(3, "Shop.Repo.Read"),
           path: "Svc.cs",
           line: 9,
+          kind: "read",
           confidence: "probable",
           verified: false,
           alternatives: [at(5, "Shop.Cache.Read")],
@@ -100,10 +102,10 @@ describe("PathView", () => {
     expect(button).toHaveAttribute("title", expect.stringContaining("Level 2"));
   });
 
-  it("shows only the owner and the name of an end, the whole name is its tooltip", () => {
+  it("shows only the name of an end, the whole name is its tooltip", () => {
     setEnd(END.from, { id: 1, name: "shop.domain.dates.week_start" });
     render(() => <PathView project={1} />);
-    const name = screen.getByText("dates.week_start");
+    const name = screen.getByText("week_start");
     expect(name).toHaveAttribute("title", "shop.domain.dates.week_start");
   });
 
@@ -117,6 +119,8 @@ describe("PathView", () => {
     expect(screen.getByText("Checked")).toBeInTheDocument();
     expect(screen.getAllByText("Presumed").length).toBe(2);
     expect(screen.getByText("Shop.Cache.Read")).toBeInTheDocument();
+    expect(screen.getAllByRole("cell", { name: "Call" })).toHaveLength(1);
+    expect(screen.getAllByRole("cell", { name: "Read" })).toHaveLength(1);
   });
 
   it("draws the chosen path as a sequence diagram", async () => {
@@ -136,7 +140,7 @@ describe("PathView", () => {
     expect(await screen.findByText("Symbols this one can reach")).toBeInTheDocument();
     expect(bodyOf("symbols.path_reach")).toMatchObject({ symbol: 1, way: "forward" });
     expect(screen.getByText("2 steps")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Svc.Do"));
+    fireEvent.click(screen.getByText("Do"));
     await waitFor(() => expect(pathTo()?.id).toBe(2));
     expect(await screen.findByText("Path 1")).toBeInTheDocument();
   });

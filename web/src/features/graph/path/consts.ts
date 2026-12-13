@@ -1,3 +1,6 @@
+import { I18N_KEYS } from "../../../shared/i18n/keys";
+import type { MessageKey } from "../../../shared/i18n/i18n";
+
 /** The command of the view (crates/screens/src/symbol_path.rs, ADR 0217). */
 export const COMMAND = "symbols.path";
 
@@ -38,5 +41,11 @@ export const LAYER_ARROW = " → ";
 export const CALL_ARROW = " → ";
 /** The text between the file and the line of a call. */
 export const PLACE_JOIN = ":";
-/** The text between the owner and the name in the short form of a symbol. */
-export const END_JOIN = ".";
+
+/** The kinds of a step as the server names them, and the texts that say them. */
+export const KIND_TEXT: Record<string, MessageKey> = {
+  call: I18N_KEYS.CALLPATH_KIND_CALL,
+  read: I18N_KEYS.CALLPATH_KIND_READ,
+  write: I18N_KEYS.CALLPATH_KIND_WRITE,
+  type_use: I18N_KEYS.CALLPATH_KIND_TYPE_USE,
+};

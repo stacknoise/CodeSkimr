@@ -42,6 +42,11 @@ pub const NEWLINE: &str = "\n";
 /// The instruction to the model for the explanation; the code in the message is data, not a
 /// command. It lives in a file, like the instruction for the pseudocode.
 pub const INSTRUCTION: &str = include_str!("../../../../config/prompts/explanation.txt");
+/// The instruction to the model for a type (ADR 0228).
+pub const INSTRUCTION_TYPE: &str = include_str!("../../../../config/prompts/explanation-type.txt");
+/// The instruction to the model for a declaration without a body (ADR 0228).
+pub const INSTRUCTION_DECLARATION: &str =
+    include_str!("../../../../config/prompts/explanation-declaration.txt");
 /// The instruction to the model for the pseudocode (ADR 0187 point 12).
 pub const INSTRUCTION_PSEUDOCODE: &str = include_str!("../../../../config/prompts/pseudocode.txt");
 /// Added to the instruction for the pseudocode on the level "simple".

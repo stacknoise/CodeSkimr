@@ -11,6 +11,8 @@ const SOURCE = [
   "",
   "public class Basket",
   "{",
+  "    private const int Limit = 100;",
+  "",
   "    public int Total(int[] prices)",
   "    {",
   "        if (prices.Length == 0) { return 0; }",
@@ -21,6 +23,8 @@ const SOURCE = [
   "}",
   "",
 ].join("\n");
+const LIMIT_EXPLANATION =
+  "Limit is a constant of the basket: the highest number of items a basket may hold, set to 100.";
 const EXPLANATION =
   "Total adds up all prices of the basket. An empty basket costs nothing, so it returns 0 at once.";
 
@@ -39,6 +43,7 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   await shot(page, SHOTS, `settings-${theme}`, info);
 
   // The provider is a stand-in: the answer of the command is written here, nothing goes out.
+  let spoken = EXPLANATION;
   await page.route("**/api/v1/commands/symbols.explain_ai", async (route) => {
     const asked = JSON.parse(route.request().postData() ?? "{}");
     const sent = asked.send === true;
@@ -56,7 +61,7 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
         cut_off: false,
         running_since_ms: null,
         partial_text: null,
-        text: sent ? EXPLANATION : null,
+        text: sent ? spoken : null,
         model: sent ? "llama3.2" : null,
       },
     });
@@ -76,6 +81,21 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(EXPLANATION)).toBeVisible();
   await shot(page, SHOTS, `answer-${theme}`, info);
+
+  // The same view for a declaration without a body: the explanation works there, the flow diagram
+  // and the pseudocode do not (ADR 0228).
+  spoken = LIMIT_EXPLANATION;
+  const tree = page.getByRole("tree", { name: "Structure" });
+  await tree.getByText("Basket", { exact: true }).click();
+  // The page of the type keeps the tab "Explanation" of the member; the table of members is on "Overview".
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await page.getByRole("button", { name: /Limit/ }).first().click();
+  await page.getByRole("tab", { name: "Explanation" }).click();
+  // Send only once the preview of this declaration is there, not the one of the method before it.
+  await expect(page.getByText(/Nothing sent yet/)).toBeVisible();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(LIMIT_EXPLANATION)).toBeVisible();
+  await shot(page, SHOTS, `declaration-${theme}`, info);
 
   await page.locator('a[aria-label="Settings"]').click();
   await page.getByRole("tab", { name: "AI explanation" }).click();

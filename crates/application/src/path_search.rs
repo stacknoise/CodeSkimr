@@ -1,5 +1,5 @@
 //! The shortest call path between two symbols (ADR 0217): a breadth first search over the
-//! references of kind call that the index holds. The search is a pure function over a closure
+//! references of kind call, read, write and type use that the index holds. The search is a pure function over a closure
 //! that lists the outgoing references of one symbol, so it can be tested with a fake index.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -57,6 +57,8 @@ pub struct PathStep {
     pub path: RelativePath,
     /// Line of the call, counted from 0 as the index counts.
     pub line: u32,
+    /// How the symbol is used: a call, a read or write of a field, or the use of a type.
+    pub kind: ReferenceKind,
     /// Whether the resolver is sure about the call.
     pub confidence: Confidence,
     /// Whether level 2 produced the reference.
@@ -142,17 +144,28 @@ fn step_of(entry: UsageEntry, places: &BTreeMap<Place, Vec<SymbolLabel>>) -> Pat
         from: entry.from,
         to: entry.to,
         path: entry.path,
+        kind: entry.reference.kind,
         confidence: entry.reference.confidence,
         verified: entry.reference.verified,
         alternatives,
     }
 }
 
-/// The calls among `entries` as steps, in a fixed order (by name, then line).
+/// Whether a reference of this kind is a step of a path: a call, a read or a write of a field and
+/// the use of a type. Inheritance, imports and references from tests are not (ADR 0217).
+#[must_use]
+pub fn is_step_kind(kind: ReferenceKind) -> bool {
+    matches!(
+        kind,
+        ReferenceKind::Call | ReferenceKind::Read | ReferenceKind::Write | ReferenceKind::TypeUse
+    )
+}
+
+/// The calls and accesses among `entries` as steps, in a fixed order (by name, then line).
 fn steps_of(entries: Vec<UsageEntry>) -> Vec<PathStep> {
     let calls: Vec<UsageEntry> = entries
         .into_iter()
-        .filter(|one| one.reference.kind == ReferenceKind::Call)
+        .filter(|one| is_step_kind(one.reference.kind))
         .collect();
     let mut places: BTreeMap<Place, Vec<SymbolLabel>> = BTreeMap::new();
     for entry in &calls {
@@ -171,12 +184,19 @@ fn steps_of(entries: Vec<UsageEntry>) -> Vec<PathStep> {
     best_per_target(steps)
 }
 
-/// One step per called symbol: the best of several calls of the same symbol is a certain one,
-/// then a verified one, then the first in the file, so a path is not listed once per call site.
+/// One step per reached symbol: the best of several references to the same symbol is a certain
+/// one, then a call before an access, then a verified one, then the first in the file, so a path
+/// is not listed once per place.
 fn best_per_target(steps: Vec<PathStep>) -> Vec<PathStep> {
     let mut best: BTreeMap<SymbolId, PathStep> = BTreeMap::new();
     for step in steps {
-        let rank = |one: &PathStep| (one.presumed(), !one.verified);
+        let rank = |one: &PathStep| {
+            (
+                one.presumed(),
+                one.kind != ReferenceKind::Call,
+                !one.verified,
+            )
+        };
         match best.get(&step.to.id) {
             Some(kept) if rank(kept) <= rank(&step) => {}
             _ => {
@@ -498,9 +518,38 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn only_calls_are_edges() {
+    fn a_read_a_write_and_a_type_use_are_steps_and_a_call_wins_over_an_access() {
+        let with_kind = |to: u64, kind| {
+            let mut entry = call(1, to, Confidence::Certain, 0);
+            entry.reference.kind = kind;
+            entry
+        };
+        let entries = vec![
+            with_kind(2, ReferenceKind::Read),
+            with_kind(3, ReferenceKind::Write),
+            with_kind(4, ReferenceKind::TypeUse),
+            with_kind(5, ReferenceKind::Read),
+            with_kind(5, ReferenceKind::Call),
+        ];
+        for (target, kind) in [
+            (2, ReferenceKind::Read),
+            (3, ReferenceKind::Write),
+            (4, ReferenceKind::TypeUse),
+            (5, ReferenceKind::Call),
+        ] {
+            let out = find_paths(&label(1), SymbolId::new(target), NO_LIMITS, |_| {
+                Ok(entries.clone())
+            })
+            .unwrap();
+            assert_eq!(out.paths.len(), 1);
+            assert_eq!(out.paths[0].steps[0].kind, kind);
+        }
+    }
+
+    #[test]
+    fn only_calls_and_accesses_are_edges() {
         let mut entry = call(1, 2, Confidence::Certain, 0);
-        entry.reference.kind = ReferenceKind::TypeUse;
+        entry.reference.kind = ReferenceKind::Import;
         let out = find_paths(&label(1), SymbolId::new(2), NO_LIMITS, |_| {
             Ok(vec![entry.clone()])
         })

@@ -27,10 +27,11 @@ import {
   PATH_COUNTS,
   SHOWN,
   CERTAIN,
+  KIND_TEXT,
   type End,
   type Shown,
 } from "./consts";
-import { asSequence, shortEnd, stepPresumed } from "./model";
+import { asSequence, ownerOf, shortEnd, stepPresumed } from "./model";
 import {
   choosePath,
   clearPath,
@@ -172,6 +173,7 @@ function StepRow(props: { step: StepOut }) {
           </ul>
         </Show>
       </td>
+      <td>{t(KIND_TEXT[props.step.kind] ?? I18N_KEYS.CALLPATH_KIND_CALL)}</td>
       <td class={styles.place}>{[props.step.path, props.step.line].join(PLACE_JOIN)}</td>
       <td>
         <Chip presumed={stepPresumed(props.step)} />
@@ -187,6 +189,7 @@ function Steps(props: { steps: StepOut[] }) {
       <thead>
         <tr>
           <th>{t(I18N_KEYS.CALLPATH_COL_CALL)}</th>
+          <th>{t(I18N_KEYS.CALLPATH_COL_KIND)}</th>
           <th>{t(I18N_KEYS.CALLPATH_COL_PLACE)}</th>
           <th>{t(I18N_KEYS.CALLPATH_COL_CHECK)}</th>
         </tr>
@@ -306,7 +309,7 @@ function ReachList(props: { answer: ReachAnswer; start: boolean }) {
               <li>
                 <BareButton class={styles.route} onClick={() => takeReached(item)}>
                   <span title={item.qualified_name}>{shortEnd(item.qualified_name)}</span>
-                  <span class={styles.place}>{item.path}</span>
+                  <span class={styles.place}>{ownerOf(item.qualified_name)}</span>
                   <span>{t(I18N_KEYS.CALLPATH_REACH_STEPS, { count: item.distance })}</span>
                   <Chip presumed={item.confidence !== CERTAIN} />
                 </BareButton>

@@ -1,0 +1,247 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 18,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.describe"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.it"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.expect"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.adds up the items"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.is not run"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.a named function body"
+    }
+  ],
+  "loc": 18,
+  "references": [
+    {
+      "at": "0:9",
+      "from": "test_cases",
+      "kind": "import",
+      "receiver": null,
+      "target": "Cart"
+    },
+    {
+      "at": "6:0",
+      "from": "test_cases",
+      "kind": "call",
+      "receiver": null,
+      "target": "describe"
+    },
+    {
+      "at": "7:2",
+      "from": "test_cases.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "8:21",
+      "from": "test_cases.adds up the items",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cart"
+    },
+    {
+      "at": "9:9",
+      "from": "test_cases.adds up the items",
+      "kind": "call",
+      "receiver": "typed Cart",
+      "target": "add"
+    },
+    {
+      "at": "10:4",
+      "from": "test_cases.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "10:16",
+      "from": "test_cases.adds up the items",
+      "kind": "call",
+      "receiver": "typed Cart",
+      "target": "total"
+    },
+    {
+      "at": "10:25",
+      "from": "test_cases.adds up the items",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "13:2",
+      "from": "test_cases.is not run",
+      "kind": "read",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "13:5",
+      "from": "test_cases.is not run",
+      "kind": "call",
+      "receiver": "named it",
+      "target": "skip"
+    },
+    {
+      "at": "14:4",
+      "from": "test_cases.is not run",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "14:14",
+      "from": "test_cases.is not run",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "17:2",
+      "from": "test_cases.a named function body",
+      "kind": "call",
+      "receiver": null,
+      "target": "test"
+    },
+    {
+      "at": "18:4",
+      "from": "test_cases.a named function body",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "18:14",
+      "from": "test_cases.a named function body",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "21:2",
+      "from": "test_cases",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "21:28",
+      "from": "test_cases",
+      "kind": "read",
+      "receiver": null,
+      "target": "helper"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "test_cases",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-23:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.describe",
+      "parent": "test_cases",
+      "signature": "function describe(name: string, body: () => void): void;",
+      "span": "2:8-2:64",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.it",
+      "parent": "test_cases",
+      "signature": "function it(name: string, body: () => void): void;",
+      "span": "3:8-3:58",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.expect",
+      "parent": "test_cases",
+      "signature": "function expect(value: unknown): { toBe(expected: unknown): void };",
+      "span": "4:8-4:75",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.adds up the items",
+      "parent": "test_cases",
+      "signature": "it(\"adds up the items\", () => { const cart = new Cart(); cart.add(1); expect(cart.total()).toBe(1); })",
+      "span": "7:2-11:4",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.is not run",
+      "parent": "test_cases",
+      "signature": "it.skip(\"is not run\", () => { expect(1).toBe(1); })",
+      "span": "13:2-15:4",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.a named function body",
+      "parent": "test_cases",
+      "signature": "test(\"a named function body\", function () { expect(2).toBe(2); })",
+      "span": "17:2-19:4",
+      "static": false,
+      "visibility": "private"
+    }
+  ]
+}
