@@ -218,7 +218,7 @@ describe("the panel", () => {
     showJobs();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(bodyOf("jobs.cancel")).toEqual({ job: "r7" }));
-    expect(await screen.findByRole("button", { name: "Cancelling …" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Cancelling" })).toBeTruthy();
   });
 
   it("closes on a click on the dimmed screen", async () => {

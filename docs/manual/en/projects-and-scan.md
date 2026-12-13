@@ -37,7 +37,7 @@ The tab "Exact check (stage 2)" shows per language how many files were checked. 
 
 1. Open the form with the button "New" or the key `N`.
 2. Type or paste an absolute folder or a Git address into the source field. A folder or a text dropped on the window goes into the field. Some browsers do not reveal where a dropped folder lives; then the screen asks you to paste it.
-3. On Windows and macOS the button "Browse …" next to the field opens the folder dialog of your system, and the chosen folder appears in the field. Without a dialog (for example on Linux) type or paste the folder.
+3. On Windows and macOS the button "Browse" next to the field opens the folder dialog of your system, and the chosen folder appears in the field. Without a dialog (for example on Linux) type or paste the folder.
 4. Confirm with "Add and scan".
 
 The same source is registered only once. A relative folder is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
@@ -264,7 +264,7 @@ What happens, and what you should know:
 
 ![The window "Suggest layers"](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
-If you do not know where to start, press **Suggest from dependencies …** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that:
+If you do not know where to start, press **Suggest from dependencies** on the screen **Layers**. CodeSkimr looks at which namespaces use which, and proposes layers from that:
 
 - A namespace that uses nothing is in the lowest layer, a namespace that uses only that layer is in the next one, and so on.
 - Dependencies that go in a circle are set aside first.

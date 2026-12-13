@@ -36,7 +36,7 @@ inEachTheme("compares two members picked in the search", async (page, harness, i
   await page.getByText("Basket", { exact: true }).click();
   await page.getByRole("button", { name: /Total/ }).first().click();
 
-  await page.getByRole("button", { name: "Compare…" }).click();
+  await page.getByRole("button", { name: "Compare" }).click();
   await page.getByRole("combobox").fill("Count");
   await page.getByRole("option", { name: /Count/ }).first().click();
 

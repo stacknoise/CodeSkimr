@@ -5,7 +5,7 @@ conventions-title = Conventions
 conventions-subtitle = Checks the files of the project folder against the code rules, as the code is now. No scan is needed and nothing is stored.
 conventions-no-project = Pick a project first, the one whose code you want to check.
 conventions-run = Check now
-conventions-running = Checking …
+conventions-running = Checking
 conventions-run-hint = Reads every file of the project folder and checks it against the rules of length, complexity, parameters, literals and duplicates. A large project takes about as long as the analysis of a scan.
 conventions-git-hint = This project comes from a Git address, so there is no folder on this machine to check.
 conventions-folder = Folder: { $folder }
@@ -117,7 +117,7 @@ conventions-dialog-preview-failed = The preview could not be made.
 conventions-dialog-promise = Only the table `[conventions]` of the file is written; the rest stays.
 conventions-dialog-cancel = Cancel
 conventions-dialog-save = Save
-conventions-dialog-saving = Saving …
+conventions-dialog-saving = Saving
 
 conventions-figure-known = Known (baseline)
 conventions-baseline-known = { $count ->
@@ -126,7 +126,7 @@ conventions-baseline-known = { $count ->
 } New is only what the change adds.
 conventions-baseline-none = The project has no baseline yet. Updating it remembers today's findings as known, so the check reports only what a change adds.
 conventions-baseline-show-known = Show known
-conventions-baseline-update = Update baseline …
+conventions-baseline-update = Update baseline
 conventions-baseline-update-hint = Writes the findings of a check of the whole project into .codeskimr-conventions-baseline.toml.
 conventions-baseline-update-git = This project comes from a Git address, so there is no folder for the baseline.
 conventions-baseline-chip = known
@@ -148,7 +148,7 @@ conventions-baseline-warn = The new findings count as known afterwards. Look at 
 conventions-baseline-cancel = Cancel
 conventions-baseline-look = Look at the new findings
 conventions-baseline-write = Write baseline
-conventions-baseline-writing = Writing …
+conventions-baseline-writing = Writing
 conventions-baseline-failed = The baseline could not be written.
 
 # The severity of a rule (ADR 0161, mock 71 variant A).
@@ -161,7 +161,7 @@ conventions-figure-errors = Errors
 conventions-figure-warnings = Warnings
 conventions-figure-notes = Notes
 
-conventions-entries-open = View entries …
+conventions-entries-open = View entries
 conventions-entries-open-hint = Shows the entries of the baseline and lets you remove single ones.
 conventions-entries-title = View and edit the baseline
 conventions-entries-intro = Nothing is written until you press “Save”.
@@ -196,7 +196,7 @@ conventions-entries-empty = The baseline has no entries.
 conventions-entries-loading = Loading the entries …
 conventions-entries-failed = The entries of the baseline could not be loaded.
 conventions-entries-save = Save
-conventions-entries-saving = Writing …
+conventions-entries-saving = Writing
 conventions-entries-save-failed = The baseline could not be changed.
 conventions-entries-table-label = Entries of the baseline
 conventions-entries-note-public = Notes are written to the file in the project folder and so end up in the repository, a public one too. Do not write secrets into them.

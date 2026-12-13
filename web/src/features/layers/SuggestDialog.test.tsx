@@ -56,7 +56,7 @@ function server(found: Suggestion) {
 
 async function opened() {
   render(() => <LayersScreen />);
-  fireEvent.click(await screen.findByRole("button", { name: "Suggest from dependencies …" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Suggest from dependencies" }));
   await screen.findByRole("dialog", { name: "Suggest layers" });
   await waitFor(() => expect(screen.queryByText("Measuring the dependencies …")).toBeNull());
 }

@@ -216,7 +216,7 @@ describe("a change while editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const dialog = await conflictDialog();
     expect(within(dialog).getByText("Your version")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Merge ..." })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Merge" })).toBeDisabled();
     expect(reads).toBe(0);
     expect(writes).toBe(1);
     fireEvent.click(within(dialog).getByRole("button", { name: "Save my version" }));

@@ -18,7 +18,7 @@ A real project, a copy of the folders `crates/application` and `crates/domain` o
 | A file the scan does not read is refused and shows nothing | `.git/config:1-2` ends with `SRC-201`. |
 | `--json` carries `schema`, `stale` and the rows | `schema` 1, `stale` false, `removed` 0, `added` 3, `changed` 4, `rows_skipped` false for the pair of `label` methods. |
 | The jump from a finding of `CHK-102` | Covered by `ConventionsScreen.test.tsx` (button only active for `CHK-102`, click asks `symbols.compare` with the two places) and the e2e `ui-compare` in three themes (finding, then comparison with the title `file:line ⇄ file:line`). |
-| The screen from the explorer | Covered by `CompareScreen.test.tsx` and the e2e `ui-compare` (button "Compare…", search in pick mode, then the screen); the images are in `docs/screenshots/symbol-compare/` and in the manual (chapters Explorer and Rules, de and en). |
+| The screen from the explorer | Covered by `CompareScreen.test.tsx` and the e2e `ui-compare` (button "Compare", search in pick mode, then the screen); the images are in `docs/screenshots/symbol-compare/` and in the manual (chapters Explorer and Rules, de and en). |
 | Registry, REST, console and screen agree | The console and the screen use the same command `symbols.compare`; `docs/cli.md`, `docs/compare.md` and `docs/ui.md` describe them. |
 
 ## Open points

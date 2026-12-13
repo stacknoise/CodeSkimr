@@ -102,7 +102,7 @@ describe("the settings of the AI explanation", () => {
       "explain_ai.key_set": () => answer(status({ key_stored: true })),
     });
     const { container } = render(() => <AiPanel />);
-    fireEvent.click(await screen.findByRole("button", { name: "Enter key …" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enter key" }));
     const field = screen.getByLabelText("New API key") as HTMLInputElement;
     expect(field.type).toBe("password");
     fireEvent.input(field, { target: { value: KEY } });
