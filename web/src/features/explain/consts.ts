@@ -25,6 +25,8 @@ export const AI_LEVEL = { simple: "simple", precise: "precise" } as const;
 export type AiLevel = (typeof AI_LEVEL)[keyof typeof AI_LEVEL];
 /** What the AI writes, as the server names it (ADR 0187 point 12). */
 export const AI_OUTPUT = { explanation: "explanation", pseudocode: "pseudocode" } as const;
+/** The form of the text that is sent (ADR 0228): the whole symbol or an outline of a long type. */
+export const TEXT_FORM_OUTLINE = "outline";
 export type AiOutput = (typeof AI_OUTPUT)[keyof typeof AI_OUTPUT];
 /** The words that open a line of pseudocode and are drawn like keywords, in the languages of the
  * answer. */

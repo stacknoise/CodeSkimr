@@ -30,6 +30,7 @@ import {
   AI_OUTPUT,
   AI_TICK_MS,
   CALLABLE_KINDS,
+  TEXT_FORM_OUTLINE,
   type AiLevel,
   type AiOutput,
 } from "./consts";
@@ -148,7 +149,7 @@ function Content(props: { answer: AiAnswer | null; max: number }) {
 /** The note that only an outline of a long type is sent (ADR 0228). */
 function Outline(props: { answer: AiAnswer }) {
   return (
-    <Show when={props.answer.text_form === "outline"}>
+    <Show when={props.answer.text_form === TEXT_FORM_OUTLINE}>
       <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_AI_OUTLINE)}</p>
     </Show>
   );

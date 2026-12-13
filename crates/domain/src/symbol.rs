@@ -96,24 +96,6 @@ impl SymbolKind {
         matches!(self, Self::Function | Self::Method | Self::Constructor)
     }
 
-    /// Whether the AI can explain the symbol (ADR 0228): a callable one, a type, or a declaration
-    /// without a body (property, field, constant, event, enum member, type alias).
-    // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
-    #[must_use]
-    pub const fn is_explainable(self) -> bool {
-        self.is_callable()
-            || self.is_type()
-            || matches!(
-                self,
-                Self::Property
-                    | Self::Field
-                    | Self::Constant
-                    | Self::Event
-                    | Self::EnumMember
-                    | Self::TypeAlias
-            )
-    }
-
     /// Whether the symbol is a type that holds members.
     // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
     #[must_use]
@@ -130,8 +112,8 @@ impl SymbolKind {
         )
     }
 
-    /// Whether the parse stage takes a content hash of the symbol (ADR 0068): a type and every
-    /// member. A namespace has no hash of its own, it is derived from its children; a module (the
+    /// Whether the symbol has a text of its own, so that the parse stage takes a content hash of it
+    /// (ADR 0068) and the AI can explain it (ADR 0228): a type and every member. A namespace has no hash of its own, it is derived from its children; a module (the
     /// whole file) and a parameter have none.
     #[must_use]
     pub const fn has_content_hash(self) -> bool {
@@ -146,6 +128,12 @@ impl SymbolKind {
                     | Self::EnumMember
                     | Self::TypeAlias
             )
+    }
+
+    /// Whether the AI can explain the symbol (ADR 0228): the symbols with a text of their own.
+    #[must_use]
+    pub const fn is_explainable(self) -> bool {
+        self.has_content_hash()
     }
 
     /// Whether callables roll up into the symbol: a type, module or namespace (ADR 0015).

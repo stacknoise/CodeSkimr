@@ -60,12 +60,10 @@ pub fn type_text(
 /// What the text of a symbol of this kind is (ADR 0228).
 #[must_use]
 pub const fn subject_of(kind: SymbolKind) -> AiSubject {
-    if kind.is_callable() {
-        AiSubject::Body
-    } else if kind.is_type() {
-        AiSubject::Type
-    } else {
-        AiSubject::Declaration
+    match (kind.is_type(), kind.is_callable()) {
+        (true, _) => AiSubject::Type,
+        (_, true) => AiSubject::Body,
+        _ => AiSubject::Declaration,
     }
 }
 
