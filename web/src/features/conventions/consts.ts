@@ -71,6 +71,8 @@ export const CODE = {
   constructor: "CHK-106.constructor",
 } as const;
 
+/** What stands between two chips in a row. */
+export const CHIP_GAP = " ";
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */

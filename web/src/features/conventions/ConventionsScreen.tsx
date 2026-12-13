@@ -31,6 +31,7 @@ import {
   DEFAULT_SORT,
   NUMBER_COLUMNS,
   OPEN_ICON,
+  CHIP_GAP,
   PLACE_SEPARATOR,
   TAB,
   TAB_ID_PREFIX,
@@ -283,27 +284,36 @@ function RowActions(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The cell of the rule: the chips of the baseline, the code and the severity, and what the rule says. */
+function RuleCell(props: { finding: Finding }) {
+  return (
+    <td>
+      <Show when={props.finding.known === true}>
+        <Pill tone={TONE.neutral} compact>
+          {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
+        </Pill>
+        {CHIP_GAP}
+      </Show>
+      <Pill
+        tone={SEVERITY_TONE[props.finding.severity]}
+        compact
+        title={errorText(props.finding.code as ErrorCode)}
+      >
+        {props.finding.code}
+      </Pill>
+      {CHIP_GAP}
+      <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
+        {t(SEVERITY_LABEL[props.finding.severity])}
+      </Pill>
+      <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
+    </td>
+  );
+}
+
 function Row(props: { project: number; finding: Finding }) {
   return (
     <tr class={props.finding.known === true ? styles.knownRow : undefined}>
-      <td>
-        <Show when={props.finding.known === true}>
-          <Pill tone={TONE.neutral} compact>
-            {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
-          </Pill>{" "}
-        </Show>
-        <Pill
-          tone={SEVERITY_TONE[props.finding.severity]}
-          compact
-          title={errorText(props.finding.code as ErrorCode)}
-        >
-          {props.finding.code}
-        </Pill>{" "}
-        <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
-          {t(SEVERITY_LABEL[props.finding.severity])}
-        </Pill>
-        <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
-      </td>
+      <RuleCell finding={props.finding} />
       <td class={styles.mono} title={props.finding.symbol}>
         <FindingSymbol project={props.project} finding={props.finding} />
       </td>
