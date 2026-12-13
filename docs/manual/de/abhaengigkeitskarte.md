@@ -257,6 +257,8 @@ Sie sehen einen roten Pfeil von `Oberfläche` nach `Daten` mit der Zahl 3 und de
 
 Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt der Code von hier nach dort? Er folgt Schritt für Schritt den Verweisen, die der Scan gefunden hat: Aufrufen, Lese- und Schreibzugriffen auf Felder und der Verwendung von Typen. Er sagt zu jedem Schritt, wie er verwendet wird und wie sicher er ist.
 
+![Der Pfad von `Basket.Total` nach `Pricing.Price` mit seinem Schritt](../../screenshots/call-path/call-path-petrol.png)
+
 ### So öffnen
 
 - Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Pfad von hier** oder **Pfad hierhin**. Der Eintrag füllt ein Ende und öffnet diese Ansicht. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; ein Klick übernimmt eines.

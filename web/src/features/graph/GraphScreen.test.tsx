@@ -8,13 +8,14 @@ import { pointer } from "../../tests/pointer";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { selectType } from "../explorer/explorer";
-import { DEPTH_ALL, LEVEL } from "./consts";
+import { DEPTH_ALL, LEVEL, VIEW } from "./consts";
 import {
   graphFocus,
   graphLevel,
   resetGraph,
   setGraphDepth,
   setGraphLevel,
+  setGraphView,
   wantedLayer,
   wantLayer,
 } from "./graph";
@@ -385,6 +386,16 @@ describe("GraphScreen", () => {
     served({ snapshot: 5, width: 0, height: 0, boxes: [], links: [] });
     render(() => <GraphScreen />);
     expect(await screen.findByText("No layers to show")).toBeInTheDocument();
+    resetGraph();
+  });
+
+  it("shows the call path on a project without layers, not the note that there are none", async () => {
+    served({ snapshot: 5, width: 0, height: 0, boxes: [], links: [] });
+    setGraphView(VIEW.path);
+    render(() => <GraphScreen />);
+    expect(await screen.findByText(/Choose a start and a target symbol/)).toBeInTheDocument();
+    expect(screen.queryByText("No layers to show")).not.toBeInTheDocument();
+    setGraphView(VIEW.map);
     resetGraph();
   });
 
