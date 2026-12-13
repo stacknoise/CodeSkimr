@@ -113,6 +113,8 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     overflow-x: auto;
+    /* The page column scrolls; a card must grow with its content, never shrink. */
+    flex-shrink: 0;
 }
 
 .table {
