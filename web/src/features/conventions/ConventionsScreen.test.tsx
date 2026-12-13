@@ -175,6 +175,12 @@ function serveCheck(body: unknown = ANSWER, status = 200) {
 
 /** The table of findings, not the table of rules below it. */
 const findingsTable = () => within(screen.getByRole("table", { name: "Findings of the check" }));
+/** The files of the listed findings, row by row. */
+const places = () =>
+  findingsTable()
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
 
 /** The calls of the check itself, not of the table of rules. */
 const checkCalls = () =>
@@ -536,11 +542,6 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
-    const places = () =>
-      findingsTable()
-        .getAllByRole("row")
-        .slice(1)
-        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
     expect(places()).toEqual(["src/rules/judge.rs"]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
@@ -565,11 +566,6 @@ describe("the screen Conventions", () => {
     });
     render(() => <ConventionsScreen />);
     await check();
-    const places = () =>
-      findingsTable()
-        .getAllByRole("row")
-        .slice(1)
-        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
     const choice = screen.getByRole("combobox", { name: "Severity" });
     expect(
       within(choice)

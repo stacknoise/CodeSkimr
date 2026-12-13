@@ -3,25 +3,26 @@
 
 use serde_json::Value;
 
-/// Member of the answer that holds the findings.
-const FINDINGS: &str = "findings";
-/// Member of a finding or of a place that holds the qualified name of a function.
-const SYMBOL: &str = "symbol";
-/// Member this module adds beside a qualified name: the symbol of the newest scan, or `null`.
-const SYMBOL_REF: &str = "symbol_ref";
-/// Where a finding names a second function: the one a copy copies (`CHK-102`).
-const COPIED: &str = "duplicate_of";
+use crate::consts::{
+    CONVENTIONS_COPIED, CONVENTIONS_FINDINGS, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF,
+};
 
 /// Sets `symbol_ref` of every finding and of the function it copies to what `resolve` answers for
 /// the qualified name: the symbol, or `None` if the scan has no such symbol (no scan, an index that
 /// could not be read, a file written after the scan). A finding without a copy is left alone there.
 pub fn attach_symbol_refs(answer: &mut Value, resolve: &dyn Fn(&str) -> Option<Value>) {
-    let Some(findings) = answer.get_mut(FINDINGS).and_then(Value::as_array_mut) else {
+    let Some(findings) = answer
+        .get_mut(CONVENTIONS_FINDINGS)
+        .and_then(Value::as_array_mut)
+    else {
         return;
     };
     for finding in findings {
         attach_to(finding, resolve);
-        if let Some(copied) = finding.get_mut(COPIED).filter(|place| place.is_object()) {
+        if let Some(copied) = finding
+            .get_mut(CONVENTIONS_COPIED)
+            .filter(|place| place.is_object())
+        {
             attach_to(copied, resolve);
         }
     }
@@ -29,8 +30,11 @@ pub fn attach_symbol_refs(answer: &mut Value, resolve: &dyn Fn(&str) -> Option<V
 
 /// Sets `symbol_ref` of one object next to its `symbol`.
 fn attach_to(holder: &mut Value, resolve: &dyn Fn(&str) -> Option<Value>) {
-    let found = holder.get(SYMBOL).and_then(Value::as_str).and_then(resolve);
-    holder[SYMBOL_REF] = found.unwrap_or(Value::Null);
+    let found = holder
+        .get(CONVENTIONS_SYMBOL)
+        .and_then(Value::as_str)
+        .and_then(resolve);
+    holder[CONVENTIONS_SYMBOL_REF] = found.unwrap_or(Value::Null);
 }
 
 #[cfg(test)]
