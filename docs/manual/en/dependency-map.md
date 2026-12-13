@@ -264,7 +264,7 @@ The path shows the shortest chain of calls from one symbol to another: how does 
 
 ### Controls
 
-- **From** and **To** name the two symbols, shortened to the owner and the name; the whole name is the tooltip. **Choose** opens the search; **Swap** exchanges the ends.
+- **From** and **To** name the two symbols, shortened to the name of the symbol; the whole path is the tooltip. **Choose** opens the search; **Swap** exchanges the ends.
 - While only one end is set, the view lists the symbols that can be reached from it, or that reach it, nearest first with the number of steps. **Choose** then offers only these symbols; the search field narrows them by name. If both ends would be the same symbol, the other end is emptied.
 - If there is no path in the chosen direction but one the other way round, the view says so and offers **Swap start and target**.
 - **Depth** limits how many steps the search goes (up to 12), **Paths** how many paths it lists (up to 5). The shortest path comes first.

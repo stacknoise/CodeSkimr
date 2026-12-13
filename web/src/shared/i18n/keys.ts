@@ -263,7 +263,6 @@ export const I18N_KEYS = {
   CALLPATH_REACH_FAILED: "callpath-reach-failed",
   CALLPATH_REACH_STEPS: "callpath-reach-steps",
   CALLPATH_REACH_CUT: "callpath-reach-cut",
-  CALLPATH_PICK_REACHABLE: "callpath-pick-reachable",
   CALLPATH_REVERSE: "callpath-reverse",
   CALLPATH_REVERSE_SWAP: "callpath-reverse-swap",
   CALLPATH_REVERSE_SWAP_TIP: "callpath-reverse-swap-tip",

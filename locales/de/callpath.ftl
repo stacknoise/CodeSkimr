@@ -46,15 +46,14 @@ callpath-action-to-tip = Setzt dieses Symbol als Ziel eines Aufrufpfads und öff
 callpath-swap-tip = Tauscht Start und Ziel des Pfads.
 callpath-reach-from-title = Symbole, die dieses erreichen kann
 callpath-reach-to-title = Symbole, die dieses erreichen können
-callpath-reach-empty = Von hier führt innerhalb von { $depth } Schritten kein Aufrufweg zu einem anderen Symbol. Wähle das andere Ende von Hand mit „Wählen“.
-callpath-reach-empty-to = Zu diesem Symbol führt innerhalb von { $depth } Schritten von keinem anderen ein Aufrufweg. Wähle das andere Ende von Hand mit „Wählen“.
-callpath-reach-failed = Die Symbole, die einen Pfad möglich machen, konnten nicht gelesen werden. „Wählen“ durchsucht alle Symbole.
+callpath-reach-empty = Von hier führt innerhalb von { $depth } Schritten kein Aufrufweg zu einem anderen Symbol. Wähle das andere Ende von Hand mit der Schaltfläche dieses Endes.
+callpath-reach-empty-to = Zu diesem Symbol führt innerhalb von { $depth } Schritten von keinem anderen ein Aufrufweg. Wähle das andere Ende von Hand mit der Schaltfläche dieses Endes.
+callpath-reach-failed = Die Symbole, die einen Pfad möglich machen, konnten nicht gelesen werden. Die Schaltfläche des Endes durchsucht alle Symbole.
 callpath-reach-steps = { $count ->
     [one] 1 Schritt
    *[other] { $count } Schritte
 }
-callpath-reach-cut = Die Liste ist gekürzt; „Wählen“ grenzt sie nach dem Namen ein.
-callpath-pick-reachable = Angeboten werden nur Symbole, zu denen oder von denen ein Pfad zum anderen Ende führt.
+callpath-reach-cut = Die Liste ist gekürzt; die Schaltfläche des Endes grenzt sie nach dem Namen ein.
 callpath-reverse = In der Gegenrichtung gibt es einen Pfad.
 callpath-reverse-swap = Start und Ziel tauschen
 callpath-reverse-swap-tip = Tauscht die beiden Enden und zeigt diesen Pfad.

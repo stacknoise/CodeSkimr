@@ -46,15 +46,14 @@ callpath-action-to-tip = Fills the target of a call path with this symbol and op
 callpath-swap-tip = Swaps the start and the target of the path.
 callpath-reach-from-title = Symbols this one can reach
 callpath-reach-to-title = Symbols that can reach this one
-callpath-reach-empty = No call path leads from here to another symbol within { $depth } steps. Choose the other end by hand with "Choose".
-callpath-reach-empty-to = No call path leads to this symbol from another one within { $depth } steps. Choose the other end by hand with "Choose".
-callpath-reach-failed = The symbols that make a path possible could not be read. "Choose" searches all symbols.
+callpath-reach-empty = No call path leads from here to another symbol within { $depth } steps. Choose the other end by hand with the button of that end.
+callpath-reach-empty-to = No call path leads to this symbol from another one within { $depth } steps. Choose the other end by hand with the button of that end.
+callpath-reach-failed = The symbols that make a path possible could not be read. The button of the end searches all symbols.
 callpath-reach-steps = { $count ->
     [one] 1 step
    *[other] { $count } steps
 }
-callpath-reach-cut = The list is cut; "Choose" narrows it by name.
-callpath-pick-reachable = Only symbols with a path to or from the other end are offered.
+callpath-reach-cut = The list is cut; the button of the end narrows it by name.
 callpath-reverse = A path exists in the other direction.
 callpath-reverse-swap = Swap start and target
 callpath-reverse-swap-tip = Swaps the two ends and shows that path.
