@@ -26,6 +26,16 @@ describe("parseQuery", () => {
     expect(parseQuery(">  scan", FILTER.all)).toEqual({ filter: FILTER.commands, text: "scan" });
     expect(parseQuery("f: Cart.cs", FILTER.all)).toEqual({ filter: FILTER.files, text: "Cart.cs" });
     expect(parseQuery("@cart", FILTER.all)).toEqual({ filter: FILTER.projects, text: "cart" });
+    expect(parseQuery("k: route", FILTER.all)).toEqual({ filter: FILTER.constants, text: "route" });
+  });
+
+  it("shows only the constants that the server returned for the filter k:", () => {
+    const constant = hit(4, "ORDERS_ROUTE", "constant");
+    const only = buildEntries([constant], [], UI_COMMANDS, {
+      filter: FILTER.constants,
+      text: "route",
+    });
+    expect(only.map((entry) => entry.label)).toEqual(["ORDERS_ROUTE"]);
   });
 
   it("takes the chip when there is no prefix", () => {

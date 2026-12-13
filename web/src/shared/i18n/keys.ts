@@ -2466,6 +2466,7 @@ export const I18N_KEYS = {
   PALETTE_FAILED: "palette-failed",
   PALETTE_RESULTS_LABEL: "palette-results-label",
   PALETTE_COMMAND_RESCAN: "palette-command-rescan",
+  PALETTE_FILTER_CONSTANTS: "palette-filter-constants",
   PALETTE_FILTER_EXPLANATIONS: "palette-filter-explanations",
   PALETTE_GROUP_EXPLANATIONS: "palette-group-explanations",
   PALETTE_EXPLANATIONS_NEEDS_RIGHT: "palette-explanations-needs-right",

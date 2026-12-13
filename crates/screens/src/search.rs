@@ -8,12 +8,12 @@ use codeskimr_application::ports::{
     AnswerLanguage, CodeIndex, FileHit, ProjectCatalog, ProjectRepository, SearchHit,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, SymbolId};
+use codeskimr_domain::{Permission, ProjectId, SnapshotId, SymbolId};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    SEARCH_DESCRIPTION, SEARCH_FILE_LIMIT, SEARCH_LIMIT, SEARCH_MIN_SHARE, SEARCH_QUERY,
-    SEARCH_TITLE,
+    SEARCH_DESCRIPTION, SEARCH_FILE_LIMIT, SEARCH_KIND_FETCH, SEARCH_LIMIT, SEARCH_MIN_SHARE,
+    SEARCH_QUERY, SEARCH_TITLE,
 };
 use crate::explain_search::{AnswerHitOut, ExplanationSearch};
 
@@ -85,6 +85,10 @@ pub struct SearchInput {
     /// Also search the kept AI explanations (ADR 0212), in the language of the app.
     #[serde(default)]
     pub explanations: bool,
+    /// Only symbols of this kind, by its label such as `constant` (the filter Constants of the quick
+    /// search); all kinds if absent.
+    #[serde(default)]
+    pub kind: Option<String>,
     /// The language of the explanations that are searched; English if absent.
     #[serde(default = "default_language")]
     pub explanation_language: AnswerLanguage,
@@ -156,11 +160,30 @@ impl SearchPorts {
         }])
     }
 
+    /// The best hits of the name search. A kind filter is applied after the search, so it looks at
+    /// more hits first and keeps the best `share` of the kind.
+    fn hits_of(
+        &self,
+        snapshot: SnapshotId,
+        input: &SearchInput,
+        share: u32,
+    ) -> Result<Vec<SearchHit>, CodedError> {
+        let Some(kind) = input.kind.as_deref() else {
+            return self.index.search(snapshot, &input.query, share);
+        };
+        let mut hits = self
+            .index
+            .search(snapshot, &input.query, SEARCH_KIND_FETCH)?;
+        hits.retain(|hit| hit.kind.label() == kind);
+        hits.truncate(usize::try_from(share).unwrap_or(usize::MAX));
+        Ok(hits)
+    }
+
     /// Searches the newest scan of one project and adds what it finds to `out`.
     fn search_one(
         &self,
         owner: &Owner,
-        query: &str,
+        input: &SearchInput,
         share: u32,
         out: &mut SearchOut,
     ) -> Result<(), CodedError> {
@@ -169,11 +192,11 @@ impl SearchPorts {
         };
         out.snapshot = out.snapshot.or(Some(snapshot.id.get()));
         out.entries = Some(out.entries.unwrap_or_default() + snapshot.stats.symbols);
-        let hits = self.index.search(snapshot.id, query, share)?;
+        let hits = self.hits_of(snapshot.id, input, share)?;
         out.hits.extend(hits.iter().map(|hit| hit_out(hit, owner)));
         let files = self
             .index
-            .search_files(snapshot.id, query, SEARCH_FILE_LIMIT)?;
+            .search_files(snapshot.id, &input.query, SEARCH_FILE_LIMIT)?;
         out.files
             .extend(files.iter().map(|file| file_out(file, owner)));
         Ok(())
@@ -213,7 +236,7 @@ impl Command for SearchQuery {
         let count = u32::try_from(owners.len()).unwrap_or(u32::MAX).max(1);
         let share = (SEARCH_LIMIT / count).max(SEARCH_MIN_SHARE);
         for owner in &owners {
-            ports.search_one(owner, &request.input.query, share, &mut out)?;
+            ports.search_one(owner, &request.input, share, &mut out)?;
             if request.input.explanations {
                 let found = ports.explanations.find(
                     *request.principal,

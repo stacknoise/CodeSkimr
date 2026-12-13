@@ -92,6 +92,8 @@ pub const ANSWER_LANGUAGE_EN: &str = "en";
 pub const SEARCH_QUERY: &str = "search.query";
 /// Most hits the quick search returns.
 pub const SEARCH_LIMIT: u32 = 50;
+/// How many hits a search with a kind filter looks at before it keeps the ones of the kind.
+pub const SEARCH_KIND_FETCH: u32 = 1000;
 /// The fewest hits a project gets in a search over all projects.
 pub const SEARCH_MIN_SHARE: u32 = 5;
 /// The most files a search returns.

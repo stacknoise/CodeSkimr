@@ -7,7 +7,14 @@ import { activeProject, openProject } from "../../shared/project/active";
 import { TYPE_KINDS } from "../explorer/consts";
 import { AI_COMMAND } from "../explain/consts";
 import { requestFocus } from "../../shared/navigation/navigation";
-import { CANDIDATES_SHOWN, FILTER, MS_DIGITS, SEARCH_COMMAND, type Filter } from "./consts";
+import {
+  CANDIDATES_SHOWN,
+  CONSTANT_KIND,
+  FILTER,
+  MS_DIGITS,
+  SEARCH_COMMAND,
+  type Filter,
+} from "./consts";
 import { parseQuery } from "./parse";
 import { resetPreview } from "./previewState";
 import type { AnswerHit, AnswerTarget, FileHit, Hit, SearchResult } from "./types";
@@ -175,6 +182,7 @@ export async function runSearch(): Promise<void> {
       query: text,
       all_projects: filter === FILTER.projects,
       explanations: filter === FILTER.explanations,
+      kind: filter === FILTER.constants ? CONSTANT_KIND : undefined,
       explanation_language: currentLanguage(),
     });
     if (mine === sequence) {
