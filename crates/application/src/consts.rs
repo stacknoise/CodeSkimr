@@ -672,3 +672,24 @@ pub const EXPLAIN_SNIPPET_CLOSE: char = '\u{2}';
 
 /// Most symbols the list of the symbols a call path can start from or lead to holds (ADR 0217).
 pub const REACH_MAX_SYMBOLS: usize = 300;
+
+/// Scans the hotspots count over if the caller names no window (ADR 0194).
+pub const HOTSPOT_WINDOW: u32 = 30;
+/// Most scans of the hotspot window, whatever the caller asks for.
+pub const HOTSPOT_WINDOW_MAX: u32 = 100;
+/// Files of the hotspot view if the caller names no limit.
+pub const HOTSPOT_LIMIT: u32 = 300;
+/// Most files of the hotspot view, whatever the caller asks for.
+pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
+/// Fewer scans with a history than this give no picture, only a hint.
+pub const HOTSPOT_MIN_SCANS: u32 = 5;
+/// A file counts as often changed from this share of the scans of the window, in percent.
+pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
+/// The whole in percent.
+pub const HOTSPOT_PERCENT_BASE: u32 = 100;
+/// The complexity of a file is higher than at the start of the window.
+pub const HOTSPOT_TREND_WORSE: &str = "worse";
+/// The complexity of a file is lower than at the start of the window.
+pub const HOTSPOT_TREND_BETTER: &str = "better";
+/// The complexity of a file is the same as at the start of the window.
+pub const HOTSPOT_TREND_SAME: &str = "same";

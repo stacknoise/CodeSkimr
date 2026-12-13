@@ -3,22 +3,15 @@
 
 use std::cmp::{Ordering, Reverse};
 
+use crate::consts::{
+    HOTSPOT_CHANGE_SHARE_PERCENT as CHANGE_SHARE_PERCENT, HOTSPOT_PERCENT_BASE as PERCENT,
+    HOTSPOT_TREND_BETTER, HOTSPOT_TREND_SAME, HOTSPOT_TREND_WORSE,
+};
+pub use crate::consts::{
+    HOTSPOT_LIMIT as LIMIT, HOTSPOT_LIMIT_MAX as LIMIT_MAX, HOTSPOT_MIN_SCANS as MIN_SCANS,
+    HOTSPOT_WINDOW as WINDOW, HOTSPOT_WINDOW_MAX as WINDOW_MAX,
+};
 use crate::ports::HotspotFile;
-
-/// Scans the hotspots count over if the caller names no window.
-pub const WINDOW: u32 = 30;
-/// Most scans of the window, whatever the caller asks for.
-pub const WINDOW_MAX: u32 = 100;
-/// Files of the hotspot view if the caller names no limit.
-pub const LIMIT: u32 = 300;
-/// Most files of the hotspot view, whatever the caller asks for.
-pub const LIMIT_MAX: u32 = 1000;
-/// Fewer scans with a history than this give no picture, only a hint.
-pub const MIN_SCANS: u32 = 5;
-/// The whole in percent.
-const PERCENT: u32 = 100;
-/// A file counts as often changed from this share of the scans of the window, in percent.
-const CHANGE_SHARE_PERCENT: u32 = 20;
 
 /// How the complexity of a file moved since the start of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,9 +29,9 @@ impl Trend {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Worse => "worse",
-            Self::Better => "better",
-            Self::Same => "same",
+            Self::Worse => HOTSPOT_TREND_WORSE,
+            Self::Better => HOTSPOT_TREND_BETTER,
+            Self::Same => HOTSPOT_TREND_SAME,
         }
     }
 }
