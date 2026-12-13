@@ -263,9 +263,6 @@ export function DetailPane(props: {
           kind={props.info.kind}
           overview={<TypeOverview {...props} />}
         />
-            </>
-          }
-        />
       </Show>
     </section>
   );
