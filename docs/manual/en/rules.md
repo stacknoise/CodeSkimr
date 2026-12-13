@@ -75,6 +75,8 @@ The findings are in a table that you can sort by every column and whose columns 
 | **Compare**  | (icon next to the pen) exists only for findings of duplicated code (`CHK-102`) and shows the copy and the original side by side (see "Compare two symbols" in the chapter Explorer); off for other findings |
 | **Explorer** | shows the function in the explorer as the last snapshot has it; off, with a hint, for a function that scan does not know, such as one in a file written after it                                            |
 
+For a finding of duplicated code (`CHK-102`) the column "Measured" names the function that was copied after the similarity: its name is a link that shows it in the explorer (only the name leads there). Under it, grey and apart from the name, stand its path (namespace and class) and the file with the line. If the last scan does not know the function, the name is off.
+
 **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
 A project from a Git address has no folder on this machine, so the button is off there.

@@ -1350,6 +1350,7 @@ export const I18N_KEYS = {
   CONVENTIONS_SITE_HINT: "conventions-site-hint",
   CONVENTIONS_MARKDOWN_LINES: "conventions-markdown-lines",
   CONVENTIONS_MEASURE_DUPLICATE: "conventions-measure-duplicate",
+  CONVENTIONS_MEASURE_DUPLICATE_OF: "conventions-measure-duplicate-of",
   CONVENTIONS_NOT_CHECKED_TITLE: "conventions-not-checked-title",
   CONVENTIONS_UNCHECKED_TITLE: "conventions-unchecked-title",
   CONVENTIONS_MARKDOWN_HEAD: "conventions-markdown-head",

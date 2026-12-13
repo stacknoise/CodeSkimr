@@ -51,7 +51,8 @@ conventions-sites = { $count ->
 }
 conventions-site-hint = Öffnet die Datei in Zeile { $line } im Editor aus den Einstellungen.
 conventions-markdown-lines = Zeilen: { $lines }
-conventions-measure-duplicate = { $percent } % ähnlich zu { $place }
+conventions-measure-duplicate = { $percent } % ähnlich zu { $name } ({ $place })
+conventions-measure-duplicate-of = { $percent } % ähnlich zu
 conventions-not-checked-title = Von dieser Prüfung nicht geprüft, ein sauberes Ergebnis sagt darüber also nichts:
 conventions-unchecked-title = Dateien, die nicht analysiert werden konnten:
 conventions-markdown-head = Konventionsprüfung von { $project }: { $findings } Funde in { $files } Dateien

@@ -69,7 +69,13 @@ const ANSWER: ConventionsOut = {
       lines: null,
       max_lines: null,
       similarity_percent: 91,
-      duplicate_of: { path: "src/shared/size.ts", symbol: "humanSize", line: 12, end_line: 30 },
+      duplicate_of: {
+        path: "src/shared/size.ts",
+        symbol: "shared.size.humanSize",
+        line: 12,
+        end_line: 30,
+        symbol_ref: { id: 77, kind: "function" },
+      },
     }),
     finding({
       code: "CHK-105",
@@ -198,7 +204,7 @@ describe("the screen Conventions", () => {
     expect(checkCalls()[0]?.[0]).toMatch(/conventions\.check$/);
     expect(screen.getByText("212")).toBeInTheDocument();
     expect(screen.getByText("52 lines, at most 40")).toBeInTheDocument();
-    expect(screen.getByText("91 % like src/shared/size.ts:12")).toBeInTheDocument();
+    expect(screen.getByText("91 % like")).toBeInTheDocument();
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
@@ -375,6 +381,16 @@ describe("the screen Conventions", () => {
     const body = JSON.parse(String((call?.[1] as RequestInit).body)) as Record<string, unknown>;
     expect(body["left"]).toEqual({ path: "src/web/format.ts", first_line: 40, last_line: 70 });
     expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
+  });
+
+  it("shows the copied function as a link into the explorer, its path and the file apart", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.getByText("91 % like")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "humanSize" })).toBeTruthy();
+    expect(screen.getByText("shared.size")).toBeTruthy();
+    expect(screen.getByText("src/shared/size.ts:12")).toBeTruthy();
   });
 
   it("lists the lines of the single literals and opens the file at one of them", async () => {

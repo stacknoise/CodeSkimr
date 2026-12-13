@@ -51,7 +51,8 @@ conventions-sites = { $count ->
 }
 conventions-site-hint = Opens the file at line { $line } in the editor of the settings.
 conventions-markdown-lines = Lines: { $lines }
-conventions-measure-duplicate = { $percent } % like { $place }
+conventions-measure-duplicate = { $percent } % like { $name } ({ $place })
+conventions-measure-duplicate-of = { $percent } % like
 conventions-not-checked-title = Not checked by this check, so a clean result says nothing about them:
 conventions-unchecked-title = Files that could not be analysed:
 conventions-markdown-head = Convention check of { $project }: { $findings } findings in { $files } files
