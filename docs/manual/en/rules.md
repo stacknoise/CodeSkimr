@@ -138,7 +138,7 @@ symbol = "Shop.Order.Total"
 - The switch **Show known** adds the known ones: they are muted and carry the pill "known". The switch is off while no finding is known.
 - **Copy as Markdown** lists the new findings only.
 
-**Creating and updating it in the UI.** The button **Update baseline …** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline. It says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay.
+**Creating and updating it in the UI.** The button **Update baseline** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline. It says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay.
 
 - If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change.
 - **Write baseline** writes the file and checks again.
@@ -148,7 +148,7 @@ symbol = "Shop.Order.Total"
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Seeing and changing single entries.** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
+**Seeing and changing single entries.** The button **View entries** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
 
 - The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check. A done entry drops out at the next update anyway; **Mark done ones** marks them all for removal at once.
 - Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.

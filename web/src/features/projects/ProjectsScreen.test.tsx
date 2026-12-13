@@ -343,7 +343,7 @@ describe("ProjectsScreen", () => {
     render(() => <ProjectsScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Rename shop" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const saving = await screen.findByRole("button", { name: "Saving …" });
+    const saving = await screen.findByRole("button", { name: "Saving" });
     expect(saving).toBeDisabled();
     fireEvent.submit(saving.closest("form") as HTMLFormElement);
     release();

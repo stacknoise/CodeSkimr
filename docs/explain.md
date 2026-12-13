@@ -72,7 +72,7 @@ Answer: `snapshot`, `from` and `to` (places), `depth` (the depth searched), `rou
 
 ### Symbols a path can start from or lead to (`symbols.path_reach`, ADR 0217)
 
-Input: `project`, `symbol`, `way` (`forward`: the symbol is the start and the answer lists what it reaches; `backward`: it is the target and the answer lists what reaches it), `depth` (as above) and `include_tests`. Permission `read`, read only. Answer: `snapshot`, `depth`, `symbols` (nearest first, at most 300; each with `id`, `name`, `qualified_name`, `kind`, `path`, `parent`, `distance` and `confidence`, `certain` only if every step of the shortest path is) and `cut` (a limit stopped the search or cut the list). The tab "Path" lists them while one end is missing, and the dialog "Choose …" of the tab offers only them.
+Input: `project`, `symbol`, `way` (`forward`: the symbol is the start and the answer lists what it reaches; `backward`: it is the target and the answer lists what reaches it), `depth` (as above) and `include_tests`. Permission `read`, read only. Answer: `snapshot`, `depth`, `symbols` (nearest first, at most 300; each with `id`, `name`, `qualified_name`, `kind`, `path`, `parent`, `distance` and `confidence`, `certain` only if every step of the shortest path is) and `cut` (a limit stopped the search or cut the list). The tab "Path" lists them while one end is missing, and the dialog "Choose" of the tab offers only them.
 
 ## The wait, the running request and the list of jobs (ADR 0199)
 

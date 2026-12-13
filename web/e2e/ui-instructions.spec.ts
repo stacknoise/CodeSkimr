@@ -150,7 +150,7 @@ for (const theme of THEMES) {
       await page.getByRole("button", { name: "Save" }).click();
       const dialog = page.getByRole("dialog", { name: /changed while you edited/ });
       await expect(dialog.getByText("Your version")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Merge ..." })).toBeDisabled();
+      await expect(dialog.getByRole("button", { name: "Merge" })).toBeDisabled();
       await shot(page, SHOTS, `ui-instructions-conflict-${theme}`, info);
       // Nothing is lost: cancelling leaves the draft in the editor.
       await dialog.getByRole("button", { name: "Cancel" }).click();

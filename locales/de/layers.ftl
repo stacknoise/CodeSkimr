@@ -34,7 +34,7 @@ layers-move-down = { $name } nach unten
 layers-remove = { $name } entfernen
 layers-remove-namespace = { $name } aus der Schicht nehmen
 layers-save = Speichern und neu scannen
-layers-saving = Speichere und scanne …
+layers-saving = Speichere und scanne
 layers-reset = Änderungen verwerfen
 layers-invalid = Jede Schicht braucht einen eigenen Namen und mindestens einen Namensraum.
 layers-saved = Gespeichert. Der neue Scan ist fertig.
@@ -47,7 +47,7 @@ layers-add-selection-off = Wähle zuerst Typen im Explorer oder in der Liste aus
 layers-create-off = Wähle zuerst Typen aus und gib der Schicht einen Namen.
 layers-save-off-unchanged = Es wurde nichts geändert.
 layers-reset-off = Es wurde nichts geändert, daher gibt es nichts zu verwerfen.
-layers-suggest-open = Vorschlag aus Abhängigkeiten …
+layers-suggest-open = Vorschlag aus Abhängigkeiten
 layers-suggest-open-title = Schlägt Schichten aus den Abhängigkeiten vor, die der letzte Snapshot gemessen hat. Gespeichert wird erst nach deiner Bestätigung.
 layers-suggest-title = Schichten vorschlagen
 layers-suggest-loading = Abhängigkeiten werden gemessen …
@@ -85,7 +85,7 @@ layers-suggest-take = In den Editor übernehmen
 layers-suggest-take-title = Die Schichten erscheinen im Editor. Es wird noch nichts gespeichert.
 layers-suggest-write = In .codeskimr.toml schreiben
 layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die geschrieben werden kann. Übernimm die Schichten in den Editor oder kopiere den Text.
-layers-suggest-writing = Speichern und neu scannen …
+layers-suggest-writing = Speichern und neu scannen
 
 # Das Bild der Schichten als gestapelte Bänder (ADR 0196, Mock 83).
 layers-picture-off-scan = Für ein Bild muss das Projekt gescannt sein.

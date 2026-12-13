@@ -5,7 +5,7 @@ conventions-title = Konventionen
 conventions-subtitle = Prüft die Dateien des Projektordners gegen die Code-Regeln, so wie der Code jetzt ist. Es braucht keinen Scan, und nichts wird gespeichert.
 conventions-no-project = Wähle zuerst ein Projekt, dessen Code du prüfen willst.
 conventions-run = Jetzt prüfen
-conventions-running = Prüfe …
+conventions-running = Prüfe
 conventions-run-hint = Liest jede Datei des Projektordners und prüft sie gegen die Regeln für Länge, Komplexität, Parameter, Literale und Doppelungen. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans.
 conventions-git-hint = Dieses Projekt kommt von einer Git-Adresse, darum gibt es auf diesem Rechner keinen Ordner zum Prüfen.
 conventions-folder = Ordner: { $folder }
@@ -117,7 +117,7 @@ conventions-dialog-preview-failed = Die Vorschau ließ sich nicht erstellen.
 conventions-dialog-promise = Geschrieben wird nur die Tabelle `[conventions]` der Datei; der Rest bleibt.
 conventions-dialog-cancel = Abbrechen
 conventions-dialog-save = Speichern
-conventions-dialog-saving = Wird gespeichert …
+conventions-dialog-saving = Wird gespeichert
 
 conventions-figure-known = Bekannt (Baseline)
 conventions-baseline-known = { $count ->
@@ -126,7 +126,7 @@ conventions-baseline-known = { $count ->
 } Neu ist nur, was die Änderung hinzufügt.
 conventions-baseline-none = Das Projekt hat noch keine Baseline. Beim Aktualisieren merkt es sich die heutigen Funde als bekannt, damit die Prüfung nur noch meldet, was eine Änderung hinzufügt.
 conventions-baseline-show-known = Bekannte zeigen
-conventions-baseline-update = Baseline aktualisieren …
+conventions-baseline-update = Baseline aktualisieren
 conventions-baseline-update-hint = Schreibt die Funde einer Prüfung des ganzen Projekts in .codeskimr-conventions-baseline.toml.
 conventions-baseline-update-git = Dieses Projekt stammt von einer Git-Adresse, deshalb gibt es keinen Ordner für die Baseline.
 conventions-baseline-chip = bekannt
@@ -148,7 +148,7 @@ conventions-baseline-warn = Die neuen Funde gelten danach als bekannt. Sieh sie 
 conventions-baseline-cancel = Abbrechen
 conventions-baseline-look = Neue Funde ansehen
 conventions-baseline-write = Baseline schreiben
-conventions-baseline-writing = Schreibe …
+conventions-baseline-writing = Schreibe
 conventions-baseline-failed = Die Baseline konnte nicht geschrieben werden.
 
 # The severity of a rule (ADR 0161, mock 71 variant A).
@@ -161,7 +161,7 @@ conventions-figure-errors = Fehler
 conventions-figure-warnings = Warnungen
 conventions-figure-notes = Hinweise
 
-conventions-entries-open = Einträge ansehen …
+conventions-entries-open = Einträge ansehen
 conventions-entries-open-hint = Zeigt die Einträge der Baseline und lässt einzelne entfernen.
 conventions-entries-title = Baseline ansehen und bearbeiten
 conventions-entries-intro = Nichts wird geschrieben, bis du „Speichern“ drückst.
@@ -196,7 +196,7 @@ conventions-entries-empty = Die Baseline hat keine Einträge.
 conventions-entries-loading = Lade die Einträge …
 conventions-entries-failed = Die Einträge der Baseline konnten nicht geladen werden.
 conventions-entries-save = Speichern
-conventions-entries-saving = Schreibe …
+conventions-entries-saving = Schreibe
 conventions-entries-save-failed = Die Baseline konnte nicht geändert werden.
 conventions-entries-table-label = Einträge der Baseline
 conventions-entries-note-public = Notizen stehen in der Datei im Projektordner und damit im Repository, auch in einem öffentlichen. Schreibe keine Geheimnisse hinein.

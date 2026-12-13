@@ -98,7 +98,7 @@ describe("an export that does not come back", () => {
     render(() => <ExportButton project={PROJECT} />);
     fireEvent.click(screen.getByRole("button", { name: "Export HTML" }));
     await vi.advanceTimersByTimeAsync(3000);
-    expect(screen.getByText(/Exporting … 3 s/)).toBeInTheDocument();
+    expect(screen.getByText(/Exporting 3 s/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await vi.advanceTimersByTimeAsync(0);
     expect(screen.queryByRole("alert")).toBeNull();
