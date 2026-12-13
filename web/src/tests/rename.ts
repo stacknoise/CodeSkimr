@@ -7,7 +7,7 @@ export const USAGE: Site = {
   column: 9,
   confidence: "certain",
   verified: true,
-  from: null,
+  from: { id: 5, qualified_name: "Shop.Api.OrdersController.Post", kind: "method" },
   layer: null,
   code: "await orders.PlaceOrder(cart);",
 };
@@ -31,5 +31,5 @@ export const PREVIEW: Preview = {
   text_searched: true,
   text_total: 1,
   text_skipped: 0,
-  text_hits: [{ path: "docs/api.md", line: 3, text: "calls PlaceOrder", kind: "documentation" }],
+  text_hits: [{ path: "docs/api.md", line: 3, text: "calls PlaceOrder", kind: "documentation", from: null }],
 };

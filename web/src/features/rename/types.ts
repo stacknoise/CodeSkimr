@@ -34,6 +34,8 @@ export interface TextHit {
   line: number;
   text: string;
   kind: (typeof TEXT_KIND)[keyof typeof TEXT_KIND];
+  /** The symbol whose lines hold the line; `null` if the index knows none. */
+  from: Place | null;
 }
 
 /** The answer of `rename.preview` (`PreviewOut`). */

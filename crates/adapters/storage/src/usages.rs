@@ -284,6 +284,16 @@ impl UsageIndex for ProjectDb {
         edges.truncate(limit as usize);
         Ok(DependencyPage { total, edges })
     }
+
+    fn containers_at(
+        &self,
+        snapshot: SnapshotId,
+        lines: &[(RelativePath, u32)],
+    ) -> Result<Vec<Option<SymbolLabel>>, CodedError> {
+        let raw = column_int(snapshot.get()).map_err(CodedError::from)?;
+        self.read_apart(|conn| answers::containers_at(conn, raw, lines))
+            .map_err(CodedError::from)
+    }
 }
 
 /// The `data_version` of the database: it changes when another connection commits, never for the

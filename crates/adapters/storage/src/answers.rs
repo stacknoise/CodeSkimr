@@ -82,6 +82,28 @@ fn places_of(
     rows.map(|row| decode_place(row?)).collect()
 }
 
+/// The innermost symbol that holds each of the lines (path, zero-based line); `None` for a line
+/// that no symbol holds, or in a file the snapshot does not know.
+pub(crate) fn containers_at(
+    conn: &Connection,
+    snapshot: i64,
+    lines: &[(RelativePath, u32)],
+) -> StorageResult<Vec<Option<SymbolLabel>>> {
+    let mut prepared = conn.prepare_cached(sql::SYMBOL_AT_LINE)?;
+    lines
+        .iter()
+        .map(|(path, line)| {
+            let mut rows = prepared.query_map(params![snapshot, path.as_str(), line], |row| {
+                read_label(&Cols::new(row))
+            })?;
+            rows.next()
+                .transpose()?
+                .map(|row| decode_place(row).map(|(_, placed)| placed.label))
+                .transpose()
+        })
+        .collect()
+}
+
 /// The paths of the files of a snapshot named in `ids`, by id.
 fn paths_of(
     conn: &Connection,

@@ -62,6 +62,7 @@ rename-close = Schließen
 rename-failed = Die Prüfung hat nicht geklappt. Versuche es noch einmal.
 rename-esc = Esc
 rename-by-file = nach Datei
+rename-col-symbol = Symbol
 rename-col-file = Datei
 rename-col-line = Zeile
 rename-col-code = Code
