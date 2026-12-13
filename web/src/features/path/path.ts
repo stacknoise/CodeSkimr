@@ -16,7 +16,7 @@ import {
   DEFAULT_PATHS,
   END,
   FIRST,
-  SHOWN,
+  DEFAULT_SHOWN,
   type End,
   type Shown,
 } from "./consts";
@@ -33,7 +33,7 @@ const [depth, setDepth] = createSignal(DEFAULT_DEPTH);
 const [paths, setPaths] = createSignal(DEFAULT_PATHS);
 const [tests, setTests] = createSignal(false);
 const [chosen, setChosen] = createSignal(FIRST);
-const [shown, setShown] = createSignal<Shown>(SHOWN.list);
+const [shown, setShown] = createSignal<Shown>(DEFAULT_SHOWN);
 const [reach, setReach] = createSignal<ReachAnswer | null>(null);
 const [reachFailed, setReachFailed] = createSignal(false);
 const [reverse, setReverse] = createSignal(false);

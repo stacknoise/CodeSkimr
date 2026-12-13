@@ -25,10 +25,10 @@ describe("the address of the page Path", () => {
       depth: 8,
       count: 3,
       tests: false,
-      shown: SHOWN.list,
+      shown: SHOWN.flow,
     });
     expect(window.location.search).toBe("");
     const broken = readPathAddress(new URLSearchParams("from=x:y&depth=99&paths=0&shown=what"));
-    expect(broken).toMatchObject({ from: null, depth: 8, count: 3, shown: SHOWN.list });
+    expect(broken).toMatchObject({ from: null, depth: 8, count: 3, shown: SHOWN.flow });
   });
 });

@@ -1,4 +1,14 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  on,
+  onCleanup,
+  Show,
+  Switch,
+} from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -32,6 +42,8 @@ import {
   type End,
   type Shown,
 } from "./consts";
+import { FlowDiagram } from "./FlowDiagram";
+import { usePickedStep } from "./picked";
 import { asSequence, ownerOf, shortEnd, stepPresumed } from "./model";
 import {
   choosePath,
@@ -127,6 +139,7 @@ function Choices() {
       <ChoiceSelect
         label={t(I18N_KEYS.CALLPATH_SHOWN)}
         options={[
+          { id: SHOWN.flow, text: t(I18N_KEYS.CALLPATH_SHOWN_FLOW) },
           { id: SHOWN.list, text: t(I18N_KEYS.CALLPATH_SHOWN_LIST) },
           { id: SHOWN.sequence, text: t(I18N_KEYS.CALLPATH_SHOWN_SEQUENCE) },
         ]}
@@ -242,15 +255,11 @@ function RouteHead(props: { route: RouteOut; number: number }) {
 /** The sequence diagram of the chosen path: the layout of the sequence view, with the steps of the
  * path as its calls (ADR 0217). */
 function Diagram(props: { route: RouteOut; answer: PathAnswer }) {
-  const [picked, setPicked] = createSignal<number | null>(null);
-  const placed = createMemo(() => place(asSequence(props.route, props.answer), SHOW.all));
-  const calls = () => asSequence(props.route, props.answer).calls;
-  createEffect(
-    on(
-      () => props.route,
-      () => setPicked(null),
-    ),
+  const { picked, setPicked, calls } = usePickedStep(
+    () => props.route,
+    () => props.answer,
   );
+  const placed = createMemo(() => place(asSequence(props.route, props.answer), SHOW.all));
   return (
     <>
       <SequenceSvg state={{ placed: placed(), picked: picked(), onPick: setPicked }} />
@@ -290,12 +299,14 @@ function Routes(props: { answer: PathAnswer }) {
               </BareButton>
             </div>
             <Show when={pathChosen() === at()}>
-              <Show
-                when={pathShown() === SHOWN.list}
-                fallback={<Diagram route={route} answer={props.answer} />}
-              >
-                <Steps steps={route.steps} />
-              </Show>
+              <Switch fallback={<FlowDiagram route={route} answer={props.answer} />}>
+                <Match when={pathShown() === SHOWN.list}>
+                  <Steps steps={route.steps} />
+                </Match>
+                <Match when={pathShown() === SHOWN.sequence}>
+                  <Diagram route={route} answer={props.answer} />
+                </Match>
+              </Switch>
             </Show>
           </li>
         )}

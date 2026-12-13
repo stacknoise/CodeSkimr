@@ -1,5 +1,5 @@
 //! The command behind the page "Path" and the console command `path` (ADR 0217): the shortest
-//! call path from one symbol to another, over the references of kind call in the index.
+//! call path from one symbol to another, over the references of the kinds call, read, write and type use in the index.
 
 use std::cell::Cell;
 use std::sync::Arc;
