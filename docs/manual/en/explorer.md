@@ -102,7 +102,7 @@ How it is drawn:
 In the dialog "Choose view":
 
 - The flow diagram is the default.
-- The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI …".
+- The **AI explanation** is greyed out until you have set it up in the settings (tab **AI explanation**); the dialog then has the button "Set up AI".
 - The limit `explain.flow.max_nodes` can be changed in the dialog "Parameter" (it counts from the next start of the program).
 
 ### What you can read
@@ -165,7 +165,7 @@ The page **Compare symbols** shows two symbols next to each other: their key fig
 
 ### How to open
 
-- **Compare…** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
+- **Compare** in the header of a symbol compares it with another one. The quick search opens in pick mode ("Compare X with …", symbols of the open project only), and your hit becomes the second side.
 - From the convention check you reach the comparison without the search: every finding of duplicated code (`CHK-102`) has the icon button **Compare** next to the pen there (greyed out, with a tooltip, for other findings). It shows the place of the copy on the left and the place of the original on the right.
 - On the console, `codeskimr compare-symbols <a> <b>` prints the same.
 - If the file of a side changed since the last scan, a note above the figures says so, because the lines may not fit the symbol any more; the console prints the same note.
@@ -227,7 +227,7 @@ The explorer can open a member in your editor through a link. The template is `e
 
 ## Check a rename
 
-"Check a rename…" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows three things:
+"Check a rename" in the header of a symbol opens a dialog that shows what a new name would hit. It changes nothing. Type the new name and press `Enter`. The dialog shows three things:
 
 - **Places in the code that would change:** declarations and direct usages, each with the line of code it stands on, sure, probable or preliminary, counted by file and layer.
 - **Symbols that already have the new name:** with a note if the signature is the same (they clash) or different (it may be an overload).

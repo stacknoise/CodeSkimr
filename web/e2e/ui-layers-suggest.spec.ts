@@ -62,7 +62,7 @@ for (const theme of THEMES) {
     });
     await row.click({ position: { x: 4, y: 4 } });
     await page.getByRole("link", { name: "Layers", exact: true }).click();
-    await page.getByRole("button", { name: "Suggest from dependencies …" }).click();
+    await page.getByRole("button", { name: "Suggest from dependencies" }).click();
     const dialog = page.getByRole("dialog", { name: "Suggest layers" });
     await expect(dialog.getByRole("rowheader", { name: "layer-1" })).toBeVisible();
     await expect(dialog.getByText(/checked references/)).toBeVisible();

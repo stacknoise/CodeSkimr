@@ -34,7 +34,7 @@ layers-move-down = Move { $name } down
 layers-remove = Remove { $name }
 layers-remove-namespace = Take { $name } out of the layer
 layers-save = Save and scan again
-layers-saving = Saving and scanning …
+layers-saving = Saving and scanning
 layers-reset = Discard changes
 layers-invalid = Every layer needs a name of its own and at least one namespace.
 layers-saved = Saved. The new scan is done.
@@ -47,7 +47,7 @@ layers-add-selection-off = Choose types in the explorer or the list first, then 
 layers-create-off = Choose types and give the layer a name first.
 layers-save-off-unchanged = Nothing was changed.
 layers-reset-off = Nothing was changed, so there is nothing to discard.
-layers-suggest-open = Suggest from dependencies …
+layers-suggest-open = Suggest from dependencies
 layers-suggest-open-title = Proposes layers from the dependencies the last snapshot measured. Nothing is saved before you confirm.
 layers-suggest-title = Suggest layers
 layers-suggest-loading = Measuring the dependencies …
@@ -85,7 +85,7 @@ layers-suggest-take = Take over into the editor
 layers-suggest-take-title = The layers appear in the editor. Nothing is saved yet.
 layers-suggest-write = Write into .codeskimr.toml
 layers-suggest-write-off-git = A Git project has no project file to write to. Take the layers over into the editor or copy the text.
-layers-suggest-writing = Saving and scanning …
+layers-suggest-writing = Saving and scanning
 
 # The picture of the layers as stacked bands (ADR 0196, mock 83).
 layers-picture-off-scan = A picture needs a scan of the project.

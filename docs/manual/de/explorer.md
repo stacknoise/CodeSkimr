@@ -102,7 +102,7 @@ Wie es gezeichnet wird:
 Im Dialog „Darstellung wählen“:
 
 - Das Ablaufdiagramm ist der Standard.
-- Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten …“.
+- Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten“.
 - Die Grenze `explain.flow.max_nodes` lässt sich im Dialog „Parameter“ ändern (sie gilt ab dem nächsten Start des Programms).
 
 ### Was Sie ablesen können
@@ -227,7 +227,7 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 ## Umbenennen prüfen
 
-„Umbenennen prüfen…“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt drei Dinge:
+„Umbenennen prüfen“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt drei Dinge:
 
 - **Stellen im Code, die sich ändern würden:** Deklarationen und direkte Verwendungen, je mit der Codezeile, sicher, wahrscheinlich oder vorläufig, gezählt nach Datei und Schicht.
 - **Symbole, die den neuen Namen schon haben:** mit Hinweis, ob die Signatur gleich ist (dann stoßen sie zusammen) oder anders (dann kann es ein Überladen sein).

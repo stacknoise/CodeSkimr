@@ -196,7 +196,7 @@ describe("the view AI explanation", () => {
     fireEvent.click(screen.getByRole("button", { name: /Choose view/ }));
     const option = screen.getByRole("radio", { name: /AI explanation/ });
     expect(option).toHaveAttribute("aria-disabled", "true");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Set up AI …" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Set up AI" })).toBeTruthy());
   });
 
   it("looks again while a request runs, and stops when the view is left", async () => {

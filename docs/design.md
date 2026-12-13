@@ -78,3 +78,7 @@ One word means one thing in every list, head, filter placeholder, tooltip and te
 | **Ordner** / folder | a folder on the disk (project folder, scan folder) | `D:\Projekte\shop` | "Pfad" or "path" of a folder |
 
 A column that shows a file is headed "Datei" / "File" (or "Datei des Nutzers" and so on when two files are in one row); a column that shows what holds a symbol (the qualified path before its own name) is headed "Pfad" / "Path". A search field that matches the qualified name says "Symbol oder Pfad suchen"; one that matches the file says "Datei". The fields `path` of the API and of the console stay as they are, they are no UI words. Texts that are not about code (the executable of a tool, the place of the database file) use their own word ("Programmdatei", "Speicherort"). The list of the changes of the words of one release is in the release notes.
+
+## 13. Button texts
+
+The text of a button, a menu entry and a dropdown button never ends in "…" or "..." (Anton, 2026-12-13): write the action out ("Update baseline", "Compare") or find a shorter description. The same holds for the label a button shows while it works ("Saving", not "Saving …"); the spinner or the disabled state tells that something runs. A window that a button opens says what it needs in its own heading. Placeholders of search fields and texts that fill a place while data is read ("Reading the rules …") are no buttons and keep their dots. Check: `web/src/tests/buttonLabels.test.ts` (list of button keys, de and en; add every new button text there).

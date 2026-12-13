@@ -145,7 +145,7 @@ symbol = "Shop.Order.Total"
 - Der Schalter **Bekannte zeigen** fügt die bekannten hinzu: Sie sind abgeblendet und tragen die Marke „bekannt“. Solange kein Fund bekannt ist, ist der Schalter aus.
 - **Als Markdown kopieren** nennt nur die neuen Funde.
 
-**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren …** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline. Dazu sagt er, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben.
+**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline. Dazu sagt er, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben.
 
 - Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sehen Sie sie vorher mit **Neue Funde ansehen** an, wenn sie nicht zu Ihrer Änderung gehören.
 - **Baseline schreiben** schreibt die Datei und prüft danach neu.
@@ -155,7 +155,7 @@ symbol = "Shop.Order.Total"
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
+**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
 
 - Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
 - Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.
