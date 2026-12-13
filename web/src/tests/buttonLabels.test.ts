@@ -54,7 +54,7 @@ function messages(language: string): Map<string, string> {
   for (const file of readdirSync(dir).filter((name) => name.endsWith(".ftl"))) {
     for (const line of readFileSync(join(dir, file), "utf8").split("\n")) {
       const match = MESSAGE.exec(line);
-      if (match) result.set(match[1], match[2]);
+      if (match?.[1] !== undefined) result.set(match[1], match[2] ?? "");
     }
   }
   return result;
