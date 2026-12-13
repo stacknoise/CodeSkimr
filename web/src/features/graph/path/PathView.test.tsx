@@ -100,10 +100,10 @@ describe("PathView", () => {
     expect(button).toHaveAttribute("title", expect.stringContaining("Level 2"));
   });
 
-  it("shows only the owner and the name of an end, the whole name is its tooltip", () => {
+  it("shows only the name of an end, the whole name is its tooltip", () => {
     setEnd(END.from, { id: 1, name: "shop.domain.dates.week_start" });
     render(() => <PathView project={1} />);
-    const name = screen.getByText("dates.week_start");
+    const name = screen.getByText("week_start");
     expect(name).toHaveAttribute("title", "shop.domain.dates.week_start");
   });
 
@@ -136,7 +136,7 @@ describe("PathView", () => {
     expect(await screen.findByText("Symbols this one can reach")).toBeInTheDocument();
     expect(bodyOf("symbols.path_reach")).toMatchObject({ symbol: 1, way: "forward" });
     expect(screen.getByText("2 steps")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Svc.Do"));
+    fireEvent.click(screen.getByText("Do"));
     await waitFor(() => expect(pathTo()?.id).toBe(2));
     expect(await screen.findByText("Path 1")).toBeInTheDocument();
   });

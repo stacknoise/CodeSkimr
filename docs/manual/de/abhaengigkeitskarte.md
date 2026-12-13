@@ -264,7 +264,7 @@ Der Pfad zeigt die kürzeste Kette von Aufrufen von einem Symbol zu einem andere
 
 ### Bedienung
 
-- **Von** und **Nach** nennen die beiden Symbole, gekürzt auf Besitzer und Name; der ganze Name steht im Tooltip. **Wählen …** öffnet die Suche; **Tauschen** vertauscht die Enden.
+- **Von** und **Nach** nennen die beiden Symbole, gekürzt auf den Namen des Symbols; der ganze Pfad steht im Tooltip. **Wählen …** öffnet die Suche; **Tauschen** vertauscht die Enden.
 - Solange nur ein Ende gesetzt ist, listet die Ansicht die Symbole auf, die von ihm erreichbar sind oder es erreichen, die nächsten zuerst mit der Zahl der Schritte. **Wählen …** bietet dann nur diese Symbole an; das Suchfeld grenzt sie nach dem Namen ein. Wären beide Enden dasselbe Symbol, wird das andere Ende geleert.
 - Gibt es in der gewählten Richtung keinen Pfad, aber in der Gegenrichtung, sagt die Ansicht das und bietet **Start und Ziel tauschen** an.
 - **Tiefe** begrenzt, wie viele Schritte die Suche geht (bis 12), **Pfade**, wie viele Pfade sie auflistet (bis 5). Der kürzeste Pfad steht vorn.
