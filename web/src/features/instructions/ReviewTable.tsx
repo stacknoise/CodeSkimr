@@ -22,6 +22,7 @@ import { ListTable } from "./ListTable";
 import { ScopeLink } from "./Scope";
 import type { Review } from "./types";
 import styles from "./Instructions.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(REVIEW_TABLE_KEY, REVIEW_COLUMNS);
 const [sort, setSort] = createSignal<SortState | null>(REVIEW_SORT);
@@ -122,6 +123,7 @@ export function ReviewTable(props: {
   chosen: string | null;
   onChoose: (key: string) => void;
 }) {
+  bindSortToAddress(REVIEW_TABLE_KEY, sort, setSort, REVIEW_SORT);
   return (
     <ListTable
       label={t(I18N_KEYS.INSTR_REVIEW_TABLE_LABEL)}

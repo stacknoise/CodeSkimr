@@ -48,6 +48,7 @@ import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
 import type { HotFile, HotspotsAnswer, HotView } from "./types";
 import styles from "./HotspotsView.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   HOT_TABLE_KEY,
@@ -297,6 +298,7 @@ function TableRow(props: { file: HotFile; project: number }) {
 }
 
 function Table(props: { answer: HotspotsAnswer; project: number }) {
+  bindSortToAddress(HOT_TABLE_KEY, hotSort, sortHot);
   const shown = () => sortedBy(props.answer.files, hotSort(), valueOf, currentLanguage());
   return (
     <table

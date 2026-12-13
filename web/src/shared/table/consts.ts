@@ -45,3 +45,8 @@ export const ACTION_COLUMN_PX = 88;
 
 /** Separates the column from the direction in the sort of an address (ADR 0157). */
 export const SORT_ADDRESS_SEPARATOR = ".";
+
+/** The start of the name of the part of the query that holds the sort of a table (ADR 0157). */
+export const SORT_ADDRESS_PREFIX = "sort.";
+/** The text of the address for a table whose sort the user cleared while its default is a sort. */
+export const SORT_ADDRESS_NONE = "none";

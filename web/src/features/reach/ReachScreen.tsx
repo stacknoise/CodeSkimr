@@ -39,6 +39,7 @@ import { panelWidth } from "./layout";
 import { createReachingTests, createReachList } from "./reachList";
 import type { ReachingTest, ReachRow, ReachTotals, UntestedAnswer } from "./types";
 import styles from "./ReachScreen.module.css";
+import { createAddressSort } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   REACH_TABLE_KEY,
@@ -406,7 +407,7 @@ function List(props: { row: ProjectRow }) {
   const [filter, setFilter] = createSignal<string>(REACH_FILTER.needsTest);
   const [visibility, setVisibility] = createSignal(VISIBILITY_ALL);
   const [onlyChecked, setOnlyChecked] = createSignal(false);
-  const [sort, setSort] = createSignal<SortState | null>(null);
+  const [sort, setSort] = createAddressSort(REACH_TABLE_KEY);
   const answer = createReachList(
     () => props.row,
     () => ({
