@@ -19,7 +19,7 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
-import { ADDRESS, RULE_ALL, TAB } from "./consts";
+import { ADDRESS, RULE_ALL, SEVERITY_ALL, TAB } from "./consts";
 import { setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
@@ -554,6 +554,35 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
   });
 
+  it("filters the findings by severity, lists only the severities that occur, and keeps it in the address", async () => {
+    serveCheck({
+      ...ANSWER,
+      findings: [
+        finding({}),
+        finding({ code: "CHK-105", path: "src/b.rs", symbol: "b::run", severity: "warning" }),
+        finding({ code: "CHK-106", path: "src/c.rs", symbol: "c::run", severity: "info" }),
+      ],
+    });
+    render(() => <ConventionsScreen />);
+    await check();
+    const places = () =>
+      findingsTable()
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
+    const choice = screen.getByRole("combobox", { name: "Severity" });
+    expect(
+      within(choice)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["All severities", "Error", "Note", "Warning"]);
+    fireEvent.change(choice, { target: { value: "warning" } });
+    expect(places()).toEqual(["src/b.rs"]);
+    expect(new URLSearchParams(window.location.search).get(ADDRESS.severity)).toBe("warning");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(places()).toHaveLength(3);
+  });
+
   it("finds the filter again after going away and back (ADR 0157)", async () => {
     serveCheck();
     const first = render(() => <ConventionsScreen />);
@@ -562,7 +591,7 @@ describe("the screen Conventions", () => {
     expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
     first.unmount();
     // A page that opens again knows only the address, not the signals of before.
-    setFindingFilter({ text: "", rule: RULE_ALL });
+    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });

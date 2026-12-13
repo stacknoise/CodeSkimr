@@ -67,7 +67,7 @@ The screen "Conventions" (its own item in the left bar, next to "Rules") checks 
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
-The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
+Above the table you filter the findings by text, by rule and by severity (error, note, warning; only severities that occur among the findings are offered). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
 
 | Button       | Effect                                                                                                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

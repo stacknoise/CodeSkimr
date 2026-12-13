@@ -1362,6 +1362,8 @@ export const I18N_KEYS = {
   CONVENTIONS_FILTER_SEARCH: "conventions-filter-search",
   CONVENTIONS_FILTER_RULE_LABEL: "conventions-filter-rule-label",
   CONVENTIONS_FILTER_RULE_ALL: "conventions-filter-rule-all",
+  CONVENTIONS_FILTER_SEVERITY_LABEL: "conventions-filter-severity-label",
+  CONVENTIONS_FILTER_SEVERITY_ALL: "conventions-filter-severity-all",
   CONVENTIONS_FILTER_RESET: "conventions-filter-reset",
   CONVENTIONS_FILTER_RESET_OFF: "conventions-filter-reset-off",
   CONVENTIONS_FILTER_COUNT: "conventions-filter-count",
