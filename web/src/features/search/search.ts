@@ -160,6 +160,18 @@ function showCandidates(): void {
   setHits(narrow(pick()?.candidates ?? [], raw()));
 }
 
+/** The input of the search command for a project, a text and a filter. */
+function searchInput(project: number, query: string, filter: Filter) {
+  return {
+    project,
+    query,
+    all_projects: filter === FILTER.projects,
+    explanations: filter === FILTER.explanations,
+    kind: filter === FILTER.constants ? CONSTANT_KIND : undefined,
+    explanation_language: currentLanguage(),
+  };
+}
+
 /** Searches for what the input holds. Only a text without the `>` prefix goes to the server. */
 export async function runSearch(): Promise<void> {
   if (pick()?.candidates !== undefined) {
@@ -177,14 +189,10 @@ export async function runSearch(): Promise<void> {
   }
   const started = performance.now();
   try {
-    const found = await runCommand<SearchResult>(SEARCH_COMMAND, {
-      project,
-      query: text,
-      all_projects: filter === FILTER.projects,
-      explanations: filter === FILTER.explanations,
-      kind: filter === FILTER.constants ? CONSTANT_KIND : undefined,
-      explanation_language: currentLanguage(),
-    });
+    const found = await runCommand<SearchResult>(
+      SEARCH_COMMAND,
+      searchInput(project, text, filter),
+    );
     if (mine === sequence) {
       setHits(found.hits);
       setFoundFiles(found.files);
