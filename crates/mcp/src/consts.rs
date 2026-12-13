@@ -37,6 +37,10 @@ pub const TOOL_FIND_CONSTANTS: &str = "find_constants";
 pub const TOOL_FIND_PATTERNS: &str = "find_patterns";
 /// Name of the tool that lists files that change in the same scans (ADR 0220).
 pub const TOOL_FIND_COUPLING: &str = "find_change_coupling";
+/// Name of the tool that ranks the files by changes and complexity (ADR 0194).
+pub const TOOL_GET_HOTSPOTS: &str = "get_hotspots";
+/// Name of the tool that lists the symbols a call walk reaches (ADR 0217).
+pub const TOOL_FIND_REACHABLE: &str = "find_reachable";
 /// Name of the tool that checks code against the rules of blueprint section 3.
 pub const TOOL_CHECK_CONVENTIONS: &str = "check_conventions";
 /// Name of the tool that lists the dependencies of a symbol, namespace or layer.

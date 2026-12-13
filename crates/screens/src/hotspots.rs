@@ -2,19 +2,18 @@
 //! the series of one file over the scans. "Changed" means that the file had other content in a
 //! scan than in the scan before; Git is not read.
 
-use std::cmp::Reverse;
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::HotspotFile;
+use codeskimr_application::hotspot_rank::{
+    MIN_SCANS, Trend, change_limit, limit_of, rank, window_of,
+};
 use codeskimr_application::registry::{Command, CommandDescriptor, Request};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    HOTSPOT_CHANGE_SHARE_PERCENT, HOTSPOT_LIMIT, HOTSPOT_LIMIT_MAX, HOTSPOT_MIN_SCANS,
-    HOTSPOT_SERIES, HOTSPOT_SERIES_DESCRIPTION, HOTSPOT_SERIES_TITLE, HOTSPOT_WINDOW,
-    HOTSPOT_WINDOW_MAX, PERCENT, STATS_HOTSPOTS, STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
-    TREND_BETTER, TREND_SAME, TREND_WORSE,
+    HOTSPOT_SERIES, HOTSPOT_SERIES_DESCRIPTION, HOTSPOT_SERIES_TITLE, STATS_HOTSPOTS,
+    STATS_HOTSPOTS_DESCRIPTION, STATS_HOTSPOTS_TITLE,
 };
 use crate::diff_descriptor;
 use crate::ports::HotspotPorts;
@@ -76,32 +75,6 @@ pub struct HotspotsOut {
     pub hot: u32,
 }
 
-fn window_of(window: Option<u32>) -> u32 {
-    window
-        .unwrap_or(HOTSPOT_WINDOW)
-        .clamp(1, HOTSPOT_WINDOW_MAX)
-}
-
-/// The share of the scans of the window, rounded up, from which a file counts as often changed.
-fn change_limit(scans: u32) -> u32 {
-    (scans * HOTSPOT_CHANGE_SHARE_PERCENT)
-        .div_ceil(PERCENT)
-        .max(1)
-}
-
-fn trend_of(file: &HotspotFile) -> Option<&'static str> {
-    file.complexity_before
-        .map(|before| match file.complexity.cmp(&before) {
-            std::cmp::Ordering::Greater => TREND_WORSE,
-            std::cmp::Ordering::Less => TREND_BETTER,
-            std::cmp::Ordering::Equal => TREND_SAME,
-        })
-}
-
-fn score(file: &HotspotFile) -> u64 {
-    u64::from(file.changes) * u64::from(file.complexity)
-}
-
 /// Lists the files by how often they change and how complex they are.
 pub struct StatsHotspots {
     pub(crate) ports: Arc<HotspotPorts>,
@@ -120,34 +93,32 @@ impl Command for StatsHotspots {
     fn execute(&self, request: Request<'_, Self>) -> Result<HotspotsOut, CodedError> {
         let input = request.input;
         let project = self.ports.readable(*request.principal, input.project)?;
-        let limit = input.limit.unwrap_or(HOTSPOT_LIMIT).min(HOTSPOT_LIMIT_MAX);
+        let limit = limit_of(input.limit);
         let found = self
             .ports
             .history
             .hotspots(project, window_of(input.window), limit)?;
         let change_limit = change_limit(found.scans);
         let complexity_limit = self.ports.thresholds.cyclomatic_medium_max;
-        let mut files = found.files;
-        files.sort_by_key(|file| (Reverse(score(file)), file.path.clone()));
-        let files: Vec<HotspotOut> = files
-            .iter()
-            .zip(1..)
-            .map(|(file, rank)| HotspotOut {
-                path: file.path.clone(),
-                changes: file.changes,
-                complexity: file.complexity,
-                complexity_before: file.complexity_before,
-                trend: trend_of(file),
-                loc: file.loc,
-                first_type: file.first_type,
-                hot: file.changes >= change_limit && file.complexity > complexity_limit,
-                rank,
+        let files: Vec<HotspotOut> = rank(found.files)
+            .into_iter()
+            .map(|ranked| HotspotOut {
+                hot: ranked.file.changes >= change_limit
+                    && ranked.file.complexity > complexity_limit,
+                path: ranked.file.path,
+                changes: ranked.file.changes,
+                complexity: ranked.file.complexity,
+                complexity_before: ranked.file.complexity_before,
+                trend: ranked.trend.map(Trend::label),
+                loc: ranked.file.loc,
+                first_type: ranked.file.first_type,
+                rank: ranked.rank,
             })
             .collect();
         Ok(HotspotsOut {
             scans: found.scans,
-            enough: found.scans >= HOTSPOT_MIN_SCANS,
-            min_scans: HOTSPOT_MIN_SCANS,
+            enough: found.scans >= MIN_SCANS,
+            min_scans: MIN_SCANS,
             change_limit,
             complexity_limit,
             hot: u32::try_from(files.iter().filter(|file| file.hot).count()).unwrap_or(u32::MAX),

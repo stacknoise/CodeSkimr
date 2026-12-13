@@ -171,6 +171,42 @@ pub struct PathArgs {
     pub project: Option<u64>,
 }
 
+/// Arguments of `get_hotspots`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct HotspotsArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// How many of the last scans the changes are counted over; 30 if left out, never more than 100.
+    pub window: Option<u32>,
+    /// Number of files listed; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+}
+
+/// Arguments of `find_reachable`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ReachableArgs {
+    /// The symbol the walk starts at: an id (digits, as a string or a number) or a qualified name.
+    #[serde(deserialize_with = "symbol_text")]
+    #[schemars(with = "SymbolRef")]
+    pub symbol: String,
+    /// `outgoing` (what the symbol reaches, the default) or `incoming` (what reaches the symbol).
+    pub direction: Option<String>,
+    /// Most steps of a path, at least 1; 8 if left out, never more than 12.
+    pub depth: Option<u32>,
+    /// Whether calls from test code count; `false` if left out.
+    pub include_tests: Option<bool>,
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of symbols listed; the configured default if left out, never more than the
+    /// configured maximum.
+    pub limit: Option<u32>,
+}
+
 /// Arguments of `impact_of_change`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

@@ -35,3 +35,7 @@ The product owner asked for help to find the second end (messages of 2026-12-12)
 5. **No path in the asked direction** but one the other way: the tab says so and offers "Swap start and target".
 6. **The explorer** has one dropdown button "Path" with the entries "Path from here" and "Path to here" (UI principle: option groups are dropdowns).
 7. Fields read and type use as steps stay open (not decided here).
+
+## Addendum: MCP tool `find_reachable`
+
+The read-only MCP tool `find_reachable` (permission `read`) lists the symbols a walk over the calls reaches from a symbol (`outgoing`) or the symbols that reach it (`incoming`), with the same search as the page "Path" (`path_reach`). It is the way to find the other end for `find_path`.

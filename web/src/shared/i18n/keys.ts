@@ -2322,6 +2322,8 @@ export const I18N_KEYS = {
   MCP_TOOL_FIND_SYNTAX_ERRORS: "mcp-tool-find-syntax-errors",
   MCP_TOOL_FIND_PATTERNS: "mcp-tool-find-patterns",
   MCP_TOOL_FIND_COUPLING: "mcp-tool-find-coupling",
+  MCP_TOOL_GET_HOTSPOTS: "mcp-tool-get-hotspots",
+  MCP_TOOL_FIND_REACHABLE: "mcp-tool-find-reachable",
   MCP_TOOL_PREVIEW_RENAME: "mcp-tool-preview-rename",
   MCP_TOOL_CHECK_CONVENTIONS: "mcp-tool-check-conventions",
   MCP_TOOL_CHECK_RULES: "mcp-tool-check-rules",
