@@ -8,12 +8,12 @@ The screen "Change" compares two snapshots of the open project and shows what th
 
 CodeSkimr keeps the last snapshots of a project (five by default). A snapshot is what a scan with changes stored.
 
-- Every scan is an entry of its own in the list. A scan that found nothing changed shows "0 changed" and confirms the latest snapshot without adding a new one. The list can therefore show more scans than snapshots are kept.
+- The selectors "Base (before)" and "Target (after)" offer snapshots only, each one once. A scan that found nothing changed does not add a snapshot and so does not appear here; the individual scans are listed in the tab "Scan" of the project page.
 - The screen compares the newest snapshot with the one before it. If nothing changed between them, it says so.
 - In the tab "Comparison" you can pick any two kept snapshots: the base is the older one, the target the newer one.
 - The project needs at least two snapshots.
 
-The tab "Scan" of the project page lists the scans and the kept snapshots. The button "Compare with current" in a row opens this screen with that snapshot as the base and the newest snapshot as the target.
+The tab "Scan" of the project page lists the latest scans and the kept snapshots. The button "Compare with current" in a row opens this screen with that snapshot as the base and the newest snapshot as the target.
 
 ## Impact
 
@@ -114,7 +114,7 @@ In the screen "Change" choose the tab **Comparison** and there the two snapshots
 
 ### Layout
 
-The two selectors choose the scans; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
+The two selectors choose the snapshots; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
 
 ### Controls
 
