@@ -46,5 +46,14 @@ The product owner decided on 2026-12-13 that a path follows more than calls (thi
 
 1. **What is a step.** A call, a read or a write of a field or property, and the use of a type (a reference of kind `call`, `read`, `write` or `type_use`). Inheritance, implementation, override, imports and references from tests (unless the switch is on) are still no steps.
 2. **Where it applies.** The search of `symbols.path`, `find_path`, the console command `path` and the list of `symbols.path_reach`. The rules of point 2 and 3 stay: shortest first, then fewer presumed steps; a path is as certain as its weakest step; one step per reached symbol, and a call wins over an access when both reach the same symbol.
-3. **The answer** names the kind of each step in the new field `kind` (`call`, `read`, `write`, `type_use`), in the command, the CLI JSON and the MCP tool. The tab "Path" shows it in a column "Use". The sequence diagram of a path draws an access like a call.
+3. **The answer** names the kind of each step in the new field `kind` (`call`, `read`, `write`, `type_use`), in the command, the CLI JSON and the MCP tool. The page "Path" shows it in a column "Use". The sequence diagram of a path draws an access like a call.
 4. **Honest limits.** A type or a field has no body, so a path ends there; "No path found" keeps its meaning (point 4 of the first decision). The reach list is wider than before, bounded by the same limits. `find_reachable` follows the same step kinds.
+
+## Addendum 2026-12-13: Path is a page of its own
+
+The product owner decided on 2026-12-13 that the path leaves the dependencies page (this replaces "the tab Path of the dependencies page" in the decision and in the first addendum).
+
+1. **A page of its own.** "Path" is a button of the rail directly under "Dependencies" (route `/path`, shut without a project and while the project has no finished scan, like the other screens that read scan data). The switch "View" of the dependencies page no longer offers it; an old address `view=path` shows the map. The code moves to `web/src/features/path/`.
+2. **The address holds the question** (ADR 0157): both ends as `from` and `to` (`id:name`) and the limits `depth`, `paths`, `tests` and `shown` (defaults left out).
+3. **Icon buttons.** The ends are chosen with a magnifier button, the ends are swapped with an arrows button, each with a tooltip; no button text ends in "…".
+4. **Folded paths.** A path is a row with an arrow like the scans of the snapshot list; the steps show only the name of each symbol as a link to the explorer, the whole path as the tooltip.
