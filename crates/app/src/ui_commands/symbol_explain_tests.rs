@@ -131,6 +131,26 @@ fn a_type_has_no_body_to_explain() {
 }
 
 #[test]
+fn a_type_has_a_code_view_but_no_flow() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let class = type_id(&fixture, project);
+    let flow = fixture.call(
+        "symbols.explain",
+        json!({ "project": project, "symbol": class, "mode": "flow" }),
+    );
+    assert_eq!(flow.unwrap_err(), "XPL-201");
+    let code = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "symbol": class, "mode": "code" }),
+        )
+        .unwrap();
+    assert_eq!(code["kind"], "class");
+    assert!(code["lines"].as_array().unwrap().len() > 2);
+}
+
+#[test]
 fn a_language_without_a_flow_description_is_not_covered() {
     let fixture = Fixture::new();
     fs::write(

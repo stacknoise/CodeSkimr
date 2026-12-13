@@ -258,7 +258,7 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 **Which symbols can be explained**
 
 - The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
-- If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so.
+- If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so. A type just below the limit goes out whole, with all its bodies.
 - Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 
 **While the AI works**
