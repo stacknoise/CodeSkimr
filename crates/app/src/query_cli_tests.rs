@@ -626,10 +626,7 @@ fn holding_the_state_from_the_command_line_makes_every_violation_an_old_burden()
     assert!(file.contains(answer["held_on"].as_str().unwrap()), "{file}");
     assert!(!world.answered(&rules(true)).failing);
     let text = world.answered(&hold_rules(false)).text;
-    assert!(
-        text.contains("2 violations now count as known"),
-        "{text}"
-    );
+    assert!(text.contains("2 violations now count as known"), "{text}");
 }
 
 fn modules(json: bool) -> QueryAction {
