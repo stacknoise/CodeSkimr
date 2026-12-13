@@ -1,6 +1,7 @@
 # Explanation of code in the explorer (ADR 0158, mock 53).
 
 explain-tab-source = Source
+explain-tab-overview = Overview
 explain-tab-explain = Explanation
 explain-tab-off = Only for functions, methods and constructors.
 explain-tab-off-kind = Not for namespaces and modules: they have no text of their own.

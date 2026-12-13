@@ -1,6 +1,7 @@
 # Code im Explorer erklären (ADR 0158, Mock 53).
 
 explain-tab-source = Quelltext
+explain-tab-overview = Überblick
 explain-tab-explain = Erklärung
 explain-tab-off = Nur für Funktionen, Methoden und Konstruktoren.
 explain-tab-off-kind = Nicht für Namespaces und Module: Sie haben keinen eigenen Text.

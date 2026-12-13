@@ -92,6 +92,17 @@ describe("ExplorerScreen", () => {
     expect(await screen.findByText("Fields etc.")).toBeTruthy();
   });
 
+  it("offers the tab Explanation for a type chosen in the tree", async () => {
+    renderOrder();
+    await openOrder();
+    await screen.findByText("decimal Total()");
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Explanation" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
   it("shows the way back of the sequence in the header, greyed while there is no jump", async () => {
     renderOrder();
     await openOrder();
