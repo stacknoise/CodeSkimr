@@ -258,6 +258,7 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 **Welche Symbole sich erklären lassen**
 
 - Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Für Namespaces und Module gibt es keine Erklärung, sie haben keinen eigenen Text.
+- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen ist **Erklärung** ausgegraut.
 - Ist ein Typ länger als die Grenze `explain.ai.max_chars`, geht nur ein Überblick hinaus: die erste Zeile des Typs und die erste Zeile jedes Members, ohne Rümpfe. Die Vorschau sagt es. Ein Typ knapp unter der Grenze geht dagegen ganz hinaus, mit allen Rümpfen.
 - Für Typen und Deklarationen gibt es weder Ablaufdiagramm noch Sequenz noch Pseudocode; diese Einträge sind ausgegraut.
 

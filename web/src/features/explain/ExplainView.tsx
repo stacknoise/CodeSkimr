@@ -241,3 +241,33 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
     </>
   );
 }
+
+/** The switch "Overview | Explanation" of a type chosen in the tree: the overview (documentation,
+ * metrics and member table, given as `overview`) or the explanation of the whole type (ADR 0228). */
+export function TypeParts(props: { symbol: number; kind: string; overview: JSX.Element }) {
+  const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
+  const part = (): Part =>
+    shownPart() === PART.explain && explainable() ? PART.explain : PART.source;
+  const tabs = (): TabItem<Part>[] => [
+    { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_OVERVIEW) },
+    {
+      id: PART.explain,
+      label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN),
+      off: explainable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF_KIND),
+    },
+  ];
+  return (
+    <>
+      <TabBar
+        tabs={tabs()}
+        current={part()}
+        idPrefix={PART_ID_PREFIX}
+        label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
+        onSelect={showPart}
+      />
+      <Show when={part() === PART.explain} fallback={props.overview}>
+        <ExplainView symbol={props.symbol} kind={props.kind} />
+      </Show>
+    </>
+  );
+}

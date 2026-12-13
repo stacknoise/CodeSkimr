@@ -1536,6 +1536,7 @@ export const I18N_KEYS = {
   DRIFT_FAILED: "drift-failed",
   DRIFT_NOTE: "drift-note",
   EXPLAIN_TAB_SOURCE: "explain-tab-source",
+  EXPLAIN_TAB_OVERVIEW: "explain-tab-overview",
   EXPLAIN_TAB_EXPLAIN: "explain-tab-explain",
   EXPLAIN_TAB_OFF: "explain-tab-off",
   EXPLAIN_TAB_OFF_KIND: "explain-tab-off-kind",
