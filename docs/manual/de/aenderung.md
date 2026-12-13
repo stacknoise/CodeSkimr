@@ -124,7 +124,7 @@ Die Liste hat dieselbe Filterzeile, mit ausgegrautem „Nur mit offenen Stellen�
 
 | Frage                                            | Antwort                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt).                  |
+| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt).            |
 | Wohin ist ein Symbol gezogen?                    | Ein verschobenes Symbol zeigt seine alte und neue Datei.                                                |
 | Wurde ein Symbol umbenannt?                      | Es erscheint als entfernt und neu, denn Art, qualifizierter Name und Parametertypen müssen gleich sein. |
 

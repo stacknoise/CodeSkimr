@@ -39,3 +39,12 @@ The product owner asked for help to find the second end (messages of 2026-12-12)
 ## Addendum: MCP tool `find_reachable`
 
 The read-only MCP tool `find_reachable` (permission `read`) lists the symbols a walk over the calls reaches from a symbol (`outgoing`) or the symbols that reach it (`incoming`), with the same search as the page "Path" (`path_reach`). It is the way to find the other end for `find_path`.
+
+## Addendum 2026-12-13: accesses and the use of types are steps
+
+The product owner decided on 2026-12-13 that a path follows more than calls (this replaces point 4 for these kinds and closes point 7 of the first addendum).
+
+1. **What is a step.** A call, a read or a write of a field or property, and the use of a type (a reference of kind `call`, `read`, `write` or `type_use`). Inheritance, implementation, override, imports and references from tests (unless the switch is on) are still no steps.
+2. **Where it applies.** The search of `symbols.path`, `find_path`, the console command `path` and the list of `symbols.path_reach`. The rules of point 2 and 3 stay: shortest first, then fewer presumed steps; a path is as certain as its weakest step; one step per reached symbol, and a call wins over an access when both reach the same symbol.
+3. **The answer** names the kind of each step in the new field `kind` (`call`, `read`, `write`, `type_use`), in the command, the CLI JSON and the MCP tool. The tab "Path" shows it in a column "Use". The sequence diagram of a path draws an access like a call.
+4. **Honest limits.** A type or a field has no body, so a path ends there; "No path found" keeps its meaning (point 4 of the first decision). The reach list is wider than before, bounded by the same limits.

@@ -255,7 +255,7 @@ You see a red arrow from `Interface` to `Data` with the number 3 and the rule "I
 
 ## Path
 
-The path shows the shortest chain of calls from one symbol to another: how does the code get from here to there? It follows the references the scan found, step by step, and says for every step how sure it is.
+The path shows the shortest chain from one symbol to another: how does the code get from here to there? It follows the references the scan found, step by step: calls, reads and writes of fields and the use of types. It says for every step how it is used and how sure it is.
 
 ### How to open
 
@@ -268,7 +268,7 @@ The path shows the shortest chain of calls from one symbol to another: how does 
 - While only one end is set, the view lists the symbols that can be reached from it, or that reach it, nearest first with the number of steps. **Choose** then offers only these symbols; the search field narrows them by name. If both ends would be the same symbol, the other end is emptied.
 - If there is no path in the chosen direction but one the other way round, the view says so and offers **Swap start and target**.
 - **Depth** limits how many steps the search goes (up to 12), **Paths** how many paths it lists (up to 5). The shortest path comes first.
-- **Count test code** lets calls from tests count as steps; by default they do not.
+- **Count test code** lets references from tests count as steps; by default they do not.
 - **Show** switches between the steps as a table and the sequence diagram of the chosen path. The diagram draws only the calls of the path; a presumed call is dashed.
 - A press on a path row chooses it. A name in the table opens the symbol in the Explorer.
 - **Check with level 2** is greyed out when level 2 is not available for the project or every step is already checked; the tooltip says which.
@@ -282,7 +282,7 @@ The path shows the shortest chain of calls from one symbol to another: how does 
 
 | Question                                   | Answer                                                                                                                                                                                |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the code get from A to B?             | A path row says yes. It lists the calls in order with their file and line.                                                                                                            |
+| Does the code get from A to B?             | A path row says yes. It lists the steps in order with their file and line and says in the column **Use** whether a step is a call, a read, a write or the use of a type.              |
 | How sure is the path?                      | A step is **Checked** when the reference is certain or level 2 produced it, and **Presumed** when the scan is not sure which symbol is called. A path is as sure as its weakest step. |
 | Which symbols could a presumed step reach? | The step lists the other symbols the place may call. One of them may be the real one.                                                                                                 |
 | Which layers does the path cross?          | The row names the layers in the order the path passes them.                                                                                                                           |

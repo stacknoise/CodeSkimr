@@ -46,6 +46,8 @@ pub struct Step {
     pub path: String,
     /// Line of the call, from 1.
     pub line: u32,
+    /// How the callee is used: `call`, `read`, `write` or `type_use`.
+    pub kind: &'static str,
     /// `certain` or `probable`.
     pub confidence: &'static str,
     /// Whether level 2 produced the reference.
@@ -92,6 +94,7 @@ fn step_of(project: &Project, step: &PathStep) -> Step {
         callee: place(project, &step.to),
         path: step.path.to_string(),
         line: step.line + LINE_OFFSET,
+        kind: step.kind.label(),
         confidence: step.confidence.label(),
         verified: step.verified,
         alternatives: step

@@ -273,11 +273,11 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 - For the pseudocode the AI gets the code with line numbers and says for every line of pseudocode which lines of code it describes. A click on a line of pseudocode marks those lines of code, a click on a line of code marks the matching line of pseudocode.
 - If the AI names lines that are not part of the method, that line of pseudocode has no link (greyed out, the tooltip says why). Code outside the method is never marked.
 
-| Question | Answer |
-|---|---|
-| Where are the line numbers? | To the left of the code; the same numbers go to the AI. |
-| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method. |
-| Is the pseudocode exact? | It comes from the AI and may contain mistakes; check it against the code. |
+| Question                                | Answer                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| Where are the line numbers?             | To the left of the code; the same numbers go to the AI.                   |
+| Why is a line of pseudocode greyed out? | The AI named lines that are not part of the method.                       |
+| Is the pseudocode exact?                | It comes from the AI and may contain mistakes; check it against the code. |
 
 **Kept explanations**
 
