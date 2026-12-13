@@ -53,7 +53,7 @@ callpath-reach-steps = { $count ->
     [one] 1 Schritt
    *[other] { $count } Schritte
 }
-callpath-reach-cut = Die Liste ist gekürzt; Die Schaltfläche des Endes grenzt sie nach dem Namen ein.
+callpath-reach-cut = Die Liste ist gekürzt; die Schaltfläche des Endes grenzt sie nach dem Namen ein.
 callpath-reverse = In der Gegenrichtung gibt es einen Pfad.
 callpath-reverse-swap = Start und Ziel tauschen
 callpath-reverse-swap-tip = Tauscht die beiden Enden und zeigt diesen Pfad.
