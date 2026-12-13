@@ -20,7 +20,7 @@ The path shows the shortest chain from one symbol to another: how does the code 
 - If there is no path in the chosen direction but one the other way round, the view says so and offers **Swap start and target**.
 - **Depth** limits how many steps the search goes (up to 12), **Paths** how many paths it lists (up to 5). The shortest path comes first.
 - **Count test code** lets references from tests count as steps; by default they do not.
-- **Show** switches between the steps as a table and the sequence diagram of the chosen path. The diagram draws only the calls of the path; a presumed call is dashed.
+- **Show** switches between the steps as a table and the sequence diagram of the chosen path. The diagram draws the steps of the path, a read, a write or the use of a type like a call; a presumed step is dashed.
 - A path row folds like a scan in the list of snapshots: the arrow on the left opens or shuts its steps. A step shows only the name of each symbol (the whole path is the tooltip); a press on a name opens the symbol in the Explorer.
 - The ends and the limits are in the address of the page, so a link or the way back finds the page as it was.
 - **Check with level 2** is greyed out when level 2 is not available for the project or every step is already checked; the tooltip says which.

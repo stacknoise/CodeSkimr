@@ -1,5 +1,5 @@
-//! The command behind the choice of an end of the tab "Path" (ADR 0217): the symbols that a
-//! path can lead to from a symbol, or can start from to reach it, over the calls in the index.
+//! The command behind the choice of an end of the page "Path" (ADR 0217): the symbols that a
+//! path can lead to from a symbol, or can start from to reach it, over the calls, the accesses and the use of types in the index.
 
 use std::sync::Arc;
 

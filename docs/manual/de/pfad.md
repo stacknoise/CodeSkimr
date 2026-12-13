@@ -20,7 +20,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 - Gibt es in der gewählten Richtung keinen Pfad, aber in der Gegenrichtung, sagt die Ansicht das und bietet **Start und Ziel tauschen** an.
 - **Tiefe** begrenzt, wie viele Schritte die Suche geht (bis 12), **Pfade**, wie viele Pfade sie auflistet (bis 5). Der kürzeste Pfad steht vorn.
 - **Testcode mitzählen** lässt Verweise aus Tests als Schritte zählen; standardmäßig zählen sie nicht.
-- **Zeigen** schaltet zwischen den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Diagramm zeichnet nur die Aufrufe des Pfads; ein vermuteter Aufruf ist gestrichelt.
+- **Zeigen** schaltet zwischen den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Diagramm zeichnet die Schritte des Pfads, ein Lesen, ein Schreiben oder die Verwendung eines Typs wie einen Aufruf; ein vermuteter Schritt ist gestrichelt.
 - Eine Pfadzeile klappt wie ein Scan in der Liste der Snapshots auf: Der Pfeil links öffnet oder schließt ihre Schritte. Ein Schritt zeigt von jedem Symbol nur den Namen (der ganze Pfad steht im Tooltip); ein Klick auf einen Namen öffnet das Symbol im Explorer.
 - Die Enden und die Grenzen stehen in der Adresse der Seite, sodass ein Link oder der Weg zurück die Seite wiederfindet, wie sie war.
 - **Mit Stufe 2 prüfen** ist ausgegraut, wenn Stufe 2 für das Projekt nicht verfügbar ist oder jeder Schritt schon geprüft ist; der Tooltip sagt, was zutrifft.
