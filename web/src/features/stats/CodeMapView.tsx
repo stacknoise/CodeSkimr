@@ -19,6 +19,7 @@ import {
   MAP_AREA_LINES,
   MAP_COLOR,
   MAP_ROOT,
+  PATH_SEPARATOR,
   ROLE,
 } from "./consts";
 import { TEXT_SPACE } from "../../shared/ui/consts";
@@ -36,13 +37,13 @@ import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
 import {
   bandOf,
+  crumbsOf,
   fitText,
   groupsOf,
   isRest,
   layoutFolder,
   layoutOverview,
   nameFor,
-  stepsOf,
 } from "./treemap";
 import type { Group, Placed, PlacedGroup, Rect, Rest, Tile } from "./treemap";
 import type { CodeMapAnswer, MapFile } from "./types";
@@ -439,15 +440,17 @@ function FolderChoice(props: { files: MapFile[] }) {
   );
 }
 
-/** The way from the root to the shown folder: every folder is a step, every step but the last
- * one is a link. */
-function Crumbs() {
-  const steps = () =>
-    stepsOf(codeMapFolder()).map((folder) => ({
+/** The way from the root to the shown folder: every level that the map can show is a step, every
+ * step but the last one is a link. Folders that only lead to one subfolder join the next step. */
+function Crumbs(props: { files: MapFile[] }) {
+  const steps = () => {
+    const folders = crumbsOf(props.files, codeMapFolder());
+    return folders.map((folder, index) => ({
       id: folder,
-      text: crumbText(folder),
+      text: crumbText(folder, folders[index - 1] ?? MAP_ROOT),
       onSelect: () => openMapFolder(folder),
     }));
+  };
   return <Breadcrumb steps={steps()} label={t(I18N_KEYS.STATS_MAP_CRUMBS)} />;
 }
 
@@ -455,16 +458,19 @@ function Crumbs() {
 function FolderBar(props: { files: MapFile[] }) {
   return (
     <div class={styles.folderBar}>
-      <Crumbs />
+      <Crumbs files={props.files} />
       <FolderChoice files={props.files} />
     </div>
   );
 }
 
-/** The name of a folder on the way: the root has a text of its own, any other folder its last
- * path segment. */
-function crumbText(folder: string): string {
-  return folder === MAP_ROOT ? t(I18N_KEYS.STATS_MAP_FOLDER_ALL) : baseName(folder);
+/** The name of a step: the root has a text of its own, any other folder its path below the step
+ * before. */
+function crumbText(folder: string, before: string): string {
+  if (folder === MAP_ROOT) {
+    return t(I18N_KEYS.STATS_MAP_FOLDER_ALL);
+  }
+  return before === MAP_ROOT ? folder : folder.slice(before.length + PATH_SEPARATOR.length);
 }
 
 function Stat(props: { value: string; label: string; over?: boolean }) {

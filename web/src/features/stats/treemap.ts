@@ -219,11 +219,6 @@ export function crumbsOf(files: readonly MapFile[], folder: string): string[] {
   );
 }
 
-/** Every folder on the way from the root to a folder, the root first: the steps of the breadcrumb. */
-export function stepsOf(folder: string): string[] {
-  return prefixes(folder);
-}
-
 /** The folder one step up from a folder (the root stays the root). */
 export function parentFolder(files: readonly MapFile[], folder: string): string {
   const trail = crumbsOf(files, folder);

@@ -200,7 +200,7 @@ Open **Statistics** and choose the tab "Code map".
 
 ### Controls
 
-- Open a folder with a click on its area or its heading, or with Tab and `Enter`. Above the map the way there is a breadcrumb ("All folders › src › api"), every step but the last is a link, `Esc` goes one folder back, and the dropdown "Folder" jumps to any folder.
+- Open a folder with a click on its area or its heading, or with Tab and `Enter`. Above the map the way there is a breadcrumb ("All folders › src/api"), every step but the last is a link, `Esc` goes one folder back, and the dropdown "Folder" jumps to any folder.
 - Select a file with a click, or with Tab and `Enter`.
 - The panel at the right shows the file, the lines, the complexity against the limit and the folder group; the button opens the first type of the file in the explorer.
 - The colour "Violations" is greyed out; it follows in a later version.
