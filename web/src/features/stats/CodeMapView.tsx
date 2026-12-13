@@ -3,6 +3,7 @@ import { createMemo, For, type JSX, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel as Frame, SidePanelHead } from "../../shared/layout/SidePanel";
+import { Breadcrumb } from "../../shared/ui/Breadcrumb";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
@@ -13,7 +14,6 @@ import {
   CODE_MAP,
   CODE_MAP_BAND_CLASSES,
   CODE_MAP_BANDS,
-  CRUMB_SEPARATOR,
   ESCAPE_KEY,
   FOCUSABLE,
   MAP_AREA_LINES,
@@ -36,13 +36,13 @@ import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
 import {
   bandOf,
-  crumbsOf,
   fitText,
   groupsOf,
   isRest,
   layoutFolder,
   layoutOverview,
   nameFor,
+  stepsOf,
 } from "./treemap";
 import type { Group, Placed, PlacedGroup, Rect, Rest, Tile } from "./treemap";
 import type { CodeMapAnswer, MapFile } from "./types";
@@ -439,45 +439,32 @@ function FolderChoice(props: { files: MapFile[] }) {
   );
 }
 
-/** The way from the root to the shown folder: every step but the last one is a button. */
-function Crumbs(props: { files: MapFile[] }) {
-  const crumbs = () => crumbsOf(props.files, codeMapFolder());
-  return (
-    <nav class={styles.crumbs} aria-label={t(I18N_KEYS.STATS_MAP_CRUMBS)}>
-      <For each={crumbs()}>
-        {(crumb, index) => (
-          <>
-            <Show when={index() > 0}>
-              <span class={styles.separator}>{CRUMB_SEPARATOR}</span>
-            </Show>
-            <Show
-              when={crumb !== codeMapFolder()}
-              fallback={<span class={styles.here}>{crumbText(crumb)}</span>}
-            >
-              <Button small onClick={() => openMapFolder(crumb)}>
-                {crumbText(crumb)}
-              </Button>
-            </Show>
-          </>
-        )}
-      </For>
-    </nav>
-  );
+/** The way from the root to the shown folder: every folder is a step, every step but the last
+ * one is a link. */
+function Crumbs() {
+  const steps = () =>
+    stepsOf(codeMapFolder()).map((folder) => ({
+      id: folder,
+      text: crumbText(folder),
+      onSelect: () => openMapFolder(folder),
+    }));
+  return <Breadcrumb steps={steps()} label={t(I18N_KEYS.STATS_MAP_CRUMBS)} />;
 }
 
 /** The way above the map, and a dropdown to jump to any folder of the project. */
 function FolderBar(props: { files: MapFile[] }) {
   return (
     <div class={styles.folderBar}>
-      <Crumbs files={props.files} />
+      <Crumbs />
       <FolderChoice files={props.files} />
     </div>
   );
 }
 
-/** The name of a folder on the way: the root has a text of its own. */
+/** The name of a folder on the way: the root has a text of its own, any other folder its last
+ * path segment. */
 function crumbText(folder: string): string {
-  return folder === MAP_ROOT ? t(I18N_KEYS.STATS_MAP_FOLDER_ALL) : folder;
+  return folder === MAP_ROOT ? t(I18N_KEYS.STATS_MAP_FOLDER_ALL) : baseName(folder);
 }
 
 function Stat(props: { value: string; label: string; over?: boolean }) {

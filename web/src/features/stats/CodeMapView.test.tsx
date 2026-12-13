@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, screen, waitFor, within } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer } from "../../tests/commands";
@@ -64,7 +64,12 @@ describe("the tab Code map (ADR 0195)", () => {
     await openMap();
     await openFolder(/^src\/api: 1,580 lines/);
     const trail = await screen.findByRole("navigation", { name: /Path of the folder/ });
-    expect(trail.textContent).toContain("src/api");
+    expect(trail.textContent).toBe("All folders›src›api");
+    expect(
+      within(trail)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["All folders", "src"]);
     fireEvent.keyDown(await screen.findByRole("button", { name: /Auth\.cs: 620 lines/ }), {
       key: "Escape",
     });

@@ -175,3 +175,6 @@ export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
 
 export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";
+
+/** The sign between two steps of a breadcrumb. */
+export const BREADCRUMB_SEPARATOR = "›";
