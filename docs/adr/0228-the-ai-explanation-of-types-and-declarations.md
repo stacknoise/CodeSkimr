@@ -1,6 +1,6 @@
 # 0228 – The AI explanation of types and declarations
 
-Status: proposed. Label `blueprint-change` (it widens the scope of ADR 0158 and ADR 0187) and `security-sensitive` (it changes which source text leaves the machine). The product owner asked on 2026-12-13 to start with this step ("Stufe 1"); modules and namespaces are not part of it.
+Status: accepted (the product owner accepted it on 2026-12-13). Label `blueprint-change` (it widens the scope of ADR 0158 and ADR 0187) and `security-sensitive` (it changes which source text leaves the machine). The product owner asked on 2026-12-13 to start with this step ("Stufe 1"); modules and namespaces are not part of it.
 
 ## Context
 
