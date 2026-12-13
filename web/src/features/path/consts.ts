@@ -100,3 +100,6 @@ export const FLOW = {
 export const FLOW_NAME_CHARS = 22;
 /** The lane of symbols whose layer is not known. */
 export const NO_LAYER = "";
+
+/** The commands of an SVG path of the flow diagram and the separators of its text. */
+export const PATH_DATA = { move: "M", curve: "C", line: "L", space: " ", newline: "\n" } as const;

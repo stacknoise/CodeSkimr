@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { CUT_MARK, TWICE } from "../sequence/consts";
 import { CallPanel } from "../sequence/CallPanel";
 import { clipEnd } from "../sequence/layout";
-import { FLOW, FLOW_NAME_CHARS, KIND_TEXT, NO_LAYER } from "./consts";
+import { FLOW, FLOW_NAME_CHARS, KIND_TEXT, NO_LAYER, PATH_DATA } from "./consts";
 import { layoutFlow, type Flow, type FlowEdge, type FlowNode } from "./flow";
 import { shortEnd } from "./model";
 import { usePickedStep } from "./picked";
@@ -13,22 +13,32 @@ import styles from "./Path.module.css";
 
 // explorer-jump: a press on a box selects the step; the panel below it (CallPanel) links the symbols.
 
+/** Joins the commands of an SVG path: a command letter and its point, in the order given. */
+function data(...parts: [string, number, number][]): string {
+  return parts
+    .map(([command, x, y]) => command + [x, y].join(PATH_DATA.space))
+    .join(PATH_DATA.space);
+}
+
 /** The curve of one arrow from the right edge of a box to the left edge of the next. */
 function curve(edge: FlowEdge): string {
   const lead = Math.min(FLOW.curve, (edge.toX - edge.fromX) / TWICE);
-  return [
-    `M${edge.fromX} ${edge.fromY}`,
-    `C${edge.fromX + lead} ${edge.fromY}`,
-    `${edge.toX - lead} ${edge.toY}`,
-    `${edge.toX - FLOW.headLength} ${edge.toY}`,
-  ].join(" ");
+  return data(
+    [PATH_DATA.move, edge.fromX, edge.fromY],
+    [PATH_DATA.curve, edge.fromX + lead, edge.fromY],
+    ["", edge.toX - lead, edge.toY],
+    ["", edge.toX - FLOW.headLength, edge.toY],
+  );
 }
 
 /** The arrow head: a small open "V" at the tip. */
 function head(edge: FlowEdge): string {
-  const tip = edge.toX;
-  const base = tip - FLOW.headLength;
-  return `M${base} ${edge.toY - FLOW.headHalf} L${tip} ${edge.toY} L${base} ${edge.toY + FLOW.headHalf}`;
+  const base = edge.toX - FLOW.headLength;
+  return data(
+    [PATH_DATA.move, base, edge.toY - FLOW.headHalf],
+    [PATH_DATA.line, edge.toX, edge.toY],
+    [PATH_DATA.line, base, edge.toY + FLOW.headHalf],
+  );
 }
 
 /** One arrow: the line, its head and the word for the kind of use; a press selects the step. */
@@ -83,7 +93,7 @@ function Ghost(props: { edge: FlowEdge; target: FlowNode }) {
   return (
     <Show when={props.edge.alternatives.length > 0}>
       <g class={styles.ghost}>
-        <title>{names().join("\n")}</title>
+        <title>{names().join(PATH_DATA.newline)}</title>
         <rect
           x={props.target.x}
           y={props.target.y + FLOW.boxHeight + FLOW.ghostGap}
