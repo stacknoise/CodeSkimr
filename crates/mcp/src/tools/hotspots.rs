@@ -72,11 +72,11 @@ impl Tools {
     ) -> Result<Value, McpError> {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let scope = self.scope(args.project)?;
-        to_json(&self.hotspot_answer(scope, args)?)
+        to_json(&self.hotspot_answer(&scope, args)?)
     }
 
     /// The ranked files of the newest snapshot of `scope`, cut to the limit of the call.
-    fn hotspot_answer(&self, scope: Scope, args: &HotspotsArgs) -> Result<Answer, McpError> {
+    fn hotspot_answer(&self, scope: &Scope, args: &HotspotsArgs) -> Result<Answer, McpError> {
         let limit = self.apply_limit(args.limit);
         let window = window_of(args.window);
         let found = self
