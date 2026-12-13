@@ -124,3 +124,5 @@ member_hints = ["subscribe*", "attach*", "register*", "add*listener*", "add*obse
 # Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
 measured = false
 demands = ["override"]
+# A base with variants and a holder with an observer method is too common without the name: a State family held by an observed order would count as an observer.
+hint_required = true
