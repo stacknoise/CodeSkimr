@@ -24,6 +24,7 @@ pub mod drift;
 pub mod error;
 pub mod events;
 pub mod file_report;
+pub mod hotspot_rank;
 pub mod ids;
 pub mod instructions;
 pub mod jobs;
