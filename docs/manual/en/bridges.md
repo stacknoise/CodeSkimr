@@ -59,7 +59,7 @@ Under the rules the screen offers suggestions that you open as a new rule with *
 | Question                                        | Answer                                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Which contracts between languages are declared? | The tab **Rules**: one card per rule with kind, contract and the sides of the provider and the consumer.    |
-| Which symbols does a rule link?                 | The tab **Links**: rule, kind, consumer, provider, their files, contract and source.                          |
+| Which symbols does a rule link?                 | The tab **Links**: rule, kind, consumer, provider, their files, contract and source.                        |
 | Where does a bridge take effect?                | On the screen "Usages", in the view "Change", in `find_usages` and `impact_of_change` (field `via_bridge`). |
 | How certain is such a link?                     | It is declared, never checked, and counted apart from the certain and probable usages.                      |
 

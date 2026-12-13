@@ -122,11 +122,11 @@ The list has the same filter row, with "Only with open places" greyed out and ex
 
 ### What you can read
 
-| Question                                | Answer                                                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| What is new, changed, removed or moved? | The four figures at the top and the list with the reason (signature, visibility, value or content).    |
-| Where did a symbol go?                  | A moved symbol shows its old and its new file.                                                  |
-| Was a symbol renamed?                   | It shows as removed and new, because kind, qualified name and parameter types have to be equal. |
+| Question                                | Answer                                                                                              |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| What is new, changed, removed or moved? | The four figures at the top and the list with the reason (signature, visibility, value or content). |
+| Where did a symbol go?                  | A moved symbol shows its old and its new file.                                                      |
+| Was a symbol renamed?                   | It shows as removed and new, because kind, qualified name and parameter types have to be equal.     |
 
 ### Example
 

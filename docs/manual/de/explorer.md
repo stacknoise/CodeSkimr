@@ -273,11 +273,11 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 - Beim Pseudocode bekommt die KI den Code mit Zeilennummern und sagt zu jeder Pseudocode-Zeile, welche Codezeilen sie beschreibt. Ein Klick auf eine Pseudocode-Zeile markiert diese Codezeilen, ein Klick auf eine Codezeile markiert die passende Pseudocode-Zeile.
 - Nennt die KI Zeilen, die nicht zur Methode gehören, bleibt die Pseudocode-Zeile ohne Verknüpfung (ausgegraut, der Tooltip sagt warum). Es wird nie Code außerhalb der Methode markiert.
 
-| Frage | Antwort |
-|---|---|
-| Wo stehen die Zeilennummern? | Links im Code; dieselben Nummern gehen an die KI. |
-| Warum ist eine Pseudocode-Zeile ausgegraut? | Die KI hat Zeilen genannt, die nicht zur Methode gehören. |
-| Ist der Pseudocode genau? | Er stammt von der KI und kann Fehler enthalten; prüfen Sie ihn am Code. |
+| Frage                                       | Antwort                                                                 |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| Wo stehen die Zeilennummern?                | Links im Code; dieselben Nummern gehen an die KI.                       |
+| Warum ist eine Pseudocode-Zeile ausgegraut? | Die KI hat Zeilen genannt, die nicht zur Methode gehören.               |
+| Ist der Pseudocode genau?                   | Er stammt von der KI und kann Fehler enthalten; prüfen Sie ihn am Code. |
 
 **Gespeicherte Erklärungen**
 

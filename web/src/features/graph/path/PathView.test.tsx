@@ -33,6 +33,7 @@ const ANSWER = {
           callee: at(2, "Shop.Svc.Do"),
           path: "Ctl.cs",
           line: 4,
+          kind: "call",
           confidence: "certain",
           verified: false,
           alternatives: [],
@@ -42,6 +43,7 @@ const ANSWER = {
           callee: at(3, "Shop.Repo.Read"),
           path: "Svc.cs",
           line: 9,
+          kind: "read",
           confidence: "probable",
           verified: false,
           alternatives: [at(5, "Shop.Cache.Read")],
@@ -117,6 +119,8 @@ describe("PathView", () => {
     expect(screen.getByText("Checked")).toBeInTheDocument();
     expect(screen.getAllByText("Presumed").length).toBe(2);
     expect(screen.getByText("Shop.Cache.Read")).toBeInTheDocument();
+    expect(screen.getAllByRole("cell", { name: "Call" })).toHaveLength(1);
+    expect(screen.getAllByRole("cell", { name: "Read" })).toHaveLength(1);
   });
 
   it("draws the chosen path as a sequence diagram", async () => {

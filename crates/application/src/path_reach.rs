@@ -1,13 +1,14 @@
 //! The symbols a call path can start from or lead to (ADR 0217): a breadth first search over the
-//! references of kind call, forwards from a symbol (what it reaches) or backwards (what reaches
+//! references of kind call, read, write and type use, forwards from a symbol (what it reaches) or backwards (what reaches
 //! it). It lets the page offer only the symbols that make a path possible.
 
 use std::collections::{BTreeSet, VecDeque};
 
-use codeskimr_domain::{Confidence, ReferenceKind, SymbolId};
+use codeskimr_domain::{Confidence, SymbolId};
 
 use crate::consts::{PATH_DEFAULT_DEPTH, PATH_MAX_DEPTH, PATH_MAX_EXPANSIONS, REACH_MAX_SYMBOLS};
 use crate::error::CodedError;
+use crate::path_search::is_step_kind;
 use crate::ports::{SymbolLabel, UsageEntry};
 
 /// The way the calls are followed.
@@ -41,10 +42,10 @@ pub struct ReachOutcome {
     pub cut: bool,
 }
 
-/// The symbol at the far end of a call in `way`, with whether the call is only presumed;
-/// `None` for a reference that is no call.
+/// The symbol at the far end of a reference in `way`, with whether it is only presumed; `None` for
+/// a reference that is no step of a path.
 fn far_end(entry: UsageEntry, way: Way) -> Option<(SymbolLabel, bool)> {
-    if entry.reference.kind != ReferenceKind::Call {
+    if !is_step_kind(entry.reference.kind) {
         return None;
     }
     let presumed = entry.reference.confidence != Confidence::Certain;
@@ -135,6 +136,8 @@ where
 mod tests {
     use super::*;
 
+    use codeskimr_domain::ReferenceKind;
+
     use crate::path_search::tests::{call, label};
 
     fn entry(from: u64, to: u64, kind: ReferenceKind, confidence: Confidence) -> UsageEntry {
@@ -187,14 +190,16 @@ mod tests {
     }
 
     #[test]
-    fn only_calls_count_and_the_depth_limits_the_walk() {
+    fn calls_and_accesses_count_imports_do_not_and_the_depth_limits_the_walk() {
         let edges = [
             (1, 2, CALL, SURE),
             (2, 3, CALL, SURE),
             (1, 4, ReferenceKind::Read, SURE),
+            (1, 5, ReferenceKind::TypeUse, SURE),
+            (1, 6, ReferenceKind::Import, SURE),
         ];
         let out = find_reachable(&label(1), Way::Forward, 1, index(&edges, Way::Forward)).unwrap();
-        assert_eq!(ids(&out), vec![(2, 1)]);
+        assert_eq!(ids(&out), vec![(2, 1), (4, 1), (5, 1)]);
     }
 
     #[test]

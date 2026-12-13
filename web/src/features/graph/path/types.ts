@@ -6,6 +6,8 @@ export interface StepOut {
   callee: PlaceOut;
   path: string;
   line: number;
+  /** How the callee is used: `call`, `read`, `write` or `type_use`. */
+  kind: string;
   confidence: string;
   verified: boolean;
   alternatives: PlaceOut[];

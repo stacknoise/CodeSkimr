@@ -16,6 +16,7 @@ const step = (from: [number, string], to: [number, string], confidence = "certai
   callee: at(...to),
   path: "a.cs",
   line: 3,
+  kind: "call",
   confidence,
   verified: false,
   alternatives: [],

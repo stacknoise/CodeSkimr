@@ -59,7 +59,7 @@ Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** al
 | Frage                                           | Antwort                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Welche Verträge zwischen Sprachen sind erklärt? | Der Reiter **Regeln**: eine Karte je Regel mit Art, Vertrag und den Seiten des Anbieters und des Nutzers.             |
-| Welche Symbole verknüpft eine Regel?            | Der Reiter **Verknüpfungen**: Regel, Art, Nutzer, Anbieter, deren Dateien, Vertrag und Quelle.                           |
+| Welche Symbole verknüpft eine Regel?            | Der Reiter **Verknüpfungen**: Regel, Art, Nutzer, Anbieter, deren Dateien, Vertrag und Quelle.                        |
 | Wo wirkt eine Brücke?                           | Auf der Seite „Verwendungen“, in der Ansicht „Änderung“, in `find_usages` und `impact_of_change` (Feld `via_bridge`). |
 | Wie sicher ist so eine Verbindung?              | Sie ist deklariert, nie geprüft, und wird getrennt von den sicheren und wahrscheinlichen Verwendungen gezählt.        |
 
