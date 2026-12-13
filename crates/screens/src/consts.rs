@@ -136,3 +136,20 @@ pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_DESCRIPTION;
 /// Version of the answers of the commands of the setting `architecture.agent_write`.
 pub const ARCHITECTURE_SCHEMA: u32 = 1;
+
+/// What stands between the number of a line and the line in the text that is sent as pseudocode
+/// input.
+pub const NUMBER_SEPARATOR: &str = ": ";
+/// The mark of a code fence.
+pub const FENCE_MARK: &str = "```";
+/// Most entries a pseudocode answer may have; more is not an answer to take.
+pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
+/// Most characters one sentence of a pseudocode answer may have.
+pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+/// A line end.
+pub const LINE_JOIN: &str = "\n";
+
+/// The word of the digest for a type (ADR 0228).
+pub const SUBJECT_TYPE: &str = "type";
+/// The word of the digest for a declaration without a body (ADR 0228).
+pub const SUBJECT_DECLARATION: &str = "declaration";

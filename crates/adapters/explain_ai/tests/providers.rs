@@ -9,8 +9,8 @@ use std::thread;
 use codeskimr_application::config::{AiProvider, Config, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiExplainer, AiOutput, AiRequest, AnswerLanguage, AuthError, Credential, CredentialStore,
-    DetailLevel, LockedSecret,
+    AiExplainer, AiOutput, AiRequest, AiSubject, AnswerLanguage, AuthError, Credential,
+    CredentialStore, DetailLevel, LockedSecret,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::CredentialId;
@@ -208,6 +208,7 @@ fn request() -> AiRequest<'static> {
         language: "csharp",
         code: "int Twice(int x) => x * 2;",
         output: AiOutput::Explanation,
+        subject: AiSubject::Body,
         level: DetailLevel::Simple,
         answer_language: AnswerLanguage::En,
     }

@@ -55,6 +55,25 @@ export type AiProvider = (typeof AI_PROVIDER)[keyof typeof AI_PROVIDER];
 /** The kinds of symbol that have a body to explain (`SymbolKind::is_callable`). */
 export const CALLABLE_KINDS: readonly string[] = ["function", "method", "constructor"];
 
+/** The kinds of symbol that the AI explains (`SymbolKind::is_explainable`, ADR 0228): the callable
+ * ones, the types and the declarations without a body. */
+export const EXPLAINABLE_KINDS: readonly string[] = [
+  ...CALLABLE_KINDS,
+  "class",
+  "interface",
+  "trait",
+  "record",
+  "struct",
+  "enum",
+  "union",
+  "property",
+  "field",
+  "constant",
+  "event",
+  "enum_member",
+  "type_alias",
+];
+
 /** The error code of a language without a flow diagram (XPL-202). */
 export const FLOW_OFF_CODE = "XPL-202";
 

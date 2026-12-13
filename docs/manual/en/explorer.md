@@ -252,8 +252,14 @@ Once it is set up, the view "AI explanation" shows the code next to the explanat
 **What is sent**
 
 - Opening it sends nothing: the view first says how many lines and characters would go to whom.
-- Only the button **Send** sends the text of that one method and the name of the language. File names, paths, the project name and other files never go along.
+- Only the button **Send** sends the text of that one symbol and the name of the language. File names, paths, the project name and other files never go along.
 - Code that looks like a key or a password, and text over the limit `explain.ai.max_chars`, is not sent.
+
+**Which symbols can be explained**
+
+- The AI explains functions, methods and constructors, and also types (classes, interfaces, records, structs, enums) and declarations without a body (fields, properties, constants, events, enum members, type aliases). There is no explanation for namespaces and modules, they have no text of their own.
+- If a type is longer than the limit `explain.ai.max_chars`, only an outline goes out: the first line of the type and the first line of each member, without the bodies. The preview says so.
+- Types and declarations have no flow diagram, no sequence and no pseudocode; these entries are greyed out.
 
 **While the AI works**
 

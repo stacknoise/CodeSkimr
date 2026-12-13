@@ -13,7 +13,7 @@ use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Req
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
-    QualifiedName, SymbolId,
+    QualifiedName, SymbolId, SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -147,6 +147,8 @@ pub struct ExplainOut {
 
 /// A symbol with a body and the lines of the file it lies in.
 pub(super) struct SymbolCode {
+    /// The snapshot the symbol was read from.
+    pub(super) snapshot: codeskimr_domain::SnapshotId,
     /// The symbol.
     pub(super) detail: SymbolDetail,
     /// First and last line of the symbol, counted from 0.
@@ -229,7 +231,10 @@ impl SymbolExplain {
         principal: Principal,
         input: &ExplainInput,
     ) -> Result<ExplainOut, CodedError> {
-        let code = self.read_symbol(principal, input)?;
+        let code = match input.mode {
+            ExplainMode::Code => self.read_declared(principal, input)?,
+            ExplainMode::Flow => self.read_symbol(principal, input)?,
+        };
         let (first, last) = code.span;
         let graph = match input.mode {
             ExplainMode::Code => None,
@@ -261,13 +266,33 @@ impl SymbolExplain {
         principal: Principal,
         input: &ExplainInput,
     ) -> Result<SymbolCode, CodedError> {
+        self.read_kind(principal, input, SymbolKind::is_callable)
+    }
+
+    /// Like `read_symbol`, but also for a type and for a declaration without a body, which have
+    /// no flow but can be shown and explained by the AI (ADR 0228).
+    pub(super) fn read_declared(
+        &self,
+        principal: Principal,
+        input: &ExplainInput,
+    ) -> Result<SymbolCode, CodedError> {
+        self.read_kind(principal, input, SymbolKind::is_explainable)
+    }
+
+    /// The symbol that the input names, if its kind passes `accepts`.
+    fn read_kind(
+        &self,
+        principal: Principal,
+        input: &ExplainInput,
+        accepts: fn(SymbolKind) -> bool,
+    ) -> Result<SymbolCode, CodedError> {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
         let root = folder_of(&project.source)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
-        if !detail.symbol.kind.is_callable() {
+        if !accepts(detail.symbol.kind) {
             return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
         }
         let span = &detail.symbol.span;
@@ -287,6 +312,7 @@ impl SymbolExplain {
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
         Ok(SymbolCode {
+            snapshot,
             detail,
             span: (first, last),
             file: file.lines,

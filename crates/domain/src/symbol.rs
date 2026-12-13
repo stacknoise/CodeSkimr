@@ -96,6 +96,24 @@ impl SymbolKind {
         matches!(self, Self::Function | Self::Method | Self::Constructor)
     }
 
+    /// Whether the AI can explain the symbol (ADR 0228): a callable one, a type, or a declaration
+    /// without a body (property, field, constant, event, enum member, type alias).
+    // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
+    #[must_use]
+    pub const fn is_explainable(self) -> bool {
+        self.is_callable()
+            || self.is_type()
+            || matches!(
+                self,
+                Self::Property
+                    | Self::Field
+                    | Self::Constant
+                    | Self::Event
+                    | Self::EnumMember
+                    | Self::TypeAlias
+            )
+    }
+
     /// Whether the symbol is a type that holds members.
     // codeskimr: allow CHK-102 lists the kinds that match, as every such predicate does
     #[must_use]
@@ -192,4 +210,31 @@ pub struct Symbol {
     /// parameter is the receiver (`this string text` in C#): a call `value.Name()` that no member
     /// of the type of `value` answers reaches it (ADR 0191, amendment of 2026-12-07).
     pub form: CallForm,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SymbolKind;
+
+    #[test]
+    fn the_ai_explains_bodies_types_and_declarations_but_not_containers() {
+        for kind in [
+            SymbolKind::Function,
+            SymbolKind::Class,
+            SymbolKind::Enum,
+            SymbolKind::Field,
+            SymbolKind::Property,
+            SymbolKind::EnumMember,
+            SymbolKind::TypeAlias,
+        ] {
+            assert!(kind.is_explainable(), "{kind:?}");
+        }
+        for kind in [
+            SymbolKind::Module,
+            SymbolKind::Namespace,
+            SymbolKind::Parameter,
+        ] {
+            assert!(!kind.is_explainable(), "{kind:?}");
+        }
+    }
 }

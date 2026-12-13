@@ -21,6 +21,8 @@ export interface AiAnswer {
   sent: boolean;
   /** The explanation was kept from an earlier request; nothing was sent now. */
   cached: boolean;
+  /** The text is an outline of a long type: its first line and the first line of each member. */
+  text_form: "whole" | "outline";
   /** The text stops at the token limit of the model, not where the explanation ended. */
   cut_off: boolean;
   /** Since when a request for this very text runs (milliseconds since 1970), or `null`. */

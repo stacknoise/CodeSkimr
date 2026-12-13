@@ -16,8 +16,8 @@ use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerLanguage, AnswerToKeep, ContentDigest,
-    DetailLevel,
+    AiAnswer, AiExplainer, AiOutput, AiRequest, AiSubject, AnswerLanguage, AnswerToKeep,
+    ContentDigest, DetailLevel,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
@@ -25,12 +25,11 @@ use codeskimr_domain::{JobKind, Permission, Principal, ProjectId, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    LINE_OFFSET, LOG_AI_EXPLAIN_SENT, MODE_AI, OUTPUT_EXPLANATION, OUTPUT_PSEUDOCODE,
-    PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
+    FORM_OUTLINE, FORM_WHOLE, LINE_OFFSET, LOG_AI_EXPLAIN_SENT, MODE_AI, OUTPUT_EXPLANATION,
+    OUTPUT_PSEUDOCODE, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
     SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
 };
 use super::explain_ai_inflight::{AiInflight, Refused};
-use super::explain_ai_pseudocode::{PseudoLine, Span, numbered, parse};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
@@ -38,6 +37,8 @@ use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
 use codeskimr_screens::explain_cache::AiCache;
+use codeskimr_screens::explain_outline::{member_starts, subject_of, subject_word, type_text};
+use codeskimr_screens::explain_pseudocode::{PseudoLine, Span, numbered, parse};
 use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
 
 /// What the command needs.
@@ -140,6 +141,9 @@ pub struct AiExplainOut {
     pub pseudocode: Option<Vec<PseudoLine>>,
     /// The model that wrote it; only if the text was sent.
     pub model: Option<String>,
+    /// What form the text that is sent has: `whole`, or `outline` for a long type, of which only
+    /// the first line and the first line of each member go out (ADR 0228).
+    pub text_form: &'static str,
     /// The explanation stops at the token limit of the model, not where it ended. Such an answer is
     /// shown with a note and never kept.
     pub cut_off: bool,
@@ -149,13 +153,21 @@ pub struct AiExplainOut {
 /// symbol and the path of its file.
 struct Previewed {
     out: AiExplainOut,
-    text: String,
+    text: Sent,
     span: Span,
     path: String,
 }
 
+/// The text of a symbol: what is sent, the whole text of the symbol (its digest tells whether the
+/// symbol changed) and what the text is.
+struct Sent {
+    payload: String,
+    whole: String,
+    subject: AiSubject,
+}
+
 /// What is sent: the text, the settings that count and the lines of the symbol.
-type Sending<'a> = (&'a str, &'a ExplainAi, Span);
+type Sending<'a> = (&'a Sent, &'a ExplainAi, Span);
 
 /// The explanation of a symbol by an AI provider.
 pub struct SymbolExplainAi {
@@ -246,12 +258,17 @@ impl SymbolExplainAi {
         let reader = SymbolExplain {
             ports: Arc::clone(&self.ports.explain),
         };
-        let code = reader.read_symbol(principal, &read_input(input))?;
-        let text = sent_text(&code, input.output);
-        check_sendable(&text, settings.max_chars)?;
-        let digest = self.digest_of(&code, (&text, input.output), settings)?;
-        let mut out = preview(&code, &text, (settings.provider, digest));
+        let code = reader.read_declared(principal, &read_input(input))?;
+        let subject = subject_of(code.detail.symbol.kind);
+        if subject != AiSubject::Body && input.output == AiOutput::Pseudocode {
+            return Err(CodedError::new(ErrorCode::SymbolHasNoBody));
+        }
+        let (text, outline) = self.text_of(&code, (input.output, subject), settings.max_chars);
+        check_sendable(&text.payload, settings.max_chars)?;
+        let digest = self.digest_of(&code, &text, (input.output, settings))?;
+        let mut out = preview(&code, &text.payload, (settings.provider, digest));
         out.output = output_label(input.output);
+        out.text_form = if outline { FORM_OUTLINE } else { FORM_WHOLE };
         let span = Span {
             first: code.span.0.saturating_add(LINE_OFFSET),
             last: code.span.1.saturating_add(LINE_OFFSET),
@@ -263,6 +280,36 @@ impl SymbolExplainAi {
             span,
             path,
         })
+    }
+
+    /// The text that is sent for the symbol, and whether it is an outline of a long type.
+    fn text_of(
+        &self,
+        code: &SymbolCode,
+        (output, subject): (AiOutput, AiSubject),
+        max_chars: u32,
+    ) -> (Sent, bool) {
+        let whole = sent_text(code, output);
+        let (sent, outline) = if subject == AiSubject::Type {
+            let index = self.ports.explain.explorer.index.as_ref();
+            let starts = member_starts(index, code.snapshot, code.detail.symbol.id);
+            let shape = (code.file.as_slice(), code.span.0, starts.as_slice());
+            type_text(
+                whole.clone(),
+                usize::try_from(max_chars).unwrap_or(usize::MAX),
+                shape,
+            )
+        } else {
+            (whole.clone(), false)
+        };
+        (
+            Sent {
+                payload: sent,
+                whole,
+                subject,
+            },
+            outline,
+        )
     }
 
     /// Puts the kept answer for `key` into `out`; `false` if none is kept.
@@ -283,8 +330,8 @@ impl SymbolExplainAi {
     fn digest_of(
         &self,
         code: &SymbolCode,
-        (text, output): (&str, AiOutput),
-        settings: &ExplainAi,
+        text: &Sent,
+        (output, settings): (AiOutput, &ExplainAi),
     ) -> Result<String, CodedError> {
         let provider = provider_label(settings.provider);
         let (model, endpoint) = match settings.provider {
@@ -295,14 +342,17 @@ impl SymbolExplainAi {
             _ => (settings.anthropic_model.as_str(), <&str>::default()),
         };
         let language = code.detail.language.to_string();
-        let hash = self.ports.digest.digest(&[
+        let mut parts = vec![
             provider,
             model,
             endpoint,
             &language,
             output_label(output),
-            text,
-        ])?;
+            &text.payload,
+        ];
+        // A function keeps the digest it had before the subject existed (ADR 0228).
+        parts.extend(subject_word(text.subject));
+        let hash = self.ports.digest.digest(&parts)?;
         Ok(hash.as_str().to_owned())
     }
 
@@ -360,8 +410,9 @@ impl SymbolExplainAi {
     ) -> Result<(), CodedError> {
         let request = AiRequest {
             language: &out.language,
-            code: text,
+            code: &text.payload,
             output: input.output,
+            subject: text.subject,
             level: input.level,
             answer_language: input.answer_language,
         };
@@ -381,7 +432,7 @@ impl SymbolExplainAi {
         if !fill_pseudocode(out, &answer.text, span) {
             return Err(CodedError::new(ErrorCode::AiProviderRefused));
         }
-        self.keep_answer(out, (text, path), (input, key), &answer)?;
+        self.keep_answer(out, (&text.whole, path), (input, key), &answer)?;
         out.sent = true;
         out.cut_off = answer.cut_off;
         out.text = Some(answer.text);
@@ -462,7 +513,7 @@ impl SymbolFreshness for NowOfSymbols {
             name: Some(qualified_name.to_owned()),
             mode: ExplainMode::Code,
         };
-        let code = reader.read_symbol(principal, &input).ok()?;
+        let code = reader.read_declared(principal, &input).ok()?;
         let text = sent_text(&code, output);
         let symbol = &code.detail.symbol;
         Some(SymbolNow {
@@ -497,6 +548,7 @@ fn preview(
         sent: false,
         cached: false,
         cut_off: false,
+        text_form: FORM_WHOLE,
         running_since_ms: None,
         partial_text: None,
         text: None,

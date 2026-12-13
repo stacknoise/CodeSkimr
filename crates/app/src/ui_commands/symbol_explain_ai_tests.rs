@@ -609,3 +609,61 @@ fn the_search_finds_only_the_language_of_the_app() {
         .unwrap();
     assert!(german.get("explanations").is_none());
 }
+
+#[test]
+fn a_type_is_sent_whole_and_a_long_one_as_an_outline_that_the_preview_names() {
+    let (fixture, (project, _), (command, recorder)) = switched_on_project();
+    let class = super::tests::type_id(&fixture, project);
+    let whole = ask(&command, (project, &class), false).unwrap();
+    assert!(whole.text_form == "whole" && whole.lines > 2);
+    let (command, recorder_short) = command_with_limit(&fixture, whole.chars - 1);
+    let short = ask(&command, (project, &class), true).unwrap();
+    assert!(short.text_form == "outline" && short.sent);
+    assert_eq!(short.lines, 2, "{short:?}");
+    let sent = asked(&recorder_short);
+    let (_, code) = sent.last().unwrap();
+    assert_eq!(
+        code,
+        "public class Calculator\n    public int Add(int a, int b) { return a + b; }"
+    );
+    nothing_was_sent(&recorder);
+}
+
+/// The command with `max_chars` as the limit.
+fn command_with_limit(fixture: &Fixture, limit: u32) -> (SymbolExplainAi, Arc<Recorder>) {
+    command(fixture, |settings| {
+        switched_on(settings);
+        settings.max_chars = limit;
+    })
+}
+
+#[test]
+fn an_outline_that_is_still_too_long_is_refused() {
+    let (fixture, (project, _), _) = switched_on_project();
+    let class = super::tests::type_id(&fixture, project);
+    let (command, recorder) = command_with_limit(&fixture, 10);
+    let result = ask(&command, (project, &class), true);
+    assert_eq!(result.unwrap_err(), ErrorCode::SymbolTooLongToSend);
+    nothing_was_sent(&recorder);
+}
+
+#[test]
+fn a_type_has_no_pseudocode() {
+    let (fixture, (project, _), (command, recorder)) = switched_on_project();
+    let class = super::tests::type_id(&fixture, project);
+    let who = principal::browser_client();
+    let mut call = input(project, &class, (false, None));
+    call.output = AiOutput::Pseudocode;
+    let error = command.answer(who, &call).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SymbolHasNoBody);
+    nothing_was_sent(&recorder);
+}
+
+#[test]
+fn the_digest_of_a_type_differs_from_that_of_its_method() {
+    let (fixture, (project, add), (command, _)) = switched_on_project();
+    let class = super::tests::type_id(&fixture, project);
+    let method = ask(&command, (project, &add), false).unwrap();
+    let ty = ask(&command, (project, &class), false).unwrap();
+    assert_ne!(method.digest, ty.digest);
+}
