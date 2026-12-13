@@ -4,7 +4,7 @@ callpath-aria = Kürzester Aufrufpfad zwischen zwei Symbolen
 callpath-from = Von
 callpath-to = Nach
 callpath-none = nicht gewählt
-callpath-pick = Wählen …
+callpath-pick = Wählen
 callpath-pick-from = Symbol wählen, bei dem der Pfad beginnt
 callpath-pick-to = Symbol wählen, bei dem der Pfad endet
 callpath-swap = Tauschen
@@ -46,14 +46,14 @@ callpath-action-to-tip = Setzt dieses Symbol als Ziel eines Aufrufpfads und öff
 callpath-swap-tip = Tauscht Start und Ziel des Pfads.
 callpath-reach-from-title = Symbole, die dieses erreichen kann
 callpath-reach-to-title = Symbole, die dieses erreichen können
-callpath-reach-empty = Von hier führt innerhalb von { $depth } Schritten kein Aufrufweg zu einem anderen Symbol. Wähle das andere Ende von Hand mit „Wählen …“.
-callpath-reach-empty-to = Zu diesem Symbol führt innerhalb von { $depth } Schritten von keinem anderen ein Aufrufweg. Wähle das andere Ende von Hand mit „Wählen …“.
-callpath-reach-failed = Die Symbole, die einen Pfad möglich machen, konnten nicht gelesen werden. „Wählen …“ durchsucht alle Symbole.
+callpath-reach-empty = Von hier führt innerhalb von { $depth } Schritten kein Aufrufweg zu einem anderen Symbol. Wähle das andere Ende von Hand mit „Wählen“.
+callpath-reach-empty-to = Zu diesem Symbol führt innerhalb von { $depth } Schritten von keinem anderen ein Aufrufweg. Wähle das andere Ende von Hand mit „Wählen“.
+callpath-reach-failed = Die Symbole, die einen Pfad möglich machen, konnten nicht gelesen werden. „Wählen“ durchsucht alle Symbole.
 callpath-reach-steps = { $count ->
     [one] 1 Schritt
    *[other] { $count } Schritte
 }
-callpath-reach-cut = Die Liste ist gekürzt; „Wählen …“ grenzt sie nach dem Namen ein.
+callpath-reach-cut = Die Liste ist gekürzt; „Wählen“ grenzt sie nach dem Namen ein.
 callpath-pick-reachable = Angeboten werden nur Symbole, zu denen oder von denen ein Pfad zum anderen Ende führt.
 callpath-reverse = In der Gegenrichtung gibt es einen Pfad.
 callpath-reverse-swap = Start und Ziel tauschen

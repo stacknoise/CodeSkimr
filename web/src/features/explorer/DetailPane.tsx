@@ -67,7 +67,7 @@ function Action(props: {
   );
 }
 
-/** The button "Check a rename…": it opens the dialog for the shown symbol and changes nothing. */
+/** The button "Check a rename": it opens the dialog for the shown symbol and changes nothing. */
 function RenameAction(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
     <Button
@@ -89,7 +89,7 @@ function RenameAction(props: { symbol: number; name: string; qualified: string; 
   );
 }
 
-/** The button "Compare…": it opens the search to pick the second symbol (ADR 0154). */
+/** The button "Compare": it opens the search to pick the second symbol (ADR 0154). */
 function CompareAction(props: { symbol: number; qualified: string }) {
   return (
     <Button

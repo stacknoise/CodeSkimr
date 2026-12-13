@@ -20,13 +20,13 @@ describe("the Browse button of the new-project form", () => {
     dialog(false, () => answer({ path: null }));
     render(() => <ProjectsScreen />);
     await screen.findByLabelText(SOURCE_LABEL);
-    expect(screen.queryByRole("button", { name: "Browse …" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Browse" })).toBeNull();
   });
 
   it("puts the chosen folder into the field and asks to check it", async () => {
     dialog(true, () => answer({ path: "/work/shop" }));
     render(() => <ProjectsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Browse …" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse" }));
     await waitFor(() =>
       expect(screen.getByPlaceholderText(/Paste a folder/)).toHaveValue("/work/shop"),
     );
@@ -38,7 +38,7 @@ describe("the Browse button of the new-project form", () => {
     render(() => <ProjectsScreen />);
     const field = await screen.findByPlaceholderText(/Paste a folder/);
     fireEvent.input(field, { target: { value: "/typed" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Browse …" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(field).toHaveValue("/typed");
     expect(screen.queryByText(/Folder taken over/)).toBeNull();
@@ -47,7 +47,7 @@ describe("the Browse button of the new-project form", () => {
   it("says that it waits, and stops waiting on request", async () => {
     dialog(true, () => new Promise(() => {}) as never);
     render(() => <ProjectsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Browse …" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse" }));
     expect(await screen.findByText("Folder dialog open")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Stop waiting" }));
     await waitFor(() => expect(screen.queryByText("Folder dialog open")).toBeNull());
