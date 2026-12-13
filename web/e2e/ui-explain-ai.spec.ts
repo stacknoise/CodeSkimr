@@ -91,6 +91,8 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("button", { name: /Limit/ }).first().click();
   await page.getByRole("tab", { name: "Explanation" }).click();
+  // Send only once the preview of this declaration is there, not the one of the method before it.
+  await expect(page.getByText(/Nothing sent yet/)).toBeVisible();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(LIMIT_EXPLANATION)).toBeVisible();
   await shot(page, SHOTS, `declaration-${theme}`, info);
