@@ -264,11 +264,11 @@ cli-cmd-usages = List where a symbol is used, or what it uses (the answer of fin
 cli-cmd-impact = List what a change of a symbol can reach (the answer of impact_of_change)
 cli-cmd-context = Give signature, callers, dependencies, affected files and notes of a symbol in one answer (the answer of get_context)
 cli-cmd-unused = List the symbols for which no usage was found, with the reason for each (the answer of find_unused)
-cli-cmd-rules = Judge the architecture rules of the project file against the newest snapshot; fails only for violations that the held state does not have (the answer of check_rules)
-cli-query-rules-head = Rules: { $new } new, { $held } held as old burdens, { $resolved } resolved.
+cli-cmd-rules = Judge the architecture rules of the project file against the newest snapshot; fails only for violations that the baseline does not know (the answer of check_rules)
+cli-query-rules-head = Rules: { $new } new, { $held } in the baseline, { $resolved } resolved.
 cli-query-rules-held = { $entries ->
-    [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
-   *[other] State held on { $date }: { $entries } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
+    [one] Baseline updated on { $date }: 1 violation now counts as known. Commit the file .codeskimr-baseline.toml.
+   *[other] Baseline updated on { $date }: { $entries } violations now count as known. Commit the file .codeskimr-baseline.toml.
 }
 cli-query-rules-coverage = Checked { $checked } references. { $uncertain } more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: { $possible }. { $narrowed } places name several candidates of which one is allowed; they are not counted.
 cli-query-rules-possible-head = Possible violations (not counted and not held; they only hint where to look, level 2 makes them sure):
@@ -278,14 +278,14 @@ cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = The project file declares no architecture rules.
 cli-query-rules-rule = { $rule }: { $new } new of { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
-        [true] held
+        [true] known
        *[other] NEW
     }, { $places ->
         [one] 1 place
        *[other] { $places } places
     })
 cli-arg-explain = List every place of every violation, not only the first
-cli-arg-hold = Hold the state instead of judging: every violation of now counts as an old burden; writes .codeskimr-baseline.toml next to the project file (folder projects only)
+cli-arg-hold = Update the baseline instead of judging: every violation of now counts as known; writes .codeskimr-baseline.toml next to the project file (folder projects only)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } modules, weakest edge { $weakest ->
         [one] 1 reference
        *[other] { $weakest } references
@@ -296,7 +296,7 @@ cli-query-rules-cycle-line = { $chain }  ({ $modules } modules, weakest edge { $
         [one] 1 edge
        *[other] { $edges } edges
     }, { $held ->
-        [true] held
+        [true] known
        *[other] NEW
     })
 cli-arg-query-text = Part of the symbol name; the characters must appear in this order

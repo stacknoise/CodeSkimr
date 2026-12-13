@@ -23,7 +23,7 @@ Three charts stand side by side (on a narrow window they wrap into rows): layer 
 - **Time span** limits the charts to the last 30 days, 3 months, 6 months, a year or all scans.
 - **Put together** shows one point for every scan, or the last scan of each day or week.
 - **Markers** shows the versions and the rules, only one of them, or none.
-- **Show old burdens apart** draws the layer violations that the baseline hides as a line of their own next to the new ones. Switched off, the chart shows one line for all.
+- **Show known violations apart** draws the layer violations that the baseline hides as a line of their own next to the new ones. Switched off, the chart shows one line for all.
 - The wheel zooms the time axis around the pointer, a drag with the mouse moves it, and the button **Fit** shows all again.
 - A press on a column head of the table sorts it; the columns can be widened by dragging the handle of the head.
 - A point shows its time and its value as a tooltip.
@@ -34,7 +34,7 @@ Three charts stand side by side (on a narrow window they wrap into rows): layer 
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Does the architecture erode?                   | The column "Development": "better", "worse" or "the same" compared with 30 days ago, or with 6 months ago if the project is younger. |
 | Is a jump caused by my code?                   | Look for a dashed line at the jump. A new program version or changed rules can move a figure without a change in the code.           |
-| Are the old burdens shrinking or only the new? | Switch on "Show old burdens apart".                                                                                                  |
+| Are the known violations shrinking or only the new? | Switch on "Show known violations apart".                                                                                                  |
 | Which figures were not measured?               | A gap in the line and "–" in the table.                                                                                              |
 
 ### Example
