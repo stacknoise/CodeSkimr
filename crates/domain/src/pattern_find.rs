@@ -217,20 +217,21 @@ fn family(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<Pat
     for base in types.iter().filter(|found| may_base(rule, found)) {
         let variants = replacing(rule, base, index.variants_of(base.id));
         let variants = variants.as_slice();
+        let named = rule.demands(PatternDemand::NamedBase) && hinted(&base.name, rule.type_hints);
         let holders: Vec<&TypeFacts> = index
             .holders_of(base.id)
             .iter()
             .copied()
             .filter(|found| found.id != base.id)
             .filter(|found| !index.variants_of(base.id).iter().any(|v| v.id == found.id))
-            .filter(|found| has_hinted_member(rule, &found.members))
+            .filter(|found| named || has_hinted_member(rule, &found.members))
             .filter(|found| {
-                !rule.member_hints.is_empty()
+                (!named && !rule.member_hints.is_empty())
                     || !rule.demands(PatternDemand::Override)
                     || found.kept.contains(&base.id)
             })
             .collect();
-        if variants.len() < rule.min_variants || holders.is_empty() {
+        if variants.len() < rule.min_variants || (holders.is_empty() && !named) {
             continue;
         }
         let sure = hinted(&base.name, rule.type_hints);
@@ -362,10 +363,18 @@ fn delegator(rule: &PatternRule, types: &[TypeFacts], index: &Index<'_>) -> Vec<
         if !adapts {
             continue;
         }
-        for base in found.bases.iter().filter_map(|id| index.by_id.get(id)) {
-            if !rule.base_kinds.contains(&base.kind) {
-                continue;
-            }
+        let bases: Vec<&TypeFacts> = found
+            .bases
+            .iter()
+            .filter_map(|id| index.by_id.get(id).copied())
+            .filter(|base| rule.base_kinds.contains(&base.kind))
+            .collect();
+        // An adapter that implements no interface of the project gives its callers a plain class
+        // over the foreign type: the type alone is the place.
+        if bases.is_empty() && found.bases.is_empty() {
+            places.push(place(rule, PatternRole::Wrapper, found, found.id, true));
+        }
+        for base in bases {
             places.push(place(rule, PatternRole::Wrapper, found, base.id, true));
             places.push(place(rule, PatternRole::Base, base, base.id, true));
         }
