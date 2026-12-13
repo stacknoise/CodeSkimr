@@ -129,13 +129,13 @@ describe("RulesScreen", () => {
       await screen.findByText("Ban: Shop.Reports must not use Shop.Checkout"),
     ).toBeInTheDocument();
     expect(screen.getByText("1 fail the CI")).toBeInTheDocument();
-    expect(screen.getByText("4 held on 2026-11-26")).toBeInTheDocument();
+    expect(screen.getByText("4 in the baseline of 2026-11-26")).toBeInTheDocument();
     expect(screen.getByText("1 resolved")).toBeInTheDocument();
     expect(screen.getByText("Shop.Reports.Job1.Run")).toBeInTheDocument();
     expect(screen.queryByText("Shop.Reports.Job4.Run")).not.toBeInTheDocument();
     expect(screen.getAllByText("Reports/Job1.cs:18, Reports/Job1.cs:31, …")).toHaveLength(1);
     expect(screen.getByText("1 new")).toBeInTheDocument();
-    expect(screen.getByText("3 old burdens")).toBeInTheDocument();
+    expect(screen.getByText("3 known")).toBeInTheDocument();
     expect(screen.getByText("Only through the public interface")).toBeInTheDocument();
     expect(screen.getAllByText("kept")).toHaveLength(2);
     expect(screen.getByText("Shop.Data.Internal.* only within Shop.Data")).toBeInTheDocument();
@@ -248,8 +248,10 @@ describe("RulesScreen", () => {
     });
     render(() => <RulesScreen />);
     expect(await screen.findByText("1 fail the CI")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hold state" }));
-    expect(await screen.findByText(/State held on 2026-11-26: 5 violations/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update baseline" }));
+    expect(
+      await screen.findByText(/Baseline updated on 2026-11-26: 5 violations/),
+    ).toBeInTheDocument();
     expect(await screen.findByText("0 fail the CI")).toBeInTheDocument();
   });
 
@@ -257,7 +259,7 @@ describe("RulesScreen", () => {
     serve({ holdable: false });
     const first = render(() => <RulesScreen />);
     await screen.findByText("Api → Domain; Data → nothing");
-    const button = screen.getByRole("button", { name: "Hold state" });
+    const button = screen.getByRole("button", { name: "Update baseline" });
     expect(button).toBeDisabled();
     expect(button.getAttribute("title")).toMatch(/Folder projects only/);
     first.unmount();
@@ -265,7 +267,33 @@ describe("RulesScreen", () => {
     serve({ scanned: false, rules: [] });
     render(() => <RulesScreen />);
     await screen.findByText(/has not been scanned yet/);
-    expect(screen.getByRole("button", { name: "Hold state" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Update baseline" })).toBeDisabled();
+  });
+
+  it("opens the entries of the baseline with the tab of the rules", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("rules.baseline_entries")
+          ? answer({ held_on: "2026-12-01", entries: [], total: 0 })
+          : answer(ANSWER),
+      ),
+    );
+    render(() => <RulesScreen />);
+    await screen.findByText("Api → Domain; Data → nothing");
+    fireEvent.click(screen.getByRole("button", { name: "View entries" }));
+    expect(
+      await screen.findByRole("heading", { name: "View and edit the baseline" }),
+    ).toBeVisible();
+    expect(screen.getByRole("tab", { name: /Rules/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("switches the entries button off without a baseline", async () => {
+    serve({ held_on: null, old: 0, resolved: 0 });
+    render(() => <RulesScreen />);
+    await screen.findByText("No baseline");
+    const button = screen.getByRole("button", { name: "View entries" });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute("title")).toMatch(/no entries yet/);
   });
 
   it("shows the failure of holding the state", async () => {
@@ -276,7 +304,7 @@ describe("RulesScreen", () => {
     );
     render(() => <RulesScreen />);
     await screen.findByText("Api → Domain; Data → nothing");
-    fireEvent.click(screen.getByRole("button", { name: "Hold state" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update baseline" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
@@ -303,7 +331,7 @@ describe("RulesScreen", () => {
   it("says why the buttons are off while the rules are still being read", () => {
     serve({});
     render(() => <RulesScreen />);
-    for (const name of ["Add rule", "Open .codeskimr.toml", "Hold state"]) {
+    for (const name of ["Add rule", "Open .codeskimr.toml", "Update baseline"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toBeDisabled();
       expect(button.getAttribute("title")).toMatch(/still being read/);
@@ -336,7 +364,7 @@ describe("RulesScreen", () => {
     serve({ scanned: false, rules: [] });
     render(() => <RulesScreen />);
     await screen.findByText(/has not been scanned yet/);
-    expect(screen.getByRole("button", { name: "Hold state" }).getAttribute("title")).toMatch(
+    expect(screen.getByRole("button", { name: "Update baseline" }).getAttribute("title")).toMatch(
       /not been scanned/,
     );
   });
@@ -360,7 +388,7 @@ describe("RulesScreen", () => {
   it("says so when no state was held and when nothing was scanned or written", async () => {
     serve({ held_on: null, old: 0, resolved: 0 });
     render(() => <RulesScreen />);
-    expect(await screen.findByText("No state held")).toBeInTheDocument();
+    expect(await screen.findByText("No baseline")).toBeInTheDocument();
   });
 
   it("explains an unscanned project and a project file without rules", async () => {
@@ -396,6 +424,6 @@ describe("RulesScreen", () => {
     expect(
       await screen.findByText("Verbot: Shop.Reports darf Shop.Checkout nicht nutzen"),
     ).toBeInTheDocument();
-    expect(screen.getByText("3 Altlasten")).toBeInTheDocument();
+    expect(screen.getByText("3 bekannt")).toBeInTheDocument();
   });
 });

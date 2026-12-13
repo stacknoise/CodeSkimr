@@ -289,6 +289,27 @@ function ConventionsPanel(props: { project: number; answer: ConventionsOut; edit
   );
 }
 
+/** The tab of the conventions; without a check of the conventions there is nothing to compare the
+ * entries with (the dialog is also opened from the screen "Rules"), so a hint stands in its place. */
+function ConventionsTab(props: {
+  project: number;
+  answer: ConventionsOut | null;
+  edit: BaselineEdit;
+}) {
+  return (
+    <Show
+      when={props.answer}
+      fallback={
+        <div class={styles.body}>
+          <p class={styles.hint}>{t(I18N_KEYS.CONVENTIONS_ENTRIES_NEEDS_CHECK)}</p>
+        </div>
+      }
+    >
+      {(answer) => <ConventionsPanel project={props.project} answer={answer()} edit={props.edit} />}
+    </Show>
+  );
+}
+
 /** The tab of the rules: the same, over the held violations of the architecture rules. */
 function RulesPanel(props: { project: number; edit: HeldEdit }) {
   const filters = createFilters(props.edit.entries, {
@@ -384,7 +405,8 @@ function Foot(props: { edits: Edits; onClose: () => void }) {
  * marked until "Save" writes the files. */
 export function BaselineEntriesDialog(props: {
   project: number;
-  answer: ConventionsOut;
+  answer: ConventionsOut | null;
+  tab?: EntriesTab;
   onClose: () => void;
 }) {
   let dialog: HTMLDivElement | undefined;
@@ -392,7 +414,7 @@ export function BaselineEntriesDialog(props: {
     conventions: createBaselineEdit(props.project),
     rules: createHeldEdit(props.project),
   };
-  const [tab, setTab] = createSignal<EntriesTab>(ENTRIES_TAB.conventions);
+  const [tab, setTab] = createSignal<EntriesTab>(props.tab ?? ENTRIES_TAB.conventions);
   useDialog(
     () => props.onClose(),
     () => dialog,
@@ -414,7 +436,7 @@ export function BaselineEntriesDialog(props: {
         when={tab() === ENTRIES_TAB.conventions}
         fallback={<RulesPanel project={props.project} edit={edits.rules} />}
       >
-        <ConventionsPanel project={props.project} answer={props.answer} edit={edits.conventions} />
+        <ConventionsTab project={props.project} answer={props.answer} edit={edits.conventions} />
       </Show>
       <Foot edits={edits} onClose={props.onClose} />
     </Modal>

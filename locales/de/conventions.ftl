@@ -205,3 +205,4 @@ conventions-entries-col-to = Nach
 conventions-entries-held-table-label = Gehaltene Verstöße der Regeln
 conventions-entries-held-empty = Der Stand der Regeln hat keine Einträge.
 conventions-entries-held-search = Regel, Von oder Nach suchen
+conventions-entries-needs-check = Die Funde der Konventionen sind noch nicht geprüft. Öffne die Seite „Konventionen“ und starte die Prüfung, damit hier zu sehen ist, welche Einträge erledigt sind.

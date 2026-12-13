@@ -48,7 +48,7 @@ A violation is one ring, not one reference. It shows the way round the ring (`A 
 
 `codeskimr_application::rules::Baseline` is the content of `.codeskimr-baseline.toml` (`held_on` and one entry with `rule`, `from` and `to` per held violation). A violation with an entry is an old burden; one without is new. Entries whose violation is gone are reported as resolved. The file is meant to be committed.
 
-**Holding the state** replaces the whole file with every violation of the newest snapshot, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Hold state" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
+**Holding the state** replaces the whole file with every violation of the newest snapshot, with today's date (UTC, `YYYY-MM-DD`) in `held_on`: the button "Update baseline" of the screen Rules, the command `rules.hold` (right to manage, like `unused.keep`) and `codeskimr rules --hold` do the same, so the console and the UI can do the same. Only a folder project has a place for the file; a Git project is refused with `PRJ-101`, a project without a scan with `MCP-203`. Entries whose violation is gone disappear this way, so the number of old burdens only goes down.
 
 ## The layers
 

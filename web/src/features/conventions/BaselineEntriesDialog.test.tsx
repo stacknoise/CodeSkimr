@@ -174,3 +174,13 @@ describe("the dialog View entries", () => {
     expect(edits()).toHaveLength(0);
   });
 });
+
+describe("BaselineEntriesDialog without a check of the conventions", () => {
+  it("opens on the given tab and says what the conventions tab needs", async () => {
+    serve();
+    render(() => <BaselineEntriesDialog project={7} answer={null} tab="rules" onClose={vi.fn()} />);
+    expect(await screen.findByText("Run")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Conventions/ }));
+    expect(screen.getByText(/have not been checked yet/)).toBeInTheDocument();
+  });
+});

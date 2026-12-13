@@ -15,7 +15,8 @@ A violation is a symbol that reaches a symbol it must not reach, with every plac
 
 - Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again.
 - The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
-- **Hold state** records all current violations as old burdens. The CI (`codeskimr rules`) then fails only for new ones.
+- **Update baseline** writes all current violations as known into the baseline (`.codeskimr-baseline.toml`). The CI (`codeskimr rules`) then fails only for new ones. The card at the top shows how many violations the baseline knows, and every known violation carries the mark “known”.
+- **View entries** opens the dialog of the baseline with the tab “Rules” preselected (the same dialog as on the screen “Conventions”, see below). The button is off while the baseline has no entries and for a Git project.
 
 ## An example: introducing a rule
 
@@ -40,7 +41,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._
 
-- Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code.
+- Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not in the baseline and do not change the exit code.
 - Level 2 for the language makes such references sure.
 - The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out.
 - Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.
@@ -51,7 +52,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 You do not have to write the file by hand. **Add rule** opens a menu:
 
-- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.
+- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already in the baseline), and the text that is written into the file. **Save** writes the rule at once.
 - **Forbid cycles** is a switch; it is off in the menu once it is on.
 - **Layers** opens a table "who may use whom": a row uses the columns. Without the tick "Limit" a layer may use anything; with it, only the ticked layers. Names and namespaces of the layers stay in the tab **Layers**.
 
@@ -157,7 +158,7 @@ symbol = "Shop.Order.Total"
 - Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again.
 - You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries.
 
-The second tab **Rules** lists the violations the held state of the architecture rules (`.codeskimr-baseline.toml`, see "Hold the state" on the screen Rules) keeps as old burdens: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
+The second tab **Rules** lists the violations the baseline of the architecture rules (`.codeskimr-baseline.toml`, see "Update baseline" on the screen Rules) keeps as known: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
 
 ![The dialog "View entries"](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

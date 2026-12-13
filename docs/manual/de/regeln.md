@@ -15,14 +15,15 @@ Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen dar
 
 - Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen.
 - Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf.
-- **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest. Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+- **Baseline aktualisieren** schreibt alle jetzigen Verstöße als bekannt in die Baseline (`.codeskimr-baseline.toml`). Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl. Die Karte oben zeigt, wie viele Verstöße die Baseline kennt, und jeder bekannte Verstoß trägt die Markierung „bekannt“.
+- **Einträge ansehen** öffnet den Dialog der Baseline mit vorgewähltem Reiter „Regeln“ (derselbe Dialog wie auf der Seite „Konventionen“, siehe unten). Der Knopf ist ausgegraut, solange die Baseline keine Einträge hat und bei einem Git-Projekt.
 
 ## Ein Beispiel: eine Regel einführen
 
 Das Team hat beschlossen, dass die Oberfläche nie direkt auf die Datenschicht zugreifen darf.
 
 1. Wählen Sie **Regel hinzufügen**, dann **Verbot**. Tragen Sie als Von-Modul `Shop.Web` und als Nach-Modul `Shop.Data` ein und als Grund „Zugriff nur über die Dienste“.
-2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 festgehalten“. Sie wissen also vor dem Speichern, was die Regel auslöst.
+2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 in der Baseline“. Sie wissen also vor dem Speichern, was die Regel auslöst.
 3. **Speichern** schreibt die Regel in `.codeskimr.toml`:
 
 ```toml
@@ -32,7 +33,7 @@ to = "Shop.Data"
 reason = "Zugriff nur über die Dienste"
 ```
 
-4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder halten Sie sie als Altlast fest, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
+4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder nehmen Sie sie mit **Baseline aktualisieren** in die Baseline auf, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
 
 ## Was die Regeln nicht geprüft haben
 
@@ -40,7 +41,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 
 `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._
 
-- Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht.
+- Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht in der Baseline und ändern den Exit-Code nicht.
 - Stufe 2 der Sprache macht solche Verweise sicher.
 - Die Seite „Regeln“ zeigt es als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben.
 - Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.
@@ -51,7 +52,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 
 Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ein Menü:
 
-- **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon festgehalten sind), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
+- **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon in der Baseline stehen), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
 - **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist.
 - **Schichten** öffnet eine Tabelle „wer darf wen nutzen“: Die Zeile nutzt die Spalten. Ohne Haken bei „Limit“ darf eine Schicht alles nutzen; mit Limit nur die angehakten Schichten. Namen und Namensräume der Schichten bleiben im Reiter **Schichten**.
 
@@ -164,7 +165,7 @@ symbol = "Shop.Order.Total"
 - Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu.
 - Sie brauchen das Recht zu verwalten. Der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat.
 
-Der zweite Reiter **Regeln** listet die Verstöße, die der gehaltene Stand der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Stand halten“ auf der Seite Regeln) als Altlast führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
+Der zweite Reiter **Regeln** listet die Verstöße, die die Baseline der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Baseline aktualisieren“ auf der Seite Regeln) als bekannt führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
 
 ![Der Dialog „Einträge ansehen“](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

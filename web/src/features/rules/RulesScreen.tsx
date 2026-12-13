@@ -6,6 +6,9 @@ import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { SlowLoad } from "../../shared/ui/SlowLoad";
 import { Button } from "../../shared/ui/Button";
+import { BaselineEntriesDialog } from "../conventions/BaselineEntriesDialog";
+import { ENTRIES_TAB } from "../conventions/consts";
+import { conventionsAnswer } from "../conventions/conventions";
 import { JudgedOn } from "../../shared/certainty/JudgedOn";
 import {
   heldNow,
@@ -129,6 +132,39 @@ function HoldButton(props: { project: number; answer: RulesOut | null }) {
   );
 }
 
+/** The button that opens the entries of the baseline with the tab of the rules; off, with the
+ * reason, for a project without a folder and while the baseline is empty. */
+function EntriesButton(props: { project: number; answer: RulesOut | null }) {
+  const [open, setOpen] = createSignal(false);
+  const empty = () => (props.answer?.held_on ?? null) === null;
+  const off = () => props.answer?.holdable !== true || empty();
+  return (
+    <>
+      <Button
+        disabled={off()}
+        title={
+          offReason(props.answer, I18N_KEYS.RULES_HOLD_GIT) ??
+          t(empty() ? I18N_KEYS.RULES_ENTRIES_NONE : I18N_KEYS.CONVENTIONS_ENTRIES_OPEN_HINT)
+        }
+        onClick={() => setOpen(true)}
+      >
+        {t(I18N_KEYS.CONVENTIONS_ENTRIES_OPEN)}
+      </Button>
+      <Show when={open()}>
+        <BaselineEntriesDialog
+          project={props.project}
+          answer={conventionsAnswer()}
+          tab={ENTRIES_TAB.rules}
+          onClose={() => {
+            setOpen(false);
+            void loadRules(props.project);
+          }}
+        />
+      </Show>
+    </>
+  );
+}
+
 /** The button that opens the project file with the program of the system. Like holding the state
  * it needs a folder project. */
 function OpenButton(props: { project: number; answer: RulesOut | null }) {
@@ -220,6 +256,7 @@ function Header() {
           <div class={styles.actions}>
             <AddMenu project={project()} data={rulesData()} />
             <OpenButton project={project()} answer={rulesData()} />
+            <EntriesButton project={project()} answer={rulesData()} />
             <HoldButton project={project()} answer={rulesData()} />
           </div>
         )}

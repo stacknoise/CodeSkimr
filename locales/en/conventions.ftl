@@ -205,3 +205,4 @@ conventions-entries-col-to = To
 conventions-entries-held-table-label = Held violations of the rules
 conventions-entries-held-empty = The held state of the rules has no entries.
 conventions-entries-held-search = Search rule, from or to
+conventions-entries-needs-check = The conventions have not been checked yet. Open the page “Conventions” and run the check, so that this list can show which entries are done.
