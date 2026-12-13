@@ -165,7 +165,7 @@ Die Seite **Symbole vergleichen** zeigt zwei Symbole nebeneinander: ihre Kennzah
 
 ### So öffnen
 
-- **Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite.
+- **Vergleichen** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite.
 - Aus der Konventionsprüfung kommen Sie ohne Suche in den Vergleich: Jeder Fund zu doppeltem Code (`CHK-102`) hat dort den Icon-Knopf **Vergleichen** neben dem Stift (ausgegraut mit Tooltip bei anderen Funden). Er zeigt die Stelle der Kopie links und die des Originals rechts.
 - Auf der Konsole gibt `codeskimr compare-symbols <a> <b>` dasselbe aus.
 - Hat sich die Datei einer Seite seit dem letzten Scan geändert, sagt das ein Hinweis über den Kennzahlen, weil die Zeilen vielleicht nicht mehr zum Symbol passen; die Konsole gibt denselben Hinweis aus.
