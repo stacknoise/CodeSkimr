@@ -31,5 +31,7 @@ export const PREVIEW: Preview = {
   text_searched: true,
   text_total: 1,
   text_skipped: 0,
-  text_hits: [{ path: "docs/api.md", line: 3, text: "calls PlaceOrder", kind: "documentation", from: null }],
+  text_hits: [
+    { path: "docs/api.md", line: 3, text: "calls PlaceOrder", kind: "documentation", from: null },
+  ],
 };
