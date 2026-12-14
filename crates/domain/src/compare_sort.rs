@@ -5,11 +5,15 @@ use std::cmp::Ordering;
 
 use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
 use crate::consts::{
-    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT,
-    REASON_RANK_CONTENT, REASON_RANK_VALUE, REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE,
-    SORT_COLUMN_CODE, SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL,
-    SORT_COLUMN_USAGES, SORT_COLUMN_VISIBILITY,
+    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, METRIC_COLUMN_CHANGE, METRIC_COLUMN_FILE,
+    METRIC_COLUMN_METRIC, METRIC_COLUMN_OBJECT, METRIC_COLUMN_OWNER, METRIC_COLUMN_VALUES,
+    MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT, REASON_RANK_VALUE,
+    REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE, SORT_COLUMN_OWNER,
+    SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
+    SORT_COLUMN_VISIBILITY,
 };
+use crate::metric::MetricKind;
+use crate::metric_change::{MetricChange, MetricMove, MoveDirection};
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -180,4 +184,95 @@ pub fn sorted_subjects(subjects: Vec<ImpactSubject>, sort: ChangeSort) -> Vec<Im
         };
         key_of(sort.column, &subject.symbol, change)
     })
+}
+
+labeled_enum!(
+    /// The columns of the lists of the metric changes that can be sorted on the server.
+    MetricColumn {
+        /// The object itself, then its whole name.
+        Object => METRIC_COLUMN_OBJECT,
+        /// The owner: the qualified name without the name of the object itself.
+        Owner => METRIC_COLUMN_OWNER,
+        /// The file.
+        File => METRIC_COLUMN_FILE,
+        /// The metric of its first move.
+        Metric => METRIC_COLUMN_METRIC,
+        /// The value after the first move.
+        Values => METRIC_COLUMN_VALUES,
+        /// The size of the first move.
+        Change => METRIC_COLUMN_CHANGE,
+    }
+);
+
+/// How one list of metric changes is sorted: by this column, from the smallest or the largest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MetricSort {
+    /// The column to sort by.
+    pub column: MetricColumn,
+    /// Largest value (or last text) first.
+    pub descending: bool,
+}
+
+/// The move that a row of the list shows for the object: the first one of this side that the
+/// metrics asked for hold (every metric if none is asked for).
+fn shown_move(
+    change: &MetricChange,
+    direction: MoveDirection,
+    only: &[MetricKind],
+) -> Option<MetricMove> {
+    let wanted = |m: &MetricMove| only.is_empty() || only.contains(&m.kind);
+    change
+        .moves_of(direction)
+        .into_iter()
+        .find(|m| m.direction == direction && wanted(m))
+        .or_else(|| change.moves.iter().copied().find(wanted))
+}
+
+/// How two metric changes of one list compare in a column; an object without a value in the
+/// column comes last in either direction.
+#[must_use]
+pub fn compare_metric_changes(
+    (a, b): (&MetricChange, &MetricChange),
+    sort: MetricSort,
+    (direction, only): (MoveDirection, &[MetricKind]),
+) -> Ordering {
+    let toward = |ordering: Ordering| {
+        if sort.descending {
+            ordering.reverse()
+        } else {
+            ordering
+        }
+    };
+    match sort.column {
+        MetricColumn::Metric | MetricColumn::Values | MetricColumn::Change => {
+            match (
+                shown_move(a, direction, only),
+                shown_move(b, direction, only),
+            ) {
+                (Some(x), Some(y)) => toward(move_key(sort.column, &x, &y)),
+                (Some(_), None) => Ordering::Less,
+                (None, Some(_)) => Ordering::Greater,
+                (None, None) => Ordering::Equal,
+            }
+        }
+        column => toward(object_key(column, a).cmp(&object_key(column, b))),
+    }
+}
+
+/// What an object holds in a column that belongs to the object and not to a move.
+fn object_key(column: MetricColumn, change: &MetricChange) -> (String, String) {
+    let name = change.target.qualified_name.as_str().to_lowercase();
+    match column {
+        MetricColumn::Object => (short_of(&name).to_owned(), name),
+        MetricColumn::Owner => (owner_of(&name).to_owned(), name),
+        _ => (change.target.path.as_str().to_lowercase(), name),
+    }
+}
+
+fn move_key(column: MetricColumn, x: &MetricMove, y: &MetricMove) -> Ordering {
+    match column {
+        MetricColumn::Metric => x.kind.label().cmp(y.kind.label()),
+        MetricColumn::Values => x.to.total_cmp(&y.to),
+        _ => (x.to - x.from).abs().total_cmp(&(y.to - y.from).abs()),
+    }
 }

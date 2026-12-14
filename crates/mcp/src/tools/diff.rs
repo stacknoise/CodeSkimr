@@ -111,6 +111,7 @@ impl Tools {
                 level: args.metrics_level.as_deref(),
                 only: &[],
                 include_tests: args.include_tests == Some(true),
+                ..MetricsWanted::default()
             },
         )?;
         let found = self.scan_diffs().compare_metrics(&request)?;

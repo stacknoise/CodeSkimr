@@ -10,8 +10,8 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::compare::ScanListAnswer;
 use codeskimr_application::compare::{
-    CompareInput, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsRequest,
-    MetricsWanted, ScanDiffs, change_filter, change_sort, metrics_request,
+    CompareInput, ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsInput,
+    ScanDiffs, change_filter, change_sort,
 };
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
@@ -150,42 +150,6 @@ impl<const IMPACT: bool> Command for ScansDiff<IMPACT> {
 }
 
 pub(super) use codeskimr_screens::diff_descriptor;
-
-/// The input of `scans.metrics`: the scans as for `scans.compare` and what to look at (ADR 0114).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct MetricsInput {
-    /// The scans to compare, as for `scans.compare`.
-    #[serde(flatten)]
-    pub compare: CompareInput,
-    /// `module`, `type` or `member`; `member` if left out.
-    #[serde(default)]
-    pub level: Option<String>,
-    /// Whether test code is looked at too; `false` if left out.
-    #[serde(default)]
-    pub include_tests: bool,
-    /// Only objects in which one of these metrics moved: `loc`, `cc`, `mi`, `ce` or
-    /// `instability`; every judged metric if left out.
-    #[serde(default)]
-    pub metrics: Vec<String>,
-}
-
-impl MetricsInput {
-    /// The request of the use case; `RequestInvalid` for a level or a metric that is not known.
-    fn request(&self) -> Result<MetricsRequest, CodedError> {
-        metrics_request(
-            ProjectId::new(self.compare.project),
-            (
-                self.compare.base.map(SnapshotId::new),
-                self.compare.target.map(SnapshotId::new),
-            ),
-            MetricsWanted {
-                level: self.level.as_deref(),
-                only: &self.metrics,
-                include_tests: self.include_tests,
-            },
-        )
-    }
-}
 
 /// `scans.metrics`: which objects got worse and which got better by their metrics between two
 /// retained scans (ADR 0114); the same answer as `codeskimr compare --metrics --json`.

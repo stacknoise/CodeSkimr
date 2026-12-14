@@ -13,7 +13,7 @@ mod tests {
     use codeskimr_application::bridges::{BridgeLink, BridgeView, RuleOutcome};
     use codeskimr_application::compare::{
         CompareLimits, ComparePorts, ComparisonRequest, CriticalOutcome, ListWindow, MetricRules,
-        MetricsRequest, ScanComparer, UsageStatus,
+        MetricSorts, MetricsRequest, ScanComparer, UsageStatus,
     };
     use codeskimr_application::config::{BridgeKind, BridgeRule, BridgeSide, Bridges, Config};
     use codeskimr_application::error::CodedError;
@@ -24,10 +24,10 @@ mod tests {
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{
         ChangeColumn, ChangeFilter, ChangeSort, Confidence, ContentHash, FileId, LayerEdge,
-        LayerName, MetricFact, MetricLevel, MetricValues, NamespaceGraph, Position, ProjectId,
-        QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath, ScanMode, Snapshot,
-        SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind, SymbolName, SymbolOrigin,
-        Timestamp, UsageQuery, Visibility,
+        LayerName, MetricColumn, MetricFact, MetricLevel, MetricSort, MetricValues, NamespaceGraph,
+        Position, ProjectId, QualifiedName, Reference, ReferenceId, ReferenceKind, RelativePath,
+        ScanMode, Snapshot, SnapshotId, Span, Symbol, SymbolFact, SymbolId, SymbolKind, SymbolName,
+        SymbolOrigin, Timestamp, UsageQuery, Visibility,
     };
 
     use super::fakes::{MemoryAnnotations, PROJECT};
@@ -1055,6 +1055,7 @@ mod tests {
             level: MetricLevel::Member,
             include_tests,
             only: Vec::new(),
+            sort: MetricSorts::default(),
         }
     }
 
@@ -1094,6 +1095,40 @@ mod tests {
             .unwrap();
         assert_eq!((answer.worse.total, answer.worse.items.len()), (2, 1));
         assert!(answer.worse.is_cut());
+    }
+
+    #[test]
+    fn a_sorted_metric_list_is_cut_after_the_sort_not_before() {
+        let limits = CompareLimits {
+            max_symbols: 1,
+            ..LIMITS
+        };
+        let by_object = |descending| MetricSorts {
+            worse: Some(MetricSort {
+                column: MetricColumn::Object,
+                descending,
+            }),
+            better: None,
+        };
+        let kept = |descending| {
+            let request = MetricsRequest {
+                sort: by_object(descending),
+                ..metrics_request(true)
+            };
+            let answer = comparer(&metrics_world(), limits)
+                .compare_metrics(&request)
+                .unwrap();
+            named(&answer.worse.items)
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            kept(false),
+            vec!["App.Slow"],
+            "first by name, not the strongest move"
+        );
+        assert_eq!(kept(true), vec!["App.Test"]);
     }
 
     #[test]

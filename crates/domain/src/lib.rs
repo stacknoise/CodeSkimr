@@ -70,7 +70,10 @@ pub use compare::{
     compare_symbols, compares_kind,
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
-pub use compare_sort::{ChangeColumn, ChangeSort, SortKey, sort_keyed, sorted_subjects};
+pub use compare_sort::{
+    ChangeColumn, ChangeSort, MetricColumn, MetricSort, SortKey, compare_metric_changes,
+    sort_keyed, sorted_subjects,
+};
 pub use consts::{
     COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, TESTS_DIRECT_MAX_DEPTH,
 };

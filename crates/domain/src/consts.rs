@@ -49,6 +49,18 @@ pub const SORT_COLUMN_VISIBILITY: &str = "visibility";
 pub const SORT_COLUMN_USAGES: &str = "usages";
 /// Label of `ChangeColumn::State`.
 pub const SORT_COLUMN_STATE: &str = "state";
+/// Label of `MetricColumn::Object`.
+pub const METRIC_COLUMN_OBJECT: &str = "object";
+/// Label of `MetricColumn::Owner`.
+pub const METRIC_COLUMN_OWNER: &str = "owner";
+/// Label of `MetricColumn::File`.
+pub const METRIC_COLUMN_FILE: &str = "file";
+/// Label of `MetricColumn::Metric`.
+pub const METRIC_COLUMN_METRIC: &str = "metric";
+/// Label of `MetricColumn::Values`.
+pub const METRIC_COLUMN_VALUES: &str = "values";
+/// Label of `MetricColumn::Change`.
+pub const METRIC_COLUMN_CHANGE: &str = "change";
 
 /// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
 pub const ROOT_MODULE_NAME: &str = "(root)";

@@ -6,9 +6,10 @@
 
 use std::cmp::Ordering;
 
+use codeskimr_domain::MetricSort;
 use codeskimr_domain::{
     MetricChange, MetricFact, MetricKind, MetricLevel, MoveDirection, MoveLimits, ProjectId,
-    SnapshotId, Verdict, compare_metrics,
+    SnapshotId, Verdict, compare_metric_changes, compare_metrics,
 };
 
 use super::{ScanComparer, report::Listed, select};
@@ -66,6 +67,29 @@ pub struct MetricsRequest {
     pub include_tests: bool,
     /// The metrics that must have moved; empty means every judged metric.
     pub only: Vec<MetricKind>,
+    /// How the list of the worse and the list of the better objects are sorted before the cut
+    /// (ADR 0205); `None` keeps the order of the strongest move first.
+    pub sort: MetricSorts,
+}
+
+/// The sort of each of the two lists of a metrics comparison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MetricSorts {
+    /// The list of the objects that got worse.
+    pub worse: Option<MetricSort>,
+    /// The list of the objects that got better.
+    pub better: Option<MetricSort>,
+}
+
+impl MetricSorts {
+    /// The sort of the list of one side.
+    #[must_use]
+    pub const fn of(self, direction: MoveDirection) -> Option<MetricSort> {
+        match direction {
+            MoveDirection::Worse => self.worse,
+            _ => self.better,
+        }
+    }
 }
 
 /// The answer: the objects that got worse and those that got better, worst and best first.
@@ -107,7 +131,13 @@ impl ScanComparer {
         let (before, after) = (facts(base.snapshot)?, facts(target.snapshot)?);
         let changes = compare_metrics(&before, &after, &self.rules.limits);
         self.still_retained(request.project, (base.snapshot, target.snapshot))?;
-        let side = |direction| self.side(&changes, direction, &request.only);
+        let side = |direction| {
+            self.side(
+                &changes,
+                direction,
+                (&request.only, request.sort.of(direction)),
+            )
+        };
         Ok(MetricComparison {
             project: request.project,
             base,
@@ -134,7 +164,7 @@ impl ScanComparer {
         &self,
         changes: &[MetricChange],
         direction: MoveDirection,
-        only: &[MetricKind],
+        (only, sort): (&[MetricKind], Option<MetricSort>),
     ) -> Listed<MetricChange> {
         let wanted = |change: &&MetricChange| {
             let on_side = matches!(
@@ -152,7 +182,12 @@ impl ScanComparer {
         };
         let mut listed: Vec<MetricChange> = changes.iter().filter(wanted).cloned().collect();
         let limits = &self.rules.limits;
-        listed.sort_by(|a, b| order(a, b, direction, limits));
+        listed.sort_by(|a, b| {
+            let chosen = sort.map_or(Ordering::Equal, |sort| {
+                compare_metric_changes((a, b), sort, (direction, only))
+            });
+            chosen.then_with(|| order(a, b, direction, limits))
+        });
         Listed::cut(listed, self.limits.max_symbols)
     }
 }
