@@ -26,10 +26,11 @@ import {
 import { closeDialog, dialogTarget } from "./editor";
 import { AgentWriteSetting } from "./AgentWriteSetting";
 import { RuleCard } from "./RuleCard";
-import { RuleActions } from "./RuleActions";
+import { CyclesSwitch, RuleActions } from "./RuleActions";
 import { AddMenu } from "./AddMenu";
 import { RuleDialog } from "./RuleDialog";
-import type { RulesOut } from "./types";
+import { KIND } from "./consts";
+import type { RuleOut, RulesOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
 /** One number of the strip above the rules, with what it counts. */
@@ -79,6 +80,20 @@ function Summary(props: { data: RulesOut }) {
   );
 }
 
+/** The card of the cycle rule while it is off: it has no violations to show, only the switch that
+ * turns it on. Only a folder project has a project file to switch it in. */
+const OFF_CYCLES: RuleOut = {
+  id: KIND.cycles,
+  kind: KIND.cycles,
+  from: "",
+  to: "",
+  internal: [],
+  reason: null,
+  allowed: [],
+  violations: [],
+  new: 0,
+};
+
 /** The rules of an answer, or the reason why there are none to show. */
 function Answer(props: { data: RulesOut; project: number | null }) {
   return (
@@ -91,6 +106,13 @@ function Answer(props: { data: RulesOut; project: number | null }) {
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NONE)}</p>}
       >
         <Summary data={props.data} />
+        <Show when={!props.data.cycles && props.data.holdable && props.project !== null}>
+          <RuleCard
+            rule={OFF_CYCLES}
+            off
+            actions={<CyclesSwitch project={props.project as number} data={props.data} />}
+          />
+        </Show>
         <For each={props.data.rules}>
           {(rule) => (
             <RuleCard

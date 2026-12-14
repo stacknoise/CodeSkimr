@@ -53,7 +53,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ein Menü:
 
 - **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon in der Baseline stehen), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
-- **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist.
+- **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist. Die Karte „Keine Zyklen zwischen Modulen“ hat statt Stift und Papierkorb einen Schalter „Zyklenregel“. Ausgeschaltet bleibt die Karte mit dem Hinweis „aus“ stehen, du kannst sie dort wieder einschalten.
 - **Schichten** öffnet eine Tabelle „wer darf wen nutzen“: Die Zeile nutzt die Spalten. Ohne Haken bei „Limit“ darf eine Schicht alles nutzen; mit Limit nur die angehakten Schichten. Namen und Namensräume der Schichten bleiben im Reiter **Schichten**.
 
 Jede Regelkarte hat einen Stift (ändern) und einen Papierkorb (löschen; vorher fragt ein Dialog). Nur die Tabellen `rules` (und das `may_use` der Schichten) werden neu geschrieben; alles andere in der Datei bleibt, ebenso Kommentare außerhalb der Regel-Tabellen. Eine ungültige Regel (ein Modul im anderen, dasselbe Paar doppelt, eine unbekannte Schicht) wird mit `CFG-101` abgelehnt, die Datei bleibt wie sie war.

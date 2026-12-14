@@ -23,6 +23,9 @@ rules-forbid-spec = forbid = { "{" } from = "{ $from }", to = "{ $to }" { "}" }
 rules-public-api-title = Nur über die öffentliche Schnittstelle
 rules-public-api-spec = { $internal } nur innerhalb von { $module }
 rules-state-kept = eingehalten
+rules-state-off = aus
+rules-cycles-switch = Zyklenregel
+rules-cycles-switch-hint = Schaltet die Zyklenregel in der Projektdatei ein oder aus. Ausgeschaltet bleibt die Karte hier stehen, damit man sie wieder einschalten kann.
 rules-share = { $checked } sicher geprüft, { $presumed } vermutet
 rules-share-all = alle { $checked } sicher geprüft
 rules-share-hint = Die Regel beurteilt nur sichere Verweise: { $checked } Verweise, auf die sie sich bezieht, hat sie geprüft. Vermutete Verweise bleiben ungeprüft, „0 Verstöße“ gilt also nur für die sicheren.

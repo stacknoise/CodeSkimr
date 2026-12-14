@@ -23,6 +23,9 @@ rules-forbid-spec = forbid = { "{" } from = "{ $from }", to = "{ $to }" { "}" }
 rules-public-api-title = Only through the public interface
 rules-public-api-spec = { $internal } only within { $module }
 rules-state-kept = kept
+rules-state-off = off
+rules-cycles-switch = Cycle rule
+rules-cycles-switch-hint = Switches the cycle rule on or off in the project file. Off, the card stays here so you can switch it on again.
 rules-share = { $checked } judged, { $presumed } presumed
 rules-share-all = all { $checked } judged
 rules-share-hint = The rule judges only certain references: it checked { $checked } references it is about. Presumed references stay unchecked, so "0 violations" holds for the certain ones only.

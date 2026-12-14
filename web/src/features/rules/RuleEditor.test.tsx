@@ -143,6 +143,28 @@ describe("the rule editor", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("switches the cycle rule on from its own card while it is off", async () => {
+    const sent = serveAll({ cycles: false });
+    render(() => <RulesScreen />);
+    await screen.findByText("Api → Domain");
+    const toggle = screen.getByRole("switch", { name: "Cycle rule" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(sent["rules.set"]?.[0]).toMatchObject({ cycles: true }));
+  });
+
+  it("switches the cycle rule off from its card instead of deleting it", async () => {
+    const sent = serveAll({
+      cycles: true,
+      rules: [LAYERS, RULE, { ...RULE, id: "cycles", kind: "cycles" }],
+    });
+    render(() => <RulesScreen />);
+    await screen.findByText("Api → Domain");
+    expect(screen.queryByRole("button", { name: "Delete rule cycles" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Cycle rule" }));
+    await waitFor(() => expect(sent["rules.set"]?.[0]).toMatchObject({ cycles: false }));
+  });
+
   it("offers no editing for a Git project", async () => {
     serveAll({ holdable: false });
     render(() => <RulesScreen />);
