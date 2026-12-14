@@ -69,10 +69,10 @@ mod cases {
         }
     }
 
-    /// `Sink` with a method `notify`, two implementers that replace it and a `Bus` whose method `subscribe` takes a `Sink`.
+    /// `SinkObserver` with a method `notify`, two implementers that replace it and a `Bus` whose method `subscribe` takes a `SinkObserver`.
     fn observer_facts(confidence: Confidence) -> (Vec<Symbol>, Vec<Reference>) {
         let symbols = vec![
-            symbol(1, "Sink", SymbolKind::Interface, None),
+            symbol(1, "SinkObserver", SymbolKind::Interface, None),
             symbol(2, "MailSink", SymbolKind::Class, None),
             symbol(3, "AuditSink", SymbolKind::Class, None),
             symbol(4, "Bus", SymbolKind::Class, None),

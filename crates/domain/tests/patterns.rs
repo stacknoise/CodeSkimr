@@ -346,6 +346,13 @@ fn the_patterns_with_a_required_hint_find_nothing_without_the_name() {
 }
 
 #[test]
+fn a_state_family_that_an_observed_holder_keeps_is_no_observer() {
+    let types = observer_types("OrderState");
+    assert_eq!(roles(&found_of(&types), "observer"), Vec::new());
+    assert!(has(&found_of(&observer_types("OrderObserver")), "observer"));
+}
+
+#[test]
 fn the_same_structures_with_the_name_are_found() {
     assert!(has(&found_of(&state_types("OpenState")), "state"));
     let iterator = named_family("ListIterator", "Other", "next");

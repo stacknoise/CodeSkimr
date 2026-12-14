@@ -38,6 +38,7 @@ palette-not-scanned = Dieses Projekt wurde noch nicht gescannt.
 palette-failed = Die Suche ist fehlgeschlagen.
 palette-results-label = Treffer
 palette-command-rescan = Projekt neu scannen
+palette-filter-constants = Konstanten
 palette-filter-explanations = Erklärungen
 palette-group-explanations = Erklärungen
 palette-explanations-needs-right = Braucht das Recht, die KI-Erklärung zu nutzen
