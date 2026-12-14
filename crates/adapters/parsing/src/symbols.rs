@@ -591,7 +591,11 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
-                written: Written::default(),
+                // A file that is a symbol (a report) is started, not called: an entry point.
+                written: Written {
+                    is_test: false,
+                    is_entry: true,
+                },
             },
         )?;
         self.stack.pop();
@@ -728,7 +732,10 @@ impl Builder<'_, '_> {
     fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
         let is_test = new.written.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
         let is_entry = new.written.is_entry
-            || (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+            || (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| {
+                let in_test_file = self.ctx.pack.is_test_file(self.ctx.path.as_str());
+                r.marks(new.kind, &new.name, in_test_file)
+            });
         (is_test, is_entry)
     }
 

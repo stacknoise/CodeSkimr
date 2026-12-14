@@ -228,6 +228,11 @@ pub struct EntryPointRules {
     /// on a member of a class, and a free function of the same name is not one (ADR 0226).
     #[serde(default)]
     pub members_only: bool,
+    /// Whether the `prefixes` count only in test files of the pack (default `false`): the test
+    /// tool of Go calls `TestX` only in `*_test.go`, and `Testimonial` of production code is no
+    /// entry point. Whole `names` count everywhere.
+    #[serde(default)]
+    pub test_files_only: bool,
     /// Modifier keywords that make a method or property an entry point (`override` in
     /// TypeScript): a member that says it replaces one of a base type is called through that
     /// member, also when the base type stands outside the project (ADR 0226).
