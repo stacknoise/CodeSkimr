@@ -10,9 +10,24 @@
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{AiAnswer, AnswerToKeep, ExplainAnswerStore, KeptAnswers};
+use codeskimr_application::ports::{
+    AiAnswer, AnswerToKeep, ContentDigest, ExplainAnswerStore, KeptAnswers,
+};
 use codeskimr_codes::Coded;
 use codeskimr_domain::ProjectId;
+
+/// The digest that is kept with an answer: over the word of the output and the text that was sent.
+/// The same call on the symbol as it is now tells whether the answer is outdated (ADR 0212).
+///
+/// # Errors
+/// The failure of the digest.
+pub fn answer_digest(
+    digest: &dyn ContentDigest,
+    output: &str,
+    text: &str,
+) -> Result<String, CodedError> {
+    Ok(digest.digest(&[output, text])?.as_str().to_owned())
+}
 
 /// The kept answers of the AI explanation.
 pub struct AiCache {
