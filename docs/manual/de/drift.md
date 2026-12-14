@@ -23,7 +23,7 @@ Drei Diagramme stehen nebeneinander (in einem schmalen Fenster brechen sie in Ze
 - **Zeitraum** begrenzt die Diagramme auf die letzten 30 Tage, 3 Monate, 6 Monate, ein Jahr oder alle Scans.
 - **Zusammenfassen** zeigt einen Punkt je Scan oder den letzten Scan je Tag oder je Woche.
 - **Markierungen** zeigt Versionen und Regeln, nur eine der beiden Arten oder keine.
-- **Altlast getrennt zeigen** zeichnet die Schichtverstöße, die die Baseline verdeckt, als eigene Linie neben den neuen. Ausgeschaltet zeigt das Diagramm eine Linie für alle.
+- **Bekannte getrennt zeigen** zeichnet die Schichtverstöße, die die Baseline verdeckt, als eigene Linie neben den neuen. Ausgeschaltet zeigt das Diagramm eine Linie für alle.
 - Das Mausrad zoomt die Zeitachse um den Zeiger, Ziehen mit der Maus verschiebt sie, der Knopf **Einpassen** zeigt wieder alles.
 - Ein Klick auf einen Spaltenkopf der Tabelle sortiert sie; die Spalten lassen sich am Griff des Kopfes verbreitern.
 - Ein Punkt zeigt Zeit und Wert als Tooltip.
@@ -34,7 +34,7 @@ Drei Diagramme stehen nebeneinander (in einem schmalen Fenster brechen sie in Ze
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Erodiert die Architektur?                | Die Spalte „Verlauf“: „besser“, „schlechter“ oder „gleich“ gegenüber vor 30 Tagen, oder vor 6 Monaten, wenn das Projekt jünger ist.           |
 | Kommt ein Sprung von meinem Code?        | Suchen Sie eine gestrichelte Linie am Sprung. Eine neue Programmversion oder geänderte Regeln können eine Kennzahl ohne Codeänderung bewegen. |
-| Schrumpft die Altlast oder nur das Neue? | Schalten Sie „Altlast getrennt zeigen“ ein.                                                                                                   |
+| Schrumpfen die bekannten Verstöße oder nur das Neue? | Schalten Sie „Bekannte getrennt zeigen“ ein.                                                                                                   |
 | Welche Kennzahlen wurden nicht gemessen? | Eine Lücke in der Linie und „–“ in der Tabelle.                                                                                               |
 
 ### Beispiel

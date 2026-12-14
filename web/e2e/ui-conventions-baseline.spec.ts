@@ -38,7 +38,7 @@ for (const theme of THEMES) {
     await expect(entries.getByText("will be removed").first()).toBeVisible();
     await shot(page, SHOTS, `ui-baseline-entries-${theme}`, info);
     await entries.getByRole("tab", { name: /Rules/ }).click();
-    await expect(entries.getByText("The held state of the rules has no entries.")).toBeVisible();
+    await expect(entries.getByText("The baseline of the rules has no entries.")).toBeVisible();
     await entries.getByRole("tab", { name: /Conventions/ }).click();
     await entries.getByRole("button", { name: "Save" }).click();
     await expect(entries).toBeHidden();

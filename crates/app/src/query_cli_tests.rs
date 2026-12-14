@@ -580,7 +580,7 @@ fn a_held_violation_is_an_old_burden_and_does_not_fail_the_run() {
     assert_eq!(answer["old"], 2);
     assert_eq!(answer["new"], 0);
     let text = world.answered(&rules(false)).text;
-    assert!(text.contains("held"), "{text}");
+    assert!(text.contains("in the baseline"), "{text}");
 }
 
 #[test]
@@ -626,10 +626,7 @@ fn holding_the_state_from_the_command_line_makes_every_violation_an_old_burden()
     assert!(file.contains(answer["held_on"].as_str().unwrap()), "{file}");
     assert!(!world.answered(&rules(true)).failing);
     let text = world.answered(&hold_rules(false)).text;
-    assert!(
-        text.contains("2 violations now count as old burdens"),
-        "{text}"
-    );
+    assert!(text.contains("2 violations now count as known"), "{text}");
 }
 
 fn modules(json: bool) -> QueryAction {

@@ -264,28 +264,28 @@ cli-cmd-usages = Auflisten, wo ein Symbol verwendet wird oder was es verwendet (
 cli-cmd-impact = Auflisten, was eine Änderung eines Symbols erreichen kann (die Antwort von impact_of_change)
 cli-cmd-context = Signatur, Aufrufer, Abhängigkeiten, betroffene Dateien und Anmerkungen eines Symbols in einer Antwort (die Antwort von get_context)
 cli-cmd-unused = Auflisten, für welche Symbole keine Verwendung gefunden wurde, mit dem Grund je Symbol (die Antwort von find_unused)
-cli-cmd-rules = Prüft die Architekturregeln der Projektdatei gegen den neuesten Snapshot; schlägt nur bei Verstößen fehl, die der festgehaltene Stand nicht hat (die Antwort von check_rules)
-cli-query-rules-head = Regeln: { $new } neu, { $held } als Altlast festgehalten, { $resolved } behoben.
+cli-cmd-rules = Prüft die Architekturregeln der Projektdatei gegen den neuesten Snapshot; schlägt nur bei Verstößen fehl, die die Baseline nicht kennt (die Antwort von check_rules)
+cli-query-rules-head = Regeln: { $new } neu, { $held } in der Baseline, { $resolved } behoben.
 cli-query-rules-held = { $entries ->
-    [one] Stand festgehalten am { $date }: 1 Verstoß gilt jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
-   *[other] Stand festgehalten am { $date }: { $entries } Verstöße gelten jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
+    [one] Baseline aktualisiert am { $date }: 1 Verstoß gilt jetzt als bekannt. Die Datei .codeskimr-baseline.toml gehört ins Repository.
+   *[other] Baseline aktualisiert am { $date }: { $entries } Verstöße gelten jetzt als bekannt. Die Datei .codeskimr-baseline.toml gehört ins Repository.
 }
 cli-query-rules-coverage = { $checked } Verweise geprüft. { $uncertain } weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: { $possible }. { $narrowed } Stellen nennen mehrere Kandidaten, von denen einer erlaubt ist; sie sind nicht mitgezählt.
-cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht festgehalten; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
+cli-query-rules-possible-head = Mögliche Verstöße (nicht gezählt und nicht in der Baseline; sie zeigen nur, wo man hinsehen sollte, Stufe 2 macht sie sicher):
 cli-query-rules-possible-rule = { $rule }:
 cli-query-rules-possible-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }
 cli-query-rules-place = { $path }:{ $line }:{ $column }
 cli-query-rules-none = Die Projektdatei legt keine Architekturregeln fest.
 cli-query-rules-rule = { $rule }: { $new } neu von { $total }
 cli-query-rules-line = { $from } -> { $to }  { $path }:{ $line }:{ $column }  ({ $held ->
-        [true] festgehalten
+        [true] bekannt
        *[other] NEU
     }, { $places ->
         [one] 1 Stelle
        *[other] { $places } Stellen
     })
 cli-arg-explain = Jede Fundstelle jedes Verstoßes auflisten, nicht nur die erste
-cli-arg-hold = Den Stand festhalten statt prüfen: alle jetzigen Verstöße gelten als Altlast; schreibt .codeskimr-baseline.toml neben die Projektdatei (nur Ordnerprojekte)
+cli-arg-hold = Die Baseline aktualisieren statt prüfen: alle jetzigen Verstöße gelten als bekannt; schreibt .codeskimr-baseline.toml neben die Projektdatei (nur Ordnerprojekte)
 cli-query-rules-cycle-line = { $chain }  ({ $modules } Module, schwächste Kante { $weakest ->
         [one] 1 Verweis
        *[other] { $weakest } Verweise
@@ -296,7 +296,7 @@ cli-query-rules-cycle-line = { $chain }  ({ $modules } Module, schwächste Kante
         [one] 1 Kante
        *[other] { $edges } Kanten
     }, { $held ->
-        [true] festgehalten
+        [true] bekannt
        *[other] NEU
     })
 cli-arg-query-text = Teil des Symbolnamens; die Zeichen müssen in dieser Reihenfolge vorkommen
