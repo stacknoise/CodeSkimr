@@ -87,6 +87,7 @@
 }
 
 .card {
+    position: relative;
     padding: var(--space-10);
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
@@ -97,7 +98,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-6);
-    max-width: 100%;
+    max-width: calc(100% - 44px);
     padding: 0;
     border: 0;
     background: none;
@@ -160,4 +161,19 @@
     margin: var(--space-4) 0 0;
     color: var(--bad);
     font-size: 11px;
+}
+
+.corner {
+    position: absolute;
+    top: var(--space-8);
+    right: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.text {
+    margin: var(--space-4) 0;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
 }

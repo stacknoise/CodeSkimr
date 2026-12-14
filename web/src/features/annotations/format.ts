@@ -1,3 +1,4 @@
+import { cardNames } from "../usages/names";
 import {
   DATE_FORMAT,
   DATE_LENGTH,
@@ -38,4 +39,10 @@ export function dueOfField(value: string): number | null {
 /** Whether a due date lies before today. */
 export function isLate(due: number, now: number): boolean {
   return due < now - (now % SECONDS_PER_DAY);
+}
+
+/** The name of a symbol without its path: `Nordhafen.Application.Returns.ReturnsService` becomes
+ * `ReturnsService`. The whole path belongs in a tooltip. */
+export function shortName(qualified: string): string {
+  return cardNames(qualified).member;
 }

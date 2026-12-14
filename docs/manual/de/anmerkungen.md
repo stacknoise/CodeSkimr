@@ -108,6 +108,9 @@ Das Brett zeigt alle Aufgaben des Projekts, je Status eine Spalte.
 
 - Eine Aufgabe wechselt die Spalte über die Statusliste ihrer Karte.
 - Die Filter schränken die Karten ein.
+- Eine Karte zeigt nur den Namen des Symbols; der ganze Pfad steht als Tooltip. Ein Klick auf den Namen zeigt das Symbol im Explorer.
+- Unter dem Namen steht der Text der Aufgabe oder Notiz, immer ganz.
+- Das Papierkorb-Symbol rechts oben in der Karte löscht sie, nach einer Rückfrage.
 
 ### Was Sie ablesen können
 

@@ -36,7 +36,7 @@ import {
   STATUSES,
   type TaskStatus,
 } from "./consts";
-import { shortDate } from "./format";
+import { shortDate, shortName } from "./format";
 import { showTarget } from "./jump";
 import { loadMe, myName } from "./me";
 import { Shield } from "./Marks";
@@ -94,15 +94,16 @@ function StatusPick(props: { project: number; task: Annotation }) {
  * drawn again when the board reads its lists. */
 const [failedDelete, setFailedDelete] = createSignal<number | null>(null);
 
-/** "Delete" of a card on the board: it asks once more, then removes the annotation. If the server
+/** The trash icon in the top right corner of a card: it asks once more, then removes the annotation. If the server
  * refuses, the card says so. The group is named after the symbol, so that a screen reader knows
  * which card the button belongs to. */
 function DeleteButton(props: { project: number; item: Annotation }) {
   const failed = () => failedDelete() === props.item.id;
   return (
-    <div class={styles.actions}>
+    <div class={styles.corner}>
       <ActionRow label={props.item.target.name}>
         <DeleteAction
+          icon
           onDelete={() => {
             setFailedDelete(null);
             return change(props.project, () => deleteAnnotation(props.project, props.item.id));
@@ -132,7 +133,9 @@ function SymbolButton(props: { project: number; item: Annotation }) {
           <Shield size={SHIELD.label} />
         </span>
       </Show>
-      <span class={styles.name}>{props.item.target.name}</span>
+      <span class={styles.name} title={props.item.target.name}>
+        {shortName(props.item.target.name)}
+      </span>
     </BareButton>
   );
 }
@@ -190,6 +193,13 @@ function Card(props: { project: number; task: Annotation }) {
     <li class={styles.card}>
       <SymbolButton project={props.project} item={props.task} />
       <p class={styles.task}>{props.task.title}</p>
+      <Show when={props.task.text}>
+        {(text) => (
+          <p class={styles.text}>
+            <RichText text={text()} />
+          </p>
+        )}
+      </Show>
       <Show when={props.task.status === STATUS.done} fallback={<TaskMeta task={props.task} />}>
         <span class={styles.done}>
           {t(I18N_KEYS.BOARD_DONE_ON, {

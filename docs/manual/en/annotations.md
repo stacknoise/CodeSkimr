@@ -108,6 +108,9 @@ Open the screen **Annotations**.
 
 - A task changes its column with the status list of its card.
 - The filters narrow the cards.
+- A card shows only the name of the symbol; the whole path is in the tooltip. A click on the name shows the symbol in the explorer.
+- Below the name is the text of the task or note, always in full.
+- The trash icon in the top right corner of the card deletes it, after one more question.
 
 ### What you can read
 
