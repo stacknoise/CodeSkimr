@@ -103,7 +103,10 @@ export const ICON_PATHS = {
 } as const;
 
 /** Names of icons that several features use, so that none of them repeats the text. */
-export const ICON_NAMES = { trash: "trash" } as const satisfies Record<string, keyof typeof ICON_PATHS>;
+export const ICON_NAMES = { trash: "trash" } as const satisfies Record<
+  string,
+  keyof typeof ICON_PATHS
+>;
 
 /** Separates class names in the `class` attribute. */
 export const CLASS_SEPARATOR = " ";
