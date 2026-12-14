@@ -4,6 +4,20 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # Issue #1635: the measuring tools under tools/accuracy are not part of the Cargo workspace, so each
+  # of their own manifests is listed here (the Go modules and the .NET project).
+  - package-ecosystem: gomod
+    directory: /tools/accuracy/truth_go
+    schedule:
+      interval: monthly
+  - package-ecosystem: gomod
+    directory: /tools/accuracy/truth_go_refs
+    schedule:
+      interval: monthly
+  - package-ecosystem: nuget
+    directory: /tools/accuracy/truth_csharp
+    schedule:
+      interval: monthly
   # Add when the manifests exist:
   #   cargo  -> directory /     (WP-10, Cargo workspace)
   #   npm    -> directory /web  (WP-42, frontend)
