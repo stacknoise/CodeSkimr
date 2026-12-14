@@ -149,6 +149,19 @@ describe("PathView", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("draws the flow diagram by default, with the layers as lanes and the kind on each arrow", async () => {
+    setPathShown(SHOWN.flow);
+    renderBothEnds();
+    await screen.findByText("Path 1");
+    const picture = screen.getByRole("img", { name: "Flow diagram of the chosen path" });
+    expect(within(picture).getByText("Run")).toBeInTheDocument();
+    expect(within(picture).getByText("Call")).toBeInTheDocument();
+    expect(within(picture).getAllByText("Read")).toHaveLength(3);
+    expect(screen.queryByRole("table")).toBeNull();
+    fireEvent.click(within(picture).getAllByText("Read")[0] as HTMLElement);
+    expect(await screen.findByText("Svc.cs:9")).toBeInTheDocument();
+  });
+
   it("draws the chosen path as a sequence diagram", async () => {
     renderBothEnds();
     await screen.findByText("Path 1");

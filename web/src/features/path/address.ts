@@ -5,6 +5,7 @@ import {
   DEPTHS,
   END_TEXT_SEPARATOR,
   PATH_ADDRESS,
+  DEFAULT_SHOWN,
   PATH_COUNTS,
   SHOWN,
   type Shown,
@@ -54,7 +55,8 @@ export function readPathAddress(query: URLSearchParams = readQuery()): PathAddre
     depth: readChoice(query.get(PATH_ADDRESS.depth), DEPTHS, DEFAULT_DEPTH),
     count: readChoice(query.get(PATH_ADDRESS.count), PATH_COUNTS, DEFAULT_PATHS),
     tests: query.get(PATH_ADDRESS.tests) === ADDRESS_ON,
-    shown: query.get(PATH_ADDRESS.shown) === SHOWN.sequence ? SHOWN.sequence : SHOWN.list,
+    shown:
+      Object.values(SHOWN).find((each) => each === query.get(PATH_ADDRESS.shown)) ?? DEFAULT_SHOWN,
   };
 }
 
@@ -66,6 +68,6 @@ export function writePathAddress(now: PathAddress): void {
     [PATH_ADDRESS.depth]: now.depth === DEFAULT_DEPTH ? null : String(now.depth),
     [PATH_ADDRESS.count]: now.count === DEFAULT_PATHS ? null : String(now.count),
     [PATH_ADDRESS.tests]: now.tests ? ADDRESS_ON : null,
-    [PATH_ADDRESS.shown]: now.shown === SHOWN.list ? null : now.shown,
+    [PATH_ADDRESS.shown]: now.shown === DEFAULT_SHOWN ? null : now.shown,
   });
 }

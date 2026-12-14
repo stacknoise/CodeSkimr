@@ -22,8 +22,10 @@ export const CERTAIN = "certain";
 export const PROBABLE = "probable";
 
 /** The way the paths are shown: as a list of steps or as the sequence diagram of the chosen path. */
-export const SHOWN = { list: "list", sequence: "sequence" } as const;
+export const SHOWN = { list: "list", sequence: "sequence", flow: "flow" } as const;
 export type Shown = (typeof SHOWN)[keyof typeof SHOWN];
+/** What the page shows when nothing else is chosen: the flow diagram (mock 96). */
+export const DEFAULT_SHOWN: Shown = SHOWN.flow;
 
 /** The two ends of a path. */
 export const END = { from: "from", to: "to" } as const;
@@ -69,3 +71,35 @@ export const PATH_ADDRESS = {
 } as const;
 /** Separates the id of an end from its name in the address. */
 export const END_TEXT_SEPARATOR = ":";
+
+/** The geometry of the flow diagram: the layers are lanes, each symbol of the path a box, each step
+ * an arrow from one box to the next (mock 96). */
+export const FLOW = {
+  laneHeight: 112,
+  top: 8,
+  laneLabelX: 10,
+  laneLabelY: 18,
+  left: 70,
+  right: 24,
+  boxWidth: 170,
+  boxHeight: 40,
+  stepWidth: 290,
+  curve: 36,
+  headLength: 8,
+  headHalf: 5,
+  labelLift: 8,
+  ghostGap: 10,
+  ghostHeight: 22,
+  boxRound: 9,
+  bottom: 24,
+  /** The width of a character of an arrow word at 11 px, rounded up, and the air on each side. */
+  labelChar: 7,
+  labelPad: 6,
+} as const;
+/** How many characters of a name fit a box of the flow diagram. */
+export const FLOW_NAME_CHARS = 22;
+/** The lane of symbols whose layer is not known. */
+export const NO_LAYER = "";
+
+/** The commands of an SVG path of the flow diagram and the separators of its text. */
+export const PATH_DATA = { move: "M", curve: "C", line: "L", space: " ", newline: "\n" } as const;
