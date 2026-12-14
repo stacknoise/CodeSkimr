@@ -388,48 +388,51 @@ function Chart(props: { children: JSX.Element }) {
   );
 }
 
-function Treemap(props: { answer: CodeMapAnswer }) {
+/** The map of the folders, or of the files inside one folder. */
+function FolderView(props: { answer: CodeMapAnswer }) {
   const overview = createMemo(() =>
     layoutOverview(props.answer.files, CODE_MAP.width, CODE_MAP.height),
   );
   const inside = createMemo(() =>
     layoutFolder(props.answer.files, codeMapFolder(), CODE_MAP.width, CODE_MAP.height),
   );
+  const limit = () => props.answer.complexity_limit;
+  return (
+    <Show
+      when={codeMapFolder() === MAP_ROOT}
+      fallback={
+        <For each={inside()}>{(placed) => <GroupFrame placed={placed} limit={limit()} />}</For>
+      }
+    >
+      <For each={overview()}>
+        {(placed) => (
+          <Show
+            when={!isRest(placed.item)}
+            fallback={
+              <RestArea
+                rect={placed.rect}
+                rest={placed.item as Rest}
+                limit={limit()}
+                text={restText(placed.item as Rest)}
+              />
+            }
+          >
+            <FolderArea placed={placed as Placed<Group>} limit={limit()} />
+          </Show>
+        )}
+      </For>
+    </Show>
+  );
+}
+
+function Treemap(props: { answer: CodeMapAnswer }) {
   return (
     <Chart>
       <Show
         when={openedRest() === null}
         fallback={<RestView rest={openedRest() as Rest} limit={props.answer.complexity_limit} />}
       >
-        <Show
-          when={codeMapFolder() === MAP_ROOT}
-          fallback={
-            <For each={inside()}>
-              {(placed) => <GroupFrame placed={placed} limit={props.answer.complexity_limit} />}
-            </For>
-          }
-        >
-          <For each={overview()}>
-            {(placed) => (
-              <Show
-                when={!isRest(placed.item)}
-                fallback={
-                  <RestArea
-                    rect={placed.rect}
-                    rest={placed.item as Rest}
-                    limit={props.answer.complexity_limit}
-                    text={restText(placed.item as Rest)}
-                  />
-                }
-              >
-                <FolderArea
-                  placed={placed as Placed<Group>}
-                  limit={props.answer.complexity_limit}
-                />
-              </Show>
-            )}
-          </For>
-        </Show>
+        <FolderView answer={props.answer} />
       </Show>
     </Chart>
   );
