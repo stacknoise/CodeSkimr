@@ -292,4 +292,6 @@ Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört
 
 ![Die Darstellung „KI-Erklärung“ mit der Erklärung neben dem Code](../../screenshots/explain-ai/answer-petrol.png)
 
+![Die KI-Erklärung eines ganzen Typs auf der Typseite](../../screenshots/explain-ai/type-petrol.png)
+
 ![Die KI-Erklärung einer Konstante: Der Reiter „Erklärung“ ist an, „Sequenz“ ausgegraut](../../screenshots/explain-ai/declaration-petrol.png)
