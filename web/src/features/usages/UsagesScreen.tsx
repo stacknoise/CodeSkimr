@@ -1,6 +1,7 @@
 import { createEffect, type JSX, Match, on, Switch } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
+import { sortedBy } from "../../shared/table/sort";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import type { Failure } from "../explorer/failure";
@@ -10,7 +11,7 @@ import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { CERTAINTY } from "../../shared/certainty/consts";
 import { HitList } from "./HitList";
-import { filterBridges, filterHits } from "./hitText";
+import { filterBridges, filterHits, hitValue } from "./hitText";
 import { hitsHeight } from "./layout";
 import { byCertainty, certaintyCounts } from "../../shared/certainty/filter";
 import { listedBridges, listedHits, listedPlace } from "./hits";
@@ -29,6 +30,7 @@ import {
   focusProject,
   hitCode,
   hitFilter,
+  hitSort,
   loadPreview,
   loadUsages,
   openInExplorer,
@@ -141,10 +143,21 @@ function useBridges(answer: () => UsagesAnswer) {
     filterBridges(listedBridges(answer(), previewAnswer()?.symbol.id ?? null), hitFilter());
 }
 
+/** The hits of the list: narrowed, cut to the certainty choice and in the order of the sort. */
+function useListed(answer: () => UsagesAnswer, narrowed: () => Hit[]): () => Hit[] {
+  return () =>
+    sortedBy(
+      byCertainty(narrowed(), certaintyChoice()),
+      hitSort(),
+      hitValue(answer(), hitCode()),
+      currentLanguage(),
+    );
+}
+
 function Body(props: { answer: UsagesAnswer }) {
   const narrowed = useNarrowed(() => props.answer);
   const counts = () => certaintyCounts(narrowed());
-  const hits = () => byCertainty(narrowed(), certaintyChoice());
+  const hits = useListed(() => props.answer, narrowed);
   const bridges = useBridges(() => props.answer);
   const selectedPlace = () => {
     const hit = hits()[selectedHit()];

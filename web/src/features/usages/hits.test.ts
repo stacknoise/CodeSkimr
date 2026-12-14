@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER, HANDLER, VIEW } from "../../tests/usages";
+import { sortedBy } from "../../shared/table/sort";
+import { HIT_COLUMN_ID } from "./consts";
 import { depthsUpTo, listedHits, splitAt } from "./hits";
+import { hitValue } from "./hitText";
 
 describe("listedHits", () => {
   it("lists only the direct hits", () => {
@@ -33,5 +36,18 @@ describe("depthsUpTo", () => {
   it("offers only the steps up to the limit and never `all`", () => {
     expect(depthsUpTo(1)).toEqual([1]);
     expect(depthsUpTo(2)).toEqual([1, 2]);
+  });
+});
+
+describe("hitValue", () => {
+  it("sorts the hits by the place of a column, in either direction", () => {
+    const rows = listedHits(ANSWER);
+    const value = hitValue(ANSWER, new Map());
+    const byPlace = (direction: "ascending" | "descending") =>
+      sortedBy(rows, { column: HIT_COLUMN_ID.place, direction }, value, "en").map(
+        (hit) => hit.path,
+      );
+    expect(byPlace("ascending")).toEqual(["src/Handler.cs", "src/Ui.cs", "tests/CartTests.cs"]);
+    expect(byPlace("descending")).toEqual(["tests/CartTests.cs", "src/Ui.cs", "src/Handler.cs"]);
   });
 });
