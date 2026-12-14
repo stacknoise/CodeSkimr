@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{ProjectRemoval, ProjectRepository};
+use codeskimr_application::ports::{ProjectRemoval, ProjectRepository, ScanLocks};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{Permission, ProjectId, ProjectSource};
 use codeskimr_source::GitCache;
@@ -35,6 +35,7 @@ pub struct Removed {
 pub struct RemoveProject {
     pub(super) projects: Arc<dyn ProjectRepository>,
     pub(super) removal: Arc<dyn ProjectRemoval>,
+    pub(super) locks: Arc<dyn ScanLocks>,
     pub(super) context: Arc<Context>,
 }
 
@@ -60,6 +61,7 @@ impl Command for RemoveProject {
         let project = self.projects.project_for_removal(id)?;
         // The scan lock is held until the project is gone, so no scan can start in between.
         let _scanning = self.context.running.start(id)?;
+        let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
         self.forget_clone(id, &project.source);

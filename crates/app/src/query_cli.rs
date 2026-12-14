@@ -45,14 +45,15 @@ use serde_json::Value;
 use crate::annotations_cli::Surroundings;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
+use crate::compact_console::compact_in_console;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
+use crate::scan_lock::FileScanLocks;
 use crate::ui_commands::{
     CompareSymbolsInput, ConsoleSuggest, ExplainInput, ExplainMode, RetentionLimits,
-    RetentionPorts, SideInput, bridges_answer, compact_in_console, compare_in_console,
-    console_retention, database_sizes_answer, explain_in_console, hold, suggest_in_console,
-    syntax_errors_answer,
+    RetentionPorts, SideInput, bridges_answer, compare_in_console, console_retention,
+    database_sizes_answer, explain_in_console, hold, suggest_in_console, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
@@ -146,6 +147,24 @@ fn drift_answer(
     drift_report(session.store.as_ref(), project, &request)
 }
 
+/// Shrinks the file of the project for `codeskimr compact`.
+fn compact_answer_of(
+    session: &Session,
+    around: &Surroundings<'_>,
+    project: ProjectId,
+) -> Result<Value, QueryFailure> {
+    // The console has no list of running scans of its own; the job register tells it about the
+    // scans of other processes (ADR 0120), the scan lock about the scans that write right now.
+    let running = RunningScans::default();
+    running.read_register_on_start(session.store.clone());
+    let locks = FileScanLocks::new(around.locations);
+    as_json(&compact_in_console(
+        &session.store,
+        (&running, &locks),
+        project,
+    )?)
+}
+
 /// The answer of `scans`, `compare` and `change`, in the shape of `scans.list`, `scans.compare` and
 /// `scans.impact`; the note about what the comparison does not see is in the language of the user.
 fn ask_scans(
@@ -173,13 +192,7 @@ fn ask_scans(
         QueryAction::DbSizes(_) => {
             as_json(&database_sizes_answer(session.store.as_ref(), project)?)
         }
-        QueryAction::Compact(_) => {
-            // The console has no list of running scans of its own; the job register tells it
-            // about the scans of other processes (ADR 0120).
-            let running = RunningScans::default();
-            running.read_register_on_start(session.store.clone());
-            as_json(&compact_in_console(&session.store, &running, project)?)
-        }
+        QueryAction::Compact(_) => compact_answer_of(session, around, project),
         QueryAction::Retention(query) => retention_answer(session, project, query),
         QueryAction::LayersSuggest(query) => layers_answer(session, project, query),
         QueryAction::Bridges(_) => {

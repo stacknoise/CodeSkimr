@@ -115,7 +115,7 @@ mod projects_rename;
 #[cfg(test)]
 mod projects_rename_tests;
 #[cfg(test)]
-mod projects_tests;
+pub(crate) mod projects_tests;
 mod rating;
 mod rename_preview;
 mod retention;
@@ -240,6 +240,7 @@ use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSetti
 use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
+use crate::scan_lock::FileScanLocks;
 use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -297,7 +298,7 @@ use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
 use projects_compact::ProjectsCompact;
-pub(crate) use projects_compact::compact_in_console;
+pub(crate) use projects_compact::{CompactOut, compact_answer};
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};
@@ -1179,6 +1180,7 @@ fn register_database(
         registry,
         ProjectsCompact {
             catalog: catalog.clone(),
+            locks: Arc::new(FileScanLocks::new(&context.locations)),
             context: Arc::clone(context),
         },
     )
@@ -1212,6 +1214,7 @@ fn register_projects(
         RemoveProject {
             projects: catalog.clone(),
             removal: catalog.clone(),
+            locks: Arc::new(FileScanLocks::new(&context.locations)),
             context: Arc::clone(context),
         },
     )?;
