@@ -1,4 +1,5 @@
 dist
+dist-styleguide
 node_modules
 package-lock.json
 src/shared/api/error-codes.generated.ts

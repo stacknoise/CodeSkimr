@@ -1,0 +1,223 @@
+/* The layout of the guide page only. Every look of a control comes from the component itself. */
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-16);
+    padding: var(--space-8) var(--space-24);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+.top h1 {
+    font-size: 16px;
+}
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    font-size: 12px;
+}
+.page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: var(--space-24);
+}
+.lead {
+    max-width: 75ch;
+    color: var(--muted);
+}
+.cap {
+    margin: var(--space-4) 0;
+    font-size: 11.5px;
+    color: var(--muted);
+}
+.el {
+    margin: var(--space-16) 0;
+    padding: var(--space-16);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+.el h2 {
+    margin: 0;
+    font-size: 18px;
+}
+.demo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    margin: var(--space-8) 0;
+    padding: var(--space-16);
+    background: var(--bg);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-card);
+}
+.col {
+    flex-direction: column;
+    align-items: flex-start;
+}
+.usage {
+    margin: var(--space-8) 0;
+    padding: var(--space-12);
+    overflow: auto;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    font-size: 12px;
+}
+.spec {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--space-8) 0;
+}
+.spec th,
+.spec td {
+    padding: var(--space-4) var(--space-8);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line-soft);
+}
+.spec th {
+    width: 160px;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--muted);
+}
+.do,
+.dont {
+    margin: var(--space-6) 0;
+    padding: 0;
+    list-style: none;
+}
+.do li::before {
+    content: "Do  ";
+    font-weight: 700;
+    color: var(--good);
+}
+.dont li::before {
+    content: "Don't  ";
+    font-weight: 700;
+    color: var(--bad);
+}
+.themes {
+    display: flex;
+    gap: var(--space-4);
+}
+.swatch {
+    display: inline-block;
+    width: 40px;
+    height: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+}
+.tokens {
+    width: 100%;
+    border-collapse: collapse;
+}
+.tokens th,
+.tokens td {
+    padding: var(--space-4) var(--space-8);
+    text-align: left;
+    border-bottom: 1px solid var(--line-soft);
+}
+.tokens th {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--muted);
+}
+.scrim {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: var(--space-32) var(--space-16);
+    background: var(--backdrop-dialog);
+    border-radius: var(--radius-card);
+}
+.dialog {
+    composes: sized from "../src/shared/ui/Dialog.module.css";
+    width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-dialog);
+}
+.dialog h3 {
+    margin: 0;
+    font-size: 15px;
+}
+.foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-8);
+}
+.panel {
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+.box {
+    overflow: auto;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+}
+.place {
+    color: var(--muted);
+}
+.bar {
+    display: inline-block;
+    height: 12px;
+    background: var(--accent);
+    border-radius: 2px;
+}
+.radius {
+    display: inline-block;
+    width: 56px;
+    height: 36px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+.shadow {
+    display: inline-block;
+    width: 120px;
+    height: 56px;
+    background: var(--surface);
+    border-radius: var(--radius-card);
+}
+.menuHost {
+    min-height: 190px;
+    align-items: flex-start;
+}
+
+/* Reference look of a table. The app has no shared table style yet (deviation D10): every screen styles
+   padding, head colour and row lines itself. When one shared class exists, this block goes. */
+.box table {
+    border-collapse: collapse;
+    width: max-content;
+    max-width: 100%;
+}
+.box th,
+.box td {
+    padding: var(--space-6) var(--space-12);
+    text-align: left;
+    border-bottom: 1px solid var(--line-soft);
+}
+.box th {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}

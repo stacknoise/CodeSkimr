@@ -1,6 +1,6 @@
 # Design rules of the browser UI
 
-Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test. The catalogue of the elements (which component, measures, pictures, do and don't) is [`styleguide.html`](styleguide.html).
+Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test. The catalogue of the elements (which component, measures, do and don't, with live examples) is the style guide page (`web/styleguide/`, start it with `npm run styleguide` in `web/`).
 
 ## 1. Tables
 
@@ -82,3 +82,7 @@ A column that shows a file is headed "Datei" / "File" (or "Datei des Nutzers" an
 ## 13. Button texts
 
 The text of a button, a menu entry and a dropdown button never ends in "…" or "..." (Anton, 2026-12-13): write the action out ("Update baseline", "Compare") or find a shorter description. The same holds for the label a button shows while it works ("Saving", not "Saving …"); the spinner or the disabled state tells that something runs. A window that a button opens says what it needs in its own heading. Placeholders of search fields and texts that fill a place while data is read ("Reading the rules …") are no buttons and keep their dots. Check: `web/src/tests/buttonLabels.test.ts` (list of button keys, de and en; add every new button text there).
+
+## 14. The style guide page
+
+`web/styleguide/` is a page of its own that draws every shared control with the real components and the real style files (`npm run styleguide` in `web/` starts it, `npm run styleguide:build` writes a static copy to `web/dist-styleguide`, which is not committed). It is not part of the app: it is not built into `web/dist`, not embedded in the program and has no route. Because it imports the components, a change to a component or to `design/tokens.toml` shows in the guide at once; the guide has no copy of a look. A new shared component gets a section there in the same pull request (`Section` with `data-component` and `data-import`, which is what an agent reads). The known deviations of the UI are listed at the end of the page. check: `web/styleguide/Guide.test.tsx`, review.
