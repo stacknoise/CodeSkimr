@@ -49,7 +49,6 @@ import {
   MIN_SCANS,
   PANEL_ID,
   ROLE,
-  SCAN_ARROW,
   TAB,
   TAB_ID_PREFIX,
   TAB_STOP,
@@ -59,26 +58,10 @@ import {
 import { changeFilter } from "./filter";
 import { ImpactTab } from "./ImpactTab";
 import { MetricsTab } from "./MetricsTab";
-import { chipText } from "./scans";
 import { Selectors } from "./Selectors";
-import type { ChangeAnswer } from "./types";
 import styles from "./ChangeScreen.module.css";
 
 const TAB_IDS = TABS.map((tab) => tab.id);
-
-/** The two scans that were compared, as chips: base, an arrow and target. */
-function Compared(props: { answer: ChangeAnswer }) {
-  return (
-    <>
-      <span class={styles.sub}>{t(I18N_KEYS.CHANGE_VIEW_COMPARED)}</span>
-      <span class={styles.chip}>{chipText(props.answer.base)}</span>
-      <span class={styles.arrow} aria-hidden={true}>
-        {SCAN_ARROW}
-      </span>
-      <span class={styles.chip}>{chipText(props.answer.target)}</span>
-    </>
-  );
-}
 
 /** The tab list: the arrow keys select the next or the previous view. */
 function Tabs() {
@@ -157,7 +140,7 @@ function Views(props: { project: number }) {
 /** What the screen shows for a project: a note while the scans are read or if there are too few,
  * otherwise the views. */
 function Content(props: { project: number }) {
-  const tooFew = () => (changeScans()?.scans.length ?? MIN_SCANS) < MIN_SCANS;
+  const tooFew = () => (changeScans()?.snapshots.length ?? MIN_SCANS) < MIN_SCANS;
   return (
     <>
       <Failure />
@@ -288,7 +271,7 @@ function keepAddress(): void {
 
 /** The id of the newest snapshot: a view written for another one is stale (ADR 0157). */
 function newestSnapshot(): number | null {
-  return changeScans()?.scans[0]?.snapshot ?? null;
+  return changeScans()?.snapshots[0]?.snapshot ?? null;
 }
 
 /** The row and the scrolls the entry of the history holds, if they were written for this project
@@ -368,9 +351,6 @@ export function ChangeScreen() {
         <h1>{t(I18N_KEYS.CHANGE_VIEW_TITLE)}</h1>
         <span class={styles.sub}>{t(I18N_KEYS.CHANGE_VIEW_SUBTITLE)}</span>
         <span class={styles.spacer} />
-        <Show when={changeTab() === TAB.impact ? changeAnswer() : null}>
-          {(answer) => <Compared answer={answer()} />}
-        </Show>
         <CopyButtons />
       </header>
       <JumpMissing noteClass={styles.status} alertClass={styles.alert} />

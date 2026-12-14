@@ -60,6 +60,12 @@ export const ICON_PATHS = {
   stats: ["M4 20V10", "M10 20V4", "M16 20v-8", "M2 20h20"],
   drift: ["M3 17l5-6 4 3 5-8 4 5", "M3 21h18"],
   mcp: ["M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z", "M12 18v3"],
+  route: [
+    "M3.5 19a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+    "M15.5 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+    "M8.5 19H14a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-6h5.5",
+  ],
+  swap: ["M4 8h14M14 4l4 4-4 4", "M20 16H6M10 12l-4 4 4 4"],
   search: ["M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M20 20l-4.5-4.5"],
   branch: [
     "M4 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
@@ -175,3 +181,6 @@ export const ARIA_ROLE_GROUP = "group";
 export const ARIA_POPUP = { dialog: "dialog", menu: "menu" } as const;
 
 export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";
+
+/** The sign between two steps of a breadcrumb. */
+export const BREADCRUMB_SEPARATOR = "›";

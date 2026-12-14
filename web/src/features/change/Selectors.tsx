@@ -31,7 +31,7 @@ function ScanField(props: {
       >
         <For each={props.indexes}>
           {(index) => {
-            const scan = () => changeScans()?.scans[index];
+            const scan = () => changeScans()?.snapshots[index];
             return (
               <Show when={scan()}>
                 {(entry) => (
@@ -51,9 +51,9 @@ function ScanField(props: {
 /** The indexes of the scans that can be the base (older than the target) and the target (newer
  * than the base). */
 function offers(): { base: number[]; target: number[] } {
-  const scans = changeScans()?.scans ?? [];
+  const scans = changeScans()?.snapshots ?? [];
   const at = (id: number | null, fallback: number) => {
-    const found = scans.findIndex((scan) => scan.scan === id);
+    const found = scans.findIndex((entry) => entry.scan === id);
     return found === NOT_FOUND ? fallback : found;
   };
   const target = at(changePicked().target, 0);

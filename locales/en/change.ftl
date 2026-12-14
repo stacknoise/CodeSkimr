@@ -11,7 +11,6 @@ change-view-tabs-label = Views of the change
 change-view-tab-impact = Impact
 change-view-tab-compare = Comparison
 change-view-panel-label = The comparison of two snapshots
-change-view-compared = Comparison
 
 change-view-base = Base (before)
 change-view-target = Target (after)

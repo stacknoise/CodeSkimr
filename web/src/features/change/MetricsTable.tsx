@@ -23,6 +23,7 @@ import { SortHeads } from "../../shared/table/SortHeads";
 import type { Listed, MetricChangeOut } from "./types";
 import parts from "./Parts.module.css";
 import styles from "./MetricsTab.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 /** The two lists of the view, by their id in `METRICS_LIST`. */
 export type MetricsSide = keyof typeof METRICS_ORDER;
@@ -92,6 +93,7 @@ function MetricsRow(props: { row: MetricRow; tag: string }) {
 function MetricsGrid(props: { side: MetricsSide; rows: readonly MetricRow[]; tag: string }) {
   const [order, sortBy] = METRICS_ORDER[props.side];
   const grid = columns[props.side];
+  bindSortToAddress(METRICS_TABLE_KEY + props.side, order, sortBy);
   const sorted = createMemo(() => sortedBy(props.rows, order(), metricsValue, currentLanguage()));
   return (
     <div class={styles.scroll}>

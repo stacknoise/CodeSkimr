@@ -30,6 +30,7 @@ import {
 import { sortConstants, sortKeys, sortMatches } from "./order";
 import type { ConstantHit, KeyHit, MatchHit } from "./types";
 import styles from "./LookupScreen.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const constantColumns = createTableColumns(TABLE_KEY.constants, CONSTANT_COLUMNS);
 const keyColumns = createTableColumns(TABLE_KEY.keys, KEY_COLUMNS);
@@ -142,6 +143,7 @@ function ConstantRow(props: { project: number; row: ConstantHit }) {
 
 /** The constants that were found. */
 export function ConstantTable(props: { project: number; rows: readonly ConstantHit[] }) {
+  bindSortToAddress(TABLE_KEY.constants, constantSort, setConstantSort, DEFAULT_SORT);
   return (
     <Frame label={I18N_KEYS.LOOKUP_CONSTANTS_TABLE} columns={constantColumns}>
       <Heads
@@ -165,6 +167,7 @@ const kindText = (kind: KeyHit["kind"]): MessageKey =>
 
 /** The keys that were found. */
 export function KeyTable(props: { rows: readonly KeyHit[] }) {
+  bindSortToAddress(TABLE_KEY.keys, keySort, setKeySort, DEFAULT_SORT);
   return (
     <Frame label={I18N_KEYS.LOOKUP_KEYS_TABLE} columns={keyColumns}>
       <Heads columns={keyColumns} sort={keySort()} onSort={setKeySort} heads={KEY_HEADS} />
@@ -213,6 +216,7 @@ function MatchRow(props: { project: number; row: MatchHit }) {
 
 /** The similar functions that were found. */
 export function MatchTable(props: { project: number; rows: readonly MatchHit[] }) {
+  bindSortToAddress(TABLE_KEY.similar, matchSort, setMatchSort, DEFAULT_SORT);
   return (
     <Frame label={I18N_KEYS.LOOKUP_SIMILAR_TABLE} columns={matchColumns}>
       <Heads columns={matchColumns} sort={matchSort()} onSort={setMatchSort} heads={MATCH_HEADS} />

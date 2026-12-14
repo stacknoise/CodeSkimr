@@ -1,4 +1,4 @@
-//! The command behind the tab "Path" and the console command `path` (ADR 0217): the shortest
+//! The command behind the page "Path" and the console command `path` (ADR 0217): the shortest
 //! call path from one symbol to another, over the references of kind call in the index.
 
 use std::cell::Cell;

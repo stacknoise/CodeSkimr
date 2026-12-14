@@ -15,7 +15,7 @@ export function siteLines(finding: Pick<Finding, "site_lines">): number[] {
 
 /** What a finding measured and what its rule allows, in words. A rule that is not listed has no
  * measure (the text of its code says it all). */
-export function measureText(finding: Finding, separator: string): string {
+export function measureText(finding: Finding): string {
   switch (finding.code) {
     case CODE.lines:
       return t(I18N_KEYS.CONVENTIONS_MEASURE_LINES, {
@@ -35,9 +35,8 @@ export function measureText(finding: Finding, separator: string): string {
     case CODE.literals:
       return t(I18N_KEYS.CONVENTIONS_MEASURE_LITERALS, { value: finding.literals ?? 0 });
     case CODE.duplicate:
-      return t(I18N_KEYS.CONVENTIONS_MEASURE_DUPLICATE, {
+      return t(I18N_KEYS.CONVENTIONS_MEASURE_DUPLICATE_OF, {
         percent: finding.similarity_percent ?? 0,
-        place: finding.duplicate_of === null ? "" : placeText(finding.duplicate_of, separator),
       });
     default:
       return "";

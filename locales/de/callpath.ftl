@@ -1,13 +1,12 @@
-# Der Reiter „Pfad“ der Seite Abhängigkeiten und seine Aktionen im Explorer: der kürzeste Aufrufpfad zwischen zwei Symbolen (ADR 0217, Mock 88).
+# Die Seite „Pfad“ und ihre Aktionen im Explorer: der kürzeste Aufrufpfad zwischen zwei Symbolen (ADR 0217, Mock 88).
 
+nav-path = Pfad
 callpath-aria = Kürzester Aufrufpfad zwischen zwei Symbolen
 callpath-from = Von
 callpath-to = Nach
 callpath-none = nicht gewählt
-callpath-pick = Wählen
 callpath-pick-from = Symbol wählen, bei dem der Pfad beginnt
 callpath-pick-to = Symbol wählen, bei dem der Pfad endet
-callpath-swap = Tauschen
 callpath-count = Pfade
 callpath-tests = Testcode mitzählen
 callpath-shown = Zeigen
@@ -24,6 +23,8 @@ callpath-count-line = { $count ->
   }, { $depth } Schritte tief gesucht. Der kürzeste steht vorn.
 callpath-none-found = Kein Pfad innerhalb von { $depth } Schritten. Das heißt nicht, dass es keinen gibt: Aufrufe, die der Scan nicht sieht, etwa über Reflection oder von außerhalb des Projekts, stehen nicht im Index.
 callpath-cut = Die Suche hat ihre Grenze erreicht, deshalb kann es einen kürzeren oder anderen Pfad geben.
+callpath-steps-show = Schritte dieses Pfads zeigen
+callpath-steps-hide = Schritte dieses Pfads ausblenden
 callpath-route = Pfad { $number }
 callpath-length = { $count ->
     [one] 1 Schritt
@@ -40,9 +41,9 @@ callpath-checked-tip = Der Verweis ist sicher, oder Stufe 2 hat ihn erzeugt.
 callpath-presumed-tip = Der Auflöser ist nicht sicher, welches Symbol aufgerufen wird. Ein Pfad ist so sicher wie sein schwächster Schritt.
 callpath-alternatives = Andere Symbole, die diese Stelle aufrufen kann:
 callpath-action-from = Pfad von hier
-callpath-action-from-tip = Setzt dieses Symbol als Start eines Aufrufpfads und öffnet die Seite „Abhängigkeiten“.
+callpath-action-from-tip = Setzt dieses Symbol als Start eines Aufrufpfads und öffnet die Seite „Pfad“.
 callpath-action-to = Pfad hierhin
-callpath-action-to-tip = Setzt dieses Symbol als Ziel eines Aufrufpfads und öffnet die Seite „Abhängigkeiten“.
+callpath-action-to-tip = Setzt dieses Symbol als Ziel eines Aufrufpfads und öffnet die Seite „Pfad“.
 callpath-swap-tip = Tauscht Start und Ziel des Pfads.
 callpath-reach-from-title = Symbole, die dieses erreichen kann
 callpath-reach-to-title = Symbole, die dieses erreichen können

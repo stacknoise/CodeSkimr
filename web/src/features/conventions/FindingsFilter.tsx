@@ -2,15 +2,16 @@ import { createSignal, For } from "solid-js";
 import { errorText, t } from "../../shared/i18n/i18n";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { RULE_ALL } from "./consts";
+import { RULE_ALL, SEVERITY_ALL } from "./consts";
+import { SEVERITY_LABEL } from "./severity";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
-import { rulesOf, type FindingFilter } from "./order";
+import { rulesOf, severitiesOf, type FindingFilter } from "./order";
 import type { Finding } from "./types";
 import styles from "./FindingsFilter.module.css";
 
-const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL };
+const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL, severity: SEVERITY_ALL };
 const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
 
 /** What the filter over the findings asks for now. The address holds it (ADR 0157): it is kept for going back, and a click in the sidebar starts with the defaults. */
@@ -19,7 +20,8 @@ export const findingFilter = filter;
 export const setFindingFilter = setFilter;
 
 /** Whether the filter lets anything out. */
-const isFiltering = () => filter().text !== "" || filter().rule !== RULE_ALL;
+const isFiltering = () =>
+  filter().text !== "" || filter().rule !== RULE_ALL || filter().severity !== SEVERITY_ALL;
 
 /** The text of a rule in the choice: its code and what it says. */
 function ruleText(code: string): string {
@@ -47,8 +49,29 @@ function RuleChoice(props: { findings: readonly Finding[] }) {
   );
 }
 
-/** The filter row over the table of findings: a search in function and path, a choice of rule
- * (alphabetical) and the button that clears both. */
+/** The choice of a severity: only the severities that the findings hold, alphabetical. */
+function SeverityChoice(props: { findings: readonly Finding[] }) {
+  return (
+    <Select
+      class={styles.select}
+      aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_SEVERITY_LABEL)}
+      value={filter().severity}
+      onChange={(event) => setFilter({ ...filter(), severity: event.currentTarget.value })}
+    >
+      <option value={SEVERITY_ALL}>{t(I18N_KEYS.CONVENTIONS_FILTER_SEVERITY_ALL)}</option>
+      <For each={sortedOptions(severitiesOf(props.findings), (word) => t(SEVERITY_LABEL[word]))}>
+        {(word) => (
+          <option value={word} selected={filter().severity === word}>
+            {t(SEVERITY_LABEL[word])}
+          </option>
+        )}
+      </For>
+    </Select>
+  );
+}
+
+/** The filter row over the table of findings: a search in function and path, a choice of rule and
+ * one of severity (alphabetical) and the button that clears both. */
 export function FindingsFilter(props: { findings: readonly Finding[]; shown: number }) {
   return (
     <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_LABEL)}>
@@ -61,6 +84,7 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
         onInput={(event) => setFilter({ ...filter(), text: event.currentTarget.value })}
       />
       <RuleChoice findings={props.findings} />
+      <SeverityChoice findings={props.findings} />
       <Button
         disabled={!isFiltering()}
         title={t(
