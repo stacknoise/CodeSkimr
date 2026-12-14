@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rows = vi.hoisted(() => vi.fn());
@@ -127,6 +127,28 @@ describe("the tab Constants and keys", () => {
     expect(screen.getByText(/2 constants, 1 key · Last scan/)).toBeInTheDocument();
     expect(screen.getByText("config/default.toml:14")).toBeInTheDocument();
     expect(screen.getByText("Configuration")).toBeInTheDocument();
+  });
+
+  it("shows the answer of every search, not only of the first", async () => {
+    serve(CONSTANTS);
+    render(() => <LookupScreen />);
+    searchConstants("timeout");
+    await screen.findByText("TIMEOUT_SECONDS");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toBeEnabled());
+    serve({
+      ...CONSTANTS,
+      constants: [
+        {
+          ...CONSTANTS.constants[0],
+          id: 3,
+          name: "ORDERS_ROUTE",
+          qualified_name: "Orders.ORDERS_ROUTE",
+        },
+      ],
+    });
+    searchConstants("route");
+    await screen.findByText("ORDERS_ROUTE");
+    expect(screen.queryByText("TIMEOUT_SECONDS")).not.toBeInTheDocument();
   });
 
   it("sorts a table by a column and takes the sort away with the third press", async () => {

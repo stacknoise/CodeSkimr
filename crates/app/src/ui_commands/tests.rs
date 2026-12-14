@@ -827,6 +827,30 @@ fn the_search_finds_a_member_by_a_part_of_its_name_and_names_its_type() {
 }
 
 #[test]
+fn the_search_finds_a_member_by_its_owner_and_name() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let names_of = |query: &str| -> Vec<serde_json::Value> {
+        fixture
+            .call(
+                "search.query",
+                json!({ "project": project, "query": query }),
+            )
+            .unwrap()["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["qualified_name"].clone())
+            .collect()
+    };
+    assert_eq!(
+        names_of("Calculator.Add"),
+        vec![json!("Demo.Calculator.Add")]
+    );
+    assert_eq!(names_of("Other.Add"), Vec::<serde_json::Value>::new());
+}
+
+#[test]
 fn the_search_keeps_only_the_symbols_of_the_kind_it_is_asked_for() {
     let fixture = Fixture::new();
     let project = added(&fixture);

@@ -513,6 +513,19 @@ pub const SEARCH: &str = "SELECT i.symbol_id, i.name, i.qualified_name, i.kind, 
     JOIN search_index i ON i.rowid = h.hit_row \
     JOIN symbols s ON s.snapshot_id = i.snapshot_id AND s.id = i.symbol_id \
     ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
+/// The symbol search for a query with a dot such as `Money.Of`: the names are ranked as in `SEARCH`
+/// by the part after the last dot, and the qualified name must hold the whole query (?7).
+pub const SEARCH_QUALIFIED: &str = "SELECT i.symbol_id, i.name, i.qualified_name, i.kind, i.path, s.parent_id \
+    FROM (SELECT x.rowid AS hit_row, x.name_lower, \
+    CASE WHEN x.name_lower = ?3 THEN 0 WHEN x.name_lower LIKE ?4 ESCAPE '\\' THEN 1 \
+    WHEN instr(x.name_lower, ?5) > 0 THEN 2 ELSE 3 END AS rank \
+    FROM search_index x INDEXED BY search_by_name \
+    WHERE x.snapshot_id = ?1 AND x.name_lower LIKE ?2 ESCAPE '\\' \
+    AND instr(lower(x.qualified_name), ?7) > 0 \
+    ORDER BY rank, length(x.name_lower), x.name_lower, x.rowid LIMIT ?6) h \
+    JOIN search_index i ON i.rowid = h.hit_row \
+    JOIN symbols s ON s.snapshot_id = i.snapshot_id AND s.id = i.symbol_id \
+    ORDER BY h.rank, length(h.name_lower), h.name_lower, i.symbol_id";
 /// The content hash of the file of a snapshot with a path: snapshot, path.
 pub const FILE_HASH: &str = "SELECT content_hash FROM files WHERE snapshot_id = ?1 AND path = ?2";
 /// Whether a snapshot holds a file with an exact path: snapshot, path.

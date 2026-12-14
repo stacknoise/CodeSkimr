@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { LOCATION_JOIN, REF_LABEL, STATE, type State } from "./consts";
+import { HIT_COLUMN_ID, LOCATION_JOIN, REF_LABEL, STATE, type State } from "./consts";
 import { listedPlace, matchesQuery, placeKey, stateOf } from "./hits";
 import type { BridgeHit, Hit, UsagesAnswer } from "./types";
 
@@ -32,6 +32,27 @@ export function rowText(answer: UsagesAnswer, hit: Hit, code: Map<string, string
     location(hit),
     t(STATE_LABEL[stateOf(hit)]),
   ].join(LOCATION_JOIN);
+}
+
+/** The value of a hit in a column of the list, for the sort: the same text the row shows. */
+export function hitValue(
+  answer: UsagesAnswer,
+  code: Map<string, string>,
+): (hit: Hit, column: string) => string | number | null {
+  return (hit, column) => {
+    switch (column) {
+      case HIT_COLUMN_ID.kind:
+        return kindText(hit);
+      case HIT_COLUMN_ID.where:
+        return listedPlace(answer, hit).qualified_name;
+      case HIT_COLUMN_ID.code:
+        return code.get(placeKey(hit.path, hit.line)) ?? null;
+      case HIT_COLUMN_ID.place:
+        return location(hit);
+      default:
+        return t(STATE_LABEL[stateOf(hit)]);
+    }
+  };
 }
 
 /** The hits whose row contains every word of `query`. */

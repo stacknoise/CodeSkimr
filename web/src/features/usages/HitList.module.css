@@ -75,6 +75,18 @@
 .filter + .keys {
     margin-left: 0;
 }
+.sortHead {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+.sortHead:hover {
+    color: var(--ink);
+}
 .columns {
     position: sticky;
     top: 0;

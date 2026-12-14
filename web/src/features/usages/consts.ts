@@ -147,12 +147,40 @@ export const PANEL_PANE_KEY = "usages.panel";
 export const IDENTIFIER_CHAR = /[\p{L}\p{N}_]/u;
 
 /** The columns of the hit list; every one can be widened and narrowed with its handle. */
+/** The ids of the columns of the hit list. */
+export const HIT_COLUMN_ID = {
+  kind: "kind",
+  where: "where",
+  code: "code",
+  place: "place",
+  state: "state",
+} as const;
 export const HIT_COLUMNS = [
-  { id: "kind", label: I18N_KEYS.USAGES_COL_KIND, bounds: { initial: 84, min: 50, max: 240 } },
-  { id: "where", label: I18N_KEYS.USAGES_COL_WHERE, bounds: { initial: 200, min: 60, max: 600 } },
-  { id: "code", label: I18N_KEYS.USAGES_COL_CODE, bounds: { initial: 380, min: 120, max: 1600 } },
-  { id: "place", label: I18N_KEYS.USAGES_COL_PLACE, bounds: { initial: 180, min: 60, max: 800 } },
-  { id: "state", label: I18N_KEYS.USAGES_COL_STATE, bounds: { initial: 84, min: 50, max: 240 } },
+  {
+    id: HIT_COLUMN_ID.kind,
+    label: I18N_KEYS.USAGES_COL_KIND,
+    bounds: { initial: 84, min: 50, max: 240 },
+  },
+  {
+    id: HIT_COLUMN_ID.where,
+    label: I18N_KEYS.USAGES_COL_WHERE,
+    bounds: { initial: 200, min: 60, max: 600 },
+  },
+  {
+    id: HIT_COLUMN_ID.code,
+    label: I18N_KEYS.USAGES_COL_CODE,
+    bounds: { initial: 380, min: 120, max: 1600 },
+  },
+  {
+    id: HIT_COLUMN_ID.place,
+    label: I18N_KEYS.USAGES_COL_PLACE,
+    bounds: { initial: 180, min: 60, max: 800 },
+  },
+  {
+    id: HIT_COLUMN_ID.state,
+    label: I18N_KEYS.USAGES_COL_STATE,
+    bounds: { initial: 84, min: 50, max: 240 },
+  },
 ] as const;
 /** Storage key prefix of the widths of the columns. */
 export const HIT_COLUMN_KEY = "usages.hits.col.";

@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import type { SortState } from "../../shared/table/sort";
 import { navigate } from "../../app/router";
 import { EXPLORER_ROUTE } from "../../app/consts";
 import { runCommand } from "../../shared/api/commands";
@@ -92,6 +93,11 @@ export const hitCode = code;
 const [certainty, setCertainty] = createSignal<Certainty>(CERTAINTY.all);
 export const certaintyChoice = certainty;
 export const setCertaintyChoice = setCertainty;
+
+/** How the hit list is sorted by a press on a column head; `null` keeps the order of the answer. */
+const [hitSortState, setHitSortState] = createSignal<SortState | null>(null);
+export const hitSort = hitSortState;
+export const setHitSort = setHitSortState;
 
 /** The text the hit list is filtered by. */
 export const hitFilter = filter;

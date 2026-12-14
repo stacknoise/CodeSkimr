@@ -9,7 +9,7 @@ use codeskimr_domain::{
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::codec::{Cols, column_int, id_from, label_from, small_from};
-use crate::consts::{LIKE_ANY, LIKE_ESCAPE, LIKE_ONE};
+use crate::consts::{LIKE_ANY, LIKE_ESCAPE, LIKE_ONE, QUALIFIED_SEPARATOR};
 use crate::error::StorageResult;
 use crate::sql;
 use crate::store::ProjectDb;
@@ -90,10 +90,30 @@ fn search(
     if query.is_empty() {
         return Ok(Vec::new());
     }
+    if let Some((_, name)) = query.rsplit_once(QUALIFIED_SEPARATOR) {
+        return search_qualified(conn, snapshot, (&query, name), limit);
+    }
     let (fuzzy, prefix) = patterns(&query);
     let mut statement = conn.prepare_cached(sql::SEARCH)?;
     let rows = statement.query_map(
         params![snapshot, fuzzy, query, prefix, query, i64::from(limit)],
+        read_search_row,
+    )?;
+    rows.map(|row| hit_of(row?)).collect()
+}
+
+/// The search for a query such as `Money.Of`: the part after the last dot ranks the names and the
+/// whole query must occur in the qualified name.
+fn search_qualified(
+    conn: &Connection,
+    snapshot: i64,
+    (query, name): (&str, &str),
+    limit: u32,
+) -> StorageResult<Vec<SearchHit>> {
+    let (fuzzy, prefix) = patterns(name);
+    let mut statement = conn.prepare_cached(sql::SEARCH_QUALIFIED)?;
+    let rows = statement.query_map(
+        params![snapshot, fuzzy, name, prefix, name, i64::from(limit), query],
         read_search_row,
     )?;
     rows.map(|row| hit_of(row?)).collect()

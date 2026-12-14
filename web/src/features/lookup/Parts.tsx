@@ -72,7 +72,9 @@ export function Result<Answer>(props: {
   return (
     <>
       <Reason failure={props.outcome?.failure ?? null} />
-      <Show when={props.outcome?.answer}>{(answer) => props.children(answer())}</Show>
+      <Show when={props.outcome?.answer} keyed>
+        {(answer) => props.children(answer)}
+      </Show>
     </>
   );
 }
