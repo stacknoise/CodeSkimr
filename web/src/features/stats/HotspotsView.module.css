@@ -74,18 +74,21 @@
 .bubble {
     cursor: pointer;
     fill: var(--accent);
-    opacity: 0.45;
+    fill-opacity: 0.45;
+    stroke: var(--accent);
+    stroke-width: 1px;
 }
 
 .hot {
     fill: var(--bad);
-    opacity: 0.7;
+    fill-opacity: 0.7;
+    stroke: var(--bad);
 }
 
 .chosen {
     stroke: var(--ink);
     stroke-width: 2px;
-    opacity: 0.9;
+    fill-opacity: 0.9;
 }
 
 .chart text.name {

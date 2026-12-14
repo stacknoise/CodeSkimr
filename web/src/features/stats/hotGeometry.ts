@@ -48,18 +48,52 @@ export interface Bubble {
   named: boolean;
 }
 
+/** The offsets from the column to try, from the middle outwards: 0, +d, -d, +2d, -2d, ... */
+function swarmOffsets(reach: number): number[] {
+  const step = reach / HOT_CHART.swarmSteps;
+  const sides = Array.from({ length: HOT_CHART.swarmSteps }, (_, index) => (index + 1) * step);
+  return [0, ...sides.flatMap((offset) => [offset, -offset])];
+}
+
+/** How deep a bubble at a place cuts into the bubbles that are already placed. */
+function overlap(x: number, spot: Bubble, placed: readonly Bubble[]): number {
+  return placed.reduce((sum, other) => {
+    const gap = Math.hypot(x - other.x, spot.y - other.y);
+    return sum + Math.max(0, spot.radius + other.radius + HOT_CHART.swarmGap - gap);
+  }, 0);
+}
+
+/** Moves a bubble sideways, inside its column, to the first place where it touches no other one;
+ * if there is none, to the place where it cuts in least. */
+function pushApart(bubble: Bubble, placed: readonly Bubble[], reach: number): Bubble {
+  const x = swarmOffsets(reach)
+    .map((offset) => bubble.x + offset)
+    .reduce((best, candidate) =>
+      overlap(candidate, bubble, placed) < overlap(best, bubble, placed) ? candidate : best,
+    );
+  return { ...bubble, x };
+}
+
 /** Places the files. The radius goes with the square root of the lines, so that the area is the
- * size. */
+ * size. The changes are whole numbers, so many files share a column: the bubbles that would cover
+ * each other are moved sideways inside the column (the big ones keep the middle), so that each
+ * one stays visible and can be clicked. The exact numbers stay in the tooltip and the table. */
 export function bubbles(files: readonly HotFile[], scale: HotScale): Bubble[] {
   const biggest = Math.max(1, ...files.map((file) => file.loc));
   const span = HOT_CHART.radiusMax - HOT_CHART.radiusMin;
-  return files.map((file) => ({
+  const reach = (scale.x(1) - scale.x(0)) * HOT_CHART.swarmReach;
+  const spots = files.map((file) => ({
     file,
     x: scale.x(file.changes),
     y: scale.y(file.complexity),
     radius: HOT_CHART.radiusMin + Math.sqrt(file.loc / biggest) * span,
     named: file.hot && file.rank <= HOT_LABELS,
   }));
+  const placed: Bubble[] = [];
+  [...spots]
+    .sort((a, b) => b.radius - a.radius)
+    .forEach((spot) => placed.push(pushApart(spot, placed, reach)));
+  return spots.map((spot) => placed.find((one) => one.file === spot.file) ?? spot);
 }
 
 /** The last part of a path, which a label has room for. */

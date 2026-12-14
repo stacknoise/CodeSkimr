@@ -363,6 +363,12 @@ export const HOT_CHART = {
   plotPad: 22,
   /** Both sides of the plot carry the padding. */
   padSides: 2,
+  /** Free space between two bubbles that were pushed apart, in units of the drawing. */
+  swarmGap: 1,
+  /** How far a bubble may leave its column, as a share of the width of a column (one change to either side). */
+  swarmReach: 1,
+  /** Steps per side that the search for a free place takes inside the reach. */
+  swarmSteps: 12,
 } as const;
 /** The small chart of the series of one file in the side panel. */
 export const HOT_SERIES = {
