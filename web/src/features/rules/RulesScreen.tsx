@@ -26,10 +26,11 @@ import {
 import { closeDialog, dialogTarget } from "./editor";
 import { AgentWriteSetting } from "./AgentWriteSetting";
 import { RuleCard } from "./RuleCard";
-import { RuleActions } from "./RuleActions";
+import { CyclesSwitch, RuleActions } from "./RuleActions";
 import { AddMenu } from "./AddMenu";
 import { RuleDialog } from "./RuleDialog";
-import type { RulesOut } from "./types";
+import { KIND } from "./consts";
+import type { RuleOut, RulesOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
 /** One number of the strip above the rules, with what it counts. */
@@ -79,25 +80,53 @@ function Summary(props: { data: RulesOut }) {
   );
 }
 
+/** The card of the cycle rule while it is off: it has no violations to show, only the switch that
+ * turns it on. Only a folder project has a project file to switch it in. */
+const OFF_CYCLES: RuleOut = {
+  id: KIND.cycles,
+  kind: KIND.cycles,
+  from: "",
+  to: "",
+  internal: [],
+  reason: null,
+  allowed: [],
+  violations: [],
+  new: 0,
+};
+
+/** Whether the card of the switched-off cycle rule is shown: the rule is off and the project file
+ * can be written, so the switch has a place to act. */
+const offCardShown = (data: RulesOut): boolean => !data.cycles && data.holdable;
+
 /** The rules of an answer, or the reason why there are none to show. */
 function Answer(props: { data: RulesOut; project: number | null }) {
+  const project = (): number | null => props.project;
   return (
     <Show
       when={props.data.scanned}
       fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NOT_SCANNED)}</p>}
     >
       <Show
-        when={props.data.rules.length > 0}
+        when={props.data.rules.length > 0 || offCardShown(props.data)}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NONE)}</p>}
       >
         <Summary data={props.data} />
+        <Show when={offCardShown(props.data) ? project() : null}>
+          {(id) => (
+            <RuleCard
+              rule={OFF_CYCLES}
+              off
+              actions={<CyclesSwitch project={id()} data={props.data} />}
+            />
+          )}
+        </Show>
         <For each={props.data.rules}>
           {(rule) => (
             <RuleCard
               rule={rule}
               actions={
-                <Show when={props.data.holdable && props.project !== null}>
-                  <RuleActions project={props.project as number} data={props.data} rule={rule} />
+                <Show when={props.data.holdable ? project() : null}>
+                  {(id) => <RuleActions project={id()} data={props.data} rule={rule} />}
                 </Show>
               }
             />

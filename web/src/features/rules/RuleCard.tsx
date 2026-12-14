@@ -265,11 +265,14 @@ function Heading(props: { rule: RuleOut }) {
 }
 
 /** The badges at the right of the heading: new violations, old burdens, or "kept". */
-function Badges(props: { rule: RuleOut }) {
+function Badges(props: { rule: RuleOut; off?: boolean | undefined }) {
   const old = () => props.rule.violations.length - props.rule.new;
   return (
     <span class={styles.badges}>
-      <Show when={props.rule.violations.length === 0}>
+      <Show when={props.off === true}>
+        <span class={styles.badgeOff}>{t(I18N_KEYS.RULES_STATE_OFF)}</span>
+      </Show>
+      <Show when={props.off !== true && props.rule.violations.length === 0}>
         <span class={styles.badgeKept}>{t(I18N_KEYS.RULES_STATE_KEPT)}</span>
       </Show>
       <Show when={props.rule.new > 0}>
@@ -335,17 +338,21 @@ function Violations(props: { rule: RuleOut }) {
 }
 
 /** One rule: its state mark, heading, badges and violations. */
-export function RuleCard(props: { rule: RuleOut; actions?: JSX.Element }) {
+export function RuleCard(props: { rule: RuleOut; actions?: JSX.Element; off?: boolean }) {
   const broken = () => props.rule.violations.length > 0;
   return (
     <section class={styles.card} aria-label={props.rule.id}>
       <div class={styles.head}>
-        <span class={broken() ? styles.markBroken : styles.markKept} aria-hidden="true">
-          {broken() ? MARK.broken : MARK.kept}
-        </span>
+        <Show when={props.off !== true}>
+          <span class={broken() ? styles.markBroken : styles.markKept} aria-hidden="true">
+            {broken() ? MARK.broken : MARK.kept}
+          </span>
+        </Show>
         <Heading rule={props.rule} />
-        <Share rule={props.rule} />
-        <Badges rule={props.rule} />
+        <Show when={props.off !== true}>
+          <Share rule={props.rule} />
+        </Show>
+        <Badges rule={props.rule} off={props.off} />
         {props.actions}
       </div>
       <Show when={broken()}>

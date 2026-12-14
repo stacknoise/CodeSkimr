@@ -120,6 +120,7 @@
 
 .kindBadge,
 .badgeKept,
+.badgeOff,
 .badgeNew,
 .badgeOld {
     padding: 1px var(--space-8);
@@ -137,6 +138,11 @@
 .badgeKept {
     color: var(--good);
     background: var(--good-bg);
+}
+
+.badgeOff {
+    color: var(--muted);
+    background: var(--line);
 }
 
 .badgeNew {

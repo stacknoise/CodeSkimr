@@ -220,7 +220,7 @@ describe("RulesScreen", () => {
     render(() => <RulesScreen />);
     expect(await screen.findByText("Api → Domain; Data → nothing")).toBeInTheDocument();
     expect(screen.getByText("Api → Domain; Data → nothing")).toBeInTheDocument();
-    expect(screen.getAllByText("new rule kind")).toHaveLength(2);
+    expect(screen.getAllByText("new rule kind")).toHaveLength(3);
   });
 
   it("explains a layer violation with the layers of both ends", async () => {
@@ -397,7 +397,7 @@ describe("RulesScreen", () => {
     expect(await screen.findByText(/has not been scanned yet/)).toBeInTheDocument();
     first.unmount();
     resetRules();
-    serve({ rules: [] });
+    serve({ rules: [], holdable: false });
     render(() => <RulesScreen />);
     expect(await screen.findByText(/has no rules yet/)).toBeInTheDocument();
   });
