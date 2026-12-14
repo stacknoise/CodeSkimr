@@ -4,6 +4,8 @@ CLASS zcl_a DEFINITION PUBLIC CREATE PUBLIC.
     CLASS-METHODS create RETURNING VALUE(ro_a) TYPE REF TO zcl_a.
     METHODS run.
     DATA mv_count TYPE i.
+    TYPES ty_amount TYPE i.
+    DATA mv_total TYPE ty_amount.
 ENDCLASS.
 
 CLASS zcl_a IMPLEMENTATION.

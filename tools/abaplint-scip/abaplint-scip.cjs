@@ -3,8 +3,8 @@
 // Level 2 indexer for ABAP (ADR 0180): reads the files that CodeSkimr names, lets abaplint
 // resolve them and writes a SCIP index. It runs no project code, starts no process and opens no
 // connection. Usage: node abaplint-scip.cjs --project <dir> --files <list> --output <file>
-// `<list>` holds one project-relative path per line. Not covered yet: function modules (their
-// calls stay unresolved), `TYPES` outside classes and interfaces, local variables.
+// `<list>` holds one project-relative path per line. Not covered: function modules (their
+// calls stay unresolved), events, `TYPES` outside classes and interfaces, local variables.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -231,8 +231,16 @@ function registerClass(defs, lines, definition) {
   for (const method of definition.getMethodDefinitions?.()?.getAll?.() ?? []) {
     register(index, method, owner, "method", ofInterface);
   }
-  for (const constant of definition.getAttributes?.()?.getConstants?.() ?? []) {
+  const attributes = definition.getAttributes?.();
+  for (const constant of attributes?.getConstants?.() ?? []) {
     register(index, constant, owner, "attribute");
+  }
+  // Instance and static attributes are fields at level 1 (ADR 0204), `TYPES` are type aliases.
+  for (const field of [...(attributes?.getInstance?.() ?? []), ...(attributes?.getStatic?.() ?? [])]) {
+    register(index, field.getIdentifier?.() ?? field, owner, "attribute");
+  }
+  for (const type of (attributes?.getTypes?.()?.getAll?.() ?? []).map((t) => t.type ?? t.getIdentifier?.() ?? t)) {
+    register(index, type, owner, "type");
   }
 }
 

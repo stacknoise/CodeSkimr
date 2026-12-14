@@ -90,21 +90,27 @@ fn every_symbol_has_the_four_header_fields_of_scip() {
 fn a_class_method_is_defined_at_its_implementation() {
     assert_eq!(
         uses("src/pkg/zcl_a.clas.abap", "zcl_a#create()."),
-        [(true, 9)]
+        [(true, 11)]
     );
     assert_eq!(
         uses("src/pkg/zcl_a.clas.abap", "zcl_a#run()."),
-        [(true, 12)]
+        [(true, 14)]
     );
 }
 
-/// Level 1 has no symbol for an attribute (`DATA`), so the index neither defines it nor uses it.
+/// Level 1 has a field for `DATA` and a type alias for `TYPES` of a class (ADR 0204), so the index
+/// defines them at their declaration and writes their uses (#1342); a use is where one is read or
+/// written, or where the type is named.
 #[test]
-fn an_attribute_has_no_definition_and_no_use() {
-    let index = decode_index(FIXTURE, LIMIT).expect("decodes");
-    let symbols = all_symbols(&index);
-    assert_ne!(symbols.len(), 0);
-    assert!(symbols.iter().all(|symbol| !symbol.contains("mv_count")));
+fn an_attribute_and_a_type_are_defined_and_used() {
+    assert_eq!(
+        uses("src/pkg/zcl_a.clas.abap", "zcl_a#mv_count."),
+        [(true, 5), (false, 15), (false, 15)]
+    );
+    assert_eq!(
+        uses("src/pkg/zcl_a.clas.abap", "zcl_a#ty_amount#"),
+        [(true, 6), (false, 7)]
+    );
 }
 
 #[test]
