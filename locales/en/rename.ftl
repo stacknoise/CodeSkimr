@@ -63,6 +63,7 @@ rename-failed = The check did not work. Try again.
 rename-esc = Esc
 rename-by-file = by file
 rename-col-symbol = Symbol
+rename-col-path = Path
 rename-col-file = File
 rename-col-line = Line
 rename-col-code = Code

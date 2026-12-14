@@ -63,6 +63,7 @@ rename-failed = Die Prüfung hat nicht geklappt. Versuche es noch einmal.
 rename-esc = Esc
 rename-by-file = nach Datei
 rename-col-symbol = Symbol
+rename-col-path = Pfad
 rename-col-file = Datei
 rename-col-line = Zeile
 rename-col-code = Code

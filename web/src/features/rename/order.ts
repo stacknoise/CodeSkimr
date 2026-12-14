@@ -6,6 +6,8 @@ import { RENAME_COLUMN } from "./consts";
 export interface ListRow {
   /** The qualified name of the symbol that holds the place; empty if there is none. */
   symbol: string;
+  /** The qualified name of that symbol (its path); empty if there is none. */
+  symbolPath: string;
   path: string;
   line: number;
   code: string;
@@ -26,6 +28,7 @@ export const RENAME_ORDER = {
 export function listValue(row: ListRow, column: string): string | number | null {
   const values: Record<string, string | number> = {
     [RENAME_COLUMN.symbol]: row.symbol,
+    [RENAME_COLUMN.symbolPath]: row.symbolPath,
     [RENAME_COLUMN.file]: row.path,
     [RENAME_COLUMN.line]: row.line,
     [RENAME_COLUMN.code]: row.code,

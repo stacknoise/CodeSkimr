@@ -6,6 +6,7 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
+import { cardNames } from "../usages/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import { RENAME_COLUMN, RENAME_TABLE_KEY } from "./consts";
 import { closeRename } from "./rename";
@@ -15,6 +16,7 @@ import styles from "./RenameDialog.module.css";
 
 const HEADS: readonly { id: string; label: MessageKey; number?: boolean }[] = [
   { id: RENAME_COLUMN.symbol, label: I18N_KEYS.RENAME_COL_SYMBOL },
+  { id: RENAME_COLUMN.symbolPath, label: I18N_KEYS.RENAME_COL_PATH },
   { id: RENAME_COLUMN.file, label: I18N_KEYS.RENAME_COL_FILE },
   { id: RENAME_COLUMN.line, label: I18N_KEYS.RENAME_COL_LINE, number: true },
   { id: RENAME_COLUMN.code, label: I18N_KEYS.RENAME_COL_CODE },
@@ -42,7 +44,7 @@ function SymbolCell(props: { place: Place | null }) {
       <Show when={props.place}>
         {(place) => (
           <ExplorerLink place={{ ...place(), layer: null }} onJump={closeRename}>
-            {place().qualified_name}
+            {cardNames(place().qualified_name).member}
           </ExplorerLink>
         )}
       </Show>
@@ -55,6 +57,9 @@ function TableRow(props: { row: ShownRow }) {
   return (
     <tr>
       <SymbolCell place={props.row.place} />
+      <td class={styles.symbolPath} title={props.row.symbolPath}>
+        {props.row.symbolPath}
+      </td>
       <td class={styles.path} title={props.row.path}>
         {props.row.path}
       </td>

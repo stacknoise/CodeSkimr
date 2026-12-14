@@ -188,6 +188,12 @@
     overflow-wrap: anywhere;
 }
 
+.symbolPath {
+    color: var(--muted);
+    font: 12px var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
 .codeCell {
     width: 100%;
 }

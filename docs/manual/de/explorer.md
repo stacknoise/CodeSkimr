@@ -233,7 +233,7 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 - **Symbole, die den neuen Namen schon haben:** mit Hinweis, ob die Signatur gleich ist (dann stoßen sie zusammen) oder anders (dann kann es ein Überladen sein).
 - **Zeilen des Projektordners, die den alten Namen als Text enthalten:** Dokumentation, Konfiguration, Zeichenketten, `nameof`, Kommentare, die kein Index zuordnen kann.
 
-Beide Listen haben eine Spalte **Symbol**: die Methode, Funktion oder Klasse, in der die Zeile steht. Ein Klick auf den Namen öffnet sie im Explorer und schließt den Dialog. Bei Textzeilen bleibt die Spalte leer, wenn die Zeile in keinem Symbol liegt.
+Beide Listen haben eine Spalte **Symbol** mit dem Namen der Methode, Funktion oder Klasse, in der die Stelle steht (bei einer Deklaration das Symbol selbst), und daneben die Spalte **Pfad** mit dem vollen Namen. Ein Klick auf den Symbolnamen öffnet es im Explorer und schließt den Dialog. Bei Textzeilen bleiben beide Zellen leer, wenn die Zeile in keinem Symbol liegt.
 
 Gut zu wissen:
 

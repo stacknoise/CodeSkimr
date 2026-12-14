@@ -55,6 +55,7 @@ export const SIGNATURE_CLOSE = ")";
 /** The columns of the two lists of the dialog, by id. */
 export const RENAME_COLUMN = {
   symbol: "symbol",
+  symbolPath: "symbolPath",
   file: "file",
   line: "line",
   code: "code",
