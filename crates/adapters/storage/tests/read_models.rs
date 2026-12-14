@@ -259,11 +259,10 @@ fn a_layer_that_lists_the_root_gets_the_symbols_outside_every_namespace() {
     let references = vec![reference(31, 11, 21, 22), reference(32, 11, 21, 22)];
     let store = scanned_project(&project, symbols, references, vec![]);
     let edges = store.layer_edges(SNAPSHOT).unwrap();
-    let shown: Vec<_> = edges
-        .iter()
-        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.count))
-        .collect();
-    assert_eq!(shown, [("Loose", "Core", 2)]);
+    assert_eq!(edges.len(), 1);
+    let edge = &edges[0];
+    assert_eq!((edge.from.as_str(), edge.to.as_str()), ("Loose", "Core"));
+    assert_eq!(edge.count, 2);
 }
 
 #[test]

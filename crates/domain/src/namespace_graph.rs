@@ -401,20 +401,16 @@ mod tests {
         assert_one_edge(&graph, &[("App.Domain", 1), ("App.Views", 1)]);
     }
 
-    fn root_graph() -> NamespaceGraph {
-        let names = [
-            (1, SymbolKind::Namespace, "App.Domain"),
-            (2, SymbolKind::Class, "App.Domain.Piece"),
-            (3, SymbolKind::Class, "Outside"),
-            (4, SymbolKind::Method, "Outside.Run"),
-        ];
-        let calls = [(4, 2)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
-        graph_of(&names, calls)
-    }
+    const ROOT_NAMES: [(u64, SymbolKind, &str); 4] = [
+        (1, SymbolKind::Namespace, "App.Domain"),
+        (2, SymbolKind::Class, "App.Domain.Piece"),
+        (3, SymbolKind::Class, "Outside"),
+        (4, SymbolKind::Method, "Outside.Run"),
+    ];
 
     #[test]
     fn a_symbol_without_an_enclosing_namespace_is_of_the_root() {
-        let graph = root_graph();
+        let graph = graph_of(&ROOT_NAMES, []);
         let owners = graph.owners();
         assert!(owners.is_root("Outside"));
         assert!(owners.is_root("Outside.Run"));
@@ -434,12 +430,7 @@ mod tests {
 
     #[test]
     fn symbols_outside_every_namespace_form_the_root_module() {
-        let names = [
-            (1, SymbolKind::Namespace, "App.Domain"),
-            (2, SymbolKind::Class, "App.Domain.Piece"),
-            (3, SymbolKind::Class, "Outside"),
-            (4, SymbolKind::Method, "Outside.Run"),
-        ];
+        let names = ROOT_NAMES;
         let calls =
             [(4, 2), (4, 2), (2, 3)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
         let graph = graph_of(&names, calls);
