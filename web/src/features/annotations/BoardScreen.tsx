@@ -22,6 +22,7 @@ import {
   openTasks,
   type Filters,
 } from "./board";
+import { KindBadge } from "../explorer/KindBadge";
 import { ActionRow, DeleteAction, TaskMeta } from "./Cards";
 import { RichText } from "./RichText";
 import {
@@ -133,6 +134,7 @@ function SymbolButton(props: { project: number; item: Annotation }) {
           <Shield size={SHIELD.label} />
         </span>
       </Show>
+      <KindBadge kind={props.item.target.kind} />
       <span class={styles.name} title={props.item.target.name}>
         {shortName(props.item.target.name)}
       </span>

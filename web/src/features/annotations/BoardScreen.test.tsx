@@ -87,6 +87,13 @@ describe("the board of the tasks", () => {
     expect(within(card).getByRole("button", { name: "Delete" }).textContent).toBe("");
   });
 
+  it("shows the kind badge of the symbol, as the other views do", async () => {
+    serveBoard();
+    render(() => <BoardScreen />);
+    const card = (await screen.findByText("Add a rounding test")).closest("li")!;
+    expect(within(card).getByTitle("class")).toBeTruthy();
+  });
+
   it("filters with switches that say whether they are on", async () => {
     serveBoard();
     render(() => <BoardScreen />);
