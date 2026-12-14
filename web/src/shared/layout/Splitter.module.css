@@ -15,6 +15,8 @@
 
 .vertical {
     width: 0;
+    /* in a row whose items start at the top the handle would have no height at all */
+    align-self: stretch;
     cursor: col-resize;
 }
 .vertical::before {
