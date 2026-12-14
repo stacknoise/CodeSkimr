@@ -72,7 +72,7 @@ import {
   swapEnds,
 } from "./path";
 import type { PlaceOut } from "../sequence/types";
-import type { PathAnswer, ReachAnswer, RouteOut, StepOut } from "./types";
+import type { PathAnswer, ReachAnswer, ReachItem, RouteOut, StepOut } from "./types";
 import styles from "./Path.module.css";
 
 /** The chip of a step or a path: checked, or presumed with the tooltip that says why. */
@@ -329,7 +329,46 @@ function Reverse() {
   );
 }
 
-/** The list of the symbols that make a path possible, nearest first; a click takes one. */
+/** One symbol of the reach list: a row with the arrow of the scan list; open, it tells what the
+ * symbol is and offers the button that takes it as the other end. */
+function ReachRow(props: { item: ReachItem; start: boolean }) {
+  const [open, setOpen] = createSignal(false);
+  const toggle = () => setOpen(!open());
+  return (
+    <li>
+      <div class={styles.route}>
+        <DisclosureButton
+          open={open()}
+          title={t(open() ? I18N_KEYS.CALLPATH_STEPS_HIDE : I18N_KEYS.CALLPATH_STEPS_SHOW)}
+          classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+          onToggle={toggle}
+        />
+        <BareButton class={styles.routeHead} onClick={toggle}>
+          <span title={props.item.qualified_name}>{shortEnd(props.item.qualified_name)}</span>
+          <span class={styles.place}>{ownerOf(props.item.qualified_name)}</span>
+          <span>{t(I18N_KEYS.CALLPATH_REACH_STEPS, { count: props.item.distance })}</span>
+          <Chip presumed={props.item.confidence !== CERTAIN} />
+        </BareButton>
+      </div>
+      <Show when={open()}>
+        <div class={styles.reachOpen}>
+          <span class={styles.note}>
+            {t(I18N_KEYS.CALLPATH_REACH_DETAIL, {
+              kind: props.item.kind,
+              path: props.item.path,
+            })}
+          </span>
+          <Button small onClick={() => takeReached(props.item)}>
+            {t(props.start ? I18N_KEYS.CALLPATH_REACH_TAKE_TO : I18N_KEYS.CALLPATH_REACH_TAKE_FROM)}
+          </Button>
+        </div>
+      </Show>
+    </li>
+  );
+}
+
+/** The list of the symbols that make a path possible, nearest first; a row folds open and its
+ * button takes the symbol as the other end. */
 function ReachList(props: { answer: ReachAnswer; start: boolean }) {
   return (
     <>
@@ -348,16 +387,7 @@ function ReachList(props: { answer: ReachAnswer; start: boolean }) {
       >
         <ul class={styles.routes}>
           <For each={props.answer.symbols}>
-            {(item) => (
-              <li>
-                <BareButton class={styles.reachItem} onClick={() => takeReached(item)}>
-                  <span title={item.qualified_name}>{shortEnd(item.qualified_name)}</span>
-                  <span class={styles.place}>{ownerOf(item.qualified_name)}</span>
-                  <span>{t(I18N_KEYS.CALLPATH_REACH_STEPS, { count: item.distance })}</span>
-                  <Chip presumed={item.confidence !== CERTAIN} />
-                </BareButton>
-              </li>
-            )}
+            {(item) => <ReachRow item={item} start={props.start} />}
           </For>
         </ul>
       </Show>

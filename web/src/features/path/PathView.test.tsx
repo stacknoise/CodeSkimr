@@ -178,6 +178,12 @@ describe("PathView", () => {
     expect(bodyOf("symbols.path_reach")).toMatchObject({ symbol: 1, way: "forward" });
     expect(screen.getByText("2 steps")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Do"));
+    expect(pathTo()).toBeNull();
+    expect(screen.getByText("method in Svc.cs")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Do"));
+    expect(screen.queryByText("method in Svc.cs")).toBeNull();
+    fireEvent.click(screen.getByText("Do"));
+    fireEvent.click(screen.getByText("Take as target"));
     await waitFor(() => expect(pathTo()?.id).toBe(2));
     expect(await screen.findByText("Path 1")).toBeInTheDocument();
   });

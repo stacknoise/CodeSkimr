@@ -69,3 +69,6 @@ callpath-kind-read = Lesen
 callpath-kind-write = Schreiben
 callpath-kind-type-use = Typverwendung
 callpath-flow-hint = Klicke einen Pfeil oder einen Kasten an, um zu sehen, wo der Aufruf steht und wie sicher er ist.
+callpath-reach-detail = { $kind } in { $path }
+callpath-reach-take-to = Als Ziel übernehmen
+callpath-reach-take-from = Als Start übernehmen
