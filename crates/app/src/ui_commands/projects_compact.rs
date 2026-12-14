@@ -9,7 +9,7 @@ use codeskimr_application::ports::JobRegister;
 use codeskimr_application::{
     access,
     error::CodedError,
-    ports::{Compaction, ProjectCatalog},
+    ports::{Compaction, ProjectCatalog, ScanLocks},
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_codes::Coded;
@@ -49,17 +49,19 @@ fn free_space(path: &Path) -> std::io::Result<u64> {
 /// Shrinks the file of a project, also what `codeskimr compact` runs.
 ///
 /// # Errors
-/// `PRJ-302` while a scan of the project runs (here or in another process), `PRJ-201` for an
+/// `PRJ-302` while a scan of the project runs (here or in another process, also by its file lock), `PRJ-201` for an
 /// unknown project, `STO-502` if the disk has not the room (the file is
 /// unchanged), `STO-302` if the file is in use, otherwise a coded failure of the `STO` group.
 pub(crate) fn compact_answer(
     catalog: &dyn ProjectCatalog,
-    running: &RunningScans,
+    (running, locks): (&RunningScans, &dyn ScanLocks),
     project: ProjectId,
 ) -> Result<CompactOut, CodedError> {
     // The work on the file is exclusive: no scan of the project, in this process or another one
-    // (ADR 0120), starts or runs while the file is written anew.
+    // (ADR 0120), starts or runs while the file is written anew. The file lock is the one of the
+    // scans, so a scan of another program that holds it refuses the work with `PRJ-302` (#1610).
     let _exclusive = running.start(project)?;
+    let _locked = locks.try_lock(project)?;
     let Compaction {
         before_bytes,
         after_bytes,
@@ -79,7 +81,7 @@ pub(crate) fn compact_answer(
 /// The same as [`compact_answer`].
 pub(crate) fn compact_in_console<S: ProjectCatalog + JobRegister + 'static>(
     store: &Arc<S>,
-    running: &RunningScans,
+    (running, locks): (&RunningScans, &dyn ScanLocks),
     project: ProjectId,
 ) -> Result<CompactOut, CodedError> {
     // The bus stays here until the work has ended: the thread that keeps the row alive stops
@@ -93,7 +95,7 @@ pub(crate) fn compact_in_console<S: ProjectCatalog + JobRegister + 'static>(
         (project, ScanOrigin::Terminal, ScanMode::Full),
         None,
     );
-    let shrunk = compact_answer(store.as_ref(), running, project);
+    let shrunk = compact_answer(store.as_ref(), (running, locks), project);
     if let Some(mirror) = mirror {
         mirror.end_work(shrunk.as_ref().map(|_| ()).map_err(CodedError::code));
     }
@@ -103,6 +105,7 @@ pub(crate) fn compact_in_console<S: ProjectCatalog + JobRegister + 'static>(
 /// Shrinks the database file of a project.
 pub struct ProjectsCompact {
     pub(super) catalog: Arc<dyn ProjectCatalog>,
+    pub(super) locks: Arc<dyn ScanLocks>,
     pub(super) context: Arc<Context>,
 }
 
@@ -125,7 +128,7 @@ impl Command for ProjectsCompact {
         access::require(request.principal, Permission::Manage)?;
         compact_answer(
             self.catalog.as_ref(),
-            &self.context.running,
+            (&self.context.running, self.locks.as_ref()),
             ProjectId::new(request.input.project),
         )
     }

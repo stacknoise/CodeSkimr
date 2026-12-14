@@ -78,6 +78,27 @@ impl ScanLocks for FileScanLocks {
     }
 }
 
+/// A lock that is always free, for tests of code that takes the lock but does not test it.
+#[cfg(test)]
+pub(crate) struct FreeLocks;
+
+#[cfg(test)]
+impl ScanLocks for FreeLocks {
+    fn try_lock(&self, _project: ProjectId) -> Result<ScanLockGuard, CodedError> {
+        Ok(ScanLockGuard::new(Box::new(())))
+    }
+}
+
+#[cfg(test)]
+impl FileScanLocks {
+    /// The locks in `folder`, for tests.
+    pub(crate) fn in_folder(folder: &std::path::Path) -> Self {
+        Self {
+            folder: folder.join(SCAN_LOCK_DIR),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

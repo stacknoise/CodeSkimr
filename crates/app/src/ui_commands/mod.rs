@@ -240,6 +240,7 @@ use codeskimr_screens::architecture::{ArchitectureSettingsGet, ArchitectureSetti
 use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
+use crate::scan_lock::FileScanLocks;
 use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
@@ -1179,6 +1180,7 @@ fn register_database(
         registry,
         ProjectsCompact {
             catalog: catalog.clone(),
+            locks: Arc::new(FileScanLocks::new(&context.locations)),
             context: Arc::clone(context),
         },
     )
@@ -1212,6 +1214,7 @@ fn register_projects(
         RemoveProject {
             projects: catalog.clone(),
             removal: catalog.clone(),
+            locks: Arc::new(FileScanLocks::new(&context.locations)),
             context: Arc::clone(context),
         },
     )?;

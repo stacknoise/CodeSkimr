@@ -61,6 +61,7 @@ fn a_project_with_a_running_scan_is_not_shrunk() {
 
     use super::projects_compact::compact_answer;
     use crate::running::RunningScans;
+    use crate::scan_lock::FreeLocks;
 
     let store = SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap();
     let running = RunningScans::default();
@@ -74,10 +75,10 @@ fn a_project_with_a_running_scan_is_not_shrunk() {
         )
         .unwrap();
     let scanning = running.start(project.id).unwrap();
-    let refused = compact_answer(&store, &running, project.id).unwrap_err();
+    let refused = compact_answer(&store, (&running, &FreeLocks), project.id).unwrap_err();
     assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
     drop(scanning);
-    compact_answer(&store, &running, project.id).unwrap();
+    compact_answer(&store, (&running, &FreeLocks), project.id).unwrap();
     assert!(!running.is_running(project.id));
 }
 
@@ -105,9 +106,10 @@ fn shrinking_in_the_console_leaves_a_closed_row_in_the_job_register() {
 
     use super::compact_in_console;
     use crate::job_mirror::now_ms;
+    use crate::scan_lock::FreeLocks;
 
     let (store, project, running) = registered_project();
-    compact_in_console(&store, &running, project).unwrap();
+    compact_in_console(&store, (&running, &FreeLocks), project).unwrap();
     let rows = store.list(now_ms(), &JobLimits::STANDARD).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(
@@ -135,6 +137,7 @@ fn shrinking_in_the_console_is_refused_while_another_process_scans_and_says_so_i
 
     use super::compact_in_console;
     use crate::job_mirror::now_ms;
+    use crate::scan_lock::FreeLocks;
 
     let (store, project, running) = registered_project();
     let foreign = JobStart {
@@ -147,7 +150,7 @@ fn shrinking_in_the_console_is_refused_while_another_process_scans_and_says_so_i
     store
         .begin(&foreign, now_ms(), &JobLimits::STANDARD)
         .unwrap();
-    let refused = compact_in_console(&store, &running, project).unwrap_err();
+    let refused = compact_in_console(&store, (&running, &FreeLocks), project).unwrap_err();
     assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
     let rows = store.list(now_ms(), &JobLimits::STANDARD).unwrap();
     let ours = rows
@@ -158,4 +161,24 @@ fn shrinking_in_the_console_is_refused_while_another_process_scans_and_says_so_i
         (ours.status, ours.code),
         (JobStatus::Failed, Some(ErrorCode::SnapshotInProgress))
     );
+}
+
+#[test]
+fn shrinking_is_refused_while_another_program_holds_the_scan_lock() {
+    use codeskimr_application::ports::ScanLocks;
+    use codeskimr_codes::{Coded, ErrorCode};
+
+    use super::projects_compact::compact_answer;
+    use crate::scan_lock::FileScanLocks;
+
+    let (store, project, running) = registered_project();
+    let folder = tempfile::tempdir().unwrap();
+    // Two lock objects over one folder stand for two programs.
+    let other_program = FileScanLocks::in_folder(folder.path());
+    let this_program = FileScanLocks::in_folder(folder.path());
+    let scanning = other_program.try_lock(project).unwrap();
+    let refused = compact_answer(store.as_ref(), (&running, &this_program), project).unwrap_err();
+    assert_eq!(refused.code(), ErrorCode::SnapshotInProgress);
+    drop(scanning);
+    compact_answer(store.as_ref(), (&running, &this_program), project).unwrap();
 }
