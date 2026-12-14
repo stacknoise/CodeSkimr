@@ -701,14 +701,12 @@ mod tests {
     #[test]
     fn a_count_that_fails_is_flagged_and_leaves_no_rows() {
         let (rows, failed) = reach_outcome(Err(crate::error::StorageError::OutOfRange));
-        assert!(rows.is_empty());
-        assert!(failed);
+        assert_eq!((rows.len(), failed), (0, true));
     }
 
     #[test]
     fn a_count_that_finds_nothing_is_not_a_failure() {
         let (rows, failed) = reach_outcome(Ok(Vec::new()));
-        assert!(rows.is_empty());
-        assert!(!failed);
+        assert_eq!((rows.len(), failed), (0, false));
     }
 }
