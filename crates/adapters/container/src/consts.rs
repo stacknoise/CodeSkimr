@@ -604,8 +604,9 @@ pub const VERIFY_BAD_LIMIT: &str = "the container has other limits than asked fo
 pub const VERIFY_BAD_TMPFS: &str = "the container has other memory file systems than asked for";
 /// A name server is not what was asked for.
 pub const VERIFY_BAD_DNS: &str = "the container has another name server than asked for";
-/// Reads everything about a container as JSON.
-pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+/// Reads everything about a container as JSON. `--type container` keeps an id or name from
+/// matching an image, a network or a volume.
+pub const INSPECT_ARGS: &[&str] = &["inspect", "--type", "container", "--format", "{{json .}}"];
 
 /// Containers with the run label, any value, by name.
 pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =
