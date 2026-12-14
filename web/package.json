@@ -22,7 +22,7 @@
     "styleguide:build": "vite build --mode styleguide",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "eslint --config eslint.literals.config.js src",
+    "lint": "eslint --config eslint.literals.config.js src styleguide",
     "format": "prettier --check .",
     "e2e": "playwright test"
   },

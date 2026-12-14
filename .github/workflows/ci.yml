@@ -473,7 +473,7 @@ jobs:
           if [ -f web/package.json ]; then
             cd web
             npm ci
-            npx eslint --config eslint.literals.config.js src
+            npx eslint --config eslint.literals.config.js src styleguide
           else
             echo "ESLint part not active yet: web/package.json does not exist (rules are prepared in web/eslint.literals.config.js)."
           fi
