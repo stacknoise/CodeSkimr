@@ -79,6 +79,8 @@ pub struct TextRow {
     pub text: String,
     /// `documentation`, `configuration`, `string`, `nameof`, `comment` or `code`.
     pub kind: &'static str,
+    /// The symbol whose lines hold the line, if the index knows one.
+    pub from: Option<PlaceRow>,
 }
 
 /// How many places lie in one layer.
@@ -124,6 +126,7 @@ impl From<&TextHit> for TextRow {
             line: hit.line + LINE_OFFSET,
             text: hit.text.clone(),
             kind: hit.kind.label(),
+            from: hit.container.as_ref().map(PlaceRow::from),
         }
     }
 }

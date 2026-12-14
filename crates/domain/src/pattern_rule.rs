@@ -71,6 +71,11 @@ pub enum PatternDemand {
     /// A base of the kind class counts only with a type hint. A plain class with variants is as
     /// often a template method; an interface or a protocol is no such doubt.
     HintedClass,
+    /// A base whose type name matches a hint stands for the pattern without a holder that is
+    /// hinted: a command is run by code that keeps no `Command` as a member, and a state
+    /// is kept by a type that has no member with a telling name. Holders that keep the base are
+    /// listed when there are any.
+    NamedBase,
 }
 
 impl PatternRule {

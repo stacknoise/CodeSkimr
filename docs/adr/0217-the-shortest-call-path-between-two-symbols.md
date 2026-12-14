@@ -35,3 +35,26 @@ The product owner asked for help to find the second end (messages of 2026-12-12)
 5. **No path in the asked direction** but one the other way: the tab says so and offers "Swap start and target".
 6. **The explorer** has one dropdown button "Path" with the entries "Path from here" and "Path to here" (UI principle: option groups are dropdowns).
 7. Fields read and type use as steps stay open (not decided here).
+
+## Addendum: MCP tool `find_reachable`
+
+The read-only MCP tool `find_reachable` (permission `read`) lists the symbols a walk over the calls, accesses and uses of types (addendum 2026-12-13) reaches from a symbol (`outgoing`) or the symbols that reach it (`incoming`), with the same search as the page "Path" (`path_reach`). It is the way to find the other end for `find_path`.
+
+## Addendum 2026-12-13: accesses and the use of types are steps
+
+The product owner decided on 2026-12-13 that a path follows more than calls (this replaces point 4 for these kinds and closes point 7 of the first addendum).
+
+1. **What is a step.** A call, a read or a write of a field or property, and the use of a type (a reference of kind `call`, `read`, `write` or `type_use`). Inheritance, implementation, override, imports and references from tests (unless the switch is on) are still no steps.
+2. **Where it applies.** The search of `symbols.path`, `find_path`, the console command `path` and the list of `symbols.path_reach`. The rules of point 2 and 3 stay: shortest first, then fewer presumed steps; a path is as certain as its weakest step; one step per reached symbol, and a call wins over an access when both reach the same symbol.
+3. **The answer** names the kind of each step in the new field `kind` (`call`, `read`, `write`, `type_use`), in the command, the CLI JSON and the MCP tool. The page "Path" shows it in a column "Use". The sequence diagram of a path draws an access like a call.
+4. **Honest limits.** A type or a field has no body, so a path ends there; "No path found" keeps its meaning (point 4 of the first decision). The reach list is wider than before, bounded by the same limits. `find_reachable` follows the same step kinds.
+
+## Addendum 2026-12-13: Path is a page of its own
+
+The product owner decided on 2026-12-13 that the path leaves the dependencies page (this replaces "the tab Path of the dependencies page" in the decision and in the first addendum).
+
+1. **A page of its own.** "Path" is a button of the rail directly under "Dependencies" (route `/path`, shut without a project and while the project has no finished scan, like the other screens that read scan data). The switch "View" of the dependencies page no longer offers it; an old address `view=path` shows the map. The code moves to `web/src/features/path/`.
+2. **The address holds the question** (ADR 0157): both ends as `from` and `to` (`id:name`) and the limits `depth`, `paths`, `tests` and `shown` (defaults left out).
+3. **Icon buttons.** The ends are chosen with a magnifier button, the ends are swapped with an arrows button, each with a tooltip; no button text ends in "…".
+4. **Folded paths.** A path is a row with an arrow like the scans of the snapshot list; the steps show only the name of each symbol as a link to the explorer, the whole path as the tooltip.
+5. **Flow diagram (mock 96).** The page shows the chosen path by default as a flow diagram: the layers are lanes, each symbol of the path a box (name only, the whole name is the tooltip), each step an arrow that names the kind of use; a presumed step is dashed and shows the other symbols it may reach faintly under its target. The choice "Show" offers flow diagram, steps and sequence diagram; `shown` in the address keeps it (the flow diagram is the default and is left out). The product owner asked for it on 2026-12-13 after mock 96.

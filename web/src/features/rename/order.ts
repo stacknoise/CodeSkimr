@@ -4,6 +4,8 @@ import { RENAME_COLUMN } from "./consts";
 
 /** One row of a list of the dialog, with what its columns show. */
 export interface ListRow {
+  /** The qualified name of the symbol that holds the place; empty if there is none. */
+  symbol: string;
   path: string;
   line: number;
   code: string;
@@ -23,6 +25,7 @@ export const RENAME_ORDER = {
 /** What a column holds for a row, as it is shown. */
 export function listValue(row: ListRow, column: string): string | number | null {
   const values: Record<string, string | number> = {
+    [RENAME_COLUMN.symbol]: row.symbol,
     [RENAME_COLUMN.file]: row.path,
     [RENAME_COLUMN.line]: row.line,
     [RENAME_COLUMN.code]: row.code,

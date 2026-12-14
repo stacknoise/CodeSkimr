@@ -157,6 +157,12 @@ pub const SYMBOL_LABELS_OF: &str = "SELECT s.id, s.qualified_name, s.kind, s.par
     s.visibility, f.path FROM symbol_rows s \
     CROSS JOIN files f ON f.snapshot_id = ?1 AND f.id = s.file_id \
     WHERE s.id IN (SELECT value FROM json_each(?2))";
+/// The innermost symbol whose lines hold a line of a file, with the columns of `SYMBOL_LABELS_OF`:
+/// snapshot, path, zero-based line.
+pub const SYMBOL_AT_LINE: &str = "SELECT s.id, s.qualified_name, s.kind, s.parent_id, \
+    s.visibility, f.path FROM files f CROSS JOIN symbol_rows s ON s.file_id = f.id \
+    WHERE f.snapshot_id = ?1 AND f.path = ?2 AND s.start_line <= ?3 AND s.end_line >= ?3 \
+    ORDER BY s.end_line - s.start_line, s.id LIMIT 1";
 /// The files of a snapshot named in a list: snapshot, JSON list of file ids.
 pub const FILE_PATHS_OF: &str = "SELECT id, path FROM files WHERE snapshot_id = ?1 \
     AND id IN (SELECT value FROM json_each(?2))";

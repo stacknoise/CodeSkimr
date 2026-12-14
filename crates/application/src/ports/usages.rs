@@ -138,4 +138,18 @@ pub trait UsageIndex: Send + Sync {
         query: &DependencyQuery,
         limit: u32,
     ) -> Result<DependencyPage, CodedError>;
+
+    /// The innermost symbol that holds each of the lines (path, zero-based line), in the order
+    /// of `lines`; `None` for a line that no symbol holds. The default knows no symbol.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn containers_at(
+        &self,
+        snapshot: SnapshotId,
+        lines: &[(RelativePath, u32)],
+    ) -> Result<Vec<Option<SymbolLabel>>, CodedError> {
+        let _ = snapshot;
+        Ok(vec![None; lines.len()])
+    }
 }

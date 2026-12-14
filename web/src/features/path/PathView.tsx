@@ -1,23 +1,31 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
-import { t } from "../../../shared/i18n/i18n";
-import { I18N_KEYS } from "../../../shared/i18n/keys";
-import { activeProject } from "../../../shared/project/active";
-import { BareButton, Button } from "../../../shared/ui/Button";
-import { ChoiceSelect } from "../../../shared/ui/ChoiceSelect";
-import { TONE } from "../../../shared/ui/consts";
-import { LoadFailure } from "../../../shared/ui/LoadFailure";
-import { Pill } from "../../../shared/ui/Pill";
-import { ToggleSwitch } from "../../../shared/ui/ToggleSwitch";
-import { SHOW } from "../../sequence/consts";
-import { CallPanel } from "../../sequence/CallPanel";
-import { place } from "../../sequence/layout";
-import { SequenceLink } from "../../sequence/SequenceLink";
-import { SequenceSvg } from "../../sequence/SequenceSvg";
-import { projectBusy } from "../../projects/busy";
-import { LEVEL } from "../consts";
-import { graphLevel, setGraphView } from "../graph";
-import { VIEW } from "../consts";
-import { ViewSwitch } from "../ViewSwitch";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  on,
+  onCleanup,
+  Show,
+  Switch,
+} from "solid-js";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
+import { BareButton, Button } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { TONE } from "../../shared/ui/consts";
+import { DisclosureButton } from "../../shared/ui/DisclosureButton";
+import { Icon } from "../../shared/ui/Icon";
+import { LoadFailure } from "../../shared/ui/LoadFailure";
+import { Pill } from "../../shared/ui/Pill";
+import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { SHOW } from "../sequence/consts";
+import { CallPanel } from "../sequence/CallPanel";
+import { place } from "../sequence/layout";
+import { SequenceLink } from "../sequence/SequenceLink";
+import { SequenceSvg } from "../sequence/SequenceSvg";
+import { projectBusy } from "../projects/busy";
 import {
   DEPTHS,
   END,
@@ -27,10 +35,16 @@ import {
   PATH_COUNTS,
   SHOWN,
   CERTAIN,
+  KIND_TEXT,
+  ICON_PICK,
+  NO_ROUTE,
+  ICON_SWAP,
   type End,
   type Shown,
 } from "./consts";
-import { asSequence, shortEnd, stepPresumed } from "./model";
+import { FlowDiagram } from "./FlowDiagram";
+import { usePickedStep } from "./picked";
+import { asSequence, ownerOf, shortEnd, stepPresumed } from "./model";
 import {
   choosePath,
   clearPath,
@@ -57,6 +71,7 @@ import {
   setPathTests,
   swapEnds,
 } from "./path";
+import type { PlaceOut } from "../sequence/types";
 import type { PathAnswer, ReachAnswer, RouteOut, StepOut } from "./types";
 import styles from "./Path.module.css";
 
@@ -79,14 +94,22 @@ function EndPicker(props: { end: End }) {
     const end = chosen();
     return end === null ? t(I18N_KEYS.CALLPATH_NONE) : shortEnd(end.name);
   };
+  const pickText = () =>
+    t(props.end === END.from ? I18N_KEYS.CALLPATH_PICK_FROM : I18N_KEYS.CALLPATH_PICK_TO);
   return (
     <div class={styles.end}>
       {t(props.end === END.from ? I18N_KEYS.CALLPATH_FROM : I18N_KEYS.CALLPATH_TO)}
       <span class={styles.endName} title={chosen()?.name}>
         {chosenText()}
       </span>
-      <Button small onClick={() => pickEnd(props.end)}>
-        {t(I18N_KEYS.CALLPATH_PICK)}
+      <Button
+        small
+        icon
+        title={pickText()}
+        aria-label={pickText()}
+        onClick={() => pickEnd(props.end)}
+      >
+        <Icon name={ICON_PICK} />
       </Button>
     </div>
   );
@@ -116,6 +139,7 @@ function Choices() {
       <ChoiceSelect
         label={t(I18N_KEYS.CALLPATH_SHOWN)}
         options={[
+          { id: SHOWN.flow, text: t(I18N_KEYS.CALLPATH_SHOWN_FLOW) },
           { id: SHOWN.list, text: t(I18N_KEYS.CALLPATH_SHOWN_LIST) },
           { id: SHOWN.sequence, text: t(I18N_KEYS.CALLPATH_SHOWN_SEQUENCE) },
         ]}
@@ -127,20 +151,20 @@ function Choices() {
   );
 }
 
-/** The bar above the result: the view, both ends, the limits and the check with level 2, which is
+/** The bar above the result: both ends, the limits and the check with level 2, which is
  * not available yet. */
 function Bar() {
   return (
     <div class={styles.toolbar}>
-      <ViewSwitch
-        view={VIEW.path}
-        matrixPossible={graphLevel() === LEVEL.modules}
-        pictureOk={graphLevel() === LEVEL.layers}
-        onView={setGraphView}
-      />
       <EndPicker end={END.from} />
-      <Button small title={t(I18N_KEYS.CALLPATH_SWAP_TIP)} onClick={swapEnds}>
-        {t(I18N_KEYS.CALLPATH_SWAP)}
+      <Button
+        small
+        icon
+        title={t(I18N_KEYS.CALLPATH_SWAP_TIP)}
+        aria-label={t(I18N_KEYS.CALLPATH_SWAP_TIP)}
+        onClick={swapEnds}
+      >
+        <Icon name={ICON_SWAP} />
       </Button>
       <EndPicker end={END.to} />
       <Choices />
@@ -151,27 +175,37 @@ function Bar() {
   );
 }
 
+/** A symbol of a step: only its name, as the link to the explorer; the whole path is the tooltip. */
+function StepName(props: { place: PlaceOut }) {
+  return (
+    <SequenceLink place={props.place}>
+      <span title={props.place.qualified_name}>{shortEnd(props.place.qualified_name)}</span>
+    </SequenceLink>
+  );
+}
+
 /** The row of one step: the call, its place in the file and its chip. */
 function StepRow(props: { step: StepOut }) {
   return (
     <tr>
       <td>
-        {props.step.caller.qualified_name}
+        <StepName place={props.step.caller} />
         {CALL_ARROW}
-        <SequenceLink place={props.step.callee}>{props.step.callee.qualified_name}</SequenceLink>
+        <StepName place={props.step.callee} />
         <Show when={props.step.alternatives.length > 0}>
           <p class={styles.note}>{t(I18N_KEYS.CALLPATH_ALTERNATIVES)}</p>
           <ul class={styles.alternatives}>
             <For each={props.step.alternatives}>
               {(other) => (
                 <li>
-                  <SequenceLink place={other}>{other.qualified_name}</SequenceLink>
+                  <StepName place={other} />
                 </li>
               )}
             </For>
           </ul>
         </Show>
       </td>
+      <td>{t(KIND_TEXT[props.step.kind] ?? I18N_KEYS.CALLPATH_KIND_CALL)}</td>
       <td class={styles.place}>{[props.step.path, props.step.line].join(PLACE_JOIN)}</td>
       <td>
         <Chip presumed={stepPresumed(props.step)} />
@@ -187,6 +221,7 @@ function Steps(props: { steps: StepOut[] }) {
       <thead>
         <tr>
           <th>{t(I18N_KEYS.CALLPATH_COL_CALL)}</th>
+          <th>{t(I18N_KEYS.CALLPATH_COL_KIND)}</th>
           <th>{t(I18N_KEYS.CALLPATH_COL_PLACE)}</th>
           <th>{t(I18N_KEYS.CALLPATH_COL_CHECK)}</th>
         </tr>
@@ -220,15 +255,11 @@ function RouteHead(props: { route: RouteOut; number: number }) {
 /** The sequence diagram of the chosen path: the layout of the sequence view, with the steps of the
  * path as its calls (ADR 0217). */
 function Diagram(props: { route: RouteOut; answer: PathAnswer }) {
-  const [picked, setPicked] = createSignal<number | null>(null);
-  const placed = createMemo(() => place(asSequence(props.route, props.answer), SHOW.all));
-  const calls = () => asSequence(props.route, props.answer).calls;
-  createEffect(
-    on(
-      () => props.route,
-      () => setPicked(null),
-    ),
+  const { picked, setPicked, calls } = usePickedStep(
+    () => props.route,
+    () => props.answer,
   );
+  const placed = createMemo(() => place(asSequence(props.route, props.answer), SHOW.all));
   return (
     <>
       <SequenceSvg state={{ placed: placed(), picked: picked(), onPick: setPicked }} />
@@ -240,6 +271,11 @@ function Diagram(props: { route: RouteOut; answer: PathAnswer }) {
   );
 }
 
+/** Opens the steps of a path, or shuts them when they are open. */
+function toggleRoute(at: number): void {
+  choosePath(pathChosen() === at ? NO_ROUTE : at);
+}
+
 /** The paths of the answer: one row each, the chosen one opens its steps or its diagram. */
 function Routes(props: { answer: PathAnswer }) {
   return (
@@ -247,20 +283,30 @@ function Routes(props: { answer: PathAnswer }) {
       <For each={props.answer.routes}>
         {(route, at) => (
           <li>
-            <BareButton
-              class={styles.route}
-              aria-pressed={pathChosen() === at()}
-              onClick={() => choosePath(at())}
-            >
-              <RouteHead route={route} number={at() + 1} />
-            </BareButton>
+            <div class={styles.route}>
+              <DisclosureButton
+                open={pathChosen() === at()}
+                title={t(
+                  pathChosen() === at()
+                    ? I18N_KEYS.CALLPATH_STEPS_HIDE
+                    : I18N_KEYS.CALLPATH_STEPS_SHOW,
+                )}
+                classes={{ button: styles.toggle ?? "", open: styles.open ?? "" }}
+                onToggle={() => toggleRoute(at())}
+              />
+              <BareButton class={styles.routeHead} onClick={() => toggleRoute(at())}>
+                <RouteHead route={route} number={at() + 1} />
+              </BareButton>
+            </div>
             <Show when={pathChosen() === at()}>
-              <Show
-                when={pathShown() === SHOWN.list}
-                fallback={<Diagram route={route} answer={props.answer} />}
-              >
-                <Steps steps={route.steps} />
-              </Show>
+              <Switch fallback={<FlowDiagram route={route} answer={props.answer} />}>
+                <Match when={pathShown() === SHOWN.list}>
+                  <Steps steps={route.steps} />
+                </Match>
+                <Match when={pathShown() === SHOWN.sequence}>
+                  <Diagram route={route} answer={props.answer} />
+                </Match>
+              </Switch>
             </Show>
           </li>
         )}
@@ -304,9 +350,9 @@ function ReachList(props: { answer: ReachAnswer; start: boolean }) {
           <For each={props.answer.symbols}>
             {(item) => (
               <li>
-                <BareButton class={styles.route} onClick={() => takeReached(item)}>
+                <BareButton class={styles.reachItem} onClick={() => takeReached(item)}>
                   <span title={item.qualified_name}>{shortEnd(item.qualified_name)}</span>
-                  <span class={styles.place}>{item.path}</span>
+                  <span class={styles.place}>{ownerOf(item.qualified_name)}</span>
                   <span>{t(I18N_KEYS.CALLPATH_REACH_STEPS, { count: item.distance })}</span>
                   <Chip presumed={item.confidence !== CERTAIN} />
                 </BareButton>
@@ -392,7 +438,7 @@ function Content() {
   );
 }
 
-/** The tab "Path" of the dependencies page (ADR 0217, mock 88): the shortest call path between two
+/** The page "Path" (ADR 0217, mock 88): the shortest call path between two
  * symbols over the references, with the chips "Checked" and "Presumed" on each step. */
 export function PathView(props: { project: number }) {
   createEffect(() => {

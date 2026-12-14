@@ -830,12 +830,6 @@ pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
 pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
 /// Description key of `conventions.sarif`.
 pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
-/// Member of the answer of `conventions.check` that holds the findings.
-pub const CONVENTIONS_FINDINGS: &str = "findings";
-/// Member of a finding that holds the qualified name of its function.
-pub const CONVENTIONS_SYMBOL: &str = "symbol";
-/// Member that `conventions.check` adds to a finding: the symbol of the newest scan, or `null`.
-pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
 /// The most bytes one character takes in UTF-8; a text longer than the limit in characters times this
 /// is refused before its characters are counted.
 pub const UTF8_MAX_BYTES: usize = 4;
@@ -1207,12 +1201,8 @@ pub const SEQUENCE_MAX_CALLS: usize = 200;
 pub const OUTPUT_EXPLANATION: &str = "explanation";
 /// The word the answer names the output "pseudocode" by.
 pub const OUTPUT_PSEUDOCODE: &str = "pseudocode";
-/// What stands between the number of a line and the line in the text that is sent as pseudocode
-/// input.
-pub const NUMBER_SEPARATOR: &str = ": ";
-/// The mark of a code fence.
-pub const FENCE_MARK: &str = "```";
-/// Most entries a pseudocode answer may have; more is not an answer to take.
-pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
-/// Most characters one sentence of a pseudocode answer may have.
-pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+
+/// The form of the text that is sent: the whole text of the symbol (ADR 0228).
+pub const FORM_WHOLE: &str = "whole";
+/// The form of the text that is sent: the outline of a long type (ADR 0228).
+pub const FORM_OUTLINE: &str = "outline";

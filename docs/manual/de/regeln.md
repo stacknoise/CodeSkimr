@@ -15,14 +15,15 @@ Ein Verstoß ist ein Symbol, das ein Symbol erreicht, das es nicht erreichen dar
 
 - Beide Namen sind Knöpfe, die das Symbol im Explorer zeigen; ein Zyklus hat den Knopf **Im Explorer zeigen**. Bei einem Namen, den der letzte Snapshot nicht kennt, ist der Knopf ausgegraut, mit dem Hinweis, neu zu scannen.
 - Der Pfeil links vor einem Verstoß klappt darunter eine Erklärung auf: warum es ein Verstoß ist (bei einer Schichtregel, in welcher Schicht jede Seite liegt und was die Schicht benutzen darf) und jede Stelle des Verweises. In der Konsole listet `codeskimr rules --explain` jede Stelle auf.
-- **Stand festhalten** hält alle jetzigen Verstöße als Altlast fest. Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl.
+- **Baseline aktualisieren** schreibt alle jetzigen Verstöße als bekannt in die Baseline (`.codeskimr-baseline.toml`). Die CI (`codeskimr rules`) schlägt dann nur bei neuen fehl. Die Karte oben zeigt, wie viele Verstöße die Baseline kennt, und jeder bekannte Verstoß trägt die Markierung „bekannt“.
+- **Einträge ansehen** öffnet den Dialog der Baseline mit vorgewähltem Reiter „Regeln“ (derselbe Dialog wie auf der Seite „Konventionen“, siehe unten). Der Knopf ist ausgegraut, solange die Baseline keine Einträge hat und bei einem Git-Projekt.
 
 ## Ein Beispiel: eine Regel einführen
 
 Das Team hat beschlossen, dass die Oberfläche nie direkt auf die Datenschicht zugreifen darf.
 
 1. Wählen Sie **Regel hinzufügen**, dann **Verbot**. Tragen Sie als Von-Modul `Shop.Web` und als Nach-Modul `Shop.Data` ein und als Grund „Zugriff nur über die Dienste“.
-2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 festgehalten“. Sie wissen also vor dem Speichern, was die Regel auslöst.
+2. Unter dem Formular steht, wie viele Verstöße der letzte Snapshot findet, zum Beispiel „5 Verstöße, davon 0 in der Baseline“. Sie wissen also vor dem Speichern, was die Regel auslöst.
 3. **Speichern** schreibt die Regel in `.codeskimr.toml`:
 
 ```toml
@@ -32,7 +33,7 @@ to = "Shop.Data"
 reason = "Zugriff nur über die Dienste"
 ```
 
-4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder halten Sie sie als Altlast fest, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
+4. Die fünf Verstöße stehen jetzt auf der Seite, jeder mit den Stellen im Code. Ein Klick auf einen Namen öffnet das Symbol im Explorer. Beheben Sie sie nach und nach, oder nehmen Sie sie mit **Baseline aktualisieren** in die Baseline auf, damit nur neue Verstöße die Prüfung in der CI fehlschlagen lassen.
 
 ## Was die Regeln nicht geprüft haben
 
@@ -40,7 +41,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 
 `codeskimr rules` und das Werkzeug `check_rules` sagen darum, wie viel sie angesehen haben: _N Verweise geprüft. M weitere blieben außen vor, weil der Auflöser sich beim Ziel nicht sicher ist. Symbolpaare darunter, die eine Regel verletzen würden: K._
 
-- Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht festgehalten und ändern den Exit-Code nicht.
+- Diese K Paare stehen unter den Regeln als **Mögliche Verstöße**. Sie sind nur ein Hinweis, wo man hinsehen sollte: Sie werden nicht gezählt, nicht in der Baseline und ändern den Exit-Code nicht.
 - Stufe 2 der Sprache macht solche Verweise sicher.
 - Die Seite „Regeln“ zeigt es als Balken auf der Karte „Wie sicher ist dieses Ergebnis?“ und an jeder Regel: wie viele der Verweise, um die es der Regel geht, beurteilt wurden und wie viele ausgelassen blieben.
 - Die Balken je Sprache in der Übersicht des Projekts füllen sich ab dem nächsten Scan: Ein Snapshot, der vorher geschrieben wurde, zeigt keine Sprachbalken, bis das Projekt neu gescannt wird.
@@ -51,7 +52,7 @@ Die Regeln beurteilen nur sichere Verweise. Ein Verweis, bei dessen Ziel sich de
 
 Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ein Menü:
 
-- **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon festgehalten sind), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
+- **Verbot** und **Nur über die öffentliche Schnittstelle** öffnen einen Dialog. Die Modulfelder bieten die Namensräume des letzten Snapshots an; ein eigenes Präfix können Sie auch tippen. Unter dem Formular zeigt der Dialog, wie viele Verstöße der letzte Snapshot mit der Regel, wie getippt, fände (und wie viele davon schon in der Baseline stehen), und den Text, der in die Datei geschrieben wird. **Speichern** schreibt die Regel sofort.
 - **Zyklen verbieten** ist ein Schalter; im Menü ist er aus, sobald er an ist.
 - **Schichten** öffnet eine Tabelle „wer darf wen nutzen“: Die Zeile nutzt die Spalten. Ohne Haken bei „Limit“ darf eine Schicht alles nutzen; mit Limit nur die angehakten Schichten. Namen und Namensräume der Schichten bleiben im Reiter **Schichten**.
 
@@ -74,13 +75,15 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
 
-Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
+Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
 
 | Knopf           | Wirkung                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Öffnen**      | öffnet die Datei an der Zeile im Editor aus den Einstellungen                                                                                                                                                          |
 | **Vergleichen** | (Symbol neben dem Stift) gibt es nur bei Funden zu doppeltem Code (`CHK-102`) und zeigt die Kopie und das Original nebeneinander (siehe „Zwei Symbole vergleichen“ im Kapitel Explorer); bei anderen Funden ausgegraut |
 | **Explorer**    | zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat; ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei                                    |
+
+Bei einem Fund zu doppeltem Code (`CHK-102`) steht in der Spalte „Gemessen“ hinter der Ähnlichkeit die Funktion, die kopiert wurde: ihr Name ist ein Link, der sie im Explorer zeigt (nur der Name führt dorthin). Darunter stehen, grau und getrennt vom Namen, ihr Pfad (Namensraum und Klasse) und die Datei mit der Zeile. Kennt der letzte Scan die Funktion nicht, ist der Name ausgegraut.
 
 **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 
@@ -145,7 +148,7 @@ symbol = "Shop.Order.Total"
 - Der Schalter **Bekannte zeigen** fügt die bekannten hinzu: Sie sind abgeblendet und tragen die Marke „bekannt“. Solange kein Fund bekannt ist, ist der Schalter aus.
 - **Als Markdown kopieren** nennt nur die neuen Funde.
 
-**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren …** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline. Dazu sagt er, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben.
+**Anlegen und Aktualisieren im UI.** Der Knopf **Baseline aktualisieren** im Streifen öffnet einen Dialog. Er prüft den ganzen Projektordner und schreibt jeden Fund, bekannt oder neu, als neue Baseline. Dazu sagt er, was das bewirkt: wie viele neue Funde hinzukommen, wie viele Einträge wegfallen, weil ihr Fund behoben ist, und wie viele bleiben.
 
 - Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sehen Sie sie vorher mit **Neue Funde ansehen** an, wenn sie nicht zu Ihrer Änderung gehören.
 - **Baseline schreiben** schreibt die Datei und prüft danach neu.
@@ -155,7 +158,7 @@ symbol = "Shop.Order.Total"
 
 ![Bekannte Funde mit dem Schalter „Bekannte zeigen“](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen …** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
+**Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
 
 - Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
 - Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.
@@ -164,7 +167,7 @@ symbol = "Shop.Order.Total"
 - Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu.
 - Sie brauchen das Recht zu verwalten. Der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat.
 
-Der zweite Reiter **Regeln** listet die Verstöße, die der gehaltene Stand der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Stand halten“ auf der Seite Regeln) als Altlast führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
+Der zweite Reiter **Regeln** listet die Verstöße, die die Baseline der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Baseline aktualisieren“ auf der Seite Regeln) als bekannt führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
 
 ![Der Dialog „Einträge ansehen“](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

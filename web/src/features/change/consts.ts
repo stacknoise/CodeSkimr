@@ -5,7 +5,7 @@ import type { PillTone } from "../../shared/ui/Pill";
 
 /** Ids of the commands of the screen (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
-  list: "scans.list",
+  list: "snapshots.list",
   impact: "scans.impact",
   markdown: "scans.impact_markdown",
   metrics: "scans.metrics",
@@ -129,8 +129,6 @@ export const LINE_KEY_SEPARATOR = "\u001f";
 export const COLUMN_JOIN = ", ";
 /** The sign before the count of usages that one row holds. */
 export const TIMES_SIGN = "×";
-/** Joins the two chips of the compared scans and the commit of one. */
-export const COMMIT_JOIN = " @ ";
 /** How many characters of a commit the chips show. */
 export const SHORT_COMMIT = 7;
 /** The arrow between the two scans of a comparison. */

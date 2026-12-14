@@ -1,11 +1,11 @@
 # Dialog "Check a rename" of the explorer (ADR 0110).
 
-rename-action = Check a rename…
+rename-action = Check a rename
 rename-title = Check a rename
 rename-subtitle = CodeSkimr changes nothing. It shows what would be affected.
 rename-new-name = New name
 rename-check = Check
-rename-checking = Checking…
+rename-checking = Checking
 rename-hint = Type the new name and press Enter.
 rename-invalid-name = That is not a usable new name. Use letters, digits and underscores, and not the old name.
 rename-level2 = Level 2: places checked by the indexer
@@ -62,6 +62,7 @@ rename-close = Close
 rename-failed = The check did not work. Try again.
 rename-esc = Esc
 rename-by-file = by file
+rename-col-symbol = Symbol
 rename-col-file = File
 rename-col-line = Line
 rename-col-code = Code

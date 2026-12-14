@@ -1,14 +1,12 @@
 import { batch, createSignal } from "solid-js";
-import { GRAPH_ROUTE } from "../../../app/consts";
-import { navigate } from "../../../app/router";
-import { runCommand } from "../../../shared/api/commands";
-import { t } from "../../../shared/i18n/i18n";
-import { I18N_KEYS } from "../../../shared/i18n/keys";
-import { activeProject } from "../../../shared/project/active";
-import { failed, type Failure } from "../../explorer/failure";
-import { openSearchToPick } from "../../search/search";
-import { setGraphView } from "../graph";
-import { VIEW } from "../consts";
+import { PATH_ROUTE } from "../../app/consts";
+import { navigate } from "../../app/router";
+import { runCommand } from "../../shared/api/commands";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
+import { failed, type Failure } from "../explorer/failure";
+import { openSearchToPick } from "../search/search";
 import {
   COMMAND,
   DEFAULT_DEPTH,
@@ -18,12 +16,13 @@ import {
   DEFAULT_PATHS,
   END,
   FIRST,
-  SHOWN,
+  DEFAULT_SHOWN,
   type End,
   type Shown,
 } from "./consts";
-import type { Hit } from "../../search/types";
+import type { Hit } from "../search/types";
 import type { PathAnswer, PathEnd, ReachAnswer, ReachItem } from "./types";
+import type { PathAddress } from "./address";
 
 const [from, setFrom] = createSignal<PathEnd | null>(null);
 const [to, setTo] = createSignal<PathEnd | null>(null);
@@ -34,7 +33,7 @@ const [depth, setDepth] = createSignal(DEFAULT_DEPTH);
 const [paths, setPaths] = createSignal(DEFAULT_PATHS);
 const [tests, setTests] = createSignal(false);
 const [chosen, setChosen] = createSignal(FIRST);
-const [shown, setShown] = createSignal<Shown>(SHOWN.list);
+const [shown, setShown] = createSignal<Shown>(DEFAULT_SHOWN);
 const [reach, setReach] = createSignal<ReachAnswer | null>(null);
 const [reachFailed, setReachFailed] = createSignal(false);
 const [reverse, setReverse] = createSignal(false);
@@ -251,6 +250,28 @@ export async function pickEnd(end: End): Promise<void> {
  * end stays as it is, unless it is the same symbol; the page offers the symbols that fit it. */
 export function startPath(end: End, symbol: PathEnd): void {
   setEnd(end, symbol);
-  setGraphView(VIEW.path);
-  navigate(GRAPH_ROUTE.path);
+  navigate(PATH_ROUTE.path);
+}
+
+/** The limits of the search that the address keeps. */
+function limitsNow(): Pick<PathAddress, "depth" | "count" | "tests" | "shown"> {
+  return { depth: depth(), count: paths(), tests: tests(), shown: shown() };
+}
+
+/** The question the page holds now, for the address (ADR 0157): both ends and the limits. */
+export function pathAddress(): PathAddress {
+  return Object.assign({ from: from(), to: to() }, limitsNow());
+}
+
+/** Puts the question of an address into the page, when it opens with one. */
+export function applyPathAddress(address: PathAddress): void {
+  batch(() => {
+    setFrom(address.from);
+    setTo(address.to);
+    setDepth(address.depth);
+    setPaths(address.count);
+    setTests(address.tests);
+    setShown(address.shown);
+    clearPath();
+  });
 }

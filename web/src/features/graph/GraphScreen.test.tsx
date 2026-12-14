@@ -8,13 +8,14 @@ import { pointer } from "../../tests/pointer";
 import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { selectType } from "../explorer/explorer";
-import { DEPTH_ALL, LEVEL } from "./consts";
+import { DEPTH_ALL, LEVEL, VIEW } from "./consts";
 import {
   graphFocus,
   graphLevel,
   resetGraph,
   setGraphDepth,
   setGraphLevel,
+  setGraphView,
   wantedLayer,
   wantLayer,
 } from "./graph";

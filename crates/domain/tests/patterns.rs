@@ -346,6 +346,13 @@ fn the_patterns_with_a_required_hint_find_nothing_without_the_name() {
 }
 
 #[test]
+fn a_state_family_that_an_observed_holder_keeps_is_no_observer() {
+    let types = observer_types("OrderState");
+    assert_eq!(roles(&found_of(&types), "observer"), Vec::new());
+    assert!(has(&found_of(&observer_types("OrderObserver")), "observer"));
+}
+
+#[test]
 fn the_same_structures_with_the_name_are_found() {
     assert!(has(&found_of(&state_types("OpenState")), "state"));
     let iterator = named_family("ListIterator", "Other", "next");
@@ -470,4 +477,58 @@ fn a_repository_is_found_by_its_name_only() {
         &behave(&family_of(SymbolKind::Interface, "Rule", true)),
     );
     assert_eq!(roles(&plain, "repository"), Vec::new());
+}
+
+fn places_of(types: &[TypeFacts], pattern: &str) -> usize {
+    roles(&find_patterns(&PATTERN_RULES, types), pattern).len()
+}
+
+#[test]
+fn a_command_needs_its_name_but_no_holder() {
+    let family = family_of(SymbolKind::Interface, "OrderCommand", true);
+    let without_holder = &family[..3];
+    // The base and the two variants; nothing keeps the command as a member.
+    assert_eq!(places_of(without_holder, "command"), 3);
+    // With a holder that keeps it (no hinted member): the holder is listed too.
+    assert_eq!(places_of(&family, "command"), 4);
+    // Without the name the structure alone claims nothing.
+    let unnamed = family_of(SymbolKind::Interface, "Rule", true);
+    assert_eq!(places_of(&unnamed[..3], "command"), 0);
+    // A name without replaced behaviour is no command either.
+    let inert = family_of(SymbolKind::Interface, "OrderCommand", false);
+    assert_eq!(places_of(&inert[..3], "command"), 0);
+}
+
+#[test]
+fn a_state_is_found_when_its_holder_has_no_member_with_a_telling_name() {
+    // `Checkout` keeps the state and has no member such as `press` or `transition`.
+    let family = family_of(SymbolKind::Interface, "OrderState", true);
+    assert_eq!(places_of(&family, "state"), 4);
+    let unnamed = family_of(SymbolKind::Interface, "Rule", true);
+    assert_eq!(places_of(&unnamed, "state"), 0);
+}
+
+#[test]
+fn an_adapter_over_a_foreign_type_needs_no_interface_of_the_project() {
+    let legacy = kind_type(1, "LegacyMailer", SymbolKind::Class);
+    let mut adapter = kind_type(2, "MailAdapter", SymbolKind::Class);
+    adapter.held = vec![SymbolId::new(1)];
+    let found = found_of(&[legacy.clone(), adapter.clone()]);
+    assert_eq!(
+        roles(&found, "adapter"),
+        vec![(
+            "demo.MailAdapter".to_string(),
+            PatternRole::Wrapper,
+            PatternCertainty::Probable
+        )]
+    );
+    // It must keep something, and its name must say adapter.
+    adapter.held = Vec::new();
+    assert_eq!(
+        roles(&found_of(&[legacy.clone(), adapter]), "adapter"),
+        Vec::new()
+    );
+    let mut renamed = kind_type(2, "MailSender", SymbolKind::Class);
+    renamed.held = vec![SymbolId::new(1)];
+    assert_eq!(roles(&found_of(&[legacy, renamed]), "adapter"), Vec::new());
 }

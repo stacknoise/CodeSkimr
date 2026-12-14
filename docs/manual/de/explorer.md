@@ -55,7 +55,7 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 
 In der Schnellsuche gilt:
 
-- Tippen, um Typen und Member nach Namen zu finden (unscharf). Ein Präfix grenzt ein: `t:` Typen, `m:` Member, `>` Befehle (zu einem Bildschirm gehen, das Projekt neu scannen). Die Chips Alle, Typen, Member und Befehle tun dasselbe.
+- Tippen, um Typen und Member nach Namen zu finden (unscharf). Ein Präfix grenzt ein: `t:` Typen, `m:` Member, `k:` Konstanten, `>` Befehle (zu einem Bildschirm gehen, das Projekt neu scannen). Die Chips Alle, Typen, Member, Konstanten und Befehle tun dasselbe.
 - Der Chip **Erklärungen** (Präfix `e:`) sucht in den Wörtern der KI-Erklärungen, die zu Symbolen des Projekts aufbewahrt sind, in der Sprache der App. Jeder Treffer zeigt das Symbol, ob es eine Erklärung oder ein Pseudocode ist, ob sie **Aktuell** oder **Veraltet** ist (der Code des Symbols hat sich seit der Antwort geändert) und die Stelle der Antwort mit den gefundenen Wörtern, markiert. `Enter` öffnet das Symbol im Explorer, auch wenn die Antwort veraltet ist. Der Chip ist ausgegraut, wenn Sie nicht das Recht haben, die KI-Erklärung zu nutzen. Gesucht wird nur nach den getippten Wörtern, ohne Operatoren.
 - `↑` `↓` wählen, `Enter` öffnet den Treffer im Explorer, `Tab` und `Umschalt+Tab` wechseln den Chip, `Strg+C` kopiert den qualifizierten Namen, wenn kein Text der Eingabe markiert ist, `Esc` schließt.
 - Es werden höchstens 50 Treffer gezeigt, beste zuerst. Ein Projekt ohne Scan hat keine Treffer.
@@ -71,7 +71,7 @@ Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufd
 Wählen Sie im Explorer eine Funktion, Methode oder einen Konstruktor, dann erscheint über der Quelltext-Spalte der Schalter für die Erklärung.
 
 - Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung**.
-- Bei Typen und anderen Symbolen sind die Reiter **Erklärung** und **Sequenz** ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
+- Bei einem Member, das keine Funktion ist (Feld, Eigenschaft, Konstante, Ereignis, Enum-Wert, Typalias, verschachtelter Typ), ist **Erklärung** wählbar, aber nur als KI-Erklärung; **Sequenz** ist ausgegraut. Bei Namespaces und Modulen sind beide ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
 - Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.
 
 ### Aufbau
@@ -104,7 +104,7 @@ Wie es gezeichnet wird:
 Im Dialog „Darstellung wählen“:
 
 - Das Ablaufdiagramm ist der Standard.
-- Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten …“.
+- Die **KI-Erklärung** ist ausgegraut, bis Sie sie in den Einstellungen eingerichtet haben (Reiter **KI-Erklärung**); der Dialog hat dann den Knopf „KI einrichten“.
 - Die Grenze `explain.flow.max_nodes` lässt sich im Dialog „Parameter“ ändern (sie gilt ab dem nächsten Start des Programms).
 
 ### Was Sie ablesen können
@@ -167,7 +167,7 @@ Die Seite **Symbole vergleichen** zeigt zwei Symbole nebeneinander: ihre Kennzah
 
 ### So öffnen
 
-- **Vergleichen …** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite.
+- **Vergleichen** in der Kopfzeile eines Symbols vergleicht es mit einem anderen. Die Schnellsuche öffnet sich im Auswahlmodus („X vergleichen mit …“, nur Symbole des geöffneten Projekts), und Ihr Treffer wird die zweite Seite.
 - Aus der Konventionsprüfung kommen Sie ohne Suche in den Vergleich: Jeder Fund zu doppeltem Code (`CHK-102`) hat dort den Icon-Knopf **Vergleichen** neben dem Stift (ausgegraut mit Tooltip bei anderen Funden). Er zeigt die Stelle der Kopie links und die des Originals rechts.
 - Auf der Konsole gibt `codeskimr compare-symbols <a> <b>` dasselbe aus.
 - Hat sich die Datei einer Seite seit dem letzten Scan geändert, sagt das ein Hinweis über den Kennzahlen, weil die Zeilen vielleicht nicht mehr zum Symbol passen; die Konsole gibt denselben Hinweis aus.
@@ -229,11 +229,13 @@ Der Explorer kann ein Member über einen Link in Ihrem Editor öffnen. Die Vorla
 
 ## Umbenennen prüfen
 
-„Umbenennen prüfen…“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt drei Dinge:
+„Umbenennen prüfen“ im Kopf eines Symbols öffnet einen Dialog, der zeigt, was ein neuer Name träfe. Er ändert nichts. Geben Sie den neuen Namen ein und drücken Sie `Enter`. Der Dialog zeigt drei Dinge:
 
 - **Stellen im Code, die sich ändern würden:** Deklarationen und direkte Verwendungen, je mit der Codezeile, sicher, wahrscheinlich oder vorläufig, gezählt nach Datei und Schicht.
 - **Symbole, die den neuen Namen schon haben:** mit Hinweis, ob die Signatur gleich ist (dann stoßen sie zusammen) oder anders (dann kann es ein Überladen sein).
 - **Zeilen des Projektordners, die den alten Namen als Text enthalten:** Dokumentation, Konfiguration, Zeichenketten, `nameof`, Kommentare, die kein Index zuordnen kann.
+
+Beide Listen haben eine Spalte **Symbol**: die Methode, Funktion oder Klasse, in der die Zeile steht. Ein Klick auf den Namen öffnet sie im Explorer und schließt den Dialog. Bei Textzeilen bleibt die Spalte leer, wenn die Zeile in keinem Symbol liegt.
 
 Gut zu wissen:
 
@@ -254,8 +256,15 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 **Was gesendet wird**
 
 - Beim Öffnen wird nichts gesendet: Die Ansicht sagt zuerst, wie viele Zeilen und Zeichen an wen gehen würden.
-- Erst der Knopf **Senden** schickt den Text dieser einen Methode und den Namen der Sprache. Dateinamen, Pfade, Projektname und andere Dateien gehen nie mit.
+- Erst der Knopf **Senden** schickt den Text dieses einen Symbols und den Namen der Sprache. Dateinamen, Pfade, Projektname und andere Dateien gehen nie mit.
 - Code, der wie ein Schlüssel oder Passwort aussieht, und Text über der Grenze `explain.ai.max_chars` werden nicht gesendet.
+
+**Welche Symbole sich erklären lassen**
+
+- Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Für Namespaces und Module gibt es keine Erklärung, sie haben keinen eigenen Text.
+- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen ist **Erklärung** ausgegraut.
+- Ist ein Typ länger als die Grenze `explain.ai.max_chars`, geht nur ein Überblick hinaus: die erste Zeile des Typs und die erste Zeile jedes Members, ohne Rümpfe. Die Vorschau sagt es. Ein Typ knapp unter der Grenze geht dagegen ganz hinaus, mit allen Rümpfen.
+- Für Typen und Deklarationen gibt es weder Ablaufdiagramm noch Sequenz noch Pseudocode; diese Einträge sind ausgegraut.
 
 **Während die KI arbeitet**
 
@@ -269,11 +278,11 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 - Beim Pseudocode bekommt die KI den Code mit Zeilennummern und sagt zu jeder Pseudocode-Zeile, welche Codezeilen sie beschreibt. Ein Klick auf eine Pseudocode-Zeile markiert diese Codezeilen, ein Klick auf eine Codezeile markiert die passende Pseudocode-Zeile.
 - Nennt die KI Zeilen, die nicht zur Methode gehören, bleibt die Pseudocode-Zeile ohne Verknüpfung (ausgegraut, der Tooltip sagt warum). Es wird nie Code außerhalb der Methode markiert.
 
-| Frage | Antwort |
-|---|---|
-| Wo stehen die Zeilennummern? | Links im Code; dieselben Nummern gehen an die KI. |
-| Warum ist eine Pseudocode-Zeile ausgegraut? | Die KI hat Zeilen genannt, die nicht zur Methode gehören. |
-| Ist der Pseudocode genau? | Er stammt von der KI und kann Fehler enthalten; prüfen Sie ihn am Code. |
+| Frage                                       | Antwort                                                                 |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| Wo stehen die Zeilennummern?                | Links im Code; dieselben Nummern gehen an die KI.                       |
+| Warum ist eine Pseudocode-Zeile ausgegraut? | Die KI hat Zeilen genannt, die nicht zur Methode gehören.               |
+| Ist der Pseudocode genau?                   | Er stammt von der KI und kann Fehler enthalten; prüfen Sie ihn am Code. |
 
 **Gespeicherte Erklärungen**
 
@@ -284,3 +293,7 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 Jede Erklärung trägt den Hinweis „KI · kann Fehler enthalten“ und gehört am Code geprüft. Die KI-Erklärung gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
 
 ![Die Darstellung „KI-Erklärung“ mit der Erklärung neben dem Code](../../screenshots/explain-ai/answer-petrol.png)
+
+![Die KI-Erklärung eines ganzen Typs auf der Typseite](../../screenshots/explain-ai/type-petrol.png)
+
+![Die KI-Erklärung einer Konstante: Der Reiter „Erklärung“ ist an, „Sequenz“ ausgegraut](../../screenshots/explain-ai/declaration-petrol.png)

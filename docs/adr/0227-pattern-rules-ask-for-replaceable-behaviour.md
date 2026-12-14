@@ -47,3 +47,13 @@ The numbers show that the known wrong classes are gone and the known right ones 
 - Fewer places, fewer wrong ones. A strategy through setter injection is not found (the base is neither a field nor a constructor parameter); that is the price of ignoring the return and parameter uses.
 - A structural match can hit a class that merely has the same method names. The rule needs at least a holder and two variants, and the place stays `probable`.
 - New rule keys (`needs_override`, `plain_class_needs_hint`, `also`) and the shape `producer`; the pack key `[patterns] structural`.
+
+## Amendment (2026-12-13): a named base needs no holder, an adapter needs no interface
+
+A hand test on a small invented project found the state, command and adapter patterns missing although each was written in the usual way. Three causes, all in the rules of this ADR and ADR 0152:
+
+1. **State and command asked for a holder with a telling member.** A state is often kept by a type whose members are named after the domain (`Pay`, `Ship`), and a command is run by code that keeps no `Command` at all. New demand `named_base` (rules state and command): a base whose type name matches a type hint, with at least two variants that override a method of it, is a place; holders that keep the base are listed when there are any, and they need no hinted member. A base without the name still needs a holder with a hinted member, and the rules keep `hint_required`, so a structure without the name claims nothing.
+2. **The adapter needed an interface of the project.** The rule listed a `*Adapter` type only as a variant of a base. A class named `*Adapter` that keeps a foreign type and implements no type of the project (the usual object adapter over a legacy class) is now a place of its own, in the role wrapper, alone in its group. A type with a base keeps the old behaviour.
+3. Places stay `probable` and experimental (`measured = false`).
+
+Not changed: a C# property of the base type is not yet `kept`, so a holder that keeps its state in a property is not listed, only the base and its variants.

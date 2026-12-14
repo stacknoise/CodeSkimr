@@ -35,6 +35,7 @@ import {
 } from "./store";
 import type { McpCall, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(MCP_LOG_TABLE_KEY, COLUMNS);
 const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
@@ -136,6 +137,7 @@ function Row(props: { call: McpCall }) {
 
 /** The table of the calls that pass the filter. */
 function Table(props: { shown: readonly McpCall[] }) {
+  bindSortToAddress(MCP_LOG_TABLE_KEY, sort, setSort, DEFAULT_SORT);
   return (
     <div class={styles.wrap}>
       <table

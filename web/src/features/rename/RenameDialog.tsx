@@ -150,6 +150,8 @@ function Badge(props: { entry: [MessageKey, PillTone] }) {
 function siteRow(site: Site, preview: Preview): ShownRow {
   const entry = SITE_TEXT[siteBadge(site)];
   return {
+    symbol: site.from?.qualified_name ?? "",
+    place: site.from,
     path: site.path,
     line: site.line,
     code: site.code ?? site.from?.qualified_name ?? preview.symbol.qualified_name,
@@ -162,6 +164,8 @@ function siteRow(site: Site, preview: Preview): ShownRow {
 function textRow(hit: TextHit): ShownRow {
   const entry = TEXT_TEXT[hit.kind];
   return {
+    symbol: hit.from?.qualified_name ?? "",
+    place: hit.from,
     path: hit.path,
     line: hit.line,
     code: hit.text,

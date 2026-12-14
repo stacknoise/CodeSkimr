@@ -15,7 +15,8 @@ A violation is a symbol that reaches a symbol it must not reach, with every plac
 
 - Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again.
 - The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
-- **Hold state** records all current violations as old burdens. The CI (`codeskimr rules`) then fails only for new ones.
+- **Update baseline** writes all current violations as known into the baseline (`.codeskimr-baseline.toml`). The CI (`codeskimr rules`) then fails only for new ones. The card at the top shows how many violations the baseline knows, and every known violation carries the mark “known”.
+- **View entries** opens the dialog of the baseline with the tab “Rules” preselected (the same dialog as on the screen “Conventions”, see below). The button is off while the baseline has no entries and for a Git project.
 
 ## An example: introducing a rule
 
@@ -40,7 +41,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 `codeskimr rules` and the tool `check_rules` therefore say how much they looked at: _Checked N references. M more were left out because the resolver is not sure about their target. Pairs of symbols among them that would break a rule: K._
 
-- Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not held and do not change the exit code.
+- Those K pairs are listed below the rules as **Possible violations**. They are only a hint where to look: they are not counted, not in the baseline and do not change the exit code.
 - Level 2 for the language makes such references sure.
 - The screen Rules shows it as a bar on the card "How sure is this result?" and on each rule: how many of the references that the rule is about were judged and how many were left out.
 - Bars per language on the overview of the project are filled from the next scan on: a snapshot written before shows no language bars until the project is scanned again.
@@ -51,7 +52,7 @@ The rules judge certain references only. A reference whose target the resolver i
 
 You do not have to write the file by hand. **Add rule** opens a menu:
 
-- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already held), and the text that is written into the file. **Save** writes the rule at once.
+- **Ban** and **Only through the public interface** open a dialog. The module fields offer the namespaces of the last snapshot; you can also type a prefix of your own. Under the form the dialog shows how many violations the last snapshot would find with the rule as typed (and how many of them are already in the baseline), and the text that is written into the file. **Save** writes the rule at once.
 - **Forbid cycles** is a switch; it is off in the menu once it is on.
 - **Layers** opens a table "who may use whom": a row uses the columns. Without the tick "Limit" a layer may use anything; with it, only the ticked layers. Names and namespaces of the layers stay in the tab **Layers**.
 
@@ -67,13 +68,15 @@ The screen "Conventions" (its own item in the left bar, next to "Rules") checks 
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
-The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
+Above the table you filter the findings by text, by rule and by severity (error, note, warning; only severities that occur among the findings are offered). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. Each finding has these buttons:
 
 | Button       | Effect                                                                                                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Open**     | opens the file at the line in the editor of the settings                                                                                                                                                    |
 | **Compare**  | (icon next to the pen) exists only for findings of duplicated code (`CHK-102`) and shows the copy and the original side by side (see "Compare two symbols" in the chapter Explorer); off for other findings |
 | **Explorer** | shows the function in the explorer as the last snapshot has it; off, with a hint, for a function that scan does not know, such as one in a file written after it                                            |
+
+For a finding of duplicated code (`CHK-102`) the column "Measured" names the function that was copied after the similarity: its name is a link that shows it in the explorer (only the name leads there). Under it, grey and apart from the name, stand its path (namespace and class) and the file with the line. If the last scan does not know the function, the name is off.
 
 **Copy as Markdown** puts the result into the clipboard, for an issue or a comment. Below the table the tab names the rules this check does not cover (a clean result says nothing about them) and the files it could not read.
 
@@ -138,7 +141,7 @@ symbol = "Shop.Order.Total"
 - The switch **Show known** adds the known ones: they are muted and carry the pill "known". The switch is off while no finding is known.
 - **Copy as Markdown** lists the new findings only.
 
-**Creating and updating it in the UI.** The button **Update baseline …** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline. It says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay.
+**Creating and updating it in the UI.** The button **Update baseline** in the strip opens a dialog. It checks the whole project folder and writes every finding it finds, known and new, as the new baseline. It says what that does: how many new findings come in, how many entries drop out because their finding is fixed, and how many stay.
 
 - If new findings exist, a warning reminds you that they count as known afterwards. Look at them first with **Look at the new findings** if they are not part of your change.
 - **Write baseline** writes the file and checks again.
@@ -148,7 +151,7 @@ symbol = "Shop.Order.Total"
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Seeing and changing single entries.** The button **View entries …** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
+**Seeing and changing single entries.** The button **View entries** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
 
 - The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check. A done entry drops out at the next update anyway; **Mark done ones** marks them all for removal at once.
 - Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.
@@ -157,7 +160,7 @@ symbol = "Shop.Order.Total"
 - Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again.
 - You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries.
 
-The second tab **Rules** lists the violations the held state of the architecture rules (`.codeskimr-baseline.toml`, see "Hold the state" on the screen Rules) keeps as old burdens: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
+The second tab **Rules** lists the violations the baseline of the architecture rules (`.codeskimr-baseline.toml`, see "Update baseline" on the screen Rules) keeps as known: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
 
 ![The dialog "View entries"](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

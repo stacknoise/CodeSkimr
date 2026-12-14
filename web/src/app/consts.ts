@@ -77,6 +77,14 @@ export const DRIFT_ROUTE: Route = {
   needsProject: true,
   scanLock: "any",
 };
+/** The shortest call path between two symbols (ADR 0217); it is reached from the explorer too. */
+export const PATH_ROUTE: Route = {
+  path: "/path",
+  label: I18N_KEYS.NAV_PATH,
+  icon: "route",
+  needsProject: true,
+  scanLock: "first",
+};
 /** What the difference between two scans of the project hits (ADR 0097). */
 export const CHANGE_ROUTE: Route = {
   path: "/change",
@@ -189,6 +197,7 @@ export const RAIL_OWNER: Record<string, string> = {
 export const PROJECT_PATHS: readonly string[] = [
   EXPLORER_ROUTE.path,
   GRAPH_ROUTE.path,
+  PATH_ROUTE.path,
   ANNOTATIONS_ROUTE.path,
   STATS_ROUTE.path,
   DRIFT_ROUTE.path,
@@ -211,6 +220,7 @@ export const MAIN_ROUTES: Route[] = [
   PROJECTS_ROUTE,
   EXPLORER_ROUTE,
   GRAPH_ROUTE,
+  PATH_ROUTE,
   STATS_ROUTE,
   DRIFT_ROUTE,
   CHANGE_ROUTE,
@@ -251,6 +261,7 @@ export const STATUS_DOT = "●";
 export const FLUSH_PATHS: readonly string[] = [
   EXPLORER_ROUTE.path,
   GRAPH_ROUTE.path,
+  PATH_ROUTE.path,
   USAGES_ROUTE.path,
   PATTERN_PLACES_ROUTE.path,
 ];

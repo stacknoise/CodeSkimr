@@ -11,12 +11,12 @@ rules-kept-count = { $count } kept
 rules-kept-label = Rules
 rules-failing-count = { $count } fail the CI
 rules-failing-label = new violations
-rules-held-count = { $count } held on { $date }
-rules-held-label = old burdens
-rules-held-none = No state held
+rules-held-count = { $count } in the baseline of { $date }
+rules-held-label = known violations
+rules-held-none = No baseline
 rules-held-none-label = every violation counts
 rules-resolved-count = { $count } resolved
-rules-resolved-label = since the state was held
+rules-resolved-label = since the baseline
 rules-kind-new = new rule kind
 rules-forbid-title = Ban: { $from } must not use { $to }
 rules-forbid-spec = forbid = { "{" } from = "{ $from }", to = "{ $to }" { "}" }
@@ -28,10 +28,10 @@ rules-share-all = all { $checked } judged
 rules-share-hint = The rule judges only certain references: it checked { $checked } references it is about. Presumed references stay unchecked, so "0 violations" holds for the certain ones only.
 rules-badge-new = { $count } new
 rules-badge-old = { $count ->
-    [one] 1 old burden
-   *[other] { $count } old burdens
+    [one] 1 known
+   *[other] { $count } known
 }
-rules-violation-old = old burden
+rules-violation-old = known
 rules-violation-new = new
 rules-places = { $count ->
     [one] 1 place
@@ -40,14 +40,15 @@ rules-places = { $count ->
 rules-more = … { $count } more
 rules-show-all = Show all
 rules-show-less = Show fewer
-rules-hold = Hold state
-rules-hold-hint = "Hold state": existing violations count as old burdens. The CI fails only for new ones.
+rules-hold = Update baseline
+rules-hold-hint = Writes today's violations as known into .codeskimr-baseline.toml. The CI fails only for new ones.
 rules-hold-git = Folder projects only: a Git project has no project file to put the file next to.
 rules-hold-done = { $count ->
-    [one] State held on { $date }: 1 violation now counts as an old burden. Commit the file .codeskimr-baseline.toml.
-   *[other] State held on { $date }: { $count } violations now count as old burdens. Commit the file .codeskimr-baseline.toml.
+    [one] Baseline updated on { $date }: 1 violation now counts as known. Commit the file .codeskimr-baseline.toml.
+   *[other] Baseline updated on { $date }: { $count } violations now count as known. Commit the file .codeskimr-baseline.toml.
 }
-rules-hold-failed = The state could not be held.
+rules-hold-failed = The baseline could not be updated.
+rules-entries-none = The baseline has no entries yet.
 rules-open = Open .codeskimr.toml
 rules-open-hint = Opens the project file with the program your system names for it. If it is missing, it is created empty.
 rules-open-git = Folder projects only: a Git project has no project file.
@@ -108,15 +109,15 @@ rules-layers-none = The project has no layers yet. Set them up in the layer edit
 rules-preview-checking = Checking against the last snapshot …
 rules-preview-none = With the last snapshot there would be no violation.
 rules-preview-some = { $count ->
-    [one] With the last snapshot this would be 1 violation ({ $old } already held).
-   *[other] With the last snapshot this would be { $count } violations ({ $old } already held).
+    [one] With the last snapshot this would be 1 violation ({ $old } already in the baseline).
+   *[other] With the last snapshot this would be { $count } violations ({ $old } already in the baseline).
 }
 rules-preview-unscanned = The project has no scan yet, so there is no preview.
 rules-preview-invalid = This is not a rule yet: check the names.
 rules-promise = Writes into .codeskimr.toml. The other tables and comments stay; comments inside the rules tables are rewritten.
 rules-cancel = Cancel
 rules-save = Save
-rules-saving = Saving …
+rules-saving = Saving
 rules-delete-confirm = Delete
 rules-save-failed = The rules could not be saved.
 rules-toml-label = Text written into the file

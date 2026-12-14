@@ -20,8 +20,8 @@ use codeskimr_application::ports::{
     Replacement, ReportWrite, RetentionStore, SameName, ScanChange, ScanEntry, ScanReport,
     ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
     SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    StoredSymbol, SymbolDetail, SymbolKey, SymbolState, SymbolStates, SyntaxErrorFile, TestHit,
-    TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
+    StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SyntaxErrorFile,
+    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
     UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
@@ -185,6 +185,7 @@ impl UsageIndex for SqliteStore {
         fn usages(&self, snapshot: SnapshotId, query: &UsageQuery, limit: u32) -> Result<UsagePage, CodedError>;
         fn impact(&self, snapshot: SnapshotId, symbol: SymbolId, depth: u32, limit: u32) -> Result<ImpactPage, CodedError>;
         fn dependencies(&self, snapshot: SnapshotId, query: &DependencyQuery, limit: u32) -> Result<DependencyPage, CodedError>;
+        fn containers_at(&self, snapshot: SnapshotId, lines: &[(RelativePath, u32)]) -> Result<Vec<Option<SymbolLabel>>, CodedError>;
     }
 }
 

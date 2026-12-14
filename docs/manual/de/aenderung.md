@@ -8,12 +8,12 @@ Die Ansicht „Änderung“ vergleicht zwei Snapshots des geöffneten Projekts u
 
 CodeSkimr bewahrt die letzten Snapshots eines Projekts auf (standardmäßig fünf). Ein Snapshot ist das, was ein Scan mit Änderungen gespeichert hat.
 
-- Jeder Scan ist ein eigener Eintrag der Liste. Ein Scan ohne Änderung steht mit „0 geändert“ da und bestätigt den letzten Snapshot, ohne einen neuen anzulegen. Die Liste kann deshalb mehr Scans zeigen, als Snapshots aufbewahrt werden.
+- Die Auswahlfelder „Basis (vorher)“ und „Ziel (nachher)“ bieten nur Snapshots an, jeden einmal. Ein Scan ohne Änderung legt keinen neuen Snapshot an und taucht deshalb hier nicht auf; die einzelnen Scans stehen im Reiter „Scan“ der Projektseite.
 - Die Ansicht vergleicht den neuesten Snapshot mit dem davor. Hat sich dazwischen nichts geändert, sagt sie das.
 - Im Reiter „Vergleich“ lassen sich zwei beliebige aufbewahrte Snapshots wählen: Die Basis ist der ältere, das Ziel der neuere.
 - Das Projekt braucht mindestens zwei Snapshots.
 
-Der Reiter „Scan“ der Projektseite listet die Scans und die aufbewahrten Snapshots. Der Knopf „Mit aktuellem vergleichen“ in einer Zeile öffnet diese Ansicht mit diesem Snapshot als Basis und dem neuesten als Ziel.
+Der Reiter „Scan“ der Projektseite listet die letzten Scans und die aufbewahrten Snapshots. Der Knopf „Mit aktuellem vergleichen“ in einer Zeile öffnet diese Ansicht mit diesem Snapshot als Basis und dem neuesten als Ziel.
 
 ## Auswirkung
 
@@ -114,7 +114,7 @@ Wählen Sie in der Ansicht „Änderung“ den Reiter **Vergleich** und dort die
 
 ### Aufbau
 
-Die beiden Auswahlfelder wählen die Scans; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
+Die beiden Auswahlfelder wählen die Snapshots; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
 
 ### Bedienung
 
@@ -124,7 +124,7 @@ Die Liste hat dieselbe Filterzeile, mit ausgegrautem „Nur mit offenen Stellen�
 
 | Frage                                            | Antwort                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt).                  |
+| Was ist neu, geändert, entfernt oder verschoben? | Die vier Zahlen oben und die Liste mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt).            |
 | Wohin ist ein Symbol gezogen?                    | Ein verschobenes Symbol zeigt seine alte und neue Datei.                                                |
 | Wurde ein Symbol umbenannt?                      | Es erscheint als entfernt und neu, denn Art, qualifizierter Name und Parametertypen müssen gleich sein. |
 

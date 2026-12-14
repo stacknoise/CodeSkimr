@@ -37,7 +37,7 @@ Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien ge
 
 1. Öffnen Sie das Formular mit dem Knopf „Neu“ oder der Taste `N`.
 2. Tippen oder fügen Sie einen absoluten Ordner oder eine Git-Adresse in das Quellfeld ein. Ein Ordner oder Text, den Sie auf das Fenster ziehen, landet im Feld. Manche Browser verraten nicht, wo ein gezogener Ordner liegt; dann bittet der Bildschirm, ihn einzufügen.
-3. Unter Windows und macOS öffnet „Durchsuchen …“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Ordner erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Ordner ein.
+3. Unter Windows und macOS öffnet „Durchsuchen“ neben dem Feld den Ordner-Dialog Ihres Systems, und der gewählte Ordner erscheint im Feld. Wo es keinen Dialog gibt (zum Beispiel unter Linux), tippen oder fügen Sie den Ordner ein.
 4. Bestätigen Sie mit „Hinzufügen & scannen“.
 
 Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordner wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
@@ -264,7 +264,7 @@ Was dabei geschieht und was Sie wissen sollten:
 
 ![Das Fenster „Schichten vorschlagen“](../../screenshots/layers-suggest/layers-suggest-petrol.png)
 
-Wenn Sie nicht wissen, wo Sie anfangen sollen, drücken Sie auf der Seite **Schichten** auf **Vorschlag aus Abhängigkeiten …**. CodeSkimr schaut, welche Namensräume welche nutzen, und bildet daraus Schichten:
+Wenn Sie nicht wissen, wo Sie anfangen sollen, drücken Sie auf der Seite **Schichten** auf **Vorschlag aus Abhängigkeiten**. CodeSkimr schaut, welche Namensräume welche nutzen, und bildet daraus Schichten:
 
 - Ein Namensraum, der nichts nutzt, kommt in die unterste Schicht, einer, der nur diese nutzt, in die nächste, und so weiter.
 - Abhängigkeiten, die im Kreis laufen, werden zuerst beiseitegelegt.

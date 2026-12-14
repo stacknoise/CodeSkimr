@@ -23,7 +23,7 @@ use crate::locals::{match_functions, match_members};
 use crate::model::{Occurrence, ScipDocument, ScipIndex, SymbolRef};
 use crate::roots::{Pick, Roots};
 use crate::symbol::{Descriptor, DescriptorKind, is_local, last_descriptor, last_two, namespaces};
-use crate::table::SymbolTable;
+use crate::table::{SymbolTable, name_matches};
 
 mod implicit;
 
@@ -254,6 +254,8 @@ struct Importer<'a> {
     table: SymbolTable<'a>,
     shapes: Vec<Shape>,
     kinds_of: HashMap<SymbolId, SymbolKind>,
+    /// The project symbols by id, to read the name and the holder of a level 1 target.
+    by_id: HashMap<SymbolId, &'a Symbol>,
     owners: HashMap<SymbolId, SymbolId>,
     targets: HashMap<SymbolRef, Vec<SymbolId>>,
     defined: HashSet<SymbolRef>,
@@ -301,6 +303,7 @@ impl<'a> Importer<'a> {
             superclass: HashMap::new(),
             trait_members: members_of_traits(snapshot.symbols),
             kinds_of: snapshot.symbols.iter().map(|s| (s.id, s.kind)).collect(),
+            by_id: snapshot.symbols.iter().map(|s| (s.id, s)).collect(),
             owners: constructor_owners(snapshot.symbols),
             targets: HashMap::new(),
             defined: HashSet::new(),
@@ -770,12 +773,73 @@ impl<'a> Importer<'a> {
     /// inside that range and that no indexer checked are guesses it contradicts (ADR 0182). A
     /// reference that only overlaps the range, because it starts earlier or ends later, is left.
     fn disown(&mut self, file: FileId, range: Span, level_one: &LevelOne<'_>) {
-        let guesses = level_one
+        let guesses = Self::guesses_at(file, range, level_one);
+        self.disowned.extend(guesses.map(|reference| reference.id));
+    }
+
+    /// The level 1 guesses that lie inside `range` and start where it starts.
+    fn guesses_at<'l>(
+        file: FileId,
+        range: Span,
+        level_one: &'l LevelOne<'_>,
+    ) -> impl Iterator<Item = &'l Reference> {
+        level_one
             .starting_at(file, range)
             .iter()
-            .filter(|reference| !reference.verified && reference.span.end() <= range.end())
-            .map(|reference| reference.id);
-        self.disowned.extend(guesses);
+            .copied()
+            .filter(move |reference| !reference.verified && reference.span.end() <= range.end())
+    }
+
+    /// The index names a symbol that no document of the index defines at `range` (a library, or a
+    /// project of another workspace): a level 1 guess goes unless its target is a project symbol
+    /// that bears the name of that symbol and sits in a holder of the holder's name. Such a
+    /// symbol is defined in a project of the folder that this run of the indexer did not take in
+    /// (`Money` of one C# project used in another), so the index cannot contradict the guess.
+    fn disown_foreign(
+        &mut self,
+        (file, range): (FileId, Span),
+        symbol: SymbolRef,
+        level_one: &LevelOne<'_>,
+    ) {
+        let named = self.names_of(symbol);
+        let gone: Vec<ReferenceId> = Self::guesses_at(file, range, level_one)
+            .filter(|reference| {
+                !named.as_ref().is_some_and(|(before, last)| {
+                    self.is_named_so(reference.to, before.as_ref(), last)
+                })
+            })
+            .map(|reference| reference.id)
+            .collect();
+        self.disowned.extend(gone);
+    }
+
+    /// The last two descriptors of a symbol of the index.
+    fn names_of(&self, symbol: SymbolRef) -> Option<(Option<Descriptor>, Descriptor)> {
+        let text = self.index.symbols.get(usize::try_from(symbol.0).ok()?)?;
+        last_two(text)
+    }
+
+    /// Whether the project symbol `target` bears the last name, and its holder the name before it
+    /// (a namespace before it says nothing: namespaces are written in many ways).
+    fn is_named_so(
+        &self,
+        target: SymbolId,
+        before: Option<&Descriptor>,
+        last: &Descriptor,
+    ) -> bool {
+        let Some(symbol) = self.by_id.get(&target) else {
+            return false;
+        };
+        if !name_matches(symbol, &last.name) {
+            return false;
+        }
+        let Some(before) = before.filter(|one| one.kind != DescriptorKind::Namespace) else {
+            return true;
+        };
+        symbol
+            .parent
+            .and_then(|parent| self.by_id.get(&parent))
+            .is_some_and(|holder| name_matches(holder, &before.name))
     }
 
     /// Step (c): the references of one occurrence, one per target; empty if it is dropped.
@@ -796,11 +860,11 @@ impl<'a> Importer<'a> {
                 return self.count(Count::Ignored);
             }
             Fate::Library => {
-                self.disown(file, occurrence.range, level_one);
+                self.disown_foreign((file, occurrence.range), occurrence.symbol, level_one);
                 return self.count(Count::Library);
             }
             Fate::OutsideScan => {
-                self.disown(file, occurrence.range, level_one);
+                self.disown_foreign((file, occurrence.range), occurrence.symbol, level_one);
                 return self.count(Count::OutsideScan);
             }
             Fate::Unmapped => return self.count(Count::Unmapped),

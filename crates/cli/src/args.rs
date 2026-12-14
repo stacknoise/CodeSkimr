@@ -585,7 +585,7 @@ pub struct TestsQuery {
 pub struct RulesQuery {
     /// Number of violations listed per rule.
     pub limit: Option<u32>,
-    /// Holds the state instead of judging: every violation of now becomes an old burden.
+    /// Updates the baseline instead of judging: every violation of now becomes known.
     pub hold: bool,
     /// Lists every place of every violation, not only the first.
     pub explain: bool,

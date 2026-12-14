@@ -1,0 +1,257 @@
+.pane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+
+.toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-16);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    color: var(--muted);
+}
+
+.endName {
+    color: var(--ink);
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.body {
+    padding: var(--space-12) var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+
+.note {
+    margin: 0;
+    color: var(--ink-2);
+}
+
+.routes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.route {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.reachItem {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    width: 100%;
+    text-align: left;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.routeHead {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+
+.toggle {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.toggle::before {
+    content: "";
+    display: block;
+    width: 0;
+    height: 0;
+    margin: auto;
+    border: 4px solid transparent;
+    border-left: 6px solid currentColor;
+    border-right: 0;
+}
+
+.toggle.open::before {
+    border: 4px solid transparent;
+    border-top: 6px solid currentColor;
+    border-bottom: 0;
+}
+
+.toggle:hover {
+    color: var(--accent);
+}
+
+.layers {
+    color: var(--muted);
+}
+
+.steps {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.steps th,
+.steps td {
+    text-align: left;
+    padding: var(--space-4) var(--space-8);
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.place {
+    color: var(--muted);
+    word-break: break-all;
+}
+
+.alternatives {
+    margin: 0;
+    padding-left: var(--space-16);
+}
+
+.reverse {
+    margin-right: var(--space-8);
+}
+
+.flow {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+}
+
+.flow svg {
+    display: block;
+    font-family: var(--font-sans);
+}
+
+.lane rect {
+    fill: var(--bg);
+}
+
+.laneOdd rect {
+    fill: var(--soft);
+}
+
+.lane text {
+    fill: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.box {
+    cursor: pointer;
+}
+
+.box rect {
+    fill: var(--surface);
+    stroke: var(--line);
+}
+
+.box:hover rect {
+    stroke: var(--accent);
+}
+
+.box text {
+    fill: var(--ink);
+    font: 600 12px var(--font-mono);
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.ghost {
+    opacity: 0.55;
+}
+
+.ghost rect {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-dasharray: 3 3;
+}
+
+.ghost text {
+    fill: var(--muted);
+    font: 11px var(--font-mono);
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.arrow {
+    cursor: pointer;
+}
+
+.arrowLine {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+
+.arrowHit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 12;
+}
+
+.arrowLabel {
+    fill: var(--muted);
+    font-size: 11px;
+    text-anchor: middle;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    paint-order: stroke;
+}
+
+.presumed .arrowLine {
+    stroke: var(--warn);
+    stroke-dasharray: 6 4;
+}
+
+.presumed .arrowLabel {
+    fill: var(--warn);
+}
+
+.picked .arrowLine {
+    stroke-width: 3;
+}

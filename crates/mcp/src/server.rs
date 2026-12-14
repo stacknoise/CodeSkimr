@@ -9,14 +9,14 @@ use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::i18n::{
     MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
     MCP_TOOL_EDIT_ARCHITECTURE, MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_COUPLING,
-    MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_SIMILAR_CODE,
-    MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_TESTS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES,
-    MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
-    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT, MCP_TOOL_GET_INSTRUCTION,
-    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
-    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
-    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
-    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_REACHABLE,
+    MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_TESTS,
+    MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE,
+    MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT,
+    MCP_TOOL_GET_HOTSPOTS, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
+    MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
+    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
+    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal};
@@ -37,22 +37,23 @@ use serde_json::Value;
 
 use crate::args::{
     AlertsArgs, AnnotationsArgs, ArchitectureArgs, ConstantsArgs, ContextArgs, ConventionsArgs,
-    CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, EditArchitectureArgs, ImpactArgs,
-    InstructionArgs, InstructionListArgs, InstructionsArgs, PathArgs, PatternsArgs, ProjectArgs,
-    RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs, SymbolArgs, SyntaxErrorsArgs,
-    TestsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, EditArchitectureArgs, HotspotsArgs,
+    ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, PathArgs, PatternsArgs,
+    ProjectArgs, ReachableArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
+    SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
     EDIT_ARCHITECTURE_PERMISSION, READ_TOOL_PERMISSION, RESOURCE_MIME_TYPE,
     RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
     TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS,
-    TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_SIMILAR_CODE,
-    TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS,
-    TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES,
-    TOOL_GET_DRIFT, TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
-    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
-    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
-    TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
+    TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE,
+    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED,
+    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
+    TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION,
+    TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE,
+    TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS,
+    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION,
+    WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
@@ -151,12 +152,22 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
             TOOL_CHECK_CONVENTIONS,
             MCP_TOOL_CHECK_CONVENTIONS,
         )?,
-        definition::<AnnotationsArgs>(messages, TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_ANNOTATIONS)?,
-        definition::<AlertsArgs>(messages, TOOL_GET_ALERTS, MCP_TOOL_GET_ALERTS)?,
     ];
+    tools.extend(report_definitions(messages)?);
     tools.extend(changing_definitions(messages)?);
     tools.extend(instruction_definitions(messages)?);
     Ok(tools)
+}
+
+/// The tools for notes and alerts, the ranking of files and the walk over the calls (ADR 0194,
+/// ADR 0217).
+fn report_definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
+    Ok(vec![
+        definition::<AnnotationsArgs>(messages, TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_ANNOTATIONS)?,
+        definition::<AlertsArgs>(messages, TOOL_GET_ALERTS, MCP_TOOL_GET_ALERTS)?,
+        definition::<HotspotsArgs>(messages, TOOL_GET_HOTSPOTS, MCP_TOOL_GET_HOTSPOTS)?,
+        definition::<ReachableArgs>(messages, TOOL_FIND_REACHABLE, MCP_TOOL_FIND_REACHABLE)?,
+    ])
 }
 
 /// The tools that change something besides the instructions: the rescan and the layers and rules
@@ -353,6 +364,8 @@ impl McpServer {
             TOOL_FIND_UNUSED => call(arguments, |args| tools.find_unused(&principal, &args)),
             TOOL_FIND_TESTS => call(arguments, |args| tools.find_tests(&principal, &args)),
             TOOL_FIND_PATTERNS => call(arguments, |args| tools.find_patterns(&principal, &args)),
+            TOOL_GET_HOTSPOTS => call(arguments, |args| tools.get_hotspots(&principal, &args)),
+            TOOL_FIND_REACHABLE => call(arguments, |args| tools.find_reachable(&principal, &args)),
             TOOL_FIND_COUPLING => call(arguments, |args| {
                 tools.find_change_coupling(&principal, &args)
             }),

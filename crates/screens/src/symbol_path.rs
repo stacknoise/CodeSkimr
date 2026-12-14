@@ -1,5 +1,5 @@
-//! The command behind the tab "Path" and the console command `path` (ADR 0217): the shortest
-//! call path from one symbol to another, over the references of kind call in the index.
+//! The command behind the page "Path" and the console command `path` (ADR 0217): the shortest
+//! call path from one symbol to another, over the references of the kinds call, read, write and type use in the index.
 
 use std::cell::Cell;
 use std::sync::Arc;
@@ -46,6 +46,8 @@ pub struct Step {
     pub path: String,
     /// Line of the call, from 1.
     pub line: u32,
+    /// How the callee is used: `call`, `read`, `write` or `type_use`.
+    pub kind: &'static str,
     /// `certain` or `probable`.
     pub confidence: &'static str,
     /// Whether level 2 produced the reference.
@@ -92,6 +94,7 @@ fn step_of(project: &Project, step: &PathStep) -> Step {
         callee: place(project, &step.to),
         path: step.path.to_string(),
         line: step.line + LINE_OFFSET,
+        kind: step.kind.label(),
         confidence: step.confidence.label(),
         verified: step.verified,
         alternatives: step

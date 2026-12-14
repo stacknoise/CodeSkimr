@@ -15,13 +15,13 @@ import { showInGraph } from "../graph/show";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
-import { CodeParts } from "../explain/ExplainView";
+import { CodeParts, TypeParts } from "../explain/ExplainView";
 import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
 import { pickSecond } from "../compare/compare";
-import { END } from "../graph/path/consts";
-import { startPath } from "../graph/path/path";
+import { END } from "../path/consts";
+import { startPath } from "../path/path";
 import { ActionMenu } from "../../shared/ui/ActionMenu";
 import { Button } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
@@ -67,7 +67,7 @@ function Action(props: {
   );
 }
 
-/** The button "Check a rename…": it opens the dialog for the shown symbol and changes nothing. */
+/** The button "Check a rename": it opens the dialog for the shown symbol and changes nothing. */
 function RenameAction(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
     <Button
@@ -89,7 +89,7 @@ function RenameAction(props: { symbol: number; name: string; qualified: string; 
   );
 }
 
-/** The button "Compare…": it opens the search to pick the second symbol (ADR 0154). */
+/** The button "Compare": it opens the search to pick the second symbol (ADR 0154). */
 function CompareAction(props: { symbol: number; qualified: string }) {
   return (
     <Button
@@ -102,7 +102,7 @@ function CompareAction(props: { symbol: number; qualified: string }) {
 }
 
 /** The dropdown button "Path" with the entries "Path from here" and "Path to here": each fills one
- * end of a call path with the shown symbol and opens the tab "Path" of the dependencies page
+ * end of a call path with the shown symbol and opens the page "Path"
  * (ADR 0217). */
 function PathActions(props: { symbol: number; qualified: string }) {
   const end = () => ({ id: props.symbol, name: props.qualified });
@@ -216,6 +216,21 @@ function Title(props: { info: SymbolInfo; member: MemberRow | null }) {
   );
 }
 
+/** The facts of a type: its documentation, metrics and member table (mock 2). */
+function TypeOverview(props: {
+  info: SymbolInfo;
+  thresholds: Thresholds | null;
+  onPickMember: (row: MemberRow) => void;
+}) {
+  return (
+    <>
+      <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
+      <MetricStrip info={props.info} thresholds={props.thresholds} />
+      <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />
+    </>
+  );
+}
+
 /** The middle column: breadcrumb, name and buttons, and for a type its documentation, metrics and
  * member table (mock 2). With a member selected the source takes the place of the facts and the member table. */
 export function DetailPane(props: {
@@ -243,9 +258,11 @@ export function DetailPane(props: {
           />
         }
       >
-        <Show when={props.info.doc}>{(doc) => <p class={styles.doc}>{doc()}</p>}</Show>
-        <MetricStrip info={props.info} thresholds={props.thresholds} />
-        <MemberTable info={props.info} thresholds={props.thresholds} onPick={props.onPickMember} />
+        <TypeParts
+          symbol={props.info.id}
+          kind={props.info.kind}
+          overview={<TypeOverview {...props} />}
+        />
       </Show>
     </section>
   );

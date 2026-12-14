@@ -5,7 +5,7 @@ import { activeProject, openProject } from "../../shared/project/active";
 import { navigate } from "../../app/router";
 import { CHANGE_ROUTE } from "../../app/consts";
 import { failed, type Failure } from "../explorer/failure";
-import type { ScanHistoryAnswer } from "../scan/types";
+import type { SnapshotEntry, SnapshotListAnswer } from "../scan/types";
 import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
 import { SORT_DIRECTION } from "../../shared/table/consts";
@@ -18,6 +18,8 @@ import type { ChangeAnswer, MetricsAnswer, Selection } from "./types";
 type Tab = (typeof TAB)[keyof typeof TAB];
 
 const NO_SELECTION: Selection = { base: null, target: null };
+/** A scan id that no scan has, for the lookup of a choice that is not made. */
+const NO_SCAN = -1;
 
 const [tab, setTab] = createSignal<Tab>(TAB.impact);
 const [metrics, setMetrics] = createSignal<MetricsAnswer | null>(null);
@@ -27,7 +29,7 @@ const [metricsLevel, setMetricsLevel] = createSignal<string>(METRICS_LEVEL.membe
 const [metricsMetric, setMetricsMetric] = createSignal<string>(METRIC_ALL);
 /** Counts the reads of the metrics, so that an answer for a pair that is no longer shown is dropped. */
 let latestMetrics = 0;
-const [scans, setScans] = createSignal<ScanHistoryAnswer | null>(null);
+const [scans, setScans] = createSignal<SnapshotListAnswer | null>(null);
 const [answer, setAnswer] = createSignal<ChangeAnswer | null>(null);
 const [failure, setFailure] = createSignal<Failure | null>(null);
 const [reading, setReading] = createSignal(false);
@@ -119,7 +121,7 @@ export function showChangeTab(next: Tab): void {
     void loadMetrics(project);
   }
 }
-/** The retained scans of the project, newest first; `null` until they are read. */
+/** The kept snapshots of the project, newest first; `null` until they are read. */
 export const changeScans = scans;
 /** The comparison that was read; `null` while there is none. */
 export const changeAnswer = answer;
@@ -156,9 +158,18 @@ function keepRow(read: ChangeAnswer | null): void {
   setRowKey(rows.some((row) => row.key === current) ? current : (firstToSelect(rows)?.key ?? null));
 }
 
-/** The snapshot of the scan with the id `scan` in `list`, `null` if the list does not have it. */
-function snapshotOf(list: ScanHistoryAnswer, scan: number | null): number | null {
-  return list.scans.find((entry) => entry.scan === scan)?.snapshot ?? null;
+/** The snapshot that the scan with the id `scan` wrote or confirmed, `null` if the list does not
+ * have it. */
+function entryOf(list: SnapshotListAnswer, scan: number | null): SnapshotEntry | null {
+  return (
+    list.snapshots.find((entry) => entry.scan === scan || entry.scans.includes(scan ?? NO_SCAN)) ??
+    null
+  );
+}
+
+/** The id of the snapshot of the scan, `null` if the list does not have it. */
+function snapshotOf(list: SnapshotListAnswer, scan: number | null): number | null {
+  return entryOf(list, scan)?.snapshot ?? null;
 }
 
 /** The sort the server applies before it cuts the lists (ADR 0205): that of the table of the view
@@ -180,7 +191,7 @@ function requestFilter() {
 
 /** The input of the comparison: only the scans that were picked, so the registry decides the rest.
  * The scans are named by their snapshot, which scans without a change share. */
-function inputOf(project: number, list: ScanHistoryAnswer, wanted: Selection) {
+function inputOf(project: number, list: SnapshotListAnswer, wanted: Selection) {
   const base = snapshotOf(list, wanted.base);
   const target = snapshotOf(list, wanted.target);
   return {
@@ -204,18 +215,18 @@ function kindFacts(kind: string) {
   return { cause: "", kind, name: "", visibility: null, open: 0 };
 }
 
-/** The scans the selectors show after a read: those the user picked, if the list still has them,
- * and the ones the registry chose for the rest. Scans without a change share a snapshot, so the
- * answer cannot tell which of them was meant. */
-function shown(list: ScanHistoryAnswer, wanted: Selection, read: ChangeAnswer): Selection {
-  const kept = (scan: number | null) => (snapshotOf(list, scan) === null ? null : scan);
+/** The snapshots the selectors show after a read: those the user picked, if the list still has
+ * them, and the ones the registry chose for the rest. Each is named by the scan that wrote it. */
+function shown(list: SnapshotListAnswer, wanted: Selection, read: ChangeAnswer): Selection {
+  const named = (scan: number | null, fallback: number) =>
+    (entryOf(list, scan) ?? entryOf(list, fallback))?.scan ?? fallback;
   return {
-    base: kept(wanted.base) ?? read.base.scan,
-    target: kept(wanted.target) ?? read.target.scan,
+    base: named(wanted.base, read.base.scan),
+    target: named(wanted.target, read.target.scan),
   };
 }
 
-/** Reads the scans of the project and, if there are two, their comparison with the usages the
+/** Reads the snapshots of the project and, if there are two, their comparison with the usages the
  * difference hits (`scans.impact` also holds everything `scans.compare` has, so one call serves
  * both views). Without `wanted` the registry compares the newest scan with the one before it. */
 export async function loadChange(project: number, wanted: Selection = picked()): Promise<void> {
@@ -224,13 +235,13 @@ export async function loadChange(project: number, wanted: Selection = picked()):
   setReading(true);
   setFailure(null);
   try {
-    const list = await runCommand<ScanHistoryAnswer>(COMMAND.list, { project });
+    const list = await runCommand<SnapshotListAnswer>(COMMAND.list, { project });
     if (mine !== latest) {
       return;
     }
     setScans(list);
     const read =
-      list.scans.length < MIN_SCANS
+      list.snapshots.length < MIN_SCANS
         ? null
         : await runCommand<ChangeAnswer>(COMMAND.impact, inputOf(project, list, wanted));
     if (mine === latest) {

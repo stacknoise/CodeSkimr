@@ -47,7 +47,7 @@ for (const theme of THEMES) {
     harness,
   }, info) => {
     await openMethod(page, harness as Harness, theme);
-    await page.getByRole("button", { name: "Check a rename…" }).click();
+    await page.getByRole("button", { name: "Check a rename" }).click();
     const dialog = page.getByRole("dialog", { name: "Check a rename" });
     await dialog.getByLabel("New name").fill("SubmitOrder");
     await dialog.getByLabel("New name").press("Enter");

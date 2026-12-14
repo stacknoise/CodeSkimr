@@ -303,4 +303,39 @@ mod tests {
         assert_eq!(page.total, 2);
         assert!(page.entries[0].reference.verified);
     }
+
+    fn lines(first: u32, last: u32) -> codeskimr_domain::Span {
+        let at = |line| codeskimr_domain::Position { line, column: 0 };
+        codeskimr_domain::Span::new(at(first), at(last)).unwrap()
+    }
+
+    #[test]
+    fn the_container_of_a_line_is_the_innermost_symbol_that_holds_it() {
+        let mut class = symbol(21, 11, SymbolKind::Class, "App.Order", None);
+        class.span = lines(0, 30);
+        let mut method = symbol(22, 11, SymbolKind::Method, "App.Order.Place", Some(21));
+        method.span = lines(10, 14);
+        let store = scanned(&[], vec![class, method], vec![], vec![]);
+        let path = codeskimr_domain::RelativePath::new("src/order.cs").unwrap();
+        let other = codeskimr_domain::RelativePath::new("nowhere.cs").unwrap();
+        let found = store
+            .containers_at(
+                SNAPSHOT,
+                &[
+                    (path.clone(), 12),
+                    (path.clone(), 20),
+                    (path, 40),
+                    (other, 12),
+                ],
+            )
+            .unwrap();
+        let names: Vec<_> = found
+            .iter()
+            .map(|label| label.as_ref().map(|one| one.qualified_name.as_str()))
+            .collect();
+        assert_eq!(
+            names,
+            vec![Some("App.Order.Place"), Some("App.Order"), None, None]
+        );
+    }
 }

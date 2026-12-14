@@ -40,26 +40,6 @@ pub const CODE_MAP_GROUP_DEPTH: usize = 2;
 pub const CODE_MAP_ROOT_GROUP: &str = ".";
 /// The separator of the parts of a path.
 pub const CODE_MAP_PATH_SEPARATOR: char = '/';
-/// Scans the hotspots count over if the caller names no window.
-pub const HOTSPOT_WINDOW: u32 = 30;
-/// Most scans of the window, whatever the caller asks for.
-pub const HOTSPOT_WINDOW_MAX: u32 = 100;
-/// Files of the hotspot view if the caller names no limit.
-pub const HOTSPOT_LIMIT: u32 = 300;
-/// Most files of the hotspot view, whatever the caller asks for.
-pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
-/// Fewer scans with a history than this give no picture, only a hint.
-pub const HOTSPOT_MIN_SCANS: u32 = 5;
-/// The whole in percent.
-pub const PERCENT: u32 = 100;
-/// A file counts as often changed from this share of the scans of the window, in percent.
-pub const HOTSPOT_CHANGE_SHARE_PERCENT: u32 = 20;
-/// The complexity of a file is higher than at the start of the window.
-pub const TREND_WORSE: &str = "worse";
-/// The complexity of a file is lower than at the start of the window.
-pub const TREND_BETTER: &str = "better";
-/// The complexity of a file is the same as at the start of the window.
-pub const TREND_SAME: &str = "same";
 /// Id of the command that finds the shortest call path between two symbols (ADR 0217).
 pub const SYMBOLS_PATH: &str = "symbols.path";
 /// Title key of `symbols.path`.
@@ -112,6 +92,8 @@ pub const ANSWER_LANGUAGE_EN: &str = "en";
 pub const SEARCH_QUERY: &str = "search.query";
 /// Most hits the quick search returns.
 pub const SEARCH_LIMIT: u32 = 50;
+/// How many hits a search with a kind filter looks at before it keeps the ones of the kind.
+pub const SEARCH_KIND_FETCH: u32 = 1000;
 /// The fewest hits a project gets in a search over all projects.
 pub const SEARCH_MIN_SHARE: u32 = 5;
 /// The most files a search returns.
@@ -136,3 +118,28 @@ pub const ARCHITECTURE_SETTINGS_SET_DESCRIPTION: &str =
     i18n::COMMAND_ARCHITECTURE_SETTINGS_SET_DESCRIPTION;
 /// Version of the answers of the commands of the setting `architecture.agent_write`.
 pub const ARCHITECTURE_SCHEMA: u32 = 1;
+
+/// What stands between the number of a line and the line in the text that is sent as pseudocode
+/// input.
+pub const NUMBER_SEPARATOR: &str = ": ";
+/// The mark of a code fence.
+pub const FENCE_MARK: &str = "```";
+/// Most entries a pseudocode answer may have; more is not an answer to take.
+pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
+/// Most characters one sentence of a pseudocode answer may have.
+pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+/// A line end.
+pub const LINE_JOIN: &str = "\n";
+
+/// The word of the digest for a type (ADR 0228).
+pub const SUBJECT_TYPE: &str = "type";
+/// The word of the digest for a declaration without a body (ADR 0228).
+pub const SUBJECT_DECLARATION: &str = "declaration";
+/// Member of the answer of `conventions.check` that holds the findings.
+pub const CONVENTIONS_FINDINGS: &str = "findings";
+/// Member of a finding or of a place that holds the qualified name of a function.
+pub const CONVENTIONS_SYMBOL: &str = "symbol";
+/// Member added beside a qualified name: the symbol of the newest scan, or `null`.
+pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
+/// Member of a finding that holds the function a copy copies (`CHK-102`).
+pub const CONVENTIONS_COPIED: &str = "duplicate_of";

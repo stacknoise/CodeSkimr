@@ -417,8 +417,6 @@ export const CODE_MAP = {
   hatchStep: 6,
   hatchTurn: "rotate(45)",
 } as const;
-/** What separates the folders of the way above the map. */
-export const CRUMB_SEPARATOR = "›";
 /** The view of the map that shows all folders; any other view is a folder path. */
 export const MAP_ROOT = "";
 /** The group of the files that lie in the root of the project. */

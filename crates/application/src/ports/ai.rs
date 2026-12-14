@@ -73,6 +73,18 @@ pub enum AiOutput {
     Pseudocode,
 }
 
+/// What the text that is sent is (ADR 0228); it decides the instruction to the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AiSubject {
+    /// The body of a function, method or constructor.
+    #[default]
+    Body,
+    /// A type: its text, or an outline of it (its first line and the first line of each member).
+    Type,
+    /// A declaration without a body: a field, property, constant, event, enum member or alias.
+    Declaration,
+}
+
 /// What is sent to the provider.
 #[derive(Debug, Clone, Copy)]
 pub struct AiRequest<'a> {
@@ -83,6 +95,8 @@ pub struct AiRequest<'a> {
     pub code: &'a str,
     /// What the model writes.
     pub output: AiOutput,
+    /// What the code is.
+    pub subject: AiSubject,
     /// How much the answer says.
     pub level: DetailLevel,
     /// The language of the answer.

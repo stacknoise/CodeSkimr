@@ -827,6 +827,27 @@ fn the_search_finds_a_member_by_a_part_of_its_name_and_names_its_type() {
 }
 
 #[test]
+fn the_search_keeps_only_the_symbols_of_the_kind_it_is_asked_for() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let kinds_of = |kind: &str| -> Vec<serde_json::Value> {
+        fixture
+            .call(
+                "search.query",
+                json!({ "project": project, "query": "a", "kind": kind }),
+            )
+            .unwrap()["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|hit| hit["kind"].clone())
+            .collect()
+    };
+    assert_eq!(kinds_of("method"), vec![json!("method")]);
+    assert_eq!(kinds_of("constant"), Vec::<serde_json::Value>::new());
+}
+
+#[test]
 fn the_search_finds_the_files_whose_path_matches_and_names_their_first_type() {
     let fixture = Fixture::new();
     let project = added(&fixture);

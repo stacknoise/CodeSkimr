@@ -60,6 +60,15 @@ describe("RenameDialog", () => {
     expect(screen.getByText(/does not say whether the code compiles/)).toBeTruthy();
   });
 
+  it("shows the symbol that holds a place as a link into the explorer", async () => {
+    serve({ "rename.preview": () => answer(PREVIEW) });
+    renderDialog();
+    await check("SubmitOrder");
+    expect((await screen.findAllByText("Symbol")).length).toBeGreaterThan(0);
+    const link = screen.getAllByText("Shop.Api.OrdersController.Post")[0] as HTMLElement;
+    expect(link.closest("button")).toBeTruthy();
+  });
+
   it("colours the code line of a place with the syntax of its file", async () => {
     serve({
       "rename.preview": () => answer(PREVIEW),
@@ -80,11 +89,11 @@ describe("RenameDialog", () => {
     await check("SubmitOrder");
     await screen.findByText("Api/Orders.cs");
     const files = () =>
-      Array.from(document.querySelectorAll("table[aria-label='Code places'] td:first-child")).map(
+      Array.from(document.querySelectorAll("table[aria-label='Code places'] td:nth-child(2)")).map(
         (cell) => cell.textContent,
       );
     expect(files()).toEqual(["Orders/IOrders.cs", "Api/Orders.cs"]);
-    const head = document.querySelector("table[aria-label='Code places'] th button");
+    const head = document.querySelector("table[aria-label='Code places'] th:nth-child(2) button");
     fireEvent.click(head as Element);
     expect(files()).toEqual(["Api/Orders.cs", "Orders/IOrders.cs"]);
   });

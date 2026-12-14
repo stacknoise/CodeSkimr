@@ -11,12 +11,12 @@ rules-kept-count = { $count } eingehalten
 rules-kept-label = Regeln
 rules-failing-count = { $count } lassen die CI fehlschlagen
 rules-failing-label = neue Verstöße
-rules-held-count = { $count } festgehalten am { $date }
-rules-held-label = Altlasten
-rules-held-none = Kein Stand festgehalten
+rules-held-count = { $count } in der Baseline vom { $date }
+rules-held-label = bekannte Verstöße
+rules-held-none = Keine Baseline
 rules-held-none-label = jeder Verstoß zählt
 rules-resolved-count = { $count } behoben
-rules-resolved-label = seit dem Festhalten
+rules-resolved-label = seit der Baseline
 rules-kind-new = neue Regelart
 rules-forbid-title = Verbot: { $from } darf { $to } nicht nutzen
 rules-forbid-spec = forbid = { "{" } from = "{ $from }", to = "{ $to }" { "}" }
@@ -28,10 +28,10 @@ rules-share-all = alle { $checked } sicher geprüft
 rules-share-hint = Die Regel beurteilt nur sichere Verweise: { $checked } Verweise, auf die sie sich bezieht, hat sie geprüft. Vermutete Verweise bleiben ungeprüft, „0 Verstöße“ gilt also nur für die sicheren.
 rules-badge-new = { $count } neu
 rules-badge-old = { $count ->
-    [one] 1 Altlast
-   *[other] { $count } Altlasten
+    [one] 1 bekannt
+   *[other] { $count } bekannt
 }
-rules-violation-old = Altlast
+rules-violation-old = bekannt
 rules-violation-new = neu
 rules-places = { $count ->
     [one] 1 Stelle
@@ -40,14 +40,15 @@ rules-places = { $count ->
 rules-more = … { $count } weitere
 rules-show-all = Alle zeigen
 rules-show-less = Weniger zeigen
-rules-hold = Stand festhalten
-rules-hold-hint = „Stand festhalten“: Vorhandene Verstöße gelten als Altlast. Die CI schlägt nur bei neuen fehl.
+rules-hold = Baseline aktualisieren
+rules-hold-hint = Schreibt die heutigen Verstöße als bekannt in .codeskimr-baseline.toml. Die CI schlägt nur bei neuen fehl.
 rules-hold-git = Nur für Ordnerprojekte: Ein Git-Projekt hat keine Projektdatei, neben die die Datei käme.
 rules-hold-done = { $count ->
-    [one] Stand festgehalten am { $date }: 1 Verstoß gilt jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
-   *[other] Stand festgehalten am { $date }: { $count } Verstöße gelten jetzt als Altlast. Die Datei .codeskimr-baseline.toml gehört ins Repository.
+    [one] Baseline aktualisiert am { $date }: 1 Verstoß gilt jetzt als bekannt. Die Datei .codeskimr-baseline.toml gehört ins Repository.
+   *[other] Baseline aktualisiert am { $date }: { $count } Verstöße gelten jetzt als bekannt. Die Datei .codeskimr-baseline.toml gehört ins Repository.
 }
-rules-hold-failed = Der Stand konnte nicht festgehalten werden.
+rules-hold-failed = Die Baseline konnte nicht aktualisiert werden.
+rules-entries-none = Die Baseline hat noch keine Einträge.
 rules-open = .codeskimr.toml öffnen
 rules-open-hint = Öffnet die Projektdatei mit dem Programm, das Ihr System dafür vorsieht. Fehlt sie, wird sie leer angelegt.
 rules-open-git = Nur für Ordnerprojekte: Ein Git-Projekt hat keine Projektdatei.
@@ -108,15 +109,15 @@ rules-layers-none = Das Projekt hat noch keine Schichten. Lege sie zuerst im Sch
 rules-preview-checking = Prüfe gegen den letzten Snapshot …
 rules-preview-none = Mit dem letzten Snapshot gäbe es keinen Verstoß.
 rules-preview-some = { $count ->
-    [one] Mit dem letzten Snapshot wäre das 1 Verstoß ({ $old } davon schon festgehalten).
-   *[other] Mit dem letzten Snapshot wären das { $count } Verstöße ({ $old } davon schon festgehalten).
+    [one] Mit dem letzten Snapshot wäre das 1 Verstoß ({ $old } davon schon in der Baseline).
+   *[other] Mit dem letzten Snapshot wären das { $count } Verstöße ({ $old } davon schon in der Baseline).
 }
 rules-preview-unscanned = Das Projekt hat noch keinen Scan, darum gibt es keine Vorschau.
 rules-preview-invalid = Das ist noch keine Regel: Prüfe die Namen.
 rules-promise = Schreibt in die .codeskimr.toml. Übrige Tabellen und Kommentare bleiben; Kommentare innerhalb der Regel-Tabellen werden neu geschrieben.
 rules-cancel = Abbrechen
 rules-save = Speichern
-rules-saving = Speichere …
+rules-saving = Speichere
 rules-delete-confirm = Löschen
 rules-save-failed = Die Regeln konnten nicht gespeichert werden.
 rules-toml-label = Text, der in die Datei geschrieben wird

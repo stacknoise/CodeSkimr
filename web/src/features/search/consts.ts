@@ -4,11 +4,15 @@ import type { MessageKey } from "../../shared/i18n/i18n";
 /** Id of the command of the server that searches the names. */
 export const SEARCH_COMMAND = "search.query";
 
+/** The kind that the filter Constants asks the server for. */
+export const CONSTANT_KIND = "constant";
+
 /** What a search can be limited to (blueprint B.4). */
 export const FILTER = {
   all: "all",
   types: "types",
   members: "members",
+  constants: "constants",
   commands: "commands",
   files: "files",
   projects: "projects",
@@ -20,6 +24,7 @@ export type Filter = (typeof FILTER)[keyof typeof FILTER];
 export const PREFIX_OF = {
   types: "t:",
   members: "m:",
+  constants: "k:",
   commands: ">",
   files: "f:",
   projects: "@",
@@ -28,6 +33,7 @@ export const PREFIX_OF = {
 export const PREFIXES: readonly { filter: Filter; prefix: string }[] = [
   { filter: FILTER.types, prefix: PREFIX_OF.types },
   { filter: FILTER.members, prefix: PREFIX_OF.members },
+  { filter: FILTER.constants, prefix: PREFIX_OF.constants },
   { filter: FILTER.commands, prefix: PREFIX_OF.commands },
   { filter: FILTER.files, prefix: PREFIX_OF.files },
   { filter: FILTER.projects, prefix: PREFIX_OF.projects },
@@ -39,6 +45,11 @@ export const CHIPS: readonly { filter: Filter; label: MessageKey; prefix?: strin
   { filter: FILTER.all, label: I18N_KEYS.PALETTE_FILTER_ALL },
   { filter: FILTER.types, label: I18N_KEYS.PALETTE_FILTER_TYPES, prefix: PREFIX_OF.types },
   { filter: FILTER.members, label: I18N_KEYS.PALETTE_FILTER_MEMBERS, prefix: PREFIX_OF.members },
+  {
+    filter: FILTER.constants,
+    label: I18N_KEYS.PALETTE_FILTER_CONSTANTS,
+    prefix: PREFIX_OF.constants,
+  },
   { filter: FILTER.commands, label: I18N_KEYS.PALETTE_FILTER_COMMANDS, prefix: PREFIX_OF.commands },
   { filter: FILTER.files, label: I18N_KEYS.PALETTE_FILTER_FILES, prefix: PREFIX_OF.files },
   {

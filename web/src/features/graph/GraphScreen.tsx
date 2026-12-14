@@ -31,7 +31,6 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
-import { PathView } from "./path/PathView";
 import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
@@ -368,15 +367,13 @@ function Views(props: { state: MapState; actions: Actions; current: GraphData })
         <BundledScreen />
       </Match>
       <Match when={pictureShown() && project()}>{(id) => <PictureView project={id()} />}</Match>
-      <Match when={graphView() === VIEW.path && project()}>
-        {(id) => <PathView project={id()} />}
-      </Match>
     </Switch>
   );
 }
 
-/** What is drawn once a project is chosen and the graph did not fail. */
-function Loaded(props: { state: MapState; actions: Actions }) {
+/** What the map, the matrix, the bundled edges and the picture draw, once a project is chosen and
+ * the graph did not fail. */
+function Drawn(props: { state: MapState; actions: Actions }) {
   const { state } = props;
   return (
     <Show
@@ -412,7 +409,7 @@ export function GraphScreen() {
           when={!graphFailed()}
           fallback={<Message text={t(I18N_KEYS.GRAPH_FAILED)} code={graphFailureCode()} />}
         >
-          <Loaded state={state} actions={actions} />
+          <Drawn state={state} actions={actions} />
         </Show>
       </Show>
     </section>

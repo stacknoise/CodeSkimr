@@ -1,4 +1,12 @@
-import { createEffect, createSignal, type JSX, onCleanup, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  type JSX,
+  onCleanup,
+  Show,
+  untrack,
+} from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -25,7 +33,15 @@ import {
   type AiAnswer,
 } from "./aiExplain";
 import { aiStatus, type AiStatus } from "./aiSetup";
-import { AI_LEVEL, AI_OUTPUT, AI_TICK_MS, type AiLevel, type AiOutput } from "./consts";
+import {
+  AI_LEVEL,
+  AI_OUTPUT,
+  AI_TICK_MS,
+  CALLABLE_KINDS,
+  TEXT_FORM_OUTLINE,
+  type AiLevel,
+  type AiOutput,
+} from "./consts";
 import { CodeLines } from "./CodeLines";
 import { InlineText } from "./InlineText";
 import { SplitColumns } from "./SplitColumns";
@@ -40,10 +56,17 @@ const LEVELS = [
   { id: AI_LEVEL.precise, key: I18N_KEYS.EXPLAIN_AI_LEVEL_PRECISE },
 ] as const;
 
-const OUTPUTS = [
-  { id: AI_OUTPUT.explanation, key: I18N_KEYS.EXPLAIN_AI_OUTPUT_EXPLANATION },
-  { id: AI_OUTPUT.pseudocode, key: I18N_KEYS.EXPLAIN_AI_OUTPUT_PSEUDOCODE },
-] as const;
+/** The outputs; the pseudocode only for a symbol with a body (ADR 0228). */
+function outputsOf(callable: boolean) {
+  return [
+    { id: AI_OUTPUT.explanation, text: t(I18N_KEYS.EXPLAIN_AI_OUTPUT_EXPLANATION) },
+    {
+      id: AI_OUTPUT.pseudocode,
+      text: t(I18N_KEYS.EXPLAIN_AI_OUTPUT_PSEUDOCODE),
+      off: callable ? undefined : t(I18N_KEYS.EXPLAIN_AI_OUTPUT_PSEUDOCODE_OFF),
+    },
+  ];
+}
 
 /** The hint beside the title: what is sent, or that the explanation was kept and nothing is. */
 function SendHint(props: { answer: AiAnswer | null }) {
@@ -62,13 +85,18 @@ function SendHint(props: { answer: AiAnswer | null }) {
 
 /** The level of detail and the button that sends; once there is an explanation it asks the
  * provider again, whatever is kept. */
-function Actions(props: { project: number; symbol: number; answer: AiAnswer | null }) {
+function Actions(props: {
+  project: number;
+  symbol: number;
+  callable: boolean;
+  answer: AiAnswer | null;
+}) {
   const explained = () => props.answer?.text != null;
   return (
     <div class={ai.row}>
       <ChoiceSelect<AiOutput>
         label={t(I18N_KEYS.EXPLAIN_AI_OUTPUT)}
-        options={OUTPUTS.map((output) => ({ id: output.id, text: t(output.key) }))}
+        options={outputsOf(props.callable)}
         value={aiOutput()}
         onChange={(next) => {
           setAiOutput(next);
@@ -126,19 +154,33 @@ function Content(props: { answer: AiAnswer | null; max: number }) {
   );
 }
 
+/** The note that only an outline of a long type is sent (ADR 0228). */
+function Outline(props: { answer: AiAnswer }) {
+  return (
+    <Show when={props.answer.text_form === TEXT_FORM_OUTLINE}>
+      <p class={styles.note}>{t(I18N_KEYS.EXPLAIN_AI_OUTLINE)}</p>
+    </Show>
+  );
+}
+
+/** What goes out, before anything is sent, with the note for an outline. */
+function Preview(props: { answer: AiAnswer }) {
+  return (
+    <>
+      <p class={styles.note}>
+        {t(I18N_KEYS.EXPLAIN_AI_PREVIEW, { lines: props.answer.lines, chars: props.answer.chars })}
+      </p>
+      <Outline answer={props.answer} />
+    </>
+  );
+}
+
 /** The preview or the explanation, when nothing is waited for. */
 function ContentOf(props: { answer: AiAnswer | null }) {
   return (
     <Show when={props.answer}>
       {(shown) => (
-        <Show
-          when={shown().text}
-          fallback={
-            <p class={styles.note}>
-              {t(I18N_KEYS.EXPLAIN_AI_PREVIEW, { lines: shown().lines, chars: shown().chars })}
-            </p>
-          }
-        >
+        <Show when={shown().text} fallback={<Preview answer={shown()} />}>
           {(text) => (
             <>
               <Show
@@ -154,6 +196,7 @@ function ContentOf(props: { answer: AiAnswer | null }) {
               >
                 {(entries) => <PseudoBlock entries={entries()} name={shown().name} />}
               </Show>
+              <Outline answer={shown()} />
               <Show when={shown().cut_off}>
                 <div class={styles.warn}>{t(I18N_KEYS.EXPLAIN_AI_CUT_OFF)}</div>
               </Show>
@@ -169,7 +212,13 @@ function ContentOf(props: { answer: AiAnswer | null }) {
 }
 
 /** The column with the explanation of the AI. */
-function AiColumn(props: { project: number; symbol: number; stale: boolean; status: AiStatus }) {
+function AiColumn(props: {
+  project: number;
+  symbol: number;
+  callable: boolean;
+  stale: boolean;
+  status: AiStatus;
+}) {
   return (
     <section class={styles.column}>
       <h4>
@@ -184,7 +233,12 @@ function AiColumn(props: { project: number; symbol: number; stale: boolean; stat
           </div>
         </Show>
         <LoadFailure failure={aiFailure()} fallback={I18N_KEYS.EXPLAIN_AI_FAILED} />
-        <Actions project={props.project} symbol={props.symbol} answer={aiAnswer()} />
+        <Actions
+          project={props.project}
+          symbol={props.symbol}
+          callable={props.callable}
+          answer={aiAnswer()}
+        />
         <Content answer={aiAnswer()} max={props.status.timeout_seconds} />
       </div>
     </section>
@@ -213,10 +267,18 @@ function sourceOf(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.El
  * sends nothing; the button "Send" does, after the preview told what goes out. */
 export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.Element {
   onCleanup(stopAiPolling);
+  const callable = () => CALLABLE_KINDS.includes(props.answer.kind);
+  // Only a change of "ready" asks again: a status that is read anew (the tab mounts it) must not
+  // throw away the answer of a send that is under way.
+  const ready = createMemo(() => aiStatus()?.ready === true);
   createEffect(() => {
     const project = activeProject();
-    if (project !== null && aiStatus()?.ready === true) {
+    if (project !== null && ready()) {
       const symbol = props.answer.symbol;
+      if (!callable()) {
+        // A type or a declaration has no pseudocode: the explanation is the only output.
+        setAiOutput(AI_OUTPUT.explanation);
+      }
       // The level and the language are read when it is sent, not when the preview is asked for.
       untrack(() => void previewAi(project, symbol));
     }
@@ -230,6 +292,7 @@ export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): J
               <AiColumn
                 project={project()}
                 symbol={props.answer.symbol}
+                callable={callable()}
                 stale={props.answer.stale === true}
                 status={status()}
               />

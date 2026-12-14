@@ -1,11 +1,11 @@
 # Dialog „Umbenennen prüfen“ der Explorer-Ansicht (ADR 0110).
 
-rename-action = Umbenennen prüfen…
+rename-action = Umbenennen prüfen
 rename-title = Umbenennen prüfen
 rename-subtitle = CodeSkimr ändert nichts. Es zeigt, was betroffen wäre.
 rename-new-name = Neuer Name
 rename-check = Prüfen
-rename-checking = Prüfe …
+rename-checking = Prüfe
 rename-hint = Neuen Namen eingeben und Enter drücken.
 rename-invalid-name = Das ist kein brauchbarer neuer Name. Erlaubt sind Buchstaben, Ziffern und Unterstriche, und er darf nicht der alte sein.
 rename-level2 = Stufe 2: Stellen vom Indexer geprüft
@@ -62,6 +62,7 @@ rename-close = Schließen
 rename-failed = Die Prüfung hat nicht geklappt. Versuche es noch einmal.
 rename-esc = Esc
 rename-by-file = nach Datei
+rename-col-symbol = Symbol
 rename-col-file = Datei
 rename-col-line = Zeile
 rename-col-code = Code

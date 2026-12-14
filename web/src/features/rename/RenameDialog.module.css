@@ -183,6 +183,11 @@
     white-space: nowrap;
 }
 
+.symbol {
+    font: 12px var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
 .codeCell {
     width: 100%;
 }

@@ -23,6 +23,8 @@ struct Step {
     callee: Place,
     path: String,
     line: u32,
+    /// How the callee is used: `call`, `read`, `write` or `type_use`.
+    kind: &'static str,
     confidence: &'static str,
     verified: bool,
     /// For a presumed call, the other symbols the place may reach.
@@ -35,6 +37,7 @@ fn step(step: &PathStep) -> Step {
         callee: place(&step.to),
         path: step.path.as_str().to_owned(),
         line: step.line + LINE_OFFSET,
+        kind: step.kind.label(),
         confidence: step.confidence.label(),
         verified: step.verified,
         alternatives: step.alternatives.iter().map(place).collect(),

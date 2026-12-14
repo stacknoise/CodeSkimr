@@ -55,7 +55,7 @@ export function buildEntries(
       ? hits.filter(isType).map((hit) => symbol(GROUP.types, hit))
       : [];
   const members =
-    shows(filter, FILTER.members) || wide
+    shows(filter, FILTER.members) || shows(filter, FILTER.constants) || wide
       ? hits.filter((hit) => !isType(hit)).map((hit) => symbol(GROUP.members, hit))
       : [];
   return [

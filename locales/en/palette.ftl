@@ -38,6 +38,7 @@ palette-not-scanned = This project has not been scanned yet.
 palette-failed = The search failed.
 palette-results-label = Hits
 palette-command-rescan = Scan project again
+palette-filter-constants = Constants
 palette-filter-explanations = Explanations
 palette-group-explanations = Explanations
 palette-explanations-needs-right = Needs the right to use the AI explanation

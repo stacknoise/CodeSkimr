@@ -62,12 +62,12 @@ function Targets(props: { call: CallOut }) {
 }
 
 /** What the selected call is: where, how sure, and for a presumed one its possible targets. */
-export function CallPanel(props: { call: CallOut | null; total: number }) {
+export function CallPanel(props: { call: CallOut | null; total: number; hint?: string }) {
   return (
     <section class={styles.panel} aria-label={t(I18N_KEYS.SEQUENCE_PANEL_TITLE)}>
       <Show
         when={props.call}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.SEQUENCE_PANEL_HINT)}</p>}
+        fallback={<p class={styles.note}>{props.hint ?? t(I18N_KEYS.SEQUENCE_PANEL_HINT)}</p>}
       >
         {(call) => (
           <>
