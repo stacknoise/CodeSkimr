@@ -70,6 +70,10 @@ impl ReferenceSites for ProjectDb {
         self.read(|conn| sites(conn, snapshot, files))
             .map_err(CodedError::from)
     }
+
+    fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        self.namespace_graph(snapshot)
+    }
 }
 
 /// Hands every reference of the snapshot with the given confidence to `visit`, one row at a time.

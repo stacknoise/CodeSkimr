@@ -165,6 +165,16 @@ impl NamespaceOwners<'_> {
             .and_then(|key| self.known.get(key).copied())
             .or(self.root)
     }
+
+    /// Whether the symbol `name` sits in the module `(root)`: the graph has that module, the name
+    /// is no namespace of the graph itself and no namespace of the graph encloses it (ADR 0201,
+    /// point 3). The name alone does not tell: it takes the namespaces of the snapshot.
+    #[must_use]
+    pub fn is_root(&self, name: &str) -> bool {
+        self.root.is_some()
+            && !self.known.contains_key(name)
+            && enclosing(&self.known, name).is_none()
+    }
 }
 
 impl NamespaceGraph {
@@ -389,6 +399,37 @@ mod tests {
             .map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
         let graph = graph_of(&names[..5], calls.iter().copied().take(3));
         assert_one_edge(&graph, &[("App.Domain", 1), ("App.Views", 1)]);
+    }
+
+    fn root_graph() -> NamespaceGraph {
+        let names = [
+            (1, SymbolKind::Namespace, "App.Domain"),
+            (2, SymbolKind::Class, "App.Domain.Piece"),
+            (3, SymbolKind::Class, "Outside"),
+            (4, SymbolKind::Method, "Outside.Run"),
+        ];
+        let calls = [(4, 2)].map(|(from, to)| (SymbolId::new(from), SymbolId::new(to)));
+        graph_of(&names, calls)
+    }
+
+    #[test]
+    fn a_symbol_without_an_enclosing_namespace_is_of_the_root() {
+        let graph = root_graph();
+        let owners = graph.owners();
+        assert!(owners.is_root("Outside"));
+        assert!(owners.is_root("Outside.Run"));
+        assert!(!owners.is_root("App.Domain.Piece"));
+        assert!(!owners.is_root("App.Domain"));
+    }
+
+    #[test]
+    fn nothing_is_of_the_root_if_the_graph_has_no_such_module() {
+        let names = [
+            (1, SymbolKind::Namespace, "App"),
+            (2, SymbolKind::Class, "App.Piece"),
+        ];
+        let graph = graph_of(&names, []);
+        assert!(!graph.owners().is_root("Elsewhere"));
     }
 
     #[test]

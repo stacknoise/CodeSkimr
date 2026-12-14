@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Layer, LayerName, QualifiedName, RelativePath, Span};
+use codeskimr_domain::{
+    Layer, LayerName, NamespaceGraph, NamespaceOwners, QualifiedName, RelativePath, Span,
+};
 
 use super::model::{Detail, Finding, Location, StoredProject};
 use crate::error::CodedError;
@@ -15,8 +17,15 @@ pub(super) fn can_be_checked(layers: &[Layer]) -> bool {
 }
 
 /// The layer that owns a qualified name: the first one, as in the layer graph of the snapshot.
-fn layer_of<'a>(layers: &'a [Layer], name: &QualifiedName) -> Option<&'a Layer> {
-    layers.iter().find(|layer| layer.owns(name.as_str()))
+fn layer_of<'a>(
+    layers: &'a [Layer],
+    owners: Option<&NamespaceOwners<'_>>,
+    name: &QualifiedName,
+) -> Option<&'a Layer> {
+    layers.iter().find(|layer| match owners {
+        Some(owners) => layer.owns_in(name.as_str(), owners),
+        None => layer.owns(name.as_str()),
+    })
 }
 
 /// What one finding is made of: the symbol and the layer it reaches into.
@@ -36,9 +45,11 @@ pub(super) fn layering(
         return Ok(Vec::new());
     }
     let sites = stored.references.references_from(stored.snapshot, files)?;
+    let graph = root_graph(stored)?;
+    let owners = graph.as_ref().map(NamespaceGraph::owners);
     let mut counts: BTreeMap<Key, (Span, String, Vec<u32>)> = BTreeMap::new();
     for site in &sites {
-        if let Some((from, to)) = violation(stored.layers, site) {
+        if let Some((from, to)) = violation(stored.layers, owners.as_ref(), site) {
             let key = (site.path.clone(), site.from.clone(), to.to_string());
             let entry = counts
                 .entry(key)
@@ -63,6 +74,16 @@ pub(super) fn layering(
         .collect())
 }
 
+/// The namespaces of the snapshot, only if a layer lists `(root)` and needs them (ADR 0201).
+fn root_graph(stored: &StoredProject<'_>) -> Result<Option<NamespaceGraph>, CodedError> {
+    stored
+        .layers
+        .iter()
+        .any(Layer::lists_root)
+        .then(|| stored.references.namespaces(stored.snapshot))
+        .transpose()
+}
+
 fn sorted(mut lines: Vec<u32>) -> Vec<u32> {
     lines.sort_unstable();
     lines
@@ -72,9 +93,10 @@ fn sorted(mut lines: Vec<u32>) -> Vec<u32> {
 /// first one allows.
 fn violation<'a>(
     layers: &'a [Layer],
+    owners: Option<&NamespaceOwners<'_>>,
     site: &ReferenceSite,
 ) -> Option<(&'a LayerName, &'a LayerName)> {
-    let from = layer_of(layers, &site.from)?;
-    let to = layer_of(layers, &site.to)?;
+    let from = layer_of(layers, owners, &site.from)?;
+    let to = layer_of(layers, owners, &site.to)?;
     (from.name != to.name && !from.allows(&to.name)).then_some((&from.name, &to.name))
 }

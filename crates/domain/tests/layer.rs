@@ -2,7 +2,60 @@
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_domain::{Layer, LayerName, QualifiedName};
+    use codeskimr_domain::{
+        Layer, LayerName, NamespaceGraph, QualifiedName, SymbolId, SymbolKind, layer_position_in,
+        namespace_graph,
+    };
+
+    fn graph_with_root() -> NamespaceGraph {
+        let names: Vec<(u64, SymbolKind, QualifiedName)> = vec![
+            (1, SymbolKind::Namespace, "App.Domain"),
+            (2, SymbolKind::Class, "App.Domain.Piece"),
+            (3, SymbolKind::Class, "Loose"),
+            (4, SymbolKind::Method, "Loose.Run"),
+        ]
+        .into_iter()
+        .map(|(id, kind, text)| (id, kind, QualifiedName::new(text).unwrap()))
+        .collect();
+        let symbols = names
+            .iter()
+            .map(|(id, kind, name)| (SymbolId::new(*id), *kind, name));
+        namespace_graph(symbols, [(SymbolId::new(4), SymbolId::new(2))])
+    }
+
+    fn root_layer() -> Layer {
+        Layer {
+            may_use: None,
+            name: LayerName::new("Loose code").unwrap(),
+            namespaces: vec![QualifiedName::new("(root)").unwrap()],
+        }
+    }
+
+    #[test]
+    fn a_layer_that_lists_the_root_owns_the_symbols_outside_every_namespace() {
+        let graph = graph_with_root();
+        let owners = graph.owners();
+        let root = root_layer();
+        assert!(root.lists_root());
+        assert!(!layer().lists_root());
+        assert!(root.owns_in("Loose", &owners));
+        assert!(root.owns_in("Loose.Run", &owners));
+        assert!(!root.owns_in("App.Domain.Piece", &owners));
+        assert!(!root.owns("Loose"));
+    }
+
+    #[test]
+    fn the_first_layer_that_owns_a_root_symbol_wins() {
+        let graph = graph_with_root();
+        let layers = [layer(), root_layer()];
+        let owners = graph.owners();
+        assert_eq!(layer_position_in(&layers, "Loose.Run", &owners), Some(1));
+        assert_eq!(
+            layer_position_in(&layers, "App.Domain.Piece", &owners),
+            Some(0)
+        );
+        assert_eq!(layer_position_in(&layers, "Else.Where", &owners), Some(1));
+    }
 
     fn layer() -> Layer {
         Layer {

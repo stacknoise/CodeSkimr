@@ -245,6 +245,28 @@ fn an_edge_against_the_allowed_directions_violates_the_layering() {
 }
 
 #[test]
+fn a_layer_that_lists_the_root_gets_the_symbols_outside_every_namespace() {
+    let project = project(
+        1,
+        "/work/app",
+        &[("Loose", &["(root)"]), ("Core", &["App.Core"])],
+    );
+    let symbols = vec![
+        symbol(20, 11, SymbolKind::Namespace, "App.Core", None),
+        symbol(21, 11, SymbolKind::Class, "Loose", None),
+        symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
+    ];
+    let references = vec![reference(31, 11, 21, 22), reference(32, 11, 21, 22)];
+    let store = scanned_project(&project, symbols, references, vec![]);
+    let edges = store.layer_edges(SNAPSHOT).unwrap();
+    let shown: Vec<_> = edges
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.count))
+        .collect();
+    assert_eq!(shown, [("Loose", "Core", 2)]);
+}
+
+#[test]
 fn a_layer_without_a_limit_never_violates() {
     let edges = layered().layer_edges(SNAPSHOT).unwrap();
     assert!(edges.iter().all(|edge| !edge.violates_layering));

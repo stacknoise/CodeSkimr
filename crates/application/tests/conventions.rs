@@ -1327,7 +1327,10 @@ mod tests {
     }
 
     /// Stored references: the pairs `(from, to)`, all of them in the file that is asked for.
-    struct References(Vec<(&'static str, &'static str)>);
+    struct References(
+        Vec<(&'static str, &'static str)>,
+        codeskimr_domain::NamespaceGraph,
+    );
 
     impl ReferenceSites for References {
         fn references_from(
@@ -1353,6 +1356,13 @@ mod tests {
                 })
                 .collect())
         }
+
+        fn namespaces(
+            &self,
+            _: SnapshotId,
+        ) -> Result<codeskimr_domain::NamespaceGraph, CodedError> {
+            Ok(self.1.clone())
+        }
     }
 
     fn layer(name: &str, namespace: &str, may_use: Option<&[&str]>) -> Layer {
@@ -1369,7 +1379,15 @@ mod tests {
     }
 
     fn layered(layers: &[Layer], pairs: Vec<(&'static str, &'static str)>) -> CheckReport {
-        let references = References(pairs);
+        layered_in(layers, pairs, codeskimr_domain::NamespaceGraph::default())
+    }
+
+    fn layered_in(
+        layers: &[Layer],
+        pairs: Vec<(&'static str, &'static str)>,
+        graph: codeskimr_domain::NamespaceGraph,
+    ) -> CheckReport {
+        let references = References(pairs, graph);
         let stored = Stored(Vec::new());
         let request = CheckRequest {
             principal: &Principal::local_owner(),
@@ -1436,6 +1454,31 @@ mod tests {
         let report = layered(&free, vec![("app.web.Page.show", "app.domain.Order")]);
         assert_eq!(layer_findings(&report), []);
         assert!(report.not_checked.contains(&ErrorCode::LayerViolation));
+    }
+
+    #[test]
+    fn a_layer_that_lists_the_root_judges_the_symbols_outside_every_namespace() {
+        use codeskimr_domain::{NamespaceGraph, NamespaceNode};
+        let node =
+            |name: &str| NamespaceNode::counted(QualifiedName::new(name).expect("name"), 1, 1);
+        let graph = NamespaceGraph {
+            namespaces: vec![node("(root)"), node("app.domain")],
+            edges: Vec::new(),
+        };
+        let layers = [
+            layer("Loose", "(root)", Some(&[])),
+            layer("Domain", "app.domain", None),
+        ];
+        let pairs = vec![("Loose.run", "app.domain.Order")];
+        let report = layered_in(&layers, pairs.clone(), graph);
+        let expected = Detail::Layering {
+            from_layer: "Loose".to_owned(),
+            to_layer: "Domain".to_owned(),
+            count: 1,
+            lines: vec![2],
+        };
+        assert_eq!(layer_findings(&report), [("Loose.run", &expected)]);
+        assert_eq!(layer_findings(&layered(&layers, pairs)), []);
     }
 
     #[test]
