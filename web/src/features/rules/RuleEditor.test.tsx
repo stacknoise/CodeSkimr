@@ -153,6 +153,15 @@ describe("the rule editor", () => {
     await waitFor(() => expect(sent["rules.set"]?.[0]).toMatchObject({ cycles: true }));
   });
 
+  it("keeps the card of the cycle rule when it was the only rule and is switched off", async () => {
+    const sent = serveAll({ cycles: false, rules: [] });
+    render(() => <RulesScreen />);
+    const toggle = await screen.findByRole("switch", { name: "Cycle rule" });
+    expect(screen.queryByText(/has no rules yet/)).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(sent["rules.set"]?.[0]).toMatchObject({ cycles: true }));
+  });
+
   it("switches the cycle rule off from its card instead of deleting it", async () => {
     const sent = serveAll({
       cycles: true,

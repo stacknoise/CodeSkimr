@@ -94,32 +94,39 @@ const OFF_CYCLES: RuleOut = {
   new: 0,
 };
 
+/** Whether the card of the switched-off cycle rule is shown: the rule is off and the project file
+ * can be written, so the switch has a place to act. */
+const offCardShown = (data: RulesOut): boolean => !data.cycles && data.holdable;
+
 /** The rules of an answer, or the reason why there are none to show. */
 function Answer(props: { data: RulesOut; project: number | null }) {
+  const project = (): number | null => props.project;
   return (
     <Show
       when={props.data.scanned}
       fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NOT_SCANNED)}</p>}
     >
       <Show
-        when={props.data.rules.length > 0}
+        when={props.data.rules.length > 0 || offCardShown(props.data)}
         fallback={<p class={styles.note}>{t(I18N_KEYS.RULES_NONE)}</p>}
       >
         <Summary data={props.data} />
-        <Show when={!props.data.cycles && props.data.holdable && props.project !== null}>
-          <RuleCard
-            rule={OFF_CYCLES}
-            off
-            actions={<CyclesSwitch project={props.project as number} data={props.data} />}
-          />
+        <Show when={offCardShown(props.data) ? project() : null}>
+          {(id) => (
+            <RuleCard
+              rule={OFF_CYCLES}
+              off
+              actions={<CyclesSwitch project={id()} data={props.data} />}
+            />
+          )}
         </Show>
         <For each={props.data.rules}>
           {(rule) => (
             <RuleCard
               rule={rule}
               actions={
-                <Show when={props.data.holdable && props.project !== null}>
-                  <RuleActions project={props.project as number} data={props.data} rule={rule} />
+                <Show when={props.data.holdable ? project() : null}>
+                  {(id) => <RuleActions project={id()} data={props.data} rule={rule} />}
                 </Show>
               }
             />
