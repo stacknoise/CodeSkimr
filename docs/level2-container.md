@@ -106,7 +106,10 @@ Required before the runner is wired in (all done except the last item; step 2b-2
   `host.serviceIsRemote` of `podman info` must be `false`. A TCP or SSH endpoint, a missing field
   or no answer is "not local", and nothing is created or copied.
 - `inspect` of the container after `create` confirms the hardening (user, read-only root,
-  capabilities, network) that the argument list asked for.
+  capabilities, network, memory, swap, CPU and process limits, memory file systems and name server) that
+  the argument list asked for. An entry of `SecurityOpt` other than `no-new-privileges` is refused
+  (`label=disable`, `apparmor=unconfined`, ...). Still open: reading by the id from `create` instead of
+  the name (issue #1547).
 - Podman, Docker Desktop on Windows and macOS (the modes of files that come from a Windows host)
   and rootless Docker are measured.
 

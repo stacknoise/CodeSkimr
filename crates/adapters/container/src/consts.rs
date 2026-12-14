@@ -571,6 +571,33 @@ pub const VERIFY_BAD_BIND: &str = "the container mounts more than the volume of 
 pub const VERIFY_BAD_DEVICE: &str = "the container has a device of the host";
 /// A namespace of the host is shared.
 pub const VERIFY_BAD_NAMESPACE: &str = "the container shares a namespace with the host";
+/// The memory limit in bytes, and the swap limit.
+pub const VERIFY_MEMORY: &str = "Memory";
+/// The swap limit in bytes (memory plus swap).
+pub const VERIFY_MEMORY_SWAP: &str = "MemorySwap";
+/// The CPU limit in billionths of a CPU.
+pub const VERIFY_NANO_CPUS: &str = "NanoCpus";
+/// The limit of processes.
+pub const VERIFY_PIDS_LIMIT: &str = "PidsLimit";
+/// The memory file systems, by folder.
+pub const VERIFY_TMPFS: &str = "Tmpfs";
+/// The name servers.
+pub const VERIFY_DNS: &str = "Dns";
+/// Bytes in a megabyte, as the engines count them.
+pub const VERIFY_BYTES_PER_MEGABYTE: u64 = 1024 * 1024;
+/// Billionths in one CPU.
+pub const VERIFY_NANO_PER_CPU: u64 = 1_000_000_000;
+/// Separates a security option from its value (`label=disable`, `seccomp=unconfined`).
+pub const VERIFY_OPTION_SEPARATOR: char = '=';
+/// The entries of `SecurityOpt` that only add confinement; every other entry takes some away or
+/// is not known, and is refused.
+pub const VERIFY_ALLOWED_SECURITY_OPTIONS: &[&str] = &["no-new-privileges"];
+/// A limit is not what was asked for.
+pub const VERIFY_BAD_LIMIT: &str = "the container has other limits than asked for";
+/// A memory file system is not what was asked for.
+pub const VERIFY_BAD_TMPFS: &str = "the container has other memory file systems than asked for";
+/// A name server is not what was asked for.
+pub const VERIFY_BAD_DNS: &str = "the container has another name server than asked for";
 /// Reads everything about a container as JSON.
 pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
 

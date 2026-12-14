@@ -44,6 +44,10 @@ fn create_args(run: &str, command: &[&str]) -> Vec<String> {
         "--user=10001:10001",
         "--workdir=/work/project",
         "--tmpfs=/tmp",
+        "--memory=64m",
+        "--memory-swap=64m",
+        "--cpus=1",
+        "--pids-limit=64",
     ]
     .iter()
     .map(|arg| (*arg).to_owned())
@@ -100,10 +104,14 @@ fn the_engine_confirms_the_hardening_that_was_asked_for() {
     engine.create(&create_args(run, &["sleep", "1"])).unwrap();
     let name = format!("codeskimr-{run}-indexer");
     let json = engine.inspect(&name).unwrap();
+    let tmpfs = ["/tmp".to_owned()];
     let expected = Expected {
         network: None,
         volume: Some(&volume),
         user: "10001:10001",
+        limits: (64, 1, 64),
+        dns: None,
+        tmpfs: &tmpfs,
     };
     let result = check_container(&json, &expected);
     // Another network or user than asked for is found in the same answer.
