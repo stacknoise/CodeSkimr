@@ -5,6 +5,7 @@ import {
   arrowInset,
   bandPlace,
   edgeKind,
+  lookKind,
   edgeLabelAt,
   edgePath,
   pairShift,
@@ -45,6 +46,11 @@ describe("edges", () => {
     expect(edgeKind(link("ui", "core"), "core")).toBe("in");
     expect(edgeKind(link("ui", "core"), "db")).toBe("weak");
     expect(edgeKind(link("core", "ui", 1, true), "ui")).toBe("violation");
+    const broken = link("core", "ui", 1, true);
+    expect(lookKind(broken, null, false)).toBe("weak");
+    expect(lookKind(broken, "db", false)).toBe("weak");
+    expect(lookKind(broken, "ui", false)).toBe("violation");
+    expect(lookKind(broken, null, true)).toBe("violation");
   });
 
   it("draws a cycle edge red only when it touches the selection, never without one", () => {

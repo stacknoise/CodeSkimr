@@ -35,6 +35,19 @@ export function edgeKind(link: LayerLink, selected: string | null): EdgeKind {
   return link.to === selected ? EDGE.in : EDGE.weak;
 }
 
+/** The kind that gives an edge its look: a break of the layering is drawn red only when it touches the selection or
+ * when only violations are shown; with nothing selected it steps back like the weak edges (like cycles). The legend
+ * still counts it as a violation. */
+export function lookKind(
+  link: LayerLink,
+  selected: string | null,
+  violationsOnly: boolean,
+): EdgeKind {
+  const kind = edgeKind(link, selected);
+  const touches = selected !== null && (link.from === selected || link.to === selected);
+  return kind === EDGE.violation && !touches && !violationsOnly ? EDGE.weak : kind;
+}
+
 /** The selected box and every box joined to it by an edge; `null` while nothing is selected. The
  * other boxes are drawn faint. Only edges that are drawn count. */
 export function relatedTo(
