@@ -87,7 +87,7 @@ function Subject(props: { project: number }) {
       when={similarMode() === SIMILAR_MODE.snippet}
       fallback={
         <input
-          class={styles.field}
+          class={`${styles.field} ${styles.fieldWide}`}
           type="search"
           aria-label={t(I18N_KEYS.LOOKUP_SYMBOL_LABEL)}
           placeholder={t(I18N_KEYS.LOOKUP_SYMBOL_PLACEHOLDER)}
