@@ -397,7 +397,7 @@ describe("RulesScreen", () => {
     expect(await screen.findByText(/has not been scanned yet/)).toBeInTheDocument();
     first.unmount();
     resetRules();
-    serve({ rules: [] });
+    serve({ rules: [], holdable: false });
     render(() => <RulesScreen />);
     expect(await screen.findByText(/has no rules yet/)).toBeInTheDocument();
   });
