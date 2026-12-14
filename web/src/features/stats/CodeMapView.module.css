@@ -80,6 +80,10 @@
     stroke-width: 1px;
 }
 
+.area:hover {
+    stroke: var(--ink);
+}
+
 .chosen {
     stroke: var(--ink);
     stroke-width: 2px;

@@ -257,3 +257,5 @@ stats-map-folder-lines = { $loc } Zeilen
 stats-map-folder-files = { $files } Dateien
 stats-map-rest-text = { $count } weitere Flächen: { $loc } Zeilen, Komplexität bis { $complexity }
 stats-map-rest-label = + { $count }
+stats-map-rest-hint = Ein Klick zeigt diese Flächen einzeln.
+stats-map-rest-step = { $count } weitere Flächen

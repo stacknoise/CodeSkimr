@@ -192,7 +192,7 @@ Open **Statistics** and choose the tab "Code map".
 
 - The map opens on the overview: one area for every folder (the first two folders of the path; a file in no folder stands in the group "."), with its name, its lines and its number of files as far as they fit. Its colour is the complexity of its files, averaged by lines.
 - A click on a folder shows what is inside: the subfolders as frames with their files. A heading that does not fit is cut, a frame too small for a heading has none; its tooltip names it.
-- Small files are bundled per folder into one hatched area with the label "+ n"; it keeps their lines and the highest complexity among them.
+- Small files are bundled per folder into one hatched area with the label "+ n"; it keeps their lines and the highest complexity among them. A click on the area (or Enter on the keyboard) shows the bundled files one by one; the path above the map gets a step of its own for it, and a click on the previous step or Esc goes back.
 - The size of an area is the number of lines of the file.
 - The colour is the highest cyclomatic complexity of its functions and methods, in six steps relative to the limit (`metrics.cyclomatic_medium_max`): the darker the area, the harder the file. The legend above the picture names the steps.
 - Large areas show the name of the file, the tooltip of every area names the file with its lines and complexity.

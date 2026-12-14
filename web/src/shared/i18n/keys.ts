@@ -4438,6 +4438,8 @@ export const I18N_KEYS = {
   STATS_MAP_FOLDER_FILES: "stats-map-folder-files",
   STATS_MAP_REST_TEXT: "stats-map-rest-text",
   STATS_MAP_REST_LABEL: "stats-map-rest-label",
+  STATS_MAP_REST_HINT: "stats-map-rest-hint",
+  STATS_MAP_REST_STEP: "stats-map-rest-step",
   SYMBOLCOMPARE_TITLE: "symbolcompare-title",
   SYMBOLCOMPARE_SUB: "symbolcompare-sub",
   SYMBOLCOMPARE_SWAP: "symbolcompare-swap",

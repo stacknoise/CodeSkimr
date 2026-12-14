@@ -6,6 +6,7 @@ import {
   NAME_CUT,
   NOT_FOUND,
   PARENT_STEP,
+  GROUP_FIELD,
   REST_FIELD,
   PATH_SEPARATOR,
 } from "./consts";
@@ -117,6 +118,8 @@ export interface Rest {
   count: number;
   loc: number;
   complexity: number;
+  /** The bundled areas themselves, so that a click can lay them out on their own. */
+  items: (MapFile | Group)[];
 }
 
 /** What the map shows in an area: a file, or the bundle of the small ones. */
@@ -226,8 +229,9 @@ export function parentFolder(files: readonly MapFile[], folder: string): string 
 }
 
 /** The area of a bundle of tiles. */
-function restOf(tiles: readonly { loc: number; complexity: number }[]): Rest {
+function restOf<Item extends MapFile | Group>(tiles: readonly Item[]): Rest {
   return {
+    items: [...tiles],
     count: tiles.length,
     loc: tiles.reduce((sum, tile) => sum + tile.loc, 0),
     complexity: Math.max(...tiles.map((tile) => tile.complexity)),
@@ -241,7 +245,7 @@ function tooSmall(rect: Rect, width: number, height: number): boolean {
 
 /** Lays items in a frame; the areas that are too small are bundled into one, which is laid again
  * with the rest, so that no area is drawn that nobody could read or hit. */
-function layoutBundled<Item extends { loc: number; complexity: number }>(
+function layoutBundled<Item extends MapFile | Group>(
   items: readonly Item[],
   frame: Rect,
   least: { width: number; height: number },
@@ -253,7 +257,20 @@ function layoutBundled<Item extends { loc: number; complexity: number }>(
     return first;
   }
   const kept = first.filter((entry) => !small.includes(entry)).map((entry) => entry.item);
-  return squarify(sized([...kept, restOf(small.map((entry) => entry.item))]), frame);
+  return squarify(sized([...kept, restOf(small.map((entry) => entry.item as Item))]), frame);
+}
+
+/** Whether an item of a bundle is a folder (else a file). */
+export function isGroup(item: MapFile | Group): item is Group {
+  return GROUP_FIELD in item;
+}
+
+/** The layout of a bundle on its own: every bundled area gets room, none is bundled again. */
+export function layoutRest(rest: Rest, width: number, height: number): Placed<MapFile | Group>[] {
+  return squarify(
+    rest.items.map((item) => ({ item, size: item.loc })),
+    { x: 0, y: 0, width, height },
+  );
 }
 
 /** A folder with its frame and the places of its files inside; `head` is the height of its heading. */

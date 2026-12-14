@@ -257,3 +257,5 @@ stats-map-folder-lines = { $loc } lines
 stats-map-folder-files = { $files } files
 stats-map-rest-text = { $count } more areas: { $loc } lines, complexity up to { $complexity }
 stats-map-rest-label = + { $count }
+stats-map-rest-hint = A click shows these areas one by one.
+stats-map-rest-step = { $count } more areas
