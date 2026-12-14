@@ -3,7 +3,15 @@
 // nothing leaves the test. The setting is switched off again at the end, as the worker shares one
 // server. `UPDATE_SCREENSHOTS=1` writes the screens to docs/screenshots/explain-ai/.
 import path from "node:path";
-import { addScannedProject, expect, inEachTheme, selectMember, shot } from "./fixtures";
+import {
+  addScannedProject,
+  expect,
+  inEachTheme,
+  SCAN_MS,
+  selectMember,
+  shot,
+  test,
+} from "./fixtures";
 
 const SHOTS = path.resolve(import.meta.dirname, "../../docs/screenshots/explain-ai");
 const SOURCE = [
@@ -29,6 +37,8 @@ const EXPLANATION =
   "Total adds up all prices of the basket. An empty basket costs nothing, so it returns 0 at once.";
 
 inEachTheme("sets up the AI explanation and shows it", async (page, harness, info, theme) => {
+  // A runner under load needs more than the 15 s of an expectation or the 60 s of a test here.
+  test.slow();
   const row = await addScannedProject(page, harness, `explainai${theme}`, SOURCE);
   await page.setViewportSize({ width: 1680, height: 900 });
 
@@ -39,7 +49,7 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   await page.getByRole("textbox", { name: "Model" }).last().fill("llama3.2");
   await page.getByRole("textbox", { name: "Address" }).fill("http://127.0.0.1:11434");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.")).toBeVisible({ timeout: SCAN_MS });
   await shot(page, SHOTS, `settings-${theme}`, info);
 
   // The provider is a stand-in: the answer of the command is written here, nothing goes out.
@@ -75,11 +85,11 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   if ((await page.getByRole("radio").count()) > 0) {
     await page.keyboard.press("Escape");
   }
-  await expect(page.getByText(/Nothing sent yet/)).toBeVisible();
+  await expect(page.getByText(/Nothing sent yet/)).toBeVisible({ timeout: SCAN_MS });
   await shot(page, SHOTS, `preview-${theme}`, info);
 
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(EXPLANATION)).toBeVisible();
+  await expect(page.getByText(EXPLANATION)).toBeVisible({ timeout: SCAN_MS });
   await shot(page, SHOTS, `answer-${theme}`, info);
 
   // The same view for a declaration without a body: the explanation works there, the flow diagram
@@ -92,14 +102,14 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
   await page.getByRole("button", { name: /Limit/ }).first().click();
   await page.getByRole("tab", { name: "Explanation" }).click();
   // Send only once the preview of this declaration is there, not the one of the method before it.
-  await expect(page.getByText(/Nothing sent yet/)).toBeVisible();
+  await expect(page.getByText(/Nothing sent yet/)).toBeVisible({ timeout: SCAN_MS });
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(LIMIT_EXPLANATION)).toBeVisible();
+  await expect(page.getByText(LIMIT_EXPLANATION)).toBeVisible({ timeout: SCAN_MS });
   await shot(page, SHOTS, `declaration-${theme}`, info);
 
   await page.locator('a[aria-label="Settings"]').click();
   await page.getByRole("tab", { name: "AI explanation" }).click();
   await page.getByRole("switch", { name: /Allow the AI explanation/ }).uncheck();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText("Saved.")).toBeVisible({ timeout: SCAN_MS });
 });
