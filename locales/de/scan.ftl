@@ -60,7 +60,6 @@ scan-stage-persist-detail = SQLite, Suchindex
 scan-step-line = { $step } · { $number } / { $of } · seit { $time }
 scan-steps-title = Dauer der Teilschritte beim Speichern
 scan-steps-total = Zusammen
-scan-steps-unit = { $seconds } s
 scan-step-header = Scan anlegen
 scan-step-prune-before-load = Alte Scans vorab entfernen
 scan-step-facts = Dateien und Symbole speichern

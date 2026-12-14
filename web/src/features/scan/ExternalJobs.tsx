@@ -5,7 +5,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import type { SortState } from "../../shared/table/sort";
 import { SortedHead } from "../../shared/table/SortedHead";
-import { seconds } from "../projects/format";
+import { duration } from "../projects/format";
 import { useNow } from "../projects/useNow";
 import {
   JOB_COLUMNS,
@@ -13,7 +13,6 @@ import {
   JOBS_DEFAULT_SORT,
   JOBS_TABLE_KEY,
   MS_PER_SECOND,
-  SECONDS_UNIT,
 } from "./consts";
 import { isRunning, jobListFailed, jobsOf, type JobInfo } from "./jobs";
 import { durationMs, modeOf, originText, progressText, sortJobs, statusText } from "./jobsView";
@@ -49,10 +48,7 @@ function Row(props: { job: JobInfo; now: number }) {
       <td>{modeOf(props.job.mode)}</td>
       <State job={props.job} />
       <td>{progressText(props.job)}</td>
-      <td class={styles.number}>
-        {seconds(durationMs(props.job, props.now) / MS_PER_SECOND, currentLanguage())}
-        {SECONDS_UNIT}
-      </td>
+      <td class={styles.number}>{duration(durationMs(props.job, props.now), currentLanguage())}</td>
     </tr>
   );
 }

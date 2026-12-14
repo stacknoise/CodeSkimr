@@ -5,15 +5,9 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
-import { count, seconds } from "../projects/format";
+import { count, duration } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
-import {
-  COMMAND_SCANS_LIST,
-  MS_PER_SECOND,
-  RECENT_COLUMNS,
-  RECENT_TABLE_KEY,
-  SECONDS_UNIT,
-} from "./consts";
+import { COMMAND_SCANS_LIST, RECENT_COLUMNS, RECENT_TABLE_KEY } from "./consts";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
 import { moment, snapshotNumber } from "./moment";
@@ -29,9 +23,7 @@ const columns = createTableColumns(
 
 /** A duration in milliseconds as "2,4 s", or a dash for a scan stored before it was kept. */
 function took(ms: number | null): string {
-  return ms === null
-    ? t(I18N_KEYS.SCAN_UNAVAILABLE)
-    : `${seconds(ms / MS_PER_SECOND, currentLanguage())}${SECONDS_UNIT}`;
+  return ms === null ? t(I18N_KEYS.SCAN_UNAVAILABLE) : duration(ms, currentLanguage());
 }
 
 /** What a scan did: it made a new snapshot or confirmed the one it found. */

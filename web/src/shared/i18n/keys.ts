@@ -3705,7 +3705,6 @@ export const I18N_KEYS = {
   SCAN_STEP_LINE: "scan-step-line",
   SCAN_STEPS_TITLE: "scan-steps-title",
   SCAN_STEPS_TOTAL: "scan-steps-total",
-  SCAN_STEPS_UNIT: "scan-steps-unit",
   SCAN_STEP_HEADER: "scan-step-header",
   SCAN_STEP_PRUNE_BEFORE_LOAD: "scan-step-prune-before-load",
   SCAN_STEP_FACTS: "scan-step-facts",

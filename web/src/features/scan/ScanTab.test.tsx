@@ -294,7 +294,7 @@ describe("the tab Scan", () => {
     const recent = within(await screen.findByRole("region", { name: "Recent scans" }));
     expect(await recent.findByText("4 scans")).toBeInTheDocument();
     expect(recent.getByText("2.4 s")).toBeInTheDocument();
-    expect(recent.getByText("0.6 s")).toBeInTheDocument();
+    expect(recent.getByText("600 ms")).toBeInTheDocument();
     expect(recent.getByText("37")).toBeInTheDocument();
     expect(recent.getAllByText("—").length).toBeGreaterThan(0);
     expect(recent.getAllByText("New snapshot 5")).toHaveLength(1);
