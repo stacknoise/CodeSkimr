@@ -10,14 +10,17 @@ use crate::args::{ContainerSpec, Network};
 use crate::error::{ContainerRunError, Failure, failure_text};
 
 use crate::consts::{
-    VERIFY_BAD_BIND, VERIFY_BAD_CAPABILITIES, VERIFY_BAD_DEVICE, VERIFY_BAD_NAMESPACE,
-    VERIFY_BAD_NETWORK, VERIFY_BAD_PRIVILEGE, VERIFY_BAD_ROOT, VERIFY_BAD_USER,
-    VERIFY_BIND_SEPARATOR, VERIFY_BINDS, VERIFY_CAP_ADD, VERIFY_CAP_DROP, VERIFY_CAP_DROP_ALL,
-    VERIFY_CONFIG, VERIFY_DEVICES, VERIFY_HOST_CONFIG, VERIFY_HOST_NAMESPACE, VERIFY_MISSING,
-    VERIFY_NAMESPACE_KEYS, VERIFY_NETWORK_HOST, VERIFY_NETWORK_JOINED, VERIFY_NETWORK_MODE,
-    VERIFY_NETWORK_NONE, VERIFY_NETWORK_SETTINGS, VERIFY_NETWORKS, VERIFY_NO_NEW_PRIVILEGES,
-    VERIFY_NOT_JSON, VERIFY_PODMAN_DEFAULT_CAPS, VERIFY_PRIVILEGED, VERIFY_READONLY_ROOT,
-    VERIFY_SECURITY_OPT, VERIFY_UNCONFINED, VERIFY_USER,
+    VERIFY_ALLOWED_SECURITY_OPTIONS, VERIFY_BAD_BIND, VERIFY_BAD_CAPABILITIES, VERIFY_BAD_DEVICE,
+    VERIFY_BAD_DNS, VERIFY_BAD_LIMIT, VERIFY_BAD_NAMESPACE, VERIFY_BAD_NETWORK,
+    VERIFY_BAD_PRIVILEGE, VERIFY_BAD_ROOT, VERIFY_BAD_TMPFS, VERIFY_BAD_USER,
+    VERIFY_BIND_SEPARATOR, VERIFY_BINDS, VERIFY_BYTES_PER_MEGABYTE, VERIFY_CAP_ADD,
+    VERIFY_CAP_DROP, VERIFY_CAP_DROP_ALL, VERIFY_CONFIG, VERIFY_DEVICES, VERIFY_DNS,
+    VERIFY_HOST_CONFIG, VERIFY_HOST_NAMESPACE, VERIFY_MEMORY, VERIFY_MEMORY_SWAP, VERIFY_MISSING,
+    VERIFY_NAMESPACE_KEYS, VERIFY_NANO_CPUS, VERIFY_NANO_PER_CPU, VERIFY_NETWORK_HOST,
+    VERIFY_NETWORK_JOINED, VERIFY_NETWORK_MODE, VERIFY_NETWORK_NONE, VERIFY_NETWORK_SETTINGS,
+    VERIFY_NETWORKS, VERIFY_NO_NEW_PRIVILEGES, VERIFY_NOT_JSON, VERIFY_OPTION_SEPARATOR,
+    VERIFY_PIDS_LIMIT, VERIFY_PODMAN_DEFAULT_CAPS, VERIFY_PRIVILEGED, VERIFY_READONLY_ROOT,
+    VERIFY_SECURITY_OPT, VERIFY_TMPFS, VERIFY_UNCONFINED, VERIFY_USER,
 };
 
 /// What the argument list asked for and the engine has to confirm.
@@ -29,6 +32,12 @@ pub struct Expected<'a> {
     pub volume: Option<&'a str>,
     /// The user as `uid:gid`.
     pub user: &'a str,
+    /// The limits that were asked for: memory (also the swap) in megabytes, CPUs, processes.
+    pub limits: (u32, u32, u32),
+    /// The name server that was asked for, if any.
+    pub dns: Option<std::net::Ipv4Addr>,
+    /// The folders that were asked to be memory file systems.
+    pub tmpfs: &'a [String],
 }
 
 /// The first thing that the engine reports differently from what was asked for.
@@ -53,6 +62,8 @@ pub fn check_container(json: &str, expected: &Expected<'_>) -> Result<(), Mismat
     let config = all.get(VERIFY_CONFIG).ok_or(Mismatch(VERIFY_MISSING))?;
     check_flags(host)?;
     check_capabilities(host)?;
+    check_limits(host, expected.limits)?;
+    check_tmpfs_and_dns(host, expected)?;
     check_user(config, expected.user)?;
     check_network(host, all, expected.network)?;
     check_mounts(host, expected.volume)?;
@@ -83,13 +94,63 @@ fn check_flags(host: &Value) -> Result<(), Mismatch> {
     let no_new = options
         .iter()
         .any(|option| option.starts_with(VERIFY_NO_NEW_PRIVILEGES));
-    let unconfined = options
-        .iter()
-        .any(|option| option.contains(VERIFY_UNCONFINED));
-    if no_new && !unconfined {
+    // Every entry that is not known to add confinement is refused: `unconfined` anywhere in it,
+    // and `label=disable` or `apparmor=...` style entries that switch a protection off (#1547).
+    let only_known = options.iter().all(|option| {
+        let name = option
+            .split(VERIFY_OPTION_SEPARATOR)
+            .next()
+            .unwrap_or(option);
+        VERIFY_ALLOWED_SECURITY_OPTIONS.contains(&name) && !option.contains(VERIFY_UNCONFINED)
+    });
+    if no_new && only_known {
         Ok(())
     } else {
         Err(Mismatch(VERIFY_BAD_PRIVILEGE))
+    }
+}
+
+/// Memory, swap, CPUs and processes are the limits that were asked for. They keep a run from
+/// using up the machine; no answer is no confirmation.
+fn check_limits(host: &Value, (memory_mb, cpus, pids): (u32, u32, u32)) -> Result<(), Mismatch> {
+    let number = |key: &str| host.get(key).and_then(Value::as_i64);
+    let bytes =
+        i64::from(memory_mb).checked_mul(i64::try_from(VERIFY_BYTES_PER_MEGABYTE).unwrap_or(0));
+    let nano = i64::from(cpus).checked_mul(i64::try_from(VERIFY_NANO_PER_CPU).unwrap_or(0));
+    let right = bytes.is_some()
+        && number(VERIFY_MEMORY) == bytes
+        && number(VERIFY_MEMORY_SWAP) == bytes
+        && number(VERIFY_NANO_CPUS) == nano
+        && number(VERIFY_PIDS_LIMIT) == Some(i64::from(pids));
+    if right {
+        Ok(())
+    } else {
+        Err(Mismatch(VERIFY_BAD_LIMIT))
+    }
+}
+
+/// The memory file systems and the name server, where the engine says them: an engine that
+/// leaves a field out is no finding (a missing memory file system only leaves a folder read
+/// only), but a value that differs from the one asked for is.
+fn check_tmpfs_and_dns(host: &Value, expected: &Expected<'_>) -> Result<(), Mismatch> {
+    if let Some(Value::Object(found)) = host.get(VERIFY_TMPFS) {
+        let same = found.len() == expected.tmpfs.len()
+            && expected.tmpfs.iter().all(|path| found.contains_key(path));
+        if !same {
+            return Err(Mismatch(VERIFY_BAD_TMPFS));
+        }
+    }
+    let servers = strings(host.get(VERIFY_DNS))?;
+    let wanted = expected.dns.map(|ip| ip.to_string());
+    let same = match (&wanted, servers.as_slice()) {
+        (_, []) => true,
+        (Some(ip), [one]) => one == ip,
+        _ => false,
+    };
+    if same {
+        Ok(())
+    } else {
+        Err(Mismatch(VERIFY_BAD_DNS))
     }
 }
 
@@ -206,6 +267,9 @@ pub(crate) fn confirm(
         },
         volume: spec.volume.as_ref().map(|(name, _)| name.as_str()),
         user: &spec.user,
+        limits: (spec.memory_mb, spec.cpus, spec.pids),
+        dns: spec.dns,
+        tmpfs: &spec.tmpfs,
     };
     check_container(&json, &expected)
         .map_err(|mismatch| ContainerRunError::Failed(Failure::Engine(mismatch.to_string())))
@@ -219,13 +283,21 @@ mod tests {
         "ReadonlyRootfs":true,"Privileged":false,"CapDrop":["ALL"],"CapAdd":null,
         "SecurityOpt":["no-new-privileges"],"NetworkMode":"codeskimr-r-net",
         "Binds":["codeskimr-r-work:/work:rw"],"Devices":[],"PidMode":"","IpcMode":"private",
-        "UsernsMode":"","UTSMode":""}}]"#;
+        "UsernsMode":"","UTSMode":"","Memory":4294967296,"MemorySwap":4294967296,
+        "NanoCpus":4000000000,"PidsLimit":2048,"Tmpfs":{"/tmp":"rw,noexec"},
+        "Dns":["192.0.2.1"]}}]"#;
+
+    static TMPFS: std::sync::LazyLock<Vec<String>> =
+        std::sync::LazyLock::new(|| vec!["/tmp".to_owned()]);
 
     fn expected(none: bool) -> Expected<'static> {
         Expected {
             network: if none { None } else { Some("codeskimr-r-net") },
             volume: Some("codeskimr-r-work"),
             user: "10001:10001",
+            limits: (4096, 4, 2048),
+            dns: Some(std::net::Ipv4Addr::new(192, 0, 2, 1)),
+            tmpfs: TMPFS.as_slice(),
         }
     }
 
@@ -377,5 +449,82 @@ mod tests {
             check_container(GOOD, &without),
             Err(Mismatch(VERIFY_BAD_BIND))
         );
+    }
+
+    #[test]
+    fn other_limits_are_found() {
+        assert_found("\"Memory\":4294967296", "\"Memory\":0", VERIFY_BAD_LIMIT);
+        assert_found(
+            "\"MemorySwap\":4294967296",
+            "\"MemorySwap\":-1",
+            VERIFY_BAD_LIMIT,
+        );
+        assert_found(
+            "\"NanoCpus\":4000000000",
+            "\"NanoCpus\":0",
+            VERIFY_BAD_LIMIT,
+        );
+        assert_found("\"PidsLimit\":2048", "\"PidsLimit\":-1", VERIFY_BAD_LIMIT);
+        let none = changed("\"PidsLimit\":2048,", "");
+        assert_eq!(
+            check_container(&none, &expected(false)),
+            Err(Mismatch(VERIFY_BAD_LIMIT))
+        );
+    }
+
+    #[test]
+    fn another_memory_file_system_or_name_server_is_found() {
+        assert_found(
+            "\"/tmp\":\"rw,noexec\"",
+            "\"/etc\":\"rw\"",
+            VERIFY_BAD_TMPFS,
+        );
+        assert_found("\"192.0.2.1\"", "\"8.8.8.8\"", VERIFY_BAD_DNS);
+        assert_found(
+            "[\"192.0.2.1\"]",
+            "[\"192.0.2.1\",\"8.8.8.8\"]",
+            VERIFY_BAD_DNS,
+        );
+    }
+
+    #[test]
+    fn a_field_an_engine_leaves_out_is_no_finding_for_the_file_systems_and_the_name_server() {
+        // Documented on purpose: a missing memory file system only leaves a folder read only, and
+        // an engine that does not list its name servers has none that differs.
+        let json = changed("\"Tmpfs\":{\"/tmp\":\"rw,noexec\"},", "")
+            .replace(",\n        \"Dns\":[\"192.0.2.1\"]", "");
+        assert_eq!(check_container(&json, &expected(false)), Ok(()));
+    }
+
+    #[test]
+    fn missing_namespace_fields_are_fine_on_purpose() {
+        // Podman leaves some of the namespace fields out; only a value that shares the host is
+        // a finding (#1547). This test pins that, so it does not change unnoticed.
+        let json = changed(
+            "\"PidMode\":\"\",\"IpcMode\":\"private\",\n        \"UsernsMode\":\"\",\"UTSMode\":\"\",",
+            "",
+        );
+        assert_eq!(check_container(&json, &expected(false)), Ok(()));
+    }
+
+    #[test]
+    fn entries_of_the_security_options_that_take_confinement_away_are_found() {
+        for entry in [
+            "label=disable",
+            "apparmor=unconfined",
+            "seccomp=unconfined",
+            "systempaths=unconfined",
+            "label=type:spc_t",
+        ] {
+            let json = changed(
+                "[\"no-new-privileges\"]",
+                &format!("[\"no-new-privileges\",\"{entry}\"]"),
+            );
+            assert_eq!(
+                check_container(&json, &expected(false)),
+                Err(Mismatch(VERIFY_BAD_PRIVILEGE)),
+                "{entry}"
+            );
+        }
     }
 }

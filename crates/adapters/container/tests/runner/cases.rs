@@ -130,6 +130,10 @@ impl FakeEngine {
                 "NetworkMode": value("--network="),
                 "Binds": binds,
                 "Devices": [],
+                "Memory": limit(&args, "--memory=", 1024 * 1024),
+                "MemorySwap": limit(&args, "--memory-swap=", 1024 * 1024),
+                "NanoCpus": limit(&args, "--cpus=", 1_000_000_000),
+                "PidsLimit": limit(&args, "--pids-limit=", 1),
             }
         })
         .to_string()
@@ -142,6 +146,14 @@ impl FakeEngine {
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
+}
+
+/// A limit of the arguments as an engine reports it: in bytes, billionths or a count; -1 for none.
+fn limit(args: &[String], key: &str, unit: i64) -> i64 {
+    args.iter()
+        .find_map(|arg| arg.strip_prefix(key))
+        .and_then(|text| text.trim_end_matches('m').parse::<i64>().ok())
+        .map_or(-1, |number| number * unit)
 }
 
 impl ContainerEngine for FakeEngine {
