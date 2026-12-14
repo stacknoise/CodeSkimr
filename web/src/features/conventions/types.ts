@@ -8,6 +8,12 @@ export interface Place {
   end_line: number;
 }
 
+/** The function a copy copies: its place and the symbol of the newest scan to show it in the
+ * explorer. */
+export interface CopiedPlace extends Place {
+  symbol_ref?: SymbolRef | null;
+}
+
 /** One finding of the check (the answer of the MCP tool `check_conventions`). Only the measure
  * that belongs to the rule of the finding is set. */
 export interface Finding extends Place {
@@ -21,7 +27,9 @@ export interface Finding extends Place {
   /** CHK-101 and CHK-103: the lines (counted from 1) of the single literals or references behind
    * the finding, in ascending order; a line repeats for each of them. Absent if there are none. */
   site_lines?: number[];
-  duplicate_of: Place | null;
+  /** CHK-102: the function it copies, with its symbol of the newest scan (`null` if the scan
+   * has none). */
+  duplicate_of: CopiedPlace | null;
   similarity_percent: number | null;
   /** The symbol of the newest scan with this qualified name, `null` if the scan has none (a file
    * written after it). */

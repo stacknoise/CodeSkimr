@@ -1,6 +1,6 @@
 import { readQuery, writeQuery } from "../../shared/navigation/screenState";
 import { sortOf, sortText, type SortState } from "../../shared/table/sort";
-import { ADDRESS, RULE_ALL, TAB, type Tab } from "./consts";
+import { ADDRESS, RULE_ALL, SEVERITY_ALL, TAB, type Tab } from "./consts";
 import type { FindingFilter } from "./order";
 
 /** What the address of the screen holds: the question the user asked (ADR 0157). */
@@ -15,7 +15,11 @@ export interface ConventionsAddress {
 export function readConventionsAddress(query: URLSearchParams = readQuery()): ConventionsAddress {
   return {
     tab: query.get(ADDRESS.tab) === TAB.rules ? TAB.rules : TAB.check,
-    filter: { text: query.get(ADDRESS.text) ?? "", rule: query.get(ADDRESS.rule) ?? RULE_ALL },
+    filter: {
+      text: query.get(ADDRESS.text) ?? "",
+      rule: query.get(ADDRESS.rule) ?? RULE_ALL,
+      severity: query.get(ADDRESS.severity) ?? SEVERITY_ALL,
+    },
     sort: sortOf(query.get(ADDRESS.sort)),
     rulesSort: sortOf(query.get(ADDRESS.rulesSort)),
   };
@@ -27,6 +31,7 @@ export function writeConventionsAddress(now: ConventionsAddress): void {
     [ADDRESS.tab]: now.tab === TAB.check ? null : now.tab,
     [ADDRESS.text]: now.filter.text,
     [ADDRESS.rule]: now.filter.rule,
+    [ADDRESS.severity]: now.filter.severity,
     [ADDRESS.sort]: sortText(now.sort),
     [ADDRESS.rulesSort]: sortText(now.rulesSort),
   });

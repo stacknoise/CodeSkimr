@@ -19,7 +19,7 @@ import { pendingFocus } from "../../shared/navigation/navigation";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { ConventionsScreen } from "./ConventionsScreen";
 import { resetConventions } from "./conventions";
-import { ADDRESS, RULE_ALL, TAB } from "./consts";
+import { ADDRESS, RULE_ALL, SEVERITY_ALL, TAB } from "./consts";
 import { setFindingFilter } from "./FindingsFilter";
 import { resetRuleSettings } from "./ruleSettings";
 import { showTab } from "./tab";
@@ -69,7 +69,13 @@ const ANSWER: ConventionsOut = {
       lines: null,
       max_lines: null,
       similarity_percent: 91,
-      duplicate_of: { path: "src/shared/size.ts", symbol: "humanSize", line: 12, end_line: 30 },
+      duplicate_of: {
+        path: "src/shared/size.ts",
+        symbol: "shared.size.humanSize",
+        line: 12,
+        end_line: 30,
+        symbol_ref: { id: 77, kind: "function" },
+      },
     }),
     finding({
       code: "CHK-105",
@@ -169,6 +175,12 @@ function serveCheck(body: unknown = ANSWER, status = 200) {
 
 /** The table of findings, not the table of rules below it. */
 const findingsTable = () => within(screen.getByRole("table", { name: "Findings of the check" }));
+/** The files of the listed findings, row by row. */
+const places = () =>
+  findingsTable()
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
 
 /** The calls of the check itself, not of the table of rules. */
 const checkCalls = () =>
@@ -198,7 +210,7 @@ describe("the screen Conventions", () => {
     expect(checkCalls()[0]?.[0]).toMatch(/conventions\.check$/);
     expect(screen.getByText("212")).toBeInTheDocument();
     expect(screen.getByText("52 lines, at most 40")).toBeInTheDocument();
-    expect(screen.getByText("91 % like src/shared/size.ts:12")).toBeInTheDocument();
+    expect(screen.getByText("91 % like")).toBeInTheDocument();
     expect(screen.getByText("Cognitive complexity 19, at most 15")).toBeInTheDocument();
     expect(screen.getByText(/Not checked by this check.*CHK-101/)).toBeInTheDocument();
     expect(screen.getByText("docs/old.vb PRS-501")).toBeInTheDocument();
@@ -377,6 +389,16 @@ describe("the screen Conventions", () => {
     expect(body["right"]).toEqual({ path: "src/shared/size.ts", first_line: 12, last_line: 30 });
   });
 
+  it("shows the copied function as a link into the explorer, its path and the file apart", async () => {
+    serveCheck();
+    render(() => <ConventionsScreen />);
+    await check();
+    expect(screen.getByText("91 % like")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "humanSize" })).toBeTruthy();
+    expect(screen.getByText("shared.size")).toBeTruthy();
+    expect(screen.getByText("src/shared/size.ts:12")).toBeTruthy();
+  });
+
   it("lists the lines of the single literals and opens the file at one of them", async () => {
     serveCheck({
       ...ANSWER,
@@ -520,11 +542,6 @@ describe("the screen Conventions", () => {
     serveCheck();
     render(() => <ConventionsScreen />);
     await check();
-    const places = () =>
-      findingsTable()
-        .getAllByRole("row")
-        .slice(1)
-        .map((row) => within(row).getAllByRole("cell")[3]?.textContent);
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "JUDGE" } });
     expect(places()).toEqual(["src/rules/judge.rs"]);
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
@@ -538,6 +555,30 @@ describe("the screen Conventions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
   });
 
+  it("filters the findings by severity, lists only the severities that occur, and keeps it in the address", async () => {
+    serveCheck({
+      ...ANSWER,
+      findings: [
+        finding({}),
+        finding({ code: "CHK-105", path: "src/b.rs", symbol: "b::run", severity: "warning" }),
+        finding({ code: "CHK-106", path: "src/c.rs", symbol: "c::run", severity: "info" }),
+      ],
+    });
+    render(() => <ConventionsScreen />);
+    await check();
+    const choice = screen.getByRole("combobox", { name: "Severity" });
+    expect(
+      within(choice)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["All severities", "Error", "Note", "Warning"]);
+    fireEvent.change(choice, { target: { value: "warning" } });
+    expect(places()).toEqual(["src/b.rs"]);
+    expect(new URLSearchParams(window.location.search).get(ADDRESS.severity)).toBe("warning");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    expect(places()).toHaveLength(3);
+  });
+
   it("finds the filter again after going away and back (ADR 0157)", async () => {
     serveCheck();
     const first = render(() => <ConventionsScreen />);
@@ -546,7 +587,7 @@ describe("the screen Conventions", () => {
     expect(new URLSearchParams(window.location.search).get(ADDRESS.text)).toBe("JUDGE");
     first.unmount();
     // A page that opens again knows only the address, not the signals of before.
-    setFindingFilter({ text: "", rule: RULE_ALL });
+    setFindingFilter({ text: "", rule: RULE_ALL, severity: SEVERITY_ALL });
     render(() => <ConventionsScreen />);
     expect(screen.getByRole("searchbox")).toHaveValue("JUDGE");
   });

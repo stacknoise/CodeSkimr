@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readConventionsAddress, writeConventionsAddress } from "./address";
-import { RULE_ALL, TAB } from "./consts";
+import { RULE_ALL, SEVERITY_ALL, TAB } from "./consts";
 
 describe("address of the screen Conventions (ADR 0157)", () => {
   it("reads the defaults from an empty query", () => {
     expect(readConventionsAddress(new URLSearchParams())).toEqual({
       tab: TAB.check,
-      filter: { text: "", rule: RULE_ALL },
+      filter: { text: "", rule: RULE_ALL, severity: SEVERITY_ALL },
       sort: null,
       rulesSort: null,
     });
@@ -16,7 +16,7 @@ describe("address of the screen Conventions (ADR 0157)", () => {
     window.history.replaceState(null, "", "/conventions");
     const now = {
       tab: TAB.rules,
-      filter: { text: "money", rule: "CHK-101" },
+      filter: { text: "money", rule: "CHK-101", severity: "warning" },
       sort: { column: "rule", direction: "ascending" },
       rulesSort: { column: "on", direction: "descending" },
     } as const;
@@ -29,6 +29,6 @@ describe("address of the screen Conventions (ADR 0157)", () => {
     expect(read.tab).toBe(TAB.check);
     expect(read.sort).toBeNull();
     expect(read.rulesSort).toBeNull();
-    expect(read.filter).toEqual({ text: "", rule: "" });
+    expect(read.filter).toEqual({ text: "", rule: "", severity: "" });
   });
 });

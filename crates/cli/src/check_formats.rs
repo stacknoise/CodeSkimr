@@ -3,7 +3,7 @@
 //! One builder serves both: the console prints what these functions return, and the buttons of
 //! the screen ask the server for the same text.
 
-use codeskimr_application::conventions::{CheckReport, Finding, Location};
+use codeskimr_application::conventions::{CheckReport, Finding, Location, Measure};
 use codeskimr_codes::i18n::{
     CONVENTIONS_MARKDOWN_HEAD, CONVENTIONS_MARKDOWN_LINES, CONVENTIONS_MARKDOWN_NONE,
     CONVENTIONS_MARKDOWN_SEVERITY, CONVENTIONS_MEASURE_COMPLEXITY, CONVENTIONS_MEASURE_DUPLICATE,
@@ -139,19 +139,31 @@ fn measure_parts(finding: &Finding) -> Option<(&'static str, FluentArgs<'static>
             Some((CONVENTIONS_MEASURE_LITERALS, args))
         }
         ErrorCode::DuplicateBlock => {
-            let mut args = FluentArgs::new();
-            args.set(
-                arg::PERCENT,
-                FluentValue::from(measure.similarity_percent.unwrap_or_default()),
-            );
-            args.set(
-                arg::PLACE,
-                measure.duplicate_of.map(place_text).unwrap_or_default(),
-            );
-            Some((CONVENTIONS_MEASURE_DUPLICATE, args))
+            Some((CONVENTIONS_MEASURE_DUPLICATE, duplicate_args(&measure)))
         }
         _ => None,
     }
+}
+
+/// The arguments of the words of a copy: the similarity, the function it copies and its place.
+fn duplicate_args(measure: &Measure<'_>) -> FluentArgs<'static> {
+    let mut args = FluentArgs::new();
+    args.set(
+        arg::PERCENT,
+        FluentValue::from(measure.similarity_percent.unwrap_or_default()),
+    );
+    args.set(
+        arg::NAME,
+        measure
+            .duplicate_of
+            .map(|of| of.symbol.as_str().to_owned())
+            .unwrap_or_default(),
+    );
+    args.set(
+        arg::PLACE,
+        measure.duplicate_of.map(place_text).unwrap_or_default(),
+    );
+    args
 }
 
 /// What a finding measured and what its rule allows, in words; a rule without a measure has none.
