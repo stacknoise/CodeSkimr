@@ -242,23 +242,15 @@ describe("GraphScreen", () => {
   });
 
   it.each([
-    ["until the explorer has a type", null],
-    ["for a type that was chosen in another project", 2],
-  ])("keeps the type focus off %s", async (_name, chosenIn) => {
+    ["until the explorer has a type", null, null],
+    ["for a type that was chosen in another project", 2, null],
+    ["for a focus that is left over from an earlier visit", null, 77],
+  ])("keeps the type focus off %s", async (_name, chosenIn, leftOver) => {
     served(GRAPH);
     if (chosenIn !== null) {
       await selectType(chosenIn, 77);
     }
-    render(() => <GraphScreen />);
-    await screen.findByRole("button", { name: "Domain" });
-    expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-  });
-
-  it("keeps the type focus off if only a focus of an earlier visit is left over", async () => {
-    served(GRAPH);
-    setGraphFocus(77);
+    setGraphFocus(leftOver);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
     expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
