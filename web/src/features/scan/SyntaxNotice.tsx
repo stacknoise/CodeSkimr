@@ -18,7 +18,10 @@ export function SyntaxNotice(props: { row: ProjectRow }) {
   return (
     <Show when={total() > 0}>
       <p class={styles.notice} role="status">
-        {t(I18N_KEYS.SCAN_SYNTAX_NOTICE, { count: total() })}{" "}
+        <span class={styles.mark} aria-hidden="true">
+          !
+        </span>
+        <span>{t(I18N_KEYS.SCAN_SYNTAX_NOTICE, { count: total() })}</span>
         <LinkButton onClick={() => navigate(SYNTAX_ROUTE.path)}>
           {t(I18N_KEYS.SCAN_SYNTAX_NOTICE_LINK)}
         </LinkButton>
