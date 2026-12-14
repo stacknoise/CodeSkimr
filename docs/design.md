@@ -1,6 +1,6 @@
 # Design rules of the browser UI
 
-Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test.
+Status: accepted, ADR 0169 (Anton, 2026-12-03). These rules bind every UI pull request (blueprint 15, `CLAUDE.md`). They collect the principles Anton has set one by one (dates in brackets) and add the ones that were still unwritten. The detailed behaviour of each shared component stays in [`docs/ui.md`](ui.md); this page says **what must be used** and **what enforces it**. A rule without a check is marked `check: review` and is a candidate for the next lint or test. The catalogue of the elements (which component, measures, pictures, do and don't) is [`styleguide.md`](styleguide.md).
 
 ## 1. Tables
 
