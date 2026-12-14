@@ -153,22 +153,9 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-
-.table th {
-    padding: var(--space-6) var(--space-12);
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    text-align: left;
-    border-top: 1px solid var(--line-soft);
 }
 
 .table td {
-    padding: var(--space-8) var(--space-12);
-    border-top: 1px solid var(--line-soft);
     vertical-align: top;
 }
 
@@ -211,10 +198,6 @@
     color: var(--muted);
     font: 12px var(--font-mono);
     text-align: left;
-}
-
-.table th.line {
-    font: 600 11px var(--font-sans);
 }
 
 .foot {

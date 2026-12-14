@@ -81,14 +81,10 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
     table-layout: fixed;
-    font-size: 13px;
 }
 
 .table td {
-    padding: var(--space-4) var(--space-8);
-    border-bottom: 1px solid var(--line);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

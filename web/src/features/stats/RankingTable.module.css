@@ -1,22 +1,13 @@
 .table {
     width: 100%;
-    border-collapse: collapse;
     background: var(--surface);
 }
 
 .table th {
-    text-align: left;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    padding: var(--space-8) var(--space-12);
-    border-bottom: 1px solid var(--line);
     white-space: nowrap;
 }
 
 .table td {
-    padding: 7px var(--space-12);
-    border-bottom: 1px solid var(--line-soft);
     vertical-align: middle;
 }
 

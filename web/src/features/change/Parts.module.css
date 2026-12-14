@@ -60,35 +60,15 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
-}
-
-.table th {
-    padding: var(--space-8) var(--space-12);
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    text-align: left;
-    border-bottom: 1px solid var(--line);
 }
 
 .table td {
-    padding: var(--space-6) var(--space-12);
-    border-bottom: 1px solid var(--line-soft);
     white-space: nowrap;
-}
-
-.table tbody tr:last-child td {
-    border-bottom: 0;
 }
 
 .number {
     text-align: left;
     font: 12px var(--font-mono);
-}
-
-.table th.number {
-    font: 600 11px var(--font-sans);
 }
 
 .name {

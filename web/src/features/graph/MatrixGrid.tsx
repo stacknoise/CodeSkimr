@@ -327,6 +327,7 @@ export function MatrixGrid(props: MatrixGridProps) {
   return (
     <table
       class={styles.grid}
+      data-plain=""
       style={gridVars(props.model)}
       aria-label={t(I18N_KEYS.GRAPH_MATRIX_ARIA)}
       onMouseOver={(event) => setCross(crossAt(event, props.model))}

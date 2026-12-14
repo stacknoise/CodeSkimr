@@ -1,0 +1,28 @@
+/* The one look of every table (ADR 0169, design.md section 1; deviation D10 of the style guide).
+ * Cell padding, head colour, row lines and left alignment are set here and nowhere else: a screen
+ * only places its table (width, fixed layout, clipping, a chosen row). All rules sit in `:where`, so
+ * they have no weight of their own and a screen can still set what is its own (a width, a sticky head).
+ * A table that is no list (a matrix with centred cells) opts out with `data-plain`. */
+:where(table:not([data-plain])) {
+    border-collapse: collapse;
+}
+
+:where(table:not([data-plain])) :where(th, td) {
+    padding: var(--space-6) var(--space-10);
+    text-align: left;
+}
+
+:where(table:not([data-plain])) :where(th) {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+:where(table:not([data-plain])) :where(thead th) {
+    border-bottom: 1px solid var(--line);
+}
+
+:where(table:not([data-plain])) :where(tbody td, tbody th) {
+    border-bottom: 1px solid var(--line-soft);
+}
