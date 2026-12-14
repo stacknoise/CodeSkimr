@@ -34,6 +34,7 @@ import { sortSyntaxFiles } from "./syntaxOrder";
 import styles from "./SyntaxErrorsScreen.module.css";
 import { ActionHead } from "../../shared/table/ActionHead";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   SYNTAX_TABLE_KEY,
@@ -203,6 +204,7 @@ function Row(props: { project: number; file: SyntaxErrorFile; running: boolean }
 
 function Table(props: { project: number; files: readonly SyntaxErrorFile[]; running: boolean }) {
   const [sort, setSort] = createSignal<SortState | null>(null);
+  bindSortToAddress(SYNTAX_TABLE_KEY, sort, setSort);
   const sorted = createMemo(() => sortSyntaxFiles(props.files, currentLanguage(), sort()));
   return (
     <div class={styles.wrap}>

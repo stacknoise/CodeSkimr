@@ -31,6 +31,7 @@ import { snapshotOrder, snapshotValue, sortSnapshotsBy } from "./order";
 import { StepList } from "./StepTimes";
 import type { SnapshotEntry, SnapshotLanguage, SnapshotListAnswer } from "./types";
 import styles from "./Lists.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   SNAPSHOT_TABLE_KEY,
@@ -311,6 +312,7 @@ function Head() {
 
 /** The table of the stored snapshots. */
 function Table(props: { row: ProjectRow; snapshots: readonly SnapshotEntry[] }) {
+  bindSortToAddress(SNAPSHOT_TABLE_KEY, snapshotOrder, sortSnapshotsBy);
   const sorted = createMemo(() =>
     sortedBy(props.snapshots, snapshotOrder(), snapshotValue, currentLanguage()),
   );

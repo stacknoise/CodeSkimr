@@ -20,6 +20,7 @@ import { durationMs, modeOf, originText, progressText, sortJobs, statusText } fr
 import { ListHead } from "./ListSection";
 import { moment } from "./moment";
 import styles from "./Lists.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   JOBS_TABLE_KEY,
@@ -58,6 +59,7 @@ function Row(props: { job: JobInfo; now: number }) {
 
 /** The table of the scans of other programs, built like the table of the last scans. */
 function Table(props: { jobs: readonly JobInfo[]; now: number }) {
+  bindSortToAddress(JOBS_TABLE_KEY, sort, setSort, JOBS_DEFAULT_SORT);
   return (
     <div class={styles.wrap}>
       <table

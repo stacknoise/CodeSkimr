@@ -13,6 +13,7 @@ import { COLUMN, COLUMNS, DRIFT_TABLE_KEY, FIGURE_NAME, VERDICT_PILL } from "./c
 import type { Row } from "./types";
 import { createSignal } from "solid-js";
 import styles from "./DriftScreen.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   DRIFT_TABLE_KEY,
@@ -70,6 +71,7 @@ function DriftRow(props: { row: Row }) {
 /** The table under the charts: each figure now, 30 days ago and 6 months ago, with the verdict. */
 export function DriftTable(props: { rows: readonly Row[] }) {
   const [sort, setSort] = createSignal<SortState | null>(null);
+  bindSortToAddress(DRIFT_TABLE_KEY, sort, setSort);
   const shown = () => sortedBy([...props.rows], sort(), valueOf, currentLanguage());
   return (
     <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.DRIFT_TABLE_LABEL)}>

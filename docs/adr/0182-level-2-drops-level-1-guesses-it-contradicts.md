@@ -21,3 +21,9 @@ Found in a project of the product owner (TypeScript): in the view "Change" a rem
 - The probable hit in the view "Change", the usages and the statistics disappears where level 2 knows better; the counts of "probable" go down by exactly these places.
 - Risk: a level 1 reference that is right but at a place where the index names a library or local symbol is lost. That can happen if the indexer sees a declaration file (`.d.ts`) instead of the project source. It is accepted because the index is the more reliable witness, and the rule is limited to occurrences that begin where the guess begins.
 - No new dependency, no change to the stored schema, no new setting. Tests: the mapping test `a_guess_of_level_one_goes_where_the_index_names_a_symbol_outside_the_project` and the storage test for the deletion; `docs/level2-import.md` step 5 and `docs/references.md` describe the rule.
+
+## Addendum (2026-12-13): a symbol of another workspace is no outside symbol
+
+Found with the demo project "Nordhafen Lager": without a solution file in the root, `scip-dotnet` runs once per project. In the index of `Nordhafen.Application` the symbol `Domain/Money#Multiply().` has no definition, because `Money` is defined in the index of `Nordhafen.Domain`. The rule above took that for a library symbol and removed the level 1 guesses `basePrice.Multiply(...)` in the Application files, so the dialog "Check a rename" listed five unambiguous calls only as text hits.
+
+Rule 1 gets one exception: the guess stays if its target is a project symbol whose name is the last name of the index symbol and whose holder bears the name before it (a namespace in front says nothing). A real library symbol has the same name and the same holder name as a project symbol only by accident; then the guess stays as `probable`, which is what level 1 had said anyway. Test: `a_guess_stays_where_the_index_names_a_symbol_of_a_project_that_it_did_not_take_in`.

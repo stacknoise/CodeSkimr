@@ -830,12 +830,6 @@ pub const CONVENTIONS_SARIF: &str = "conventions.sarif";
 pub const CONVENTIONS_SARIF_TITLE: &str = i18n::COMMAND_CONVENTIONS_SARIF_TITLE;
 /// Description key of `conventions.sarif`.
 pub const CONVENTIONS_SARIF_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_SARIF_DESCRIPTION;
-/// Member of the answer of `conventions.check` that holds the findings.
-pub const CONVENTIONS_FINDINGS: &str = "findings";
-/// Member of a finding that holds the qualified name of its function.
-pub const CONVENTIONS_SYMBOL: &str = "symbol";
-/// Member that `conventions.check` adds to a finding: the symbol of the newest scan, or `null`.
-pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
 /// The most bytes one character takes in UTF-8; a text longer than the limit in characters times this
 /// is refused before its characters are counted.
 pub const UTF8_MAX_BYTES: usize = 4;

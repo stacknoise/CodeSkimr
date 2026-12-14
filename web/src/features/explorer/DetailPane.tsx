@@ -20,8 +20,8 @@ import { MemberTable } from "./MemberTable";
 import { MetricStrip } from "./MetricStrip";
 import { openRename } from "../rename/rename";
 import { pickSecond } from "../compare/compare";
-import { END } from "../graph/path/consts";
-import { startPath } from "../graph/path/path";
+import { END } from "../path/consts";
+import { startPath } from "../path/path";
 import { ActionMenu } from "../../shared/ui/ActionMenu";
 import { Button } from "../../shared/ui/Button";
 import type { MemberRow, SymbolInfo, Thresholds } from "./types";
@@ -102,7 +102,7 @@ function CompareAction(props: { symbol: number; qualified: string }) {
 }
 
 /** The dropdown button "Path" with the entries "Path from here" and "Path to here": each fills one
- * end of a call path with the shown symbol and opens the tab "Path" of the dependencies page
+ * end of a call path with the shown symbol and opens the page "Path"
  * (ADR 0217). */
 function PathActions(props: { symbol: number; qualified: string }) {
   const end = () => ({ id: props.symbol, name: props.qualified });

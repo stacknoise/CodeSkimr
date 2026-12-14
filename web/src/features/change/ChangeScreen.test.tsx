@@ -5,7 +5,7 @@ import { answer, fetchMock, serve, useServerSession } from "../../tests/commands
 import { useClipboard } from "../../tests/clipboard";
 import { setLanguage } from "../../shared/i18n/i18n";
 import { pendingFocus } from "../../shared/navigation/navigation";
-import { compareWithCurrent, resetChange, showChangeTab } from "./change";
+import { compareScans, compareWithCurrent, resetChange, showChangeTab } from "./change";
 import { ChangeScreen } from "./ChangeScreen";
 import { TAB } from "./consts";
 import type { ChangeAnswer, MetricsAnswer, SymbolOut, UsageOut } from "./types";
@@ -88,6 +88,20 @@ const SCANS = {
   ],
 };
 
+/** What `snapshots.list` answers: one entry per snapshot, each named by the scan that wrote it. */
+const SNAPSHOTS = {
+  schema: 1,
+  snapshots: SCANS.scans.map((entry) => ({
+    ...entry,
+    program_version: null,
+    confirmed: 0,
+    last_confirmed: null,
+    scans: [entry.scan],
+    steps: [],
+    languages: [],
+  })),
+};
+
 const ROUND = symbol(1, "Price.Round", "decimal Round(decimal value)");
 const ROUND_NEW = symbol(1, "Price.Round", "decimal Round(decimal value, RoundingMode mode)");
 const LEGACY = symbol(2, "LegacyPricing.Calculate", "decimal Calculate()");
@@ -167,7 +181,7 @@ const ANSWER: ChangeAnswer = {
 
 function serveChange(extra: Record<string, () => Response> = {}) {
   serve({
-    "scans.list": () => answer(SCANS),
+    "snapshots.list": () => answer(SNAPSHOTS),
     "scans.impact": () => answer(ANSWER),
     ...extra,
   });
@@ -848,19 +862,18 @@ describe("ChangeScreen, view Comparison", () => {
 });
 
 describe("ChangeScreen, scans without a change", () => {
-  /** Three scans in a row: the first wrote snapshot 9, the two after it found nothing changed. */
+  /** Snapshot 9 was written by scan 28 and confirmed by the scans 29 and 30; snapshot 8 is older. */
   const REPEATED = {
-    ...SCANS,
-    scans: [30, 29, 28].map((scan) => ({
-      ...SCANS.scans[0],
-      scan,
-      files_changed: scan === 28 ? 2 : 0,
-    })),
+    ...SNAPSHOTS,
+    snapshots: [
+      { ...SNAPSHOTS.snapshots[0], scan: 28, scans: [30, 29, 28], confirmed: 2 },
+      { ...SNAPSHOTS.snapshots[1], scan: 8, scans: [8] },
+    ],
   };
   const SAME = {
     ...ANSWER,
-    base: REPEATED.scans[1] as ChangeAnswer["base"],
-    target: REPEATED.scans[0] as ChangeAnswer["target"],
+    base: SCANS.scans[1] as ChangeAnswer["base"],
+    target: { ...SCANS.scans[0], scan: 28 } as ChangeAnswer["target"],
     added: { total: 0, is_cut: false, items: [] },
     removed: { total: 0, is_cut: false, items: [] },
     changed: { total: 0, is_cut: false, items: [] },
@@ -870,8 +883,9 @@ describe("ChangeScreen, scans without a change", () => {
     critical: [],
   };
 
-  it("compares the two newest scans and says that nothing changed", async () => {
-    serveChange({ "scans.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
+  it("says that nothing changed when the answer names one snapshot at both ends", async () => {
+    const one = { ...SAME, base: { ...SAME.target } };
+    serveChange({ "snapshots.list": () => answer(REPEATED), "scans.impact": () => answer(one) });
     render(() => <ChangeScreen />);
     expect(
       await screen.findByText(/Nothing changed: both snapshots have the same content/),
@@ -879,25 +893,32 @@ describe("ChangeScreen, scans without a change", () => {
     expect(bodiesOf("scans.impact")[0]).toEqual({ project: 1 });
   });
 
-  it("names the scans by their snapshot and keeps the pick of the scan the user made", async () => {
+  it("offers every snapshot once and never the scans that only confirmed one", async () => {
     openOnTab(TAB.compare);
-    serveChange({ "scans.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
+    serveChange({ "snapshots.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
     render(() => <ChangeScreen />);
-    const base = await screen.findByLabelText("Base (before)");
-    expect(base).toHaveValue("29");
-    const run = screen.getByRole("button", { name: "Compare" });
-    await vi.waitFor(() => expect(run).toBeEnabled());
-    fireEvent.change(base, { target: { value: "28" } });
-    fireEvent.click(run);
-    await vi.waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(2));
-    expect(bodiesOf("scans.impact")[1]).toEqual({ project: 1, base: 9, target: 9 });
-    expect(screen.getByLabelText("Base (before)")).toHaveValue("28");
+    const target = await screen.findByLabelText("Target (after)");
+    await vi.waitFor(() => expect(target).toHaveValue("28"));
+    expect(screen.getByLabelText("Base (before)")).toHaveValue("8");
+    expect(within(target).getAllByRole("option")).toHaveLength(1);
+    expect(within(screen.getByLabelText("Base (before)")).getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("names a snapshot by its id when the choice comes from a scan that confirmed it", async () => {
+    openOnTab(TAB.compare);
+    serveChange({ "snapshots.list": () => answer(REPEATED), "scans.impact": () => answer(SAME) });
+    compareScans(1, 29, null);
+    render(() => <ChangeScreen />);
+    await vi.waitFor(() => expect(bodiesOf("scans.impact")).toHaveLength(1));
+    expect(bodiesOf("scans.impact")[0]).toEqual({ project: 1, base: 9 });
   });
 });
 
 describe("ChangeScreen, without an answer", () => {
   it("says that two scans are needed when the project has fewer", async () => {
-    serve({ "scans.list": () => answer({ ...SCANS, scans: SCANS.scans.slice(0, 1) }) });
+    serve({
+      "snapshots.list": () => answer({ ...SNAPSHOTS, snapshots: SNAPSHOTS.snapshots.slice(0, 1) }),
+    });
     render(() => <ChangeScreen />);
     expect(await screen.findByText(/fewer than two snapshots/)).toBeInTheDocument();
     expect(bodiesOf("scans.impact")).toHaveLength(0);
