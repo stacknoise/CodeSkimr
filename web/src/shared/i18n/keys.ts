@@ -2114,7 +2114,6 @@ export const I18N_KEYS = {
   JOBS_KIND_SCAN_FULL: "jobs-kind-scan-full",
   JOBS_KIND_SCAN_INCREMENTAL: "jobs-kind-scan-incremental",
   JOBS_KIND_LEVEL2: "jobs-kind-level2",
-  JOBS_KIND_LEVEL2_LANGUAGE: "jobs-kind-level2-language",
   JOBS_KIND_STATS: "jobs-kind-stats",
   JOBS_KIND_EXPORT: "jobs-kind-export",
   JOBS_KIND_RULES: "jobs-kind-rules",

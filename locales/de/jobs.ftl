@@ -12,7 +12,6 @@ jobs-kind-scan = Scan
 jobs-kind-scan-full = Scan (voll)
 jobs-kind-scan-incremental = Scan (inkrementell)
 jobs-kind-level2 = Stufe 2 prüfen
-jobs-kind-level2-language = Stufe 2 prüfen ({ $language })
 jobs-kind-stats = Statistik laden
 jobs-kind-export = Export als HTML
 jobs-kind-rules = Regeln prüfen

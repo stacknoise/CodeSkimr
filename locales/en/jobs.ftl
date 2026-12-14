@@ -12,7 +12,6 @@ jobs-kind-scan = Scan
 jobs-kind-scan-full = Scan (full)
 jobs-kind-scan-incremental = Scan (incremental)
 jobs-kind-level2 = Level 2 check
-jobs-kind-level2-language = Level 2 check ({ $language })
 jobs-kind-stats = Load statistics
 jobs-kind-export = Export as HTML
 jobs-kind-rules = Check rules
