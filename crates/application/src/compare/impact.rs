@@ -13,7 +13,7 @@ use super::report::{
 use crate::bridge_uses::{BridgeNeighbour, neighbours};
 use crate::bridges::BridgeView;
 use crate::error::CodedError;
-use crate::ports::{CodeIndex, SymbolKey, UsageEntry, UsageIndex};
+use crate::ports::{CodeIndex, UsageEntry, UsageIndex};
 
 /// Only the references that point at the symbol itself are known and listed.
 const DIRECT: u32 = 1;
@@ -34,13 +34,14 @@ fn dress(entry: UsageEntry, touched: &HashSet<SymbolId>) -> ImpactUsage {
     }
 }
 
-/// Reads how far below the start of its holder each usage lies. A holder is read once.
+/// Reads how far below the start of its holder each usage lies. A holder is read once, with the
+/// cheap lookup that skips the member list and the same-name count (issue #1449).
 fn place_in_holders(index: &dyn CodeIndex, base: SnapshotId, items: &mut [ImpactUsage]) {
     let mut starts: HashMap<SymbolId, Option<u32>> = HashMap::new();
     for usage in items {
         let start = *starts.entry(usage.from.id).or_insert_with(|| {
             index
-                .symbol(base, &SymbolKey::Id(usage.from.id))
+                .symbol_card(base, usage.from.id)
                 .ok()
                 .flatten()
                 .map(|detail| detail.symbol.span.start().line)
