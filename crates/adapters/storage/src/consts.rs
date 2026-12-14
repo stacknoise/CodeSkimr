@@ -145,6 +145,8 @@ pub const LIKE_ESCAPE: char = '\\';
 pub const LIKE_ANY: char = '%';
 /// `LIKE` wildcard for exactly one character.
 pub const LIKE_ONE: char = '_';
+/// Separates the parts of a qualified name: a search text with it also looks at the owner.
+pub const QUALIFIED_SEPARATOR: char = '.';
 
 /// The first id of an empty database.
 pub const FIRST_ID: u64 = 1;
