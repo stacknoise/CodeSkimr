@@ -67,6 +67,18 @@ export function criticalBelow(index: Index, name: string): number {
   ).length;
 }
 
+/** How many critical symbols stand at or below one of the `owners` (the types a namespace holds
+ * in its layer): each counted once, even if an owner contains another. */
+export function criticalWithin(index: Index, owners: readonly string[]): number {
+  return index.critical.filter((other) =>
+    owners.some(
+      (owner) =>
+        other === owner ||
+        (other.startsWith(owner) && NAME_BOUNDARY.test(other.slice(owner.length))),
+    ),
+  ).length;
+}
+
 /** Whether a symbol has a note or a task, so that it has something to show next to its name. */
 export function hasCounters(counters: Counters | undefined): boolean {
   return counters !== undefined && (counters.notes > 0 || counters.tasksTotal > 0);
@@ -78,7 +90,11 @@ export function criticalHidden(
   index: Index,
   scope: string | null,
   names: readonly string[],
+  within: readonly string[] = [],
 ): number {
+  if (within.length > 0) {
+    return criticalWithin(index, within);
+  }
   if (scope !== null) {
     return criticalBelow(index, scope);
   }

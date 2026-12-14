@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { SUMMARY } from "../../tests/annotations";
-import { buildIndex, countersOf, criticalBelow, criticalHidden, hasCounters } from "./join";
+import {
+  buildIndex,
+  countersOf,
+  criticalBelow,
+  criticalHidden,
+  criticalWithin,
+  hasCounters,
+} from "./join";
 import type { SummaryRow } from "./types";
 
 const row = (name: string, over: Partial<SummaryRow> = {}): SummaryRow => ({
@@ -90,6 +97,13 @@ describe("critical symbols below a row", () => {
       1,
     );
     expect(criticalHidden(index, "Shop.Domain", [])).toBe(2);
+  });
+
+  it("counts only below the given owners, so equally named namespaces do not share", () => {
+    expect(criticalWithin(index, ["Shop.Domain.Order"])).toBe(2);
+    expect(criticalWithin(index, ["Shop.Domain.Order", "Shop.Domain.Order.Total"])).toBe(2);
+    expect(criticalWithin(index, ["Shop.Other.Customer"])).toBe(0);
+    expect(criticalHidden(index, null, [], ["Shop.Other.Customer"])).toBe(0);
   });
 });
 

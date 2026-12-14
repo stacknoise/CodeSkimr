@@ -66,6 +66,8 @@ describe("the marks", () => {
     fireEvent.click(await screen.findByText("Domain"));
     expect(await screen.findByRole("img", { name: "2 critical symbols below" })).toBeTruthy();
     fireEvent.click(await screen.findByText("Shop"));
+    expect(await screen.findByRole("img", { name: "2 critical symbols below" })).toBeTruthy();
+    fireEvent.click(await screen.findByText("Sales"));
     expect(screen.queryByRole("img", { name: "2 critical symbols below" })).toBeNull();
   });
 

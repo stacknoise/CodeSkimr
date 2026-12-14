@@ -117,6 +117,7 @@ function RowContent(props: { row: TreeRow }) {
           target={row().target}
           scope={row().scope}
           names={row().names}
+          within={row().within}
           folded={row().expandable && !row().open}
         />
       </span>

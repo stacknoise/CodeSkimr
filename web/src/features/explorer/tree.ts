@@ -44,6 +44,10 @@ export interface TreeRow {
   scope: string | null;
   /** The qualified names of the members a group holds, to count the critical ones. */
   names: readonly string[];
+  /** The qualified names of the symbols a collapsed namespace holds: the critical symbols that
+   * count on it are those at or below these names, so a namespace of the same name in another layer
+   * does not share them. */
+  within: readonly string[];
   /** The symbols to read when a namespace row opens: the ones that hold its members. */
   held: readonly number[];
   /** The description of a package, shown after its name; absent for the other rows. */
@@ -91,6 +95,7 @@ export function blankRow(key: string, kind: RowKind, depth: number, label: strin
     target: null,
     scope: null,
     names: [],
+    within: [],
     held: [],
   };
 }
@@ -365,7 +370,10 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     ...(node.description ? { description: node.description } : {}),
     open,
     target: node.path === "" ? null : { kind: NAMESPACE_KIND, name: node.path },
-    scope: node.path === "" ? null : node.path,
+    within: [node, ...descendants(node)].flatMap((part) => [
+      ...holdersOf(part).map((one) => one.qualified_name),
+      ...part.types.map((type) => type.qualified_name),
+    ]),
   };
   if (!open) {
     return [row];

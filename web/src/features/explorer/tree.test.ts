@@ -159,7 +159,7 @@ describe("the annotation targets of the rows", () => {
   it("give a folded namespace and type the name whose critical symbols below are counted", () => {
     const rows = buildRows(OUTLINE, expanded, new Map([[1, ORDER]]), "", LABELS);
     expect(rows.find((row) => row.kind === "type")?.scope).toBe("Order");
-    expect(rows.find((row) => row.kind === "namespace")?.scope).toBe("App");
+    expect(rows.find((row) => row.kind === "namespace")?.within).toEqual(["Order", "IOrder"]);
   });
 
   it("give a group the qualified names of its members, and a layer no symbol", () => {
@@ -337,6 +337,33 @@ describe("namespaces grouped by their parts", () => {
     const open = new Set([layerKey("Test"), ...keys(1), ...keys(2), ...keys(3)]);
     const rows = buildRows(outline, open, new Map(), "", LABELS);
     expect(labels(rows)).toEqual(["Test", "App", "Domain", "A", "Domain", "B", "root", "C"]);
+  });
+
+  it("lists on a namespace only the types of its own layer, also if another layer has the same name", () => {
+    const outline: Outline = {
+      ...OUTLINE,
+      layers: [
+        { name: "domain", namespaces: [{ name: "Nordhafen", types: [type(1, "Customer")] }] },
+        {
+          name: "application",
+          namespaces: [{ name: "Nordhafen.Orders", types: [type(2, "OrderService")] }],
+        },
+      ],
+    };
+    const rows = buildRows(
+      outline,
+      new Set([layerKey("domain"), layerKey("application")]),
+      new Map(),
+      "",
+      LABELS,
+    );
+    const within = (key: string) => rows.find((row) => row.key === key)?.within;
+    expect(within(namespaceKey("domain", "Nordhafen"))).toEqual([
+      type(1, "Customer").qualified_name,
+    ]);
+    expect(within(namespaceKey("application", "Nordhafen"))).toEqual([
+      type(2, "OrderService").qualified_name,
+    ]);
   });
 
   it("names every part that has to be open for a type, also with `::`", () => {
