@@ -77,7 +77,6 @@ export function FindingsFilter(props: { findings: readonly Finding[]; shown: num
   return (
     <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_LABEL)}>
       <TextInput
-        class={styles.search}
         type="search"
         placeholder={t(I18N_KEYS.CONVENTIONS_FILTER_SEARCH)}
         aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_SEARCH)}

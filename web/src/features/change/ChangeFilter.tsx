@@ -130,7 +130,6 @@ export function ChangeFilterBar(props: {
     <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_BAR_LABEL)}>
       <TextInput
         id={FILTER_FIELD_ID}
-        class={styles.search}
         type="search"
         value={changeFilter().query}
         placeholder={t(I18N_KEYS.CHANGE_VIEW_FILTER_QUERY_PLACEHOLDER)}

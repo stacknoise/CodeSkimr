@@ -28,8 +28,10 @@
     font-family: var(--font-mono);
 }
 
-/* The width of every search field. */
+/* The width of every search field: 320 px, never shrunk by its row; only a place narrower than that
+ * makes it narrower. */
 .search {
-    width: 100%;
-    max-width: 320px;
+    flex: 0 0 auto;
+    width: 320px;
+    max-width: 100%;
 }

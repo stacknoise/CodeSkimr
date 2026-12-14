@@ -270,7 +270,7 @@ export const SECTIONS = {
     usage: `<ToggleSwitch checked={on()} onChange={setOn} title={reason}>{t(I18N_KEYS.LABEL)}</ToggleSwitch>
 <CheckboxLabel class={styles.row} checked={c()} onChange={setC}>{name}</CheckboxLabel>   // a choice in a list or tree
 <TextInput value={name()} onInput={(e) => setName(e.currentTarget.value)} />           // text, number, password; mono for code and paths
-<TextInput type="search" placeholder={label} aria-label={label} ... />                   // a search field in a toolbar, at most 320 px
+<TextInput type="search" placeholder={label} aria-label={label} ... />                   // a search field in a toolbar, 320 px, never shrunk by its row
 <SearchField value={query()} label={t(I18N_KEYS.SEARCH)} onInput={setQuery} />          // the search field above a list, on a row of its own`,
     spec: [
       [
@@ -283,7 +283,7 @@ export const SECTIONS = {
       ],
       [
         "Input field",
-        "TextInput: height 32, --radius-button, padding 0 10, 13 px, accent border and ring on focus; mono for code, paths and values. Every search field (type search) has the one width of at most 320 px. A raw <input> is refused by the ESLint rule (checkbox, radio, range and file excepted)",
+        "TextInput: height 32, --radius-button, padding 0 10, 13 px, accent border and ring on focus; mono for code, paths and values. Every search field (type search) has the one width of 320 px, never shrunk by its row. A raw <input> is refused by the ESLint rule (checkbox, radio, range and file excepted)",
       ],
     ],
     dos: [],

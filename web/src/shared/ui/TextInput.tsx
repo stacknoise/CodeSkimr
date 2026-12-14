@@ -12,7 +12,7 @@ export type TextInputProps = Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "re
 
 /** The one text input of the UI (also the number, password and search input): 32 px high, the
  * radius of a button, the font of the page. A search field (`type="search"`) has the one common
- * width of all search fields, at most 320 px; every other input is as wide as its place makes it. */
+ * width of all search fields, 320 px; every other input is as wide as its place makes it. */
 export function TextInput(props: TextInputProps) {
   const [own, rest] = splitProps(props, TEXT_INPUT_OWN_PROPS);
   return (

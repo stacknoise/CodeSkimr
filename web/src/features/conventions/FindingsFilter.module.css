@@ -6,10 +6,6 @@
     margin-bottom: var(--space-8);
 }
 
-.search {
-    flex: 1 1 220px;
-}
-
 .select {
     flex: 0 1 auto;
     min-width: 180px;

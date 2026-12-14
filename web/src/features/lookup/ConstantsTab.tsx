@@ -64,7 +64,6 @@ function SearchForm(props: { project: number }) {
       }}
     >
       <TextInput
-        class={styles.field}
         type="search"
         aria-label={t(I18N_KEYS.LOOKUP_CONSTANTS_QUERY_LABEL)}
         placeholder={t(I18N_KEYS.LOOKUP_CONSTANTS_PLACEHOLDER)}
