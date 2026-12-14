@@ -115,7 +115,7 @@ mod projects_rename;
 #[cfg(test)]
 mod projects_rename_tests;
 #[cfg(test)]
-mod projects_tests;
+pub(crate) mod projects_tests;
 mod rating;
 mod rename_preview;
 mod retention;

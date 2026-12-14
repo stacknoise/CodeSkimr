@@ -34,6 +34,8 @@ mod browser;
 mod check;
 mod clock;
 mod compact_console;
+#[cfg(test)]
+mod compact_console_tests;
 mod config_files;
 #[cfg(test)]
 mod confirm_window_http_tests;

@@ -140,7 +140,7 @@ impl ScanReportStore for ReportsOfTwo {
 }
 
 /// Registers the folder project "demo" in `store` and returns it.
-pub(super) fn demo_project(store: &codeskimr_storage::SqliteStore) -> codeskimr_domain::Project {
+pub(crate) fn demo_project(store: &codeskimr_storage::SqliteStore) -> codeskimr_domain::Project {
     store
         .register_project(
             codeskimr_domain::ProjectName::new("demo").unwrap(),
