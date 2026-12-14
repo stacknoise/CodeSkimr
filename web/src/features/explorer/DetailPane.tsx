@@ -11,7 +11,7 @@ import { CounterChips, CriticalLabel } from "../annotations/Marks";
 import { countersFor } from "../annotations/store";
 import { CRUMB_SEPARATOR, HOTKEY, PILL_SEPARATOR } from "./consts";
 import { languageName } from "../projects/format";
-import { showInGraph } from "../graph/show";
+import { graphIsOffered, showInGraph } from "../graph/show";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
@@ -138,17 +138,11 @@ function OtherSymbolActions(props: { symbol: number; qualified: string }) {
   );
 }
 
-/** The buttons of the header: usages, the layer on the dependency map, the editor, the
- * comparison with another symbol, the dropdown of the call path and the check of a rename (which
- * changes nothing). */
-function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
+/** The button that shows the layer of the symbol on the dependency map; pages without a map have
+ * no such button. */
+function GraphAction(props: { symbol: number }) {
   return (
-    <div class={styles.actions}>
-      <Action
-        label={t(I18N_KEYS.EXPLORER_ACTION_USES)}
-        hotkey={HOTKEY.usages}
-        onClick={() => showUsages(props.symbol, explorerPlace())}
-      />
+    <Show when={graphIsOffered()}>
       <Action
         label={t(I18N_KEYS.EXPLORER_ACTION_GRAPH)}
         hotkey={HOTKEY.graph}
@@ -161,6 +155,22 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
           }
         }}
       />
+    </Show>
+  );
+}
+
+/** The buttons of the header: usages, the layer on the dependency map, the editor, the
+ * comparison with another symbol, the dropdown of the call path and the check of a rename (which
+ * changes nothing). */
+function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
+  return (
+    <div class={styles.actions}>
+      <Action
+        label={t(I18N_KEYS.EXPLORER_ACTION_USES)}
+        hotkey={HOTKEY.usages}
+        onClick={() => showUsages(props.symbol, explorerPlace())}
+      />
+      <GraphAction symbol={props.symbol} />
       <Action
         label={t(I18N_KEYS.EXPLORER_ACTION_EDITOR)}
         hotkey={HOTKEY.editor}

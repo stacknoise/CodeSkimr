@@ -1,6 +1,6 @@
 # HTML export
 
-The export is available two ways: the **Export HTML** button in the app and the command `codeskimr export`. Both write one **self-contained HTML file** with the explorer, the dependency map, the usages and the quick search of a scanned project. The file needs no server and no network: open it from disk, mail it or put it into a wiki. Use it for documentation and for planning changes with people who do not run CodeSkimr.
+The export is available two ways: the **Export HTML** button in the app and the command `codeskimr export`. Both write one **self-contained HTML file** with the explorer, the usages and the quick search of a scanned project. The file needs no server and no network: open it from disk, mail it or put it into a wiki. Use it for documentation and for planning changes with people who do not run CodeSkimr.
 
 ## In the app
 
@@ -33,21 +33,21 @@ The command needs the built export page of the UI: `npm run build` in `web/` mak
 
 ### Example
 
-A colleague without CodeSkimr should look at the structure of the project `shop`. You click **Export HTML** and send her the file `shop.html`. She opens it in the browser, searches for a symbol, follows the usages and sees the dependency map, without installing anything. She does not see source code. In CI the same works with `codeskimr export shop --html docs/shop.html`.
+A colleague without CodeSkimr should look at the structure of the project `shop`. You click **Export HTML** and send her the file `shop.html`. She opens it in the browser, searches for a symbol, follows the usages, without installing anything. She does not see source code. In CI the same works with `codeskimr export shop --html docs/shop.html`.
 
 ## What is in the file
 
 - The tree of layers, namespaces and types.
 - For every type and member: breadcrumb, metrics, signature, documentation comment, file and line range.
 - The usages of every symbol (callers and callees, direct usages only, tests included; the toolbar filters work in the page; the depth select is not offered) and the impact of a change.
-- The dependency map as CodeSkimr laid it out.
 - Name, commit and date of the scan.
 
-The page looks and behaves like the app. Navigation uses the address fragment (`#/graph`), so it works from a file.
+The page looks and behaves like the app. Navigation uses the address fragment (`#/usages`), so it works from a file.
 
 ## What is not in it
 
 - **No source text.** The code pane says so. Source text needs the right to read source and is not exported.
+- **No dependencies.** The map, the matrix and the layer picture are not in the export, and the explorer has no button for them there.
 - No folder or address of the project, no installation token, nothing from the keystore.
 
 > **Check before sharing:** signatures and documentation comments are text from your source. If a project keeps secrets or internal remarks in them, they are in the page too. Look at an export before it leaves your team.

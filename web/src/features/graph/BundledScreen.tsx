@@ -42,9 +42,17 @@ import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
+/** Whether a strand against the layering is drawn as one: only while it touches the chosen module, or when
+ * only violations are shown; with nothing chosen it steps back like the others. */
+function isHot(cell: MatrixCell, chosen: string | null, only: boolean): boolean {
+  return (
+    cell.violation && (only || (chosen !== null && (cell.from === chosen || cell.to === chosen)))
+  );
+}
+
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
-function colorOf(cell: MatrixCell, chosen: string | null): string {
-  if (cell.violation) return BUNDLE_COLOR.violation;
+function colorOf(cell: MatrixCell, chosen: string | null, only: boolean): string {
+  if (isHot(cell, chosen, only)) return BUNDLE_COLOR.violation;
   if (cell.from === chosen) return BUNDLE_COLOR.out;
   return cell.to === chosen ? BUNDLE_COLOR.in : BUNDLE_COLOR.quiet;
 }
@@ -56,9 +64,9 @@ function kindOf(cell: MatrixCell, chosen: string | null): BundleKind {
   return cell.to === chosen ? BUNDLE_KIND.in : BUNDLE_KIND.other;
 }
 
-/** Whether a strand stands out: always a violation, else one that touches the chosen module. */
-function standsOut(cell: MatrixCell, chosen: string | null): boolean {
-  return cell.violation || chosen === null || cell.from === chosen || cell.to === chosen;
+/** Whether a strand stands out: one that touches the chosen module, or all while nothing is chosen. */
+function standsOut(cell: MatrixCell, chosen: string | null, only: boolean): boolean {
+  return isHot(cell, chosen, only) || chosen === null || cell.from === chosen || cell.to === chosen;
 }
 
 /** One strand. */
@@ -67,16 +75,17 @@ function Strand(props: {
   circle: Circle;
   strength: number;
   chosen: string | null;
+  only: boolean;
 }) {
   const path = () => strandPath(props.cell, props.circle, props.strength);
-  const lit = () => standsOut(props.cell, props.chosen);
+  const lit = () => standsOut(props.cell, props.chosen, props.only);
   return (
     <Show when={path()}>
       {(d) => (
         <path
           d={d()}
           fill="none"
-          stroke={colorOf(props.cell, props.chosen)}
+          stroke={colorOf(props.cell, props.chosen, props.only)}
           stroke-width={BUNDLE_WIDTH.base + props.cell.step * BUNDLE_WIDTH.perStep}
           opacity={lit() ? 1 : BUNDLE_FADED_OPACITY}
         />
@@ -126,6 +135,29 @@ function Mark(props: {
   );
 }
 
+/** All strands, the heaviest last so that it lies on top. */
+function Strands(props: {
+  cells: MatrixCell[];
+  circle: Circle;
+  strength: number;
+  chosen: string | null;
+  only: boolean;
+}) {
+  return (
+    <For each={byWeight(props.cells)}>
+      {(cell) => (
+        <Strand
+          cell={cell}
+          circle={props.circle}
+          strength={props.strength}
+          chosen={props.chosen}
+          only={props.only}
+        />
+      )}
+    </For>
+  );
+}
+
 /** The picture: the arcs of the layers, the strands, the dots and the names of the modules. */
 function Picture(props: {
   circle: Circle;
@@ -133,6 +165,7 @@ function Picture(props: {
   strength: number;
   chosen: string | null;
   hover: string | null;
+  only: boolean;
   onChoose: (name: string | null) => void;
   onHover: (name: string | null) => void;
 }) {
@@ -143,16 +176,13 @@ function Picture(props: {
       aria-label={t(I18N_KEYS.GRAPH_BUNDLED_ARIA)}
     >
       <For each={props.circle.arcs}>{(arc) => <path d={arc.path} class={styles.arc} />}</For>
-      <For each={byWeight(props.cells)}>
-        {(cell) => (
-          <Strand
-            cell={cell}
-            circle={props.circle}
-            strength={props.strength}
-            chosen={props.hover ?? props.chosen}
-          />
-        )}
-      </For>
+      <Strands
+        cells={props.cells}
+        circle={props.circle}
+        strength={props.strength}
+        chosen={props.hover ?? props.chosen}
+        only={props.only}
+      />
       <For each={props.circle.leaves}>
         {(leaf) => (
           <Mark
@@ -517,6 +547,7 @@ export function BundledScreen() {
             strength={strength()}
             chosen={chosen()}
             hover={hover()}
+            only={onlyViolations()}
             onChoose={setChosen}
             onHover={setHover}
           />

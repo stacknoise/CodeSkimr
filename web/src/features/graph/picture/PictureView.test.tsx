@@ -177,6 +177,20 @@ describe("the picture of the layers on the dependencies page", () => {
     await waitFor(() => expect(within(panel).queryByText("Data may not use Api")).toBeNull());
   });
 
+  it("draws an arrow against the layering red only when selected or when only violations are shown", async () => {
+    render(() => <GraphScreen />);
+    const arrow = () => screen.getByLabelText(VIOLATION);
+    const red = () => String(arrow().getAttribute("class")).includes("violation");
+    await screen.findByLabelText(VIOLATION);
+    expect(red()).toBe(false);
+    fireEvent.click(arrow());
+    expect(red()).toBe(true);
+    fireEvent.click(arrow());
+    expect(red()).toBe(false);
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "violations" } });
+    expect(red()).toBe(true);
+  });
+
   it("keeps only the violations when asked", async () => {
     render(() => <GraphScreen />);
     await screen.findByLabelText("Layer Api");

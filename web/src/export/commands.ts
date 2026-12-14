@@ -1,7 +1,6 @@
 import { ApiError } from "../shared/api/client";
 import { COMMAND as EXPLORER } from "../features/explorer/consts";
 import type { SourceInfo } from "../features/explorer/types";
-import { GRAPH_COMMAND } from "../features/graph/consts";
 import { COMMAND as PROJECTS, SCAN_MODE, SOURCE_KIND } from "../features/projects/consts";
 import type { ProjectRow } from "../features/projects/types";
 import { SEARCH_COMMAND } from "../features/search/consts";
@@ -112,8 +111,6 @@ export function answer(data: ExportData, id: string, input: unknown): unknown {
       return data.symbols[asked.symbol] ?? fail();
     case EXPLORER.source:
       return source(data, asked.symbol);
-    case GRAPH_COMMAND:
-      return data.graph;
     case USAGES_COMMAND:
       return usages(data, input as UsagesInput);
     case SEARCH_COMMAND:

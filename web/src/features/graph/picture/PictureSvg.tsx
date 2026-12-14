@@ -28,6 +28,8 @@ import styles from "./Picture.module.css";
 export interface PictureState {
   placed: Placed;
   selected: string | null;
+  /** Whether the arrows against the layering stand out even with nothing selected ("violations only"). */
+  violationsLit: boolean;
   isHidden: (kind: string) => boolean;
   onSelect: (group: string | null) => void;
 }
@@ -193,11 +195,15 @@ function arrowParts(props: { placed: PlacedArrow; state: PictureState }) {
     () => arrow().group,
   );
   const kind = () => (arrow().violation ? ARROW.violation : ARROW.allowed);
-  return { box, arrow, pick, kind };
+  /** The look: an arrow against the layering is red only when it is the selected one or when only violations are
+   * shown; otherwise it steps back like the allowed ones. */
+  const look = () =>
+    arrow().violation && (props.state.violationsLit || pick.on()) ? ARROW.violation : ARROW.allowed;
+  return { box, arrow, pick, kind, look };
 }
 
 function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
-  const { box, arrow, pick, kind } = arrowParts(props);
+  const { box, arrow, pick, kind, look } = arrowParts(props);
   const label = () =>
     t(
       arrow().violation
@@ -208,7 +214,7 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
   return (
     <Show when={!props.state.isHidden(kind())}>
       <g
-        class={cx(styles.arrow, styles[kind()], pick.on() && styles.on)}
+        class={cx(styles.arrow, styles[look()], pick.on() && styles.on)}
         {...(arrow().group === null ? {} : pressable(label(), pick.press))}
       >
         <title>{label()}</title>
@@ -229,11 +235,11 @@ function Arrow(props: { placed: PlacedArrow; state: PictureState }) {
 /** The number of an arrow. All numbers are drawn after all lines, so that no line covers one; the
  * pill takes the press of its arrow but is no second button for the keyboard. */
 function ArrowNumber(props: { placed: PlacedArrow; state: PictureState }) {
-  const { box, arrow, pick, kind } = arrowParts(props);
+  const { box, arrow, pick, kind, look } = arrowParts(props);
   return (
     <Show when={!props.state.isHidden(kind())}>
       <g
-        class={cx(styles.arrow, styles[kind()], pick.on() && styles.on)}
+        class={cx(styles.arrow, styles[look()], pick.on() && styles.on)}
         aria-hidden="true"
         onClick={pick.press}
       >
