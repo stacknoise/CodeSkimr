@@ -3,7 +3,9 @@
 app-name = CodeSkimr
 app-workspace = Workspace
 app-workspace-local = Local
-app-search-placeholder = Type, member or command …
+app-search-placeholder = Type, member or command
+app-search-advanced = Advanced search
+app-search-advanced-hint = With filters, files and explanations (Ctrl Shift K)
 app-search-shortcut = Ctrl K
 app-chip-folder = Working folder
 app-watching = Watching for changes

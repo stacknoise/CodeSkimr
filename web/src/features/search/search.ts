@@ -24,6 +24,8 @@ const [failed, setFailed] = createSignal(false);
 const [took, setTook] = createSignal<number | null>(null);
 const [entries, setEntries] = createSignal<number | null>(null);
 const [selected, setSelected] = createSignal(0);
+const [suggest, setSuggest] = createSignal(false);
+let focusField: (() => void) | null = null;
 
 /** A search that picks a symbol for a caller instead of opening it in the explorer, as the
  * comparison of two symbols needs it for the second one (ADR 0154). */
@@ -81,6 +83,9 @@ export const searchScanned = scanned;
 export const searchFailed = failed;
 /** How long the last search took, in milliseconds. */
 export const searchMs = took;
+/** Whether the list under the search field of the top bar is shown. */
+export const searchSuggestOpen = suggest;
+export const setSearchSuggest = setSuggest;
 /** The index of the chosen entry. */
 export const chosen = selected;
 export const choose = setSelected;
@@ -104,6 +109,31 @@ export function openSearch(): void {
   void askRight();
 }
 
+/** Tells the search which function puts the cursor into the field of the top bar; `null` when
+ * the field is not shown. */
+export function registerSearchField(focus: (() => void) | null): void {
+  focusField = focus;
+}
+
+/** `Ctrl+K`: puts the cursor into the field of the top bar, or opens the overlay when the page has
+ * no such field. */
+export function focusSearch(): void {
+  if (focusField === null) {
+    openSearch();
+  } else {
+    focusField();
+  }
+}
+
+/** Opens the advanced search: the overlay with the text of the field of the top bar. */
+export function openAdvancedSearch(): void {
+  const text = raw();
+  setSuggest(false);
+  openSearch();
+  setRaw(text);
+  void runSearch();
+}
+
 /** Shows the overlay to pick one symbol of the open project for `request`. */
 export function openSearchToPick(request: PickRequest): void {
   openSearch();
@@ -124,6 +154,7 @@ export function pickHit(hit: Hit): void {
 export function closeSearch(): void {
   sequence += 1;
   setPick(null);
+  setSuggest(false);
   resetPreview();
   setOpen(false);
 }
@@ -199,6 +230,12 @@ export async function runSearch(): Promise<void> {
 export function typeSearch(value: string): void {
   setRaw(value);
   void runSearch();
+}
+
+/** Sets the text of the field of the top bar: every filter is off, a prefix chooses one. */
+export function typeInField(value: string): void {
+  setChip(FILTER.all);
+  typeSearch(value);
 }
 
 /** Turns a chip on and searches again. */

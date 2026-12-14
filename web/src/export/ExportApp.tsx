@@ -4,7 +4,7 @@ import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
 import { QuickSearch } from "../features/search/QuickSearch";
 import { useSearchShortcut } from "../features/search/keys";
-import { openSearch } from "../features/search/search";
+import { focusSearch, openAdvancedSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
 import { t, currentLanguage } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
@@ -70,7 +70,7 @@ function Banner(props: { data: ExportData }) {
 /** The frame of the export: the top bar and rail of the app with the screens that need no
  * server. */
 export function ExportApp(props: { data: ExportData }) {
-  useSearchShortcut(openSearch);
+  useSearchShortcut(focusSearch, openAdvancedSearch);
   return (
     <div class={appStyles.root}>
       <TopBar>

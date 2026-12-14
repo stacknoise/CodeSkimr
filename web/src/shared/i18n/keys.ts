@@ -130,6 +130,8 @@ export const I18N_KEYS = {
   APP_WORKSPACE: "app-workspace",
   APP_WORKSPACE_LOCAL: "app-workspace-local",
   APP_SEARCH_PLACEHOLDER: "app-search-placeholder",
+  APP_SEARCH_ADVANCED: "app-search-advanced",
+  APP_SEARCH_ADVANCED_HINT: "app-search-advanced-hint",
   APP_SEARCH_SHORTCUT: "app-search-shortcut",
   APP_CHIP_FOLDER: "app-chip-folder",
   APP_WATCHING: "app-watching",

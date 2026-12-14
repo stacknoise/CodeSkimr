@@ -29,7 +29,7 @@ import { showScan } from "../features/projects/page";
 import { ProjectsScreen } from "../features/projects/ProjectsScreen";
 import { QuickSearch } from "../features/search/QuickSearch";
 import { useSearchShortcut } from "../features/search/keys";
-import { openSearch } from "../features/search/search";
+import { focusSearch, openAdvancedSearch } from "../features/search/search";
 import { UsagesScreen } from "../features/usages/UsagesScreen";
 import { CompareScreen } from "../features/compare/CompareScreen";
 import { StatusBar } from "../features/status/StatusBar";
@@ -190,7 +190,7 @@ function MainArea() {
 
 /** The frame of every screen: top bar, rail, main area and status bar (blueprint 15.2). */
 export function App() {
-  useSearchShortcut(openSearch);
+  useSearchShortcut(focusSearch, openAdvancedSearch);
   redirectLegacyScan();
   sendBackWithoutProject();
   listenWhileConnected();

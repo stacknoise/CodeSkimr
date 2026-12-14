@@ -8,7 +8,6 @@ import { ORDER } from "../../tests/explorer";
 import { pendingFocus, requestFocus, type TypeFocus } from "../../shared/navigation/navigation";
 import { useSearchShortcut } from "./keys";
 import { QuickSearch } from "./QuickSearch";
-import { SearchField } from "./SearchField";
 import { closeSearch, openSearch } from "./search";
 import type { AnswerHit, Hit } from "./types";
 
@@ -291,18 +290,6 @@ describe("the quick search", () => {
     expect((input() as HTMLInputElement).value).toBe("cart");
     expect(screen.getAllByRole("option")).toHaveLength(2);
     other.remove();
-  });
-
-  it("opens from the search field of the top bar", async () => {
-    openProject(1);
-    render(() => (
-      <>
-        <SearchField />
-        <QuickSearch />
-      </>
-    ));
-    fireEvent.click(screen.getByRole("button", { name: /Ctrl K/ }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
   it("moves the choice up, goes back a chip with Shift+Tab and opens a hit by click", async () => {

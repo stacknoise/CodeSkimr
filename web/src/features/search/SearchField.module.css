@@ -1,7 +1,11 @@
-.search {
+.wrap {
+    position: relative;
     margin-left: var(--space-8);
     flex: 1 1 280px;
     max-width: 520px;
+}
+
+.search {
     height: 32px;
     display: flex;
     align-items: center;
@@ -12,7 +16,13 @@
     background: var(--bg);
     color: var(--muted);
     font: 13px var(--font-sans);
-    cursor: pointer;
+    cursor: text;
+}
+
+.search:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--ink);
 }
 
 .search kbd {
@@ -22,7 +32,41 @@
     padding: 0 var(--space-6);
 }
 
-.hint {
+.input {
     flex: 1;
-    text-align: left;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 13px var(--font-sans);
+    outline: none;
+}
+
+.drop {
+    position: absolute;
+    top: calc(100% + var(--space-4));
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 70vh;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-popup);
+}
+
+.foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.footHint {
+    color: var(--muted);
+    font: 12px var(--font-sans);
 }
