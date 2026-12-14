@@ -9,6 +9,7 @@ import { useLayer } from "../../shared/keys/layers";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { useDialogFocus } from "../../shared/ui/dialogFocus";
+import { cardNames } from "../usages/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import { KindBadge } from "../explorer/KindBadge";
 
@@ -19,6 +20,7 @@ import {
   ARROW,
   BADGE,
   REQUEST_INVALID,
+  SITE_KIND,
   RENAME_SHOWN_ROWS,
   SIGNATURE_CLOSE,
   SIGNATURE_OPEN,
@@ -149,9 +151,12 @@ function Badge(props: { entry: [MessageKey, PillTone] }) {
 /** The row of a place: the code line, or the symbol that holds the place if the folder was not read. */
 function siteRow(site: Site, preview: Preview): ShownRow {
   const entry = SITE_TEXT[siteBadge(site)];
+  // A declaration stands in the symbol itself, the other places in the symbol that holds them.
+  const place = site.from ?? (site.kind === SITE_KIND.declaration ? preview.symbol : null);
   return {
-    symbol: site.from?.qualified_name ?? "",
-    place: site.from,
+    symbol: place === null ? "" : cardNames(place.qualified_name).member,
+    symbolPath: place?.qualified_name ?? "",
+    place,
     path: site.path,
     line: site.line,
     code: site.code ?? site.from?.qualified_name ?? preview.symbol.qualified_name,
@@ -164,7 +169,8 @@ function siteRow(site: Site, preview: Preview): ShownRow {
 function textRow(hit: TextHit): ShownRow {
   const entry = TEXT_TEXT[hit.kind];
   return {
-    symbol: hit.from?.qualified_name ?? "",
+    symbol: hit.from === null ? "" : cardNames(hit.from.qualified_name).member,
+    symbolPath: hit.from?.qualified_name ?? "",
     place: hit.from,
     path: hit.path,
     line: hit.line,

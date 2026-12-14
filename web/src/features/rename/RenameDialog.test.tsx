@@ -65,8 +65,12 @@ describe("RenameDialog", () => {
     renderDialog();
     await check("SubmitOrder");
     expect((await screen.findAllByText("Symbol")).length).toBeGreaterThan(0);
-    const link = screen.getAllByText("Shop.Api.OrdersController.Post")[0] as HTMLElement;
+    const link = screen.getAllByText("Post")[0] as HTMLElement;
     expect(link.closest("button")).toBeTruthy();
+    // The path of the symbol stands in its own column, not in the link.
+    expect(screen.getAllByText("Shop.Api.OrdersController.Post")[0]?.closest("button")).toBeNull();
+    // A declaration stands in the symbol itself.
+    expect(screen.getByText("PlaceOrder").closest("button")).toBeTruthy();
   });
 
   it("colours the code line of a place with the syntax of its file", async () => {
@@ -89,11 +93,11 @@ describe("RenameDialog", () => {
     await check("SubmitOrder");
     await screen.findByText("Api/Orders.cs");
     const files = () =>
-      Array.from(document.querySelectorAll("table[aria-label='Code places'] td:nth-child(2)")).map(
+      Array.from(document.querySelectorAll("table[aria-label='Code places'] td:nth-child(3)")).map(
         (cell) => cell.textContent,
       );
     expect(files()).toEqual(["Orders/IOrders.cs", "Api/Orders.cs"]);
-    const head = document.querySelector("table[aria-label='Code places'] th:nth-child(2) button");
+    const head = document.querySelector("table[aria-label='Code places'] th:nth-child(3) button");
     fireEvent.click(head as Element);
     expect(files()).toEqual(["Api/Orders.cs", "Orders/IOrders.cs"]);
   });

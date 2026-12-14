@@ -24,7 +24,14 @@ export const PREVIEW: Preview = {
   files: 2,
   layers: [{ layer: "Api", count: 1 }],
   sites: [
-    { ...USAGE, kind: "declaration", path: "Orders/IOrders.cs", line: 12, verified: true },
+    {
+      ...USAGE,
+      kind: "declaration",
+      path: "Orders/IOrders.cs",
+      line: 12,
+      verified: true,
+      from: null,
+    },
     { ...USAGE, verified: false, confidence: "probable" },
   ],
   conflicts: [],
