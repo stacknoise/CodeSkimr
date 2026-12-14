@@ -221,3 +221,34 @@
     font-weight: 500;
     color: var(--muted);
 }
+
+.sansText {
+    font: 13px var(--font-sans);
+}
+.monoText {
+    font: 12px var(--font-mono);
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+}
+.sample {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+.full {
+    width: 100%;
+}
+.menus {
+    display: flex;
+    gap: var(--space-16);
+    min-height: 190px;
+    align-items: flex-start;
+}
+.pre {
+    margin: 0;
+    font: 12px var(--font-mono);
+}
