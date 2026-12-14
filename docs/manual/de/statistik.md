@@ -200,7 +200,7 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 ### Bedienung
 
-- Öffnen Sie einen Ordner mit einem Klick auf seine Fläche oder Überschrift oder mit Tab und `Enter`. Über der Karte stehen die Ordner auf dem Weg als Knöpfe, `Esc` geht einen Ordner zurück, und das Dropdown „Ordner“ springt zu jedem Ordner.
+- Öffnen Sie einen Ordner mit einem Klick auf seine Fläche oder Überschrift oder mit Tab und `Enter`. Über der Karte steht der Weg dorthin als Brotkrumenleiste („Alle Ordner › src/api“), jeder Schritt außer dem letzten ist ein Link, `Esc` geht einen Ordner zurück, und das Dropdown „Ordner“ springt zu jedem Ordner.
 - Wählen Sie eine Datei mit einem Klick oder mit Tab und `Enter`.
 - Die Spalte rechts zeigt Datei, Zeilen, die Komplexität gegen den Grenzwert und die Ordnergruppe; der Knopf öffnet den ersten Typ der Datei im Explorer.
 - Die Farbe „Verstöße“ ist ausgegraut; sie folgt in einer späteren Version.

@@ -32,6 +32,7 @@ import { ambiguousShorts, QualifiedName, shortLabel } from "./QualifiedName";
 import type { ModuleCycle, ModuleRow, ModulesInfo } from "./types";
 import { sortCycles, sortEdges, sortRisks, sortRows, sortViolations } from "./order";
 import styles from "./ModulesPanel.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 /** A stability in thousandths as a number with two digits in the language (`0,63`). */
 export function stabilityText(thousandths: number, language: string): string {
@@ -162,6 +163,7 @@ function Table(props: {
   selected: string | null;
   onSelect: (name: string) => void;
 }) {
+  bindSortToAddress(MODULES_TABLE_KEY, sort, setSort, DEFAULT_MODULE_SORT);
   const language = () => currentLanguage();
   const unclear = () => ambiguousShorts(props.rows.map((row) => row.name));
   return (

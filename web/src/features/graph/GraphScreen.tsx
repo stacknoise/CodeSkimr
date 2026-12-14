@@ -31,7 +31,6 @@ import { hasCriticalBox, isCriticalBox, narrowToCritical } from "./critical";
 import { GraphCanvas } from "./GraphCanvas";
 import { Legend } from "./Legend";
 import { layerLines } from "./lines";
-import { PathView } from "./path/PathView";
 import { PictureView } from "./picture/PictureView";
 import { ModulesPanel } from "./ModulesPanel";
 import { neighboursOf, violations } from "./neighbours";
@@ -344,11 +343,6 @@ function bundledShown(): boolean {
   return graphView() === VIEW.bundled && graphLevel() === LEVEL.modules;
 }
 
-/** Whether the call path is drawn: it is chosen, on every level (ADR 0217). */
-function pathShown(): boolean {
-  return graphView() === VIEW.path;
-}
-
 /** Whether the picture of the layers is drawn: it is chosen and the level is the one of the layers
  * (ADR 0196). */
 function pictureShown(): boolean {
@@ -377,21 +371,8 @@ function Views(props: { state: MapState; actions: Actions; current: GraphData })
   );
 }
 
-/** What is drawn once a project is chosen and the graph did not fail. */
-function Loaded(props: { state: MapState; actions: Actions }) {
-  const { state } = props;
-  return (
-    <Show
-      when={pathShown() && state.project()}
-      fallback={<Drawn state={state} actions={props.actions} />}
-    >
-      {(id) => <PathView project={id()} />}
-    </Show>
-  );
-}
-
-/** What the map, the matrix, the bundled edges and the picture draw: they need the boxes of the
- * graph, the path does not (it works on a project without layers as well). */
+/** What the map, the matrix, the bundled edges and the picture draw, once a project is chosen and
+ * the graph did not fail. */
 function Drawn(props: { state: MapState; actions: Actions }) {
   const { state } = props;
   return (
@@ -428,7 +409,7 @@ export function GraphScreen() {
           when={!graphFailed()}
           fallback={<Message text={t(I18N_KEYS.GRAPH_FAILED)} code={graphFailureCode()} />}
         >
-          <Loaded state={state} actions={actions} />
+          <Drawn state={state} actions={actions} />
         </Show>
       </Show>
     </section>

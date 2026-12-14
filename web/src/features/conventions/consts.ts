@@ -58,6 +58,8 @@ export const TAB_ID_PREFIX = "conventions-tab-";
 
 /** The value of the choice "all rules" in the filter. */
 export const RULE_ALL = "";
+/** The value of the filter by severity that lets every severity pass. */
+export const SEVERITY_ALL = "";
 
 /** The codes of the rules whose measure has its own words (docs/conventions.md). */
 export const CODE = {
@@ -69,6 +71,8 @@ export const CODE = {
   constructor: "CHK-106.constructor",
 } as const;
 
+/** What stands between two chips in a row. */
+export const CHIP_GAP = " ";
 /** Separates the file from the line in a place. */
 export const PLACE_SEPARATOR = ":";
 /** The text of the copy: its line break, the bullet of a finding and what joins its parts. */
@@ -129,6 +133,7 @@ export const ADDRESS = {
   tab: "tab",
   text: "q",
   rule: "rule",
+  severity: "severity",
   sort: "sort",
   rulesSort: "rsort",
 } as const;

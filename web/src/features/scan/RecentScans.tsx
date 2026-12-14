@@ -20,6 +20,7 @@ import { moment, snapshotNumber } from "./moment";
 import { modeText, recentOrder, recentValue, sortRecentBy } from "./order";
 import type { ScanEntry, ScanHistoryAnswer } from "./types";
 import styles from "./Lists.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   RECENT_TABLE_KEY,
@@ -59,6 +60,7 @@ function Row(props: { scan: ScanEntry }) {
 
 /** The table of the last scans. */
 function Table(props: { scans: readonly ScanEntry[] }) {
+  bindSortToAddress(RECENT_TABLE_KEY, recentOrder, sortRecentBy);
   const sorted = createMemo(() =>
     sortedBy(props.scans, recentOrder(), recentValue, currentLanguage()),
   );

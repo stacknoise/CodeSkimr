@@ -1,5 +1,5 @@
-import { I18N_KEYS } from "../../../shared/i18n/keys";
-import type { MessageKey } from "../../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import type { MessageKey } from "../../shared/i18n/i18n";
 
 /** The command of the view (crates/screens/src/symbol_path.rs, ADR 0217). */
 export const COMMAND = "symbols.path";
@@ -49,3 +49,23 @@ export const KIND_TEXT: Record<string, MessageKey> = {
   write: I18N_KEYS.CALLPATH_KIND_WRITE,
   type_use: I18N_KEYS.CALLPATH_KIND_TYPE_USE,
 };
+
+/** The icon of the button that picks an end of the path (the quick search). */
+export const ICON_PICK = "search";
+/** The icon of the button that swaps the start and the target. */
+export const ICON_SWAP = "swap";
+
+/** The index of "no path is open": the steps of every path are shut. */
+export const NO_ROUTE = -1;
+
+/** The parts of the address of the page (ADR 0157): both ends and the limits. */
+export const PATH_ADDRESS = {
+  from: "from",
+  to: "to",
+  depth: "depth",
+  count: "paths",
+  tests: "tests",
+  shown: "shown",
+} as const;
+/** Separates the id of an end from its name in the address. */
+export const END_TEXT_SEPARATOR = ":";

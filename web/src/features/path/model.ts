@@ -1,5 +1,5 @@
-import type { CallOut, Participant, PlaceOut, SequenceAnswer } from "../../sequence/types";
-import { shortName } from "../../sequence/layout";
+import type { CallOut, Participant, PlaceOut, SequenceAnswer } from "../sequence/types";
+import { shortName } from "../sequence/layout";
 import { FIRST_CALL, OWNER_SEPARATORS, PROBABLE } from "./consts";
 import type { PathAnswer, RouteOut } from "./types";
 

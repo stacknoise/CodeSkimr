@@ -74,13 +74,15 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
 
-Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
+Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
 
 | Knopf           | Wirkung                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Öffnen**      | öffnet die Datei an der Zeile im Editor aus den Einstellungen                                                                                                                                                          |
 | **Vergleichen** | (Symbol neben dem Stift) gibt es nur bei Funden zu doppeltem Code (`CHK-102`) und zeigt die Kopie und das Original nebeneinander (siehe „Zwei Symbole vergleichen“ im Kapitel Explorer); bei anderen Funden ausgegraut |
 | **Explorer**    | zeigt die Funktion im Explorer, wie der letzte Snapshot sie hat; ausgegraut, mit Hinweis, bei einer Funktion, die dieser Scan nicht kennt, etwa in einer später geschriebenen Datei                                    |
+
+Bei einem Fund zu doppeltem Code (`CHK-102`) steht in der Spalte „Gemessen“ hinter der Ähnlichkeit die Funktion, die kopiert wurde: ihr Name ist ein Link, der sie im Explorer zeigt (nur der Name führt dorthin). Darunter stehen, grau und getrennt vom Namen, ihr Pfad (Namensraum und Klasse) und die Datei mit der Zeile. Kennt der letzte Scan die Funktion nicht, ist der Name ausgegraut.
 
 **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 

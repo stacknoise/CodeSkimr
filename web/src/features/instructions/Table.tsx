@@ -12,6 +12,7 @@ import { ListTable } from "./ListTable";
 import { ScopeLink } from "./Scope";
 import type { Instruction } from "./types";
 import styles from "./Instructions.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(INSTRUCTIONS_TABLE_KEY, COLUMNS);
 const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
@@ -82,6 +83,7 @@ export function InstructionTable(props: {
   chosen: number | null;
   onChoose: (id: number) => void;
 }) {
+  bindSortToAddress(INSTRUCTIONS_TABLE_KEY, sort, setSort, DEFAULT_SORT);
   return (
     <ListTable
       label={t(I18N_KEYS.INSTR_TABLE_LABEL)}

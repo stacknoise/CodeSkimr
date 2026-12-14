@@ -23,6 +23,7 @@ pub mod register;
 pub mod search;
 pub mod symbol_path;
 pub mod symbol_path_reach;
+pub mod symbol_refs;
 pub mod test_reach;
 
 pub use descriptor::diff_descriptor;

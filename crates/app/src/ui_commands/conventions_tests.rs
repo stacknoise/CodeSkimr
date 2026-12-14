@@ -157,6 +157,36 @@ fn a_finding_in_a_scanned_file_names_its_symbol() {
     assert_eq!(found["symbol_ref"]["kind"], "method", "{found}");
 }
 
+/// Two methods with the same body in two classes, so the second one is a copy (`CHK-102`).
+fn copied_method(class: &str, method: &str) -> String {
+    format!(
+        "namespace Demo;\n\npublic class {class}\n{{\n    public int {method}(int[] values)\n    {{\n        var sum = 0;\n        foreach (var value in values)\n        {{\n            if (value > 0) {{ sum += value * value; }} else {{ sum -= value; }}\n        }}\n        return sum;\n    }}\n}}\n"
+    )
+}
+
+#[test]
+fn a_copy_names_the_function_it_copies_with_its_symbol() {
+    let fixture = Fixture::new();
+    let app = fixture.root.path().join("app");
+    fs::write(
+        app.join("Calculator.cs"),
+        copied_method("Calculator", "Total"),
+    )
+    .unwrap();
+    fs::write(app.join("Ledger.cs"), copied_method("Ledger", "Balance")).unwrap();
+    let project = fixture.scanned();
+    let answer = check(&fixture, project);
+    let copy = answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["code"] == "CHK-102")
+        .unwrap_or_else(|| panic!("a finding for the copy: {answer}"));
+    let of = &copy["duplicate_of"];
+    assert_eq!(of["symbol"], "Demo.Calculator.Total", "{copy}");
+    assert!(of["symbol_ref"]["id"].is_u64(), "{copy}");
+}
+
 #[test]
 fn without_a_scan_every_finding_has_no_symbol_but_the_check_still_runs() {
     let fixture = Fixture::new();

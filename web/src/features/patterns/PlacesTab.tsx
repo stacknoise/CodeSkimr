@@ -32,6 +32,7 @@ import { filterPlaces, patternFilter, pickedGroup, pickGroup } from "./patterns"
 import { sortPlaces } from "./placesOrder";
 import type { PatternPlace, PatternsAnswer } from "./types";
 import styles from "./PatternsScreen.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   PLACES_TABLE_KEY,
@@ -119,6 +120,7 @@ function Row(props: { project: number; place: PatternPlace; running: boolean }) 
 
 function Table(props: { project: number; places: readonly PatternPlace[]; running: boolean }) {
   const [sort, setSort] = createSignal<SortState | null>(null);
+  bindSortToAddress(PLACES_TABLE_KEY, sort, setSort);
   const sorted = createMemo(() => sortPlaces(props.places, currentLanguage(), sort(), patternName));
   return (
     <div class={styles.wrap}>

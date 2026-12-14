@@ -1,13 +1,12 @@
-# The tab "Path" of the dependencies page and its actions in the explorer: the shortest call path between two symbols (ADR 0217, mock 88).
+# The page "Path" and its actions in the explorer: the shortest call path between two symbols (ADR 0217, mock 88).
 
+nav-path = Path
 callpath-aria = Shortest call path between two symbols
 callpath-from = From
 callpath-to = To
 callpath-none = not chosen
-callpath-pick = Choose
 callpath-pick-from = Choose the symbol the path starts at
 callpath-pick-to = Choose the symbol the path ends at
-callpath-swap = Swap
 callpath-count = Paths
 callpath-tests = Count test code
 callpath-shown = Show
@@ -24,6 +23,8 @@ callpath-count-line = { $count ->
   }, searched { $depth } steps deep. The shortest comes first.
 callpath-none-found = No path within { $depth } steps. That does not mean there is none: calls the scan cannot see, such as calls through reflection or from outside the project, are not in the index.
 callpath-cut = The search stopped at its limit, so a shorter or another path may exist.
+callpath-steps-show = Show the steps of this path
+callpath-steps-hide = Hide the steps of this path
 callpath-route = Path { $number }
 callpath-length = { $count ->
     [one] 1 step
@@ -40,9 +41,9 @@ callpath-checked-tip = The reference is certain, or level 2 produced it.
 callpath-presumed-tip = The resolver is not sure which symbol is called. A path is as certain as its weakest step.
 callpath-alternatives = Other symbols this place may call:
 callpath-action-from = Path from here
-callpath-action-from-tip = Fills the start of a call path with this symbol and opens the page "Dependencies".
+callpath-action-from-tip = Fills the start of a call path with this symbol and opens the page "Path".
 callpath-action-to = Path to here
-callpath-action-to-tip = Fills the target of a call path with this symbol and opens the page "Dependencies".
+callpath-action-to-tip = Fills the target of a call path with this symbol and opens the page "Path".
 callpath-swap-tip = Swaps the start and the target of the path.
 callpath-reach-from-title = Symbols this one can reach
 callpath-reach-to-title = Symbols that can reach this one
