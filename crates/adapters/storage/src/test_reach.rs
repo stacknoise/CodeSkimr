@@ -23,7 +23,7 @@ use crate::ranking_rows::facts_of;
 use crate::references::load_around;
 use crate::sql;
 use crate::store::ProjectDb;
-use crate::symbol_statistics::{Reader, reach_skipped};
+use crate::symbol_statistics::{Reader, reach_failed, reach_skipped};
 
 /// The number of a column in the statement of the list (`reach_order!`).
 const fn column_number(column: Option<ReachColumn>) -> i64 {
@@ -149,6 +149,7 @@ fn untested(
     }
     Ok(UntestedPage {
         not_counted: reach_skipped(conn, ask.snapshot)?,
+        count_failed: reach_failed(conn, ask.snapshot)?,
         totals: totals(conn, ask.snapshot, (ask.only_checked, ask.direct))?,
         matching: ask.matching(conn)?,
         rows,

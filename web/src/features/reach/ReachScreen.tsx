@@ -400,6 +400,9 @@ function Notices(props: { answer: Resource<UntestedAnswer> }) {
       <Show when={props.answer.latest?.not_counted}>
         <NoticeBox alert text={t(I18N_KEYS.REACH_NOT_COUNTED)} />
       </Show>
+      <Show when={props.answer.latest?.count_failed}>
+        <NoticeBox alert text={t(I18N_KEYS.REACH_COUNT_FAILED)} />
+      </Show>
       <Show when={!props.answer.loading && !props.answer.error && rows() === 0}>
         <p class={styles.note}>{t(I18N_KEYS.REACH_NONE)}</p>
       </Show>

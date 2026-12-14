@@ -6,8 +6,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use codeskimr_codes::i18n::{
     CLI_ARG_LANGUAGE_FILTER, CLI_ARG_TESTS_DESCENDING, CLI_ARG_TESTS_FILTER,
     CLI_ARG_TESTS_ONLY_CHECKED, CLI_ARG_TESTS_SORT, CLI_ARG_TESTS_SYMBOL, CLI_ARG_TESTS_VISIBILITY,
-    CLI_CMD_TESTS, CLI_QUERY_NONE, CLI_QUERY_TESTS_HEAD, CLI_QUERY_TESTS_LINE,
-    CLI_QUERY_TESTS_NOT_COUNTED, CLI_QUERY_TESTS_SYMBOL_LINE,
+    CLI_CMD_TESTS, CLI_QUERY_NONE, CLI_QUERY_TESTS_COUNT_FAILED, CLI_QUERY_TESTS_HEAD,
+    CLI_QUERY_TESTS_LINE, CLI_QUERY_TESTS_NOT_COUNTED, CLI_QUERY_TESTS_SYMBOL_LINE,
 };
 use codeskimr_i18n::{FluentValue, I18nError};
 use serde_json::Value;
@@ -121,6 +121,9 @@ pub(crate) fn tests_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<Str
     )?];
     if answer.get(key::NOT_COUNTED).and_then(Value::as_bool) == Some(true) {
         lines.push(speak.say(CLI_QUERY_TESTS_NOT_COUNTED, &[])?);
+    }
+    if answer.get(key::COUNT_FAILED).and_then(Value::as_bool) == Some(true) {
+        lines.push(speak.say(CLI_QUERY_TESTS_COUNT_FAILED, &[])?);
     }
     let listed = entries(answer, key::SYMBOLS);
     if listed.is_empty() {

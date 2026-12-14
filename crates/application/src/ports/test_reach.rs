@@ -147,6 +147,10 @@ pub struct UntestedPage {
     /// True when the snapshot has more references than the count walks (`TESTS_MAX_REFERENCES`
     /// of the storage): the reach was not counted and every symbol shows as not reached.
     pub not_counted: bool,
+    /// True when the count of the reach failed (it is logged): the table holds no rows then, and
+    /// every symbol shows as not reached, the same as with `not_counted`, but a new count may
+    /// help.
+    pub count_failed: bool,
     /// Sums over the whole snapshot.
     pub totals: ReachTotals,
     /// How many symbols the filters match.

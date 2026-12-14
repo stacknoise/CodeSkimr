@@ -34,6 +34,7 @@ export interface UntestedAnswer {
   snapshot: number | null;
   /** The project is too large for the count of the reach: every symbol shows as not reached. */
   not_counted: boolean;
+  count_failed: boolean;
   totals: ReachTotals;
   matching: number;
   rows: ReachRow[];

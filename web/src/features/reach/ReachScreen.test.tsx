@@ -110,6 +110,15 @@ describe("the screen tests and code", () => {
     });
   });
 
+  it("says when the count of the reach failed", async () => {
+    serve({
+      "tests.untested": () =>
+        answer({ snapshot: 5, count_failed: true, totals: TOTALS, matching: 3, rows: ROWS }),
+    });
+    render(() => <ReachScreen />);
+    expect(await screen.findByText(/count of the reach failed/)).toBeTruthy();
+  });
+
   it("says when the reach was not counted", async () => {
     serve({
       "tests.untested": () =>

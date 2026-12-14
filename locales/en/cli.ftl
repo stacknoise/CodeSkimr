@@ -564,6 +564,7 @@ cli-arg-tests-visibility = Only symbols with this visibility, such as public
 cli-arg-tests-only-checked = Count only ways of certain references; an assumed way counts as none
 cli-arg-tests-sort = Sort the list by this column before it is cut: name, path, visibility, usages or state
 cli-arg-tests-descending = With --sort: the largest value (or last text) first
+cli-query-tests-count-failed = The count of the reach failed, so every symbol shows as not reached. A new scan counts again.
 cli-query-tests-not-counted = The reach was not counted: the project has more references than the count walks, so every symbol shows as not reached.
 cli-query-tests-head = { $shown } callables, { $total } not reached by any test, { $count } only indirectly, { $kept } tests
 cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })

@@ -131,6 +131,9 @@ struct UntestedAnswer {
     /// True when the project is too large for the count of the reach: every symbol shows as not
     /// reached then, and the answer cannot be trusted.
     not_counted: bool,
+    /// True when the count of the reach failed: every symbol shows as not reached then, and the
+    /// answer cannot be trusted either.
+    count_failed: bool,
     totals: Totals,
     /// How many symbols the filters match, before `limit` cuts the list.
     total: usize,
@@ -225,6 +228,7 @@ fn untested_answer(
         snapshot,
         note: TESTS_NOTE,
         not_counted: page.not_counted,
+        count_failed: page.count_failed,
         totals: totals(page.totals),
         total: page.matching,
         next_offset,

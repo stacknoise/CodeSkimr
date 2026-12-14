@@ -3473,6 +3473,7 @@ export const I18N_KEYS = {
   REACH_NONE: "reach-none",
   REACH_CUT: "reach-cut",
   REACH_NOTE: "reach-note",
+  REACH_COUNT_FAILED: "reach-count-failed",
   REACH_NOT_COUNTED: "reach-not-counted",
   REACH_FAILED: "reach-failed",
   REACH_PANEL_LABEL: "reach-panel-label",
