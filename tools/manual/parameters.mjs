@@ -47,7 +47,7 @@ const T = {
     exampleText: "A large TypeScript project runs out of memory in the scan. In the tab Parameters you search for \"memory\", open `scan.max_memory_mb` and raise it. The value counts from the next scan. A coworker cannot raise it by committing a `.codeskimr.toml` to the repository, because the project file may only lower this limit.",
     limitsList: [
       "A key with a name that contains `token`, `secret`, `password`, `credential`, `private` or `key` is shown without its value.",
-      "Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches and the three lists of the convention checks.",
+      "Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches, the language of `.h` files and the three lists of the convention checks.",
     ],
     columns: ["Key", "Meaning", "Possible values", "Default", "Set in (differences only)"],
     sources: { noProject: "not in the project file", lower: "project file: lower only", app: "app: from the next scan", locked: "locked in the app: security relevant", lockedData: "locked in the app: deletes kept data", fileOnly: "not in the app: configuration file" },
@@ -77,7 +77,7 @@ const T = {
     exampleText: "Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Parameter suchen Sie nach „Speicher“, öffnen `scan.max_memory_mb` und erhöhen den Wert. Er gilt ab dem nächsten Scan. Ein Kollege kann ihn nicht erhöhen, indem er eine `.codeskimr.toml` ins Repository legt, denn die Projektdatei darf diese Grenze nur senken.",
     limitsList: [
       "Ein Schlüssel, dessen Name `token`, `secret`, `password`, `credential`, `private` oder `key` enthält, wird ohne Wert gezeigt.",
-      "Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter und die drei Listen der Konventionsprüfung.",
+      "Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter, die Sprache von `.h`-Dateien und die drei Listen der Konventionsprüfung.",
     ],
     columns: ["Schlüssel", "Bedeutung", "Mögliche Werte", "Standard", "Gesetzt in (nur Abweichungen)"],
     sources: { noProject: "nicht in der Projektdatei", lower: "Projektdatei: nur senken", app: "App: ab nächstem Scan", locked: "in der App gesperrt: sicherheitsrelevant", lockedData: "in der App gesperrt: löscht Daten", fileOnly: "nicht in der App: Konfigurationsdatei" },

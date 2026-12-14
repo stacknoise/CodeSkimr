@@ -32,7 +32,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 ### Limits
 
 - A key with a name that contains `token`, `secret`, `password`, `credential`, `private` or `key` is shown without its value.
-- Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches and the three lists of the convention checks.
+- Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches, the language of `.h` files and the three lists of the convention checks.
 
 ## Annotations
 
