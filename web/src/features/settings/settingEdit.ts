@@ -1,6 +1,7 @@
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import {
+  CHOICE_OPTIONS,
   FLOAT_PATTERN,
   INT_PATTERN,
   LIST_LINE_BREAK,
@@ -13,9 +14,12 @@ import {
 /** One of the kinds of value the dialog edits. */
 export type ValueKind = (typeof VALUE_KIND)[keyof typeof VALUE_KIND];
 
-/** The kind of a value from the TOML text of its default: a switch, a whole number or a number
- * with a fraction. */
-export function kindOf(defaultText: string): ValueKind {
+/** The kind of the value of the setting `key` from the TOML text of its default: one of a fixed
+ * set of words, a list, a switch, a whole number or a number with a fraction. */
+export function kindOf(defaultText: string, key: string): ValueKind {
+  if (key in CHOICE_OPTIONS) {
+    return VALUE_KIND.choice;
+  }
   if (defaultText.startsWith(LIST_OPEN)) {
     return VALUE_KIND.list;
   }
@@ -31,6 +35,7 @@ export const KIND_TEXTS: Record<ValueKind, MessageKey> = {
   int: I18N_KEYS.SETTINGS_SETTING_KIND_INT,
   float: I18N_KEYS.SETTINGS_SETTING_KIND_FLOAT,
   list: I18N_KEYS.SETTINGS_SETTING_KIND_LIST,
+  choice: I18N_KEYS.SETTINGS_SETTING_KIND_CHOICE,
 };
 
 /** The entries of a list given as TOML text; empty if the text is no list of strings. The server
@@ -65,7 +70,7 @@ export function linesToList(text: string): string[] {
 /** The value the field text stands for, or `null` if the text is no value of the kind. */
 export function parseEntry(kind: ValueKind, text: string): number | boolean | null {
   const trimmed = text.trim();
-  if (kind === VALUE_KIND.list) {
+  if (kind === VALUE_KIND.list || kind === VALUE_KIND.choice) {
     return null;
   }
   if (kind === VALUE_KIND.switch) {

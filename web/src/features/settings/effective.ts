@@ -95,14 +95,14 @@ function sameSettings(current: EffectiveSettings | null, answer: EffectiveSettin
   return current !== null && JSON.stringify(current) === JSON.stringify(answer);
 }
 
-/** Saves a number, a switch or a list of texts of one setting, or forgets the saved value with `null`, and reads
+/** Saves a number, a switch, a choice or a list of texts of one setting, or forgets the saved value with `null`, and reads
  * the settings again.
  *
  * @throws ApiError if the server refuses the value or cannot write it.
  */
 export async function saveSettingValue(
   key: string,
-  value: number | boolean | string[] | null,
+  value: number | boolean | string | string[] | null,
 ): Promise<void> {
   await runCommand(SET_VALUE_COMMAND, { key, value });
   await loadEffectiveSettings();
@@ -189,7 +189,7 @@ export function displayValue(setting: EffectiveSetting): string {
 }
 
 /** The content of a TOML string in quotes; `null` if the text is not one. */
-function plainString(text: string): string | null {
+export function plainString(text: string): string | null {
   if (text.startsWith("'") && text.endsWith("'") && text.length > 1) {
     return text.slice(1, text.length - 1);
   }

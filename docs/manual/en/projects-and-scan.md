@@ -320,6 +320,8 @@ header_language = "cpp"
 
 Possible values are `"c"`, `"cpp"` and the default `"auto"` (the rule above). A value that names no language that can read `.h` is ignored and noted in the log. The setting applies to the whole project from the next scan, and the headers are read again if it changes the language.
 
+In the app, `scan.header_language` is under **Parameters** in the settings: **Change** opens a dropdown with "Automatic, by the project", "C" and "C++". A value from the app holds for all projects; the `.codeskimr.toml` of a project wins over it.
+
 ## Looking at scans and snapshots
 
 The tab **Scan** has two lists.

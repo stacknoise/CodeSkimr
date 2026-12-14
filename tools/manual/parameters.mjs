@@ -135,6 +135,7 @@ function rules() {
     level2: rustList(APP, "UI_EDIT_LEVEL2_KEYS"),
     level2Start: rustList(APP, "UI_EDIT_LEVEL2_START_KEYS"),
     lists: rustList(APP, "UI_EDIT_LIST_KEYS"),
+    choices: rustList(APP, "UI_EDIT_CHOICE_KEYS"),
     locked: rustList(APP, "UI_EDIT_LOCKED_KEYS"),
     untrusted: rustList(CFG, "UNTRUSTED_PROJECT_TABLES"),
     untrustedSub: pairs(rustList(CFG, "UNTRUSTED_PROJECT_SUBTABLES")),
@@ -156,7 +157,8 @@ function isUntrusted(entry, r, table) {
 
 function isSettable(entry, r) {
   const kind = kindOf(entry.raw);
-  return kind !== "text" && (kind !== "list" || r.lists.includes(entry.key));
+  if (kind === "text") return r.choices.includes(entry.key);
+  return kind !== "list" || r.lists.includes(entry.key);
 }
 
 /** What the app does with a key, only when it is not the usual "changeable, from the next start"; "" otherwise. */

@@ -116,7 +116,17 @@ export const VALUE_KIND = {
   int: "int",
   float: "float",
   list: "list",
+  choice: "choice",
 } as const;
+/** The words of the settings that hold one of a fixed set, by key, with the text the dialog shows for
+ * each; they are the words the server accepts (`UI_EDIT_CHOICE_KEYS` in `crates/app/src/consts.rs`). */
+export const CHOICE_OPTIONS: Record<string, readonly { value: string; label: MessageKey }[]> = {
+  "scan.header_language": [
+    { value: "auto", label: I18N_KEYS.SETTINGS_SETTING_CHOICE_AUTO },
+    { value: "c", label: I18N_KEYS.SETTINGS_SETTING_CHOICE_C },
+    { value: "cpp", label: I18N_KEYS.SETTINGS_SETTING_CHOICE_CPP },
+  ],
+};
 /** Rows of the field of a list. */
 export const LIST_FIELD_ROWS = 8;
 /** A default written as a TOML list starts with this. */
