@@ -135,6 +135,29 @@ function Mark(props: {
   );
 }
 
+/** All strands, the heaviest last so that it lies on top. */
+function Strands(props: {
+  cells: MatrixCell[];
+  circle: Circle;
+  strength: number;
+  chosen: string | null;
+  only: boolean;
+}) {
+  return (
+    <For each={byWeight(props.cells)}>
+      {(cell) => (
+        <Strand
+          cell={cell}
+          circle={props.circle}
+          strength={props.strength}
+          chosen={props.chosen}
+          only={props.only}
+        />
+      )}
+    </For>
+  );
+}
+
 /** The picture: the arcs of the layers, the strands, the dots and the names of the modules. */
 function Picture(props: {
   circle: Circle;
@@ -153,17 +176,13 @@ function Picture(props: {
       aria-label={t(I18N_KEYS.GRAPH_BUNDLED_ARIA)}
     >
       <For each={props.circle.arcs}>{(arc) => <path d={arc.path} class={styles.arc} />}</For>
-      <For each={byWeight(props.cells)}>
-        {(cell) => (
-          <Strand
-            cell={cell}
-            circle={props.circle}
-            strength={props.strength}
-            chosen={props.hover ?? props.chosen}
-            only={props.only}
-          />
-        )}
-      </For>
+      <Strands
+        cells={props.cells}
+        circle={props.circle}
+        strength={props.strength}
+        chosen={props.hover ?? props.chosen}
+        only={props.only}
+      />
       <For each={props.circle.leaves}>
         {(leaf) => (
           <Mark

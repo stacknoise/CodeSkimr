@@ -21,10 +21,10 @@ import { keepView, recall } from "../viewMemory";
 import { useSizeReport } from "../useSizeReport";
 import canvas from "../GraphCanvas.module.css";
 import { ARROW, SHOW, SHOW_OPTIONS, type Show as ShowChoice } from "./consts";
-import { place } from "./geometry";
+import { place, type Placed } from "./geometry";
 import { pictureLines } from "./lines";
 import { PicturePanel } from "./PicturePanel";
-import { PictureSvg } from "./PictureSvg";
+import { PictureSvg, type PictureState } from "./PictureSvg";
 import { chipText } from "./text";
 import {
   clearPicture,
@@ -126,6 +126,18 @@ function useGroupMemory(): void {
   );
 }
 
+/** What the drawing needs: the places, the selection, and which arrows the choice of "Show" and the legend hide. */
+function stateOf(placed: Placed, show: ShowChoice): PictureState {
+  return {
+    placed,
+    selected: pictureSelected(),
+    violationsLit: show === SHOW.violations,
+    isHidden: (kind) =>
+      pictureLines.isHidden(kind) || (show === SHOW.violations && kind !== ARROW.violation),
+    onSelect: selectGroup,
+  };
+}
+
 /** The drawing with the zoom and the pan of the other diagrams: the wheel zooms around the pointer,
  * a drag on the background pans, and the picture is fitted when it is read and on "Fit". */
 function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: number }) {
@@ -133,8 +145,7 @@ function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: numbe
   const [view, setView] = createSignal<View>({ scale: 1, x: 0, y: 0 });
   const [size, setSize] = createSignal<Size>({ width: 0, height: 0 });
   const placed = createMemo(() => place(props.model, chipText));
-  const isHidden = (kind: string) =>
-    pictureLines.isHidden(kind) || (props.show === SHOW.violations && kind !== ARROW.violation);
+  const state = (): PictureState => stateOf(placed(), props.show);
   const navigation = useNavigation(() => area, view, setView);
   const refit = () => setView(fit(placed(), size()));
   createEffect(on([placed, size, () => props.fitting], refit));
@@ -157,15 +168,7 @@ function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: numbe
           transform: transformOf(view()),
         }}
       >
-        <PictureSvg
-          state={{
-            placed: placed(),
-            selected: pictureSelected(),
-            violationsLit: props.show === SHOW.violations,
-            isHidden,
-            onSelect: selectGroup,
-          }}
-        />
+        <PictureSvg state={state()} />
       </div>
     </div>
   );
