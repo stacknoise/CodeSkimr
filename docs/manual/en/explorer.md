@@ -292,4 +292,6 @@ Every explanation carries the note "AI · may contain mistakes" and should be ch
 
 ![The view "AI explanation" with the explanation next to the code](../../screenshots/explain-ai/answer-petrol.png)
 
+![The AI explanation of a whole type on the type page](../../screenshots/explain-ai/type-petrol.png)
+
 ![The AI explanation of a constant: the tab "Explanation" is on, "Sequence" is greyed out](../../screenshots/explain-ai/declaration-petrol.png)

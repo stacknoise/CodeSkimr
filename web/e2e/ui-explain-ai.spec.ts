@@ -31,6 +31,8 @@ const SOURCE = [
   "}",
   "",
 ].join("\n");
+const TYPE_EXPLANATION =
+  "Basket is the shopping basket: it adds up the prices of its items and holds the highest number of items it may take.";
 const LIMIT_EXPLANATION =
   "Limit is a constant of the basket: the highest number of items a basket may hold, set to 100.";
 const EXPLANATION =
@@ -94,9 +96,15 @@ inEachTheme("sets up the AI explanation and shows it", async (page, harness, inf
 
   // The same view for a declaration without a body: the explanation works there, the flow diagram
   // and the pseudocode do not (ADR 0228).
-  spoken = LIMIT_EXPLANATION;
   const tree = page.getByRole("tree", { name: "Structure" });
+  spoken = TYPE_EXPLANATION;
   await tree.getByText("Basket", { exact: true }).click();
+  // The whole type is explained on its own page; the page keeps the tab "Explanation" of the member.
+  await expect(page.getByText(/Nothing sent yet/)).toBeVisible({ timeout: SCAN_MS });
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(TYPE_EXPLANATION)).toBeVisible({ timeout: SCAN_MS });
+  await shot(page, SHOTS, `type-${theme}`, info);
+  spoken = LIMIT_EXPLANATION;
   // The page of the type keeps the tab "Explanation" of the member; the table of members is on "Overview".
   await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("button", { name: /Limit/ }).first().click();
