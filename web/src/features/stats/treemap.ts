@@ -6,6 +6,7 @@ import {
   NAME_CUT,
   NOT_FOUND,
   PARENT_STEP,
+  GROUP_FIELD,
   REST_FIELD,
   PATH_SEPARATOR,
 } from "./consts";
@@ -261,7 +262,7 @@ function layoutBundled<Item extends MapFile | Group>(
 
 /** Whether an item of a bundle is a folder (else a file). */
 export function isGroup(item: MapFile | Group): item is Group {
-  return "files" in item;
+  return GROUP_FIELD in item;
 }
 
 /** The layout of a bundle on its own: every bundled area gets room, none is bundled again. */

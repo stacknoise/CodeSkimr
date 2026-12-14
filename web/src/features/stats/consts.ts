@@ -486,3 +486,6 @@ export const ESCAPE_KEY = "Escape";
 export const PARENT_STEP = 2;
 /** The field that only a bundle of small areas has. */
 export const REST_FIELD = "count";
+
+/** The field that only a folder has (a file of the map has none): its files. */
+export const GROUP_FIELD = "files";
