@@ -7,15 +7,10 @@ import { JOB_STATUS, ORIGIN_BROWSER, STAGE_TEXT, STAGES } from "../scan/consts";
 import type { JobInfo } from "../scan/jobs";
 import { isOpen } from "../scan/jobs";
 import { originText } from "../scan/jobsView";
-import { KIND, KIND_TEXT, LANGUAGE_SEPARATOR, META_SEPARATOR, SPAN, SPAN_DECIMALS } from "./consts";
+import { KIND, KIND_TEXT, META_SEPARATOR, SPAN, SPAN_DECIMALS } from "./consts";
 
-/** The languages of a stage 2 run, one indexer run for all of them, as one text. */
-function languagesOf(job: JobInfo): string {
-  const all = job.languages ?? [];
-  return all.length > 0 ? all.join(LANGUAGE_SEPARATOR) : (job.language ?? "");
-}
-
-/** The words for what a job does: a scan says whether it is full, stage 2 says its language. */
+/** The words for what a job does: a scan says whether it is full. Stage 2 has no language in its
+ * title, as one run can check several languages and the last one would look like the only one. */
 export function titleOf(job: JobInfo): string {
   if (job.kind === KIND.scan && job.mode !== null) {
     return t(
@@ -23,10 +18,6 @@ export function titleOf(job: JobInfo): string {
         ? I18N_KEYS.JOBS_KIND_SCAN_INCREMENTAL
         : I18N_KEYS.JOBS_KIND_SCAN_FULL,
     );
-  }
-  const languages = languagesOf(job);
-  if (job.kind === KIND.level2 && languages !== "") {
-    return t(I18N_KEYS.JOBS_KIND_LEVEL2_LANGUAGE, { language: languages });
   }
   const key = KIND_TEXT[job.kind];
   return key === undefined ? job.kind : t(key);

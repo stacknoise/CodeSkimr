@@ -72,11 +72,11 @@ async function renderPanel(jobs: JobInfo[]) {
 }
 
 describe("the words of a job", () => {
-  it("names what it does, with mode and language", () => {
+  it("names what it does, with its mode", () => {
     expect(titleOf(RUNNING)).toBe("Scan (full)");
     expect(titleOf({ ...RUNNING, mode: "incremental" })).toBe("Scan (incremental)");
     expect(titleOf({ ...RUNNING, kind: "level2", mode: null, language: "rust" })).toBe(
-      "Level 2 check (rust)",
+      "Level 2 check",
     );
     expect(
       titleOf({
@@ -86,7 +86,7 @@ describe("the words of a job", () => {
         language: null,
         languages: ["typescript", "javascript", "tsx"],
       }),
-    ).toBe("Level 2 check (typescript/javascript/tsx)");
+    ).toBe("Level 2 check");
     expect(titleOf(DONE)).toBe("Load statistics");
     expect(titleOf({ ...DONE, kind: "other" })).toBe("other");
   });
