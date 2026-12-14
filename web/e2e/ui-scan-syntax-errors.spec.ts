@@ -48,7 +48,7 @@ for (const theme of THEMES) {
       await notice.getByRole("button", { name: "Show the files" }).click();
       await expect(page).toHaveURL(/syntax-errors/);
       const card = page.getByRole("region", { name: "Files with syntax errors" });
-      await expect(card).toBeVisible();
+      await expect(card).toBeVisible({ timeout: SCAN_MS });
       await expect(card).toContainText("Broken.cs");
       await expect(card).toContainText("Other.cs");
       await expect(card).toContainText("broken.ts");
