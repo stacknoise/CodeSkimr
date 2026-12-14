@@ -9,6 +9,14 @@ import { loadFrames } from "./frameLoad";
 import { COMMAND, DEFAULT_DEPTH, SHOW, TRAIL_LIMIT, type Show } from "./consts";
 import type { SequenceAnswer } from "./types";
 
+const [backOffered, setBackOffered] = createSignal(true);
+/** Whether the screens offer the way back over the jumps of the sequence. */
+export const backIsOffered = backOffered;
+/** Takes the way back away where no jump can ever happen, such as in an export page. */
+export function withdrawBack(): void {
+  setBackOffered(false);
+}
+
 const [answer, setAnswer] = createSignal<SequenceAnswer | null>(null);
 const [busy, setBusy] = createSignal(false);
 const [failure, setFailure] = createSignal<Failure | null>(null);
