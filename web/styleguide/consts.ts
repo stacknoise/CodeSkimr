@@ -424,7 +424,12 @@ export const VIEWS = [
   { id: "map", text: "Map" },
   { id: "matrix", text: "Matrix" },
 ];
-export const DEPTHS = ["1", "2", "3", "all"].map((id) => ({ id, text: id }));
+export const DEPTHS = [
+  { id: "1", text: "1" },
+  { id: "2", text: "2" },
+  { id: "3", text: "3" },
+  { id: "all", text: "all" },
+];
 export const LEVELS = [
   { id: "layers", text: "Layers" },
   { id: "namespaces", text: "Namespaces" },

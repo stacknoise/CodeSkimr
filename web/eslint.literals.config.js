@@ -76,7 +76,7 @@ const CONST_FILE_SHAPE = [
 
 export default tseslint.config(
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "styleguide/**/*.{ts,tsx}"],
     ignores: [...TEST_FILES, ...CONST_FILES, ...GENERATED_FILES],
     languageOptions: { parser: tseslint.parser },
     plugins: { i18next, "@typescript-eslint": tseslint.plugin },
@@ -98,7 +98,10 @@ export default tseslint.config(
     },
   },
   {
-    files: CONST_FILES.map((file) => file.replace("**/", "src/**/")),
+    files: CONST_FILES.flatMap((file) => [
+      file.replace("**/", "src/**/"),
+      file.replace("**/", "styleguide/**/"),
+    ]),
     languageOptions: { parser: tseslint.parser },
     rules: { "no-restricted-syntax": ["error", ...CONST_FILE_SHAPE] },
   },
