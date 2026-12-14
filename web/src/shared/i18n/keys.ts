@@ -3520,6 +3520,7 @@ export const I18N_KEYS = {
   RENAME_FAILED: "rename-failed",
   RENAME_ESC: "rename-esc",
   RENAME_BY_FILE: "rename-by-file",
+  RENAME_COL_SYMBOL: "rename-col-symbol",
   RENAME_COL_FILE: "rename-col-file",
   RENAME_COL_LINE: "rename-col-line",
   RENAME_COL_CODE: "rename-col-code",

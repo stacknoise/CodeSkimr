@@ -53,7 +53,13 @@ export const SIGNATURE_OPEN = " (";
 export const SIGNATURE_CLOSE = ")";
 
 /** The columns of the two lists of the dialog, by id. */
-export const RENAME_COLUMN = { file: "file", line: "line", code: "code", kind: "kind" } as const;
+export const RENAME_COLUMN = {
+  symbol: "symbol",
+  file: "file",
+  line: "line",
+  code: "code",
+  kind: "kind",
+} as const;
 
 /** The names under which the column widths of the two lists are kept. */
 export const RENAME_TABLE_KEY = { sites: "rename.sites", texts: "rename.texts" } as const;

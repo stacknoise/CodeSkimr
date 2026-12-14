@@ -162,6 +162,8 @@ pub struct TextHit {
     pub text: String,
     /// What the line is.
     pub kind: TextKind,
+    /// The innermost symbol whose lines hold the line, if the index knows one.
+    pub container: Option<SymbolLabel>,
 }
 
 /// The lines with the old name that the index does not explain.
@@ -463,9 +465,32 @@ fn text_of(
                 path: mention.path.as_str().to_owned(),
                 line: mention.line,
                 text: mention.text,
+                container: None,
             })
             .collect(),
     })
+}
+
+/// Names the symbol that holds each text hit; a failed lookup leaves the hits as they are.
+fn with_containers(
+    ports: &RenamePorts<'_>,
+    ask: &RenameAsk<'_>,
+    mut text: TextOutcome,
+) -> TextOutcome {
+    let lines: Vec<(RelativePath, u32)> = text
+        .hits
+        .iter()
+        .filter_map(|hit| Some((RelativePath::new(hit.path.as_str()).ok()?, hit.line)))
+        .collect();
+    let Ok(found) = ports.usages.containers_at(ask.snapshot, &lines) else {
+        return text;
+    };
+    if found.len() == text.hits.len() {
+        for (hit, container) in text.hits.iter_mut().zip(found) {
+            hit.container = container;
+        }
+    }
+    text
 }
 
 fn count_layers(sites: &[Site]) -> Vec<LayerCount> {
@@ -545,7 +570,7 @@ fn with_code(ports: &RenamePorts<'_>, ask: &RenameAsk<'_>, mut sites: Vec<Site>)
 /// A coded failure of a port: the `STO` group of the index, `SRC-201` of the text search.
 pub fn preview(ports: &RenamePorts<'_>, ask: &RenameAsk<'_>) -> Result<RenamePreview, CodedError> {
     let (all, beyond) = sites_of(ports, ask)?;
-    let text = text_of(ports, ask, &all)?;
+    let text = with_containers(ports, ask, text_of(ports, ask, &all)?);
     let files: HashSet<&str> = all.iter().map(|site| site.path.as_str()).collect();
     Ok(RenamePreview {
         new_name: ask.new_name.to_owned(),

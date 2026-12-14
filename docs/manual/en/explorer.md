@@ -233,6 +233,8 @@ The explorer can open a member in your editor through a link. The template is `e
 - **Symbols that already have the new name:** with a note if the signature is the same (they clash) or different (it may be an overload).
 - **Lines of the project folder that hold the old name as text:** documentation, configuration, strings, `nameof`, comments, which no index can attribute.
 
+Both lists have a column **Symbol**: the method, function or class that holds the line. A click on the name opens it in the explorer and closes the dialog. For a text line the cell stays empty if no symbol holds the line.
+
 Good to know:
 
 - A public symbol is marked: callers outside the project are not seen.
