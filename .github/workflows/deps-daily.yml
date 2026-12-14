@@ -49,7 +49,7 @@ jobs:
       # standard library and the pinned modules of each tool.
       - name: govulncheck (Go measuring tools)
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          GOTOOLCHAIN=local go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           for tool in truth_go truth_go_refs; do
             (cd "tools/accuracy/$tool" && GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...)
           done
@@ -57,9 +57,11 @@ jobs:
         working-directory: tools/accuracy/truth_csharp
         run: |
           dotnet restore --locked-mode
-          report="$(dotnet list package --vulnerable --include-transitive 2>&1)"
+          # A failing `dotnet list` must fail the step too, not pass silently.
+          status=0
+          report="$(dotnet list package --vulnerable --include-transitive 2>&1)" || status=$?
           echo "$report"
-          if grep -q "has the following vulnerable packages" <<< "$report"; then
+          if [ "$status" -ne 0 ] || grep -q "has the following vulnerable packages" <<< "$report"; then
             exit 1
           fi
 
