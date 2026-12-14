@@ -1,11 +1,14 @@
+/* The two bars take their height from here; a panel that sticks in the main area needs it. */
 .root {
+    --top-bar-height: 48px;
+    --status-bar-height: 28px;
     height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
 .top {
-    height: 48px;
+    height: var(--top-bar-height);
     flex: none;
     display: flex;
     align-items: center;

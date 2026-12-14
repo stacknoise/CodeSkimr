@@ -14,12 +14,13 @@
 }
 
 /* A panel that follows a long list on a page with its own margin (the statistics): a card with a
-   border on every side that keeps its own height and sticks below the page head. */
+   border on every side that keeps its own height and sticks flush to the top of the scrolled area. */
 .sticky {
     position: sticky;
-    top: var(--space-12);
+    top: 0;
     align-self: flex-start;
-    max-height: calc(100vh - 2 * var(--space-12));
+    /* as high as the scrolled area: the window less the top bar and the status bar */
+    max-height: calc(100vh - var(--top-bar-height, 0px) - var(--status-bar-height, 0px));
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
 }

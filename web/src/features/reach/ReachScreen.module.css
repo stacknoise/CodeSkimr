@@ -116,3 +116,18 @@
     flex-direction: column;
     gap: var(--space-8);
 }
+
+/* The state and its chip may break into two lines instead of ending in an ellipsis. */
+.table td.state {
+    white-space: normal;
+    overflow: visible;
+}
+
+.pathLine {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+}
+
+.tests .jump {
+    overflow-wrap: anywhere;
+}

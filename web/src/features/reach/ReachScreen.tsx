@@ -8,7 +8,7 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHead } from "../../shared/table/SortHead";
 import type { SortState } from "../../shared/table/sort";
 import { cx } from "../../shared/ui/cx";
-import { SidePanel } from "../../shared/layout/SidePanel";
+import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
 import { Pill } from "../../shared/ui/Pill";
 import { Select } from "../../shared/ui/Select";
@@ -155,7 +155,7 @@ function Row(props: { row: ReachRow; selected: boolean; onPick: () => void }) {
       </td>
       <td>{props.row.visibility ?? ""}</td>
       <td class={styles.number}>{count(props.row.usages, currentLanguage())}</td>
-      <td>
+      <td class={styles.state}>
         <StatePill row={props.row} />
         {SPACE}
         <Show when={props.row.reach !== REACH_STATE.notReached}>
@@ -229,9 +229,13 @@ function Panel(props: { project: number; row: ReachRow | undefined; onlyChecked:
       <Show when={props.row} fallback={<p class={styles.note}>{t(I18N_KEYS.REACH_PANEL_PICK)}</p>}>
         {(row) => (
           <>
-            <div class={styles.title} title={row().qualified_name}>
-              {splitName(row().qualified_name).short}
-            </div>
+            <SidePanelHead
+              kind={row().kind}
+              title={splitName(row().qualified_name).short}
+              label={row().qualified_name}
+              code
+            />
+            <div class={cx(styles.note, styles.pathLine)}>{row().path}</div>
             <div class={styles.note}>
               {t(I18N_KEYS.REACH_PANEL_USAGES)}:{SPACE}
               {t(I18N_KEYS.REACH_PANEL_USAGES_VALUE, { count: row().usages })}
