@@ -44,6 +44,7 @@ import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
 import styles from "./HitList.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The code line of a hit with the used symbol marked and the code in the syntax colours of its
  * file; empty while the code is not there. */
@@ -152,7 +153,8 @@ function Bridges(props: { links: BridgeHit[]; total: number }) {
 /** The box that narrows the list to the rows that contain what the user types. */
 function FilterBox() {
   return (
-    <input
+    <TextInput
+      mono
       class={styles.filter}
       type="search"
       value={hitFilter()}

@@ -22,6 +22,8 @@ import {
 } from "./effective";
 import { loadUiSettings, saveIndexerMemory, uiSettings } from "./indexerMemory";
 import styles from "./IndexerMemoryPanel.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
+import { INPUT_MODE } from "../../shared/ui/consts";
 
 /** What a row says below its buttons after the last action. */
 const NOTE = { none: "none", saved: "saved", failed: "failed", invalid: "invalid" } as const;
@@ -147,11 +149,12 @@ function MemoryField(props: {
   onInput: (text: string) => void;
 }) {
   return (
-    <input
+    <TextInput
+      mono
       id={props.id}
       class={styles.field}
       type="text"
-      inputmode="numeric"
+      inputmode={INPUT_MODE.numeric}
       aria-label={t(I18N_KEYS.SETTINGS_INDEXER_MEMORY_FIELD, { name: props.name })}
       value={props.value}
       disabled={props.disabled}

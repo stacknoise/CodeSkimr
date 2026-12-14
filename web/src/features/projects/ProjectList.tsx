@@ -14,6 +14,7 @@ import { removingNow } from "./removing";
 import { stateOf } from "./state";
 import type { ProjectRow } from "./types";
 import styles from "./ProjectList.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The line under the name: the main language and when the project was last scanned. */
 function line(row: ProjectRow): string {
@@ -106,15 +107,13 @@ function Head(props: { onNew: () => void }) {
 /** The field that narrows the list by name. */
 function Filter(props: { value: string; onType: (value: string) => void }) {
   return (
-    <input
-      class={styles.filter}
+    <TextInput
       type="search"
       aria-label={t(I18N_KEYS.PROJECTS_FILTER_LABEL)}
       placeholder={t(I18N_KEYS.PROJECTS_FILTER_PLACEHOLDER)}
       value={props.value}
       onInput={(event) => props.onType(event.currentTarget.value)}
       spellcheck={false}
-      autocomplete="off"
     />
   );
 }

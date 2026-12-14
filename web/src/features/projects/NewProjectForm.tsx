@@ -50,6 +50,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { BareButton, Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./NewProjectForm.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** Props of the form: the source field belongs to the screen, which fills it on a drop and
  * focuses it on the key N. */
@@ -100,7 +101,8 @@ function SourceField(props: NewProjectFormProps & { kind: SourceKind; children: 
         {t(git() ? I18N_KEYS.PROJECTS_FIELD_ADDRESS : I18N_KEYS.PROJECTS_SOURCE_FOLDER)}
       </label>
       <div class={styles.pair}>
-        <input
+        <TextInput
+          mono
           id="source"
           ref={props.setInput}
           class={styles.source}
@@ -112,7 +114,6 @@ function SourceField(props: NewProjectFormProps & { kind: SourceKind; children: 
           )}
           onInput={(event) => props.onSource(event.currentTarget.value)}
           spellcheck={false}
-          autocomplete="off"
         />
         {props.children}
       </div>
@@ -127,13 +128,13 @@ function BranchField(props: { onBranch: (value: string) => void }) {
       <label for="branch" class={styles.label}>
         {t(I18N_KEYS.PROJECTS_FIELD_BRANCH)}
       </label>
-      <input
+      <TextInput
+        mono
         id="branch"
         class={styles.branch}
         value={DEFAULT_BRANCH}
         onInput={(event) => props.onBranch(event.currentTarget.value)}
         spellcheck={false}
-        autocomplete="off"
       />
     </div>
   );
@@ -260,14 +261,13 @@ function NameField(props: { value: string; onType: (value: string) => void }) {
         {t(I18N_KEYS.PROJECTS_FIELD_NAME)}{" "}
         <span class={styles.optional}>({t(I18N_KEYS.PROJECTS_FIELD_OPTIONAL)})</span>
       </label>
-      <input
+      <TextInput
         id="project-name"
         class={styles.name}
         value={props.value}
         title={t(I18N_KEYS.PROJECTS_NAME_HINT)}
         onInput={(event) => props.onType(event.currentTarget.value)}
         spellcheck={false}
-        autocomplete="off"
       />
     </div>
   );

@@ -35,6 +35,7 @@ import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
 import { useWindow } from "./useWindow";
 import styles from "./TreePane.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** Whether a row is the selected one: a member row by member, a type row by its type. */
 function selected(row: TreeRow): boolean {
@@ -164,14 +165,13 @@ function Item(props: {
 function Tools(props: { onReveal: () => void }) {
   return (
     <div class={styles.tools}>
-      <input
+      <TextInput
         class={styles.filter}
         value={treeFilter()}
         placeholder={t(I18N_KEYS.EXPLORER_FILTER_TREE)}
         aria-label={t(I18N_KEYS.EXPLORER_FILTER_TREE)}
         onInput={(event) => setTreeFilter(event.currentTarget.value)}
         spellcheck={false}
-        autocomplete="off"
       />
       <Button
         icon

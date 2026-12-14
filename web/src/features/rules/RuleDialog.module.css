@@ -66,20 +66,6 @@
     line-height: 1.45;
 }
 
-.input {
-    padding: var(--space-6) var(--space-10);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 12px var(--font-mono);
-}
-
-.input:focus {
-    border-color: var(--accent);
-    outline: 2px solid var(--accent-bg);
-}
-
 .toml {
     margin: 0;
     padding: var(--space-8) var(--space-12);

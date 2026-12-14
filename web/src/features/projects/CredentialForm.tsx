@@ -10,6 +10,8 @@ import { failureText } from "./failure";
 import { FailureDetails } from "./FailureDetails";
 import type { Failure } from "./projects";
 import styles from "./CredentialForm.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
+import { AUTOCOMPLETE_NEW_PASSWORD } from "../../shared/ui/consts";
 
 /** Props of the form: it tells the screen which credential was stored. */
 export interface CredentialFormProps {
@@ -73,14 +75,14 @@ interface FieldProps {
 /** One input of the form: a text field, or the password field for the secret. */
 function Field(props: FieldProps) {
   return (
-    <input
+    <TextInput
       ref={props.setRef}
       class={styles.input}
       type={props.secret ? "password" : undefined}
       aria-label={props.label}
       placeholder={props.label}
       spellcheck={false}
-      autocomplete={props.secret ? "new-password" : "off"}
+      autocomplete={props.secret ? AUTOCOMPLETE_NEW_PASSWORD : undefined}
       onKeyDown={props.onEnter}
     />
   );

@@ -28,6 +28,7 @@ import { Answered, Result } from "./Parts";
 import { MatchTable } from "./Tables";
 import type { SimilarAnswer } from "./types";
 import styles from "./LookupScreen.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const MODES: readonly { id: SimilarMode; label: MessageKey }[] = [
   { id: SIMILAR_MODE.snippet, label: I18N_KEYS.LOOKUP_MODE_SNIPPET },
@@ -86,8 +87,7 @@ function LanguageChoice(props: { project: number }) {
 function SymbolField(props: { project: number }) {
   return (
     <>
-      <input
-        class={`${styles.field} ${styles.fieldWide}`}
+      <TextInput
         type="search"
         aria-label={t(I18N_KEYS.LOOKUP_SYMBOL_LABEL)}
         placeholder={t(I18N_KEYS.LOOKUP_SYMBOL_PLACEHOLDER)}

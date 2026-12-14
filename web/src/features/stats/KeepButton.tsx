@@ -7,6 +7,7 @@ import { ROW_ICON } from "./consts";
 import { keepSymbol } from "./keep";
 import styles from "./KeepButton.module.css";
 import type { Row } from "./types";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The form that asks for the reason and writes the symbol into the exception list. */
 function ReasonForm(props: { row: Row; project: number; onDone: () => void }) {
@@ -23,7 +24,7 @@ function ReasonForm(props: { row: Row; project: number; onDone: () => void }) {
   };
   return (
     <form class={styles.form} onSubmit={save}>
-      <input
+      <TextInput
         type="text"
         required
         autofocus

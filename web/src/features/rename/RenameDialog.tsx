@@ -41,6 +41,7 @@ import {
 import { RenameTable, type ShownRow } from "./RenameTable";
 import type { Conflict, Preview, Site, TextHit } from "./types";
 import styles from "./RenameDialog.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const SITE_TEXT: Record<SiteBadge, [MessageKey, PillTone]> = {
   [BADGE.declaration]: [I18N_KEYS.RENAME_SITE_DECLARATION, TONE.accent],
@@ -347,7 +348,8 @@ function NameBar(props: {
       <KindBadge kind={shown().kind} />
       <code class={styles.old}>{shown().qualified_name}</code>
       <span aria-hidden="true">{ARROW}</span>
-      <input
+      <TextInput
+        mono
         ref={props.field}
         class={styles.field}
         type="text"

@@ -21,14 +21,15 @@ import { type BridgeDialog, closeDialog } from "./dialog";
 import { changed, inputOf, languageOf, ruleValid, sideOf, textOf } from "./edit";
 import type { BridgesOut, RuleInput, SideOut } from "./types";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** A labelled text field of the dialog. */
 function Field(props: { label: string; value: string; onInput: (value: string) => void }) {
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{props.label}</span>
-      <input
-        class={styles.input}
+      <TextInput
+        mono
         type="text"
         value={props.value}
         spellcheck={false}
@@ -44,7 +45,6 @@ function GlobField(props: { label: string; value: string; onInput: (value: strin
     <label class={styles.fld}>
       <span class={styles.label}>{props.label}</span>
       <textarea
-        class={styles.input}
         rows={GLOB_ROWS}
         spellcheck={false}
         value={props.value}

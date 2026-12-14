@@ -59,11 +59,6 @@ export const NAV = [
 export const ANCHOR = "#";
 
 export const DEVIATIONS: ReadonlyArray<readonly [string, string]> = [
-  [
-    "D1",
-    "No shared text input; about 40 files style a raw input themselves (heights 30, 34, 36; radius card or badge instead of button).",
-  ],
-  ["D2", "Search fields above lists have no common width (480, 320, 280, 200 px)."],
   ["D3", "12 or more own .chip classes with different height, radius and padding."],
   ["D4", "--kind-interface is used as a highlight colour (usages/GraphView, usages/HitList)."],
   [
@@ -74,7 +69,6 @@ export const DEVIATIONS: ReadonlyArray<readonly [string, string]> = [
     "D6",
     "Several own .badge classes next to Pill (Level2Panel, RulesScreen, ScopePanel, BridgesScreen, Explain, Sequence, scan/Lists).",
   ],
-  ["D7", "The ESLint rule against raw controls covers button and select, not input."],
   [
     "D8",
     "ToggleGroup is still used in 10 features although choices with more than one option become dropdowns.",
@@ -266,12 +260,14 @@ export const SECTIONS = {
   input: {
     id: "input",
     title: "Switches, checkboxes and input fields",
-    component: "ToggleSwitch, CheckboxLabel, SearchField",
-    importPath: "shared/ui/ToggleSwitch.tsx, CheckboxLabel.tsx, SearchField.tsx",
+    component: "ToggleSwitch, CheckboxLabel, TextInput, SearchField",
+    importPath: "shared/ui/ToggleSwitch.tsx, CheckboxLabel.tsx, TextInput.tsx, SearchField.tsx",
     rule: "4",
     usage: `<ToggleSwitch checked={on()} onChange={setOn} title={reason}>{t(I18N_KEYS.LABEL)}</ToggleSwitch>
 <CheckboxLabel class={styles.row} checked={c()} onChange={setC}>{name}</CheckboxLabel>   // a choice in a list or tree
-<SearchField value={query()} label={t(I18N_KEYS.SEARCH)} onInput={setQuery} />          // above a list, left, at most 480 px`,
+<TextInput value={name()} onInput={(e) => setName(e.currentTarget.value)} />           // text, number, password; mono for code and paths
+<TextInput type="search" placeholder={label} aria-label={label} ... />                   // a search field in a toolbar, 320 px, never shrunk by its row
+<SearchField value={query()} label={t(I18N_KEYS.SEARCH)} onInput={setQuery} />          // the search field above a list, on a row of its own`,
     spec: [
       [
         "Switch",
@@ -283,13 +279,14 @@ export const SECTIONS = {
       ],
       [
         "Input field",
-        "no shared component for a text field yet; SearchField is the reference: height 32, --radius-button, padding 0 10, 13 px. Known deviations are listed at the end",
+        "TextInput: height 32, --radius-button, padding 0 10, 13 px, accent border and ring on focus; mono for code, paths and values. Every search field (type search) has the one width of 320 px, never shrunk by its row. A raw <input> is refused by the ESLint rule (checkbox, radio, range and file excepted)",
       ],
     ],
     dos: [],
     donts: [
       "A checkbox for an on/off option.",
-      "A text field with its own height, radius or width.",
+      "A raw <input> or a text field with its own height, radius, padding or width; class only places it.",
+      "A search field of another width than the common one.",
     ],
   },
   table: {
@@ -443,6 +440,8 @@ export const INPUT_TEXT = {
   switchOff: "Not available",
   checkbox: "Checkbox (item of a list)",
   search: "Search",
+  text: "Text input",
+  mono: "Mono input (code, paths)",
 } as const;
 
 export interface Row {

@@ -11,6 +11,7 @@ import { Button } from "../../shared/ui/Button";
 import { createRetention, deletedBy, validCount } from "./keptScans";
 import type { RetentionAnswer } from "./types";
 import styles from "./Retention.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 export type State = ReturnType<typeof createRetention>;
 
@@ -67,7 +68,8 @@ function Editor(props: { field: NumberField }) {
     <div class={styles.edit} role="group" aria-label={props.field.label}>
       <label class={styles.label}>
         {props.field.label}
-        <input
+        <TextInput
+          mono
           type="number"
           class={styles.input}
           min={1}

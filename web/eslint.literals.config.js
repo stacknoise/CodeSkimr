@@ -4,6 +4,7 @@
 // Needs the dev dependencies `eslint`, `typescript-eslint` and `eslint-plugin-i18next`.
 import i18next from "eslint-plugin-i18next";
 import tseslint from "typescript-eslint";
+import { RAW_INPUT_LEGACY } from "./eslint.input-legacy.js";
 
 /** Files where literals are allowed: tests and the `consts.ts` of a feature. */
 const TEST_FILES = [
@@ -35,6 +36,21 @@ const RAW_CONTROLS = [
   {
     selector: "JSXOpeningElement[name.name='select']",
     message: "Use `Select` of shared/ui/Select.tsx, not a raw <select> (same look everywhere).",
+  },
+];
+
+/**
+ * Every text input of the UI is `TextInput` of shared/ui (D1, D7 of the style guide). A raw
+ * `<input>` is refused unless it is a checkbox, a radio button, a slider or a file picker. The few
+ * files that still draw one themselves (an input inside a container of its own) are named in
+ * `RAW_INPUT_LEGACY`; that list may only shrink.
+ */
+const RAW_INPUT = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(checkbox|radio|range|file)$/]))",
+    message:
+      "Use `TextInput` of shared/ui/TextInput.tsx, not a raw <input> (same look everywhere).",
   },
 ];
 
@@ -72,7 +88,7 @@ export default tseslint.config(
       ],
       // `no-magic-numbers` lets `const limit = 4096` pass (a number "defined as a constant"), the
       // Rust lint does not: a number above 1 belongs in consts.ts, whatever it is assigned to.
-      "no-restricted-syntax": ["error", LITERAL_SELECTOR, ...RAW_CONTROLS],
+      "no-restricted-syntax": ["error", LITERAL_SELECTOR, ...RAW_CONTROLS, ...RAW_INPUT],
       // User-visible text lives in locales/, everything else in consts.ts.
       "i18next/no-literal-string": ["error", { mode: "all" }],
       // Functions of at most 40 lines of code (blueprint section 3), like CHK-104.
@@ -85,6 +101,11 @@ export default tseslint.config(
     files: CONST_FILES.map((file) => file.replace("**/", "src/**/")),
     languageOptions: { parser: tseslint.parser },
     rules: { "no-restricted-syntax": ["error", ...CONST_FILE_SHAPE] },
+  },
+  {
+    // Files that still draw a raw input (the list may only shrink, see `RAW_INPUT_LEGACY`).
+    files: RAW_INPUT_LEGACY,
+    rules: { "no-restricted-syntax": ["error", LITERAL_SELECTOR, ...RAW_CONTROLS] },
   },
   {
     // The components that draw the controls.

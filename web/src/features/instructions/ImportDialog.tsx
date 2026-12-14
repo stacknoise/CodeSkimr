@@ -9,6 +9,7 @@ import { CloseButton, NoFolder, TransferDialog } from "./TransferDialog";
 import type { FilesOut } from "./types";
 import shell from "./Conflict.module.css";
 import styles from "./Transfer.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The files that the dialog offers, each with a checkbox. */
 function Candidates(props: {
@@ -54,7 +55,7 @@ function OtherFile(props: { value: string; onInput: (value: string) => void }) {
   return (
     <label class={styles.field}>
       <span>{t(I18N_KEYS.INSTR_IMPORT_OTHER)}</span>
-      <input
+      <TextInput
         type="text"
         value={props.value}
         placeholder={t(I18N_KEYS.INSTR_IMPORT_OTHER_PLACEHOLDER)}

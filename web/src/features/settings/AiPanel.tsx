@@ -30,6 +30,8 @@ import {
 } from "./consts";
 import panel from "./SettingsScreen.module.css";
 import styles from "./AiPanel.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
+import { AUTOCOMPLETE_NEW_PASSWORD } from "../../shared/ui/consts";
 
 /** What the panel says after the last action. */
 const NOTE = { none: "none", saved: "saved", failed: "failed", invalid: "invalid" } as const;
@@ -72,11 +74,11 @@ function TextField(props: { label: string; value: string; onInput: (text: string
   return (
     <label class={styles.field}>
       <span>{props.label}</span>
-      <input
+      <TextInput
+        mono
         class={styles.input}
         value={props.value}
         spellcheck={false}
-        autocomplete="off"
         onInput={(event) => props.onInput(event.currentTarget.value)}
       />
     </label>
@@ -101,14 +103,15 @@ function KeyEditor(props: { onDone: (code: ErrorCode | null) => void; onCancel: 
   };
   return (
     <div class={styles.row}>
-      <input
+      <TextInput
+        mono
         ref={field}
         class={styles.input}
         type="password"
         aria-label={t(I18N_KEYS.SETTINGS_AI_KEY_FIELD)}
         placeholder={t(I18N_KEYS.SETTINGS_AI_KEY_FIELD)}
         spellcheck={false}
-        autocomplete="new-password"
+        autocomplete={AUTOCOMPLETE_NEW_PASSWORD}
       />
       <PrimaryButton onClick={() => void store()}>
         {t(I18N_KEYS.SETTINGS_AI_KEY_SAVE)}
@@ -281,7 +284,8 @@ function NumberRow(props: {
     <>
       <label class={styles.field}>
         <span>{props.label}</span>
-        <input
+        <TextInput
+          mono
           class={cx(styles.input, styles.short)}
           type="number"
           min={props.range[0]}

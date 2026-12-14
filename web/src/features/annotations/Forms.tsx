@@ -13,6 +13,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./Forms.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const SUBMIT_KEY = "Enter";
 
@@ -200,16 +201,14 @@ function DueAndAssignee(props: { fields: ReturnType<typeof useTaskFields> }) {
   return (
     <div class={styles.pair}>
       <Field label={t(I18N_KEYS.ANNOTATIONS_TASK_DUE)}>
-        <input
+        <TextInput
           type="date"
-          class={styles.input}
           value={fields.due()}
           onInput={(event) => fields.setDue(event.currentTarget.value)}
         />
       </Field>
       <Field label={t(I18N_KEYS.ANNOTATIONS_TASK_ASSIGNEE)}>
-        <input
-          class={styles.input}
+        <TextInput
           value={fields.assignee()}
           onInput={(event) => fields.setAssignee(event.currentTarget.value)}
         />
@@ -226,9 +225,8 @@ function TaskFields(props: { fields: ReturnType<typeof useTaskFields>; editing: 
   return (
     <>
       <Field label={t(I18N_KEYS.ANNOTATIONS_TASK_TITLE)}>
-        <input
+        <TextInput
           ref={first}
-          class={styles.input}
           value={fields.title()}
           onInput={(event) => fields.setTitle(event.currentTarget.value)}
         />

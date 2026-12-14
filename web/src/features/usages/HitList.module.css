@@ -61,16 +61,11 @@
     color: var(--muted);
 }
 
+/* The one place where the search field gives way: the head has the chips beside it. */
 .filter {
+    flex: 0 1 auto;
+    min-width: 160px;
     margin-left: auto;
-    width: 200px;
-    min-width: 0;
-    padding: var(--space-4) var(--space-8);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-badge);
-    background: var(--bg);
-    color: var(--ink-2);
-    font: 12px var(--font-mono);
 }
 .filter + .keys {
     margin-left: 0;

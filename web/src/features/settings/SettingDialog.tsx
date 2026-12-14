@@ -32,6 +32,8 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./SettingDialog.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
+import { INPUT_MODE } from "../../shared/ui/consts";
 
 /** What the dialog says after a failed save: a registered code if the server named one. */
 function failureText(error: unknown, kindText: string, list: boolean): string {
@@ -120,12 +122,13 @@ function Field(props: {
       </For>
     </Select>
   ) : (
-    <input
+    <TextInput
+      mono
       id={SETTING_DIALOG_FIELD_ID}
       ref={props.ref}
       class={styles.field}
       type="text"
-      inputMode="decimal"
+      inputMode={INPUT_MODE.decimal}
       spellcheck={false}
       value={props.text}
       onInput={(event) => props.onText(event.currentTarget.value)}

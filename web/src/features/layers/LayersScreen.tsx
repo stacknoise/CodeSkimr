@@ -36,6 +36,7 @@ import type { LayersData } from "./types";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import styles from "./LayersScreen.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The choice, the name of a new layer, and what they do together. */
 function useChoice() {
@@ -72,7 +73,7 @@ function NewLayerRow(props: { choice: Choice }) {
   const canCreate = () => choice.hasChoice() && choice.name().trim() !== "";
   return (
     <div class={styles.newRow}>
-      <input
+      <TextInput
         id={NEW_NAME_FIELD_ID}
         class={styles.field}
         value={choice.name()}

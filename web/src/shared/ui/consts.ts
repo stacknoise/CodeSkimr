@@ -167,6 +167,16 @@ export const BUTTON_TYPE = "button";
  * property of `ButtonProps`: only the named buttons set it, on their way to `Base`. */
 export const BUTTON_OWN_PROPS = ["variant", "small", "icon", "class", "ref"] as const;
 export const SELECT_OWN_PROPS = ["small", "class", "ref"] as const;
+/** Properties of a `TextInput` that it handles itself. */
+export const TEXT_INPUT_OWN_PROPS = ["mono", "class", "ref", "type"] as const;
+/** The type of an input that is a search field (it gets the common width). */
+export const SEARCH_TYPE = "search";
+export const TEXT_TYPE = "text";
+/** Values of `autocomplete` and `inputmode` that screens pass to a `TextInput`; the input itself
+ * switches the browser's autofill off unless a screen says otherwise. */
+export const AUTOCOMPLETE_OFF = "off";
+export const AUTOCOMPLETE_NEW_PASSWORD = "new-password";
+export const INPUT_MODE = { numeric: "numeric", decimal: "decimal" } as const;
 
 /** Roles and popup kinds that a `Button` takes (a literal text on a component is refused by lint). */
 export const ARIA_ROLE = {
