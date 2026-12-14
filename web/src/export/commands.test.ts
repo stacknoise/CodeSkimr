@@ -13,10 +13,9 @@ function usages(input: Partial<typeof ASK>): UsagesAnswer {
 }
 
 describe("the commands of the export", () => {
-  it("answer the project list, the tree and the map from the data", () => {
+  it("answer the project list, and the tree from the data", () => {
     expect(answer(DATA, "projects.list", undefined)).toMatchObject([{ id: 9, name: "demo" }]);
     expect(answer(DATA, "explorer.outline", { project: 9 })).toBe(DATA.outline);
-    expect(answer(DATA, "graph.layers", { project: 9 })).toBe(DATA.graph);
   });
 
   it("hand the short outline to the tree reader, which puts the full types back", () => {
@@ -53,12 +52,13 @@ describe("the commands of the export", () => {
   it("refuse an unknown symbol and an unknown command with a 404", () => {
     expect(() => answer(DATA, "explorer.symbol", { symbol: 77 })).toThrow(ApiError);
     expect(() => answer(DATA, "projects.add", { source: "x" })).toThrow(ApiError);
+    expect(() => answer(DATA, "graph.layers", { project: 9 })).toThrow(ApiError);
   });
 
   it("reject without data, and answer once data is installed", async () => {
-    await expect(runCommand("graph.layers")).rejects.toBeInstanceOf(ApiError);
+    await expect(runCommand("explorer.outline")).rejects.toBeInstanceOf(ApiError);
     installData(DATA);
-    await expect(runCommand("graph.layers")).resolves.toBe(DATA.graph);
+    await expect(runCommand("explorer.outline")).resolves.toBe(DATA.outline);
   });
 });
 

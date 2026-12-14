@@ -1,5 +1,8 @@
 import { createSignal } from "solid-js";
 import { runCommand } from "../../shared/api/commands";
+import { t } from "../../shared/i18n/i18n";
+import { I18N_KEYS } from "../../shared/i18n/keys";
+import { openSearchToPick } from "../search/search";
 import { failed, type Failure } from "../explorer/failure";
 import {
   COMMAND,
@@ -82,6 +85,18 @@ export function findSimilar(project: number): Promise<void> {
       ? { project, snippet: snippet(), language: language() }
       : { project, symbol: symbol().trim() };
   return ask<SimilarAnswer>(LOOKUP_TAB.similar, project, [COMMAND.similar, input], setSimilar);
+}
+
+/** Opens the search of the symbols to choose the function that the question starts from; the full
+ * name of the chosen one goes into the field, and the question runs at once. */
+export function pickFunction(project: number): void {
+  openSearchToPick({
+    title: t(I18N_KEYS.LOOKUP_SYMBOL_PICK_TITLE),
+    onPick: (hit) => {
+      setSymbol(hit.qualified_name);
+      void findSimilar(project);
+    },
+  });
 }
 
 /** Forgets what was typed and found. */

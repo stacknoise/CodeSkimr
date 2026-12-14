@@ -1713,9 +1713,6 @@ pub(crate) fn export_command(
             usages: UsagesQuery {
                 ports: usages_ports(store, config.mcp.max_depth),
             },
-            graph: GraphLayers {
-                ports: graph_ports(store, config.graph.clone()),
-            },
             max_references: config.export.max_references,
         },
         locations.existing_dir(&config.ui.dir),

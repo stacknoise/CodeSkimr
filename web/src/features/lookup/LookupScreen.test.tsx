@@ -13,6 +13,7 @@ vi.mock("../change/jump", () => ({
 
 import { setLanguage } from "../../shared/i18n/i18n";
 import { openProject } from "../../shared/project/active";
+import { searchPick } from "../search/search";
 import { answer, fetchMock, useServerSession } from "../../tests/commands";
 import { LookupScreen } from "./LookupScreen";
 import { resetLookup } from "./lookup";
@@ -248,6 +249,31 @@ describe("the tab Similar code", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Constants and keys" }));
     open();
     expect(screen.getByText("add_up")).toBeInTheDocument();
+  });
+
+  it("lets a function be chosen in the search and starts the question with its full name", async () => {
+    serve(SIMILAR);
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+    const request = searchPick();
+    expect(request).not.toBeNull();
+    request?.onPick({
+      id: 3,
+      name: "Total",
+      qualified_name: "Shop.Cart.Total",
+      kind: "method",
+      path: "src/cart.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    });
+    await screen.findByText("add_up");
+    const index = fetchMock.mock.calls.findIndex((call) =>
+      /search\.similar$/.test(String(call[0])),
+    );
+    expect(sent(index)).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
   });
 
   it("drops the language when the project changes to one without it", () => {

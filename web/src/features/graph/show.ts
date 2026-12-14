@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import { GRAPH_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import { runCommand } from "../../shared/api/commands";
@@ -6,9 +7,19 @@ import type { SymbolInfo } from "../explorer/types";
 import { DEPTH_ALL, LEVEL } from "./consts";
 import { setGraphDepth, setGraphLevel, wantLayer } from "./graph";
 
+const [graphOffered, setGraphOffered] = createSignal(true);
+/** Whether the screens offer the jumps to the dependency map. */
+export const graphIsOffered = graphOffered;
+/** Takes the jumps to the dependency map away where the page has no such map, such as in an
+ * export page. */
+export function withdrawGraph(): void {
+  setGraphOffered(false);
+}
+
 /** Shows the layer of a symbol selected on the dependency map (`G` in the explorer, `Ctrl+Enter` in
  * the quick search). A symbol that no layer owns, or one that cannot be read, shows nothing. */
 export async function showInGraph(project: number, symbol: number): Promise<void> {
+  if (!graphOffered()) return;
   try {
     const info = await runCommand<SymbolInfo>(COMMAND.symbol, { project, symbol });
     if (info.layer !== null) {

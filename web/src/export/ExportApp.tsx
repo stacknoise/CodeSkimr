@@ -1,7 +1,6 @@
 import { For } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
-import { GraphScreen } from "../features/graph/GraphScreen";
 import { QuickSearch } from "../features/search/QuickSearch";
 import { useSearchShortcut } from "../features/search/keys";
 import { focusSearch, openAdvancedSearch } from "../features/search/search";
@@ -10,7 +9,7 @@ import { t, currentLanguage } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
 import { cx } from "../shared/ui/cx";
 import { screenAt, type ScreenTable } from "../shared/ui/screenAt";
-import { EXPLORER_ROUTE, FLUSH_PATHS, GRAPH_ROUTE, USAGES_ROUTE, type Route } from "../app/consts";
+import { EXPLORER_ROUTE, FLUSH_PATHS, USAGES_ROUTE, type Route } from "../app/consts";
 import appStyles from "../app/App.module.css";
 import { BANNER_SEPARATOR, MS_PER_SECOND, SHORT_COMMIT } from "./consts";
 import { Crumb, RailLink, TopBar } from "../app/Frame";
@@ -19,13 +18,10 @@ import type { ExportData } from "./types";
 import styles from "./ExportApp.module.css";
 
 /** The screens of the export: the ones that read what a scan found. */
-const ROUTES: Route[] = [EXPLORER_ROUTE, GRAPH_ROUTE];
+const ROUTES: Route[] = [EXPLORER_ROUTE];
 
 /** The screens of the export by their path; the explorer answers every other path. */
-const SCREENS: ScreenTable = [
-  [GRAPH_ROUTE.path, GraphScreen],
-  [USAGES_ROUTE.path, UsagesScreen],
-];
+const SCREENS: ScreenTable = [[USAGES_ROUTE.path, UsagesScreen]];
 
 function Screen() {
   return <Dynamic component={screenAt(SCREENS, currentPath(), ExplorerScreen)} />;
