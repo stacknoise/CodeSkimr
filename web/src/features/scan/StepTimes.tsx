@@ -1,14 +1,14 @@
 import { For } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { seconds } from "../projects/format";
-import { MS_PER_SECOND, PERCENT, PERCENT_SIGN, STEP_TEXT } from "./consts";
+import { duration } from "../projects/format";
+import { PERCENT, PERCENT_SIGN, STEP_TEXT } from "./consts";
 import { slowestStep, totalMs } from "./run";
 import type { StepTime } from "./types";
 import styles from "./StepTimes.module.css";
 
 function took(ms: number): string {
-  return t(I18N_KEYS.SCAN_STEPS_UNIT, { seconds: seconds(ms / MS_PER_SECOND, currentLanguage()) });
+  return duration(ms, currentLanguage());
 }
 
 /** The name of a step; a step that a newer server reports and this page does not know is shown by

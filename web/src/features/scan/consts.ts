@@ -298,9 +298,6 @@ export const HISTORY_MOMENT: Intl.DateTimeFormatOptions = {
   timeStyle: "short",
 };
 
-/** The unit after a duration in seconds. */
-export const SECONDS_UNIT = " s";
-
 /** Between the parts of the note under a figure. */
 export const NOTE_SEPARATOR = " · ";
 

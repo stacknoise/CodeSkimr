@@ -5,14 +5,12 @@ import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { sortedBy } from "../../shared/table/sort";
-import { count, seconds } from "../projects/format";
+import { count, duration } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import {
   COMMAND_SCANS_LIST,
-  MS_PER_SECOND,
   RECENT_COLUMNS,
   RECENT_TABLE_KEY,
-  SECONDS_UNIT,
 } from "./consts";
 import { ListSection, type ListTexts } from "./ListSection";
 import { createProjectList } from "./listSource";
@@ -31,7 +29,7 @@ const columns = createTableColumns(
 function took(ms: number | null): string {
   return ms === null
     ? t(I18N_KEYS.SCAN_UNAVAILABLE)
-    : `${seconds(ms / MS_PER_SECOND, currentLanguage())}${SECONDS_UNIT}`;
+    : duration(ms, currentLanguage());
 }
 
 /** What a scan did: it made a new snapshot or confirmed the one it found. */
