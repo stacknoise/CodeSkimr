@@ -85,8 +85,8 @@ pub(crate) fn start(
     let spec = proxy_spec(run_id, &network, &proxy_name, proxy, hosts)?;
     let args =
         create_args(&spec).map_err(|error| ContainerRunError::Failed(Failure::Spec(error)))?;
-    engine.create(&args).map_err(|f| failed(&f))?;
-    confirm(engine, &spec)?;
+    let id = engine.create(&args).map_err(|f| failed(&f))?;
+    confirm(engine, &spec, &id)?;
     engine.attach_outside(&proxy_name).map_err(|f| failed(&f))?;
     engine
         .start_background(&proxy_name)

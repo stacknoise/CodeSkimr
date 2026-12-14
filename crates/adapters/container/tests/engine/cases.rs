@@ -101,9 +101,11 @@ fn the_engine_confirms_the_hardening_that_was_asked_for() {
     let _ = engine.remove_run_checked(run);
     let volume = format!("codeskimr-{run}-work");
     engine.create_volume(&volume, run).unwrap();
-    engine.create(&create_args(run, &["sleep", "1"])).unwrap();
-    let name = format!("codeskimr-{run}-indexer");
-    let json = engine.inspect(&name).unwrap();
+    let id = engine.create(&create_args(run, &["sleep", "1"])).unwrap();
+    // The id that `create` printed names the container as exactly as its name does.
+    let by_name = engine.inspect(&format!("codeskimr-{run}-indexer")).unwrap();
+    let json = engine.inspect(&id).unwrap();
+    assert_eq!(json, by_name);
     let tmpfs = ["/tmp".to_owned()];
     let expected = Expected {
         network: None,

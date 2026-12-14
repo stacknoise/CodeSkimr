@@ -217,10 +217,10 @@ impl ContainerIndexRunner {
                 .create_volume(volume, &spec.run_id)
                 .map_err(|failure| engine_failed(&failure))?;
         }
-        engine
+        let id = engine
             .create(&args)
             .map_err(|failure| engine_failed(&failure))?;
-        confirm(engine, spec)?;
+        confirm(engine, spec, &id)?;
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         let copy = CopyIn {

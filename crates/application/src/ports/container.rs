@@ -141,14 +141,16 @@ pub trait ContainerEngine: Send + Sync {
     /// [`EngineFailure`] if the engine does not answer.
     fn logs(&self, name: &str) -> Result<String, EngineFailure>;
 
-    /// Creates a container from the arguments of `create` (made by the container crate).
+    /// Creates a container from the arguments of `create` (made by the container crate) and
+    /// returns its id, which names it exactly (a name could in theory be taken by another).
     ///
     /// # Errors
-    /// [`EngineFailure`] if it cannot be created.
-    fn create(&self, args: &[String]) -> Result<(), EngineFailure>;
+    /// [`EngineFailure`] if it cannot be created or the engine does not print an id.
+    fn create(&self, args: &[String]) -> Result<String, EngineFailure>;
 
-    /// What the engine reports about the created container `name`, as JSON (`inspect`). The
-    /// caller checks that the hardening it asked for is really there before the container starts.
+    /// What the engine reports about the created container `name` (its id from
+    /// [`ContainerEngine::create`], or its name), as JSON (`inspect`). The caller checks that the
+    /// hardening it asked for is really there before the container starts.
     ///
     /// # Errors
     /// [`EngineFailure`] if the engine does not answer.
