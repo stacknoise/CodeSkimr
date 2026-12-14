@@ -560,19 +560,7 @@ impl Builder<'_, '_> {
     /// child of the module that no declaration of the file nests in.
     fn add_file_symbol(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
         let ctx = self.ctx;
-        let file = ctx
-            .path
-            .as_str()
-            .rsplit(PATH_SEPARATOR)
-            .next()
-            .unwrap_or_default();
-        let folded = ctx.pack.fold_name(file);
-        let Some((stem, kind)) = ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
-            folded
-                .strip_suffix(suffix.as_str())
-                .filter(|stem| !stem.is_empty())
-                .map(|stem| (stem.to_owned(), *kind))
-        }) else {
+        let Some((stem, kind)) = file_symbol_of(ctx) else {
             return Ok(());
         };
         let qualified = ctx
@@ -871,6 +859,19 @@ fn new_symbol(
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
         written,
+    })
+}
+
+/// The name and kind of the symbol that the file itself is, if its name ends with a suffix of the
+/// pack (ADR 0206).
+fn file_symbol_of(ctx: &SymbolContext<'_>) -> Option<(String, SymbolKind)> {
+    let file = (ctx.path.as_str().rsplit(PATH_SEPARATOR).next()).unwrap_or_default();
+    let folded = ctx.pack.fold_name(file);
+    ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
+        folded
+            .strip_suffix(suffix.as_str())
+            .filter(|stem| !stem.is_empty())
+            .map(|stem| (stem.to_owned(), *kind))
     })
 }
 
