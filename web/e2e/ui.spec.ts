@@ -142,7 +142,7 @@ test.describe("themes and language", () => {
     await page.goto(`file://${keepLaunchFile(await harness.launchFile()).copy}`);
     await page.getByRole("link", { name: "Settings" }).click();
     await page.getByRole("button", { name: "Select" }).last().click();
-    await page.getByRole("combobox").selectOption("de");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("de");
     await expect(page.getByRole("heading", { name: "Einstellungen", exact: true })).toBeVisible();
     // A second browser has its own empty localStorage and learns both choices from the server.
     const other = await (await browser.newContext()).newPage();
@@ -178,7 +178,7 @@ test.describe("themes and language", () => {
       page.getByRole("definition").filter({ hasText: "vscode://file/{path}:{line}" }),
     ).toBeVisible();
     await page.getByRole("tab", { name: "Appearance" }).click();
-    await page.getByRole("combobox").selectOption("de");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("de");
     await expect(page.getByRole("heading", { name: "Einstellungen", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
   });

@@ -51,7 +51,9 @@ Quelltext zu lesen braucht das Installations-Token. Der Browser hat es nach `cod
 
 ![Die Schnellsuche](../../screenshots/visual/search-petrol.png)
 
-`Strg+K` (`Cmd+K` auf dem Mac) oder das Suchfeld in der Kopfleiste öffnet die Suche über das aktive Projekt.
+`Strg+K` (`Cmd+K` auf dem Mac) setzt den Cursor in das Suchfeld der Kopfleiste. Beim Tippen erscheinen Typen, Member und Befehle des aktiven Projekts direkt darunter; `↑` `↓` wählen, `Enter` öffnet den Eintrag, `Esc` leert das Feld. Der Button **Erweiterte Suche** (oder `Strg+Umschalt+K`) öffnet die Schnellsuche mit demselben Text.
+
+In der Schnellsuche gilt:
 
 - Tippen, um Typen und Member nach Namen zu finden (unscharf). Ein Präfix grenzt ein: `t:` Typen, `m:` Member, `k:` Konstanten, `>` Befehle (zu einem Bildschirm gehen, das Projekt neu scannen). Die Chips Alle, Typen, Member, Konstanten und Befehle tun dasselbe.
 - Der Chip **Erklärungen** (Präfix `e:`) sucht in den Wörtern der KI-Erklärungen, die zu Symbolen des Projekts aufbewahrt sind, in der Sprache der App. Jeder Treffer zeigt das Symbol, ob es eine Erklärung oder ein Pseudocode ist, ob sie **Aktuell** oder **Veraltet** ist (der Code des Symbols hat sich seit der Antwort geändert) und die Stelle der Antwort mit den gefundenen Wörtern, markiert. `Enter` öffnet das Symbol im Explorer, auch wenn die Antwort veraltet ist. Der Chip ist ausgegraut, wenn Sie nicht das Recht haben, die KI-Erklärung zu nutzen. Gesucht wird nur nach den getippten Wörtern, ohne Operatoren.

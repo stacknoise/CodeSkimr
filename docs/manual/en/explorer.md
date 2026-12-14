@@ -51,7 +51,9 @@ Reading source text needs the installation token. The browser has it after `code
 
 ![The quick search](../../screenshots/visual/search-petrol.png)
 
-`Ctrl+K` (`Cmd+K` on a Mac) or the search field in the top bar opens the search over the active project.
+`Ctrl+K` (`Cmd+K` on a Mac) puts the cursor into the search field of the top bar. While you type, types, members and commands of the active project appear right under it; `↑` `↓` choose, `Enter` opens the entry, `Esc` empties the field. The button **Advanced search** (or `Ctrl+Shift+K`) opens the quick search with the same text.
+
+In the quick search:
 
 - Type to find types and members by name (fuzzy). A prefix narrows it: `t:` types, `m:` members, `k:` constants, `>` commands (go to a screen, scan the project again). The chips All, Types, Members, Constants and Commands do the same.
 - The chip **Explanations** (prefix `e:`) searches the words of the AI explanations that were kept for symbols of the project, in the language of the app. Each hit shows the symbol, whether it is an explanation or a pseudocode, whether it is **Current** or **Outdated** (the code of the symbol changed since the answer was written), and the place of the answer where the words are, marked. `Enter` opens the symbol in the explorer, also when the answer is outdated. The chip is greyed out when you do not have the right to use the AI explanation. Only the words you type are looked for, as words; no operators.

@@ -3,12 +3,13 @@ import { useKeydown } from "../../shared/keys/keydown";
 import { CHIPS, KEY, NONE, STEP_DOWN, STEP_UP, type Filter } from "./consts";
 import type { Entry } from "./entries";
 
-/** Registers `Ctrl+K` (`Cmd+K` on a Mac) for the whole page, also while a field has the focus. */
-export function useSearchShortcut(open: () => void): void {
+/** Registers `Ctrl+K` (`Cmd+K` on a Mac) for the whole page, also while a field has the focus; with
+ * `Shift` it runs `advanced` (the overlay) when given. */
+export function useSearchShortcut(open: () => void, advanced?: () => void): void {
   useKeydown((event) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === KEY.open) {
       event.preventDefault();
-      open();
+      (event.shiftKey && advanced ? advanced : open)();
     }
   });
 }

@@ -59,7 +59,7 @@ import {
 } from "./search";
 import styles from "./QuickSearch.module.css";
 
-function activate(entry: Entry): void {
+export function activate(entry: Entry): void {
   if (searchPick() !== null) {
     if (entry.hit) {
       pickHit(entry.hit);
@@ -134,7 +134,7 @@ function letterOf(entry: Entry): string {
   return entry.file ? FILE_LETTER : COMMAND_LETTER;
 }
 
-function Row(props: { row: ListRow; text: string }) {
+export function Row(props: { row: ListRow; text: string }) {
   return (
     <Show
       when={props.row.entry}
@@ -204,7 +204,7 @@ function Chips() {
 }
 
 /** What the list says while it has no entries. */
-function Note(props: { empty: boolean }) {
+export function Note(props: { empty: boolean }) {
   return (
     <p class={styles.note}>
       <Switch>
@@ -314,7 +314,7 @@ function Footer() {
 
 /** The entries the list shows: for a search that picks a symbol only the symbols of the open
  * project, no files and no commands. */
-function createEntries(parsed: () => { filter: Filter; text: string }) {
+export function createEntries(parsed: () => { filter: Filter; text: string }) {
   const picking = () => searchPick() !== null;
   return createMemo(() =>
     buildEntries(

@@ -135,3 +135,10 @@ export const PATH_SEPARATOR = "/";
 
 /** How many of the candidates of a search that picks from a list are shown at once. */
 export const CANDIDATES_SHOWN = 50;
+
+/** How many entries the list under the search field of the top bar shows at most. */
+export const SUGGEST_LIMIT = 8;
+/** Id of the list under the search field of the top bar. */
+export const SUGGEST_LIST_ID = "search-suggest";
+/** Id of the input of the search field of the top bar. */
+export const FIELD_ID = "search-field";
