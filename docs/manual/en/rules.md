@@ -153,14 +153,14 @@ symbol = "Shop.Order.Total"
 
 **Seeing and changing single entries.** The button **View entries** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
 
-- The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check. A done entry drops out at the next update anyway; **Mark done ones** marks them all for removal at once.
+- The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check; you do not set "done" by hand, it follows from the check. A done entry drops out at the next update anyway; **Mark for deletion** marks them all for removal at once.
 - Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.
 - The cross at the end of a row only **marks** the entry for removal. The row shows "will be removed", **Undo** takes the mark back.
 - A double click on a note lets you write the reason, for example an issue number. It is saved as `note` of the entry and stays when you update the baseline.
 - Nothing is written until you press **Save**; **Cancel** and `Esc` drop the changes. A removed entry's finding is reported as new again.
 - You need the right to manage. The button is off, with the reason as tooltip, for a project from a Git address, while a check runs and while the baseline has no entries.
 
-The second tab **Rules** lists the violations the baseline of the architecture rules (`.codeskimr-baseline.toml`, see "Update baseline" on the screen Rules) keeps as known: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark done ones**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
+The second tab **Rules** lists the violations the baseline of the architecture rules (`.codeskimr-baseline.toml`, see "Update baseline" on the screen Rules) keeps as known: rule, from, to and state (_Finding still there_ or _done_, from the newest scan). It works the same way (filters, sort, marking, **Mark for deletion**, **Save**), but has no notes; the names of the symbols lead into the explorer. A removed violation counts as new again, and the CI then fails on it.
 
 ![The dialog "View entries"](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

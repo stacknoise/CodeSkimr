@@ -160,14 +160,14 @@ symbol = "Shop.Order.Total"
 
 **Einzelne Einträge ansehen und ändern.** Der Knopf **Einträge ansehen** öffnet einen Dialog mit jedem Eintrag der Baseline: Regel, Symbol, Datei, Zustand und Notiz.
 
-- Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Erledigte vormerken** merkt alle auf einmal zum Entfernen vor.
+- Der Zustand ist _Fund noch da_ oder _erledigt_ (nichts passt mehr zum Eintrag), nach der letzten Prüfung; „erledigt“ setzen Sie nicht von Hand, es ergibt sich aus der Prüfung. Ein erledigter Eintrag fällt beim nächsten Aktualisieren ohnehin weg; **Zum Löschen vormerken** merkt alle auf einmal zum Entfernen vor.
 - Sie können nach Regel, Zustand oder Text filtern, nach jeder Spalte sortieren und die Spalten verbreitern. Nur der Name eines Symbols führt in den Explorer.
 - Das Kreuz am Zeilenende **merkt** den Eintrag nur zum Entfernen **vor**. Die Zeile zeigt „wird entfernt“, **Rückgängig** nimmt es zurück.
 - Per Doppelklick auf eine Notiz schreiben Sie den Grund, zum Beispiel eine Ticketnummer. Sie steht als `note` im Eintrag und bleibt beim Aktualisieren der Baseline erhalten.
 - Geschrieben wird erst mit **Speichern**; **Abbrechen** und `Esc` verwerfen die Änderungen. Der Fund eines entfernten Eintrags gilt danach wieder als neu.
 - Sie brauchen das Recht zu verwalten. Der Knopf ist ausgegraut, mit dem Grund als Tooltip, bei einem Projekt von einer Git-Adresse, während eine Prüfung läuft und solange die Baseline keine Einträge hat.
 
-Der zweite Reiter **Regeln** listet die Verstöße, die die Baseline der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Baseline aktualisieren“ auf der Seite Regeln) als bekannt führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Erledigte vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
+Der zweite Reiter **Regeln** listet die Verstöße, die die Baseline der Architekturregeln (`.codeskimr-baseline.toml`, siehe „Baseline aktualisieren“ auf der Seite Regeln) als bekannt führt: Regel, Von, Nach und Zustand (_Fund noch da_ oder _erledigt_, nach dem neuesten Scan). Er funktioniert genauso (Filter, Sortierung, Vormerken, **Zum Löschen vormerken**, **Speichern**), hat aber keine Notizen; die Namen der Symbole führen in den Explorer. Ein entfernter Verstoß gilt wieder als neu, und die CI schlägt dann daran fehl.
 
 ![Der Dialog „Einträge ansehen“](../../screenshots/conventions-baseline/ui-baseline-entries-petrol.png)
 

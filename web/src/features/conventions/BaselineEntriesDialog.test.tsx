@@ -135,7 +135,7 @@ describe("the dialog View entries", () => {
 
   it("marks every done entry at once", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Mark done ones (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark for deletion (1)" }));
     expect(screen.getAllByText("will be removed")).toHaveLength(1);
   });
 
@@ -164,7 +164,7 @@ describe("the dialog View entries", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Rules/ }));
     await screen.findByText("Run");
     expect(screen.getByText("Old")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Mark done ones (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark for deletion (1)" }));
     expect(screen.getByText("will be removed")).toBeInTheDocument();
     expect(heldEdits()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
