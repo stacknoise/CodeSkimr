@@ -152,7 +152,7 @@ pub(crate) fn layer_of(
     name: &str,
 ) -> Option<usize> {
     match owners {
-        Some(owners) => layer_position_in(layers, name, owners),
+        Some(owners) => layer_position_in(layers, name, |n| owners.is_root(n)),
         None => layer_position(layers, name),
     }
 }

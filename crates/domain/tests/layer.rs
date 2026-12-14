@@ -38,9 +38,9 @@ mod tests {
         let root = root_layer();
         assert!(root.lists_root());
         assert!(!layer().lists_root());
-        assert!(root.owns_in("Loose", &owners));
-        assert!(root.owns_in("Loose.Run", &owners));
-        assert!(!root.owns_in("App.Domain.Piece", &owners));
+        assert!(root.owns_in("Loose", |n| owners.is_root(n)));
+        assert!(root.owns_in("Loose.Run", |n| owners.is_root(n)));
+        assert!(!root.owns_in("App.Domain.Piece", |n| owners.is_root(n)));
         assert!(!root.owns("Loose"));
     }
 
@@ -49,12 +49,18 @@ mod tests {
         let graph = graph_with_root();
         let layers = [layer(), root_layer()];
         let owners = graph.owners();
-        assert_eq!(layer_position_in(&layers, "Loose.Run", &owners), Some(1));
         assert_eq!(
-            layer_position_in(&layers, "App.Domain.Piece", &owners),
+            layer_position_in(&layers, "Loose.Run", |n| owners.is_root(n)),
+            Some(1)
+        );
+        assert_eq!(
+            layer_position_in(&layers, "App.Domain.Piece", |n| owners.is_root(n)),
             Some(0)
         );
-        assert_eq!(layer_position_in(&layers, "Else.Where", &owners), Some(1));
+        assert_eq!(
+            layer_position_in(&layers, "Else.Where", |n| owners.is_root(n)),
+            Some(1)
+        );
     }
 
     fn layer() -> Layer {

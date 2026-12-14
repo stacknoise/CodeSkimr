@@ -80,7 +80,10 @@ fn crosses(layers: &[Layer], owners: Option<&NamespaceOwners<'_>>, from: &str, t
 /// Whether the layer owns the name; with the lookup of the snapshot a layer that lists `(root)`
 /// also owns the symbols that sit in no namespace.
 fn owns(layer: &Layer, owners: Option<&NamespaceOwners<'_>>, name: &str) -> bool {
-    owners.map_or_else(|| layer.owns(name), |owners| layer.owns_in(name, owners))
+    owners.map_or_else(
+        || layer.owns(name),
+        |owners| layer.owns_in(name, |n| owners.is_root(n)),
+    )
 }
 
 /// The namespaces of the snapshot, if the cycle rule or a layer that lists `(root)` needs them.

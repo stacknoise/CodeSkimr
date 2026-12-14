@@ -4,7 +4,6 @@ use crate::ModelError;
 use crate::consts::{
     MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, URL_AUTHORITY_END, URL_SCHEME_MARKER,
 };
-use crate::namespace_graph::NamespaceOwners;
 use crate::qualified_name::QualifiedName;
 use crate::secret_url::without_secrets;
 use crate::vocabulary::{display_as, id_type, text_type};
@@ -135,9 +134,11 @@ pub fn layer_position(layers: &[Layer], name: &str) -> Option<usize> {
 pub fn layer_position_in(
     layers: &[Layer],
     name: &str,
-    owners: &NamespaceOwners<'_>,
+    is_root: impl Fn(&str) -> bool,
 ) -> Option<usize> {
-    layers.iter().position(|layer| layer.owns_in(name, owners))
+    layers
+        .iter()
+        .position(|layer| layer.owns_in(name, &is_root))
 }
 
 impl Layer {
@@ -150,10 +151,10 @@ impl Layer {
     }
 
     /// Like [`Layer::owns`], and a layer that lists `(root)` also owns a symbol that sits in no
-    /// namespace of the snapshot (`owners` is built from its namespace graph).
+    /// namespace of the snapshot (`is_root` is `NamespaceOwners::is_root` of its namespace graph).
     #[must_use]
-    pub fn owns_in(&self, name: &str, owners: &NamespaceOwners<'_>) -> bool {
-        self.owns(name) || (self.lists_root() && owners.is_root(name))
+    pub fn owns_in(&self, name: &str, is_root: impl Fn(&str) -> bool) -> bool {
+        self.owns(name) || (self.lists_root() && is_root(name))
     }
 
     /// Whether a dependency on `target` is allowed. Using a layer's own names is always allowed.

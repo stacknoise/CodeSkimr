@@ -23,7 +23,7 @@ fn layer_of<'a>(
     name: &QualifiedName,
 ) -> Option<&'a Layer> {
     layers.iter().find(|layer| match owners {
-        Some(owners) => layer.owns_in(name.as_str(), owners),
+        Some(owners) => layer.owns_in(name.as_str(), |n| owners.is_root(n)),
         None => layer.owns(name.as_str()),
     })
 }
