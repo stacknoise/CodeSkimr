@@ -123,15 +123,11 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
     table-layout: fixed;
 }
 
 .table th,
 .table td {
-    padding: var(--space-6) var(--space-12);
-    border-bottom: 1px solid var(--line);
-    text-align: left;
     overflow-wrap: anywhere;
 }
 

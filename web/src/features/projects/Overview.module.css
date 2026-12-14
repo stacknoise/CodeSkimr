@@ -70,29 +70,9 @@
 .table {
     width: 100%;
     margin-top: var(--space-8);
-    border-collapse: collapse;
-}
-
-.table th,
-.table td {
-    padding: var(--space-8);
-    text-align: left;
-    border-bottom: 1px solid var(--line-soft);
-    font-weight: 400;
-}
-
-.table thead th {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.table tbody th {
-    font-weight: 600;
 }
 
 .table .number {
-    text-align: left;
     font-variant-numeric: tabular-nums;
 }
 

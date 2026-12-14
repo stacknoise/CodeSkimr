@@ -43,11 +43,4 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
-    border-collapse: collapse;
-}
-
-.table td {
-    text-align: left;
-    padding: var(--space-8) var(--space-12);
-    border-top: 1px solid var(--line-soft);
 }

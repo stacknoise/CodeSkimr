@@ -49,20 +49,9 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
-}
-
-.table th {
-    text-align: left;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    padding: var(--space-6) var(--space-8);
 }
 
 .table td {
-    padding: var(--space-6) var(--space-8);
-    border-top: 1px solid var(--line-soft);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
