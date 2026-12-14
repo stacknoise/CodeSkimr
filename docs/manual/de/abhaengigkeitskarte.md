@@ -32,7 +32,7 @@ Die Karte zeigt jede Schicht als Kasten und jede Abhängigkeit zwischen Schichte
 - Eine Linie zwischen zwei Kästen heißt „nutzt“. Ihre Beschriftung zählt die Verweise dahinter.
 - Nutzen sich zwei Schichten gegenseitig, laufen die beiden Linien nebeneinander, jede mit eigener Zahl.
 - Gestrichelte Linien sind wahrscheinliche Abhängigkeiten. Sie sind dünn und grau und werden nur gelb, wo sie den gewählten Kasten berühren.
-- Linien gegen die festgelegte Schichtung sind in der Verstoßfarbe markiert, und die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus).
+- Linien gegen die festgelegte Schichtung sind nur bei gewähltem Modul in der Verstoßfarbe (gestrichelt) markiert, und zwar nur die, die das gewählte Modul berühren; ohne Auswahl bleiben sie grau wie die übrigen Linien, außer „Nur Verstöße“ ist an. Die Legende zeigt, wie viele es sind. Ein Hinweis oben listet die Verstöße („Anzeigen“ wählt sie aus).
 - Linien, die zu einem Zyklus gehören, sind nur bei einer Auswahl markiert, und zwar nur die, die das gewählte Modul berühren. Ohne Auswahl bleiben sie grau.
 - Das Layout berechnet CodeSkimr selbst (geschichtetes Zeichnen), sodass dasselbe Projekt immer dasselbe Bild ergibt.
 
@@ -51,7 +51,7 @@ Die Ebenen und das Menü „Anzeige“ gelten für alle Ansichten und stehen unt
 
 | Frage                                                | Antwort                                                                                                                                                                             |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hält sich das Projekt an seine Schichtung?           | Es gibt keine rote Linie. Jede rote Linie ist eine Abhängigkeit, die die Schichtregel verbietet; die Zahl daran sagt, an wie vielen Stellen.                                        |
+| Hält sich das Projekt an seine Schichtung?           | Wählen Sie die beteiligten Module: Es gibt keine rote Linie. Jede rote Linie ist eine Abhängigkeit, die die Schichtregel verbietet; die Zahl daran sagt, an wie vielen Stellen.     |
 | Welche Schicht ist die Grundlage, welche die Spitze? | Eine Schicht, von der viele Linien ausgehen, aber in die nur wenige führen, steht oben. Eine Schicht, in die viele Linien führen, trägt die anderen: Änderungen dort treffen viele. |
 | Wie eng sind zwei Schichten verzahnt?                | Zwei Linien nebeneinander mit Zahlen in beide Richtungen heißen: Beide Schichten nutzen sich gegenseitig. Das ist oft der erste Schritt zu einem Zyklus.                            |
 | Was trifft eine Änderung in einer Schicht?           | Wählen Sie den Kasten. „Genutzt von“ nennt die Schichten, die eine Änderung dort zu spüren bekommen.                                                                                |

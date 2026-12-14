@@ -32,7 +32,7 @@ Open **Dependencies** in the left bar. The level "Layers" and the view "Map" are
 - A line between two boxes means "uses". Its label counts the references behind it.
 - If two layers use each other, the two lines run side by side, each with its own number.
 - Dashed lines are probable dependencies. They are thin and grey and turn yellow only where they touch the selected box.
-- Lines against the declared layering are marked in the violation colour, and the legend shows how many there are. A banner above lists the violations ("Show" selects them).
+- Lines against the declared layering are marked in the violation colour (dashed) only while a module is selected, and then only those that touch the selected module; without a selection they stay grey like the other lines, unless "Violations only" is on. The legend shows how many there are, and a banner above lists the violations ("Show" selects them).
 - Lines that belong to a cycle are marked only while a module is selected, and then only those that touch the selected module; without a selection they stay grey.
 - The layout is calculated by CodeSkimr (layered drawing), so the same project always gives the same picture.
 
@@ -49,12 +49,12 @@ The levels and the menu "Display" apply to all views and are described under [Le
 
 ### What you can read
 
-| Question                                      | Answer                                                                                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the project keep to its layering?        | There is no red line. Every red line is a dependency the layer rule forbids; the number on it says at how many places.                              |
-| Which layer is the foundation, which the top? | A layer with many lines going out but few coming in sits on top. A layer that many lines lead into carries the others: a change there reaches many. |
-| How tightly are two layers tied together?     | Two lines side by side with numbers in both directions mean both layers use each other. That is often the first step towards a cycle.               |
-| What does a change in a layer reach?          | Select the box. "Used by" names the layers that feel a change there.                                                                                |
+| Question                                      | Answer                                                                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the project keep to its layering?        | There is no red line when you select the modules involved. Every red line is a dependency the layer rule forbids; the number on it says at how many places. |
+| Which layer is the foundation, which the top? | A layer with many lines going out but few coming in sits on top. A layer that many lines lead into carries the others: a change there reaches many.         |
+| How tightly are two layers tied together?     | Two lines side by side with numbers in both directions mean both layers use each other. That is often the first step towards a cycle.                       |
+| What does a change in a layer reach?          | Select the box. "Used by" names the layers that feel a change there.                                                                                        |
 
 ### Example
 
