@@ -631,5 +631,5 @@ fn a_root_symbol_belongs_to_no_layer_when_no_layer_lists_the_root() {
         layer("Api", "Shop.Api", Some(&[])),
         layer("Data", "Shop.Data", None),
     ];
-    assert!(root_outcomes(&layers)[0].violations.is_empty());
+    assert_eq!(root_outcomes(&layers)[0].violations.len(), 0);
 }
