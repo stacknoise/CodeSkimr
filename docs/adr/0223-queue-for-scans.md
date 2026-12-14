@@ -28,3 +28,7 @@ Option 3.
 - A queued scan that waits behind a long level 2 run starts only when the level 2 run has ended (it holds the project).
 - Limits are in `consts` (`SCAN_LOCK_POLL`); no new setting.
 - Changes blueprint 10.3 (state `waiting` shown) and the panel; label `blueprint-change` is not needed, because the job register and the state exist already.
+
+## Addendum 2026-12-14: the console scan waits as `waiting` (issue #1641)
+
+A scan of the console, the watch mode or an MCP server that waits for the scan lock is written into the job register as `waiting` and becomes `running` with its first progress. The row beats while it waits, so a dead waiting process is read as `lost` by the same stale rule as a running one; `jobs.cancel` stops the wait. The register states of the SQL (`jobs`) that named `running` now name `running` and `waiting`.

@@ -10,26 +10,31 @@ use rusqlite::{OptionalExtension, Row, params};
 use super::SqliteStore;
 use super::consts::{
     JOB_ANY_STALE, JOB_BEAT, JOB_CANCEL_REQUESTED, JOB_DELETE_PROJECT, JOB_END, JOB_INSERT,
-    JOB_LIST, JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT, JOB_REQUEST_CANCEL,
+    JOB_LIST, JOB_MARK_LOST, JOB_PRUNE_AGE, JOB_PRUNE_COUNT, JOB_REQUEST_CANCEL, JOB_WAIT_BEAT,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from, small_from};
 use crate::error::StorageResult;
 
 impl Registry {
-    /// Writes a new running row and forgets the closed rows beyond `limits`.
+    /// Writes a new row, running or waiting for its turn, and forgets the closed rows beyond
+    /// `limits`.
     pub(crate) fn job_begin(
         &self,
         start: &JobStart,
+        status: JobStatus,
         now_ms: i64,
         limits: &JobLimits,
     ) -> StorageResult<JobId> {
-        let running = JobStatus::Running.label();
+        let (running, waiting) = (JobStatus::Running.label(), JobStatus::Waiting.label());
         let conn = self.conn();
-        conn.execute(JOB_PRUNE_AGE, params![now_ms, limits.keep_ms, running])?;
+        conn.execute(
+            JOB_PRUNE_AGE,
+            params![now_ms, limits.keep_ms, running, waiting],
+        )?;
         conn.execute(
             JOB_PRUNE_COUNT,
-            params![i64::from(limits.keep_count), running],
+            params![i64::from(limits.keep_count), running, waiting],
         )?;
         conn.execute(
             JOB_INSERT,
@@ -39,7 +44,7 @@ impl Registry {
                 start.origin.label(),
                 start.mode.label(),
                 start.owner,
-                running,
+                status.label(),
                 now_ms
             ],
         )?;
@@ -63,8 +68,18 @@ impl Registry {
                 column_int(progress.stage_elapsed_ms)?,
                 now_ms,
                 JobStatus::Running.label(),
-                JobStatus::Lost.label()
+                JobStatus::Lost.label(),
+                JobStatus::Waiting.label()
             ],
+        )?;
+        Ok(())
+    }
+
+    /// Writes the heartbeat of a row that waits for its turn.
+    pub(crate) fn job_wait_beat(&self, id: JobId, now_ms: i64) -> StorageResult<()> {
+        self.conn().execute(
+            JOB_WAIT_BEAT,
+            params![column_int(id.get())?, now_ms, JobStatus::Waiting.label()],
         )?;
         Ok(())
     }
@@ -91,7 +106,12 @@ impl Registry {
         let conn = self.conn();
         let stale: bool = conn.query_row(
             JOB_ANY_STALE,
-            params![now_ms, limits.stale_ms, JobStatus::Running.label()],
+            params![
+                now_ms,
+                limits.stale_ms,
+                JobStatus::Running.label(),
+                JobStatus::Waiting.label()
+            ],
             |row| row.get(0),
         )?;
         if stale {
@@ -101,13 +121,19 @@ impl Registry {
                     now_ms,
                     limits.stale_ms,
                     JobStatus::Lost.label(),
-                    JobStatus::Running.label()
+                    JobStatus::Running.label(),
+                    JobStatus::Waiting.label()
                 ],
             )?;
         }
         let mut statement = conn.prepare_cached(JOB_LIST)?;
         let rows = statement.query_map(
-            params![now_ms, limits.keep_ms, JobStatus::Running.label()],
+            params![
+                now_ms,
+                limits.keep_ms,
+                JobStatus::Running.label(),
+                JobStatus::Waiting.label()
+            ],
             |row| Ok(job_columns(row)),
         )?;
         let mut jobs = Vec::new();
@@ -129,7 +155,12 @@ impl Registry {
         };
         let changed = self.conn().execute(
             JOB_REQUEST_CANCEL,
-            params![number, JobStatus::Running.label(), ScanOrigin::Mcp.label()],
+            params![
+                number,
+                JobStatus::Running.label(),
+                ScanOrigin::Mcp.label(),
+                JobStatus::Waiting.label()
+            ],
         )?;
         Ok(changed > 0)
     }
@@ -205,7 +236,24 @@ impl JobRegister for SqliteStore {
         limits: &JobLimits,
     ) -> Result<JobId, CodedError> {
         self.registry
-            .job_begin(start, now_ms, limits)
+            .job_begin(start, JobStatus::Running, now_ms, limits)
+            .map_err(CodedError::from)
+    }
+
+    fn begin_waiting(
+        &self,
+        start: &JobStart,
+        now_ms: i64,
+        limits: &JobLimits,
+    ) -> Result<JobId, CodedError> {
+        self.registry
+            .job_begin(start, JobStatus::Waiting, now_ms, limits)
+            .map_err(CodedError::from)
+    }
+
+    fn wait_beat(&self, id: JobId, now_ms: i64) -> Result<(), CodedError> {
+        self.registry
+            .job_wait_beat(id, now_ms)
             .map_err(CodedError::from)
     }
 
@@ -400,6 +448,53 @@ mod tests {
         let rows = store.list(1_001, &LIMITS).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].project, ProjectId::new(4));
+    }
+
+    #[test]
+    fn a_waiting_row_is_listed_as_waiting_and_runs_with_its_first_progress() {
+        let store = store();
+        let id = store.begin_waiting(&start(3), 1_000, &LIMITS).unwrap();
+        assert_eq!(
+            store.list(1_010, &LIMITS).unwrap()[0].status,
+            JobStatus::Waiting
+        );
+        store.wait_beat(id, 1_050).unwrap();
+        let row = &store.list(1_060, &LIMITS).unwrap()[0];
+        assert_eq!((row.status, row.updated_ms), (JobStatus::Waiting, 1_050));
+        store.beat(id, &progress(1), 1_070).unwrap();
+        assert_eq!(
+            store.list(1_080, &LIMITS).unwrap()[0].status,
+            JobStatus::Running
+        );
+    }
+
+    #[test]
+    fn a_waiting_row_without_a_heartbeat_is_lost_and_a_beating_one_stays() {
+        let store = store();
+        let dead = store.begin_waiting(&start(3), 1_000, &LIMITS).unwrap();
+        let alive = store.begin_waiting(&start(4), 1_000, &LIMITS).unwrap();
+        store.wait_beat(alive, 1_150).unwrap();
+        let rows = store.list(1_200, &LIMITS).unwrap();
+        let state = |id| rows.iter().find(|row| row.id == id).unwrap().status;
+        assert_eq!(
+            (state(dead), state(alive)),
+            (JobStatus::Lost, JobStatus::Waiting)
+        );
+    }
+
+    #[test]
+    fn a_waiting_row_stays_when_closed_rows_go_and_can_be_asked_to_stop() {
+        let store = store();
+        let waiting = store.begin_waiting(&start(3), 1_000, &LIMITS).unwrap();
+        for project in 4..8 {
+            let id = store.begin(&start(project), 1_001, &LIMITS).unwrap();
+            store.end(id, &finished(), 1_002).unwrap();
+        }
+        store.begin(&start(9), 1_003, &LIMITS).unwrap();
+        let rows = store.list(1_004, &LIMITS).unwrap();
+        assert!(rows.iter().any(|row| row.id == waiting));
+        assert!(store.request_cancel(waiting).unwrap());
+        assert!(store.cancel_requested(waiting).unwrap());
     }
 
     #[test]
