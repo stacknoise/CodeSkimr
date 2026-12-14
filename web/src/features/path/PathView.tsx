@@ -368,10 +368,7 @@ function ReachRow(props: { item: ReachItem; start: boolean }) {
       <Show when={open()}>
         <div class={styles.reachOpen}>
           <span class={styles.note}>
-            {t(I18N_KEYS.CALLPATH_REACH_DETAIL, {
-              kind: props.item.kind,
-              path: props.item.path,
-            })}
+            {t(I18N_KEYS.CALLPATH_REACH_DETAIL, { path: props.item.path })}
           </span>
           <Button small onClick={() => takeReached(props.item)}>
             {t(props.start ? I18N_KEYS.CALLPATH_REACH_TAKE_TO : I18N_KEYS.CALLPATH_REACH_TAKE_FROM)}

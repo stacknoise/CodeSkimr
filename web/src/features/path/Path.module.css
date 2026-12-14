@@ -198,6 +198,26 @@
     dominant-baseline: central;
 }
 
+.box .chipChecked rect {
+    fill: var(--good-bg);
+    stroke: none;
+}
+
+.box .chipChecked text {
+    fill: var(--good);
+    font: 600 11px var(--font-sans);
+}
+
+.box .chipPresumed rect {
+    fill: var(--warn-bg);
+    stroke: none;
+}
+
+.box .chipPresumed text {
+    fill: var(--warn);
+    font: 600 11px var(--font-sans);
+}
+
 .ghost {
     opacity: 0.55;
 }

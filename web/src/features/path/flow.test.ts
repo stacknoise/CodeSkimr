@@ -61,6 +61,7 @@ describe("layoutFlow", () => {
       [3, "type_use", false],
     ]);
     expect(flow.edges[1]?.alternatives).toHaveLength(1);
+    expect(flow.nodes.map((node) => node.presumed)).toEqual([false, false, true, false]);
     const edge = flow.edges[0];
     expect(edge?.fromX).toBe((flow.nodes[0]?.x ?? 0) + FLOW.boxWidth);
     expect(edge?.toX).toBe(flow.nodes[1]?.x);

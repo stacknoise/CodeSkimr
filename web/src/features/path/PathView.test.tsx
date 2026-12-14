@@ -179,9 +179,9 @@ describe("PathView", () => {
     expect(screen.getByText("2 steps")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Do"));
     expect(pathTo()).toBeNull();
-    expect(screen.getByText("method in Svc.cs")).toBeInTheDocument();
+    expect(screen.getByText("File: Svc.cs")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Do"));
-    expect(screen.queryByText("method in Svc.cs")).toBeNull();
+    expect(screen.queryByText("File: Svc.cs")).toBeNull();
     fireEvent.click(screen.getByText("Do"));
     fireEvent.click(screen.getByText("Take as target"));
     await waitFor(() => expect(pathTo()?.id).toBe(2));
@@ -223,10 +223,13 @@ describe("PathView", () => {
     expect(screen.queryByText("Swap")).toBeNull();
   });
 
-  it("empties the other end when the same symbol is set as the second end", () => {
+  it("empties the other end when the explorer starts a new path", () => {
+    setEnd(END.to, { id: 9, name: "Shop.Old.End" });
     startPath(END.from, { id: 4, name: "Shop.Svc.Do" });
-    startPath(END.to, { id: 4, name: "Shop.Svc.Do" });
-    expect(pathTo()?.id).toBe(4);
+    expect(pathFrom()?.id).toBe(4);
+    expect(pathTo()).toBeNull();
+    startPath(END.to, { id: 5, name: "Shop.Svc.Other" });
+    expect(pathTo()?.id).toBe(5);
     expect(pathFrom()).toBeNull();
   });
 

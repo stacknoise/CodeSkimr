@@ -246,10 +246,13 @@ export async function pickEnd(end: End): Promise<void> {
   });
 }
 
-/** The action of the explorer: fills one end with the shown symbol and opens the page. The other
- * end stays as it is, unless it is the same symbol; the page offers the symbols that fit it. */
+/** The action of the explorer: starts a new question. It fills one end with the shown symbol,
+ * empties the other end and opens the page, which offers the symbols that fit the filled end. */
 export function startPath(end: End, symbol: PathEnd): void {
-  setEnd(end, symbol);
+  batch(() => {
+    setEnd(end === END.from ? END.to : END.from, null);
+    setEnd(end, symbol);
+  });
   navigate(PATH_ROUTE.path);
 }
 

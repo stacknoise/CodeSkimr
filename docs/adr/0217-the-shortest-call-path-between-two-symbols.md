@@ -61,4 +61,4 @@ The product owner decided on 2026-12-13 that the path leaves the dependencies pa
 
 ## Addendum 2026-12-14: names of the explorer entries
 
-The product owner decided on 2026-12-14 that the entries of the explorer dropdown "Path" are called "From object" and "To object" (de: "Vom Objekt", "Zum Objekt") and that the menu is compact (smaller entries, narrower menu). They replace "Path from here" and "Path to here" in point 6 of the first addendum; what the entries do is unchanged.
+The product owner decided on 2026-12-14 that the entries of the explorer dropdown "Path" are called "From object" and "To object" (de: "Vom Objekt", "Zum Objekt") and that the menu is compact (smaller entries, narrower menu). They replace "Path from here" and "Path to here" in point 6 of the first addendum; what the entries do is unchanged except that an entry now also empties the other end, so a start from the explorer is always a new question (decided 2026-12-14). A fold row of the reach list opens only details and never chooses; a cross next to each end empties it.

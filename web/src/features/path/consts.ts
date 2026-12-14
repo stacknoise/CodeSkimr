@@ -77,14 +77,19 @@ export const END_TEXT_SEPARATOR = ":";
 /** The geometry of the flow diagram: the layers are lanes, each symbol of the path a box, each step
  * an arrow from one box to the next (mock 96). */
 export const FLOW = {
-  laneHeight: 112,
+  laneHeight: 124,
   top: 8,
   laneLabelX: 10,
   laneLabelY: 18,
   left: 70,
   right: 24,
   boxWidth: 170,
-  boxHeight: 40,
+  boxHeight: 52,
+  /** Inside a box: the middle of the name and of the chip from its top, and the size of the chip. */
+  nameY: 18,
+  chipY: 38,
+  chipHeight: 16,
+  chipRound: 8,
   stepWidth: 290,
   curve: 36,
   headLength: 8,
