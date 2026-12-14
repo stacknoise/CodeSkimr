@@ -1,0 +1,39 @@
+.rescan {
+    display: inline-flex;
+    padding: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-button);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.rescan:hover {
+    background: var(--bg);
+    color: var(--ink);
+}
+
+.rescan svg {
+    width: 16px;
+    height: 16px;
+}
+
+.action {
+    padding: var(--space-4) var(--space-8);
+    border: 0;
+    border-radius: var(--radius-button);
+    background: none;
+    color: var(--muted);
+    font: 12px var(--font-sans);
+    cursor: pointer;
+}
+
+.action:hover {
+    background: var(--bg);
+    color: var(--ink);
+}
+
+.danger {
+    color: var(--bad);
+    font-weight: 600;
+}

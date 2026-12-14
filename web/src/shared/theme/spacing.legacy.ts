@@ -42,7 +42,6 @@ export const SPACING_LEGACY: Record<string, readonly string[]> = {
   "features/patterns/PatternsScreen.module.css": ["padding: 14px"],
   "features/projects/Level2Panel.module.css": ["padding: 1px", "padding: 2px"],
   "features/projects/ProjectList.module.css": ["margin-top: 5px"],
-  "features/projects/ProjectTable.module.css": ["margin-top: 2px"],
   "features/projects/RemoveDialog.module.css": ["padding: 36px"],
   "features/projects/ScopePanel.module.css": ["padding-inline-start: 1rem"],
   "features/rules/RulesScreen.module.css": ["margin: 30px", "padding: 1px"],

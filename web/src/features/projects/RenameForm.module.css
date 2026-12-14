@@ -1,0 +1,22 @@
+.rename {
+    display: flex;
+    gap: var(--space-8);
+    align-items: center;
+}
+
+.renameInput {
+    flex: 1 1 160px;
+}
+
+.pencil {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0 var(--space-4);
+    font: 12px var(--font-sans);
+}
+
+.pencil:hover {
+    color: var(--accent);
+}
