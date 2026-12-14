@@ -5,12 +5,13 @@ import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { languageName } from "../projects/format";
 import { projects } from "../projects/projects";
-import { PrimaryButton } from "../../shared/ui/Button";
+import { Button, PrimaryButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { LOOKUP_TAB, SIMILAR_MODE, SNIPPET_ROWS, type SimilarMode } from "./consts";
 import {
   findSimilar,
   outcomeFor,
+  pickFunction,
   runningTab,
   setSimilarMode,
   setSnippetLanguage,
@@ -81,20 +82,31 @@ function LanguageChoice(props: { project: number }) {
   );
 }
 
+/** The name of a function of the project: typed, or chosen in the search of the symbols, which
+ * then starts the question at once. */
+function SymbolField(props: { project: number }) {
+  return (
+    <>
+      <TextInput
+        type="search"
+        aria-label={t(I18N_KEYS.LOOKUP_SYMBOL_LABEL)}
+        placeholder={t(I18N_KEYS.LOOKUP_SYMBOL_PLACEHOLDER)}
+        value={symbolText()}
+        onInput={(event) => setSymbolText(event.currentTarget.value)}
+      />
+      <Button disabled={runningTab() !== null} onClick={() => pickFunction(props.project)}>
+        {t(I18N_KEYS.LOOKUP_SYMBOL_PICK)}
+      </Button>
+    </>
+  );
+}
+
 /** What the search starts from: the pasted code with its language, or the name of a function. */
 function Subject(props: { project: number }) {
   return (
     <Show
       when={similarMode() === SIMILAR_MODE.snippet}
-      fallback={
-        <TextInput
-          type="search"
-          aria-label={t(I18N_KEYS.LOOKUP_SYMBOL_LABEL)}
-          placeholder={t(I18N_KEYS.LOOKUP_SYMBOL_PLACEHOLDER)}
-          value={symbolText()}
-          onInput={(event) => setSymbolText(event.currentTarget.value)}
-        />
-      }
+      fallback={<SymbolField project={props.project} />}
     >
       <LanguageChoice project={props.project} />
       <CodeInput

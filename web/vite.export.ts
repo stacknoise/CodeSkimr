@@ -72,7 +72,7 @@ export function safeInScript(code: string): string {
 
 /** Puts the script and the styles of the build into the page, so it is one file. The page keeps
  * its place for the data; `codeskimr export` fills it. */
-function inlineIntoPage(): Plugin {
+export function inlineIntoPage(): Plugin {
   return {
     name: "codeskimr-export-inline",
     enforce: "post",

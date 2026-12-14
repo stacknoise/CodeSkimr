@@ -25,6 +25,7 @@ import {
   arrowInset,
   bandPlace,
   edgeKind,
+  lookKind,
   edgeLabelAt,
   edgePath,
   rankColor,
@@ -107,8 +108,9 @@ function Edge(props: {
 }) {
   const [from, to] = endsOf(props);
   const kind = () => edgeKind(props.link, props.selected);
-  const look = () => styleOf(kind());
-  const opacity = () => (kind() === EDGE.weak && !props.weak ? 1 : look().opacity);
+  const lookOf = () => lookKind(props.link, props.selected, props.violationsOnly);
+  const look = () => styleOf(lookOf());
+  const opacity = () => (lookOf() === EDGE.weak && !props.weak ? 1 : look().opacity);
   const shift = () => pairShift(props.link, props.data.links);
   const ends = () => {
     return shown(props.link, props.violationsOnly) && !props.isHidden(kind())

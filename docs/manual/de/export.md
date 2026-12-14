@@ -1,6 +1,6 @@
 # HTML-Export
 
-Der Export steht auf zwei Wegen zur Verfügung: als Knopf **HTML exportieren** in der App und als Befehl `codeskimr export`. Beide schreiben eine **eigenständige HTML-Datei** mit Explorer, Abhängigkeitskarte, Verwendungen und Schnellsuche eines gescannten Projekts. Die Datei braucht keinen Server und kein Netzwerk: Sie öffnen sie von der Platte, schicken sie per Mail oder legen sie in ein Wiki. Nutzen Sie sie für Dokumentation und für die Planung von Änderungen mit Menschen, die CodeSkimr nicht betreiben.
+Der Export steht auf zwei Wegen zur Verfügung: als Knopf **HTML exportieren** in der App und als Befehl `codeskimr export`. Beide schreiben eine **eigenständige HTML-Datei** mit Explorer, Verwendungen und Schnellsuche eines gescannten Projekts. Die Datei braucht keinen Server und kein Netzwerk: Sie öffnen sie von der Platte, schicken sie per Mail oder legen sie in ein Wiki. Nutzen Sie sie für Dokumentation und für die Planung von Änderungen mit Menschen, die CodeSkimr nicht betreiben.
 
 ## In der App
 
@@ -33,21 +33,21 @@ Der Befehl braucht die gebaute Export-Seite der Oberfläche: `npm run build` in 
 
 ### Beispiel
 
-Eine Kollegin ohne CodeSkimr soll sich die Struktur des Projekts `shop` ansehen. Sie klicken **HTML exportieren** und schicken ihr die Datei `shop.html`. Sie öffnet sie im Browser, sucht ein Symbol, folgt den Verwendungen und sieht die Abhängigkeitskarte, ohne etwas zu installieren. Quelltext sieht sie nicht. In der CI geht dasselbe mit `codeskimr export shop --html docs/shop.html`.
+Eine Kollegin ohne CodeSkimr soll sich die Struktur des Projekts `shop` ansehen. Sie klicken **HTML exportieren** und schicken ihr die Datei `shop.html`. Sie öffnet sie im Browser, sucht ein Symbol, folgt den Verwendungen, ohne etwas zu installieren. Quelltext sieht sie nicht. In der CI geht dasselbe mit `codeskimr export shop --html docs/shop.html`.
 
 ## Was in der Datei steht
 
 - Der Baum aus Schichten, Namensräumen und Typen.
 - Zu jedem Typ und Member: Brotkrumenpfad, Metriken, Signatur, Dokumentationskommentar, Datei und Zeilenbereich.
 - Die Verwendungen jedes Symbols (Aufrufer und Aufgerufene, nur direkte Verwendungen, Tests eingeschlossen; die Filter der Werkzeugleiste wirken in der Seite; die Tiefenauswahl gibt es nicht) und die Auswirkung einer Änderung.
-- Die Abhängigkeitskarte, wie CodeSkimr sie angeordnet hat.
 - Name, Commit und Datum des Scans.
 
-Die Seite sieht aus und verhält sich wie die App. Die Navigation nutzt das Adressfragment (`#/graph`) und funktioniert deshalb aus einer Datei.
+Die Seite sieht aus und verhält sich wie die App. Die Navigation nutzt das Adressfragment (`#/usages`) und funktioniert deshalb aus einer Datei.
 
 ## Was nicht darin steht
 
 - **Kein Quelltext.** Die Code-Spalte sagt das. Quelltext braucht das Recht, Quelltext zu lesen, und wird nicht exportiert.
+- **Keine Abhängigkeiten.** Karte, Matrix und Schichtenbild fehlen im Export, und der Explorer hat dort keinen Knopf dafür.
 - Kein Ordner und keine Adresse des Projekts, kein Installations-Token, nichts aus dem Schlüsselspeicher.
 
 > **Vor dem Weitergeben prüfen:** Signaturen und Dokumentationskommentare sind Text aus Ihrem Quelltext. Stehen in einem Projekt Geheimnisse oder interne Bemerkungen darin, stehen sie auch in der Seite. Sehen Sie sich einen Export an, bevor er Ihr Team verlässt.

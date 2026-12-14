@@ -99,5 +99,4 @@ export const DATA = {
   usages: {
     1: { answer: stored(FOCUS), summary_without_tests: { ...SUMMARY, places: 1, unchecked: 1 } },
   },
-  graph: { snapshot: 4, width: 0, height: 0, boxes: [], links: [] },
 } as unknown as ExportData;
