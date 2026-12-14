@@ -10,7 +10,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 
 ### So öffnen
 
-- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Pfad von hier** oder **Pfad hierhin**. Der Eintrag füllt ein Ende und öffnet diese Seite. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; ein Klick übernimmt eines.
+- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Vom Objekt** oder **Zum Objekt**. Der Eintrag füllt ein Ende und öffnet diese Seite. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; ein Klick übernimmt eines.
 - Oder öffnen Sie **Pfad** in der linken Leiste, direkt unter **Abhängigkeiten**, und wählen dort beide Enden.
 
 ### Bedienung
@@ -43,7 +43,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 
 ### Beispiel
 
-Sie wollen wissen, ob der Web-Controller die Datenbank erreicht. Sie drücken **Pfad von hier** bei `Shop.OrderController.Place` und wählen `Shop.OrderTable.Insert` als Ziel. Die Ansicht listet einen Pfad mit drei Schritten über `Shop.OrderService.Place`, als **Vermutet** gekennzeichnet, weil der zweite Schritt auch einen anderen Speicher aufrufen könnte. Ein Klick auf den Namen dieses Schritts listet die Alternativen; den richtigen öffnen Sie im Explorer.
+Sie wollen wissen, ob der Web-Controller die Datenbank erreicht. Sie drücken **Vom Objekt** bei `Shop.OrderController.Place` und wählen `Shop.OrderTable.Insert` als Ziel. Die Ansicht listet einen Pfad mit drei Schritten über `Shop.OrderService.Place`, als **Vermutet** gekennzeichnet, weil der zweite Schritt auch einen anderen Speicher aufrufen könnte. Ein Klick auf den Namen dieses Schritts listet die Alternativen; den richtigen öffnen Sie im Explorer.
 
 ### Grenzen
 

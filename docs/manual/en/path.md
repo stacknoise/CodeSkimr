@@ -10,7 +10,7 @@ The path shows the shortest chain from one symbol to another: how does the code 
 
 ### How to open
 
-- In the Explorer, open a function or method and open the dropdown **Path** and choose **Path from here** or **Path to here**. The entry fills one end and opens this page. The view then lists the symbols that fit the other end; a press on one takes it.
+- In the Explorer, open a function or method and open the dropdown **Path** and choose **From object** or **To object**. The entry fills one end and opens this page. The view then lists the symbols that fit the other end; a press on one takes it.
 - Or open **Path** in the left bar, directly under **Dependencies**, and choose both ends there.
 
 ### Controls
@@ -43,7 +43,7 @@ The path shows the shortest chain from one symbol to another: how does the code 
 
 ### Example
 
-You want to know whether the web controller reaches the database. You press **Path from here** at `Shop.OrderController.Place` and choose `Shop.OrderTable.Insert` as the target. The view lists one path of three steps through `Shop.OrderService.Place`, marked **Presumed** because the second step could also call another store. A press on the name of that step lists the alternatives; you open the real one in the Explorer.
+You want to know whether the web controller reaches the database. You press **From object** at `Shop.OrderController.Place` and choose `Shop.OrderTable.Insert` as the target. The view lists one path of three steps through `Shop.OrderService.Place`, marked **Presumed** because the second step could also call another store. A press on the name of that step lists the alternatives; you open the real one in the Explorer.
 
 ### Limits
 

@@ -35,6 +35,12 @@
     white-space: nowrap;
 }
 
+.compact {
+    min-width: 0;
+    gap: var(--space-4);
+    padding: var(--space-6);
+}
+
 .row {
     align-items: center;
 }
