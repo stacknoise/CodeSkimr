@@ -104,7 +104,7 @@ fn shrinking_in_the_console_leaves_a_closed_row_in_the_job_register() {
     use codeskimr_application::ports::{JobLimits, JobRegister};
     use codeskimr_domain::{JobKind, JobStatus, ScanOrigin};
 
-    use super::compact_in_console;
+    use crate::compact_console::compact_in_console;
     use crate::job_mirror::now_ms;
     use crate::scan_lock::FreeLocks;
 
@@ -135,7 +135,7 @@ fn shrinking_in_the_console_is_refused_while_another_process_scans_and_says_so_i
     use codeskimr_codes::{Coded, ErrorCode};
     use codeskimr_domain::{JobKind, JobStatus, ScanMode, ScanOrigin};
 
-    use super::compact_in_console;
+    use crate::compact_console::compact_in_console;
     use crate::job_mirror::now_ms;
     use crate::scan_lock::FreeLocks;
 

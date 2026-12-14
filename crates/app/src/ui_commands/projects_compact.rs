@@ -4,21 +4,17 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use codeskimr_application::events::EventBus;
-use codeskimr_application::ports::JobRegister;
 use codeskimr_application::{
     access,
     error::CodedError,
     ports::{Compaction, ProjectCatalog, ScanLocks},
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_codes::Coded;
-use codeskimr_domain::{JobKind, Permission, ProjectId, ScanMode, ScanOrigin};
+use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{COMPACT, COMPACT_DESCRIPTION, COMPACT_TITLE};
-use crate::job_mirror::JobMirror;
 use crate::running::RunningScans;
 
 /// The input of `projects.compact`.
@@ -71,35 +67,6 @@ pub(crate) fn compact_answer(
         before_bytes,
         after_bytes,
     })
-}
-
-/// Shrinks the file of a project for `codeskimr compact` and writes the work into the job register
-/// meanwhile, like a scan of the console (ADR 0120): a server or another console then refuses a
-/// scan or a removal of the project with `PRJ-302` instead of failing later with `STO-302`.
-///
-/// # Errors
-/// The same as [`compact_answer`].
-pub(crate) fn compact_in_console<S: ProjectCatalog + JobRegister + 'static>(
-    store: &Arc<S>,
-    (running, locks): (&RunningScans, &dyn ScanLocks),
-    project: ProjectId,
-) -> Result<CompactOut, CodedError> {
-    // The bus stays here until the work has ended: the thread that keeps the row alive stops
-    // when it is gone.
-    let events = EventBus::new();
-    let register: Arc<dyn JobRegister> = store.clone();
-    let mirror = JobMirror::begin_as(
-        &register,
-        &events,
-        JobKind::Compact,
-        (project, ScanOrigin::Terminal, ScanMode::Full),
-        None,
-    );
-    let shrunk = compact_answer(store.as_ref(), (running, locks), project);
-    if let Some(mirror) = mirror {
-        mirror.end_work(shrunk.as_ref().map(|_| ()).map_err(CodedError::code));
-    }
-    shrunk
 }
 
 /// Shrinks the database file of a project.

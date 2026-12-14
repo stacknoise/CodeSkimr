@@ -298,7 +298,7 @@ use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
 use projects_compact::ProjectsCompact;
-pub(crate) use projects_compact::compact_in_console;
+pub(crate) use projects_compact::{CompactOut, compact_answer};
 use projects_pick::{FolderDialogInfo, PickFolder};
 use projects_remove::RemoveProject;
 use projects_rename::{RenameProject, SuggestName};

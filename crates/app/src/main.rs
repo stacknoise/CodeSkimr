@@ -33,6 +33,7 @@ mod bridge_yaml_tests;
 mod browser;
 mod check;
 mod clock;
+mod compact_console;
 mod config_files;
 #[cfg(test)]
 mod confirm_window_http_tests;

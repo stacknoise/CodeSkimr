@@ -45,15 +45,15 @@ use serde_json::Value;
 use crate::annotations_cli::Surroundings;
 use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
+use crate::compact_console::compact_in_console;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::scan_lock::FileScanLocks;
 use crate::ui_commands::{
     CompareSymbolsInput, ConsoleSuggest, ExplainInput, ExplainMode, RetentionLimits,
-    RetentionPorts, SideInput, bridges_answer, compact_in_console, compare_in_console,
-    console_retention, database_sizes_answer, explain_in_console, hold, suggest_in_console,
-    syntax_errors_answer,
+    RetentionPorts, SideInput, bridges_answer, compare_in_console, console_retention,
+    database_sizes_answer, explain_in_console, hold, suggest_in_console, syntax_errors_answer,
 };
 use crate::wiring::{build_analysis, open_store};
 use crate::{config_files, export, principal, scan_compare};
