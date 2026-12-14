@@ -128,8 +128,9 @@ export function size(bytes: number, language: string): string {
 /** A duration: below a second in whole milliseconds ("37 ms"), from a second on in seconds with one
  * decimal ("1,4 s"), so a short time never reads as "0,0 s". */
 export function duration(ms: number, language: string): string {
-  if (ms < MS_PER_SECOND) {
-    return `${count(Math.round(ms), language)}${DURATION_MS_UNIT}`;
+  const whole = Math.round(ms);
+  if (whole < MS_PER_SECOND) {
+    return `${count(whole, language)}${DURATION_MS_UNIT}`;
   }
   return `${seconds(ms / MS_PER_SECOND, language)}${DURATION_SECONDS_UNIT}`;
 }
