@@ -9,7 +9,7 @@ import {
   setOnlyCriticalAndNeighbours,
 } from "../annotations/flags";
 import { LayersHint } from "../layers/LayersHint";
-import { typeChosenIn } from "../explorer/explorer";
+import { typeFocusPossible } from "./LevelSwitch";
 import { LEVEL, VIEW } from "./consts";
 import { BundledScreen } from "./BundledScreen";
 import { MatrixScreen } from "./MatrixScreen";
@@ -18,7 +18,6 @@ import {
   graphFailed,
   graphFailureCode,
   graphDepth,
-  graphFocus,
   graphLevel,
   graphView,
   setGraphView,
@@ -186,7 +185,7 @@ function MapToolbar(props: { state: MapState; actions: Actions }) {
     <Toolbar
       level={graphLevel()}
       onLevel={setGraphLevel}
-      focusable={typeChosenIn(state.project()) !== null || graphFocus() !== null}
+      focusable={typeFocusPossible(state.project())}
       onTypeFocus={props.actions.focusType}
       depth={graphDepth()}
       onDepth={(depth) => chooseDepth(state, depth)}
