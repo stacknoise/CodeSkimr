@@ -48,9 +48,7 @@ function Row(props: { job: JobInfo; now: number }) {
       <td>{modeOf(props.job.mode)}</td>
       <State job={props.job} />
       <td>{progressText(props.job)}</td>
-      <td class={styles.number}>
-        {duration(durationMs(props.job, props.now), currentLanguage())}
-      </td>
+      <td class={styles.number}>{duration(durationMs(props.job, props.now), currentLanguage())}</td>
     </tr>
   );
 }
