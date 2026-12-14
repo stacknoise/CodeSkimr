@@ -300,7 +300,6 @@ export const I18N_KEYS = {
   CHANGE_VIEW_TAB_IMPACT: "change-view-tab-impact",
   CHANGE_VIEW_TAB_COMPARE: "change-view-tab-compare",
   CHANGE_VIEW_PANEL_LABEL: "change-view-panel-label",
-  CHANGE_VIEW_COMPARED: "change-view-compared",
   CHANGE_VIEW_BASE: "change-view-base",
   CHANGE_VIEW_TARGET: "change-view-target",
   CHANGE_VIEW_RUN: "change-view-run",
