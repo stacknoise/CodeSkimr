@@ -72,3 +72,5 @@ callpath-flow-hint = Klicke einen Pfeil oder einen Kasten an, um zu sehen, wo de
 callpath-reach-detail = { $kind } in { $path }
 callpath-reach-take-to = Als Ziel übernehmen
 callpath-reach-take-from = Als Start übernehmen
+callpath-clear-from = Leert den Start des Pfads
+callpath-clear-to = Leert das Ziel des Pfads

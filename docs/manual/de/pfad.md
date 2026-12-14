@@ -10,7 +10,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 
 ### So öffnen
 
-- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Vom Objekt** oder **Zum Objekt**. Der Eintrag füllt ein Ende und öffnet diese Seite. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; jede Zeile klappt wie bei den Snapshots mit dem Pfeil auf und zeigt die Schaltfläche **Als Ziel übernehmen** (bzw. **Als Start übernehmen**); nichts verschwindet, bis Sie übernehmen.
+- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Vom Objekt** oder **Zum Objekt**. Der Eintrag füllt ein Ende und öffnet diese Seite. Das Kreuz neben einem Ende leert es wieder. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; jede Zeile klappt wie bei den Snapshots mit dem Pfeil auf und zeigt die Schaltfläche **Als Ziel übernehmen** (bzw. **Als Start übernehmen**); nichts verschwindet, bis Sie übernehmen.
 - Oder öffnen Sie **Pfad** in der linken Leiste, direkt unter **Abhängigkeiten**, und wählen dort beide Enden.
 
 ### Bedienung

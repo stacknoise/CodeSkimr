@@ -188,6 +188,16 @@ describe("PathView", () => {
     expect(await screen.findByText("Path 1")).toBeInTheDocument();
   });
 
+  it("empties an end with its button and keeps the other one", async () => {
+    setEnd(END.from, { id: 1, name: "Shop.Ctl.Run" });
+    setEnd(END.to, { id: 3, name: "Shop.Repo.Read" });
+    render(() => <PathView project={1} />);
+    fireEvent.click(await screen.findByLabelText("Empties the target of the path"));
+    await waitFor(() => expect(pathTo()).toBeNull());
+    expect(pathFrom()?.id).toBe(1);
+    expect(screen.queryByLabelText("Empties the target of the path")).toBeNull();
+  });
+
   it("offers the symbols that reach the target when only the target is set", async () => {
     setEnd(END.to, { id: 3, name: "Shop.Repo.Read" });
     render(() => <PathView project={1} />);

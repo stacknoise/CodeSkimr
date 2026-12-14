@@ -281,6 +281,8 @@ export const I18N_KEYS = {
   CALLPATH_REACH_DETAIL: "callpath-reach-detail",
   CALLPATH_REACH_TAKE_TO: "callpath-reach-take-to",
   CALLPATH_REACH_TAKE_FROM: "callpath-reach-take-from",
+  CALLPATH_CLEAR_FROM: "callpath-clear-from",
+  CALLPATH_CLEAR_TO: "callpath-clear-to",
   CERTAINTY_LABEL: "certainty-label",
   CERTAINTY_ALL: "certainty-all",
   CERTAINTY_VERIFIED: "certainty-verified",

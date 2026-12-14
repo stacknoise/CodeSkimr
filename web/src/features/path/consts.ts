@@ -56,6 +56,8 @@ export const KIND_TEXT: Record<string, MessageKey> = {
 export const ICON_PICK = "search";
 /** The icon of the button that swaps the start and the target. */
 export const ICON_SWAP = "swap";
+/** The icon of the button that empties one end. */
+export const ICON_CLEAR = "cross";
 
 /** The index of "no path is open": the steps of every path are shut. */
 export const NO_ROUTE = -1;

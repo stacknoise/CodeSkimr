@@ -39,6 +39,7 @@ import {
   ICON_PICK,
   NO_ROUTE,
   ICON_SWAP,
+  ICON_CLEAR,
   type End,
   type Shown,
 } from "./consts";
@@ -69,6 +70,7 @@ import {
   setPathDepth,
   setPathShown,
   setPathTests,
+  setEnd,
   swapEnds,
 } from "./path";
 import type { PlaceOut } from "../sequence/types";
@@ -96,6 +98,8 @@ function EndPicker(props: { end: End }) {
   };
   const pickText = () =>
     t(props.end === END.from ? I18N_KEYS.CALLPATH_PICK_FROM : I18N_KEYS.CALLPATH_PICK_TO);
+  const clearText = () =>
+    t(props.end === END.from ? I18N_KEYS.CALLPATH_CLEAR_FROM : I18N_KEYS.CALLPATH_CLEAR_TO);
   return (
     <div class={styles.end}>
       {t(props.end === END.from ? I18N_KEYS.CALLPATH_FROM : I18N_KEYS.CALLPATH_TO)}
@@ -111,6 +115,17 @@ function EndPicker(props: { end: End }) {
       >
         <Icon name={ICON_PICK} />
       </Button>
+      <Show when={chosen() !== null}>
+        <Button
+          small
+          icon
+          title={clearText()}
+          aria-label={clearText()}
+          onClick={() => setEnd(props.end, null)}
+        >
+          <Icon name={ICON_CLEAR} />
+        </Button>
+      </Show>
     </div>
   );
 }

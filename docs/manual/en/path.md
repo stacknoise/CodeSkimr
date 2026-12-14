@@ -10,7 +10,7 @@ The path shows the shortest chain from one symbol to another: how does the code 
 
 ### How to open
 
-- In the Explorer, open a function or method and open the dropdown **Path** and choose **From object** or **To object**. The entry fills one end and opens this page. The view then lists the symbols that fit the other end; each row folds open with its arrow like the snapshots and shows the button **Take as target** (or **Take as start**); nothing disappears until you take one.
+- In the Explorer, open a function or method and open the dropdown **Path** and choose **From object** or **To object**. The entry fills one end and opens this page. The cross next to an end empties it again. The view then lists the symbols that fit the other end; each row folds open with its arrow like the snapshots and shows the button **Take as target** (or **Take as start**); nothing disappears until you take one.
 - Or open **Path** in the left bar, directly under **Dependencies**, and choose both ends there.
 
 ### Controls

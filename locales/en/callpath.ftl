@@ -72,3 +72,5 @@ callpath-flow-hint = Press an arrow or a box to see where the call stands and ho
 callpath-reach-detail = { $kind } in { $path }
 callpath-reach-take-to = Take as target
 callpath-reach-take-from = Take as start
+callpath-clear-from = Empties the start of the path
+callpath-clear-to = Empties the target of the path
