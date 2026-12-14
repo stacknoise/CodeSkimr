@@ -317,7 +317,7 @@ pre.code{margin:0;padding:var(--space-12);background:var(--surface);border:1px s
 <button class="button small" data-set-theme="dunkel">Dunkel</button>
 </div>
 <nav aria-label="Sections">
-<a href="#colors">Colors</a><a href="#foundations">Foundations</a><a href="#button">Buttons</a><a href="#select">Dropdowns</a><a href="#switch">Switches</a><a href="#input">Inputs</a><a href="#table">Tables</a><a href="#pill">Pills</a><a href="#kind">KindBadge</a><a href="#tabs">Tabs</a><a href="#menu">Menus</a><a href="#fold">Folds</a><a href="#panel">Side panel</a><a href="#dialog">Dialogs</a><a href="#notice">Notices</a><a href="#code">Code</a><a href="#checklist">Checklist</a>
+<a href="#colors">Colors</a><a href="#foundations">Foundations</a><a href="#button">Buttons</a><a href="#select">Dropdowns</a><a href="#switch">Switches</a><a href="#input">Inputs</a><a href="#table">Tables</a><a href="#pill">Pills</a><a href="#kind">KindBadge</a><a href="#tabs">Tabs</a><a href="#menu">Menus</a><a href="#fold">Folds</a><a href="#panel">Side panel</a><a href="#dialog">Dialogs</a><a href="#notice">Notices</a><a href="#code">Code</a><a href="#deviations">Deviations</a><a href="#checklist">Checklist</a>
 </nav>
 </header>
 <main>
@@ -567,6 +567,23 @@ useLayer(close); useDialogFocus(...);   // Esc and focus</pre>
 <section id="diagrams" class="el" data-rule="11">
 <h2>Diagrams</h2>
 <ul class="do"><li>Draw links by weight, the heaviest last (<code>byWeight</code>, <code>features/graph/weight.ts</code>); numbers on links after all lines.</li><li>A legend that names line types switches them (<code>LegendKey</code>).</li><li>The level switch (layers, namespaces, modules, type focus) is shown in every view; what is not possible is greyed out.</li></ul>
+</section>
+
+<section id="deviations" class="el">
+<h2>Known deviations (state 2026-12-14, not changed)</h2>
+<p class="lead">Found while deriving this guide. Do not copy them; clean them up when you touch the file.</p>
+<table class="spec"><thead><tr><th>No.</th><th>Deviation</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>D1</td><td>No shared text input; about 40 files style a raw input themselves.</td><td>heights 30 (TreePane, RuleLimitDialog, Retention), 34 (NewProjectForm), 36 (CredentialForm, AiPanel); radius card or badge instead of button</td></tr>
+<tr><td>D2</td><td>Search fields above lists have no common width.</td><td>SearchField 480; ChangeFilter 280; FindingsFilter 320; CodesScreen 320; HitList 200 at 12 px</td></tr>
+<tr><td>D3</td><td>12 or more own <code>.chip</code> classes with different height, radius and padding.</td><td>MemberTable 24/999, QuickSearch 24/12, CodesScreen 32/6, Marks radius 9</td></tr>
+<tr><td>D4</td><td><code>--kind-interface</code> used as a highlight colour.</td><td>usages/GraphView.module.css, usages/HitList.module.css</td></tr>
+<tr><td>D5</td><td>Different kinds share one colour (method and function; property and class; constant and interface; event and enum).</td><td>explorer/consts.ts KIND_TONE</td></tr>
+<tr><td>D6</td><td>Several own <code>.badge</code> classes next to Pill.</td><td>Level2Panel, RulesScreen, ScopePanel, BridgesScreen, Explain, Sequence, scan/Lists</td></tr>
+<tr><td>D7</td><td>The ESLint rule against raw controls covers button and select, not input.</td><td>web/eslint.literals.config.js</td></tr>
+<tr><td>D8</td><td>ToggleGroup still in 10 features although choices with more than one option become dropdowns.</td><td>stats/Filters, usages/Toolbar, lookup/SimilarTab, annotations/BoardScreen and others</td></tr>
+</tbody></table>
+<p class="cap">Checked and fine: no raw button or select outside shared/ui; no hex colour in a feature style file; checkboxes only for list choices or confirmations. Not measured: whether each of the 142 <code>disabled=</code> places has a reason as tooltip.</p>
+<p class="cap">Proposed, not built: a <code>TextInput</code> component plus a test that refuses a raw text input outside shared/ui (shrinking legacy list like <code>spacing.legacy.ts</code>), and a test against new <code>.chip</code>, <code>.badge</code>, <code>.pill</code> rules in feature styles.</p>
 </section>
 
 <section id="checklist" class="el">
