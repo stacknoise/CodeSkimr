@@ -11,6 +11,7 @@ import { selectType } from "../explorer/explorer";
 import { DEPTH_ALL, LEVEL, VIEW } from "./consts";
 import {
   graphFocus,
+  setGraphFocus,
   graphLevel,
   resetGraph,
   setGraphDepth,
@@ -248,6 +249,16 @@ describe("GraphScreen", () => {
     if (chosenIn !== null) {
       await selectType(chosenIn, 77);
     }
+    render(() => <GraphScreen />);
+    await screen.findByRole("button", { name: "Domain" });
+    expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it("keeps the type focus off if only a focus of an earlier visit is left over", async () => {
+    served(GRAPH);
+    setGraphFocus(77);
     render(() => <GraphScreen />);
     await screen.findByRole("button", { name: "Domain" });
     expect((screen.getByRole("button", { name: "Type focus" }) as HTMLButtonElement).disabled).toBe(
