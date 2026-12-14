@@ -10,7 +10,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 
 ### So öffnen
 
-- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Pfad von hier** oder **Pfad hierhin**. Der Eintrag füllt ein Ende und öffnet diese Seite. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; ein Klick übernimmt eines.
+- Öffnen Sie im Explorer eine Funktion oder Methode und öffnen Sie das Dropdown **Pfad** und wählen Sie **Vom Objekt** oder **Zum Objekt**. Der Eintrag füllt ein Ende, leert das andere Ende und öffnet diese Seite. Das Kreuz neben einem Ende leert es wieder. Die Ansicht listet dann die Symbole auf, die zum anderen Ende passen; jede Zeile klappt wie bei den Snapshots mit dem Pfeil auf und zeigt die Schaltfläche **Als Ziel übernehmen** (bzw. **Als Start übernehmen**); nichts verschwindet, bis Sie übernehmen.
 - Oder öffnen Sie **Pfad** in der linken Leiste, direkt unter **Abhängigkeiten**, und wählen dort beide Enden.
 
 ### Bedienung
@@ -20,7 +20,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 - Gibt es in der gewählten Richtung keinen Pfad, aber in der Gegenrichtung, sagt die Ansicht das und bietet **Start und Ziel tauschen** an.
 - **Tiefe** begrenzt, wie viele Schritte die Suche geht (bis 12), **Pfade**, wie viele Pfade sie auflistet (bis 5). Der kürzeste Pfad steht vorn.
 - **Testcode mitzählen** lässt Verweise aus Tests als Schritte zählen; standardmäßig zählen sie nicht.
-- **Zeigen** schaltet zwischen dem Ablaufdiagramm (Standard), den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Ablaufdiagramm zeichnet die Schichten als Bahnen, jedes Symbol des Pfads als Kasten und jeden Schritt als Pfeil, der nennt, wie er verwendet wird (Aufruf, Lesen, Schreiben, Verwendung eines Typs); ein vermuteter Schritt ist gestrichelt und zeigt die anderen möglichen Symbole blass unter seinem Ziel. Ein Klick auf einen Pfeil oder einen Kasten zeigt den Schritt unter dem Diagramm. Das Sequenzdiagramm zeichnet die Schritte des Pfads, ein Lesen, ein Schreiben oder die Verwendung eines Typs wie einen Aufruf; ein vermuteter Schritt ist gestrichelt.
+- **Zeigen** schaltet zwischen dem Ablaufdiagramm (Standard), den Schritten als Tabelle und dem Sequenzdiagramm des gewählten Pfads um. Das Ablaufdiagramm zeichnet die Schichten als Bahnen, jedes Symbol des Pfads als Kasten mit dem Chip **Geprüft** oder **Vermutet** und jeden Schritt als Pfeil, der nennt, wie er verwendet wird (Aufruf, Lesen, Schreiben, Verwendung eines Typs); ein vermuteter Schritt ist gestrichelt und zeigt die anderen möglichen Symbole blass unter seinem Ziel. Ein Klick auf einen Pfeil oder einen Kasten zeigt den Schritt unter dem Diagramm. Das Sequenzdiagramm zeichnet die Schritte des Pfads, ein Lesen, ein Schreiben oder die Verwendung eines Typs wie einen Aufruf; ein vermuteter Schritt ist gestrichelt.
 - Eine Pfadzeile klappt wie ein Scan in der Liste der Snapshots auf: Der Pfeil links öffnet oder schließt ihre Schritte. Ein Schritt zeigt von jedem Symbol nur den Namen (der ganze Pfad steht im Tooltip); ein Klick auf einen Namen öffnet das Symbol im Explorer.
 - Die Enden und die Grenzen stehen in der Adresse der Seite, sodass ein Link oder der Weg zurück die Seite wiederfindet, wie sie war.
 - **Mit Stufe 2 prüfen** ist ausgegraut, wenn Stufe 2 für das Projekt nicht verfügbar ist oder jeder Schritt schon geprüft ist; der Tooltip sagt, was zutrifft.
@@ -43,7 +43,7 @@ Der Pfad zeigt die kürzeste Kette von einem Symbol zu einem anderen: Wie kommt 
 
 ### Beispiel
 
-Sie wollen wissen, ob der Web-Controller die Datenbank erreicht. Sie drücken **Pfad von hier** bei `Shop.OrderController.Place` und wählen `Shop.OrderTable.Insert` als Ziel. Die Ansicht listet einen Pfad mit drei Schritten über `Shop.OrderService.Place`, als **Vermutet** gekennzeichnet, weil der zweite Schritt auch einen anderen Speicher aufrufen könnte. Ein Klick auf den Namen dieses Schritts listet die Alternativen; den richtigen öffnen Sie im Explorer.
+Sie wollen wissen, ob der Web-Controller die Datenbank erreicht. Sie drücken **Vom Objekt** bei `Shop.OrderController.Place` und wählen `Shop.OrderTable.Insert` als Ziel. Die Ansicht listet einen Pfad mit drei Schritten über `Shop.OrderService.Place`, als **Vermutet** gekennzeichnet, weil der zweite Schritt auch einen anderen Speicher aufrufen könnte. Ein Klick auf den Namen dieses Schritts listet die Alternativen; den richtigen öffnen Sie im Explorer.
 
 ### Grenzen
 

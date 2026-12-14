@@ -119,9 +119,10 @@ inEachTheme("shows the call path between two symbols", async (page, harness, inf
   const row = await addScannedProject(page, harness, `callpath${theme}`, SOURCE);
   await selectMember(page, row, { namespace: "Shop", type: "Basket", member: /Total/ });
   await page.getByRole("button", { name: "Path", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Path from here" }).click();
+  await page.getByRole("menuitem", { name: "From object" }).click();
   await expect(page.getByText("Symbols this one can reach")).toBeVisible({ timeout: SCAN_MS });
   await page.getByRole("button", { name: /Price/ }).first().click();
+  await page.getByRole("button", { name: "Take as target" }).click();
   await expect(page.getByText(/1 path, searched/)).toBeVisible({ timeout: SCAN_MS });
   await shot(page, CALL_PATH, `call-path-${theme}`, info);
 });

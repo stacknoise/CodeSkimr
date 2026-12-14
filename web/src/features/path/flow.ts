@@ -11,6 +11,8 @@ export interface FlowNode {
   y: number;
   /** The number of the step that arrives at the box, `null` for the first one. */
   arrival: number | null;
+  /** Whether the step that leads to this symbol is presumed; the first symbol is the chosen one. */
+  presumed: boolean;
 }
 
 /** An arrow of the flow diagram: one step of the path. */
@@ -60,11 +62,13 @@ export function layoutFlow(route: RouteOut): Flow {
   const layers = lanesOf(chain);
   const laneY = (lane: number) => FLOW.top + lane * FLOW.laneHeight;
   const middle = (lane: number) => laneY(lane) + (FLOW.laneHeight - FLOW.boxHeight) / TWICE;
+  const arrivals = [false, ...route.steps.map(stepPresumed)];
   const nodes = chain.map((place, at) => ({
     place,
     x: FLOW.left + at * FLOW.stepWidth,
     y: middle(layers.indexOf(place.layer ?? NO_LAYER)),
     arrival: at === 0 ? null : at,
+    presumed: arrivals[at] ?? false,
   }));
   const edges = route.steps.map((step, at) => {
     const from = nodes[at];

@@ -101,7 +101,7 @@ function CompareAction(props: { symbol: number; qualified: string }) {
   );
 }
 
-/** The dropdown button "Path" with the entries "Path from here" and "Path to here": each fills one
+/** The dropdown button "Path" with the entries "From object" and "To object": each fills one
  * end of a call path with the shown symbol and opens the page "Path"
  * (ADR 0217). */
 function PathActions(props: { symbol: number; qualified: string }) {

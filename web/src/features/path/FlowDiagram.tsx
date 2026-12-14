@@ -75,6 +75,27 @@ function Arrow(props: { edge: FlowEdge; picked: boolean; onPick: () => void }) {
   );
 }
 
+/** The chip of a box: "Checked", or "Presumed" when the step that leads here is. */
+function Chip(props: { node: FlowNode }) {
+  const text = () =>
+    t(props.node.presumed ? I18N_KEYS.SEQUENCE_PRESUMED : I18N_KEYS.SEQUENCE_CHECKED);
+  const width = () => text().length * FLOW.labelChar + TWICE * FLOW.labelPad;
+  return (
+    <g class={props.node.presumed ? styles.chipPresumed : styles.chipChecked}>
+      <rect
+        x={props.node.x + (FLOW.boxWidth - width()) / TWICE}
+        y={props.node.y + FLOW.chipY - FLOW.chipHeight / TWICE}
+        width={width()}
+        height={FLOW.chipHeight}
+        rx={FLOW.chipRound}
+      />
+      <text x={props.node.x + FLOW.boxWidth / TWICE} y={props.node.y + FLOW.chipY}>
+        {text()}
+      </text>
+    </g>
+  );
+}
+
 /** The box of one symbol: its name (the whole name is the tooltip). */
 function Box(props: { node: FlowNode; onPick: () => void }) {
   const name = () => props.node.place.qualified_name;
@@ -88,9 +109,10 @@ function Box(props: { node: FlowNode; onPick: () => void }) {
         height={FLOW.boxHeight}
         rx={FLOW.boxRound}
       />
-      <text x={props.node.x + FLOW.boxWidth / TWICE} y={props.node.y + FLOW.boxHeight / TWICE}>
+      <text x={props.node.x + FLOW.boxWidth / TWICE} y={props.node.y + FLOW.nameY}>
         {clipEnd(shortEnd(name()), FLOW_NAME_CHARS, CUT_MARK)}
       </text>
+      <Chip node={props.node} />
     </g>
   );
 }

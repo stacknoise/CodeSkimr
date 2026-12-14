@@ -56,6 +56,8 @@ export const KIND_TEXT: Record<string, MessageKey> = {
 export const ICON_PICK = "search";
 /** The icon of the button that swaps the start and the target. */
 export const ICON_SWAP = "swap";
+/** The icon of the button that empties one end. */
+export const ICON_CLEAR = "cross";
 
 /** The index of "no path is open": the steps of every path are shut. */
 export const NO_ROUTE = -1;
@@ -75,14 +77,19 @@ export const END_TEXT_SEPARATOR = ":";
 /** The geometry of the flow diagram: the layers are lanes, each symbol of the path a box, each step
  * an arrow from one box to the next (mock 96). */
 export const FLOW = {
-  laneHeight: 112,
+  laneHeight: 124,
   top: 8,
   laneLabelX: 10,
   laneLabelY: 18,
   left: 70,
   right: 24,
   boxWidth: 170,
-  boxHeight: 40,
+  boxHeight: 52,
+  /** Inside a box: the middle of the name and of the chip from its top, and the size of the chip. */
+  nameY: 18,
+  chipY: 38,
+  chipHeight: 16,
+  chipRound: 8,
   stepWidth: 290,
   curve: 36,
   headLength: 8,

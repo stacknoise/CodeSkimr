@@ -178,8 +178,24 @@ describe("PathView", () => {
     expect(bodyOf("symbols.path_reach")).toMatchObject({ symbol: 1, way: "forward" });
     expect(screen.getByText("2 steps")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Do"));
+    expect(pathTo()).toBeNull();
+    expect(screen.getByText("File: Svc.cs")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Do"));
+    expect(screen.queryByText("File: Svc.cs")).toBeNull();
+    fireEvent.click(screen.getByText("Do"));
+    fireEvent.click(screen.getByText("Take as target"));
     await waitFor(() => expect(pathTo()?.id).toBe(2));
     expect(await screen.findByText("Path 1")).toBeInTheDocument();
+  });
+
+  it("empties an end with its button and keeps the other one", async () => {
+    setEnd(END.from, { id: 1, name: "Shop.Ctl.Run" });
+    setEnd(END.to, { id: 3, name: "Shop.Repo.Read" });
+    render(() => <PathView project={1} />);
+    fireEvent.click(await screen.findByLabelText("Empties the target of the path"));
+    await waitFor(() => expect(pathTo()).toBeNull());
+    expect(pathFrom()?.id).toBe(1);
+    expect(screen.queryByLabelText("Empties the target of the path")).toBeNull();
   });
 
   it("offers the symbols that reach the target when only the target is set", async () => {
@@ -207,10 +223,13 @@ describe("PathView", () => {
     expect(screen.queryByText("Swap")).toBeNull();
   });
 
-  it("empties the other end when the same symbol is set as the second end", () => {
+  it("empties the other end when the explorer starts a new path", () => {
+    setEnd(END.to, { id: 9, name: "Shop.Old.End" });
     startPath(END.from, { id: 4, name: "Shop.Svc.Do" });
-    startPath(END.to, { id: 4, name: "Shop.Svc.Do" });
-    expect(pathTo()?.id).toBe(4);
+    expect(pathFrom()?.id).toBe(4);
+    expect(pathTo()).toBeNull();
+    startPath(END.to, { id: 5, name: "Shop.Svc.Other" });
+    expect(pathTo()?.id).toBe(5);
     expect(pathFrom()).toBeNull();
   });
 

@@ -65,19 +65,12 @@
     color: var(--ink);
 }
 
-.reachItem {
+.reachOpen {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-12);
-    width: 100%;
-    text-align: left;
-    padding: var(--space-8) var(--space-12);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
+    padding: var(--space-8) var(--space-12) var(--space-8) var(--space-32);
 }
 
 .routeHead {
@@ -86,6 +79,10 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-12);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     text-align: left;
     color: inherit;
     cursor: pointer;
@@ -199,6 +196,26 @@
     font: 600 12px var(--font-mono);
     text-anchor: middle;
     dominant-baseline: central;
+}
+
+.box .chipChecked rect {
+    fill: var(--good-bg);
+    stroke: none;
+}
+
+.box .chipChecked text {
+    fill: var(--good);
+    font: 600 11px var(--font-sans);
+}
+
+.box .chipPresumed rect {
+    fill: var(--warn-bg);
+    stroke: none;
+}
+
+.box .chipPresumed text {
+    fill: var(--warn);
+    font: 600 11px var(--font-sans);
 }
 
 .ghost {

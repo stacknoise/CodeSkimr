@@ -15,7 +15,7 @@ export interface ActionMenuItem {
 /** The entries under the button; a press runs one and then closes the menu. */
 function Entries(props: { label: string; items: readonly ActionMenuItem[]; onDone: () => void }) {
   return (
-    <div class={styles.menu} role="menu" aria-label={props.label}>
+    <div class={`${styles.menu} ${styles.compact}`} role="menu" aria-label={props.label}>
       <For each={props.items}>
         {(entry) => (
           <Button
@@ -35,8 +35,8 @@ function Entries(props: { label: string; items: readonly ActionMenuItem[]; onDon
   );
 }
 
-/** Several actions of one kind behind one button, for example "Path" with "Path from here" and
- * "Path to here". A press on an entry runs it and closes the menu; Esc and a press outside close
+/** Several actions of one kind behind one button, for example "Path" with "From object" and
+ * "To object". A press on an entry runs it and closes the menu; Esc and a press outside close
  * it too. */
 export function ActionMenu(props: {
   label: string;
