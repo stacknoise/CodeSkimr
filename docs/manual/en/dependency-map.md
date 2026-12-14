@@ -189,12 +189,12 @@ The third entry of the switch "View" shows the **bundled edges**. They are avail
 
 - The modules stand on a circle, grouped by layer with an arc for each layer.
 - A line is a dependency between two modules.
-- Red lines are violations of the layers and always stay visible.
+- Red lines are violations of the layers. They are red only while the module they touch is chosen, or with "Only violations"; otherwise they stay faint like the other lines.
 - The slider "Smoothing of the bundles" goes from loose lines to tight strands.
 
 ### Controls
 
-- Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers (red, always visible). The rest is faded.
+- Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers that touches it (red). The rest is faded.
 - The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side.
 - "Only violations" shows just the red lines.
 
@@ -204,7 +204,7 @@ The third entry of the switch "View" shows the **bundled edges**. They are avail
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Are there strands running across the whole project? | A thick strand between two groups of modules shows strong coupling.                                                |
 | Which module is a hub?                              | A module with many lines in all directions. Select it to see whether its edges are red.                            |
-| Are there violations of the layers?                 | Red lines. They always stay visible; "Only violations" shows just them.                                            |
+| Are there violations of the layers?                 | Red lines, once you choose a module they touch; "Only violations" shows just them, in red.                         |
 | Where do I find exact numbers?                      | The picture is good for the overall shape; for exact numbers and the places in the code use the [matrix](#matrix). |
 
 ### Example
@@ -225,7 +225,7 @@ The switch "View" also offers the **picture** of the layers on the level "Layers
 
 - Every layer is a band, the outermost on top, with its modules as small boxes (name and number of files) and the layers it may use in the head of the band.
 - Between two bands one arrow shows how many references go from one layer to the other. A grey arrow is allowed.
-- A red arrow breaks the layer rule or a rule of the screen **Rules**. It is drawn beside the bands in between if it skips some.
+- A red arrow breaks the layer rule or a rule of the screen **Rules**. It is red when you select it or when **Show** is set to violations only, otherwise it is grey like the allowed ones. It is drawn beside the bands in between if it skips some.
 - Modules that belong to no layer stand in a dashed column on the right, with dashed arrows to the layers they use. No rule judges them.
 - A cycle between two modules of one layer and a broken rule inside one layer appear as chips under the modules.
 - A cycle that runs through several layers has no chip; it is listed on the tab "Modules" of the dependency map.

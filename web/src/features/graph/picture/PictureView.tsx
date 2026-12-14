@@ -158,7 +158,13 @@ function Zoomable(props: { model: PictureModel; show: ShowChoice; fitting: numbe
         }}
       >
         <PictureSvg
-          state={{ placed: placed(), selected: pictureSelected(), isHidden, onSelect: selectGroup }}
+          state={{
+            placed: placed(),
+            selected: pictureSelected(),
+            violationsLit: props.show === SHOW.violations,
+            isHidden,
+            onSelect: selectGroup,
+          }}
         />
       </div>
     </div>

@@ -189,12 +189,12 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 
 - Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht.
 - Eine Linie ist eine Abhängigkeit zwischen zwei Modulen.
-- Rote Linien sind Verstöße gegen die Schichten und bleiben immer sichtbar.
+- Rote Linien sind Verstöße gegen die Schichten. Sie sind nur rot, solange ein Modul gewählt ist, das sie berühren, oder bei „Nur Verstöße“; sonst bleiben sie blass wie die übrigen Linien.
 - Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
 
 ### Bedienung
 
-- Wählen Sie ein Modul, im Bild oder in der Liste rechts: Dann treten die Linien hervor, was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten (rot, immer sichtbar). Der Rest wird abgeblendet.
+- Wählen Sie ein Modul, im Bild oder in der Liste rechts: Dann treten die Linien hervor, was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten, der es berührt (rot). Der Rest wird abgeblendet.
 - Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen. Ein Druck auf eine davon wählt das Modul auf der anderen Seite.
 - „Nur Verstöße“ zeigt nur die roten Linien.
 
@@ -204,7 +204,7 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Gibt es Stränge, die quer durch das Projekt laufen? | Ein dicker Strang zwischen zwei Gruppen von Modulen zeigt eine starke Kopplung.                             |
 | Welches Modul ist ein Dreh- und Angelpunkt?         | Ein Modul, von dem viele Linien in alle Richtungen gehen. Wählen Sie es, um zu sehen, ob die Kante rot ist. |
-| Gibt es Verstöße gegen die Schichten?               | Rote Linien. Sie bleiben immer sichtbar, „Nur Verstöße“ zeigt nur sie.                                      |
+| Gibt es Verstöße gegen die Schichten?               | Rote Linien, sobald Sie ein Modul wählen, das sie berühren; „Nur Verstöße“ zeigt nur sie, in Rot.           |
 | Wo finde ich genaue Zahlen?                         | Das Bild taugt für die Gesamtform; genaue Zahlen und die Stellen im Code gibt es in der [Matrix](#matrix).  |
 
 ### Beispiel
@@ -225,7 +225,7 @@ Der Umschalter „Ansicht“ bietet auf der Ebene „Schichten“ auch das **Bil
 
 - Jede Schicht ist ein Band, die äußerste oben, mit ihren Modulen als kleinen Kästen (Name und Zahl der Dateien) und den Schichten, die sie nutzen darf, im Kopf des Bands.
 - Zwischen zwei Bändern zeigt ein Pfeil, wie viele Verweise von der einen Schicht zur anderen gehen. Ein grauer Pfeil ist erlaubt.
-- Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**. Überspringt er Bänder, läuft er neben den Bändern dazwischen.
+- Ein roter Pfeil verletzt die Schichtregel oder eine Regel der Seite **Regeln**. Er ist rot, wenn Sie ihn wählen oder **Zeigen** auf nur Verstöße steht, sonst grau wie die erlaubten. Überspringt er Bänder, läuft er neben den Bändern dazwischen.
 - Module ohne Schicht stehen in einer gestrichelten Spalte rechts, mit gestrichelten Pfeilen zu den Schichten, die sie nutzen. Keine Regel beurteilt sie.
 - Ein Zyklus zwischen zwei Modulen einer Schicht und eine verletzte Regel innerhalb einer Schicht erscheinen als Plaketten unter den Modulen.
 - Ein Zyklus über mehrere Schichten hat keine Plakette; er steht im Reiter „Module“ der Abhängigkeitskarte.
