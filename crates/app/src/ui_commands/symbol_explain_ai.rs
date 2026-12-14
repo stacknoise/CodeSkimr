@@ -393,6 +393,11 @@ impl SymbolExplainAi {
             Err(Refused::Full) => return Err(CodedError::new(ErrorCode::AiTooManyRequests)),
         };
         out.running_since_ms = None;
+        // A request that ended since the first read has kept its answer: ask the cache once more
+        // now that this request is on the list, so the same text is not sent twice (issue #1483).
+        if !input.refresh && self.keep_into(out, (input.project, key), sending.2) {
+            return Ok(());
+        }
         let job = Tracked::begin_fixed(
             self.ports.activity.as_ref(),
             JobKind::AiExplain,
