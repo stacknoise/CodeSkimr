@@ -76,6 +76,7 @@ The hit list is below the graph on the screen "Usages".
 
 ### Controls
 
+- A click on a column head sorts the list by it (ascending, descending on the second click, back to the order of the answer on the third). The arrow keys follow the sort.
 - Every column has a handle on its right edge: drag it to change the width, or double-click it (or press `Enter` on it) to fit the column to its longest cell (a long code line is then shown whole, up to the largest width). `Home` on a handle goes back to the first widths.
 - Click a row and the graph lights the path of that hit; everything else turns faint.
 - `F8` and `Shift+F8` step through the hits.
