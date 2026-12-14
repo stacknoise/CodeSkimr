@@ -1,5 +1,4 @@
 import type { Outline, SymbolInfo } from "../features/explorer/types";
-import type { GraphData } from "../features/graph/types";
 import type { Hit, Place, Summary, UsagesAnswer } from "../features/usages/types";
 
 /** What the export says about the project; it names no folder or address. */
@@ -41,5 +40,4 @@ export interface ExportData {
   /** Every place that a hit names, once. */
   places: Record<string, Place>;
   usages: Record<string, StoredUsages>;
-  graph: GraphData;
 }

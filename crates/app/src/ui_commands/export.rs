@@ -29,7 +29,6 @@ use super::consts::{
     EXPORT_TITLE, EXPORT_TO,
 };
 use super::explorer::{ExplorerOutline, Outline, OutlineInput};
-use super::graph::{GraphInput, GraphLayers, GraphOut, Level};
 use super::symbol::{ExplorerSymbol, SymbolInput, SymbolOut};
 use super::tracked::Tracked;
 use super::usages::{Place, Summary, UsagesInput, UsagesOut, UsagesQuery, Way};
@@ -57,7 +56,6 @@ pub struct ExportParts {
     pub(super) outline: ExplorerOutline,
     pub(super) symbol: ExplorerSymbol,
     pub(super) usages: UsagesQuery,
-    pub(super) graph: GraphLayers,
     /// Most references a project may have (`export.max_references`, ADR 0090).
     pub(super) max_references: u32,
 }
@@ -124,7 +122,6 @@ struct Data {
     symbols: BTreeMap<u64, SymbolOut>,
     places: BTreeMap<u64, Place>,
     usages: BTreeMap<u64, Usages>,
-    graph: GraphOut,
 }
 
 /// Replaces the places `from` and `to` of one hit by their ids.
@@ -343,16 +340,6 @@ impl HtmlExport {
             tracked.step(done, symbols.len());
             usages.insert(*id, self.usages_of(principal, project, *id, &mut places)?);
         }
-        let graph = self.parts.graph.run(
-            &principal,
-            GraphInput {
-                project,
-                level: Level::Layers,
-                depth: 0,
-                focus: None,
-                namespace: None,
-            },
-        )?;
         Ok(Data {
             format: EXPORT_FORMAT,
             snapshot: snapshot.id.get(),
@@ -362,7 +349,6 @@ impl HtmlExport {
             symbols,
             places,
             usages,
-            graph,
         })
     }
 }
