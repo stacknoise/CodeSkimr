@@ -161,21 +161,6 @@
     margin-bottom: var(--space-8);
 }
 
-.crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-6);
-}
-
-.separator {
-    color: var(--muted);
-}
-
-.here {
-    font-weight: 600;
-}
-
 .headHit {
     fill: transparent;
 }

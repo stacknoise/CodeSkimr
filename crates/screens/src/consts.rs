@@ -135,3 +135,11 @@ pub const LINE_JOIN: &str = "\n";
 pub const SUBJECT_TYPE: &str = "type";
 /// The word of the digest for a declaration without a body (ADR 0228).
 pub const SUBJECT_DECLARATION: &str = "declaration";
+/// Member of the answer of `conventions.check` that holds the findings.
+pub const CONVENTIONS_FINDINGS: &str = "findings";
+/// Member of a finding or of a place that holds the qualified name of a function.
+pub const CONVENTIONS_SYMBOL: &str = "symbol";
+/// Member added beside a qualified name: the symbol of the newest scan, or `null`.
+pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
+/// Member of a finding that holds the function a copy copies (`CHK-102`).
+pub const CONVENTIONS_COPIED: &str = "duplicate_of";

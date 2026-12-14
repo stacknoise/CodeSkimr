@@ -31,6 +31,7 @@ import {
   DEFAULT_SORT,
   NUMBER_COLUMNS,
   OPEN_ICON,
+  CHIP_GAP,
   PLACE_SEPARATOR,
   TAB,
   TAB_ID_PREFIX,
@@ -52,7 +53,7 @@ import { shownTab, showTab } from "./tab";
 import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
-import { measureText, siteLines } from "./measure";
+import { measureText, placeText, siteLines } from "./measure";
 import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
 import { RulesTable } from "./RulesTable";
@@ -63,7 +64,8 @@ import {
   writeConventionsAddress,
   type ConventionsAddress,
 } from "./address";
-import type { ConventionsOut, Finding } from "./types";
+import type { SymbolRef } from "../rules/types";
+import type { ConventionsOut, CopiedPlace, Finding } from "./types";
 import styles from "./ConventionsScreen.module.css";
 
 const columns = createTableColumns(CONVENTIONS_TABLE_KEY, COLUMNS, true);
@@ -173,8 +175,13 @@ function CompareButton(props: { finding: Finding }) {
 /** The name of the function of a finding as a button in the look of a link: it shows the function
  * in the explorer (UI principle: only the name leads there). It is off if the last scan does not
  * know the function, and says why. */
-function SymbolLink(props: { project: number; finding: Finding }) {
-  const symbol = () => props.finding.symbol_ref;
+function SymbolLink(props: {
+  project: number;
+  name: string;
+  symbolRef: SymbolRef | null | undefined;
+  line: number;
+}) {
+  const symbol = () => props.symbolRef ?? null;
   return (
     <LinkButton
       class={styles.nameLink}
@@ -187,17 +194,48 @@ function SymbolLink(props: { project: number; finding: Finding }) {
       onClick={() => {
         const found = symbol();
         if (found !== null) {
-          void showInExplorer(
-            props.project,
-            props.finding.symbol,
-            found,
-            props.finding.site_lines?.[0] ?? props.finding.line,
-          );
+          void showInExplorer(props.project, props.name, found, props.line);
         }
       }}
     >
-      {splitName(props.finding.symbol).short}
+      {splitName(props.name).short}
     </LinkButton>
+  );
+}
+
+/** The function of a finding as a link into the explorer. */
+function FindingSymbol(props: { project: number; finding: Finding }) {
+  return (
+    <SymbolLink
+      project={props.project}
+      name={props.finding.symbol}
+      symbolRef={props.finding.symbol_ref}
+      line={props.finding.site_lines?.[0] ?? props.finding.line}
+    />
+  );
+}
+
+/** What a copy copies: the function as a link into the explorer, under it its path (grey, apart
+ * from the name) and only then the file with the line. */
+function CopiedFunction(props: { project: number; of: CopiedPlace }) {
+  const owner = () => splitName(props.of.symbol).owner;
+  return (
+    <div class={styles.copied}>
+      <SymbolLink
+        project={props.project}
+        name={props.of.symbol}
+        symbolRef={props.of.symbol_ref}
+        line={props.of.line}
+      />
+      <Show when={owner() !== ""}>
+        <div class={styles.owner} title={props.of.symbol}>
+          {owner()}
+        </div>
+      </Show>
+      <div class={styles.copiedPath} title={placeText(props.of, PLACE_SEPARATOR)}>
+        {placeText(props.of, PLACE_SEPARATOR)}
+      </div>
+    </div>
   );
 }
 
@@ -246,29 +284,38 @@ function RowActions(props: { project: number; finding: Finding }) {
   );
 }
 
+/** The cell of the rule: the chips of the baseline, the code and the severity, and what the rule says. */
+function RuleCell(props: { finding: Finding }) {
+  return (
+    <td>
+      <Show when={props.finding.known === true}>
+        <Pill tone={TONE.neutral} compact>
+          {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
+        </Pill>
+        {CHIP_GAP}
+      </Show>
+      <Pill
+        tone={SEVERITY_TONE[props.finding.severity]}
+        compact
+        title={errorText(props.finding.code as ErrorCode)}
+      >
+        {props.finding.code}
+      </Pill>
+      {CHIP_GAP}
+      <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
+        {t(SEVERITY_LABEL[props.finding.severity])}
+      </Pill>
+      <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
+    </td>
+  );
+}
+
 function Row(props: { project: number; finding: Finding }) {
   return (
     <tr class={props.finding.known === true ? styles.knownRow : undefined}>
-      <td>
-        <Show when={props.finding.known === true}>
-          <Pill tone={TONE.neutral} compact>
-            {t(I18N_KEYS.CONVENTIONS_BASELINE_CHIP)}
-          </Pill>{" "}
-        </Show>
-        <Pill
-          tone={SEVERITY_TONE[props.finding.severity]}
-          compact
-          title={errorText(props.finding.code as ErrorCode)}
-        >
-          {props.finding.code}
-        </Pill>{" "}
-        <Pill tone={SEVERITY_TONE[props.finding.severity]} compact>
-          {t(SEVERITY_LABEL[props.finding.severity])}
-        </Pill>
-        <div class={styles.detail}>{errorText(props.finding.code as ErrorCode)}</div>
-      </td>
+      <RuleCell finding={props.finding} />
       <td class={styles.mono} title={props.finding.symbol}>
-        <SymbolLink project={props.project} finding={props.finding} />
+        <FindingSymbol project={props.project} finding={props.finding} />
       </td>
       <td class={styles.owner} title={splitName(props.finding.symbol).owner}>
         {splitName(props.finding.symbol).owner}
@@ -278,7 +325,10 @@ function Row(props: { project: number; finding: Finding }) {
       </td>
       <td class={styles.mono}>{props.finding.line}</td>
       <td class={styles.measureCell}>
-        {measureText(props.finding, PLACE_SEPARATOR)}
+        {measureText(props.finding)}
+        <Show when={props.finding.duplicate_of}>
+          {(of) => <CopiedFunction project={props.project} of={of()} />}
+        </Show>
         <Sites project={props.project} finding={props.finding} />
       </td>
       <RowActions project={props.project} finding={props.finding} />

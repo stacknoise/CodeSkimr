@@ -1,4 +1,4 @@
-import type { PlaceOut } from "../../sequence/types";
+import type { PlaceOut } from "../sequence/types";
 
 /** One call of a path (`Step` in crates/screens/src/symbol_path.rs). */
 export interface StepOut {

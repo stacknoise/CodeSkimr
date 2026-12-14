@@ -1,4 +1,12 @@
-import { createEffect, createSignal, type JSX, onCleanup, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  type JSX,
+  onCleanup,
+  Show,
+  untrack,
+} from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
@@ -260,9 +268,12 @@ function sourceOf(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.El
 export function AiView(props: { answer: ExplainAnswer; source: JSX.Element }): JSX.Element {
   onCleanup(stopAiPolling);
   const callable = () => CALLABLE_KINDS.includes(props.answer.kind);
+  // Only a change of "ready" asks again: a status that is read anew (the tab mounts it) must not
+  // throw away the answer of a send that is under way.
+  const ready = createMemo(() => aiStatus()?.ready === true);
   createEffect(() => {
     const project = activeProject();
-    if (project !== null && aiStatus()?.ready === true) {
+    if (project !== null && ready()) {
       const symbol = props.answer.symbol;
       if (!callable()) {
         // A type or a declaration has no pseudocode: the explanation is the only output.

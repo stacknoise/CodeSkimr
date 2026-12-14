@@ -11,6 +11,7 @@ CodeSkimr scannt Code-Repositories und macht sie als Dokumentation navigierbar: 
 | Projects and scan / Projekte und Scan                                    | [en/projects-and-scan.md](en/projects-and-scan.md)             | [de/projekte-und-scan.md](de/projekte-und-scan.md)               |
 | Explorer and search / Explorer und Suche                                 | [en/explorer.md](en/explorer.md)                               | [de/explorer.md](de/explorer.md)                                 |
 | Dependency map / Abhängigkeitskarte                                      | [en/dependency-map.md](en/dependency-map.md)                   | [de/abhaengigkeitskarte.md](de/abhaengigkeitskarte.md)           |
+| Path / Pfad                                                              | [en/path.md](en/path.md)                                       | [de/pfad.md](de/pfad.md)                                         |
 | Usages / Verwendungen                                                    | [en/usages.md](en/usages.md)                                   | [de/verwendungen.md](de/verwendungen.md)                         |
 | Statistics / Statistik                                                   | [en/statistics.md](en/statistics.md)                           | [de/statistik.md](de/statistik.md)                               |
 | Architecture drift / Architektur-Drift                                   | [en/drift.md](en/drift.md)                                     | [de/drift.md](de/drift.md)                                       |

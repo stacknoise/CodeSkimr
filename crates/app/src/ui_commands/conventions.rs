@@ -18,13 +18,11 @@ use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_mcp::conventions_answer;
+use codeskimr_screens::symbol_refs::attach_symbol_refs;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::consts::{
-    CONVENTIONS_CHECK, CONVENTIONS_CHECK_DESCRIPTION, CONVENTIONS_CHECK_TITLE,
-    CONVENTIONS_FINDINGS, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF,
-};
+use super::consts::{CONVENTIONS_CHECK, CONVENTIONS_CHECK_DESCRIPTION, CONVENTIONS_CHECK_TITLE};
 use super::rules::SymbolRef;
 use crate::check::{FolderCheck, check_folder};
 use crate::locations::Locations;
@@ -192,23 +190,12 @@ impl Command for ConventionsCheck {
     }
 }
 
-/// Sets `symbol_ref` of every finding to the symbol of the newest scan with the same qualified
-/// name, so the screen can show the function in the explorer. It is `null` if there is no scan, if
-/// the index could not be read (the check itself is not lost for that) or if the scan has no such
-/// symbol, for instance for a file written after it.
+/// Sets `symbol_ref` of every finding and of the function a copy copies to the symbol of the newest
+/// scan with the same qualified name (`null` if there is none).
 fn attach_symbols(index: &dyn CodeIndex, snapshot: Option<SnapshotId>, answer: &mut Value) {
-    let Some(findings) = answer
-        .get_mut(CONVENTIONS_FINDINGS)
-        .and_then(Value::as_array_mut)
-    else {
-        return;
+    let resolve = |name: &str| {
+        let found = locate(index, snapshot?, name)?;
+        Some(json!(SymbolRef::from(found)))
     };
-    for finding in findings {
-        let found = finding
-            .get(CONVENTIONS_SYMBOL)
-            .and_then(Value::as_str)
-            .zip(snapshot)
-            .and_then(|(name, snapshot)| locate(index, snapshot, name).map(SymbolRef::from));
-        finding[CONVENTIONS_SYMBOL_REF] = found.map_or(Value::Null, |found| json!(found));
-    }
+    attach_symbol_refs(answer, &resolve);
 }

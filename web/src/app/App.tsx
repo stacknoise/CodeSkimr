@@ -10,6 +10,7 @@ import { PatternPlacesScreen } from "../features/patterns/PatternPlacesScreen";
 import { PatternsScreen } from "../features/patterns/PatternsScreen";
 import { ConnectionScreen } from "../features/session/ConnectionScreen";
 import { GraphScreen } from "../features/graph/GraphScreen";
+import { PathScreen } from "../features/path/PathScreen";
 import { ExplorerScreen } from "../features/explorer/ExplorerScreen";
 import { listenToScans } from "../features/scan/events";
 import { refreshJobs } from "../features/scan/jobs";
@@ -60,6 +61,7 @@ import {
   LAYERS_ROUTE,
   CONVENTIONS_ROUTE,
   MCP_LOG_ROUTE,
+  PATH_ROUTE,
   PATTERN_PLACES_ROUTE,
   PATTERNS_ROUTE,
   SYNTAX_ROUTE,
@@ -84,6 +86,7 @@ const SCREENS: ScreenTable = [
   [SETTINGS_ROUTE.path, SettingsScreen],
   [CODES_ROUTE.path, CodesScreen],
   [GRAPH_ROUTE.path, GraphScreen],
+  [PATH_ROUTE.path, PathScreen],
   [STATS_ROUTE.path, StatsScreen],
   [DRIFT_ROUTE.path, DriftScreen],
   [CHANGE_ROUTE.path, ChangeScreen],

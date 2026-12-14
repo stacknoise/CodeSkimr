@@ -17,6 +17,7 @@ import {
 } from "./figures";
 import type { CompareAnswer } from "./types";
 import styles from "./CompareScreen.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   FIGURE_TABLE_KEY,
@@ -80,6 +81,7 @@ function FigureRows(props: { rows: readonly FigureRow[] }) {
  * columns that can be pulled wider (mock 66). A place has no figures, so nothing is shown. */
 export function FigureTable(props: { answer: CompareAnswer }) {
   const [sort, setSort] = createSignal<SortState | null>(null);
+  bindSortToAddress(FIGURE_TABLE_KEY, sort, setSort);
   const rows = createMemo(() =>
     sortFigures(figureRows(props.answer), sort(), currentLanguage(), labelOf),
   );
