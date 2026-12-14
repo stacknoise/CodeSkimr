@@ -73,7 +73,7 @@ for (const theme of THEMES) {
       await button.click();
       const panel = page.getByRole("dialog", { name: "Background processes" });
       await expect(panel).toBeVisible();
-      await expect(panel.getByText("Level 2 check")).toBeVisible();
+      await expect(panel.getByText("Level 2 check", { exact: true })).toBeVisible();
       const cancel = panel.getByRole("button", { name: "Cancel" });
       await expect(cancel.first()).toBeEnabled();
       await expect(cancel.nth(1)).toBeDisabled();
