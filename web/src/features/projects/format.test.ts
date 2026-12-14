@@ -7,6 +7,7 @@ import {
   parseShare,
   parseTime,
   seconds,
+  duration,
   stamp,
 } from "./format";
 
@@ -73,6 +74,11 @@ describe("numbers", () => {
     expect(count(41_208, "de")).toBe("41.208");
     expect(count(41_208, "en")).toBe("41,208");
     expect(seconds(1.43, "de")).toBe("1,4");
+    expect(duration(37, "de")).toBe("37 ms");
+    expect(duration(0.4, "en")).toBe("0 ms");
+    expect(duration(999, "en")).toBe("999 ms");
+    expect(duration(999.6, "en")).toBe("1.0 s");
+    expect(duration(1_430, "de")).toBe("1,4 s");
     expect(parseTime(620_000, "de")).toBe("0,62 s");
     expect(parseTime(1_234_000, "en")).toBe("1.23 s");
     expect(parseShare(932, 1000, "en")).toBe("93.2%");

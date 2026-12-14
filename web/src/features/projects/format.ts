@@ -9,6 +9,8 @@ import {
   MICROS_PER_SECOND,
   PARSE_TIME_DECIMALS,
   SECONDS_DECIMALS,
+  DURATION_SECONDS_UNIT,
+  DURATION_MS_UNIT,
   TIME_UNITS,
   CLOCK_OPTIONS,
   STAMP_OPTIONS,
@@ -121,4 +123,14 @@ export function size(bytes: number, language: string): string {
     maximumFractionDigits: decimals,
   }).format(value);
   return `${text} ${SIZE_UNITS[unit]}`;
+}
+
+/** A duration: below a second in whole milliseconds ("37 ms"), from a second on in seconds with one
+ * decimal ("1,4 s"), so a short time never reads as "0,0 s". */
+export function duration(ms: number, language: string): string {
+  const whole = Math.round(ms);
+  if (whole < MS_PER_SECOND) {
+    return `${count(whole, language)}${DURATION_MS_UNIT}`;
+  }
+  return `${seconds(ms / MS_PER_SECOND, language)}${DURATION_SECONDS_UNIT}`;
 }

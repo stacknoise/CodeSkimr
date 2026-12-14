@@ -148,6 +148,10 @@ export const MS_PER_SECOND = 1000;
 export const CHIP_SEPARATOR = " · ";
 /** Decimals of a scan duration. */
 export const SECONDS_DECIMALS = 1;
+/** The unit after a duration of a second or more. */
+export const DURATION_SECONDS_UNIT = " s";
+/** The unit after a duration below a second. */
+export const DURATION_MS_UNIT = " ms";
 /** Microseconds in a second, for the parse time. */
 export const MICROS_PER_SECOND = 1_000_000;
 /** Decimals of the parse time in seconds. */
