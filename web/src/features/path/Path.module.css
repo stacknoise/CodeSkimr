@@ -79,6 +79,10 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-12);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     text-align: left;
     color: inherit;
     cursor: pointer;
