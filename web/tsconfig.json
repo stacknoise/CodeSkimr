@@ -18,6 +18,7 @@
   },
   "include": [
     "src",
+    "styleguide",
     "e2e",
     "e2e-export",
     "vite.config.ts",

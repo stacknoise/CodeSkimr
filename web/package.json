@@ -18,6 +18,8 @@
     "manual:structure": "node ../tools/manual/check-structure.mjs",
     "manual:screens": "node ../tools/manual/check-screens.mjs",
     "manual:screens:age": "node ../tools/manual/check-screens.mjs --age",
+    "styleguide": "vite --mode styleguide --open /styleguide.html",
+    "styleguide:build": "vite build --mode styleguide",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint --config eslint.literals.config.js src",

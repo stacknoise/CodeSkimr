@@ -5,6 +5,7 @@
 # Frontend
 /web/node_modules
 /web/dist
+/web/dist-styleguide
 /web/test-results
 /web/playwright-report
 /tools/accuracy/truth_csharp/bin/
