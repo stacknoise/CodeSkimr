@@ -73,6 +73,13 @@
     padding: 0 var(--space-12);
 }
 
+.fieldWide {
+    flex: none;
+    width: 100%;
+    max-width: 480px;
+    box-sizing: border-box;
+}
+
 .heading {
     margin: var(--space-16) 0 var(--space-8);
     font-size: 13px;
