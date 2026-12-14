@@ -114,8 +114,7 @@ pub struct UntestedOut {
     /// True when the project is too large for the count of the reach: every symbol shows as not
     /// reached then.
     pub not_counted: bool,
-    /// True when the count of the reach failed: every symbol shows as not reached then, and a
-    /// new scan counts again.
+    /// True when the count of the reach failed: every symbol shows as not reached then.
     pub count_failed: bool,
     /// The sums.
     pub totals: TotalsOut,

@@ -913,6 +913,7 @@ export const I18N_KEYS = {
   CLI_ARG_TESTS_ONLY_CHECKED: "cli-arg-tests-only-checked",
   CLI_ARG_TESTS_SORT: "cli-arg-tests-sort",
   CLI_ARG_TESTS_DESCENDING: "cli-arg-tests-descending",
+  CLI_QUERY_TESTS_COUNT_FAILED: "cli-query-tests-count-failed",
   CLI_QUERY_TESTS_NOT_COUNTED: "cli-query-tests-not-counted",
   CLI_QUERY_TESTS_HEAD: "cli-query-tests-head",
   CLI_QUERY_TESTS_LINE: "cli-query-tests-line",

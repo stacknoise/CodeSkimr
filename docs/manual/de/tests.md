@@ -50,5 +50,5 @@ Sie wollen `Shop.Cart.Remove` ändern. In der Tabelle wählen Sie es, und die Se
 - Ein Aufruf, den der Scan nicht gefunden hat (Reflection, Konfiguration, Injection, Aufrufe zwischen Sprachen ohne Brücke), ist kein Weg. Solcher Code erscheint als nicht erreicht.
 - Die Wege werden bis zu acht Schritte weit von einem Test verfolgt; weiter entfernter Code gilt als nicht erreicht.
 - Ein sehr großes Projekt (über vier Millionen Verweise) wird nicht gezählt; der Bildschirm sagt das, und seine Zahlen sagen nichts über die Tests.
-- Schlägt die Zählung nach einem Scan fehl, sagt der Bildschirm das auch und zeigt kein Symbol als erreicht; ein neuer Scan zählt noch einmal.
+- Schlägt die Zählung nach einem Scan fehl, sagt der Bildschirm das auch und zeigt kein Symbol als erreicht.
 - Die Zahlen gehören zum neuesten Scan. Nach einem neuen Scan werden sie neu gelesen.

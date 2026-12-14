@@ -50,5 +50,5 @@ You are about to change `Shop.Cart.Remove`. You pick it in the table and the pan
 - A call that the scan did not find (reflection, configuration, injection, calls between languages without a bridge) is not a way. Such code shows as not reached.
 - The ways are followed up to eight steps from a test; code further away counts as not reached.
 - A very large project (over four million references) is not counted; the screen says so, and its numbers say nothing about the tests.
-- If the count fails after a scan, the screen says so, too, and shows no symbol as reached; a new scan counts again.
+- If the count fails after a scan, the screen says so, too, and shows no symbol as reached.
 - The numbers belong to the newest scan. After a new scan they are read again.
