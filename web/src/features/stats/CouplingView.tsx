@@ -51,6 +51,7 @@ import { panelWidth } from "./layout";
 import { onSelectKey } from "./selectKey";
 import type { CoupledPair, CouplingAnswer } from "./types";
 import styles from "./CouplingView.module.css";
+import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(
   CC_TABLE_KEY,
@@ -235,6 +236,7 @@ function Row(props: { pair: CoupledPair }) {
 }
 
 function Table(props: { answer: CouplingAnswer }) {
+  bindSortToAddress(CC_TABLE_KEY, ccSort, sortCc);
   const shown = () => sortedBy(props.answer.pairs, ccSort(), valueOf, currentLanguage());
   return (
     <table class={styles.table} {...columns.attrs()} aria-label={t(I18N_KEYS.STATS_CC_TABLE_LABEL)}>
