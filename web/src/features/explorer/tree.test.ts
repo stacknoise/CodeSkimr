@@ -620,6 +620,14 @@ describe("holders of a namespace", () => {
       },
     ],
   };
+  it("opens the tree down to the namespace of a holder that is chosen from outside", () => {
+    expect(revealKeys(outline, 6)).toEqual([
+      layerKey(""),
+      namespaceKey("", "app"),
+      namespaceKey("", "app.util"),
+    ]);
+  });
+
   const open = new Set([namespaceKey("", "app"), namespaceKey("", "app.util")]);
 
   it("shows a namespace with functions but no types, and reads its holders when it opens", () => {

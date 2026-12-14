@@ -459,8 +459,9 @@ export function revealKeys(outline: Outline, type: number): string[] {
       if (space.types.some((node) => node.id === type)) {
         return [layerKey(layer.name), ...spaces, typeKey(type)];
       }
-      if (space.module?.id === type) {
-        // The row of a module is the row of its namespace: it is the last key, not opened.
+      if (space.module?.id === type || space.holders?.some((holder) => holder.id === type)) {
+        // The row of a module or of a holder of members is the row of its namespace: it is the
+        // last key, not opened.
         return [layerKey(layer.name), ...spaces];
       }
     }
