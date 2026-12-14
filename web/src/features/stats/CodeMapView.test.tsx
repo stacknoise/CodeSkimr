@@ -93,7 +93,7 @@ describe("the tab Code map (ADR 0195)", () => {
     const files = [file("src/lib/Core.cs", 5000, 2), ...tiny];
     await openMap({ ...ANSWER, files, total: files.length });
     await openFolder(/^src\/lib: 5,240 lines in 81 files/);
-    expect(await screen.findByRole("img", { name: /^\d+ more areas: \d+ lines/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^\d+ more areas: \d+ lines/ })).toBeTruthy();
   });
 
   it("jumps to a folder with the dropdown", async () => {
@@ -118,5 +118,21 @@ describe("the tab Code map (ADR 0195)", () => {
   it("shows the hint of the other tabs before the first scan", async () => {
     await openMap({ ...ANSWER, snapshot: null, files: [], total: 0 });
     expect(await screen.findByText(/has not been scanned yet/)).toBeTruthy();
+  });
+  it("opens the bundle of small files on a click and closes it with the way and Escape", async () => {
+    const small = Array.from({ length: 30 }, (_, index) => file(`src/lib/part${index}.cs`, 3, 2));
+    const big = file("src/lib/Core.cs", 6000, 5);
+    await openMap({ ...ANSWER, files: [big, ...small], total: 31 });
+    await openFolder(/^src\/lib: /);
+    const bundle = await screen.findByRole("button", { name: /more areas.*A click shows/ });
+    fireEvent.click(bundle);
+    const trail = await screen.findByRole("navigation", { name: /Path of the folder/ });
+    expect(trail.textContent).toMatch(/more areas$/);
+    expect(await screen.findAllByRole("button", { name: /part\d+\.cs: 3 lines/ })).not.toHaveLength(
+      0,
+    );
+    fireEvent.keyDown(trail, { key: "Escape" });
+    expect(await screen.findByRole("button", { name: /Core\.cs: 6,000 lines/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /part\d+\.cs/ })).toBeNull();
   });
 });

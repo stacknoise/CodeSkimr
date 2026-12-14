@@ -26,11 +26,14 @@ import { TEXT_SPACE } from "../../shared/ui/consts";
 import { baseName } from "./hotGeometry";
 import {
   closeMapFolder,
+  closeMapRest,
   codeMapFolder,
   codeMapSelected,
   currentMapFile,
   openMapFile,
   openMapFolder,
+  openMapRest,
+  openedRest,
   selectMapFile,
 } from "./codeMap";
 import { panelWidth } from "./layout";
@@ -40,9 +43,11 @@ import {
   crumbsOf,
   fitText,
   groupsOf,
+  isGroup,
   isRest,
   layoutFolder,
   layoutOverview,
+  layoutRest,
   nameFor,
 } from "./treemap";
 import type { Group, Placed, PlacedGroup, Rect, Rest, Tile } from "./treemap";
@@ -115,11 +120,15 @@ function Legend(props: { limit: number }) {
 
 /** The sentence that names a bundle of small areas, for the tooltip and the reader of the screen. */
 function restText(rest: Rest): string {
-  return t(I18N_KEYS.STATS_MAP_REST_TEXT, {
-    count: rest.count,
-    loc: count(rest.loc, currentLanguage()),
-    complexity: rest.complexity,
-  });
+  return (
+    t(I18N_KEYS.STATS_MAP_REST_TEXT, {
+      count: rest.count,
+      loc: count(rest.loc, currentLanguage()),
+      complexity: rest.complexity,
+    }) +
+    TEXT_SPACE +
+    t(I18N_KEYS.STATS_MAP_REST_HINT)
+  );
 }
 
 /** The sentence that names a folder with its numbers. */
@@ -132,16 +141,21 @@ function folderText(group: Group): string {
   });
 }
 
-/** The area of a bundle of small areas: hatched, with its number if it fits. */
+/** The area of a bundle of small areas: hatched, with its number if it fits. A click shows the
+ * bundled areas on their own. */
 function RestArea(props: { rect: Rect; rest: Rest; limit: number; text: string }) {
+  const open = () => openMapRest(props.rest);
   const band = () => bandOf(props.rest.complexity, props.limit);
   const fits = () =>
     props.rect.width >= CODE_MAP.minNameWidth && props.rect.height >= CODE_MAP.minNameHeight;
   return (
     <g
       class={cx(band() >= CODE_MAP_BANDS.length - 1 && styles.dark)}
-      role={ROLE.img}
+      role={ROLE.button}
+      tabindex={FOCUSABLE}
       aria-label={props.text}
+      onClick={open}
+      onKeyDown={(event) => onSelectKey(event, open)}
     >
       <title>{props.text}</title>
       <rect
@@ -384,32 +398,57 @@ function Treemap(props: { answer: CodeMapAnswer }) {
   return (
     <Chart>
       <Show
-        when={codeMapFolder() === MAP_ROOT}
-        fallback={
-          <For each={inside()}>
-            {(placed) => <GroupFrame placed={placed} limit={props.answer.complexity_limit} />}
-          </For>
-        }
+        when={openedRest() === null}
+        fallback={<RestView rest={openedRest() as Rest} limit={props.answer.complexity_limit} />}
       >
-        <For each={overview()}>
-          {(placed) => (
-            <Show
-              when={!isRest(placed.item)}
-              fallback={
-                <RestArea
-                  rect={placed.rect}
-                  rest={placed.item as Rest}
+        <Show
+          when={codeMapFolder() === MAP_ROOT}
+          fallback={
+            <For each={inside()}>
+              {(placed) => <GroupFrame placed={placed} limit={props.answer.complexity_limit} />}
+            </For>
+          }
+        >
+          <For each={overview()}>
+            {(placed) => (
+              <Show
+                when={!isRest(placed.item)}
+                fallback={
+                  <RestArea
+                    rect={placed.rect}
+                    rest={placed.item as Rest}
+                    limit={props.answer.complexity_limit}
+                    text={restText(placed.item as Rest)}
+                  />
+                }
+              >
+                <FolderArea
+                  placed={placed as Placed<Group>}
                   limit={props.answer.complexity_limit}
-                  text={restText(placed.item as Rest)}
                 />
-              }
-            >
-              <FolderArea placed={placed as Placed<Group>} limit={props.answer.complexity_limit} />
-            </Show>
-          )}
-        </For>
+              </Show>
+            )}
+          </For>
+        </Show>
       </Show>
     </Chart>
+  );
+}
+
+/** The areas of a bundle laid out on their own: folders or files, each as it is on the map. */
+function RestView(props: { rest: Rest; limit: number }) {
+  const placed = createMemo(() => layoutRest(props.rest, CODE_MAP.width, CODE_MAP.height));
+  return (
+    <For each={placed()}>
+      {(entry) => (
+        <Show
+          when={isGroup(entry.item)}
+          fallback={<FileArea placed={entry as Placed<MapFile>} limit={props.limit} />}
+        >
+          <FolderArea placed={entry as Placed<Group>} limit={props.limit} />
+        </Show>
+      )}
+    </For>
   );
 }
 
@@ -445,11 +484,22 @@ function FolderChoice(props: { files: MapFile[] }) {
 function Crumbs(props: { files: MapFile[] }) {
   const steps = () => {
     const folders = crumbsOf(props.files, codeMapFolder());
-    return folders.map((folder, index) => ({
+    const way = folders.map((folder, index) => ({
       id: folder,
       text: crumbText(folder, folders[index - 1] ?? MAP_ROOT),
       onSelect: () => openMapFolder(folder),
     }));
+    const rest = openedRest();
+    return rest === null
+      ? way
+      : [
+          ...way,
+          {
+            id: CODE_MAP.restStepId,
+            text: t(I18N_KEYS.STATS_MAP_REST_STEP, { count: rest.count }),
+            onSelect: closeMapRest,
+          },
+        ];
   };
   return <Breadcrumb steps={steps()} label={t(I18N_KEYS.STATS_MAP_CRUMBS)} />;
 }
@@ -533,7 +583,13 @@ function Panel(props: { limit: number }) {
 
 /** Goes one folder back on Escape. */
 function backOnEscape(event: KeyboardEvent): void {
-  if (event.key === ESCAPE_KEY && codeMapFolder() !== MAP_ROOT) {
+  if (event.key !== ESCAPE_KEY) {
+    return;
+  }
+  if (openedRest() !== null) {
+    event.preventDefault();
+    closeMapRest();
+  } else if (codeMapFolder() !== MAP_ROOT) {
     event.preventDefault();
     closeMapFolder();
   }

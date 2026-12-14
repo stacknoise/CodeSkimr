@@ -413,6 +413,7 @@ export const CODE_MAP = {
   minFolderWidth: 60,
   minFolderHeight: 34,
   hatchId: "code-map-hatch",
+  restStepId: "code-map-rest",
   hatchFill: "url(#code-map-hatch)",
   hatchStep: 6,
   hatchTurn: "rotate(45)",

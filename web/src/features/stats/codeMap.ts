@@ -5,11 +5,13 @@ import { runCommand } from "../../shared/api/commands";
 import { requestFocus } from "../../shared/navigation/navigation";
 import { COMMAND, MAP_ROOT } from "./consts";
 import { enterFolder, filesIn, parentFolder } from "./treemap";
+import type { Rest } from "./treemap";
 import type { CodeMapAnswer, MapFile } from "./types";
 
 const [answer, setAnswer] = createSignal<CodeMapAnswer | null>(null);
 const [selected, setSelected] = createSignal<string | null>(null);
 const [folder, setFolder] = createSignal(MAP_ROOT);
+const [opened, setOpened] = createSignal<Rest | null>(null);
 
 /** The code map that was loaded last, `null` until the first answer. */
 export const codeMap = answer;
@@ -21,13 +23,24 @@ export const selectMapFile = setSelected;
 /** The folder the map shows: the root shows all folders, any other is a folder path. */
 export const codeMapFolder = folder;
 
+/** The bundle of small areas that the map shows on its own, `null` while it shows the folder. */
+export const openedRest = opened;
+
+/** Shows the areas of a bundle on their own. */
+export const openMapRest = setOpened;
+
+/** Closes the bundle and shows the folder again. */
+export const closeMapRest = () => setOpened(null);
+
 /** Opens a folder of the map; a folder with nothing but one subfolder is passed. */
 export function openMapFolder(path: string): void {
+  setOpened(null);
   setFolder(enterFolder(answer()?.files ?? [], path));
 }
 
 /** Goes one folder up; at the root nothing happens. */
 export function closeMapFolder(): void {
+  setOpened(null);
   setFolder(parentFolder(answer()?.files ?? [], folder()));
 }
 
@@ -47,6 +60,7 @@ export async function fetchCodeMap(
     return;
   }
   setAnswer(loaded);
+  setOpened(null);
   if (filesIn(loaded.files, folder()).length === 0) {
     setFolder(MAP_ROOT);
   }
@@ -69,4 +83,5 @@ export function resetCodeMap(): void {
   setAnswer(null);
   setSelected(null);
   setFolder(MAP_ROOT);
+  setOpened(null);
 }

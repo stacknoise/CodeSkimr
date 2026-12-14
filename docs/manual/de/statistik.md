@@ -192,7 +192,7 @@ Der Reiter „Code-Karte“ zeigt das ganze Projekt auf einen Blick. Jede Datei 
 
 - Die Karte öffnet mit der Übersicht: eine Fläche je Ordner (die ersten zwei Ordner des Pfads; eine Datei ohne Ordner steht in der Gruppe „.“), soweit Platz ist mit Name, Zeilen und Zahl der Dateien. Ihre Farbe ist die nach Zeilen gemittelte Komplexität ihrer Dateien.
 - Ein Klick auf einen Ordner zeigt seinen Inhalt: die Unterordner als Rahmen mit ihren Dateien. Eine Überschrift, die nicht passt, wird gekürzt; ein Rahmen, der für eine Überschrift zu klein ist, hat keine, sein Tooltip nennt ihn.
-- Kleine Dateien sind je Ordner zu einer schraffierten Fläche „+ n“ gebündelt; sie behält ihre Zeilen und die höchste Komplexität darunter.
+- Kleine Dateien sind je Ordner zu einer schraffierten Fläche „+ n“ gebündelt; sie behält ihre Zeilen und die höchste Komplexität darunter. Ein Klick auf die Fläche (oder Eingabe auf der Tastatur) zeigt die gebündelten Dateien einzeln; im Pfad über der Karte erscheint dafür ein eigener Schritt, ein Klick darauf oder Esc geht zurück.
 - Die Größe einer Fläche sind die Zeilen der Datei.
 - Die Farbe ist die höchste zyklomatische Komplexität ihrer Funktionen und Methoden, in sechs Stufen im Verhältnis zum Grenzwert (`metrics.cyclomatic_medium_max`): je dunkler die Fläche, desto schwerer die Datei. Die Legende über dem Bild nennt die Stufen.
 - Große Flächen zeigen den Dateinamen, der Tooltip jeder Fläche nennt die Datei mit Zeilen und Komplexität.
