@@ -84,24 +84,7 @@
 
 table {
     width: 100%;
-    border-collapse: collapse;
     min-width: 560px;
-}
-
-th {
-    padding: var(--space-4) var(--space-6);
-    text-align: left;
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 500;
-}
-
-td {
-    padding: var(--space-6);
-}
-
-tbody tr {
-    border-top: 1px solid var(--line-soft);
 }
 
 .row {
@@ -134,9 +117,6 @@ tbody tr {
 .number {
     text-align: left;
     font: 12px var(--font-mono);
-}
-th.number {
-    font: 500 11.5px var(--font-sans);
 }
 .uses {
     display: inline-block;

@@ -116,7 +116,7 @@ function LanguageTable(props: { languages: readonly SnapshotLanguage[] }) {
   return (
     <div>
       <div class={styles.detailTitle}>{t(I18N_KEYS.SCAN_SNAPSHOTS_LANGUAGES)}</div>
-      <table class={styles.inner}>
+      <table data-plain="" class={styles.inner}>
         <thead>
           <tr>
             <th>{t(I18N_KEYS.SCAN_COLUMN_LANGUAGE)}</th>

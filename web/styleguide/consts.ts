@@ -74,10 +74,6 @@ export const DEVIATIONS: ReadonlyArray<readonly [string, string]> = [
     "ToggleGroup is still used in 10 features although choices with more than one option become dropdowns.",
   ],
   ["D9", "NoticeBox has no look of its own; every screen styles it."],
-  [
-    "D10",
-    "No shared table style: cell padding, head colour, row lines and left alignment of heads are drawn per screen (a bare table has centred heads). The guide's table uses a reference block in Guide.module.css.",
-  ],
 ];
 export const CHECKLIST = [
   "Every button, dropdown, switch, tab, dialog and table comes from shared/; class only places.",

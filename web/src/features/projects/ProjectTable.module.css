@@ -7,17 +7,7 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
     min-width: 860px;
-}
-
-.table th {
-    padding: var(--space-10) var(--space-8);
-    text-align: left;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    border-bottom: 1px solid var(--line);
 }
 
 .table th:first-child,
@@ -31,12 +21,7 @@
 }
 
 .table td {
-    padding: var(--space-12) var(--space-8);
     vertical-align: top;
-}
-
-.table tbody tr {
-    border-bottom: 1px solid var(--line-soft);
 }
 
 .languages {

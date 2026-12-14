@@ -228,7 +228,7 @@ function MatrixRow(props: { name: string; names: string[]; row: Row }) {
 // table-plain: a matrix of ticks in the order of the layers (the order is the rule), not a list to sort
 function Matrix(props: { names: string[]; rows: Row[] }) {
   return (
-    <table class={styles.matrix}>
+    <table data-plain="" class={styles.matrix}>
       <thead>
         <tr>
           <th>{t(I18N_KEYS.RULES_LAYERS_USES)}</th>

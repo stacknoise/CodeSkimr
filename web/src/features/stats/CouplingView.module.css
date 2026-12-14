@@ -67,12 +67,9 @@
 
 .table {
     width: 100%;
-    border-collapse: collapse;
 }
 
 .table td {
-    padding: var(--space-8) var(--space-12);
-    border-bottom: 1px solid var(--line-soft);
     vertical-align: middle;
 }
 

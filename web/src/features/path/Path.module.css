@@ -126,14 +126,10 @@
 
 .steps {
     width: 100%;
-    border-collapse: collapse;
 }
 
 .steps th,
 .steps td {
-    text-align: left;
-    padding: var(--space-4) var(--space-8);
-    border-bottom: 1px solid var(--line);
     vertical-align: top;
 }
 
