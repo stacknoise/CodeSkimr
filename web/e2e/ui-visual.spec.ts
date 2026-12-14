@@ -253,9 +253,9 @@ for (const theme of THEMES) {
       await row.click({ position: { x: 4, y: 4 } });
       await openInExplorer(page);
       await expect(page.getByRole("tree")).toBeVisible();
-      await page.keyboard.press("Control+k");
+      await page.keyboard.press("Control+Shift+k");
       // With many hits the dialog is cut to 70 vh: the rows above the list keep their size.
-      await page.getByRole("combobox").fill("Item");
+      await page.getByRole("dialog").getByRole("combobox").fill("Item");
       await expect(page.getByRole("option").first()).toBeVisible();
       const mock = await openMock(page, "Palette");
       await compare(page, mock, [

@@ -43,7 +43,7 @@ for (const theme of THEMES) {
     await expect(page.locator("td code span").first()).toBeVisible();
     await shot(page, SHOTS, `ui-lookup-constants-${theme}`, info);
     await page.getByRole("tab", { name: "Similar code" }).click();
-    await page.getByRole("combobox").selectOption("csharp");
+    await page.getByRole("main").getByRole("combobox").selectOption("csharp");
     await page.getByRole("textbox").fill(SNIPPET);
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("button", { name: "Sum", exact: true })).toBeVisible();
