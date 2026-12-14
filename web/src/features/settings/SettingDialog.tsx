@@ -3,7 +3,7 @@ import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { useDialog } from "../../shared/ui/dialogFocus";
@@ -98,30 +98,9 @@ function ListField(props: {
   );
 }
 
-/** The dropdown of a setting that holds one of a fixed set of words, sorted by the shown text. */
-function ChoiceField(props: {
-  settingKey: string;
-  text: string;
-  onText: (text: string) => void;
-  ref: (element: HTMLSelectElement) => void;
-}) {
-  const options = () => CHOICE_OPTIONS[props.settingKey] ?? [];
-  return (
-    <Select
-      id={SETTING_DIALOG_FIELD_ID}
-      ref={props.ref}
-      value={props.text}
-      onChange={(event) => props.onText(event.currentTarget.value)}
-    >
-      <For each={sortedOptions(options(), (choice) => t(choice.label))}>
-        {(choice) => <option value={choice.value}>{t(choice.label)}</option>}
-      </For>
-    </Select>
-  );
-}
-
-/** The dropdown of a switch: on or off, sorted by the shown text. */
-function SwitchField(props: {
+/** A dropdown of fixed words (a switch or a choice), sorted by the shown text. */
+function OptionsField(props: {
+  options: readonly { value: string; label: MessageKey }[];
   text: string;
   onText: (text: string) => void;
   ref: (element: HTMLSelectElement) => void;
@@ -133,7 +112,7 @@ function SwitchField(props: {
       value={props.text}
       onChange={(event) => props.onText(event.currentTarget.value)}
     >
-      <For each={sortedOptions(SWITCH_CHOICES, (choice) => t(choice.label))}>
+      <For each={sortedOptions(props.options, (choice) => t(choice.label))}>
         {(choice) => <option value={choice.value}>{t(choice.label)}</option>}
       </For>
     </Select>
@@ -150,21 +129,15 @@ function Field(props: {
   onSubmit: () => void;
   ref: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
 }) {
-  if (props.kind === VALUE_KIND.choice) {
-    return (
-      <ChoiceField
-        settingKey={props.settingKey}
-        text={props.text}
-        onText={props.onText}
-        ref={props.ref}
-      />
-    );
-  }
   if (props.kind === VALUE_KIND.list) {
     return <ListField text={props.text} onText={props.onText} ref={props.ref} />;
   }
-  if (props.kind === VALUE_KIND.switch) {
-    return <SwitchField text={props.text} onText={props.onText} ref={props.ref} />;
+  const options =
+    props.kind === VALUE_KIND.switch ? SWITCH_CHOICES : CHOICE_OPTIONS[props.settingKey];
+  if (options !== undefined) {
+    return (
+      <OptionsField options={options} text={props.text} onText={props.onText} ref={props.ref} />
+    );
   }
   return (
     <TextInput
