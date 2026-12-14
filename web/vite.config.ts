@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import solid from "vite-plugin-solid";
-import { exportPlugins } from "./vite.export";
+import { exportPlugins, inlineIntoPage } from "./vite.export";
 
 /** Mode of the second build, the one that makes the page the HTML export starts from. */
 const EXPORT_MODE = "export";
@@ -48,12 +48,16 @@ const exportBuild = defineConfig({
 // the app. It builds into `dist-styleguide`, never into `dist`, so the program does not embed it and
 // the app does not show it.
 const STYLEGUIDE_MODE = "styleguide";
+// The page is one file, so it opens with a double click (script, styles and fonts are inlined).
 const styleguideBuild = defineConfig({
-  plugins: [solid()],
+  plugins: [solid(), inlineIntoPage()],
   build: {
     outDir: "dist-styleguide",
     emptyOutDir: true,
     copyPublicDir: false,
+    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
+    cssCodeSplit: false,
+    modulePreload: false,
     target: "es2022",
     rollupOptions: { input: resolve(import.meta.dirname, "styleguide.html") },
   },
