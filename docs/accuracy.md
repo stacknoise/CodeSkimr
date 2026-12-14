@@ -329,3 +329,16 @@ What the rule of ADR 0182 does on the public corpora, measured through the real 
 - What goes are the guesses at places where the index names a library member (`.length`, `.map`, `.get`) or a local object: TypeScript 735 wrong usages fewer in the sample (read 1005 to 423, call 174 to 25), Rust 277 fewer (call 268 to 5, the test-file kind 7 to 0).
 - The precision of TypeScript stays below 99 % because the references that level 1 keeps where the index says nothing (a place without an occurrence) are still guesses; they stay shown as "probable" (ADR 0171).
 - ABAP is not touched: abaplint names only project symbols or nothing at the places where level 1 guessed, so the rule finds no contradiction. That is the expected result, not a missing feature.
+
+## abaplint-scip: attributes and types of classes (#1342)
+
+What the script `tools/abaplint-scip` writes for abap2xlsx (103 files, 84 objects that abaplint analysed), counted in the index, before and after it defines instance and static attributes and the `TYPES` of classes and interfaces. Level 1 has a field and a type alias for them (ADR 0204), so a level 2 import that did not know them removed their level 1 uses.
+
+| Kind | Definitions before | after | Uses before | after |
+|---|---|---|---|---|
+| attributes and constants | 725 | 1244 | 1250 | 5303 |
+| `TYPES` | 0 | 115 | 0 | 357 |
+| classes, interfaces | 112 | 112 | 1897 | 1897 |
+| methods and forms | 1017 | 1017 | 2344 | 2344 |
+
+Not covered, measured as not needed: function modules (abaplint resolved no reference to one in this corpus), events, `TYPES` outside classes and interfaces and local variables (level 1 has no symbol for them, so no use is lost). The counts come from a script that decodes the index; the end-to-end run of the import on the same project is not part of this table.
