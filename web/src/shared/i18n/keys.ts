@@ -3897,6 +3897,7 @@ export const I18N_KEYS = {
   SEQUENCE_FRAME_LOOP: "sequence-frame-loop",
   SEQUENCE_FRAME_IF: "sequence-frame-if",
   SEQUENCE_FRAME_ELSE: "sequence-frame-else",
+  SEQUENCE_PANEL_PATH: "sequence-panel-path",
   NAV_LABEL: "nav-label",
   NAV_PROJECTS: "nav-projects",
   NAV_EXPLORER: "nav-explorer",

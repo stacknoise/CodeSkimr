@@ -19,9 +19,13 @@ function CallFacts(props: { call: CallOut }) {
           label: t(I18N_KEYS.SEQUENCE_PANEL_CALL),
           value: (
             <SequenceLink place={props.call.callee}>
-              {props.call.callee.qualified_name}
+              {shortName(props.call.callee.qualified_name)}
             </SequenceLink>
           ),
+        },
+        {
+          label: t(I18N_KEYS.SEQUENCE_PANEL_PATH),
+          value: props.call.callee.qualified_name,
         },
         {
           label: t(I18N_KEYS.SEQUENCE_PANEL_PLACE),

@@ -61,7 +61,8 @@ describe("SequenceView", () => {
     const panel = await screen.findByLabelText("The selected call");
     expect(within(panel).getByText("Presumed")).toBeInTheDocument();
     expect(within(panel).getByText("Possible targets (2)")).toBeInTheDocument();
-    expect(within(panel).getAllByText("Send").length).toBe(2);
+    expect(within(panel).getAllByText("Send").length).toBe(3);
+    expect(within(panel).getByText("Shop.MailNotifier.Send")).toBeInTheDocument();
   });
 
   it("hides the presumed call when only checked ones are shown", async () => {

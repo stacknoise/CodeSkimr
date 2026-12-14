@@ -41,3 +41,4 @@ sequence-panel-note = The order is the order in the source text, not of a run. T
 sequence-frame-loop = loop
 sequence-frame-if = if
 sequence-frame-else = else
+sequence-panel-path = Path

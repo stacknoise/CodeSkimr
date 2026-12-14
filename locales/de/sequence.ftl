@@ -41,3 +41,4 @@ sequence-panel-note = Die Reihenfolge ist die im Quelltext, nicht die eines Lauf
 sequence-frame-loop = Schleife
 sequence-frame-if = wenn
 sequence-frame-else = sonst
+sequence-panel-path = Pfad
