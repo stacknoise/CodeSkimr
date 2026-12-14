@@ -851,7 +851,7 @@ The mock sources are written in a design-canvas format; render them through the 
 
 | Element | Size | Content |
 |---|---|---|
-| Top bar | height 48 px | logo + product name, project breadcrumb, branch / working-folder chip, search field opening the quick search (shows `Strg K` / `Ctrl K`); in team mode also server name and user menu |
+| Top bar | height 48 px | logo + product name, project breadcrumb, branch / working-folder chip, search field that lists types, members and commands under it while typing, with the button "Advanced search" that opens the quick search (ADR 0229; shows `Strg K` / `Ctrl K`); in team mode also server name and user menu |
 | Navigation rail | width 56 px | Projects, Explorer, Dependencies, Statistics (ADR 0081), Scans & performance at the top; at the bottom Administration (admins in team mode only) and Settings; active item tinted |
 | Status bar | height 28 px | live measurements (watch state, counts, last query time, memory), monospace |
 | Explorer tree | width 290 px | filter, collapse all, show selection |
@@ -931,7 +931,8 @@ In Hell, `good-bg` is `#EAF7EF`; the value `#E7F6EC` of the first mock version r
 
 | Key | Action |
 |---|---|
-| `Ctrl K` | quick search (types, members, files, commands; prefixes `t:` `m:` `f:` `>` `@`) |
+| `Ctrl K` | focus the search field of the top bar (types, members, commands; prefixes `t:` `m:` `f:` `>` `@`) |
+| `Ctrl Shift K` | quick search dialog with the text of the field (also files; ADR 0229) |
 | `G` | show selection in the dependency graph |
 | `U` | show usages of the selection |
 | `E` | open in editor at the line (URL scheme from the setting `editor.url_template`, default `vscode://file/{path}:{line}`, scheme on the allow-list `editor.allowed_schemes`, which can never name `javascript`, `data`, `file` or `vbscript`; the server starts no process for this, ADR 0028, ADR 0041; the one exception is the console window of the level 2 confirmation, ADR 0071) |
