@@ -12,12 +12,13 @@ export function RowMarks(props: {
   target: Target | null;
   scope: string | null;
   names: readonly string[];
+  within?: readonly string[];
   /** Whether the row is a folded parent: only then the number of hidden critical symbols shows. */
   folded: boolean;
 }) {
   const counters = () => countersFor(props.target);
   const hidden = () =>
-    props.folded ? criticalHidden(annotationIndex(), props.scope, props.names) : 0;
+    props.folded ? criticalHidden(annotationIndex(), props.scope, props.names, props.within) : 0;
   return (
     <>
       <Show when={counters()?.critical}>
