@@ -1,0 +1,35 @@
+/* The look of every text input of the UI (docs/design.md, "Text input"). `TextInput.tsx` is the only
+ * place that uses these classes. A screen sets the place of an input (margin, flex), never its look. */
+
+.input {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    padding: 0 var(--space-10);
+    background: var(--surface);
+    color: var(--ink);
+    font: 13px var(--font-sans);
+}
+
+.input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+.input:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.mono {
+    font-family: var(--font-mono);
+}
+
+/* The width of every search field. */
+.search {
+    width: 100%;
+    max-width: 320px;
+}

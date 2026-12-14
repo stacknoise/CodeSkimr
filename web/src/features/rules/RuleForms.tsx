@@ -26,6 +26,7 @@ import {
 import { editorNames } from "./editor";
 import type { RuleOut, RulesInput, RulesOut } from "./types";
 import styles from "./RuleDialog.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** A form of the dialog: what it shows, the input it would write (`null` while it is not a valid
  * rule), and how to find the rule it makes in the answer of the preview. */
@@ -54,8 +55,8 @@ function PrefixField(props: {
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{props.label}</span>
-      <input
-        class={styles.input}
+      <TextInput
+        mono
         type="text"
         list={NAMESPACES_LIST_ID}
         value={props.value}
@@ -88,8 +89,8 @@ function ReasonField(props: { value: string; onInput: (value: string) => void })
   return (
     <label class={styles.fld}>
       <span class={styles.label}>{t(I18N_KEYS.RULES_FIELD_REASON)}</span>
-      <input
-        class={styles.input}
+      <TextInput
+        mono
         type="text"
         value={props.value}
         onInput={(event) => props.onInput(event.currentTarget.value)}
@@ -157,7 +158,6 @@ export function PublicApiForm(project: number, data: RulesOut, index: number | n
         <label class={styles.fld}>
           <span class={styles.label}>{t(I18N_KEYS.RULES_FIELD_INTERNAL)}</span>
           <textarea
-            class={styles.input}
             rows={INSIDE_ROWS}
             spellcheck={false}
             value={inside()}

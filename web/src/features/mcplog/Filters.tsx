@@ -9,6 +9,7 @@ import { mcpLive, setMcpLive } from "./store";
 import type { McpCall, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** One dropdown of the filter: "All" first, the values alphabetically by the text that is read. */
 function Choice(props: {
@@ -49,10 +50,9 @@ function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>)
       >
         {t(mcpLive() ? I18N_KEYS.MCP_LOG_LIVE : I18N_KEYS.MCP_LOG_PAUSED)}
       </ToggleSwitch>
-      <input
+      <TextInput
         id={SEARCH_ID}
         type="search"
-        class={styles.search}
         placeholder={t(I18N_KEYS.MCP_LOG_FILTER_SEARCH)}
         aria-label={t(I18N_KEYS.MCP_LOG_FILTER_SEARCH)}
         value={props.filter.search}

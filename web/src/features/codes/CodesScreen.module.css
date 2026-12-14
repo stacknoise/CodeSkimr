@@ -11,21 +11,6 @@
     margin-bottom: var(--space-12);
 }
 
-.field {
-    height: 32px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    padding: 0 var(--space-10);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-}
-
-.search {
-    width: 320px;
-    max-width: 100%;
-}
-
 .chip {
     height: 32px;
     padding: 0 var(--space-10);

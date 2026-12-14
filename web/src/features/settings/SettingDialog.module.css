@@ -46,16 +46,6 @@
     font-weight: 600;
 }
 
-.field {
-    height: 32px;
-    padding: 0 var(--space-10);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-mono);
-}
-
 .lines {
     padding: var(--space-6) var(--space-10);
     border: 1px solid var(--accent);

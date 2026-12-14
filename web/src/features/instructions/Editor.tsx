@@ -22,6 +22,7 @@ import { backToReading, newSectionScope, showSaved } from "./state";
 import { saveInstruction } from "./store";
 import type { Conflict, Draft, Instruction } from "./types";
 import styles from "./Instructions.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The draft that the editor starts with: the section as it is, or an empty one. */
 export function startDraft(base: Instruction | null): Draft {
@@ -60,9 +61,8 @@ function ScopeFields(props: { draft: Draft; change: (part: Partial<Draft>) => vo
         />
         <Show when={NAME_HINTS[props.draft.scopeKind]}>
           {(hint) => (
-            <input
+            <TextInput
               type="text"
-              class={styles.input}
               aria-label={t(I18N_KEYS.INSTR_FIELD_NAME)}
               placeholder={t(hint())}
               value={props.draft.scopeName}
@@ -127,9 +127,8 @@ export function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => 
     <>
       <label class={styles.field}>
         <span class={styles.fieldLabel}>{t(I18N_KEYS.INSTR_FIELD_TITLE)}</span>
-        <input
+        <TextInput
           type="text"
-          class={styles.input}
           value={props.draft.title}
           onInput={(event) => props.change({ title: event.currentTarget.value })}
         />
@@ -138,9 +137,8 @@ export function Fields(props: { draft: Draft; change: (part: Partial<Draft>) => 
       <TextFields draft={props.draft} change={props.change} />
       <label class={styles.field}>
         <span class={styles.fieldLabel}>{t(I18N_KEYS.INSTR_FIELD_REASON)}</span>
-        <input
+        <TextInput
           type="text"
-          class={styles.input}
           value={props.draft.reason}
           onInput={(event) => props.change({ reason: event.currentTarget.value })}
         />

@@ -15,6 +15,7 @@ import { Answered, Result } from "./Parts";
 import { ConstantTable, KeyTable } from "./Tables";
 import type { ConstantsAnswer } from "./types";
 import styles from "./LookupScreen.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The constants and the keys that were found, with what an empty list means. */
 function Found(props: { project: number; answer: ConstantsAnswer }) {
@@ -62,7 +63,7 @@ function SearchForm(props: { project: number }) {
         if (blocked() === null && !busy()) void findConstants(props.project);
       }}
     >
-      <input
+      <TextInput
         class={styles.field}
         type="search"
         aria-label={t(I18N_KEYS.LOOKUP_CONSTANTS_QUERY_LABEL)}

@@ -58,26 +58,7 @@
 }
 
 .field {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font: 13px var(--font-sans);
-}
-
-.field {
     flex: 1;
-    min-width: 220px;
-    max-width: 480px;
-    height: 32px;
-    padding: 0 var(--space-12);
-}
-
-.fieldWide {
-    flex: none;
-    width: 100%;
-    max-width: 480px;
-    box-sizing: border-box;
 }
 
 .heading {

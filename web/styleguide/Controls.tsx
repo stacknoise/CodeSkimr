@@ -11,6 +11,7 @@ import {
 import { CheckboxLabel } from "../src/shared/ui/CheckboxLabel";
 import { ChoiceSelect } from "../src/shared/ui/ChoiceSelect";
 import { SearchField } from "../src/shared/ui/SearchField";
+import { TextInput } from "../src/shared/ui/TextInput";
 import { Select } from "../src/shared/ui/Select";
 import { sortedOptions } from "../src/shared/ui/sortedOptions";
 import { ToggleGroup } from "../src/shared/ui/ToggleGroup";
@@ -100,7 +101,7 @@ export function Dropdowns() {
   );
 }
 
-/** Switches, checkboxes and the search field. */
+/** Switches, checkboxes, text inputs and the search field. */
 export function Inputs() {
   const [on, setOn] = createSignal(true);
   const [checked, setChecked] = createSignal(true);
@@ -117,6 +118,9 @@ export function Inputs() {
         <CheckboxLabel class={undefined} checked={checked()} onChange={setChecked}>
           {INPUT_TEXT.checkbox}
         </CheckboxLabel>
+        <TextInput aria-label={INPUT_TEXT.text} placeholder={INPUT_TEXT.text} />
+        <TextInput mono aria-label={INPUT_TEXT.mono} placeholder={INPUT_TEXT.mono} />
+        <TextInput disabled aria-label={INPUT_TEXT.text} placeholder={INPUT_TEXT.text} />
         <SearchField value={query()} label={INPUT_TEXT.search} onInput={setQuery} />
       </div>
     </Section>

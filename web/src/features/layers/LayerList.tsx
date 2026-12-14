@@ -5,6 +5,7 @@ import { BareButton, Button } from "../../shared/ui/Button";
 import { MOVE, MOVE_MARK, REMOVE_MARK } from "./consts";
 import type { LayerEntry } from "./types";
 import styles from "./LayersScreen.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** What the list tells the screen to change. */
 export interface LayerActions {
@@ -35,7 +36,7 @@ function LayerHead(props: {
   const name = () => ({ name: layer.name });
   return (
     <div class={styles.cardHead}>
-      <input
+      <TextInput
         class={styles.field}
         value={layer.name}
         aria-label={t(I18N_KEYS.LAYERS_NAME_LABEL)}

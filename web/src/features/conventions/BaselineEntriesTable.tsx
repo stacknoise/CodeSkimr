@@ -19,6 +19,7 @@ import {
 } from "./consts";
 import type { BaselineEntry, ConventionsOut } from "./types";
 import styles from "./BaselineEntries.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const columns = createTableColumns(ENTRIES_TABLE_KEY, ENTRY_COLUMNS, true);
 
@@ -58,7 +59,7 @@ function Note(props: { edit: BaselineEdit; entry: BaselineEntry; saving: boolean
         </span>
       }
     >
-      <input
+      <TextInput
         class={styles.noteInput}
         value={props.edit.noteOf(props.entry)}
         maxLength={NOTE_LIMIT}

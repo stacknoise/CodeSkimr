@@ -9,6 +9,7 @@ import { whileScanning } from "../projects/busy";
 import { PrimaryButton } from "../../shared/ui/Button";
 import type { Annotation, Target } from "./types";
 import styles from "./Tabs.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The mark of a symbol that has one: the label, the reason and the button that takes it off. */
 function Marked(props: { project: number; target: Target; mark: Annotation | undefined }) {
@@ -52,11 +53,7 @@ function Unmarked(props: { project: number; target: Target }) {
       <p class={styles.explain}>{t(I18N_KEYS.ANNOTATIONS_CRITICAL_EXPLAIN)}</p>
       <label class={styles.field}>
         <span>{t(I18N_KEYS.ANNOTATIONS_CRITICAL_REASON)}</span>
-        <input
-          class={styles.input}
-          value={reason()}
-          onInput={(event) => setReason(event.currentTarget.value)}
-        />
+        <TextInput value={reason()} onInput={(event) => setReason(event.currentTarget.value)} />
       </label>
       <PrimaryButton {...whileScanning(() => props.project)} onClick={() => void mark()}>
         {t(I18N_KEYS.ANNOTATIONS_MARK)}

@@ -26,6 +26,7 @@ import {
 } from "./consts";
 import type { BaselineEntry, ConventionsOut } from "./types";
 import styles from "./BaselineEntries.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const STATES: readonly [EntryState, MessageKey][] = [
   [ENTRY_STATE.all, I18N_KEYS.CONVENTIONS_ENTRIES_STATE_ALL],
@@ -105,8 +106,7 @@ function Filters(props: { filters: Filter; placeholder: MessageKey }) {
         onRule={props.filters.setRule}
       />
       <StateChoice state={props.filters.state()} onState={props.filters.setState} />
-      <input
-        class={styles.search}
+      <TextInput
         type="search"
         placeholder={t(props.placeholder)}
         aria-label={t(props.placeholder)}

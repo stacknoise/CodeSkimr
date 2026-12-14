@@ -31,6 +31,7 @@ import {
   type LoginRow,
 } from "./login";
 import styles from "./LoginDialog.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The words of a failed start: the registered message of the code, or the general one. */
 function startFailure(error: unknown): { text: string; code: ErrorCode | null } {
@@ -177,13 +178,13 @@ function TextField(props: {
       <label class={styles.label} for={props.id}>
         {t(props.label)}
       </label>
-      <input
+      <TextInput
+        mono
         id={props.id}
         ref={props.ref}
         class={styles.input}
         type="text"
         spellcheck={false}
-        autocomplete="off"
         onInput={(event) => props.onText(event.currentTarget.value)}
       />
       <Show when={props.hint}>{(hint) => <span class={styles.hint}>{t(hint())}</span>}</Show>

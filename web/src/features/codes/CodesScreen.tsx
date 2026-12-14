@@ -30,6 +30,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./CodesScreen.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const retryText = (code: ErrorCodeInfo) =>
   t(code.retryable ? I18N_KEYS.CODES_RETRY_YES : I18N_KEYS.CODES_RETRY_NO);
@@ -149,9 +150,8 @@ function Tools(props: { filter: Filter }) {
   );
   return (
     <div class={styles.tools}>
-      <input
+      <TextInput
         id={SEARCH_FIELD_ID}
-        class={cx(styles.field, styles.search)}
         type="search"
         value={filter().query()}
         placeholder={t(I18N_KEYS.CODES_SEARCH_PLACEHOLDER)}

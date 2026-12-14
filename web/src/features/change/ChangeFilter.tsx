@@ -9,6 +9,7 @@ import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import styles from "./ChangeFilter.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** The numbers under the filter: the rows that pass, the rows the screen holds and, if the answer
  * was cut, how many symbols the difference has in all. */
@@ -127,7 +128,7 @@ export function ChangeFilterBar(props: {
 }) {
   return (
     <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CHANGE_VIEW_FILTER_BAR_LABEL)}>
-      <input
+      <TextInput
         id={FILTER_FIELD_ID}
         class={styles.search}
         type="search"

@@ -98,19 +98,11 @@
 .source,
 .name,
 .branch {
-    height: 34px;
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--bg);
-    color: var(--ink);
-    padding: 0 var(--space-10);
-    font: 13px var(--font-sans);
 }
 
 .source {
     flex: 1 1 0;
-    font: 12px var(--font-mono);
 }
 
 .name {
@@ -119,15 +111,8 @@
 
 .source:focus,
 .name:focus,
-.branch:focus {
-    outline: 0;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-bg);
-}
-
 .branch {
     width: 100%;
-    font: 12px var(--font-mono);
 }
 
 .foot {

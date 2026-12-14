@@ -6,6 +6,7 @@ import { Select } from "../../shared/ui/Select";
 import { ALL, ORIGIN_LABELS, SCOPE_KINDS, SEARCH_ID, STATUS_LABELS } from "./consts";
 import type { InstructionFilter } from "./types";
 import styles from "./Instructions.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 /** One dropdown of the filter: "all" first, then the choices in the order they are given. */
 function Choice(props: {
@@ -58,10 +59,9 @@ export function Filters(props: {
         options={choicesOf(ORIGIN_LABELS)}
         onChange={(origin) => set({ origin })}
       />
-      <input
+      <TextInput
         id={SEARCH_ID}
         type="search"
-        class={styles.search}
         placeholder={t(I18N_KEYS.INSTR_FILTER_SEARCH)}
         aria-label={t(I18N_KEYS.INSTR_FILTER_SEARCH)}
         value={props.filter.search}

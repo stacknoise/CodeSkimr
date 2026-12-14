@@ -10,6 +10,7 @@ import { Select } from "../../shared/ui/Select";
 import { rulesOf, severitiesOf, type FindingFilter } from "./order";
 import type { Finding } from "./types";
 import styles from "./FindingsFilter.module.css";
+import { TextInput } from "../../shared/ui/TextInput";
 
 const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL, severity: SEVERITY_ALL };
 const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
@@ -75,7 +76,7 @@ function SeverityChoice(props: { findings: readonly Finding[] }) {
 export function FindingsFilter(props: { findings: readonly Finding[]; shown: number }) {
   return (
     <div class={styles.bar} role="search" aria-label={t(I18N_KEYS.CONVENTIONS_FILTER_LABEL)}>
-      <input
+      <TextInput
         class={styles.search}
         type="search"
         placeholder={t(I18N_KEYS.CONVENTIONS_FILTER_SEARCH)}
