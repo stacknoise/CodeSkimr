@@ -19,7 +19,8 @@
     position: sticky;
     top: 0;
     align-self: flex-start;
-    max-height: 100vh;
+    /* as high as the scrolled area: the window less the top bar and the status bar */
+    max-height: calc(100vh - var(--top-bar-height, 0px) - var(--status-bar-height, 0px));
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
 }

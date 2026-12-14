@@ -1,6 +1,6 @@
 .status {
     position: relative;
-    height: 28px;
+    height: var(--status-bar-height, 28px);
     flex: none;
     display: flex;
     align-items: center;
