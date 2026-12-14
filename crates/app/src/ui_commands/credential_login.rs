@@ -4,6 +4,7 @@
 //! The page asks for the code and shows it; the user approves it at the platform; the app polls
 //! the platform itself and stores the token in the keystore. No answer carries a token.
 
+use codeskimr_shared::HTTPS_PREFIX;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -17,7 +18,6 @@ use super::consts::{
     CREDENTIALS_LOGIN_CANCEL, CREDENTIALS_LOGIN_CANCEL_DESCRIPTION, CREDENTIALS_LOGIN_CANCEL_TITLE,
     CREDENTIALS_LOGIN_LIST, CREDENTIALS_LOGIN_LIST_DESCRIPTION, CREDENTIALS_LOGIN_LIST_TITLE,
     CREDENTIALS_LOGIN_START, CREDENTIALS_LOGIN_START_DESCRIPTION, CREDENTIALS_LOGIN_START_TITLE,
-    LOGIN_HOST_PREFIX,
 };
 use super::credentials::{CredentialDone, DeleteInput, invalid, usable};
 use crate::login_jobs::{LoginJobs, LoginRequest, LoginRow};
@@ -64,7 +64,7 @@ fn request_of(input: &LoginStartInput) -> Result<LoginRequest, CodedError> {
         .as_deref()
         .map(str::trim)
         .filter(|host| !host.is_empty());
-    if client_id.is_empty() || host.is_some_and(|host| !host.starts_with(LOGIN_HOST_PREFIX)) {
+    if client_id.is_empty() || host.is_some_and(|host| !host.starts_with(HTTPS_PREFIX)) {
         return Err(invalid());
     }
     let provider = Provider::from(input.provider);

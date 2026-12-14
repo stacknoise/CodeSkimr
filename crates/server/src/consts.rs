@@ -105,8 +105,6 @@ pub const TOKEN_PREFIX: &str = "csk_";
 /// Scheme word in front of the token in the `Authorization` header.
 pub const BEARER_SCHEME: &str = "Bearer ";
 
-/// Media type of request and response bodies.
-pub const MEDIA_JSON: &str = "application/json";
 /// Separates the media type from its parameters in a `Content-Type` value.
 pub const MEDIA_PARAMETER_SEPARATOR: char = ';';
 /// Largest request body in bytes; a command input is small.
@@ -114,8 +112,6 @@ pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 /// Largest message a WebSocket client may send in bytes. The stream is one-way, so this is small.
 pub const MAX_SOCKET_MESSAGE_BYTES: usize = 1024;
 
-/// Host name that resolves to the loopback address on every system.
-pub const LOCALHOST_NAME: &str = "localhost";
 /// Separates host name and port in a `Host` header.
 pub const HOST_PORT_SEPARATOR: char = ':';
 /// Scheme of an `Origin` header of this server; it speaks plain HTTP on the loopback address only.

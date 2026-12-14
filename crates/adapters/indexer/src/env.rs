@@ -4,6 +4,7 @@
 //! The application's environment may hold tokens, passwords and its own settings. An indexer
 //! runs project code, so it gets only what the tools need to find their installation.
 
+use codeskimr_shared::APPLICATION_ENV_PREFIX;
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
@@ -11,8 +12,8 @@ use std::path::{Component, Path, PathBuf};
 use codeskimr_application::ports::IndexerSpec;
 
 use crate::consts::{
-    APPLICATION_ENV_PREFIX, BASE_ENV_ALLOW, FIXED_ENV, FORBIDDEN_ENV_NAME_CHARS, HOME_ENV,
-    HOME_SETTINGS_ENV, PATH_ENV, SECRET_NAME_PARTS, TEMP_ENV,
+    BASE_ENV_ALLOW, FIXED_ENV, FORBIDDEN_ENV_NAME_CHARS, HOME_ENV, HOME_SETTINGS_ENV, PATH_ENV,
+    SECRET_NAME_PARTS, TEMP_ENV,
 };
 
 /// Name/value pairs for `Command::env` after `env_clear`.

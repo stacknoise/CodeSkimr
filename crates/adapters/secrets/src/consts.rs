@@ -15,9 +15,6 @@ pub const DEFAULT_INTERVAL_SECS: u64 = 5;
 /// Seconds added to the interval when the server answers `slow_down` (RFC 8628, section 3.5).
 pub const SLOW_DOWN_STEP_SECS: u64 = 5;
 
-/// Start of an address that is allowed for OAuth endpoints.
-pub const HTTPS_PREFIX: &str = "https://";
-
 /// Start of an address that may use plain HTTP, but only to `LOOPBACK_HOST` of the shared crate (the tests).
 pub const LOOPBACK_SCHEME: &str = "http://";
 
@@ -29,8 +26,6 @@ pub const USERINFO_MARKER: char = '@';
 
 /// Request header and value that ask for JSON; GitHub answers with a form without it.
 pub const ACCEPT_HEADER: &str = "accept";
-/// Value of [`ACCEPT_HEADER`].
-pub const ACCEPT_JSON: &str = "application/json";
 /// Content type of a form body.
 pub const CONTENT_TYPE_FORM: &str = "application/x-www-form-urlencoded";
 

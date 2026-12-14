@@ -77,8 +77,6 @@ pub const SECRET_NAME_PARTS: &[&str] = &[
     "PRIVATE_KEY",
     "AUTH",
 ];
-/// A variable that starts with this belongs to the application and never reaches a container.
-pub const APPLICATION_ENV_PREFIX: &str = "CODESKIMR";
 
 /// What `info` of Docker names for a rootless daemon in `SecurityOptions`.
 pub const DOCKER_ROOTLESS_OPTION: &str = "name=rootless";
@@ -176,8 +174,6 @@ pub const WORK_DIR: &str = "/work";
 pub const PROJECT_DIR: &str = "/work/project";
 /// The file the indexer writes its index to in the container.
 pub const CONTAINER_INDEX_FILE: &str = "/work/output/index.scip";
-/// The name of the index file on the host.
-pub const HOST_INDEX_FILE: &str = "index.scip";
 /// The writable memory file system for temporary files.
 pub const TEMP_DIR: &str = "/tmp";
 /// The user of the indexer in the container: a fixed number, never root.

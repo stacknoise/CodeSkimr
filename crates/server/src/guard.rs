@@ -1,6 +1,7 @@
 //! The checks every request passes before a route sees it (blueprint S-04): the `Host` and
 //! `Origin` headers against DNS rebinding and cross-site requests, and the token for changes.
 
+use codeskimr_shared::LOCALHOST_NAME;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -15,7 +16,7 @@ use codeskimr_codes::ErrorCode;
 
 use crate::consts::{
     BEARER_SCHEME, CACHE_CONTROL_VALUE, CSP_CONNECT, CSP_FIXED, CSP_HEADER, CSP_SEPARATOR,
-    FETCH_SITE_HEADER, FETCH_SITE_OWN, FETCH_SITE_SAME_ORIGIN, HOST_PORT_SEPARATOR, LOCALHOST_NAME,
+    FETCH_SITE_HEADER, FETCH_SITE_OWN, FETCH_SITE_SAME_ORIGIN, HOST_PORT_SEPARATOR,
     NO_SNIFF_HEADER, NO_SNIFF_VALUE, OPENER_HEADER, OPENER_VALUE, ORIGIN_SCHEME,
     PERMISSIONS_HEADER, PERMISSIONS_VALUE, REFERRER_HEADER, REFERRER_VALUE, WEBSOCKET_SCHEME,
 };

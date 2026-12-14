@@ -5,6 +5,7 @@
 //! sees the host: no mount of the project, no network yet (the proxy comes with the next package),
 //! and everything of the run is removed by its label when the run ends, whatever way it ends.
 
+use codeskimr_shared::INDEX_FILE_NAME;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -20,11 +21,10 @@ use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
     BAD_IMAGE_TEXT, BYTES_PER_MB, CONTAINER_CPUS, CONTAINER_INDEX_FILE, CONTAINER_PIDS,
     CONTAINER_SEPARATOR, CONTAINER_SUFFIX, CONTAINER_USER, EGRESS_PORT, EGRESS_PROXY_IMAGE,
-    HOST_INDEX_FILE, LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
-    NO_ENGINE_TEXT, NO_ROUTE_DNS, OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START,
-    PROJECT_DIR, PROXY_ENV_NAMES, PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT,
-    RUN_ID_RANDOM_BYTES, RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX,
-    WORK_DIR,
+    LEFTOVER_CODE, LOG_CODE, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX, NO_ENGINE_TEXT, NO_ROUTE_DNS,
+    OUTPUT_DIR_PREFIX, OWNER_HASH_PRIME, OWNER_HASH_START, PROJECT_DIR, PROXY_ENV_NAMES,
+    PROXY_URL_SCHEME, REMOTE_DAEMON_TEXT, ROOT_DAEMON_TEXT, RUN_ID_RANDOM_BYTES,
+    RUN_ID_RANDOM_MASK, RUN_LOCK_TEXT, SWEPT_CODE, TEMP_DIR, VOLUME_SUFFIX, WORK_DIR,
 };
 use crate::egress::{self, Egress};
 use crate::engine::Engine;
@@ -273,7 +273,7 @@ impl ContainerIndexRunner {
             .prefix(OUTPUT_DIR_PREFIX)
             .tempdir_in(&self.data_dir)
             .map_err(|error| failed(Failure::Io(error.to_string())))?;
-        let target = folder.path().join(HOST_INDEX_FILE);
+        let target = folder.path().join(INDEX_FILE_NAME);
         engine
             .copy_out(
                 &CopyOut {
