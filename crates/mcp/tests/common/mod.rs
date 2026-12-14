@@ -1374,6 +1374,7 @@ impl codeskimr_application::ports::TestReachIndex for FakeReach {
             .collect();
         Ok(codeskimr_application::ports::UntestedPage {
             not_counted: false,
+            count_failed: false,
             totals: codeskimr_application::ports::ReachTotals {
                 symbols: 3,
                 direct: 1,

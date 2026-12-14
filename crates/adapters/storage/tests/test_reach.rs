@@ -180,6 +180,11 @@ mod tests {
     }
 
     #[test]
+    fn a_count_that_worked_is_not_flagged_as_failed() {
+        assert!(!ask(ReachFilter::All, false).count_failed);
+    }
+
+    #[test]
     fn the_totals_count_direct_indirect_and_not_reached_callables() {
         let page = ask(ReachFilter::All, false);
         let totals = page.totals;

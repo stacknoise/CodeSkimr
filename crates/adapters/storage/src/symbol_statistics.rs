@@ -149,14 +149,20 @@ pub(crate) fn forget(conn: &Connection, snapshot: i64) -> StorageResult<()> {
 /// the test folders `names`.
 fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Counted> {
     let facts = load_facts(conn, snapshot, names)?;
-    let reach = count_reach(conn, snapshot, &facts);
-    Ok(Counted { facts, reach })
+    let (reach, reach_failed) = count_reach(conn, snapshot, &facts);
+    Ok(Counted {
+        facts,
+        reach,
+        reach_failed,
+    })
 }
 
 /// What a count of a snapshot finds: its symbols with their numbers, and what the tests reach.
 struct Counted {
     facts: Vec<SymbolFacts>,
     reach: Vec<TestReach>,
+    /// Whether the count of the reach failed (it is not the same as a count that finds nothing).
+    reach_failed: bool,
 }
 
 /// Whether the snapshot has more references than the count of the reach walks, so that the reach
@@ -169,16 +175,17 @@ pub(crate) fn reach_skipped(conn: &Connection, snapshot: i64) -> StorageResult<b
 }
 
 /// What the tests of the snapshot reach (ADR 0218): the callables of test code are the start. A
-/// snapshot over the limit of references is not counted, and a count that fails is only logged:
-/// the statistics and the scan do not depend on it, and the table stays empty.
-fn count_reach(conn: &Connection, snapshot: i64, facts: &[SymbolFacts]) -> Vec<TestReach> {
+/// snapshot over the limit of references is not counted. A count that fails is logged and
+/// flagged: the statistics and the scan do not depend on it, the table stays empty, and the
+/// screens tell the failure from a real "not reached".
+fn count_reach(conn: &Connection, snapshot: i64, facts: &[SymbolFacts]) -> (Vec<TestReach>, bool) {
     let tests: Vec<SymbolId> = facts
         .iter()
         .filter(|fact| fact.test && fact.kind.is_callable())
         .map(|fact| fact.id)
         .collect();
     if tests.is_empty() {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let walk = || -> StorageResult<Vec<TestReach>> {
         if reach_skipped(conn, snapshot)? {
@@ -188,9 +195,27 @@ fn count_reach(conn: &Connection, snapshot: i64, facts: &[SymbolFacts]) -> Vec<T
         let index = ReverseIndex::new(load_references(conn, snapshot)?);
         Ok(reach_from_tests(&index, &tests, TESTS_MAX_DEPTH))
     };
-    walk().unwrap_or_else(|cause| {
-        tracing::warn!(event = LOG_REACH_NOT_COUNTED, %cause);
-        Vec::new()
+    reach_outcome(walk())
+}
+
+/// The reach of a count and whether it failed: a failure is logged and leaves no rows.
+fn reach_outcome(walk: StorageResult<Vec<TestReach>>) -> (Vec<TestReach>, bool) {
+    match walk {
+        Ok(reach) => (reach, false),
+        Err(cause) => {
+            tracing::warn!(event = LOG_REACH_NOT_COUNTED, %cause);
+            (Vec::new(), true)
+        }
+    }
+}
+
+/// Whether the count of the reach of the snapshot failed; false if it is not counted yet.
+pub(crate) fn reach_failed(conn: &Connection, snapshot: i64) -> StorageResult<bool> {
+    let mut statement = conn.prepare_cached(sql::STATISTICS_REACH_FAILED)?;
+    let mut rows = statement.query(params![snapshot])?;
+    Ok(match rows.next()? {
+        Some(row) => row.get::<_, i64>(0)? != 0,
+        None => false,
     })
 }
 
@@ -233,7 +258,8 @@ fn store(
             certain,
             probable,
             test_certain,
-            test_probable
+            test_probable,
+            counted.reach_failed
         ],
     )?;
     Ok(())
@@ -666,4 +692,21 @@ fn summary(
         histogram: complexity_bars(filter.complexity(conn)?),
         languages: language_references(conn, raw, include_tests)?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_count_that_fails_is_flagged_and_leaves_no_rows() {
+        let (rows, failed) = reach_outcome(Err(crate::error::StorageError::OutOfRange));
+        assert_eq!((rows.len(), failed), (0, true));
+    }
+
+    #[test]
+    fn a_count_that_finds_nothing_is_not_a_failure() {
+        let (rows, failed) = reach_outcome(Ok(Vec::new()));
+        assert_eq!((rows.len(), failed), (0, false));
+    }
 }

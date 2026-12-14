@@ -1100,9 +1100,12 @@ pub const SCHEMA_OF_TABLE: &str = "SELECT sql FROM sqlite_master WHERE tbl_name 
 pub const STATISTICS_ROW_INSERT: &str = "INSERT INTO symbol_statistics VALUES \
     (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)";
 /// What the rows were counted for: snapshot, test key, certain and probable references from
-/// production code, then from test code.
+/// production code, then from test code, and whether the count of the reach failed.
 pub const STATISTICS_STATE_INSERT: &str =
-    "INSERT INTO snapshot_statistics VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+    "INSERT INTO snapshot_statistics VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
+/// Whether the count of the reach of a snapshot failed: snapshot; no row if not counted yet.
+pub const STATISTICS_REACH_FAILED: &str =
+    "SELECT reach_failed FROM snapshot_statistics WHERE snapshot_id = ?1";
 /// The test key and the usages the rows of a snapshot were counted with; no row if they are not
 /// counted yet: snapshot.
 pub const STATISTICS_STATE: &str = "SELECT test_key, certain_references, probable_references, \

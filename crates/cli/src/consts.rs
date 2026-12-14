@@ -623,6 +623,8 @@ pub mod key {
     pub const DISTANCE: &str = "distance";
     /// Whether the project was too large for the count of the reach.
     pub const NOT_COUNTED: &str = "not_counted";
+    /// The key that says the count of the reach failed.
+    pub const COUNT_FAILED: &str = "count_failed";
     /// How many symbols no test reaches.
     pub const NOT_REACHED: &str = "not_reached";
     /// How many symbols tests reach only indirectly.

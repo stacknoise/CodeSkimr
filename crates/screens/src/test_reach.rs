@@ -114,6 +114,8 @@ pub struct UntestedOut {
     /// True when the project is too large for the count of the reach: every symbol shows as not
     /// reached then.
     pub not_counted: bool,
+    /// True when the count of the reach failed: every symbol shows as not reached then.
+    pub count_failed: bool,
     /// The sums.
     pub totals: TotalsOut,
     /// How many symbols the filters match.
@@ -152,6 +154,7 @@ fn page_out(snapshot: &Snapshot, page: &UntestedPage) -> UntestedOut {
     UntestedOut {
         snapshot: Some(snapshot.id.get()),
         not_counted: page.not_counted,
+        count_failed: page.count_failed,
         totals: TotalsOut {
             symbols: sums.symbols,
             direct: sums.direct,
