@@ -5,6 +5,7 @@ import { answer, fetchMock, serve } from "../../tests/commands";
 import type { AiAnswer } from "./aiExplain";
 import type { AiStatus } from "./aiSetup";
 import { setAiOutput } from "./aiExplain";
+import { loadAiStatus } from "./aiSetup";
 import { AI_COMMAND, AI_OUTPUT, COMMAND, PART, VIEW } from "./consts";
 import { chooseView, setChoosingView, showPart } from "./explain";
 import { CodeParts } from "./ExplainView";
@@ -144,6 +145,15 @@ describe("the view AI explanation", () => {
     expect(bodies().at(-1)).toMatchObject({ send: true, confirm: "d1g3st", level: "simple" });
     expect(screen.getByText(/may contain mistakes. Check it against the code/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Explain again" })).toBeInTheDocument();
+  });
+
+  it("keeps the answer of a send when the status is read anew meanwhile", async () => {
+    await openAiView(STATUS);
+    await screen.findByText(/Nothing sent yet/);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await loadAiStatus();
+    expect(await screen.findByText("It adds up the sum.")).toBeInTheDocument();
+    expect(bodies().filter((body) => body.send === false)).toHaveLength(1);
   });
 
   it("shows a kept explanation as such and asks again only on the button", async () => {
