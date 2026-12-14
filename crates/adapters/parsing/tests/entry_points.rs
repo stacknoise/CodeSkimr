@@ -86,4 +86,22 @@ mod tests {
             ["disconnectedCallback", "hostDisconnected"]
         );
     }
+
+    const GO: &str =
+        "package p\n\nfunc Testimonial() {}\n\nfunc TestUser(t *T) {}\n\nfunc main() {}\n";
+
+    #[test]
+    fn go_prefixes_count_in_test_files_only() {
+        assert_eq!(
+            entries("go", "p_test.go", GO),
+            ["TestUser", "Testimonial", "main"]
+        );
+        assert_eq!(entries("go", "p.go", GO), ["main"]);
+    }
+
+    #[test]
+    fn an_abap_report_is_an_entry_point() {
+        let source = "REPORT zdemo.\nWRITE 'hi'.\n";
+        assert_eq!(entries("abap", "zdemo.prog.abap", source), ["zdemo"]);
+    }
 }

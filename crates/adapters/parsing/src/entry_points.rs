@@ -9,8 +9,9 @@ use crate::manifest::EntryPointRules;
 
 impl EntryPointRules {
     /// Whether a declaration of `kind` and `name` is an entry point; only functions and methods
-    /// are (a constructor is reached through its type anyway).
-    pub fn marks(&self, kind: SymbolKind, name: &str) -> bool {
+    /// are (a constructor is reached through its type anyway). The prefixes count in a test file
+    /// only when `test_files_only` is set.
+    pub fn marks(&self, kind: SymbolKind, name: &str, in_test_file: bool) -> bool {
         let allowed = if self.members_only {
             matches!(kind, SymbolKind::Method)
         } else {
@@ -19,7 +20,8 @@ impl EntryPointRules {
         allowed
             && (self.is_fenced(name)
                 || self.names.iter().any(|listed| listed == name)
-                || self.prefixes.iter().any(|prefix| name.starts_with(prefix)))
+                || ((in_test_file || !self.test_files_only)
+                    && self.prefixes.iter().any(|prefix| name.starts_with(prefix))))
     }
 
     /// Whether a method or property carries one of the modifier keywords of the pack (ADR 0226).
@@ -62,20 +64,20 @@ mod tests {
             "async_setup_entry",
             "async_step_user",
         ] {
-            assert!(rules.marks(SymbolKind::Method, name), "{name}");
+            assert!(rules.marks(SymbolKind::Method, name, false), "{name}");
         }
-        assert!(rules.marks(SymbolKind::Function, "async_setup_entry"));
+        assert!(rules.marks(SymbolKind::Function, "async_setup_entry", false));
     }
 
     #[test]
     fn other_names_and_other_kinds_are_not() {
         let rules = rules();
         for name in ["__mangled", "____", "orphan", "async_setup", "__proto"] {
-            assert!(!rules.marks(SymbolKind::Method, name), "{name}");
+            assert!(!rules.marks(SymbolKind::Method, name, false), "{name}");
         }
-        assert!(!rules.marks(SymbolKind::Field, "__slots__"));
-        assert!(!rules.marks(SymbolKind::Class, "async_step_user"));
-        assert!(!EntryPointRules::default().marks(SymbolKind::Method, "__str__"));
+        assert!(!rules.marks(SymbolKind::Field, "__slots__", false));
+        assert!(!rules.marks(SymbolKind::Class, "async_step_user", false));
+        assert!(!EntryPointRules::default().marks(SymbolKind::Method, "__str__", false));
     }
 
     #[test]
@@ -85,8 +87,21 @@ mod tests {
             members_only: true,
             ..EntryPointRules::default()
         };
-        assert!(rules.marks(SymbolKind::Method, "render"));
-        assert!(!rules.marks(SymbolKind::Function, "render"));
+        assert!(rules.marks(SymbolKind::Method, "render", false));
+        assert!(!rules.marks(SymbolKind::Function, "render", false));
+    }
+
+    #[test]
+    fn test_files_only_limits_the_prefixes_to_test_files() {
+        let rules = EntryPointRules {
+            names: vec!["main".to_owned()],
+            prefixes: vec!["Test".to_owned()],
+            test_files_only: true,
+            ..EntryPointRules::default()
+        };
+        assert!(rules.marks(SymbolKind::Function, "TestX", true));
+        assert!(!rules.marks(SymbolKind::Function, "Testimonial", false));
+        assert!(rules.marks(SymbolKind::Function, "main", false));
     }
 
     #[test]

@@ -560,19 +560,7 @@ impl Builder<'_, '_> {
     /// child of the module that no declaration of the file nests in.
     fn add_file_symbol(&mut self, root: Node<'_>) -> Result<(), ParsingError> {
         let ctx = self.ctx;
-        let file = ctx
-            .path
-            .as_str()
-            .rsplit(PATH_SEPARATOR)
-            .next()
-            .unwrap_or_default();
-        let folded = ctx.pack.fold_name(file);
-        let Some((stem, kind)) = ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
-            folded
-                .strip_suffix(suffix.as_str())
-                .filter(|stem| !stem.is_empty())
-                .map(|stem| (stem.to_owned(), *kind))
-        }) else {
+        let Some((stem, kind)) = file_symbol_of(ctx) else {
             return Ok(());
         };
         let qualified = ctx
@@ -591,7 +579,11 @@ impl Builder<'_, '_> {
                 signature: None,
                 doc: None,
                 has_body: false,
-                written: Written::default(),
+                // A file that is a symbol (a report) is started, not called: an entry point.
+                written: Written {
+                    is_test: false,
+                    is_entry: true,
+                },
             },
         )?;
         self.stack.pop();
@@ -728,7 +720,10 @@ impl Builder<'_, '_> {
     fn marks_of(&self, new: &NewSymbol) -> (bool, bool) {
         let is_test = new.written.is_test || self.stack.last().is_some_and(|frame| frame.is_test);
         let is_entry = new.written.is_entry
-            || (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| r.marks(new.kind, &new.name));
+            || (self.ctx.pack.entry_points.as_ref()).is_some_and(|r| {
+                let in_test_file = self.ctx.pack.is_test_file(self.ctx.path.as_str());
+                r.marks(new.kind, &new.name, in_test_file)
+            });
         (is_test, is_entry)
     }
 
@@ -864,6 +859,19 @@ fn new_symbol(
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
         written,
+    })
+}
+
+/// The name and kind of the symbol that the file itself is, if its name ends with a suffix of the
+/// pack (ADR 0206).
+fn file_symbol_of(ctx: &SymbolContext<'_>) -> Option<(String, SymbolKind)> {
+    let file = (ctx.path.as_str().rsplit(PATH_SEPARATOR).next()).unwrap_or_default();
+    let folded = ctx.pack.fold_name(file);
+    ctx.pack.kind_rules.files.iter().find_map(|(suffix, kind)| {
+        folded
+            .strip_suffix(suffix.as_str())
+            .filter(|stem| !stem.is_empty())
+            .map(|stem| (stem.to_owned(), *kind))
     })
 }
 

@@ -52,9 +52,11 @@ capitalised = true
 visibility = "public"
 
 # Functions that the runtime or the test tool calls by name (ADR 0151).
+# The test tool calls `Test…` and its relatives only in `*_test.go`; the whole names count everywhere.
 [entry_points]
 names = ["main", "init", "TestMain"]
 prefixes = ["Test", "Benchmark", "Fuzz", "Example"]
+test_files_only = true
 
 # Level 2 (ADR 0033, ADR 0207): scip-go indexes the packages of the module in the project folder
 # with the Go toolchain. Only runs when the user enabled and confirmed level 2 for the project.
