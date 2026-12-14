@@ -1,7 +1,6 @@
 //! The AI explanation of a symbol (ADR 0187): who may ask, what is sent and when nothing is.
 
 use std::num::NonZeroU32;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use codeskimr_application::config::{AiProvider, Config};
@@ -682,17 +681,17 @@ fn the_digest_of_a_type_differs_from_that_of_its_method() {
 /// nothing: the answer of another request that ends only after the first read.
 struct LateStore {
     inner: Arc<SqliteStore>,
-    hidden: AtomicU32,
+    hidden: Mutex<u32>,
 }
 
 impl ExplainAnswerStore for LateStore {
     fn kept_answer(&self, project: ProjectId, key: &str) -> Result<Option<AiAnswer>, CodedError> {
-        let hide = self
-            .hidden
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
-                left.checked_sub(1)
-            })
-            .is_ok();
+        let hide = {
+            let mut left = self.hidden.lock().unwrap();
+            let hide = *left > 0;
+            *left = left.saturating_sub(1);
+            hide
+        };
         if hide {
             return Ok(None);
         }
@@ -726,7 +725,7 @@ fn an_answer_kept_after_the_first_read_is_found_before_the_request_goes_out() {
     let (command, recorder) = built_over(&fixture, switched_on, (false, None), |store| {
         let wrapped = Arc::new(LateStore {
             inner: store,
-            hidden: AtomicU32::new(0),
+            hidden: Mutex::new(0),
         });
         *late.lock().unwrap() = Some(Arc::clone(&wrapped));
         wrapped
@@ -741,7 +740,7 @@ fn an_answer_kept_after_the_first_read_is_found_before_the_request_goes_out() {
     let preview = command.answer(who, &call).unwrap();
     call.send = true;
     call.confirm = Some(preview.digest);
-    late.hidden.store(1, Ordering::SeqCst);
+    *late.hidden.lock().unwrap() = 1;
     let answer = command.answer(who, &call).unwrap();
     assert!(answer.cached && !answer.sent);
     assert_eq!(asked(&recorder).len(), 1, "the text is not sent twice");
