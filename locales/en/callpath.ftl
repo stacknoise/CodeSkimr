@@ -68,3 +68,4 @@ callpath-kind-call = Call
 callpath-kind-read = Read
 callpath-kind-write = Write
 callpath-kind-type-use = Type use
+callpath-flow-hint = Press an arrow or a box to see where the call stands and how sure it is.

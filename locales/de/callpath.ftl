@@ -68,3 +68,4 @@ callpath-kind-call = Aufruf
 callpath-kind-read = Lesen
 callpath-kind-write = Schreiben
 callpath-kind-type-use = Typverwendung
+callpath-flow-hint = Klicke einen Pfeil oder einen Kasten an, um zu sehen, wo der Aufruf steht und wie sicher er ist.

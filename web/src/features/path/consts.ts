@@ -101,5 +101,10 @@ export const FLOW_NAME_CHARS = 22;
 /** The lane of symbols whose layer is not known. */
 export const NO_LAYER = "";
 
+/** Width of the lane bands and the diagram: the whole width of the area, never less than the content. */
+export const FLOW_FULL = "100%";
+/** The style that keeps the diagram from getting narrower than its content, and its unit. */
+export const FLOW_MIN = { property: "min-width", unit: "px" } as const;
+
 /** The commands of an SVG path of the flow diagram and the separators of its text. */
 export const PATH_DATA = { move: "M", curve: "C", line: "L", space: " ", newline: "\n" } as const;

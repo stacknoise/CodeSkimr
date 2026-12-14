@@ -277,6 +277,7 @@ export const I18N_KEYS = {
   CALLPATH_KIND_READ: "callpath-kind-read",
   CALLPATH_KIND_WRITE: "callpath-kind-write",
   CALLPATH_KIND_TYPE_USE: "callpath-kind-type-use",
+  CALLPATH_FLOW_HINT: "callpath-flow-hint",
   CERTAINTY_LABEL: "certainty-label",
   CERTAINTY_ALL: "certainty-all",
   CERTAINTY_VERIFIED: "certainty-verified",
