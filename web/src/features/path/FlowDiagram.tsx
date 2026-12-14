@@ -4,7 +4,15 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { CUT_MARK, TWICE } from "../sequence/consts";
 import { CallPanel } from "../sequence/CallPanel";
 import { clipEnd } from "../sequence/layout";
-import { FLOW, FLOW_NAME_CHARS, KIND_TEXT, NO_LAYER, PATH_DATA } from "./consts";
+import {
+  FLOW,
+  FLOW_FULL,
+  FLOW_MIN,
+  FLOW_NAME_CHARS,
+  KIND_TEXT,
+  NO_LAYER,
+  PATH_DATA,
+} from "./consts";
 import { layoutFlow, type Flow, type FlowEdge, type FlowNode } from "./flow";
 import { shortEnd } from "./model";
 import { usePickedStep } from "./picked";
@@ -118,7 +126,7 @@ function Lanes(props: { flow: Flow }) {
     <For each={props.flow.lanes}>
       {(lane, at) => (
         <g class={styles.lane} classList={{ [styles.laneOdd ?? ""]: at() % TWICE === 1 }}>
-          <rect x={0} y={lane.y} width={props.flow.width} height={FLOW.laneHeight} />
+          <rect x={0} y={lane.y} width={FLOW_FULL} height={FLOW.laneHeight} />
           <text x={FLOW.laneLabelX} y={lane.y + FLOW.laneLabelY}>
             {lane.layer === NO_LAYER ? t(I18N_KEYS.CALLPATH_FLOW_NO_LAYER) : lane.layer}
           </text>
@@ -159,7 +167,8 @@ export function FlowDiagram(props: { route: RouteOut; answer: PathAnswer }) {
     <>
       <div class={styles.flow}>
         <svg
-          width={flow().width}
+          width={FLOW_FULL}
+          style={{ [FLOW_MIN.property]: flow().width + FLOW_MIN.unit }}
           height={flow().height}
           role="img"
           aria-label={t(I18N_KEYS.CALLPATH_FLOW_ARIA)}
@@ -174,6 +183,7 @@ export function FlowDiagram(props: { route: RouteOut; answer: PathAnswer }) {
       <CallPanel
         call={calls().find((call) => call.number === picked()) ?? null}
         total={calls().length}
+        hint={t(I18N_KEYS.CALLPATH_FLOW_HINT)}
       />
     </>
   );
