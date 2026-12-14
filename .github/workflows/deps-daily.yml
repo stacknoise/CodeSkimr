@@ -44,6 +44,24 @@ jobs:
           cargo deny --locked check
           cargo deny --locked --manifest-path tools/lints/no_literals/Cargo.toml --config deny.toml check
           cargo deny --manifest-path tools/accuracy/import_scip/Cargo.toml --config deny.toml --locked check
+      # Issue #1635: the measuring tools in Go and C# are outside Cargo, so they get their own audit.
+      # govulncheck is pinned to a version; it reads the Go vulnerability database and checks the
+      # standard library and the pinned modules of each tool.
+      - name: govulncheck (Go measuring tools)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          for tool in truth_go truth_go_refs; do
+            (cd "tools/accuracy/$tool" && GOTOOLCHAIN=local "$(go env GOPATH)/bin/govulncheck" ./...)
+          done
+      - name: NuGet vulnerabilities (C# measuring tool)
+        working-directory: tools/accuracy/truth_csharp
+        run: |
+          dotnet restore --locked-mode
+          report="$(dotnet list package --vulnerable --include-transitive 2>&1)"
+          echo "$report"
+          if grep -q "has the following vulnerable packages" <<< "$report"; then
+            exit 1
+          fi
 
   # The only job with write permission. It runs no build tool and no third party code, only the
   # script of this repository (issue #1182).
