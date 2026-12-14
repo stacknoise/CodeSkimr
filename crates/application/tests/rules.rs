@@ -603,14 +603,11 @@ fn two_places_at_the_same_range_with_different_callers_are_judged_apart() {
     );
 }
 
-/// A reference from a root symbol into `Shop.Data`, judged against `layers`.
-fn root_violations(layers: &[Layer]) -> Vec<(String, String)> {
+/// The outcomes for a reference from a root symbol into `Shop.Data`, judged against `layers`.
+fn root_outcomes(layers: &[Layer]) -> Vec<codeskimr_application::rules::Outcome> {
     let mut store = fake(vec![place("run.abap", 3, "Run", "Shop.Data.Cache.Read")]);
     store.1 = namespaces(&["(root)", "Shop.Data"], &[(0, 1, 1)]);
-    let outcomes = evaluate(&rules(""), layers, &store, SNAPSHOT).unwrap();
-    let shown =
-        |v: &codeskimr_application::rules::Violation| (v.from.to_string(), v.to.to_string());
-    outcomes[0].violations.iter().map(shown).collect()
+    evaluate(&rules(""), layers, &store, SNAPSHOT).unwrap_or_else(|e| unreachable!("{e:?}"))
 }
 
 #[test]
@@ -619,11 +616,13 @@ fn a_layer_that_lists_the_root_judges_the_symbols_outside_every_namespace() {
         layer("Loose", "(root)", Some(&[])),
         layer("Data", "Shop.Data", None),
     ];
-    let found = root_violations(&layers);
-    assert_eq!(
-        found,
-        [("Run".to_owned(), "Shop.Data.Cache.Read".to_owned())]
-    );
+    let outcomes = root_outcomes(&layers);
+    let found: Vec<_> = outcomes[0]
+        .violations
+        .iter()
+        .map(|v| (v.from.as_str(), v.to.as_str()))
+        .collect();
+    assert_eq!(found, [("Run", "Shop.Data.Cache.Read")]);
 }
 
 #[test]
@@ -632,5 +631,5 @@ fn a_root_symbol_belongs_to_no_layer_when_no_layer_lists_the_root() {
         layer("Api", "Shop.Api", Some(&[])),
         layer("Data", "Shop.Data", None),
     ];
-    assert_eq!(root_violations(&layers), []);
+    assert!(root_outcomes(&layers)[0].violations.is_empty());
 }
