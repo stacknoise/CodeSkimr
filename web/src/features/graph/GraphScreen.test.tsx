@@ -389,16 +389,6 @@ describe("GraphScreen", () => {
     resetGraph();
   });
 
-  it("shows the call path on a project without layers, not the note that there are none", async () => {
-    served({ snapshot: 5, width: 0, height: 0, boxes: [], links: [] });
-    setGraphView(VIEW.path);
-    render(() => <GraphScreen />);
-    expect(await screen.findByText(/Choose a start and a target symbol/)).toBeInTheDocument();
-    expect(screen.queryByText("No layers to show")).not.toBeInTheDocument();
-    setGraphView(VIEW.map);
-    resetGraph();
-  });
-
   it("notes that no dependencies were found yet", async () => {
     served({ ...GRAPH, links: [] });
     render(() => <GraphScreen />);

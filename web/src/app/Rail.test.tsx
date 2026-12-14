@@ -13,6 +13,8 @@ import {
   STATS_ROUTE,
   FOOTER_ROUTES,
   MAIN_ROUTES,
+  PATH_ROUTE,
+  GRAPH_ROUTE,
   PROJECTS_ROUTE,
   MCP_LOG_ROUTE,
   PATTERNS_ROUTE,
@@ -46,6 +48,10 @@ describe("RailLink", () => {
       }
       unmount();
     }
+  });
+
+  it("puts the page Path directly under the dependencies", () => {
+    expect(MAIN_ROUTES.indexOf(PATH_ROUTE)).toBe(MAIN_ROUTES.indexOf(GRAPH_ROUTE) + 1);
   });
 
   it("opens the screens once a project is open, and every button has a tooltip", () => {

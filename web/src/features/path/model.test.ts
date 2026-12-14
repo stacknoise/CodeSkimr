@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { place } from "../../sequence/layout";
-import { SHOW } from "../../sequence/consts";
+import { place } from "../sequence/layout";
+import { SHOW } from "../sequence/consts";
 import { asSequence, columnOf, ownerOf, shortEnd } from "./model";
 import type { PathAnswer, RouteOut } from "./types";
 
