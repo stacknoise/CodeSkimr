@@ -21,9 +21,7 @@ import styles from "./ExportApp.module.css";
 const ROUTES: Route[] = [EXPLORER_ROUTE];
 
 /** The screens of the export by their path; the explorer answers every other path. */
-const SCREENS: ScreenTable = [
-  [USAGES_ROUTE.path, UsagesScreen],
-];
+const SCREENS: ScreenTable = [[USAGES_ROUTE.path, UsagesScreen]];
 
 function Screen() {
   return <Dynamic component={screenAt(SCREENS, currentPath(), ExplorerScreen)} />;
