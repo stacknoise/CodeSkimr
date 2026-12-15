@@ -40,6 +40,20 @@ impl Client {
         self.receive().await
     }
 
+    /// Sends `initialize` and returns the answer.
+    async fn initialize(&mut self, id: u64) -> Value {
+        self.call(
+            id,
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "0"}
+            }),
+        )
+        .await
+    }
+
     /// The names of the tools the server lists for this caller.
     async fn tool_names(&mut self, id: u64) -> Vec<String> {
         let listed = self.call(id, "tools/list", json!({})).await;
@@ -107,17 +121,7 @@ async fn serve(server: McpServer) -> Client {
         reader: BufReader::new(read),
         writer: write,
     };
-    let init = client
-        .call(
-            1,
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"}
-            }),
-        )
-        .await;
+    let init = client.initialize(1).await;
     assert_eq!(init["result"]["serverInfo"]["name"], "codeskimr");
     client
         .send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
@@ -454,17 +458,7 @@ const ARCHITECTURE_URI: &str = "codeskimr://1/architecture";
 #[tokio::test]
 async fn the_server_announces_resources() {
     let mut client = connected().await;
-    let init = client
-        .call(
-            2,
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"}
-            }),
-        )
-        .await;
+    let init = client.initialize(2).await;
     assert!(init["result"]["capabilities"]["resources"].is_object());
 }
 
@@ -849,17 +843,7 @@ async fn a_read_of_a_resource_on_a_switched_off_server_is_logged_with_mcp_204() 
 #[tokio::test]
 async fn the_server_announces_three_prompts_and_the_one_argument() {
     let mut client = connected().await;
-    let init = client
-        .call(
-            2,
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"}
-            }),
-        )
-        .await;
+    let init = client.initialize(2).await;
     assert!(init["result"]["capabilities"]["prompts"].is_object());
     let listed = client.call(3, "prompts/list", json!({})).await;
     let prompts = listed["result"]["prompts"].as_array().unwrap();
