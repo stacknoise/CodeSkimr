@@ -67,3 +67,4 @@ explain-ai-setup-link = In den Einstellungen einrichten
 explain-ai-label = Erklärung der KI zu { $name }
 explain-ai-chip-cached = Gespeicherte Erklärung, nichts wurde gesendet
 explain-ai-cut-off = Diese Erklärung ist abgeschnitten: Das Modell hat sein Tokenlimit (explain.ai.max_output_tokens) erreicht, bevor es fertig war. Sie wird nicht gespeichert.
+explain-export-note = Die Erklärung hat eine KI geschrieben, sie war im Projekt gespeichert, bevor dieser Export entstand. Sie kann Teile des Codes zitieren.

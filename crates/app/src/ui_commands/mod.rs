@@ -52,7 +52,6 @@ mod explorer;
 #[cfg(test)]
 mod explorer_tests;
 mod export;
-mod export_explanations;
 #[cfg(test)]
 mod export_tests;
 mod graph;
@@ -1717,7 +1716,7 @@ pub(crate) fn export_command(
             usages: UsagesQuery {
                 ports: usages_ports(store, config.mcp.max_depth),
             },
-            explanations: export_explanations::ExplanationParts {
+            explanations: codeskimr_screens::export_explanations::ExplanationParts {
                 answers: store.clone(),
                 fresh: Arc::new(NowOfSymbols {
                     reader: symbol_explain_ports(store, config, locations),

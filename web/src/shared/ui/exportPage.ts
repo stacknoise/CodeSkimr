@@ -12,3 +12,25 @@ export const onExportPage = exportPage;
 export function markExportPage(): void {
   setExportPage(true);
 }
+
+/** One kept AI explanation text of a symbol that the export carries. */
+export interface ExportExplanation {
+  level: "simple" | "precise";
+  language: "de" | "en";
+  text: string;
+}
+
+const [explanations, setExplanations] = createSignal<Record<string, ExportExplanation[]>>({});
+
+/** Hands the explanation texts of the export (by symbol id) to the screens; an export made
+ * before the texts were part of it has none. */
+export function installExportExplanations(
+  found: Record<string, ExportExplanation[]> | undefined,
+): void {
+  setExplanations(found ?? {});
+}
+
+/** The explanation texts that the export holds for a symbol. */
+export function exportExplanationsOf(symbol: number): readonly ExportExplanation[] {
+  return explanations()[symbol] ?? [];
+}

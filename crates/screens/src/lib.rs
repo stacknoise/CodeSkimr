@@ -16,6 +16,8 @@ pub mod explain_pseudocode;
 
 pub mod drift;
 pub mod explain_search;
+pub mod export_explanations;
+pub mod export_page;
 pub mod hotspots;
 pub mod outline_names;
 pub mod place;

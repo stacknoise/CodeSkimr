@@ -7,6 +7,7 @@ import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { onExportPage } from "../../shared/ui/exportPage";
+import { ExportExplanationView } from "./ExportExplanation";
 import { explainOffered, sequenceOffered } from "./offered";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
@@ -202,6 +203,15 @@ export function ExplainView(props: { symbol: number; kind: string }) {
   );
 }
 
+/** The part "Explanation": the live view in the app, the kept text in an export. */
+function ExplainPart(props: { symbol: number; kind: string }) {
+  return (
+    <Show when={onExportPage()} fallback={<ExplainView symbol={props.symbol} kind={props.kind} />}>
+      <ExportExplanationView symbol={props.symbol} />
+    </Show>
+  );
+}
+
 /** The tab bar of the parts; with a single part there is nothing to switch, so it is left out. */
 function PartBar(props: { tabs: TabItem<Part>[]; current: Part }) {
   return (
@@ -254,7 +264,7 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
           </Show>
         }
       >
-        <ExplainView symbol={props.symbol} kind={props.kind} />
+        <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Show>
     </>
   );
@@ -282,7 +292,7 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
     <>
       <PartBar tabs={tabs()} current={part()} />
       <Show when={part() === PART.explain} fallback={props.overview}>
-        <ExplainView symbol={props.symbol} kind={props.kind} />
+        <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Show>
     </>
   );

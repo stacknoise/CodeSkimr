@@ -7,34 +7,37 @@
 //! caller without the right `explain_ai` gets an export without explanations, no failure.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
+use crate::explain_search::SymbolFreshness;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AiOutput, AnswerLanguage, DetailLevel, ExplainAnswerStore, KeptExplanation,
 };
 use codeskimr_domain::{Permission, Principal, ProjectId};
-use codeskimr_screens::explain_search::SymbolFreshness;
 use serde::Serialize;
 
-use super::consts::{
+use crate::consts::{
     EXPORT_LANGUAGE_DE, EXPORT_LANGUAGE_EN, EXPORT_LEVEL_PRECISE, EXPORT_LEVEL_SIMPLE,
 };
 
 /// One explanation text of a symbol in the page.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(super) struct ExportedExplanation {
+pub struct ExportedExplanation {
     /// `simple` or `precise`.
-    pub(super) level: &'static str,
+    pub level: &'static str,
     /// `de` or `en`, the language the text is written in.
-    language: &'static str,
+    pub language: &'static str,
     /// The text, plain text.
-    text: String,
+    pub text: String,
 }
 
 /// What the export reads the explanations through.
-pub(super) struct ExplanationParts {
-    pub(super) answers: std::sync::Arc<dyn ExplainAnswerStore>,
-    pub(super) fresh: std::sync::Arc<dyn SymbolFreshness>,
+pub struct ExplanationParts {
+    /// The kept answers.
+    pub answers: Arc<dyn ExplainAnswerStore>,
+    /// The symbols as they are now, to tell a current answer from an outdated one.
+    pub fresh: Arc<dyn SymbolFreshness>,
 }
 
 const fn level_label(level: DetailLevel) -> &'static str {
@@ -76,7 +79,7 @@ impl ExplanationParts {
     ///
     /// # Errors
     /// A coded failure of the store.
-    pub(super) fn collect(
+    pub fn collect(
         &self,
         principal: Principal,
         project: ProjectId,
@@ -104,11 +107,9 @@ impl ExplanationParts {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
+    use crate::explain_search::{AnswerTarget, SymbolNow};
     use codeskimr_application::ports::{AnswerHit, AnswerQuery, AnswerToKeep, KeptAnswers};
     use codeskimr_domain::{PermissionSet, Principal};
-    use codeskimr_screens::explain_search::{AnswerTarget, SymbolNow};
 
     use super::*;
 

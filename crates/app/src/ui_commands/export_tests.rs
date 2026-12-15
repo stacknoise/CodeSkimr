@@ -9,9 +9,9 @@ use std::fs;
 
 use codeskimr_codes::{Coded, ErrorCode};
 
-use super::export::{Embedded, page_from};
 use super::tests::Fixture;
 use crate::principal;
+use codeskimr_screens::export_page::{Embedded, page_from};
 
 pub(super) const PAGE: &str = "<html><script id=\"codeskimr-data\" type=\"application/json\">__CODESKIMR_EXPORT_DATA__</script></html>";
 const DATA_START: &str = "type=\"application/json\">";

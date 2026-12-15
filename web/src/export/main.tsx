@@ -5,7 +5,7 @@ import { ROOT_ID } from "../app/consts";
 import { currentLanguage, setLanguage } from "../shared/i18n/i18n";
 import { openProject } from "../shared/project/active";
 import { applyTheme } from "../shared/theme/theme";
-import { markExportPage } from "../shared/ui/exportPage";
+import { installExportExplanations, markExportPage } from "../shared/ui/exportPage";
 import { withdrawGraph } from "../features/graph/show";
 import { withdrawBack } from "../features/sequence/sequence";
 import { limitDepths } from "../features/usages/usages";
@@ -24,6 +24,7 @@ if (root && data) {
   withdrawBack();
   withdrawGraph();
   markExportPage();
+  installExportExplanations(data.explanations);
   openProject(data.project.id);
   document.title = `${data.project.name}${TITLE_SEPARATOR}${document.title}`;
   render(() => <ExportApp data={data} />, root);

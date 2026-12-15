@@ -7,8 +7,7 @@
 //! the other bulk readouts, and the HTTP route asks for the installation token (ADR 0035).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use codeskimr_application::access;
@@ -19,17 +18,16 @@ use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandExt, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{JobKind, Permission, Principal, ProjectId, Snapshot};
+use codeskimr_screens::export_explanations::{ExplanationParts, ExportedExplanation};
+use codeskimr_screens::export_page::{Embedded, embed, page_from};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::consts::{
-    EXPORT_BUNDLE_DIR, EXPORT_BUNDLE_FILE, EXPORT_DATA_PLACEHOLDER, EXPORT_DEPTH,
-    EXPORT_DESCRIPTION, EXPORT_ESCAPE, EXPORT_ESCAPED_CHAR, EXPORT_FORMAT, EXPORT_FROM,
-    EXPORT_HITS, EXPORT_HTML, EXPORT_ID, EXPORT_INCOMING, EXPORT_OUTGOING, EXPORT_PATH_SEPARATOR,
-    EXPORT_TITLE, EXPORT_TO,
+    EXPORT_DEPTH, EXPORT_DESCRIPTION, EXPORT_FORMAT, EXPORT_FROM, EXPORT_HITS, EXPORT_HTML,
+    EXPORT_ID, EXPORT_INCOMING, EXPORT_OUTGOING, EXPORT_TITLE, EXPORT_TO,
 };
 use super::explorer::{ExplorerOutline, Outline, OutlineInput};
-use super::export_explanations::{ExplanationParts, ExportedExplanation};
 use super::symbol::{ExplorerSymbol, SymbolInput, SymbolOut};
 use super::tracked::Tracked;
 use super::usages::{Place, Summary, UsagesInput, UsagesOut, UsagesQuery, Way};
@@ -87,9 +85,6 @@ impl Drop for Running {
             .remove(&self.project);
     }
 }
-
-/// The files of the UI that are part of the program: path below the UI folder and content.
-pub(super) type Embedded = &'static [(&'static str, &'static [u8])];
 
 /// The usages of one symbol: the walk, and the direct usages without tests for the switch of the
 /// screen that hides them. The hits name their places by id; `Data::places` holds the places, so
@@ -167,21 +162,6 @@ fn pack(answer: &UsagesOut, places: &mut BTreeMap<u64, Place>) -> Result<Value, 
         }
     }
     Ok(value)
-}
-
-/// The export page: from the UI folder if there is one, else from the files in the program.
-pub(super) fn page_from(dir: Option<&Path>, embedded: Embedded) -> Result<String, CodedError> {
-    let missing = || CodedError::new(ErrorCode::ExportBundleMissing);
-    let Some(dir) = dir else {
-        let name = [EXPORT_BUNDLE_DIR, EXPORT_BUNDLE_FILE].join(EXPORT_PATH_SEPARATOR);
-        let (_, bytes) = embedded
-            .iter()
-            .find(|(path, _)| *path == name)
-            .ok_or_else(missing)?;
-        return String::from_utf8(bytes.to_vec()).map_err(|_| missing());
-    };
-    let file = dir.join(EXPORT_BUNDLE_DIR).join(EXPORT_BUNDLE_FILE);
-    fs::read_to_string(file).map_err(|_| missing())
 }
 
 impl HtmlExport {
@@ -367,19 +347,6 @@ impl HtmlExport {
     }
 }
 
-/// Puts the data into the page, in the one place the page keeps for it. The data is JSON inside
-/// a script element, so `<` is written as an escape: no text of the project can end the element.
-///
-/// # Errors
-/// `EXP-201` if the page has no such place or more than one.
-fn embed(page: &str, data: &str) -> Result<String, CodedError> {
-    if page.matches(EXPORT_DATA_PLACEHOLDER).count() != 1 {
-        return Err(CodedError::new(ErrorCode::ExportBundleMissing));
-    }
-    let safe = data.replace(EXPORT_ESCAPED_CHAR, EXPORT_ESCAPE);
-    Ok(page.replace(EXPORT_DATA_PLACEHOLDER, &safe))
-}
-
 impl Command for HtmlExport {
     type Input = ExportInput;
     type Output = ExportOut;
@@ -408,8 +375,6 @@ impl Command for HtmlExport {
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_codes::Coded;
-
     use super::*;
 
     #[test]
@@ -422,31 +387,5 @@ mod tests {
         assert!(set.lock().unwrap().contains(&7));
         drop(running);
         assert!(set.lock().unwrap().is_empty());
-    }
-
-    #[test]
-    fn the_data_takes_the_place_the_page_keeps() {
-        let page = format!("<script>{EXPORT_DATA_PLACEHOLDER}</script>");
-        let html = embed(&page, "{\"a\":1}").unwrap();
-        assert_eq!(html, "<script>{\"a\":1}</script>");
-    }
-
-    #[test]
-    fn text_of_the_project_cannot_end_the_script_element() {
-        let page = format!("<script>{EXPORT_DATA_PLACEHOLDER}</script>");
-        let html = embed(&page, "{\"doc\":\"</script><b>\"}").unwrap();
-        assert_eq!(html.matches("</script>").count(), 1);
-        assert!(html.contains("\\u003c/script>\\u003cb>"));
-    }
-
-    #[test]
-    fn a_page_without_a_place_for_the_data_is_refused() {
-        let error = embed("<html></html>", "{}").unwrap_err();
-        assert_eq!(error.code(), ErrorCode::ExportBundleMissing);
-        let twice = format!("{EXPORT_DATA_PLACEHOLDER}{EXPORT_DATA_PLACEHOLDER}");
-        assert_eq!(
-            embed(&twice, "{}").unwrap_err().code(),
-            ErrorCode::ExportBundleMissing
-        );
     }
 }
