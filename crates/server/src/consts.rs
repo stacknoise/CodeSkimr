@@ -33,10 +33,12 @@ pub const HEX_LOW_MASK: u8 = 0x0F;
 /// Radix of hexadecimal digits.
 pub const HEX_RADIX: u32 = 16;
 /// Largest body of the exchange request: a small JSON object with the code.
+/// Fixed limit (ADR 0221): a hostile body must stay small.
 pub const MAX_EXCHANGE_BYTES: usize = 256;
 /// Event name in the log when a launch code was created. The code itself is never logged.
 pub const LOG_LAUNCH_CODE_ISSUED: &str = "launch_code_issued";
 /// Largest body of the confirm-window request: a small JSON object with the project id.
+/// Fixed limit (ADR 0221): a hostile body must stay small.
 pub const MAX_CONFIRM_WINDOW_BYTES: usize = 256;
 /// Event name in the log when a confirmation window was requested and opened.
 pub const LOG_CONFIRM_WINDOW_OPENED: &str = "confirm_window_opened";
@@ -108,8 +110,10 @@ pub const BEARER_SCHEME: &str = "Bearer ";
 /// Separates the media type from its parameters in a `Content-Type` value.
 pub const MEDIA_PARAMETER_SEPARATOR: char = ';';
 /// Largest request body in bytes; a command input is small.
+/// Fixed limit (ADR 0221): keeps a hostile or broken request from filling memory.
 pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 /// Largest message a WebSocket client may send in bytes. The stream is one-way, so this is small.
+/// Fixed limit (ADR 0221): a client of a one-way stream has nothing to send.
 pub const MAX_SOCKET_MESSAGE_BYTES: usize = 1024;
 
 /// Separates host name and port in a `Host` header.
@@ -127,21 +131,27 @@ pub const NO_SNIFF_HEADER: &str = "x-content-type-options";
 /// Most connections the server holds at once. Further clients wait in the backlog of the
 /// system until a slot is free; a connection that sends no request head gives its slot back
 /// after `HEADER_READ_TIMEOUT`.
+/// Fixed limit (ADR 0221): keeps a flood of clients from exhausting the file table.
 pub const MAX_CONNECTIONS: usize = 256;
 /// Most event streams (web sockets) at once; one more is refused with `API-502`.
+/// Fixed limit (ADR 0221): keeps open streams from exhausting threads and memory.
 pub const MAX_EVENT_STREAMS: usize = 16;
 /// Events that wait for a slow client. A client that falls further behind is disconnected
 /// (close code "try again later") and connects again, so memory per stream stays bounded.
 pub const EVENT_BUFFER: usize = 256;
 /// How long the server waits for open connections after it was told to stop.
+/// Fixed time (ADR 0221): internal timing of the stop, a user gains nothing from changing it.
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// How long a client may take to send the head of a request before the connection is closed.
+/// Fixed limit (ADR 0221): drops a client that sends its request head too slowly (slow-loris guard).
 pub const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 /// Seconds a client is told to wait before it asks again after `API-502` (`Retry-After`).
 pub const RETRY_AFTER_SECONDS: &str = "5";
 /// How long a client may take to send the body of a request.
+/// Fixed limit (ADR 0221): drops a client that sends its request body too slowly.
 pub const BODY_READ_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long one message to a WebSocket client may take before the client is dropped.
+/// Fixed limit (ADR 0221): drops a stream client that does not read.
 pub const SOCKET_SEND_TIMEOUT: Duration = Duration::from_secs(10);
 /// A send that takes longer than this counts as slow against the budget of the stream. Faster
 /// sends cost nothing, so a client that always takes just under this time is not dropped by the
@@ -152,15 +162,19 @@ pub const SOCKET_SLOW_SEND: Duration = Duration::from_secs(1);
 /// budget never expires: a very long stream on a bad network is dropped once and connects again.
 pub const SOCKET_SLOW_BUDGET: Duration = Duration::from_secs(30);
 /// How often an idle event stream sends a ping, so that a client that left is noticed.
+/// Fixed time (ADR 0221): internal timing of the stream keep-alive.
 pub const SOCKET_PING_INTERVAL: Duration = Duration::from_secs(20);
 /// How long an event stream may hear nothing from the client, not even an answer to a ping.
+/// Fixed limit (ADR 0221): drops a stream client that has left without closing.
 pub const SOCKET_IDLE_LIMIT: Duration = Duration::from_secs(90);
 /// Reason text of the close frame of a stream that was cut off.
 pub const SOCKET_CLOSE_REASON: &str = "stream ended";
 /// Pause after a failed `accept` so that a full file table does not spin the loop.
+/// Fixed time (ADR 0221): internal timing of the accept loop.
 pub const ACCEPT_RETRY: Duration = Duration::from_millis(100);
 
 /// How often the thread that carries events to a socket checks whether the socket is gone.
+/// Fixed time (ADR 0221): internal timing of the event thread.
 pub const EVENT_POLL: Duration = Duration::from_millis(200);
 /// Name of the thread that carries events to a socket.
 pub const EVENT_THREAD_NAME: &str = "codeskimr-events";

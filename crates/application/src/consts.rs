@@ -76,6 +76,7 @@ pub const CHECK_MARKER_LOOKBACK: u32 = 12;
 /// The marker only counts with a reason of at least this many letters and digits after it.
 pub const CHECK_MARKER_MIN_REASON: usize = 8;
 /// Largest file that is read for the marker, in bytes.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const CHECK_MARKER_MAX_FILE_BYTES: u64 = 4_194_304;
 
 /// At least one analysis worker, whatever the machine reports.
@@ -205,6 +206,7 @@ pub const LOG_SCAN_LOCK_TAKEN: &str = "scan_lock_taken";
 /// Log event: a scan found its project scanned by another scan and waits for it (ADR 0223).
 pub const LOG_SCAN_QUEUED: &str = "scan_queued";
 /// How often a scan that waits for the lock of its project tries the lock again.
+/// Fixed time (ADR 0221): internal timing of the wait for the scan lock.
 pub const SCAN_LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(250);
 /// Log event: a snapshot stores fewer ambiguous places than its references show (ADR 0086).
 pub const LOG_AMBIGUOUS_COUNT_TOO_LOW: &str = "ambiguous_count_too_low";
@@ -263,10 +265,12 @@ pub const SEPARATOR_LEN: usize = 1;
 /// them (ADR 0095). 20 + 33 = 53 bits, the largest integer range a browser reads exactly.
 pub const COUNTER_BITS: u32 = 33;
 /// The highest project number a snapshot id can carry.
+/// Fixed limit (ADR 0221): a snapshot id has only so many bits for it.
 pub const MAX_PROJECT_NUMBER: u64 = (1 << 20) - 1;
 /// Start of a project file name that matches any prefix (`*.sln`).
 pub const PROJECT_FILE_WILDCARD: char = '*';
 /// Longest name of a language in a scope, in characters; the ids of the packs are far shorter.
+/// Fixed limit (ADR 0221): bounds a name that a request may carry.
 pub const SCOPE_LANGUAGE_MAX_CHARS: usize = 64;
 /// Characters besides letters and digits that the name of a language may hold in a scope.
 pub const SCOPE_LANGUAGE_EXTRA: [char; 3] = ['-', '_', '+'];
@@ -277,10 +281,13 @@ pub const DRIVE_MARK: char = ':';
 
 /// Most usages of one symbol that the rename preview reads; a symbol with more places than this
 /// is renamed by a tool, not by a list.
+/// Fixed limit (ADR 0221): bounds the memory of one rename preview.
 pub const RENAME_MAX_SITES: u32 = 100_000;
 /// Largest file the text search of the rename preview reads, in bytes.
+/// Fixed limit (ADR 0221): a file that is searched as text must stay small.
 pub const RENAME_MAX_FILE_BYTES: u64 = 2_097_152;
 /// How many symbols of the name search are looked at for a name conflict.
+/// Default, tunable (ADR 0221): how many symbols the conflict search looks at.
 pub const RENAME_CONFLICT_SEARCH_LIMIT: u32 = 100;
 /// Extensions of documentation files.
 pub const RENAME_DOC_EXTENSIONS: [&str; 6] = ["md", "mdx", "markdown", "txt", "rst", "adoc"];
@@ -331,6 +338,7 @@ pub const RENAME_TEXT_CODE: &str = "code";
 /// Most characters of the code line of a place that a rename preview keeps.
 pub const RENAME_CODE_CHARS: usize = 240;
 /// Most lines one read of a file may span when the code lines of the places in it are read.
+/// Fixed limit (ADR 0221): bounds one read of a file.
 pub const RENAME_CODE_MAX_SPAN: u32 = 5_000;
 
 /// Version of the JSON of a comparison, of the list of scans and of the impact (`"schema"`).
@@ -409,6 +417,7 @@ pub const ABAPGIT_NAMESPACE_SLASH: char = '/';
 /// Separator of the parts of an abapGit file name.
 pub const ABAPGIT_NAME_SEPARATOR: char = '.';
 /// Longest description of a package that is shown, in characters; a longer one is dropped.
+/// Fixed limit (ADR 0221): bounds text that comes from a repository file.
 pub const ABAPGIT_DESCRIPTION_MAX_CHARS: usize = 120;
 /// File name that describes the package of a folder.
 pub const ABAPGIT_PACKAGE_FILE: &str = "package.devc.xml";
@@ -442,8 +451,10 @@ pub const CROSSING_OUT_OF_POOR: &str = "out_of_poor";
 
 /// A running row of the job register that was not updated for this long is lost, in milliseconds
 /// (ADR 0120).
+/// Fixed time (ADR 0221): internal timing of the job register.
 pub const JOB_STALE_MS: i64 = 10_000;
 /// A closed row of the job register is forgotten after this long: 24 hours, in milliseconds.
+/// Default, tunable (ADR 0221): how long closed jobs stay in the list.
 pub const JOB_KEEP_MS: i64 = 86_400_000;
 /// At most this many closed rows stay in the job register.
 pub const JOB_KEEP_COUNT: u32 = 50;
@@ -457,8 +468,10 @@ pub const TAPS_NAME: &str = "Taps";
 pub const TAPS_COUNT: &str = "count";
 /// A statistics query or an export that ended well in less than this is not kept in the list of
 /// closed jobs, in milliseconds: it would push the scans out of it (ADR 0123).
+/// Fixed time (ADR 0221): internal timing of the job list.
 pub const JOB_QUICK_MS: i64 = 2_000;
 /// A job that reports its progress by itself is announced at most this often, in milliseconds.
+/// Fixed time (ADR 0221): internal timing that keeps progress messages from flooding.
 pub const JOB_PROGRESS_INTERVAL_MS: i64 = 500;
 /// The bridge links of this many snapshots stay in memory, the newest ones (ADR 0126).
 pub const BRIDGE_CACHE_SNAPSHOTS: usize = 4;
@@ -478,6 +491,7 @@ pub const MCP_LEVEL_PARAMS_SHORT: &str = "params_short";
 /// Label of `McpLogLevel::ParamsFull`.
 pub const MCP_LEVEL_PARAMS_FULL: &str = "params_full";
 /// Rows of the MCP log older than this are deleted: 7 days, in milliseconds (ADR 0131).
+/// Default, tunable (ADR 0221): how long the MCP log is kept.
 pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
 /// At most this many rows stay in the MCP log.
 pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
@@ -487,26 +501,34 @@ pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
 /// Name of the file in the project folder that lists the known convention findings (ADR 0142).
 pub const BASELINE_FILE: &str = ".codeskimr-conventions-baseline.toml";
 /// Most lines of the baseline file that are read.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const BASELINE_MAX_LINES: u32 = 1_000_000;
 /// Largest baseline file that is read, in bytes.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const BASELINE_MAX_BYTES: u64 = 33_554_432;
 /// Line break of the written baseline file.
 pub const BASELINE_LINE_BREAK: &str = "\n";
 
 /// Most bytes of the text of an instruction (ADR 0153): 32 KiB holds a long `CLAUDE.md` and keeps
 /// one document from filling the context of an agent.
+/// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_BODY_MAX: usize = 32_768;
 /// Most characters of the title of an instruction.
+/// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_TITLE_MAX: usize = 200;
 /// Most characters of the reason of an instruction or a proposal.
+/// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_REASON_MAX: usize = 1_000;
 /// Most characters of the author name that a client claims; it is free text and data.
+/// Fixed limit (ADR 0221): bounds free text that a client claims.
 pub const INSTRUCTION_AUTHOR_MAX: usize = 100;
 /// Most characters of the name of a scope (a path, a module or a qualified name).
+/// Fixed limit (ADR 0221): bounds untrusted text that is stored.
 pub const INSTRUCTION_SCOPE_NAME_MAX: usize = 500;
 /// The author name of a client that says none.
 pub const INSTRUCTION_AUTHOR_UNKNOWN: &str = "unknown";
 /// Most documents of a project.
+/// Fixed limit (ADR 0221): bounds what one client can store.
 pub const INSTRUCTION_COUNT_MAX: u32 = 500;
 /// Most documents of all agents together: half of the project, so people keep room. Notes of
 /// `own` text cost nothing to write, so without this limit an agent could fill all places.
@@ -523,8 +545,10 @@ pub const INSTRUCTION_WRITES_PER_MINUTE: u32 = 10;
 /// Most writes of all agents together in a minute; the limit that holds against invented names.
 pub const INSTRUCTION_WRITES_PER_MINUTE_ALL: u32 = 30;
 /// The window of the write limits, in seconds.
+/// Fixed limit (ADR 0221): the window of the write limit that protects the store.
 pub const INSTRUCTION_RATE_WINDOW_SECONDS: i64 = 60;
 /// Most bytes of unreviewed text (`own` text and proposals) in one answer, all documents together.
+/// Fixed limit (ADR 0221): bounds the unreviewed text that reaches an agent.
 pub const INSTRUCTION_UNREVIEWED_MAX: usize = 16_384;
 /// Bytes of approved text that an answer with the budget `short` may hold.
 pub const INSTRUCTION_BUDGET_SHORT: usize = 4_096;
@@ -535,6 +559,7 @@ pub const INSTRUCTION_BUDGET_LONG: usize = 65_536;
 
 /// Most bytes of a file that an import reads (ADR 0153): the file must fit into one document, so
 /// it is the size of a text.
+/// Fixed limit (ADR 0221): a file that is imported must fit into one document.
 pub const INSTRUCTION_IMPORT_MAX: usize = INSTRUCTION_BODY_MAX;
 /// The author name of the proposals that an import makes; they are no agent's text, but they are
 /// text of a file that nobody has read yet.
@@ -589,23 +614,30 @@ pub const RUN_OUTPUT_FOLDER: &str = "output";
 pub const RING_NODE: &str = "f";
 
 /// Deepest path of `symbols.path` that is searched when the caller names no depth (ADR 0217).
+/// Default, tunable (ADR 0221): the depth of a path search without an explicit depth.
 pub const PATH_DEFAULT_DEPTH: u32 = 8;
 /// Largest depth a path search may be asked for (ADR 0217).
+/// Fixed limit (ADR 0221): bounds the cost of a path search.
 pub const PATH_MAX_DEPTH: u32 = 12;
 /// How many paths a search lists when the caller names no number (ADR 0217).
 pub const PATH_DEFAULT_PATHS: usize = 3;
 /// Largest number of paths a search may list (ADR 0217).
+/// Default, tunable (ADR 0221): how many paths a search lists.
 pub const PATH_MAX_PATHS: usize = 5;
 /// How many symbols a search expands before it stops and says it did not search to the end.
+/// Fixed limit (ADR 0221): bounds the cost of a path search.
 pub const PATH_MAX_EXPANSIONS: usize = 2_000;
 /// How many steps longer than the shortest path an alternative may be.
 pub const PATH_EXTRA_STEPS: u32 = 2;
 /// How many paths the enumeration looks at before it stops, so a dense graph stays bounded.
+/// Fixed limit (ADR 0221): bounds the cost of a path search on a dense graph.
 pub const PATH_MAX_CANDIDATES: usize = 5_000;
 /// Most characters of one kept answer of the AI explanation; a longer one is not kept (ADR 0212).
+/// Fixed limit (ADR 0221): bounds the stored answer of an outside service.
 pub const EXPLAIN_ANSWER_MAX_CHARS: usize = 20_000;
 
 /// Most answers of the AI explanation kept for one project; the oldest make room (ADR 0212).
+/// Default, tunable (ADR 0221): how many answers are kept per project.
 pub const EXPLAIN_ANSWERS_MAX_PER_PROJECT: u32 = 500;
 
 /// The label of the reach filter that holds every symbol (ADR 0218).
@@ -652,12 +684,15 @@ pub const SECONDS_PER_DAY: i64 = 86_400;
 pub const WEEK_DAYS: i64 = 7;
 
 /// Most words of a search over the kept answers; the rest of the words are left out (ADR 0212).
+/// Fixed limit (ADR 0221): bounds the cost of a search.
 pub const EXPLAIN_SEARCH_MAX_WORDS: usize = 8;
 
 /// Most characters of a search over the kept answers; the rest is cut off (ADR 0212).
+/// Fixed limit (ADR 0221): bounds the cost of a search.
 pub const EXPLAIN_SEARCH_MAX_CHARS: usize = 200;
 
 /// Most hits of a search over the kept answers in one project (ADR 0212).
+/// Default, tunable (ADR 0221): the size of the result list.
 pub const EXPLAIN_SEARCH_MAX_HITS: u32 = 20;
 
 /// Most words of the snippet that shows a hit of a search over the kept answers (ADR 0212).
@@ -671,15 +706,19 @@ pub const EXPLAIN_SNIPPET_OPEN: char = '\u{1}';
 pub const EXPLAIN_SNIPPET_CLOSE: char = '\u{2}';
 
 /// Most symbols the list of the symbols a call path can start from or lead to holds (ADR 0217).
+/// Default, tunable (ADR 0221): the size of the result list.
 pub const REACH_MAX_SYMBOLS: usize = 300;
 
 /// Scans the hotspots count over if the caller names no window (ADR 0194).
 pub const HOTSPOT_WINDOW: u32 = 30;
 /// Most scans of the hotspot window, whatever the caller asks for.
+/// Fixed limit (ADR 0221): bounds what a caller can ask for.
 pub const HOTSPOT_WINDOW_MAX: u32 = 100;
 /// Files of the hotspot view if the caller names no limit.
+/// Default, tunable (ADR 0221): the size of the result list.
 pub const HOTSPOT_LIMIT: u32 = 300;
 /// Most files of the hotspot view, whatever the caller asks for.
+/// Fixed limit (ADR 0221): bounds what a caller can ask for.
 pub const HOTSPOT_LIMIT_MAX: u32 = 1000;
 /// Fewer scans with a history than this give no picture, only a hint.
 pub const HOTSPOT_MIN_SCANS: u32 = 5;
