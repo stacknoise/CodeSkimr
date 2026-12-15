@@ -150,7 +150,7 @@ function Row(props: { row: ReachRow; selected: boolean; onPick: () => void }) {
           {splitName(props.row.qualified_name).short}
         </ExplorerLink>
       </td>
-      <td class={styles.path}>{props.row.qualified_name}</td>
+      <td class={styles.path}>{splitName(props.row.qualified_name).owner}</td>
       <td class={styles.path} title={props.row.path}>
         {props.row.path}
       </td>

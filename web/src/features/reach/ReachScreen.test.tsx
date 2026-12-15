@@ -103,7 +103,7 @@ describe("the screen tests and code", () => {
     await screen.findByText("Hidden");
     const first = screen.getAllByRole("row")[1];
     const cells = first?.querySelectorAll("td");
-    expect(cells?.[1]?.textContent).toBe("Shop.Hidden");
+    expect(cells?.[1]?.textContent).toBe("Shop");
     expect(cells?.[0]?.hasAttribute("title")).toBe(false);
   });
 
