@@ -10,3 +10,10 @@
     max-height: min(85vh, calc(100vh - var(--dialog-top, 8vh) - var(--space-16)));
     overflow-y: auto;
 }
+
+/* A dialog that shows a wide table (the preview of a rename) may grow further: add
+   `composes: wide from "../../shared/ui/Dialog.module.css"` after `sized`. The table scrolls
+   sideways beyond this width. */
+.wide {
+    max-width: min(1600px, calc(100vw - 2 * var(--space-16)));
+}
