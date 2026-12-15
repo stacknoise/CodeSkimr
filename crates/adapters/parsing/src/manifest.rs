@@ -89,7 +89,7 @@ pub struct NameRule {
     pub visibility: String,
 }
 
-/// Query files that a pack takes over from other packs and shared folders (ADRs 0056, 0232).
+/// Query files that a pack takes over from other packs and shared folders (ADRs 0056, 0236).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QueriesFrom {

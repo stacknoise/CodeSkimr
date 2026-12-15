@@ -1,4 +1,4 @@
-; TSX additions to the shared metrics queries (`_ecmascript` and `_typescript`, ADR 0232), for JSX,
+; TSX additions to the shared metrics queries (`_ecmascript` and `_typescript`, ADR 0236), for JSX,
 ; which the TypeScript grammar lacks.
 ; A function value in a JSX expression (`onClick={() => ...}`, or as a child) is a callback, like an
 ; argument: it nests what is in it once (ADR 0048).

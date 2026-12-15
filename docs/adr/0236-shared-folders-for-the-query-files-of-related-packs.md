@@ -1,4 +1,4 @@
-# 0232 – Shared folders for the query files of related packs
+# 0236 – Shared folders for the query files of related packs
 
 Status: accepted (issue #439; the product owner chose "ADR, shared folder" on a decision card on 2026-12-15). Label `blueprint-change`: it extends the pack format (ADR 0056).
 

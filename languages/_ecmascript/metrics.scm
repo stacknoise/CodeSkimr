@@ -149,7 +149,7 @@
 ; parts of `2 * 50` still count).
 ; Known gaps: the default value of a TypeScript parameter, and a literal in JSX in TypeScript. The
 ; casts (`as`, `satisfies`, `!`) are in `_typescript/metrics.scm`, because the grammar of JavaScript,
-; which shares this file, lacks them (ADR 0232).
+; which shares this file, lacks them (ADR 0236).
 [
   (arguments [(number) (string) (template_string)] @literal)
   (binary_expression [(number) (string) (template_string)] @literal)

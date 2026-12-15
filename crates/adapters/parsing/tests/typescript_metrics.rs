@@ -1,5 +1,5 @@
 //! Golden test of `languages/_ecmascript/metrics.scm` (the TypeScript, TSX and JavaScript packs take
-//! it over, ADRs 0056 and 0232): one case per counting rule of ADR 0015, and the highlights of the three packs.
+//! it over, ADRs 0056 and 0236): one case per counting rule of ADR 0015, and the highlights of the three packs.
 
 #[cfg(test)]
 mod common;
@@ -210,7 +210,7 @@ mod tests {
     fn a_function_value_behind_a_cast_is_nested_once() {
         // `(f) as T`, `(f) satisfies T` and `(f)!` as arguments: every `if` is +2 (the
         // parentheses already make it a callback). A bare `function () {} as T` counts the same in
-        // TypeScript and TSX, through the shared folder `_typescript` (ADR 0232, issue #439).
+        // TypeScript and TSX, through the shared folder `_typescript` (ADR 0236, issue #439).
         let typescript = by_name(&facts("typescript", "cognitive.ts"));
         assert_eq!(body(&typescript, "casts").cognitive, Some(8));
         let tsx = by_name(&facts("tsx", "cognitive.tsx"));

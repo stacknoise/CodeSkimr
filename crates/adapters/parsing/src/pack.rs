@@ -405,7 +405,7 @@ fn compile(language: &Language, source: &str, folder: &str) -> Result<Vocabulary
 }
 
 /// The text of the query file `file` of the pack in `dir`: the text of the folders that
-/// `queries.files` takes it from (ADRs 0056, 0232), in the order of `queries.from`, then the file
+/// `queries.files` takes it from (ADRs 0056, 0236), in the order of `queries.from`, then the file
 /// of the pack itself. `None` if none of them has it.
 fn query_text(
     dir: &Path,
@@ -450,7 +450,7 @@ fn shared_queries<'m>(
     Ok(Some((queries, bases)))
 }
 
-/// The folder `from` that `queries` takes files from, after the checks of ADRs 0056 and 0232.
+/// The folder `from` that `queries` takes files from, after the checks of ADRs 0056 and 0236.
 fn shared_dir(
     dir: &Path,
     queries: &QueriesFrom,

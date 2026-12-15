@@ -52,7 +52,7 @@ literal_nodes = [
 ]
 static_keywords = ["static"]
 
-# Query files taken over from shared folders (ADRs 0056, 0232); the files of this pack add to them.
+# Query files taken over from shared folders (ADRs 0056, 0236); the files of this pack add to them.
 [queries]
 from = ["_ecmascript", "_typescript"]
 files = ["symbols.scm", "references.scm", "metrics.scm"]

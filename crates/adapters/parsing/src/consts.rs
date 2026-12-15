@@ -23,7 +23,7 @@ pub const QUERIES_FROM_INVALID: &str = "queries.from is not the folder name of a
 pub const QUERIES_FROM_SELF: &str = "queries.from names the pack itself: ";
 /// Reason: `queries.from` names a shared folder that does not exist.
 pub const QUERIES_FROM_MISSING: &str = "queries.from names a shared folder that is not there: ";
-/// A folder name that starts with this is a shared folder of query files, not a pack (ADR 0232).
+/// A folder name that starts with this is a shared folder of query files, not a pack (ADR 0236).
 pub const SHARED_FOLDER_PREFIX: &str = "_";
 /// Reason: `queries.files` names a file that cannot be taken over.
 pub const QUERIES_FILE_UNKNOWN: &str = "queries.files names no query file that can be shared: ";
