@@ -13,9 +13,10 @@ States of a tool:
 - `not_runnable`: the program is found, but its version command fails (a non-zero exit or no answer in time): it crashes on start (scip-python 0.6.x on Windows: `Invalid regular expression` in its own code) or it is the `rustup` shim of a component that was never installed. `found` carries the line of its output that names the error, redacted and shortened. The install hint of such a tool is the message `tool-not-runnable-install` (the tool is installed already: use another version of the runtime or update the tool), the same in the UI, the console and `get_project` (#994). For the one known crash of scip-python on Windows (its output holds `Invalid regular expression`; upstream bug sourcegraph/scip-python#210, still in 0.6.8) the hint is `tool-scip-python-regex-install` instead: it gives the PowerShell command that escapes the path separator in the installed file. CodeSkimr itself changes nothing in the tool (ADR 0033).
 - `too_old`: the version is lower than the strictest of the pack's `min_version` and the version the project requires.
 - `too_new`: the version is higher than a file of the project lets through (see below). It is judged only for a tool whose version the runner read; an unreadable version stays `version_unknown`.
+- `not_tested`: the pack names a `tested_version` (the version that passed the corpus and security check, ADR 0180) and the tool has another one, newer or older than that but not below the minimum. It is a notice: the tool is used as it is and `level2_ready` stays true. The finding shows the version found and, as required, the tested version (#1358).
 - `version_unknown`: its version command succeeded but printed no version that could be read.
 
-A language is `level2_ready` when all its tools are ready, so a `too_new` tool counts as a problem: the build of the project would fail with it.
+A language is `level2_ready` when all its tools are ready, so a `too_new` tool counts as a problem: the build of the project would fail with it. A `not_tested` tool counts as ready, because it runs; it is listed with the problems so that it is seen.
 
 ## How tools are started
 

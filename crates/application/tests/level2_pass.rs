@@ -71,6 +71,7 @@ mod cases {
                 program: name.to_owned(),
                 version_args: Vec::new(),
                 min_version: ToolVersion::parse("1.0").unwrap(),
+                tested_version: None,
                 npm_package: String::new(),
             },
             ..IndexerSpec::default()
