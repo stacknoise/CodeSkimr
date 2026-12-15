@@ -1014,7 +1014,7 @@ fn layers_suggest_wants_the_writing_for_the_confirmation_and_a_command() {
 }
 
 #[test]
-fn patterns_reads_its_options_and_refuses_a_certainty_outside_its_list() {
+fn patterns_reads_its_options() {
     assert_eq!(
         action(&[
             "codeskimr",
@@ -1030,6 +1030,8 @@ fn patterns_reads_its_options_and_refuses_a_certainty_outside_its_list() {
         QueryAction::Patterns(PatternsQuery {
             pattern: Some("observer".to_owned()),
             certainty: Some("probable".to_owned()),
+            sort: None,
+            descending: false,
             limit: Some(7),
             target: QueryTarget {
                 project: None,
@@ -1037,14 +1039,37 @@ fn patterns_reads_its_options_and_refuses_a_certainty_outside_its_list() {
             },
         })
     );
+}
+
+#[test]
+fn patterns_reads_the_column_and_the_direction_of_its_sort() {
+    let QueryAction::Patterns(query) =
+        action(&["codeskimr", "patterns", "--sort", "role", "--descending"])
+    else {
+        panic!("not the command patterns");
+    };
+    assert_eq!(
+        (query.sort, query.descending),
+        (Some("role".to_owned()), true)
+    );
+}
+
+#[test]
+fn patterns_refuses_an_unknown_certainty_or_column_and_a_direction_without_a_sort() {
     let messages = Messages::load().unwrap();
-    assert!(
-        parse(
-            ["codeskimr", "patterns", "--certainty", "sure"],
-            &messages,
-            "en"
-        )
-        .is_err()
+    let refused = |extra: &[&str]| {
+        let arguments = ["codeskimr", "patterns"]
+            .into_iter()
+            .chain(extra.iter().copied());
+        parse(arguments, &messages, "en").is_err()
+    };
+    assert_eq!(
+        (
+            refused(&["--certainty", "sure"]),
+            refused(&["--sort", "nonsense"]),
+            refused(&["--descending"]),
+        ),
+        (true, true, true)
     );
 }
 

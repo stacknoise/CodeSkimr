@@ -426,6 +426,8 @@ cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unexpected `{ $det
 cli-cmd-patterns = List the design patterns that the structure of the newest snapshot shows (the answer of the command patterns.find); an approximation and a hint, not a quality mark
 cli-arg-pattern = Only the places of this pattern (the id of its lesson, for example observer)
 cli-arg-certainty = Only the places of this certainty
+cli-arg-patterns-sort = Sort the places by this column before they are cut: pattern, symbol, path, role or certainty
+cli-arg-patterns-descending = With --sort: the last text first
 cli-patterns-none = No design pattern found.
 cli-patterns-head = { $count ->
     [one] One place of a design pattern (an approximation, not a quality mark):

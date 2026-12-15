@@ -666,6 +666,10 @@ pub struct PatternsQuery {
     pub pattern: Option<String>,
     /// `certain` or `probable`.
     pub certainty: Option<String>,
+    /// The column the places are sorted by before they are cut.
+    pub sort: Option<String>,
+    /// The last text first.
+    pub descending: bool,
     /// Number of places.
     pub limit: Option<u32>,
     /// Project and output.

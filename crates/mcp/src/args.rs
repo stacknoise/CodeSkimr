@@ -387,6 +387,12 @@ pub struct PatternsArgs {
     pub pattern: Option<String>,
     /// Only the places of this certainty (`certain` or `probable`); both if left out.
     pub certainty: Option<String>,
+    /// The column the places are sorted by before the search is cut at its limit: `pattern`
+    /// (by its id), `symbol`, `path`, `role` or `certainty`. Ordered by pattern and name if left
+    /// out.
+    pub sort: Option<String>,
+    /// With `sort`: the last text first; `false` if left out.
+    pub descending: Option<bool>,
     /// Number of places listed; the configured default if left out, never more than the
     /// configured maximum.
     pub limit: Option<u32>,
