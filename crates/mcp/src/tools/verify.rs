@@ -505,7 +505,13 @@ impl Tools {
                 ..DiffArgs::default()
             },
         );
-        let snapshot = scope.info.clone();
+        // The reading of the folder that the refresh used is older than its scan: after a scan
+        // the folder is read afresh (the caller may scan, so this forces nothing he could not).
+        let snapshot = if refresh.scanned() {
+            self.fresh_snapshot_info(scope.project.id, &scope.snapshot, false)
+        } else {
+            scope.info.clone()
+        };
         let mut answer = match compared {
             Ok(value) => {
                 let view: DiffView = serde_json::from_value(value).unwrap_or_default();

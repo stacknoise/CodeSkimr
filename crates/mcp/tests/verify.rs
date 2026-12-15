@@ -119,10 +119,20 @@ fn a_project_with_one_snapshot_has_nothing_to_compare() {
 fn a_caller_who_may_scan_gets_the_changed_files_scanned_first() {
     let scanner = Arc::new(FakeScanner::default());
     let freshness = FakeFreshness::changed(&["Reports/A.cs"]);
-    let verifying = tools_fresh(Arc::clone(&scanner), freshness);
+    let verifying = tools_fresh(Arc::clone(&scanner), Arc::clone(&freshness));
     let answer = verifying.verify_change(&owner(), &args()).unwrap();
     assert_eq!(answer["refresh"]["outcome"], "scanned");
     assert_eq!(scanner.asked.lock().unwrap().len(), 1);
+    // After the scan the folder is read afresh, so a reading from before it cannot say "stale".
+    // (one afresh reading before the scan, one after it)
+    let afresh = freshness
+        .reads
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|reuse| !**reuse)
+        .count();
+    assert_eq!(afresh, 2);
 }
 
 #[test]
