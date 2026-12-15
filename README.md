@@ -76,3 +76,5 @@ codeskimr --help
 ## License
 
 [MIT](LICENSE)
+
+The fonts of the UI and the manual (Inter and JetBrains Mono) are under the SIL Open Font License 1.1. The program serves the licence texts at `/licenses/` (sources: [web/public/licenses](web/public/licenses)); the manual page carries them in its `fonts/` folder.
