@@ -19,23 +19,20 @@ use crate::query_common::{Say, limit, project_and_json};
 pub(crate) fn patterns_command(say: Say<'_>) -> Result<Command, CliError> {
     let command = Command::new(COMMAND_PATTERNS)
         .about(say(CLI_CMD_PATTERNS)?)
-        .arg(
-            Arg::new(ARG_PATTERN)
-                .long(ARG_PATTERN)
-                .value_name(VALUE_PATTERN)
-                .help(say(CLI_ARG_PATTERN)?),
-        )
-        .arg(
-            Arg::new(ARG_CERTAINTY)
-                .long(ARG_CERTAINTY)
-                .value_name(VALUE_CERTAINTY)
-                .value_parser(CERTAINTIES)
-                .help(say(CLI_ARG_CERTAINTY)?),
-        )
-        .arg(sort_arg(say)?)
-        .arg(descending_arg(say)?)
-        .arg(limit(say)?);
+        .args([
+            filter_arg(ARG_PATTERN, VALUE_PATTERN, say(CLI_ARG_PATTERN)?),
+            filter_arg(ARG_CERTAINTY, VALUE_CERTAINTY, say(CLI_ARG_CERTAINTY)?)
+                .value_parser(CERTAINTIES),
+            sort_arg(say)?,
+            descending_arg(say)?,
+            limit(say)?,
+        ]);
     project_and_json(command, say)
+}
+
+/// An option that takes a text and narrows the places.
+fn filter_arg(name: &'static str, value: &'static str, help: String) -> Arg {
+    Arg::new(name).long(name).value_name(value).help(help)
 }
 
 /// The option that names the column the places are sorted by.
