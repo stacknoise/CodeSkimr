@@ -56,6 +56,7 @@ fn the_page_holds_the_symbols_and_the_usages_of_the_scan() {
         names.contains(&"Calculator") && names.contains(&"Add"),
         "{names:?}"
     );
+    assert!(data["explanations"].as_object().unwrap().is_empty());
     let usages = data["usages"].as_object().unwrap();
     assert_eq!(usages.len(), symbols.len());
     let some = usages.values().next().unwrap();

@@ -29,6 +29,7 @@ use super::consts::{
     EXPORT_TITLE, EXPORT_TO,
 };
 use super::explorer::{ExplorerOutline, Outline, OutlineInput};
+use super::export_explanations::{ExplanationParts, ExportedExplanation};
 use super::symbol::{ExplorerSymbol, SymbolInput, SymbolOut};
 use super::tracked::Tracked;
 use super::usages::{Place, Summary, UsagesInput, UsagesOut, UsagesQuery, Way};
@@ -56,6 +57,8 @@ pub struct ExportParts {
     pub(super) outline: ExplorerOutline,
     pub(super) symbol: ExplorerSymbol,
     pub(super) usages: UsagesQuery,
+    /// The kept explanation texts and the check that they are still current (ADR 0212).
+    pub(super) explanations: ExplanationParts,
     /// Most references a project may have (`export.max_references`, ADR 0090).
     pub(super) max_references: u32,
 }
@@ -122,6 +125,8 @@ struct Data {
     symbols: BTreeMap<u64, SymbolOut>,
     places: BTreeMap<u64, Place>,
     usages: BTreeMap<u64, Usages>,
+    /// The kept explanation texts by symbol id, only the current ones (ADR 0212).
+    explanations: BTreeMap<u64, Vec<ExportedExplanation>>,
 }
 
 /// Replaces the places `from` and `to` of one hit by their ids.
@@ -340,6 +345,14 @@ impl HtmlExport {
             tracked.step(done, symbols.len());
             usages.insert(*id, self.usages_of(principal, project, *id, &mut places)?);
         }
+        let by_name = symbols
+            .iter()
+            .map(|(id, symbol)| (symbol.qualified_name.as_str(), *id))
+            .collect();
+        let explanations =
+            self.parts
+                .explanations
+                .collect(principal, ProjectId::new(project), &by_name)?;
         Ok(Data {
             format: EXPORT_FORMAT,
             snapshot: snapshot.id.get(),
@@ -349,6 +362,7 @@ impl HtmlExport {
             symbols,
             places,
             usages,
+            explanations,
         })
     }
 }

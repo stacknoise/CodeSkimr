@@ -52,6 +52,7 @@ mod explorer;
 #[cfg(test)]
 mod explorer_tests;
 mod export;
+mod export_explanations;
 #[cfg(test)]
 mod export_tests;
 mod graph;
@@ -1715,6 +1716,13 @@ pub(crate) fn export_command(
             symbol: ExplorerSymbol { ports: explorer },
             usages: UsagesQuery {
                 ports: usages_ports(store, config.mcp.max_depth),
+            },
+            explanations: export_explanations::ExplanationParts {
+                answers: store.clone(),
+                fresh: Arc::new(NowOfSymbols {
+                    reader: symbol_explain_ports(store, config, locations),
+                    digest: Arc::new(Blake3Digest),
+                }),
             },
             max_references: config.export.max_references,
         },

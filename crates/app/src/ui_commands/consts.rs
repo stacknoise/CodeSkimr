@@ -331,6 +331,14 @@ pub const EXPORT_FROM: &str = "from";
 pub const EXPORT_TO: &str = "to";
 /// Key of the id in a place.
 pub const EXPORT_ID: &str = "id";
+/// The word an export names the level `Simple` of an explanation by.
+pub const EXPORT_LEVEL_SIMPLE: &str = "simple";
+/// The word an export names the level `Precise` of an explanation by.
+pub const EXPORT_LEVEL_PRECISE: &str = "precise";
+/// The word an export names the language `De` of an explanation by.
+pub const EXPORT_LANGUAGE_DE: &str = "de";
+/// The word an export names the language `En` of an explanation by.
+pub const EXPORT_LANGUAGE_EN: &str = "en";
 
 /// The gap between two rows is divided by this to get the space a layer band adds above and
 /// below its boxes.

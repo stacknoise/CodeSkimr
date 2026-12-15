@@ -15,15 +15,15 @@ use codeskimr_application::ports::{
     ConsentRecord, ConsentStore, ContainerChoice, ContainerGrant, CrateRoot, DatabaseSizes,
     Decision, DependencyPage, DependencyQuery, ExplainAnswerStore, FileEdge, FileHistory, FileHit,
     FileOwner, FilePoint, FreeSpace, Hotspots, ImpactPage, InstructionCreation, InstructionStore,
-    KeptAnswers, LanguageShare, Level2Replacement, MemberRow, OutlineNode, PendingReference,
-    PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview, ProjectRepository, ProposalPut,
-    RankedRows, RankingRequest, ReferencePlace, ReferencePlaces, ReferenceSite, ReferenceSites,
-    Replacement, ReportWrite, RetentionStore, SameName, ScanChange, ScanEntry, ScanReport,
-    ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery, SimilarityIndex,
-    SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames, StoredReferences,
-    StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState, SymbolStates, SyntaxErrorFile,
-    TestHit, TestReachIndex, ToolReportStore, TypeFocus, UntestedPage, UntestedQuery, UnusedCounts,
-    UsageIndex, UsagePage,
+    KeptAnswers, KeptExplanation, LanguageShare, Level2Replacement, MemberRow, OutlineNode,
+    PendingReference, PreviousIndex, PreviousState, ProjectCatalog, ProjectOverview,
+    ProjectRepository, ProposalPut, RankedRows, RankingRequest, ReferencePlace, ReferencePlaces,
+    ReferenceSite, ReferenceSites, Replacement, ReportWrite, RetentionStore, SameName, ScanChange,
+    ScanEntry, ScanReport, ScanReportStore, ScopeStore, SearchHit, SimilarHit, SimilarQuery,
+    SimilarityIndex, SnapshotData, SnapshotStore, StatisticsSetup, StatisticsSummary, StoredNames,
+    StoredReferences, StoredSymbol, SymbolDetail, SymbolKey, SymbolLabel, SymbolState,
+    SymbolStates, SyntaxErrorFile, TestHit, TestReachIndex, ToolReportStore, TypeFocus,
+    UntestedPage, UntestedQuery, UnusedCounts, UsageIndex, UsagePage,
 };
 use codeskimr_application::stage::PersistStep;
 use codeskimr_domain::{
@@ -283,6 +283,10 @@ impl ExplainAnswerStore for SqliteStore {
 
     fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError> {
         ExplainAnswerStore::search_answers(&*self.of_project(query.project)?, query)
+    }
+
+    fn kept_explanations(&self, project: ProjectId) -> Result<Vec<KeptExplanation>, CodedError> {
+        ExplainAnswerStore::kept_explanations(&*self.of_project(project)?, project)
     }
 
     fn count_answers(&self, project: ProjectId) -> Result<u32, CodedError> {

@@ -87,7 +87,7 @@ pub use explain_answers::{
     AnswerHit, AnswerQuery, AnswerToKeep, EXPLAIN_ANSWER_MAX_CHARS,
     EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS, EXPLAIN_SEARCH_MAX_HITS,
     EXPLAIN_SEARCH_MAX_WORDS, EXPLAIN_SEARCH_SNIPPET_WORDS, EXPLAIN_SNIPPET_CLOSE,
-    EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers,
+    EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers, KeptExplanation,
 };
 pub use flow::FlowReader;
 pub use freshness::{Freshness, ProjectFreshness};

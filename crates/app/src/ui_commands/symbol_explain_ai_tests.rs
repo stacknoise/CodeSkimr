@@ -703,6 +703,12 @@ impl ExplainAnswerStore for LateStore {
     fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError> {
         self.inner.search_answers(query)
     }
+    fn kept_explanations(
+        &self,
+        project: ProjectId,
+    ) -> Result<Vec<codeskimr_application::ports::KeptExplanation>, CodedError> {
+        self.inner.kept_explanations(project)
+    }
     fn count_answers(&self, project: ProjectId) -> Result<u32, CodedError> {
         self.inner.count_answers(project)
     }
