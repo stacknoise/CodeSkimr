@@ -10,14 +10,25 @@ import { ColumnWidths } from "../../shared/table/ResizableHead";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
+import { TabBar } from "../../shared/ui/TabBar";
 import { clearJump, jumpMissing, showInExplorer } from "../change/jump";
 import { count, size, stamp } from "../projects/format";
-import { projects } from "../projects/projects";
+import { projectName } from "./names";
 import { SETTINGS_TAB } from "../settings/consts";
 import { showSettingsTab } from "../settings/tab";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
-import { COLUMN, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, MCP_LOG_TABLE_KEY, POLL_MS } from "./consts";
+import {
+  COLUMN_HEADS,
+  COLUMNS,
+  DEFAULT_SORT,
+  MCP_LOG_TABLE_KEY,
+  POLL_MS,
+  VIEW,
+  VIEW_TAB_PREFIX,
+  type View,
+} from "./consts";
 import { Detail } from "./Detail";
+import { Usage } from "./Usage";
 import { Filters } from "./Filters";
 import {
   clearMcpLog,
@@ -50,10 +61,6 @@ export function resetMcpScreen(): void {
   setMcpSort(DEFAULT_SORT);
   setSelected(null);
 }
-
-/** The name of a project as the list of projects knows it; an id that is gone stays a number. */
-const projectName = (id: number): string =>
-  projects().find((row) => row.id === id)?.name ?? String(id);
 
 /** The head row of the table of calls. */
 function Heads() {
@@ -224,7 +231,7 @@ function OffNotice() {
 }
 
 /** The table, the count of what is shown and the detail panel of the selected call. */
-function Body() {
+function CallsView() {
   const shown = () => mcpCalls();
   const chosen = () => mcpCalls().find((call) => call.id === selected());
   return (
@@ -255,6 +262,29 @@ function Body() {
           {(call) => <Detail call={call()} onClose={() => setSelected(null)} />}
         </Show>
       </div>
+    </>
+  );
+}
+
+/** The tabs "Calls" and "Usage" and the view that is chosen. */
+function Body() {
+  const [view, setView] = createSignal<View>(VIEW.calls);
+  const tabs = () => [
+    { id: VIEW.calls, label: t(I18N_KEYS.MCP_LOG_TAB_CALLS) },
+    { id: VIEW.usage, label: t(I18N_KEYS.MCP_LOG_TAB_USAGE) },
+  ];
+  return (
+    <>
+      <TabBar
+        tabs={tabs()}
+        current={view()}
+        idPrefix={VIEW_TAB_PREFIX}
+        label={t(I18N_KEYS.MCP_LOG_TABS_LABEL)}
+        onSelect={setView}
+      />
+      <Show when={view() === VIEW.usage} fallback={<CallsView />}>
+        <Usage />
+      </Show>
     </>
   );
 }

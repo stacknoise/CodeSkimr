@@ -658,6 +658,37 @@ pub const CLI_SCOPE_COVERED: &str = "covered";
 /// Value of the select key that marks a language or folder that scans leave out.
 pub const CLI_SCOPE_LEFT_OUT: &str = "left_out";
 
+/// Names of the arguments of the messages of `codeskimr mcp-stats`.
+pub mod stats_arg {
+    /// `{ $calls }`: number of calls.
+    pub const CALLS: &str = "calls";
+    /// `{ $sessions }`: number of sessions.
+    pub const SESSIONS: &str = "sessions";
+    /// `{ $median }`: a median.
+    pub const MEDIAN: &str = "median";
+    /// `{ $errors }`: number of failed calls.
+    pub const ERRORS: &str = "errors";
+    /// `{ $percent }`: share of failed calls in percent, with one decimal.
+    pub const PERCENT: &str = "percent";
+    /// `{ $bytes }`: a size in bytes.
+    pub const BYTES: &str = "bytes";
+    /// `{ $tokens }`: a rough count of tokens.
+    pub const TOKENS: &str = "tokens";
+    /// `{ $tool }`: the name of a tool.
+    pub const TOOL: &str = "tool";
+    /// `{ $high }`: the size that 95 of 100 answers do not exceed.
+    pub const HIGH: &str = "high";
+    /// `{ $duration }`: the median duration in milliseconds.
+    pub const DURATION: &str = "duration";
+    /// `{ $tools }`: the names of the tools, as a list.
+    pub const TOOLS: &str = "tools";
+    /// `{ $offered }`: how many tools the server offers.
+    pub const OFFERED: &str = "offered";
+}
+
+/// How many parts of a thousand make a tenth of a percent: the share is shown with one decimal.
+pub const STATS_PERCENT_DIVISOR: u64 = 10;
+
 /// Names of the arguments of the messages of `codeskimr scope`.
 pub mod scope_arg {
     /// `{ $project }`: id of the project.

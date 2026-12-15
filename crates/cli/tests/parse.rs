@@ -3,8 +3,9 @@
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    Action, CliError, CredentialAction, Level2Action, OpenArgs, Parsed, ProviderChoice, ScanArgs,
-    ScopeArgs, ServeArgs, StartArgs, language_from, parse, serve_started, start_keep_open,
+    Action, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs, Parsed,
+    ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse, serve_started,
+    start_keep_open,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
@@ -411,4 +412,29 @@ fn scope_without_a_change_only_shows() {
 fn scope_without_a_project_is_a_usage_error() {
     let error = run(&["codeskimr", "scope"]).unwrap_err();
     assert_eq!(error.code(), ErrorCode::CliArgumentsInvalid);
+}
+
+#[test]
+fn mcp_stats_takes_filters_and_json() {
+    let parsed = invocation(&[
+        "codeskimr",
+        "mcp-stats",
+        "--client",
+        "claude-code",
+        "--tool",
+        "find_usages",
+        "--errors-only",
+        "--json",
+    ]);
+    assert_eq!(
+        parsed.action,
+        Action::McpStats(McpStatsArgs {
+            client: Some("claude-code".to_owned()),
+            tool: Some("find_usages".to_owned()),
+            errors_only: true,
+            json: true,
+        })
+    );
+    let bare = invocation(&["codeskimr", "mcp-stats"]);
+    assert_eq!(bare.action, Action::McpStats(McpStatsArgs::default()));
 }

@@ -8,6 +8,7 @@ export const COMMAND = {
   clear: "mcp_log.clear",
   settings: "mcp_log.settings",
   settingsSet: "mcp_log.settings_set",
+  stats: "mcp_log.stats",
 } as const;
 
 /** The key under which the column widths of the table of calls are kept. */
@@ -110,3 +111,46 @@ export const LEVEL_FULL = "params_full";
 
 /** The key under which the width of the side panel is remembered. */
 export const PANEL_PANE_KEY = "mcplog.panel";
+
+/** The views of the screen. */
+export const VIEW = { calls: "calls", usage: "usage" } as const;
+export type View = (typeof VIEW)[keyof typeof VIEW];
+/** The prefix of the ids of the buttons of the tabs. */
+export const VIEW_TAB_PREFIX = "mcp-log-view-";
+
+/** Parts of a thousand that make one percent: the share of failed calls comes in thousandths. */
+export const PER_MILLE_PER_PERCENT = 10;
+/** How many decimals the share of failed calls has. */
+export const PERCENT_DECIMALS = 1;
+
+/** The keys under which the widths of the tables of the usage are kept. */
+export const USAGE_TOOLS_TABLE_KEY = "mcp-usage-tools";
+export const USAGE_SESSIONS_TABLE_KEY = "mcp-usage-sessions";
+/** The keys of the address under which the sorts of the tables of the usage are kept. */
+export const USAGE_TOOLS_SORT_KEY = "toolsort";
+export const USAGE_SESSIONS_SORT_KEY = "sessionsort";
+
+/** The columns of the table of tools: the id, the text and whether it holds numbers. */
+export const USAGE_TOOL_HEADS = [
+  { id: "tool", label: I18N_KEYS.MCP_USAGE_COL_TOOL, number: false },
+  { id: "calls", label: I18N_KEYS.MCP_USAGE_COL_CALLS, number: true },
+  { id: "errors", label: I18N_KEYS.MCP_USAGE_COL_ERRORS, number: true },
+  { id: "median_bytes", label: I18N_KEYS.MCP_USAGE_COL_MEDIAN, number: true },
+  { id: "high_bytes", label: I18N_KEYS.MCP_USAGE_COL_HIGH, number: true },
+  { id: "median_duration_ms", label: I18N_KEYS.MCP_USAGE_COL_DURATION, number: true },
+] as const;
+/** The columns of the table of sessions. */
+export const USAGE_SESSION_HEADS = [
+  { id: "client", label: I18N_KEYS.MCP_USAGE_COL_CLIENT, number: false },
+  { id: "project", label: I18N_KEYS.MCP_USAGE_COL_PROJECT, number: false },
+  { id: "first_ms", label: I18N_KEYS.MCP_USAGE_COL_STARTED, number: true },
+  { id: "calls", label: I18N_KEYS.MCP_USAGE_COL_CALLS, number: true },
+  { id: "errors", label: I18N_KEYS.MCP_USAGE_COL_ERRORS, number: true },
+  { id: "response_bytes", label: I18N_KEYS.MCP_USAGE_COL_SIZE, number: true },
+  { id: "tools", label: I18N_KEYS.MCP_USAGE_COL_TOOLS, number: true },
+] as const;
+
+/** The id of the column of the projects in the table of sessions. */
+export const SESSION_PROJECT_COLUMN = "project";
+/** Separates the names of the tools that nobody called. */
+export const NAME_SEPARATOR = ", ";

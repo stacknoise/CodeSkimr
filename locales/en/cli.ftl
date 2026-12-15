@@ -573,3 +573,17 @@ cli-query-tests-head = { $shown } callables, { $total } not reached by any test,
 cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })
 cli-query-tests-symbol-line = { $name }  { $path }  ({ $count } steps, checked: { $reason })
 cli-compare-symbols-stale = The file of { $side } changed since the last scan; the lines may not fit the symbol any more.
+
+cli-cmd-mcp-stats = Show what agents do with the MCP tools: calls, sessions, answer sizes and tools never called
+cli-arg-stats-client = Only the calls of this client
+cli-arg-stats-tool = Only the calls of this tool
+cli-arg-stats-errors-only = Only the calls that failed
+cli-mcp-stats-none = No calls in the MCP log.
+cli-mcp-stats-head = { $calls } calls in { $sessions ->
+    [one] one session
+   *[other] { $sessions } sessions
+} (median { $median } per session), { $errors } failed ({ $percent } %), answers { $bytes } bytes, about { $tokens } tokens.
+cli-mcp-stats-tool = { $tool }: { $calls } calls, { $errors } failed, answer median { $median } bytes, 95 % up to { $high } bytes, median { $duration } ms
+cli-mcp-stats-never = Never called: { $tools }
+cli-mcp-stats-all-called = Every tool of the server was called at least once.
+cli-mcp-stats-list = Tool list: { $offered } tools, { $bytes } bytes, about { $tokens } tokens per session.
