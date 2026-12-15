@@ -151,12 +151,11 @@ function Footer(props: { control: LayoutControl }) {
 /** The menu: one row for every column, and "Show all" at the end. */
 function Menu(props: {
   control: LayoutControl;
-  table: HTMLElement;
+  names: Map<string, string>;
   at: Record<string, string>;
   setRoot: (element: HTMLDivElement) => void;
 }) {
   const [dragged, setDragged] = createSignal<string | null>(null);
-  const names = columnNames(props.table);
   return (
     <div
       ref={props.setRoot}
@@ -171,7 +170,7 @@ function Menu(props: {
           <ColumnRow
             control={props.control}
             id={id}
-            name={names.get(id) ?? id}
+            name={props.names.get(id) ?? id}
             first={at() === 0}
             dragged={dragged()}
             onDrag={setDragged}
@@ -183,8 +182,40 @@ function Menu(props: {
   );
 }
 
-/** The gear in the head of a table: it opens the menu of the columns. */
-export function ColumnsMenu(props: { control: LayoutControl; table: HTMLElement }) {
+/** The names of the columns for the menu: given, or read from the head of the table. */
+function namesOf(props: { table?: HTMLElement; names?: () => Map<string, string> }) {
+  return props.names?.() ?? (props.table ? columnNames(props.table) : new Map<string, string>());
+}
+
+/** The button with the gear that opens and closes the menu. */
+function GearButton(props: {
+  open: boolean;
+  onToggle: () => void;
+  setRef: (element: HTMLButtonElement) => void;
+}) {
+  return (
+    <Button
+      small
+      icon
+      ref={props.setRef}
+      title={t(I18N_KEYS.TABLE_COLUMNS_BUTTON)}
+      aria-label={t(I18N_KEYS.TABLE_COLUMNS_BUTTON)}
+      aria-haspopup={ARIA_POPUP.dialog}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+    >
+      <Icon name={MENU_ICON.gear} size={MENU_ICON_SIZE} />
+    </Button>
+  );
+}
+
+/** The gear in the head of a table: it opens the menu of the columns. The names of the columns
+ * are read from the head cells of `table`, or come from `names` for a list that is no table. */
+export function ColumnsMenu(props: {
+  control: LayoutControl;
+  table?: HTMLElement;
+  names?: () => Map<string, string>;
+}) {
   const [open, setOpen] = createSignal(false);
   let button: HTMLButtonElement | undefined;
   let menu: HTMLDivElement | undefined;
@@ -197,23 +228,16 @@ export function ColumnsMenu(props: { control: LayoutControl; table: HTMLElement 
   );
   return (
     <>
-      <Button
-        small
-        icon
-        ref={(element) => (button = element)}
-        title={t(I18N_KEYS.TABLE_COLUMNS_BUTTON)}
-        aria-label={t(I18N_KEYS.TABLE_COLUMNS_BUTTON)}
-        aria-haspopup={ARIA_POPUP.dialog}
-        aria-expanded={open()}
-        onClick={() => setOpen(!open())}
-      >
-        <Icon name={MENU_ICON.gear} size={MENU_ICON_SIZE} />
-      </Button>
+      <GearButton
+        open={open()}
+        onToggle={() => setOpen(!open())}
+        setRef={(element) => (button = element)}
+      />
       <Show when={open()}>
         <Portal>
           <Menu
             control={props.control}
-            table={props.table}
+            names={namesOf(props)}
             at={placeUnder(button)}
             setRoot={(element) => (menu = element)}
           />
@@ -224,7 +248,7 @@ export function ColumnsMenu(props: { control: LayoutControl; table: HTMLElement 
 }
 
 /** The band above a table that says how many columns are hidden and shows them again. */
-function HiddenBand(props: { control: LayoutControl }) {
+export function HiddenBand(props: { control: LayoutControl }) {
   const count = () => props.control.layout().hidden.length;
   return (
     <Show when={count() > 0}>

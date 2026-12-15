@@ -119,7 +119,7 @@ function createWidthStore(key: string, ids: readonly string[]) {
 }
 
 /** The layout (shown columns, their order) of one table, kept in the browser next to its widths. */
-function createLayout(key: string, ids: readonly string[]): LayoutControl {
+export function createColumnLayout(key: string, ids: readonly string[]): LayoutControl {
   const [layout, setLayout] = createSignal<ColumnLayout>(parseLayout(readSetting(key), ids));
   const keep = (next: ColumnLayout) => {
     setLayout(next);
@@ -183,7 +183,7 @@ export function createTableColumns(
   const actionPx = actionWidth(actionColumn);
   const key = TABLE_STORAGE_PREFIX + name;
   const { widths, keep } = createWidthStore(key, ids);
-  const control = createLayout(key + LAYOUT_STORAGE_SUFFIX, ids);
+  const control = createColumnLayout(key + LAYOUT_STORAGE_SUFFIX, ids);
   const register = createTableRegistry(control);
   const shown = () => shownIds(control.layout());
   const fixed = () => shown().every((id) => widths()[id] !== undefined);

@@ -1,14 +1,16 @@
-import { createEffect, For, Show } from "solid-js";
+import { createEffect, For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
 import { ColumnHead } from "./ColumnHead";
-import { gridColumns } from "./columns";
+import { gridColumns, hitLayout, shownColumns } from "./columns";
+import { HiddenBand } from "../../shared/table/ColumnsMenu";
 import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
 import {
+  HIT_COLUMN_ID,
   HIT_LIST_ATTRIBUTE,
   HIT_ROW_ATTRIBUTE,
   KEY,
@@ -43,7 +45,6 @@ import { hiddenByFilter, type CertaintyCounts } from "../../shared/certainty/fil
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
-import { onExportPage } from "../../shared/ui/exportPage";
 import styles from "./HitList.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
@@ -83,8 +84,29 @@ function Where(props: { place: Place }) {
   );
 }
 
+/** The cells of a hit row by column id; the row shows the ones the user chose in their order. */
+function hitCells(hit: Hit, place: Place): Record<string, () => JSX.Element> {
+  const state = stateOf(hit);
+  return {
+    [HIT_COLUMN_ID.kind]: () => (
+      <span class={cx(styles.kind, hit.kind === REF.test && styles.test)}>{kindText(hit)}</span>
+    ),
+    [HIT_COLUMN_ID.where]: () => <Where place={{ ...place, line: hit.line }} />,
+    [HIT_COLUMN_ID.code]: () => <CodeText hit={hit} />,
+    [HIT_COLUMN_ID.place]: () => <span class={styles.place}>{location(hit)}</span>,
+    [HIT_COLUMN_ID.state]: () => (
+      <span
+        class={cx(styles.state, styles[state])}
+        title={state === STATE.unchecked ? t(I18N_KEYS.USAGES_UNCHECKED_TIP) : undefined}
+      >
+        {t(STATE_LABEL[state])}
+      </span>
+    ),
+  };
+}
+
 function Row(props: { hit: Hit; place: Place; index: number }) {
-  const state = () => stateOf(props.hit);
+  const cells = () => hitCells(props.hit, props.place);
   let row: HTMLDivElement | undefined;
   createEffect(() => {
     if (selectedHit() === props.index) {
@@ -100,20 +122,7 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
       style={{ "grid-template-columns": gridColumns() }}
       onClick={() => setSelectedHit(props.index)}
     >
-      <span class={cx(styles.kind, props.hit.kind === REF.test && styles.test)}>
-        {kindText(props.hit)}
-      </span>
-      <Where place={{ ...props.place, line: props.hit.line }} />
-      <Show when={!onExportPage()}>
-        <CodeText hit={props.hit} />
-      </Show>
-      <span class={styles.place}>{location(props.hit)}</span>
-      <span
-        class={cx(styles.state, styles[state()])}
-        title={state() === STATE.unchecked ? t(I18N_KEYS.USAGES_UNCHECKED_TIP) : undefined}
-      >
-        {t(STATE_LABEL[state()])}
-      </span>
+      <For each={shownColumns()}>{(column) => cells()[column.id]?.()}</For>
     </div>
   );
 }
@@ -121,19 +130,26 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
 /** One symbol that uses the focus over a bridge rule: no code line and no verification, the rule and
  * its contract stand where the code stands. */
 function BridgeRow(props: { link: BridgeHit }) {
-  return (
-    <div class={styles.hit} style={{ "grid-template-columns": gridColumns() }}>
+  const cells: Record<string, () => JSX.Element> = {
+    [HIT_COLUMN_ID.kind]: () => (
       <span class={cx(styles.kind, styles.bridge)}>{t(I18N_KEYS.USAGES_BRIDGE_KIND)}</span>
-      <Where place={props.link.other} />
-      <Show when={!onExportPage()}>
-        <span class={styles.code} title={props.link.contract}>
-          {props.link.rule} · {props.link.contract}
-        </span>
-      </Show>
-      <span class={styles.place}>{props.link.path}</span>
+    ),
+    [HIT_COLUMN_ID.where]: () => <Where place={props.link.other} />,
+    [HIT_COLUMN_ID.code]: () => (
+      <span class={styles.code} title={props.link.contract}>
+        {props.link.rule} · {props.link.contract}
+      </span>
+    ),
+    [HIT_COLUMN_ID.place]: () => <span class={styles.place}>{props.link.path}</span>,
+    [HIT_COLUMN_ID.state]: () => (
       <span class={cx(styles.state, styles.declared)} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
         {t(I18N_KEYS.USAGES_BRIDGE_STATE)}
       </span>
+    ),
+  };
+  return (
+    <div class={styles.hit} style={{ "grid-template-columns": gridColumns() }}>
+      <For each={shownColumns()}>{(column) => cells[column.id]?.()}</For>
     </div>
   );
 }
@@ -257,6 +273,15 @@ function Hits(props: {
   );
 }
 
+/** The band above the head that says how many columns are hidden and shows them again. */
+function HiddenColumns() {
+  return (
+    <div class={styles.hiddenBand}>
+      <HiddenBand control={hitLayout} />
+    </div>
+  );
+}
+
 /** The hit list of screen 6 with the counts by kind and by certainty (mock 6). */
 export function HitList(props: {
   answer: UsagesAnswer;
@@ -279,6 +304,7 @@ export function HitList(props: {
         counts={props.counts}
       />
       <div class={styles.scroller}>
+        <HiddenColumns />
         <ColumnHead />
         <div class={styles.rows}>
           <Hits

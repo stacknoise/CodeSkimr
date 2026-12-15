@@ -155,16 +155,17 @@ export const HIT_COLUMN_ID = {
   place: "place",
   state: "state",
 } as const;
+/** The columns in their first order: the symbol first, it is the name of a row and never goes away. */
 export const HIT_COLUMNS = [
-  {
-    id: HIT_COLUMN_ID.kind,
-    label: I18N_KEYS.USAGES_COL_KIND,
-    bounds: { initial: 84, min: 50, max: 240 },
-  },
   {
     id: HIT_COLUMN_ID.where,
     label: I18N_KEYS.USAGES_COL_WHERE,
     bounds: { initial: 200, min: 60, max: 600 },
+  },
+  {
+    id: HIT_COLUMN_ID.kind,
+    label: I18N_KEYS.USAGES_COL_KIND,
+    bounds: { initial: 84, min: 50, max: 240 },
   },
   {
     id: HIT_COLUMN_ID.code,
@@ -182,6 +183,8 @@ export const HIT_COLUMNS = [
     bounds: { initial: 84, min: 50, max: 240 },
   },
 ] as const;
+/** The name of the hit list among the tables whose columns the user arranges. */
+export const HIT_COLUMNS_NAME = "usages";
 /** Storage key prefix of the widths of the columns. */
 export const HIT_COLUMN_KEY = "usages.hits.col.";
 
