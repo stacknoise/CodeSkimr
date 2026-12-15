@@ -233,11 +233,7 @@ impl Tools {
         Self::build(ports, (limits, risks), None)
     }
 
-    fn build(
-        ports: Ports,
-        (limits, risks): (McpLimits, RiskLimits),
-        default_project: Option<ProjectId>,
-    ) -> Self {
+    fn build(ports: Ports, set: (McpLimits, RiskLimits), default: Option<ProjectId>) -> Self {
         Self {
             projects: ports.projects,
             index: ports.index,
@@ -269,9 +265,9 @@ impl Tools {
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
-            limits,
-            risks,
-            default_project,
+            limits: set.0,
+            risks: set.1,
+            default_project: default,
         }
     }
 
