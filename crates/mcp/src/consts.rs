@@ -371,3 +371,13 @@ pub const HINT_SYNTAX_ERRORS: &str = "syntax_errors";
 pub const ANSWER_LEVEL2: &str = "level2";
 /// No tool exists that could check the language: level 1 is all there is.
 pub const LEVEL2_NO_INDEXER: &str = "no_indexer";
+/// JSON schema key `type`.
+pub const SCHEMA_TYPE: &str = "type";
+/// JSON schema type `string`.
+pub const SCHEMA_STRING: &str = "string";
+/// JSON schema key `enum`.
+pub const SCHEMA_ENUM: &str = "enum";
+/// JSON schema key `description`.
+pub const SCHEMA_DESCRIPTION: &str = "description";
+/// JSON schema key `properties`.
+pub const SCHEMA_PROPERTIES: &str = "properties";

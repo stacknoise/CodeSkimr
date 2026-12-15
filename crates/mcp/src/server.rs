@@ -44,7 +44,8 @@ use crate::args::{
 };
 use crate::consts::{
     ANSWER_REFRESH, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT, READ_TOOL_PERMISSION,
-    REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION, SERVER_NAME,
+    REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION,
+    SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING, SCHEMA_TYPE, SERVER_NAME,
     SERVER_VERSION, TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES,
     TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS, TOOL_FIND_COUPLING, TOOL_FIND_PATH,
     TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS,
@@ -120,11 +121,11 @@ fn takes_refresh(name: &str) -> bool {
 /// the server takes it off before the tool parses its arguments.
 fn add_refresh_property(tool: &mut Tool, description: &str) {
     let mut property = JsonObject::new();
-    property.insert("type".to_owned(), Value::from("string"));
-    property.insert("enum".to_owned(), Value::from(REFRESH_MODES.to_vec()));
-    property.insert("description".to_owned(), Value::from(description));
+    property.insert(SCHEMA_TYPE.to_owned(), Value::from(SCHEMA_STRING));
+    property.insert(SCHEMA_ENUM.to_owned(), Value::from(REFRESH_MODES.to_vec()));
+    property.insert(SCHEMA_DESCRIPTION.to_owned(), Value::from(description));
     let schema = Arc::make_mut(&mut tool.input_schema);
-    if let Some(Value::Object(properties)) = schema.get_mut("properties") {
+    if let Some(Value::Object(properties)) = schema.get_mut(SCHEMA_PROPERTIES) {
         properties.insert(ARG_REFRESH.to_owned(), Value::Object(property));
     }
 }
