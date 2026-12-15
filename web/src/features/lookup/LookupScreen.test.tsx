@@ -239,10 +239,13 @@ describe("the tab Similar code", () => {
     render(() => <LookupScreen />);
     open();
     fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
-    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "Cart.Total" } });
+    fireEvent.input(screen.getByRole("combobox"), { target: { value: "Cart.Total" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("add_up");
-    expect(sent()).toEqual({
+    const index = fetchMock.mock.calls.findIndex((call) =>
+      /search\.similar$/.test(String(call[0])),
+    );
+    expect(sent(index)).toEqual({
       project: 7,
       symbol: "Cart.Total",
     });
@@ -274,6 +277,46 @@ describe("the tab Similar code", () => {
       /search\.similar$/.test(String(call[0])),
     );
     expect(sent(index)).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
+  });
+
+  it("lists the functions for a short name and starts the question with the chosen one", async () => {
+    const hit = (id: number, name: string, kind: string) => ({
+      id,
+      name,
+      qualified_name: `web.src.util.format.${name}`,
+      kind,
+      path: "web/src/util/format.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    });
+    fetchMock.mockImplementation((url: unknown) =>
+      Promise.resolve(
+        /search\.query$/.test(String(url))
+          ? answer({
+              hits: [hit(1, "Money", "class"), hit(2, "formatMoney", "function")],
+              files: [],
+              snapshot: SNAPSHOT,
+            })
+          : answer(SIMILAR),
+      ),
+    );
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    const field = screen.getByRole("combobox");
+    fireEvent.focus(field);
+    fireEvent.input(field, { target: { value: "formatMo" } });
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent("formatMoney");
+    fireEvent.keyDown(field, { key: "Enter" });
+    await screen.findByText("add_up");
+    expect((field as HTMLInputElement).value).toBe("web.src.util.format.formatMoney");
+    const index = fetchMock.mock.calls.findIndex((call) =>
+      /search\.similar$/.test(String(call[0])),
+    );
+    expect(sent(index)).toEqual({ project: 7, symbol: "web.src.util.format.formatMoney" });
   });
 
   it("drops the language when the project changes to one without it", () => {

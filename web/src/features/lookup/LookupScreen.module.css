@@ -105,3 +105,54 @@
 .left {
     text-align: left;
 }
+
+/* The field of the function with the list of the functions under it. */
+.symbolWrap {
+    position: relative;
+    width: 320px;
+    max-width: 100%;
+}
+
+.suggest {
+    position: absolute;
+    top: calc(100% + var(--space-4));
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 70vh;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-popup);
+}
+
+.suggestOption {
+    min-height: 26px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-12);
+    cursor: pointer;
+}
+
+.suggestChosen {
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.suggestName {
+    font: 13px var(--font-mono);
+    white-space: nowrap;
+}
+
+.suggestPath {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font: 12px var(--font-mono);
+}
