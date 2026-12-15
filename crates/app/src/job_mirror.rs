@@ -60,13 +60,16 @@ impl JobMirror {
     /// Writes the row of a scan that starts now and follows the progress that `events` carries
     /// for it. If the scan has a `cancel` token, a request to stop it that another program wrote
     /// into the register cancels it (ADR 0120). `None` if the row cannot be written.
+    ///
+    /// The row is `waiting` until the scan reports its first progress: a scan that has to wait
+    /// for the scan lock of its project reports nothing before it holds the lock (ADR 0223).
     pub fn begin(
         register: &Arc<dyn JobRegister>,
         events: &EventBus,
         job: (ProjectId, ScanOrigin, ScanMode),
         cancel: Option<CancelToken>,
     ) -> Option<Self> {
-        Self::begin_as(register, events, JobKind::Scan, job, cancel)
+        Self::open(register, events, (JobKind::Scan, true), job, cancel)
     }
 
     /// Like `begin`, for a job of another `kind` than a scan, such as shrinking the file of a
@@ -75,17 +78,21 @@ impl JobMirror {
         register: &Arc<dyn JobRegister>,
         events: &EventBus,
         kind: JobKind,
+        job: (ProjectId, ScanOrigin, ScanMode),
+        cancel: Option<CancelToken>,
+    ) -> Option<Self> {
+        Self::open(register, events, (kind, false), job, cancel)
+    }
+
+    /// Writes the row, waiting or running, and starts its thread.
+    fn open(
+        register: &Arc<dyn JobRegister>,
+        events: &EventBus,
+        (kind, waiting): (JobKind, bool),
         (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
         cancel: Option<CancelToken>,
     ) -> Option<Self> {
-        let start = JobStart {
-            kind,
-            project,
-            origin,
-            mode,
-            owner: process_owner().to_owned(),
-        };
-        let id = match register.begin(&start, now_ms(), &JobLimits::STANDARD) {
+        let id = match Self::write_row(register, (kind, waiting), (project, origin, mode)) {
             Ok(id) => id,
             Err(error) => {
                 log_failure(&error);
@@ -100,6 +107,7 @@ impl JobMirror {
             events: events.subscribe(),
             stop: Arc::clone(&stop),
             cancel,
+            waiting,
         };
         let spawned = std::thread::Builder::new()
             .name(JOB_MIRROR_THREAD_NAME.to_owned())
@@ -112,6 +120,26 @@ impl JobMirror {
             id,
             stop,
         })
+    }
+
+    /// Writes the row of a new job, waiting or running.
+    fn write_row(
+        register: &Arc<dyn JobRegister>,
+        (kind, waiting): (JobKind, bool),
+        (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
+    ) -> Result<JobId, CodedError> {
+        let start = JobStart {
+            kind,
+            project,
+            origin,
+            mode,
+            owner: process_owner().to_owned(),
+        };
+        if waiting {
+            register.begin_waiting(&start, now_ms(), &JobLimits::STANDARD)
+        } else {
+            register.begin(&start, now_ms(), &JobLimits::STANDARD)
+        }
     }
 
     /// Closes the row with the outcome of the scan: the snapshot it wrote, or the code it failed
@@ -208,13 +236,15 @@ struct Beat {
     /// What ends the scan when another program asks for it; none for a scan that cannot be
     /// stopped from outside.
     cancel: Option<CancelToken>,
+    /// Whether the row still waits for its turn: until the first progress arrives.
+    waiting: bool,
 }
 
 impl Beat {
     /// Writes the newest progress every `JOB_WRITE_INTERVAL` while there is one, and a heartbeat
     /// every `JOB_HEARTBEAT` otherwise, and looks every `JOB_WRITE_INTERVAL` whether another
     /// program asked to stop the scan, until the scan ends or the bus is gone.
-    fn run(self) {
+    fn run(mut self) {
         let mut latest = JobProgress::default();
         let mut dirty = false;
         let mut written = Instant::now();
@@ -224,6 +254,7 @@ impl Beat {
                     if let Some(progress) = progress_of(&event, self.project) {
                         latest = progress;
                         dirty = true;
+                        self.waiting = false;
                     }
                 }
                 Err(RecvTimeoutError::Timeout) => {}
@@ -254,8 +285,15 @@ impl Beat {
         }
     }
 
+    /// Writes the progress; a row that still waits only gets its heartbeat, so that it is not
+    /// read as running before its scan holds the lock.
     fn write(&self, progress: &JobProgress) {
-        if let Err(error) = self.register.beat(self.id, progress, now_ms()) {
+        let written = if self.waiting {
+            self.register.wait_beat(self.id, now_ms())
+        } else {
+            self.register.beat(self.id, progress, now_ms())
+        };
+        if let Err(error) = written {
             log_failure(&error);
         }
     }
@@ -281,6 +319,30 @@ mod tests {
         Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap())
     }
 
+    /// A report of the stage Analyze of the project 4 with `done` of 9 units.
+    fn report(bus: &EventBus, done: u32) {
+        bus.publish(&Event::ScanProgressed(ScanProgressed {
+            project: ProjectId::new(4),
+            stage: StageKind::Analyze,
+            done,
+            total: 9,
+            elapsed_ms: 1,
+            step: None,
+        }));
+    }
+
+    /// The row of a scan of project 4 from the console.
+    fn begin_in_terminal(store: &Arc<SqliteStore>, bus: &EventBus) -> JobMirror {
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        JobMirror::begin(
+            &as_register,
+            bus,
+            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
+            None,
+        )
+        .unwrap()
+    }
+
     fn rows(store: &SqliteStore) -> Vec<codeskimr_application::ports::JobRow> {
         store.list(now_ms(), &JobLimits::STANDARD).unwrap()
     }
@@ -289,22 +351,8 @@ mod tests {
     fn a_scan_is_a_running_row_with_its_progress_and_then_a_closed_one() {
         let store = register();
         let bus = EventBus::new();
-        let as_register: Arc<dyn JobRegister> = store.clone();
-        let mirror = JobMirror::begin(
-            &as_register,
-            &bus,
-            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
-            None,
-        )
-        .unwrap();
-        bus.publish(&Event::ScanProgressed(ScanProgressed {
-            project: ProjectId::new(4),
-            stage: StageKind::Analyze,
-            done: 3,
-            total: 9,
-            elapsed_ms: 11,
-            step: None,
-        }));
+        let mirror = begin_in_terminal(&store, &bus);
+        report(&bus, 3);
         let deadline = Instant::now() + Duration::from_secs(5);
         while rows(&store)[0].progress.done != 3 && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));
@@ -317,6 +365,21 @@ mod tests {
         let row = &rows(&store)[0];
         assert_eq!(row.status, JobStatus::Finished);
         assert_eq!(row.snapshot, Some(SnapshotId::new(8)));
+    }
+
+    #[test]
+    fn a_scan_waits_in_the_register_until_its_first_progress() {
+        let store = register();
+        let bus = EventBus::new();
+        let mirror = begin_in_terminal(&store, &bus);
+        assert_eq!(rows(&store)[0].status, JobStatus::Waiting);
+        report(&bus, 1);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while rows(&store)[0].status != JobStatus::Running && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(rows(&store)[0].status, JobStatus::Running);
+        mirror.end(Ok(SnapshotId::new(8)));
     }
 
     #[test]
@@ -349,14 +412,7 @@ mod tests {
         .unwrap();
         let id = rows(&store)[0].id;
         assert!(store.request_cancel(id).unwrap());
-        bus.publish(&Event::ScanProgressed(ScanProgressed {
-            project: ProjectId::new(4),
-            stage: StageKind::Analyze,
-            done: 1,
-            total: 9,
-            elapsed_ms: 1,
-            step: None,
-        }));
+        report(&bus, 1);
         let deadline = Instant::now() + Duration::from_secs(5);
         while !token.is_cancelled() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));

@@ -110,7 +110,27 @@ pub trait JobRegister: Send + Sync {
     fn begin(&self, start: &JobStart, now_ms: i64, limits: &JobLimits)
     -> Result<JobId, CodedError>;
 
-    /// Writes the progress and the heartbeat of a running row. A row that was taken for lost is
+    /// Writes a new row in the state `waiting`: the process has the scan but waits for the scan
+    /// lock of its project (ADR 0223). The first progress of [`JobRegister::beat`] makes it a
+    /// running row, and a waiting row that gets no heartbeat is lost like a running one.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn begin_waiting(
+        &self,
+        start: &JobStart,
+        now_ms: i64,
+        limits: &JobLimits,
+    ) -> Result<JobId, CodedError>;
+
+    /// Writes the heartbeat of a waiting row, without progress. It stays waiting.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn wait_beat(&self, id: JobId, now_ms: i64) -> Result<(), CodedError>;
+
+    /// Writes the progress and the heartbeat of a running row. A waiting row becomes a running one,
+    /// and a row that was taken for lost is
     /// running again.
     ///
     /// # Errors
@@ -130,7 +150,7 @@ pub trait JobRegister: Send + Sync {
     /// `STO-601` and the other `STO` codes of the catalog.
     fn list(&self, now_ms: i64, limits: &JobLimits) -> Result<Vec<JobRow>, CodedError>;
 
-    /// Asks the process of a running row to stop its scan: sets a flag that the process reads
+    /// Asks the process of a running or waiting row to stop its scan: sets a flag that the process reads
     /// with its heartbeat. `false` if there is no running row of that id or if its program cannot
     /// be stopped this way (the channel MCP).
     ///

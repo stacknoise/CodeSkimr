@@ -131,39 +131,44 @@ pub const JOB_CANCEL_COLUMN: &str = "cancel_requested";
 /// Adds the column `cancel_requested` to an older table `jobs`.
 pub const JOB_ADD_CANCEL_COLUMN: &str =
     "ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0";
-/// Asks a running row of a program to stop: id, status running, origins that cannot be stopped.
+/// Asks an open row of a program to stop: id, status running, origins that cannot be stopped,
+/// status waiting.
 pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
-    WHERE id = ?1 AND status = ?2 AND origin <> ?3";
+    WHERE id = ?1 AND status IN (?2, ?4) AND origin <> ?3";
 /// Whether a row was asked to stop: id.
 pub const JOB_CANCEL_REQUESTED: &str = "SELECT cancel_requested FROM jobs WHERE id = ?1";
 /// A new running row: kind, project, origin, mode, owner, status, now.
 pub const JOB_INSERT: &str = "INSERT INTO jobs (kind, project, origin, mode, owner, status, started, updated) \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)";
-/// Progress and heartbeat of a row that runs or was taken for lost: id, stage, done, total,
-/// elapsed, now, status running, status lost.
+/// Progress and heartbeat of a row that runs, waits or was taken for lost; the first progress of
+/// a waiting row makes it a running one: id, stage, done, total, elapsed, now, status running,
+/// status lost, status waiting.
 pub const JOB_BEAT: &str = "UPDATE jobs SET stage = ?2, done = ?3, total = ?4, stage_elapsed_ms = ?5, \
-    updated = ?6, status = ?7, ended = NULL WHERE id = ?1 AND status IN (?7, ?8)";
+    updated = ?6, status = ?7, ended = NULL WHERE id = ?1 AND status IN (?7, ?8, ?9)";
+/// The heartbeat of a row that waits for its turn, without progress: id, now, status waiting.
+pub const JOB_WAIT_BEAT: &str = "UPDATE jobs SET updated = ?2 WHERE id = ?1 AND status = ?3";
 /// The end of a row: id, status, code, snapshot, now.
 pub const JOB_END: &str =
     "UPDATE jobs SET status = ?2, code = ?3, snapshot = ?4, ended = ?5, updated = ?5 WHERE id = ?1";
-/// Running rows that were not updated since `now - stale` are lost: now, stale, lost, running.
+/// Running and waiting rows that were not updated since `now - stale` are lost: now, stale, lost,
+/// running, waiting.
 pub const JOB_MARK_LOST: &str =
-    "UPDATE jobs SET status = ?3, ended = ?1 WHERE status = ?4 AND updated < ?1 - ?2";
-/// Whether a running row is stale: now, stale, running. Read first, so that a register at rest is
-/// only read (blueprint 16.1).
+    "UPDATE jobs SET status = ?3, ended = ?1 WHERE status IN (?4, ?5) AND updated < ?1 - ?2";
+/// Whether a running or waiting row is stale: now, stale, running, waiting. Read first, so that
+/// a register at rest is only read (blueprint 16.1).
 pub const JOB_ANY_STALE: &str =
-    "SELECT EXISTS(SELECT 1 FROM jobs WHERE status = ?3 AND updated < ?1 - ?2)";
-/// Closed rows that ended before `now - keep` go: now, keep, running.
-pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status <> ?3 AND ended < ?1 - ?2";
-/// Closed rows beyond the newest `keep` go: keep, running.
-pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status <> ?2 AND id NOT IN \
-    (SELECT id FROM jobs WHERE status <> ?2 ORDER BY id DESC LIMIT ?1)";
-/// Every row that is running or ended within `keep`, newest first: now, keep, running. Reading
-/// never deletes (blueprint 16.1), so a row past its age stays out of the list until a start
-/// forgets it.
+    "SELECT EXISTS(SELECT 1 FROM jobs WHERE status IN (?3, ?4) AND updated < ?1 - ?2)";
+/// Closed rows that ended before `now - keep` go: now, keep, running, waiting.
+pub const JOB_PRUNE_AGE: &str = "DELETE FROM jobs WHERE status NOT IN (?3, ?4) AND ended < ?1 - ?2";
+/// Closed rows beyond the newest `keep` go: keep, running, waiting.
+pub const JOB_PRUNE_COUNT: &str = "DELETE FROM jobs WHERE status NOT IN (?2, ?3) AND id NOT IN \
+    (SELECT id FROM jobs WHERE status NOT IN (?2, ?3) ORDER BY id DESC LIMIT ?1)";
+/// Every row that is running, waiting or ended within `keep`, newest first: now, keep, running,
+/// waiting. Reading never deletes (blueprint 16.1), so a row past its age stays out of the list
+/// until a start forgets it.
 pub const JOB_LIST: &str = "SELECT id, project, origin, mode, owner, status, stage, done, total, \
     stage_elapsed_ms, started, updated, ended, code, snapshot, kind FROM jobs \
-    WHERE status = ?3 OR ended >= ?1 - ?2 ORDER BY id DESC";
+    WHERE status IN (?3, ?4) OR ended >= ?1 - ?2 ORDER BY id DESC";
 /// The rows of a project that goes.
 pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 
