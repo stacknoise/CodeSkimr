@@ -145,11 +145,12 @@ function CheckChip(props: { checked: boolean }) {
 function Row(props: { row: ReachRow; selected: boolean; onPick: () => void }) {
   return (
     <tr class={cx(props.selected && styles.selected)} onClick={props.onPick}>
-      <td title={props.row.qualified_name}>
+      <td>
         <ExplorerLink class={styles.jump} place={placeOf(props.row)}>
           {splitName(props.row.qualified_name).short}
         </ExplorerLink>
       </td>
+      <td class={styles.path}>{props.row.qualified_name}</td>
       <td class={styles.path} title={props.row.path}>
         {props.row.path}
       </td>

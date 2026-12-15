@@ -3467,6 +3467,7 @@ export const I18N_KEYS = {
   REACH_ONLY_CHECKED: "reach-only-checked",
   REACH_ONLY_CHECKED_HINT: "reach-only-checked-hint",
   REACH_COLUMN_SYMBOL: "reach-column-symbol",
+  REACH_COLUMN_QUALIFIED: "reach-column-qualified",
   REACH_COLUMN_PATH: "reach-column-path",
   REACH_COLUMN_VISIBILITY: "reach-column-visibility",
   REACH_COLUMN_USAGES: "reach-column-usages",

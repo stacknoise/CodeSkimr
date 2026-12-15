@@ -48,6 +48,7 @@ export const VISIBILITIES = [
 
 export const REACH_COLUMN = {
   symbol: "symbol",
+  qualified: "qualified",
   path: "path",
   visibility: "visibility",
   usages: "usages",
@@ -55,6 +56,7 @@ export const REACH_COLUMN = {
 } as const;
 export const REACH_COLUMNS = [
   { id: REACH_COLUMN.symbol, label: I18N_KEYS.REACH_COLUMN_SYMBOL, number: false },
+  { id: REACH_COLUMN.qualified, label: I18N_KEYS.REACH_COLUMN_QUALIFIED, number: false },
   { id: REACH_COLUMN.path, label: I18N_KEYS.REACH_COLUMN_PATH, number: false },
   { id: REACH_COLUMN.visibility, label: I18N_KEYS.REACH_COLUMN_VISIBILITY, number: false },
   { id: REACH_COLUMN.usages, label: I18N_KEYS.REACH_COLUMN_USAGES, number: true },

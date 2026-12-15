@@ -15,7 +15,7 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{column_int, id_from, id_list};
 use crate::consts::{
-    COLUMN_FIFTH, COLUMN_FOURTH, COLUMN_THIRD, REACH_FILTERS, REACH_ORDER_PATH, REACH_ORDER_STATE,
+    COLUMN_FIFTH, COLUMN_FOURTH, COLUMN_THIRD, REACH_FILTERS, REACH_ORDER_PATH, REACH_ORDER_QUALIFIED, REACH_ORDER_STATE,
     REACH_ORDER_USAGES, REACH_ORDER_VISIBILITY, TESTS_MAX_DEPTH,
 };
 use crate::error::StorageResult;
@@ -31,6 +31,7 @@ const fn column_number(column: Option<ReachColumn>) -> i64 {
         None => 0,
         Some(ReachColumn::Name) => 1,
         Some(ReachColumn::Path) => REACH_ORDER_PATH,
+        Some(ReachColumn::Qualified) => REACH_ORDER_QUALIFIED,
         Some(ReachColumn::Visibility) => REACH_ORDER_VISIBILITY,
         Some(ReachColumn::Usages) => REACH_ORDER_USAGES,
         Some(ReachColumn::State) => REACH_ORDER_STATE,
