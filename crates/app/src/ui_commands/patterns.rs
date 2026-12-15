@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::patterns::{PatternsOut, find_in_project};
+use codeskimr_application::patterns::{PatternsOut, PlaceSortInput, find_in_project_sorted};
 use codeskimr_application::ports::{PatternLanguages, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
@@ -15,10 +15,13 @@ use serde::Deserialize;
 use super::consts::{PATTERNS_FIND, PATTERNS_FIND_DESCRIPTION, PATTERNS_FIND_TITLE};
 
 /// The input of `patterns.find`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct PatternsInput {
     /// Id of the project.
     pub project: u64,
+    /// How the places are sorted before the cut at the limit (ADR 0205).
+    #[serde(flatten)]
+    pub sort: PlaceSortInput,
 }
 
 /// Finds the design patterns in the newest scan of a project.
@@ -44,9 +47,11 @@ impl Command for PatternsFind {
     /// `AUTH-401` without the right to read, `PRJ-201` for an unknown project.
     fn execute(&self, request: Request<'_, Self>) -> Result<PatternsOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
-        find_in_project(
+        let sort = request.input.sort.place_sort()?;
+        find_in_project_sorted(
             (self.projects.as_ref(), self.languages.as_ref()),
             request.input.project,
+            sort.as_ref(),
         )
     }
 }

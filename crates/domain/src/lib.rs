@@ -34,6 +34,7 @@ mod module_graph;
 mod namespace_graph;
 mod pattern_find;
 mod pattern_rule;
+mod pattern_sort;
 mod pattern_table;
 mod project;
 mod qualified_name;
@@ -118,8 +119,11 @@ pub use namespace_graph::{
     FileOf, NamespaceEdge, NamespaceGraph, NamespaceNode, NamespaceOwners, leading_segments,
     name_parts, namespace_graph, namespace_graph_with_files,
 };
-pub use pattern_find::{MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns};
+pub use pattern_find::{
+    MemberFacts, PatternPlace, PatternsFound, TypeFacts, find_patterns, find_patterns_sorted,
+};
 pub use pattern_rule::{PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape};
+pub use pattern_sort::{PlaceColumn, PlaceSort};
 pub use pattern_table::PATTERN_RULES;
 pub use project::{
     BranchName, CredentialId, FolderPath, GitUrl, Layer, LayerName, Project, ProjectId,

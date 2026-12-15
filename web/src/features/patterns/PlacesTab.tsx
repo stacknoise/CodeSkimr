@@ -1,10 +1,9 @@
-import { createMemo, createSignal, For, type JSX, type Resource, Show } from "solid-js";
+import { createMemo, For, type JSX, type Resource, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SidePanel, SidePanelHead } from "../../shared/layout/SidePanel";
 import { createTableColumns } from "../../shared/table/columns";
 import { SortedHead } from "../../shared/table/SortedHead";
-import type { SortState } from "../../shared/table/sort";
 import { cx } from "../../shared/ui/cx";
 import { Facts } from "../../shared/ui/Facts";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
@@ -28,7 +27,14 @@ import {
 } from "./consts";
 import { LESSONS } from "./lessons.generated";
 import { panelWidth } from "./layout";
-import { filterPlaces, patternFilter, pickedGroup, pickGroup } from "./patterns";
+import {
+  filterPlaces,
+  patternFilter,
+  pickedGroup,
+  pickGroup,
+  placesSort,
+  setPlacesSort,
+} from "./patterns";
 import { sortPlaces } from "./placesOrder";
 import type { PatternPlace, PatternsAnswer } from "./types";
 import styles from "./PatternsScreen.module.css";
@@ -119,7 +125,8 @@ function Row(props: { project: number; place: PatternPlace; running: boolean }) 
 }
 
 function Table(props: { project: number; places: readonly PatternPlace[]; running: boolean }) {
-  const [sort, setSort] = createSignal<SortState | null>(null);
+  const sort = placesSort;
+  const setSort = setPlacesSort;
   bindSortToAddress(PLACES_TABLE_KEY, sort, setSort);
   const sorted = createMemo(() => sortPlaces(props.places, currentLanguage(), sort(), patternName));
   return (

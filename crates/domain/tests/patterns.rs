@@ -3,7 +3,8 @@
 
 use codeskimr_domain::{
     MemberFacts, PATTERN_RULES, PatternCertainty, PatternRole, PatternRule, PatternsFound,
-    SymbolId, SymbolKind, TypeFacts, Visibility, find_patterns,
+    PlaceColumn, PlaceSort, SymbolId, SymbolKind, TypeFacts, Visibility, find_patterns,
+    find_patterns_sorted,
 };
 
 fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
@@ -531,4 +532,39 @@ fn an_adapter_over_a_foreign_type_needs_no_interface_of_the_project() {
     let mut renamed = kind_type(2, "MailSender", SymbolKind::Class);
     renamed.held = vec![SymbolId::new(1)];
     assert_eq!(roles(&found_of(&[legacy, renamed]), "adapter"), Vec::new());
+}
+
+fn sorted_names(sort: Option<&PlaceSort>) -> Vec<String> {
+    let mut types = observer_types("Sink");
+    for holder in types.iter_mut().skip(3) {
+        holder.members = vec![member(10, "run", SymbolKind::Method)];
+    }
+    find_patterns_sorted(&PATTERN_RULES, &behave(&types), sort)
+        .places
+        .into_iter()
+        .filter(|place| place.pattern == "strategy")
+        .map(|place| place.path)
+        .collect()
+}
+
+#[test]
+fn the_places_are_sorted_by_the_column_before_the_cut() {
+    let ascending = PlaceSort {
+        column: PlaceColumn::Path,
+        descending: false,
+        patterns: Vec::new(),
+    };
+    let descending = PlaceSort {
+        descending: true,
+        ..ascending.clone()
+    };
+    let up = sorted_names(Some(&ascending));
+    let mut down = sorted_names(Some(&descending));
+    down.reverse();
+    let mut expected = up.clone();
+    expected.sort_by_key(|path| path.to_lowercase());
+    assert_eq!(
+        (up.len(), up == expected, down == expected),
+        (4, true, true)
+    );
 }

@@ -8,7 +8,7 @@ vi.mock("../projects/projects", () => ({ projects: fakes.rows }));
 import { setLanguage } from "../../shared/i18n/i18n";
 import { pendingFocus } from "../../shared/navigation/navigation";
 import { openProject } from "../../shared/project/active";
-import { answer, serve, useServerSession } from "../../tests/commands";
+import { answer, fetchMock, serve, useServerSession } from "../../tests/commands";
 import type { ProjectRow } from "../projects/types";
 import { filterPlaces } from "./patterns";
 import { PatternPlacesScreen } from "./PatternPlacesScreen";
@@ -144,5 +144,17 @@ describe("the page Patterns in the project", () => {
       .slice(1)
       .map((row) => row.querySelectorAll("td")[2]?.textContent);
     expect(paths).toEqual(["src/bus.ts", "src/bus.ts", "src/settings.ts"]);
+  });
+
+  it("asks the server to sort before it cuts, only when the answer was cut", async () => {
+    serve({ "patterns.find": () => answer({ ...FOUND, truncated: true, left_out: 5 }) });
+    render(() => <PatternPlacesScreen />);
+    await screen.findByText("3 places");
+    fireEvent.click(screen.getByRole("button", { name: /^File/ }));
+    await waitFor(() => {
+      const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+      expect(bodies.at(-1)?.sort).toEqual({ column: "path", descending: false });
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body)).sort).toBeUndefined();
   });
 });

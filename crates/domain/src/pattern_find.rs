@@ -12,6 +12,7 @@ use crate::glob::glob_matches;
 use crate::pattern_rule::{
     PatternCertainty, PatternDemand, PatternRole, PatternRule, PatternShape,
 };
+use crate::pattern_sort::PlaceSort;
 use crate::symbol::{SymbolId, SymbolKind, Visibility};
 
 /// The shape of one member of a type.
@@ -484,6 +485,17 @@ fn find_shape(
 /// at the limit and says how many places it left out.
 #[must_use]
 pub fn find_patterns(rules: &[PatternRule], types: &[TypeFacts]) -> PatternsFound {
+    find_patterns_sorted(rules, types, None)
+}
+
+/// Like [`find_patterns`], but the places are sorted by `sort` before the cut at the limit
+/// (ADR 0205); places that are equal in the column stay in the order of pattern and name.
+#[must_use]
+pub fn find_patterns_sorted(
+    rules: &[PatternRule],
+    types: &[TypeFacts],
+    sort: Option<&PlaceSort>,
+) -> PatternsFound {
     let index = Index::of(types);
     let mut places: Vec<PatternPlace> = rules
         .iter()
@@ -500,6 +512,9 @@ pub fn find_patterns(rules: &[PatternRule], types: &[TypeFacts]) -> PatternsFoun
     places.dedup_by(|a, b| {
         (a.pattern, a.symbol, a.role, a.group) == (b.pattern, b.symbol, b.role, b.group)
     });
+    if let Some(sort) = sort {
+        sort.sort(&mut places);
+    }
     let left_out = places.len().saturating_sub(PATTERN_PLACE_LIMIT);
     places.truncate(PATTERN_PLACE_LIMIT);
     PatternsFound { places, left_out }
