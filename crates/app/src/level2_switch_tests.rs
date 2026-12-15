@@ -245,3 +245,23 @@ fn a_confirmed_project_without_the_switch_gets_no_run_from_the_browser() {
         json!({ "state": "not_started", "reason": "not_confirmed" })
     );
 }
+
+#[test]
+fn a_confirmed_project_with_the_switch_gets_a_run_from_the_browser() {
+    let fixture = Fixture::installed_with(None, Some(SWITCH_ON));
+    let project = fixture.scanned();
+    confirm_at_the_terminal(&fixture, project);
+    let result = fixture
+        .call_as(
+            principal::browser_client(),
+            "projects.rescan",
+            json!({ "project": project }),
+        )
+        .unwrap();
+    // Consent and switch are real, so the pass goes past the confirmation and the run starts
+    // (what it finds depends on the indexers of the machine and is tested in `codeskimr_application`).
+    assert_eq!(
+        result["level2"],
+        json!({ "state": "started", "reason": null })
+    );
+}
