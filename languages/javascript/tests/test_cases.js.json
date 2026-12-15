@@ -2,48 +2,83 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 24,
+      "loc": 34,
       "operands": null,
       "operators": null,
       "symbol": "test_cases"
     },
     {
       "decisions": null,
+      "loc": 23,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.Cart"
+    },
+    {
+      "decisions": null,
       "loc": 5,
       "operands": null,
       "operators": null,
-      "symbol": "test_cases.adds up the items"
+      "symbol": "test_cases.Cart.adds up the items"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "test_cases.is not run"
+      "symbol": "test_cases.Cart.is not run"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "test_cases.a named function body"
+      "symbol": "test_cases.Cart.a named function body"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "test_cases.a template title"
+      "symbol": "test_cases.Cart.a template title"
     },
     {
       "decisions": null,
       "loc": 3,
       "operands": null,
       "operators": null,
-      "symbol": "test_cases.table case %i"
+      "symbol": "test_cases.Cart.table case %i"
+    },
+    {
+      "decisions": null,
+      "loc": 10,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.Wallet"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.Wallet.adds up the items"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.Wallet.nested"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.Wallet.nested.adds up the items"
     }
   ],
-  "loc": 24,
+  "loc": 34,
   "references": [
     {
       "at": "0:9",
@@ -54,185 +89,248 @@
     },
     {
       "at": "2:0",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "call",
       "receiver": null,
       "target": "describe"
     },
     {
       "at": "3:2",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "call",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "4:21",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "type_use",
       "receiver": null,
       "target": "Cart"
     },
     {
       "at": "5:9",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "call",
       "receiver": "typed Cart",
       "target": "add"
     },
     {
       "at": "6:4",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "6:16",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "call",
       "receiver": "typed Cart",
       "target": "total"
     },
     {
       "at": "6:25",
-      "from": "test_cases.adds up the items",
+      "from": "test_cases.Cart.adds up the items",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "9:2",
-      "from": "test_cases.is not run",
+      "from": "test_cases.Cart.is not run",
       "kind": "read",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "9:5",
-      "from": "test_cases.is not run",
+      "from": "test_cases.Cart.is not run",
       "kind": "call",
       "receiver": "named it",
       "target": "skip"
     },
     {
       "at": "10:4",
-      "from": "test_cases.is not run",
+      "from": "test_cases.Cart.is not run",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "10:14",
-      "from": "test_cases.is not run",
+      "from": "test_cases.Cart.is not run",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "13:2",
-      "from": "test_cases.a named function body",
+      "from": "test_cases.Cart.a named function body",
       "kind": "call",
       "receiver": null,
       "target": "test"
     },
     {
       "at": "14:4",
-      "from": "test_cases.a named function body",
+      "from": "test_cases.Cart.a named function body",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "14:14",
-      "from": "test_cases.a named function body",
+      "from": "test_cases.Cart.a named function body",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "17:2",
-      "from": "test_cases.a template title",
+      "from": "test_cases.Cart.a template title",
       "kind": "call",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "18:4",
-      "from": "test_cases.a template title",
+      "from": "test_cases.Cart.a template title",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "18:14",
-      "from": "test_cases.a template title",
+      "from": "test_cases.Cart.a template title",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "21:2",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "call",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "22:4",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "22:14",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "25:2",
-      "from": "test_cases.table case %i",
+      "from": "test_cases.Cart.table case %i",
       "kind": "read",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "25:5",
-      "from": "test_cases.table case %i",
+      "from": "test_cases.Cart.table case %i",
       "kind": "call",
       "receiver": "named it",
       "target": "each"
     },
     {
       "at": "26:4",
-      "from": "test_cases.table case %i",
+      "from": "test_cases.Cart.table case %i",
       "kind": "call",
       "receiver": null,
       "target": "expect"
     },
     {
       "at": "26:14",
-      "from": "test_cases.table case %i",
+      "from": "test_cases.Cart.table case %i",
       "kind": "call",
       "receiver": "unknown",
       "target": "toBe"
     },
     {
       "at": "29:2",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "call",
       "receiver": null,
       "target": "it"
     },
     {
       "at": "29:28",
-      "from": "test_cases",
+      "from": "test_cases.Cart",
       "kind": "read",
       "receiver": null,
       "target": "helper"
+    },
+    {
+      "at": "32:0",
+      "from": "test_cases.Wallet",
+      "kind": "call",
+      "receiver": null,
+      "target": "describe"
+    },
+    {
+      "at": "33:2",
+      "from": "test_cases.Wallet.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "34:4",
+      "from": "test_cases.Wallet.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "34:14",
+      "from": "test_cases.Wallet.adds up the items",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "37:2",
+      "from": "test_cases.Wallet.nested",
+      "kind": "read",
+      "receiver": null,
+      "target": "describe"
+    },
+    {
+      "at": "37:11",
+      "from": "test_cases.Wallet.nested",
+      "kind": "call",
+      "receiver": "named describe",
+      "target": "skip"
+    },
+    {
+      "at": "38:4",
+      "from": "test_cases.Wallet.nested.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "39:6",
+      "from": "test_cases.Wallet.nested.adds up the items",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "39:16",
+      "from": "test_cases.Wallet.nested.adds up the items",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
     }
   ],
   "symbols": [
@@ -242,59 +340,109 @@
       "name": "test_cases",
       "parent": null,
       "signature": null,
-      "span": "0:0-31:0",
+      "span": "0:0-43:0",
       "static": false,
       "visibility": null
     },
     {
       "doc": null,
-      "kind": "function",
-      "name": "test_cases.adds up the items",
+      "kind": "class",
+      "name": "test_cases.Cart",
       "parent": "test_cases",
+      "signature": null,
+      "span": "2:0-30:2",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.Cart.adds up the items",
+      "parent": "test_cases.Cart",
       "signature": "it(\"adds up the items\", () => { const cart = new Cart(); cart.add(1); expect(cart.total()).toBe(1); })",
       "span": "3:2-7:4",
       "static": false,
-      "visibility": "private"
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "test_cases.is not run",
-      "parent": "test_cases",
+      "name": "test_cases.Cart.is not run",
+      "parent": "test_cases.Cart",
       "signature": "it.skip(\"is not run\", () => { expect(1).toBe(1); })",
       "span": "9:2-11:4",
       "static": false,
-      "visibility": "private"
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "test_cases.a named function body",
-      "parent": "test_cases",
+      "name": "test_cases.Cart.a named function body",
+      "parent": "test_cases.Cart",
       "signature": "test(\"a named function body\", function () { expect(2).toBe(2); })",
       "span": "13:2-15:4",
       "static": false,
-      "visibility": "private"
+      "visibility": "public"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "test_cases.a template title",
-      "parent": "test_cases",
+      "name": "test_cases.Cart.a template title",
+      "parent": "test_cases.Cart",
       "signature": "it(`a template title`, () => { expect(3).toBe(3); })",
       "span": "17:2-19:4",
       "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.Cart.table case %i",
+      "parent": "test_cases.Cart",
+      "signature": "it.each([1, 2])(\"table case %i\", (n) => { expect(n).toBe(n); })",
+      "span": "25:2-27:4",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "test_cases.Wallet",
+      "parent": "test_cases",
+      "signature": null,
+      "span": "32:0-42:2",
+      "static": false,
       "visibility": "private"
     },
     {
       "doc": null,
       "kind": "function",
-      "name": "test_cases.table case %i",
-      "parent": "test_cases",
-      "signature": "it.each([1, 2])(\"table case %i\", (n) => { expect(n).toBe(n); })",
-      "span": "25:2-27:4",
+      "name": "test_cases.Wallet.adds up the items",
+      "parent": "test_cases.Wallet",
+      "signature": "it(\"adds up the items\", () => { expect(5).toBe(5); })",
+      "span": "33:2-35:4",
       "static": false,
-      "visibility": "private"
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "test_cases.Wallet.nested",
+      "parent": "test_cases.Wallet",
+      "signature": null,
+      "span": "37:2-41:4",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.Wallet.nested.adds up the items",
+      "parent": "test_cases.Wallet.nested",
+      "signature": "it(\"adds up the items\", () => { expect(6).toBe(6); })",
+      "span": "38:4-40:6",
+      "static": false,
+      "visibility": "public"
     }
   ]
 }

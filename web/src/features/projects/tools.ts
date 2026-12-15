@@ -7,6 +7,12 @@ export function problemsOf(info: ToolsInfo | null): ToolInfo[] {
   return info?.tools?.filter((tool) => tool.state !== TOOL_STATE.ready) ?? [];
 }
 
+/** How many tools keep level 2 from running: the problems without the ones that only say that a
+ * version was not checked (those tools run). */
+export function blockingCount(info: ToolsInfo | null): number {
+  return problemsOf(info).filter((tool) => tool.state !== TOOL_STATE.notTested).length;
+}
+
 /** The display name of a language, the id of one without a name. */
 export function languageName(language: string): string {
   return LANGUAGE_NAMES[language] ?? language;

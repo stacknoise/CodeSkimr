@@ -393,8 +393,6 @@ pub const TAR_FIELD_PADDING: &[char] = &['\0', ' '];
 /// repository by the workflow `egress-image`). The digest is the one of the run of that workflow
 /// on 2026-12-07 (commit 3f6c5b327e35, with a provenance attestation, `gh attestation verify`).
 pub const EGRESS_PROXY_IMAGE: &str = "ghcr.io/stacknoise/codeskimr-egress@sha256:c523c4d84b4652f33ba13970a0b2331eb9de5221be06e0bbb643e1367a6038fd";
-/// Option of the proxy: where it listens.
-pub const EGRESS_LISTEN_OPTION: &str = "--listen";
 /// Option of the proxy: the hosts it lets through.
 pub const EGRESS_ALLOW_OPTION: &str = "--allow";
 /// Separates the hosts in the value of `--allow`.
@@ -462,8 +460,6 @@ pub const RUNNING_ARGS: &[&str] = &["inspect", "--format", "{{.State.Running}}"]
 pub const LOGS_ARGS: &[&str] = &["logs", "--tail", "200"];
 /// What `inspect` prints for a running container.
 pub const TRUE_TEXT: &str = "true";
-/// What the log of the proxy starts a line with for a refused target.
-pub const REFUSED_LINE_START: &str = "refused ";
 /// Log field that carries the refused targets.
 pub const LOG_REFUSED_TARGETS: &str = "refused";
 /// What the log says about the targets the proxy refused during a run.

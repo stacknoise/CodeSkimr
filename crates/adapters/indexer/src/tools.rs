@@ -172,6 +172,7 @@ mod tests {
             program: "cargo".to_owned(),
             version_args: vec!["--version".to_owned()],
             min_version: ToolVersion::parse("0.0.1").unwrap(),
+            tested_version: None,
             npm_package: String::new(),
         };
         assert!(check_tool(&tool, &probe).is_ok());

@@ -13,17 +13,16 @@ use std::time::Duration;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{ContainerEngine, EngineFailure};
 
-use codeskimr_egress::READY_LINE;
+use codeskimr_egress::{LOG_REFUSED, OPTION_LISTEN, READY_LINE};
 
 use crate::args::{ContainerSpec, Network, create_args};
 use crate::consts::{
-    EGRESS_ALLOW_OPTION, EGRESS_HOST_SEPARATOR, EGRESS_LISTEN_OPTION, EGRESS_PORT,
-    EGRESS_PROXY_IMAGE, HOST_PORT_SEPARATOR, LOG_CODE, LOG_REFUSED_TARGETS, LOG_RUN, NAME_JOIN,
-    NETWORK_NAME_PREFIX, NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS, PROXY_DOWN_TEXT,
-    PROXY_HOST_NUMBER, PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS, PROXY_POLL_TRIES,
-    PROXY_SUFFIX, PROXY_USER, PROXY_WORKDIR, REFUSED_CODE, REFUSED_LINE_START, SUBNET_FIRST_OCTET,
-    SUBNET_PREFIX, SUBNET_RANDOM_BYTES, SUBNET_SECOND_OCTET_MIN, SUBNET_SEPARATOR, SUBNET_TRIES,
-    TEMP_DIR,
+    EGRESS_ALLOW_OPTION, EGRESS_HOST_SEPARATOR, EGRESS_PORT, EGRESS_PROXY_IMAGE,
+    HOST_PORT_SEPARATOR, LOG_CODE, LOG_REFUSED_TARGETS, LOG_RUN, NAME_JOIN, NETWORK_NAME_PREFIX,
+    NETWORK_SUFFIX, NO_SUBNET_TEXT, PROXY_CPUS, PROXY_DOWN_TEXT, PROXY_HOST_NUMBER,
+    PROXY_MEMORY_MB, PROXY_PIDS, PROXY_POLL_MILLIS, PROXY_POLL_TRIES, PROXY_SUFFIX, PROXY_USER,
+    PROXY_WORKDIR, REFUSED_CODE, SUBNET_FIRST_OCTET, SUBNET_PREFIX, SUBNET_RANDOM_BYTES,
+    SUBNET_SECOND_OCTET_MIN, SUBNET_SEPARATOR, SUBNET_TRIES, TEMP_DIR,
 };
 use crate::error::{ContainerRunError, Failure};
 use crate::image::ImageRef;
@@ -173,7 +172,7 @@ fn proxy_spec(
         volume: None,
         // The entrypoint of the image is the proxy program, the command holds only its options.
         command: vec![
-            EGRESS_LISTEN_OPTION.to_owned(),
+            OPTION_LISTEN.to_owned(),
             format!("{address}{HOST_PORT_SEPARATOR}{EGRESS_PORT}"),
             EGRESS_ALLOW_OPTION.to_owned(),
             hosts.join(EGRESS_HOST_SEPARATOR),
@@ -184,7 +183,7 @@ fn proxy_spec(
 /// The targets the proxy refused, one per line of its log.
 fn refused_targets(log: &str) -> Vec<&str> {
     log.lines()
-        .filter_map(|line| line.trim().strip_prefix(REFUSED_LINE_START))
+        .filter_map(|line| line.trim().strip_prefix(LOG_REFUSED))
         .collect()
 }
 

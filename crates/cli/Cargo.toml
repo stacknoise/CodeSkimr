@@ -16,6 +16,7 @@ codeskimr_application = { path = "../application" }
 codeskimr_codes = { path = "../codes" }
 codeskimr_domain = { path = "../domain" }
 codeskimr_i18n = { path = "../adapters/i18n" }
+codeskimr_shared = { path = "../shared" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true

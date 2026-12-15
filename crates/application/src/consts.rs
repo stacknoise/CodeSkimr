@@ -193,6 +193,10 @@ pub const LOG_ALERTS_CHECKED: &str = "alerts_checked";
 
 /// Log event: the alert step failed; the snapshot stays as it is.
 pub const LOG_ALERT_STEP_FAILED: &str = "alert_step_failed";
+/// Log event: the project of a scan could not be read for the figures of its trend point.
+pub const LOG_TREND_NOT_STORED: &str = "trend_not_stored";
+/// Log event: the convention figures of a scan could not be counted or stored (issue #1457).
+pub const LOG_CONVENTIONS_NOT_STORED: &str = "conventions_not_stored";
 /// Log event: the drift figures of a scan could not be counted or stored (ADR 0219).
 pub const LOG_DRIFT_NOT_STORED: &str = "drift_not_stored";
 /// Log event: the report of a scan could not be stored (`PRJ-502`).
@@ -250,7 +254,7 @@ pub const INVISIBLE_RANGES: [(char, char); 7] = [
 
 /// The program that the command to copy names. The copy is for a person at a terminal, so it
 /// uses the name the person types, not the path of the running file.
-pub const COPY_COMMAND_PROGRAM: &str = "codeskimr";
+pub const COPY_COMMAND_PROGRAM: &str = codeskimr_shared::PROGRAM_NAME;
 /// The words after the program in the command to copy: the command `level2 confirm`.
 pub const COPY_COMMAND_WORDS: [&str; 2] = ["level2", "confirm"];
 /// Separates the words of the command to copy.

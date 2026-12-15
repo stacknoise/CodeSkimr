@@ -14,6 +14,7 @@ mod length;
 mod model;
 mod preview;
 mod stored;
+mod trend;
 
 pub use crate::consts::BASELINE_FILE;
 pub use baseline::{Baseline, Identity, Known};
@@ -23,3 +24,4 @@ pub use model::{
     Unchecked,
 };
 pub use preview::{EntryMatches, PreviewKind, preview};
+pub use trend::{ConventionFigures, ConventionSource, ConventionStep, ConventionStore};

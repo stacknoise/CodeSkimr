@@ -27,6 +27,9 @@ export function stateText(tool: ToolInfo): string {
   if (tool.state === TOOL_STATE.tooOld) {
     return t(I18N_KEYS.PROJECTS_TOOLS_STATE_TOO_OLD, { found, required });
   }
+  if (tool.state === TOOL_STATE.notTested) {
+    return t(I18N_KEYS.PROJECTS_TOOLS_STATE_NOT_TESTED, { found, required });
+  }
   return tool.state === TOOL_STATE.tooNew
     ? t(I18N_KEYS.PROJECTS_TOOLS_STATE_TOO_NEW, { found, required })
     : t(I18N_KEYS.PROJECTS_TOOLS_STATE_UNKNOWN, { required });

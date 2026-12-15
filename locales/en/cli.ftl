@@ -8,6 +8,7 @@ cli-scan-tool-not-runnable = Tool found but it does not start, needed for { $lan
 cli-scan-tool-not-runnable-silent = Tool found but it does not start, needed for { $languages }: { $tool } (it printed no error) – { $purpose } { $install }
 cli-scan-tool-too-old = Tool too old for { $languages }: { $tool } { $found } is installed, { $required } is required – { $purpose } { $install }
 cli-scan-tool-too-new = Tool too new for { $languages }: { $tool } { $found } is installed, which is more than the project allows (it names { $required }). If no installed SDK fits that, the tool stops in the project folder with "A compatible SDK was not found" and stage 2 fails (RES-601) – { $purpose } { $install }
+cli-scan-tool-not-tested = Tool version not checked for { $languages }: { $tool } { $found } is installed, the program was checked with { $required }. It is used as it is; a different version can give different results – { $purpose } { $install }
 cli-scan-tool-unknown = Tool version not readable for { $languages }: { $tool } (required: { $required }) – { $purpose } { $install }
 cli-unknown-command = Unknown command: { $command }
 cli-help-hint = Run with --help to see all commands.

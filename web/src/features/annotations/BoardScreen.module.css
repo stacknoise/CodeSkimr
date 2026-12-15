@@ -135,6 +135,7 @@
 .status {
     display: block;
     margin-top: var(--space-8);
+    margin-left: auto;
 }
 
 .none,

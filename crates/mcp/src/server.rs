@@ -497,28 +497,49 @@ impl McpServer {
         self.switched_on() && access::require(&self.principal, READ_TOOL_PERMISSION).is_ok()
     }
 
-    /// Reads one resource on a blocking thread.
-    async fn read_blocking(&self, uri: String) -> Result<ReadResourceResult, ErrorData> {
-        if !self.switched_on() {
-            return Err(resource_failure(&McpError::SwitchedOff));
+    /// Reads one resource and writes the read to the call log like a tool call.
+    async fn read_blocking(
+        &self,
+        uri: String,
+        context: &RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResult, ErrorData> {
+        let pending = self.observed.as_ref().and_then(|observed| {
+            Pending::begin_read(observed, observed.state().level, context, &uri)
+        });
+        let read = if self.switched_on() {
+            self.read_text(uri.clone()).await?
+        } else {
+            Err(McpError::SwitchedOff)
+        };
+        if let (Some(observed), Some(pending)) = (&self.observed, pending) {
+            let (bytes, code) = match &read {
+                Ok(text) => (text.len() as u64, None),
+                Err(error) => (0, Some(error.code())),
+            };
+            observed.observer.record(pending.finish_read(bytes, code));
         }
+        let text = read.map_err(|error| resource_failure(&error))?;
+        Ok(ReadResourceResult::new(vec![
+            ResourceContents::text(text, uri).with_mime_type(RESOURCE_MIME_TYPE),
+        ]))
+    }
+
+    /// The text of one resource, read on a blocking thread.
+    async fn read_text(&self, uri: String) -> Result<Result<String, McpError>, ErrorData> {
         let tools = Arc::clone(&self.tools);
         let principal = self.principal;
-        let document = tokio::task::spawn_blocking(move || {
+        tokio::task::spawn_blocking(move || {
             // The right comes first and a denial answers like an unknown resource (ADR 0044).
             access::require(&principal, READ_TOOL_PERMISSION).map_err(|_| unknown_tool())?;
             let (project, kind) = resources::parse(&uri).ok_or_else(unknown_tool)?;
-            let value = tools.read_resource(&principal, project, kind)?;
-            Ok::<_, McpError>(ResourceContents::text(value.to_string(), uri))
+            tools
+                .read_resource(&principal, project, kind)
+                .map(|value| value.to_string())
         })
         .await
         .map_err(|_| {
             ErrorData::internal_error(ErrorCode::UnexpectedInternalError.description(), None)
-        })?
-        .map_err(|error| resource_failure(&error))?;
-        Ok(ReadResourceResult::new(vec![
-            document.with_mime_type(RESOURCE_MIME_TYPE),
-        ]))
+        })
     }
 
     /// The resources of every project the caller may see.
@@ -646,9 +667,11 @@ impl ServerHandler for McpServer {
     async fn read_resource(
         &self,
         request: ReadResourceRequestParams,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
-        self.read_blocking(request.uri).await.map(Into::into)
+        self.read_blocking(request.uri, &context)
+            .await
+            .map(Into::into)
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {

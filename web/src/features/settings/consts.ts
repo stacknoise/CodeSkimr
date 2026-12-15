@@ -430,7 +430,6 @@ export const WHOLE_NUMBER = /^\d+$/;
 export const MEMORY_LIMIT_KEYS: readonly string[] = ["scan.max_memory_mb", GENERAL_MEMORY_KEY];
 
 /** The name of the radio group of the providers of the AI explanation. */
-export const AI_PROVIDER_GROUP_ID = "settings-ai-provider";
 /** The hosts that count as this computer in the address of a local model (as the server checks). */
 export const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
 /** The shortest and the longest wait for the answer of the AI that the server takes (seconds). */

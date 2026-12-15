@@ -20,3 +20,5 @@ pub const HTTPS_PREFIX: &str = "https://";
 pub const APPLICATION_ENV_PREFIX: &str = "CODESKIMR";
 /// File name of the SCIP index that an indexer writes; the process runner and the container runner read it.
 pub const INDEX_FILE_NAME: &str = "index.scip";
+/// Name of the program the person types in a terminal; the usage lines and the copied command use it.
+pub const PROGRAM_NAME: &str = "codeskimr";

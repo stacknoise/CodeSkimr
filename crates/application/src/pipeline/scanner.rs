@@ -20,9 +20,11 @@ use crate::access;
 use crate::alerts::AlertStep;
 use crate::cancel::CancelToken;
 use crate::consts::{
-    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_DRIFT_NOT_STORED, LOG_IDS_NOT_CAUGHT_UP,
-    LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED, SCAN_LOCK_POLL,
+    LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_CONVENTIONS_NOT_STORED, LOG_DRIFT_NOT_STORED,
+    LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED,
+    LOG_TREND_NOT_STORED, SCAN_LOCK_POLL,
 };
+use crate::conventions::ConventionStep;
 use crate::drift::DriftStep;
 use crate::error::CodedError;
 use crate::events::{
@@ -92,6 +94,7 @@ pub struct Scanner {
     alerts: Option<AlertStep>,
     reports: Option<ReportStep>,
     drift: Option<DriftStep>,
+    conventions: Option<ConventionStep>,
     analyzer: Arc<dyn FileAnalyzer>,
     ids: Arc<ProjectIds>,
     store: Arc<dyn SnapshotStore>,
@@ -148,6 +151,7 @@ impl Scanner {
             alerts: None,
             reports: None,
             drift: None,
+            conventions: None,
             ids: Arc::clone(ids),
             memory: None,
             locks: None,
@@ -184,6 +188,14 @@ impl Scanner {
     #[must_use]
     pub fn with_drift(mut self, step: DriftStep) -> Self {
         self.drift = Some(step);
+        self
+    }
+
+    /// Adds the convention step: after each scan the findings of the convention check are counted
+    /// next to the key figures of the scan (issue #1457). A failure of it never undoes the snapshot.
+    #[must_use]
+    pub fn with_conventions(mut self, step: ConventionStep) -> Self {
+        self.conventions = Some(step);
         self
     }
 
@@ -346,7 +358,7 @@ impl Scanner {
         if snapshot != persisted.snapshot {
             self.created(&snapshot, (loading, false));
         }
-        self.record_drift(&snapshot, persisted.unchanged);
+        self.record_trend(&snapshot, persisted.unchanged);
         let mut warnings = persisted.warnings;
         warnings.extend(self.store_report(
             &snapshot,
@@ -512,18 +524,38 @@ impl Scanner {
         })
     }
 
-    /// Counts the drift figures of the final snapshot of a scan (ADR 0219). A failure is logged and
-    /// goes no further: the snapshot is written and the point of the scan has its other figures.
-    fn record_drift(&self, snapshot: &Snapshot, unchanged: bool) {
-        let Some(step) = &self.drift else {
+    /// Counts the figures that go into the point of the scan in `trend_points`: the drift (ADR 0219)
+    /// and the convention check (issue #1457), for the final snapshot of a scan. A failure is
+    /// logged and goes no further: the snapshot is written and the point has its other figures.
+    fn record_trend(&self, snapshot: &Snapshot, unchanged: bool) {
+        if self.drift.is_none() && self.conventions.is_none() {
             return;
+        }
+        let project = match self.projects.project(snapshot.project) {
+            Ok(project) => project,
+            Err(error) => {
+                tracing::warn!(event = LOG_TREND_NOT_STORED, code = error.code().id());
+                return;
+            }
         };
-        let done = self
-            .projects
-            .project(snapshot.project)
-            .and_then(|project| step.run(&project, snapshot, unchanged));
-        if let Err(error) = done {
-            tracing::warn!(event = LOG_DRIFT_NOT_STORED, code = error.code().id());
+        let steps = [
+            (
+                LOG_DRIFT_NOT_STORED,
+                self.drift
+                    .as_ref()
+                    .map(|step| step.run(&project, snapshot, unchanged).map(drop)),
+            ),
+            (
+                LOG_CONVENTIONS_NOT_STORED,
+                self.conventions
+                    .as_ref()
+                    .map(|step| step.run(&project, snapshot, unchanged)),
+            ),
+        ];
+        for (event, done) in steps {
+            if let Some(Err(error)) = done {
+                tracing::warn!(event, code = error.code().id());
+            }
         }
     }
 
