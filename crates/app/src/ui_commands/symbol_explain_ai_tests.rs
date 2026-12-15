@@ -751,3 +751,52 @@ fn an_answer_kept_after_the_first_read_is_found_before_the_request_goes_out() {
     assert!(answer.cached && !answer.sent);
     assert_eq!(asked(&recorder).len(), 1, "the text is not sent twice");
 }
+
+/// The explanations of the HTML export of `project`, asked as `who`.
+fn exported_explanations(fixture: &Fixture, who: Principal, project: u64) -> serde_json::Value {
+    let out = fixture
+        .call_as(who, "export.html", json!({ "project": project }))
+        .unwrap();
+    let html = out["html"].as_str().unwrap();
+    let start =
+        html.find("type=\"application/json\">").unwrap() + "type=\"application/json\">".len();
+    let length = html[start..].find("</script>").unwrap();
+    let data: serde_json::Value = serde_json::from_str(&html[start..start + length]).unwrap();
+    data["explanations"].clone()
+}
+
+#[test]
+fn the_export_carries_a_current_explanation_only_for_a_caller_with_the_right() {
+    let fixture = Fixture::installed(Some(super::export_tests::PAGE));
+    let place = project_with_add(&fixture);
+    let (command, _recorder) = command(&fixture, switched_on);
+    let (project, add) = place;
+    ask(&command, (project, &add), true).unwrap();
+    let with = exported_explanations(&fixture, principal::browser_client(), project);
+    let texts = with[add.to_string()]
+        .as_array()
+        .expect("the symbol has a text");
+    assert_eq!(texts[0]["level"], "simple");
+    assert!(texts[0].get("digest").is_none() && texts[0].get("path").is_none());
+    let without = exported_explanations(&fixture, principal::remote_client(), project);
+    assert!(
+        without.as_object().unwrap().is_empty(),
+        "no right, no explanations"
+    );
+}
+
+#[test]
+fn the_export_leaves_out_an_explanation_of_changed_code() {
+    let fixture = Fixture::installed(Some(super::export_tests::PAGE));
+    let place = project_with_add(&fixture);
+    let (command, _recorder) = command(&fixture, switched_on);
+    let (project, add) = place;
+    ask(&command, (project, &add), true).unwrap();
+    let file = fixture.root.path().join("app/Calculator.cs");
+    let changed = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("a + b", "b + a + 0");
+    std::fs::write(&file, changed).unwrap();
+    let left = exported_explanations(&fixture, principal::browser_client(), project);
+    assert!(left.as_object().unwrap().is_empty());
+}
