@@ -250,7 +250,7 @@ pub const INVISIBLE_RANGES: [(char, char); 7] = [
 
 /// The program that the command to copy names. The copy is for a person at a terminal, so it
 /// uses the name the person types, not the path of the running file.
-pub const COPY_COMMAND_PROGRAM: &str = "codeskimr";
+pub const COPY_COMMAND_PROGRAM: &str = codeskimr_shared::PROGRAM_NAME;
 /// The words after the program in the command to copy: the command `level2 confirm`.
 pub const COPY_COMMAND_WORDS: [&str; 2] = ["level2", "confirm"];
 /// Separates the words of the command to copy.
