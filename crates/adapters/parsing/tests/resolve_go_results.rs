@@ -16,15 +16,19 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../languages/go/tests");
         let (mut facts, found) =
             super::resolving::resolve_files(&root.to_string_lossy(), "go", &["results.go"]);
-        let facts = facts.remove(0);
-        let mut calls: Vec<_> = found
-            .iter()
-            .filter(|r| r.kind == ReferenceKind::Call && r.span.start().line == line)
-            .filter_map(|r| {
-                let target = facts.symbols.iter().find(|s| s.id == r.to)?;
-                Some((target.qualified_name.to_string(), r.confidence))
-            })
+        let names: std::collections::HashMap<_, _> = facts
+            .remove(0)
+            .symbols
+            .into_iter()
+            .map(|symbol| (symbol.id, symbol.qualified_name.to_string()))
             .collect();
+        let mut calls = Vec::new();
+        for reference in &found {
+            let at_line = reference.span.start().line == line;
+            if at_line && reference.kind == ReferenceKind::Call {
+                calls.push((names[&reference.to].clone(), reference.confidence));
+            }
+        }
         calls.sort();
         calls
     }
