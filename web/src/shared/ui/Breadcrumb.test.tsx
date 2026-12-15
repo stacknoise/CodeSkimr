@@ -16,4 +16,21 @@ describe("Breadcrumb", () => {
     fireEvent.click(screen.getByText("tests"));
     expect(pick).toHaveBeenCalledWith("tests");
   });
+
+  it("gives a step its own address and leaves a click with a key held to the browser", () => {
+    const pick = vi.fn();
+    const steps = [
+      { id: "a", text: "A", onSelect: pick, href: "/stats?folder=a" },
+      { id: "b", text: "B", onSelect: pick },
+    ];
+    render(() => <Breadcrumb steps={steps} label="Way" />);
+    const link = screen.getByRole("link", { name: "A" });
+    expect(link).toHaveAttribute("href", "/stats?folder=a");
+    // jsdom cannot navigate; the browser would open the address here.
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link, { ctrlKey: true });
+    expect(pick).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
 });

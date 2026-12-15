@@ -1,4 +1,5 @@
 // explorer-jump: a file opens its first type in the explorer through openMapFile
+import { codeMapHref } from "./address";
 import { createMemo, For, type JSX, Show } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -491,6 +492,7 @@ function Crumbs(props: { files: MapFile[] }) {
       id: folder,
       text: crumbText(folder, folders[index - 1] ?? MAP_ROOT),
       onSelect: () => openMapFolder(folder),
+      href: codeMapHref(folder),
     }));
     const rest = openedRest();
     return rest === null

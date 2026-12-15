@@ -290,6 +290,7 @@ export const ADDRESS = {
   ccWindow: "cc_window",
   ccMin: "cc_min",
   ccHidden: "cc_hidden",
+  folder: "folder",
 } as const;
 /** The text of a switch that is on in the address. */
 export const ADDRESS_ON = "1";

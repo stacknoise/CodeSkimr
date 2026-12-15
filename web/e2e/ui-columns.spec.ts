@@ -144,7 +144,7 @@ test("Enter on the handle of the hit list fits its column to the longest code li
 /** The note of an entry that is far longer than the 28rem a cell may start with. */
 const LONG_NOTE = "Known and accepted until the module is rewritten, ".repeat(6);
 /** The place of the note among the cells of an entry row. */
-const NOTE_CELL = 4;
+const NOTE_CELL = 5;
 /** How far a width may differ between two measurements (rounding of the layout). */
 const WIDTH_TOLERANCE_PX = 1;
 
@@ -155,12 +155,13 @@ async function entryWidths(table: Locator) {
     return {
       table: el.getBoundingClientRect().width,
       box: (el.parentElement as HTMLElement).clientWidth,
+      dialog: (el.closest("[role=dialog]") as HTMLElement).getBoundingClientRect().width,
       cell: cell.getBoundingClientRect().width,
     };
   });
 }
 
-test("a long reason keeps the table in its box and the icon column at its width", async ({
+test("a long reason keeps the box in the dialog and the icon column at its width", async ({
   page,
   harness,
 }) => {
@@ -183,9 +184,10 @@ test("a long reason keeps the table in its box and the icon column at its width"
   await field.press("Enter");
   await expect(entries.getByText(LONG_NOTE.trim())).toBeVisible();
   const after = await entryWidths(table);
+  // With the column "Path" the table may be wider than its box; the box then scrolls sideways. The
+  // long reason must not push the box out of the dialog.
   expect(after.table).toBeGreaterThan(0);
-  // The table stays inside its box: the long reason wraps or is cut, it does not push the table out.
-  expect(after.table).toBeLessThanOrEqual(after.box + WIDTH_TOLERANCE_PX);
+  expect(after.box).toBeLessThanOrEqual(after.dialog);
   // The icon column does not grow with the reason: the free room goes to the text, not to the column of the button.
   expect(after.cell).toBeLessThanOrEqual(before.cell + WIDTH_TOLERANCE_PX);
 });

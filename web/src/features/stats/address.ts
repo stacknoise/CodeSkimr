@@ -1,4 +1,4 @@
-import { readQuery, writeQuery } from "../../shared/navigation/screenState";
+import { hrefWith, readQuery, writeQuery } from "../../shared/navigation/screenState";
 import { sortOf, sortText, type SortState } from "../../shared/table/sort";
 import {
   ADDRESS,
@@ -12,6 +12,7 @@ import {
   ADDRESS_ON,
   KINDS,
   KINDS_ALL,
+  MAP_ROOT,
   ORDER_CERTAIN,
   ORDERS,
   TAB,
@@ -40,6 +41,8 @@ export interface StatsAddress {
   ccMin: number;
   /** Only the pairs without a dependency in the code. */
   ccHidden: boolean;
+  /** The folder the code map shows; the root is the empty text. */
+  folder: string;
 }
 
 /** The address as the screen starts with it: a part that is missing or not known is the default. */
@@ -60,7 +63,21 @@ export function readStatsAddress(query: URLSearchParams = readQuery()): StatsAdd
       CC_WINDOWS.find((each) => String(each) === query.get(ADDRESS.ccWindow)) ?? CC_WINDOW_DEFAULT,
     ccMin: CC_MINS.find((each) => String(each) === query.get(ADDRESS.ccMin)) ?? CC_MIN_DEFAULT,
     ccHidden: query.get(ADDRESS.ccHidden) === ADDRESS_ON,
+    folder: query.get(ADDRESS.folder) ?? MAP_ROOT,
   };
+}
+
+/** The folder as the address holds it: only while the code map is shown, and not for the root. */
+function folderPart(now: Pick<StatsAddress, "tab" | "folder">): string | null {
+  return now.tab === TAB.codeMap && now.folder !== MAP_ROOT ? now.folder : null;
+}
+
+/** The address of the code map with `folder` open, for the links of its breadcrumb. */
+export function codeMapHref(folder: string): string {
+  return hrefWith({
+    [ADDRESS.tab]: TAB.codeMap,
+    [ADDRESS.folder]: folder === MAP_ROOT ? null : folder,
+  });
 }
 
 /** Writes the question into the address; what has its default is left out. */
@@ -79,5 +96,6 @@ export function writeStatsAddress(now: StatsAddress): void {
     [ADDRESS.ccWindow]: now.ccWindow === CC_WINDOW_DEFAULT ? null : String(now.ccWindow),
     [ADDRESS.ccMin]: now.ccMin === CC_MIN_DEFAULT ? null : String(now.ccMin),
     [ADDRESS.ccHidden]: now.ccHidden ? ADDRESS_ON : null,
+    [ADDRESS.folder]: folderPart(now),
   });
 }

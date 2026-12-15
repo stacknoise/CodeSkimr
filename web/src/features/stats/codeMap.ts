@@ -32,6 +32,10 @@ export const openMapRest = setOpened;
 /** Closes the bundle and shows the folder again. */
 export const closeMapRest = () => setOpened(null);
 
+/** Puts a folder from the address into the map before it is loaded; the load drops a folder that
+ * the project does not have. */
+export const setMapFolder = setFolder;
+
 /** Opens a folder of the map; a folder with nothing but one subfolder is passed. */
 export function openMapFolder(path: string): void {
   setOpened(null);

@@ -15,7 +15,7 @@ import {
   hotView,
   hotWindow,
 } from "./hotspots";
-import { fetchCodeMap, resetCodeMap } from "./codeMap";
+import { codeMapFolder, fetchCodeMap, resetCodeMap, setMapFolder } from "./codeMap";
 import {
   ccHidden,
   ccMin,
@@ -284,6 +284,7 @@ export function applyStatsAddress(from: StatsAddress): void {
   setCcWindow(from.ccWindow);
   setCcMin(from.ccMin);
   setCcHidden(from.ccHidden);
+  setMapFolder(from.folder);
 }
 
 /** The question the signals hold now, for the address. */
@@ -302,6 +303,7 @@ export function statsAddress(): StatsAddress {
     ccWindow: ccWindow(),
     ccMin: ccMin(),
     ccHidden: ccHidden(),
+    folder: codeMapFolder(),
   };
 }
 
