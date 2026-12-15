@@ -228,9 +228,11 @@ pub const TOKEN_SEPARATOR: u8 = 0x1f;
 
 /// Bytes of a token stream that are collected before they go to the hasher (one call per token
 /// costs more than hashing the bytes).
+/// Fixed limit (ADR 0221): internal batch size, no user effect.
 pub const HASH_CHUNK_BYTES: usize = 16_384;
 
 /// Capacity of that buffer: a chunk and the token that crosses its end.
+/// Fixed limit (ADR 0221): internal buffer size, no user effect.
 pub const HASH_BUFFER_BYTES: usize = 32_768;
 
 /// The start of a block that no token delimits, in a content hash (a control character, which no
@@ -261,6 +263,7 @@ pub const LOAD_PANIC_SEPARATOR: &str = ": ";
 pub const COMPILE_THREAD_NAME: &str = "codeskimr-pack-query";
 /// Stack of a thread that compiles a query: that of a main thread on Linux (8 MiB), because the
 /// query compiler of tree-sitter recurses and a spawned thread gets 2 MiB by default.
+/// Fixed limit (ADR 0221): the query compiler needs this stack.
 pub const COMPILE_STACK_BYTES: usize = 8 * 1024 * 1024;
 
 /// Label of the full tier, as the language table shows it.
@@ -355,13 +358,17 @@ pub const SIGNATURE_CUT: &str = "…";
 /// Tree-sitter query that colours the code of a language in the UI (blueprint 8.1); optional.
 pub const HIGHLIGHT_QUERY_FILE: &str = "highlights.scm";
 /// Time the highlighter may take to parse a short piece of code (#1340).
+/// Fixed time (ADR 0221): a slow parse must not block the answer.
 pub const HIGHLIGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(200);
 /// Extra time for every full block of `HIGHLIGHT_LINES_PER_STEP` lines, so that a whole long
 /// declaration keeps its colours (#1340).
+/// Fixed time (ADR 0221): long code gets more time.
 pub const HIGHLIGHT_TIMEOUT_PER_STEP: std::time::Duration = std::time::Duration::from_millis(150);
 /// Number of lines that earn `HIGHLIGHT_TIMEOUT_PER_STEP`.
+/// Fixed limit (ADR 0221): step of the extra time.
 pub const HIGHLIGHT_LINES_PER_STEP: usize = 1_000;
 /// The most time the highlighter ever takes for one answer, however long the code is.
+/// Fixed time (ADR 0221): upper end of the highlight time.
 pub const HIGHLIGHT_TIMEOUT_MAX: std::time::Duration = std::time::Duration::from_secs(5);
 /// Separates the parts of a capture name (`function.call`).
 pub const CAPTURE_PART_SEPARATOR: char = '.';
@@ -370,6 +377,7 @@ pub const LINE_BREAK: &str = "\n";
 
 /// The most lines of a piece that counts as a fragment: only a fragment is tried inside the frames
 /// of its pack (`fragment_frames`), a whole file is coloured as it is, so it costs one parse.
+/// Fixed limit (ADR 0221): tells a fragment from a whole file.
 pub const FRAGMENT_MAX_LINES: usize = 12;
 
 /// Capture of a comment in `highlights.scm`.
@@ -479,8 +487,10 @@ pub const STATEMENT_END: char = ';';
 
 /// How many syntax problems of one file are kept: a broken file can hold thousands, and the first
 /// ones say what is wrong (the later ones mostly follow from them).
+/// Fixed limit (ADR 0221): the first problems say what is wrong.
 pub const MAX_SYNTAX_PROBLEMS: usize = 20;
 /// How many characters of a line or of unexpected text are kept for a syntax problem.
+/// Fixed limit (ADR 0221): keeps one problem short.
 pub const MAX_PROBLEM_TEXT_CHARS: usize = 200;
 
 /// The key of a dependency that names the package it really is.
@@ -490,6 +500,7 @@ pub const WORKSPACE_ROOT_FOLDER: &str = "";
 
 /// How many levels below a declaration its decorations are searched (a Java annotation sits in the
 /// `modifiers` of the declaration).
+/// Fixed limit (ADR 0221): bounds the search for decorations.
 pub const DECORATION_DEPTH: usize = 2;
 /// The quote that ends and starts text the test words are not read from.
 pub const STRING_QUOTE: char = '"';
@@ -515,6 +526,7 @@ pub const EXTENDS_DEPTH_DEFAULT: usize = 5;
 pub const ROOT_RELATIVE: &str = "";
 /// The largest configuration file (`tsconfig.json`) that is read: 1 MiB; a larger one is treated as
 /// unreadable (a repository of unknown origin must not make a scan use unbounded memory).
+/// Fixed limit (ADR 0221): a hostile repository must not use unbounded memory.
 pub const MODULE_CONFIG_MAX_BYTES: u64 = 1 << 20;
 /// The object of the compiler options in a `tsconfig.json`.
 pub const MODULE_OPTIONS_KEY: &str = "compilerOptions";
@@ -563,6 +575,7 @@ pub const JSON_CLOSERS: [char; 2] = ['}', ']'];
 /// optional.
 pub const FLOW_QUERY_FILE: &str = "flow.scm";
 /// How deep statements may nest before the flow takes the rest for one step.
+/// Fixed limit (ADR 0221): bounds the nesting of a flow.
 pub const FLOW_MAX_DEPTH: usize = 40;
 /// Capture: the body of a callable.
 pub const FLOW_BODY_CAPTURE: &str = "body";
@@ -616,4 +629,5 @@ pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
 /// The largest file that the look for imports of a file that came or went reads (ADR 0146,
 /// addendum); a larger one counts as importing it. The scan leaves out such a file anyway
 /// (`scan.max_source_mb`), so reading it would only cost time.
+/// Fixed limit (ADR 0221): a larger file is not read for the import filter.
 pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;

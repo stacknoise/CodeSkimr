@@ -648,6 +648,7 @@ pub const CERTAINTY_PROBABLE: &str = "probable";
 /// The character that a name hint ignores, so that `add_listener` and `addListener` agree.
 pub const HINT_IGNORED: char = '_';
 /// The most places one search for patterns returns (ADR 0152).
+/// Fixed limit (ADR 0221): bounds the answer of a pattern search.
 pub const PATTERN_PLACE_LIMIT: usize = 10_000;
 /// The column of the places of patterns that holds the pattern (ADR 0205).
 pub const PLACE_COLUMN_PATTERN: &str = "pattern";
@@ -663,6 +664,7 @@ pub const LINE_OFFSET: u32 = 1;
 pub const COLUMN_OFFSET: u32 = 1;
 
 /// Up to this many steps a reach of the tests counts as direct (ADR 0218).
+/// Fixed limit (ADR 0221): defines what counts as a direct test (ADR 0218).
 pub const TESTS_DIRECT_MAX_DEPTH: u32 = 2;
 /// Byte order mark of UTF-8.
 pub(crate) const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];

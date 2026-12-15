@@ -4,15 +4,19 @@
 pub const KEYSTORE_SERVICE: &str = "codeskimr";
 
 /// Largest answer of an OAuth server that is read, in bytes.
+/// Fixed limit (ADR 0221): bounds what an OAuth server may send.
 pub const MAX_RESPONSE_BYTES: u64 = 65_536;
 
 /// Seconds after which a request to an OAuth server is given up.
+/// Fixed time (ADR 0221): a silent server is given up.
 pub const REQUEST_TIMEOUT_SECS: u64 = 30;
 
 /// Seconds between two polls if the server names no interval (RFC 8628, section 3.2).
+/// Fixed time (ADR 0221): RFC 8628 names the default.
 pub const DEFAULT_INTERVAL_SECS: u64 = 5;
 
 /// Seconds added to the interval when the server answers `slow_down` (RFC 8628, section 3.5).
+/// Fixed time (ADR 0221): RFC 8628 names the step.
 pub const SLOW_DOWN_STEP_SECS: u64 = 5;
 
 /// Start of an address that may use plain HTTP, but only to `LOOPBACK_HOST` of the shared crate (the tests).
@@ -88,6 +92,7 @@ pub const GITLAB_USER: &str = "oauth2";
 pub const PATH_SEPARATOR: char = '/';
 
 /// Shortest pause between two polls, in seconds, whatever the server says.
+/// Fixed time (ADR 0221): protects the server from fast polling.
 pub const MIN_INTERVAL_SECS: u64 = 1;
 
 /// Separates the fields of a form body.
@@ -104,7 +109,9 @@ pub const NIBBLE_MASK: u8 = 0x0f;
 pub const HEX_RADIX: u32 = 16;
 
 /// Longest pause between two polls, in seconds, whatever the server says.
+/// Fixed time (ADR 0221): a server may not stall the sign-in.
 pub const MAX_INTERVAL_SECS: u64 = 60;
 
 /// Longest time that a device code is waited for, in seconds (RFC 8628 suggests 15 minutes).
+/// Fixed time (ADR 0221): RFC 8628 suggests 15 minutes; a device code expires.
 pub const MAX_LIFETIME_SECS: u64 = 1_800;

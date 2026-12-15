@@ -94,6 +94,7 @@ pub const PRAGMA_TEMP_STORE: &str = "temp_store";
 /// Temporary structures of a statement stay in memory.
 pub const TEMP_STORE_MEMORY: i64 = 2;
 /// How long a connection waits for a lock before reporting a conflict.
+/// Fixed time (ADR 0221): a lock that stays is reported as a conflict.
 pub const BUSY_TIMEOUT_MS: u64 = 5_000;
 /// Name of the pragma that changes when another connection commits.
 pub const PRAGMA_DATA_VERSION: &str = "data_version";
@@ -107,19 +108,23 @@ pub const PRAGMA_FREELIST_COUNT: &str = "freelist_count";
 pub const PRAGMA_MAX_PAGE_COUNT: &str = "max_page_count";
 /// How often switching a new file to the write-ahead log is tried again while another connection
 /// holds the file. `SQLite` reports that case at once, without calling the busy handler.
+/// Fixed limit (ADR 0221): bounds the tries to switch the journal mode.
 pub const WAL_SWITCH_ATTEMPTS: u32 = 100;
 /// Pause between two tries to switch to the write-ahead log.
+/// Fixed time (ADR 0221): pause between two tries.
 pub const WAL_SWITCH_PAUSE_MS: u64 = 20;
 /// Name of the pragma that limits the size the write-ahead log keeps after a checkpoint.
 pub const PRAGMA_JOURNAL_SIZE_LIMIT: &str = "journal_size_limit";
 /// The size the write-ahead log file keeps once it is reset: 256 MiB (ADR 0133). Without a limit the
 /// file keeps the size of the largest write, which was more than 10 GB for a large full scan.
+/// Fixed limit (ADR 0221): ADR 0133 sets it.
 pub const WAL_SIZE_LIMIT_BYTES: i64 = 256 * 1024 * 1024;
 /// Name of the pragma that moves the write-ahead log into the file.
 pub const PRAGMA_WAL_CHECKPOINT: &str = "wal_checkpoint";
 /// The mode that also cuts the write-ahead log file to nothing.
 pub const WAL_CHECKPOINT_TRUNCATE: &str = "TRUNCATE";
 /// How long the cut of the write-ahead log waits for a reader that holds it, in milliseconds.
+/// Fixed time (ADR 0221): a reader that holds the log is given up.
 pub const WAL_TRUNCATE_WAIT_MS: u64 = 5_000;
 /// Free disk space that shrinking a file needs, as a multiple of its used bytes: the new file and
 /// the log that grows while it is written (ADR 0133).
@@ -218,6 +223,7 @@ pub const APART_MEMBER_KINDS: &[codeskimr_domain::SymbolKind] = &[
 ];
 /// The longest separator between the name of a type and of its member (`::`, `=>`, `.`), in
 /// characters.
+/// Fixed limit (ADR 0221): longest separator of the supported languages.
 pub const MEMBER_SEPARATOR_MAX: usize = 2;
 /// Containers that appear in the explorer tree next to the types of `TYPE_KINDS`.
 pub const CONTAINER_KINDS: &[codeskimr_domain::SymbolKind] = &[
@@ -402,9 +408,11 @@ pub const CONTAINER_ENGINE_DOCKER: &str = "docker";
 pub const CONTAINER_ENGINE_PODMAN: &str = "podman";
 
 /// How many steps the walk from the tests goes at most (ADR 0218).
+/// Fixed limit (ADR 0221): bounds the walk from the tests (ADR 0218).
 pub const TESTS_MAX_DEPTH: u32 = 8;
 /// The most references of a snapshot the count of the reach of the tests walks (ADR 0218): the
 /// walk holds them all in memory, so a larger snapshot is not counted and the screen says so.
+/// Fixed limit (ADR 0221): the walk holds all references in memory.
 pub const TESTS_MAX_REFERENCES: i64 = 4_000_000;
 
 /// The number of the sort by file in the statement of the reach list (`reach_order!`).

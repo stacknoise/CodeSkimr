@@ -198,6 +198,7 @@ pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const ID_SEPARATOR: &str = ": ";
 
 /// Largest request body of the HTTP transport in bytes: a tool call is a few arguments.
+/// Fixed limit (ADR 0221): bounds a request body.
 pub const HTTP_MAX_BODY_BYTES: usize = 1024 * 1024;
 
 /// `kind` of a key of a TOML configuration file in the answer of `find_constants`.
@@ -223,8 +224,10 @@ pub const NEXT_OFFSET_KEY: &str = "next_offset";
 pub const NOTICE_KEY: &str = "notice";
 
 /// A text longer than this many characters is logged as its length (ADR 0131).
+/// Fixed limit (ADR 0221): keeps a log line short.
 pub const LOG_TEXT_MAX: usize = 80;
 /// A text of the level `params_full` is cut at this many bytes (ADR 0131).
+/// Fixed limit (ADR 0221): keeps the log of the parameters short.
 pub const LOG_PARAMS_TEXT_MAX: usize = 4_096;
 /// The key of the object that stands for a text that was left out: its length in characters.
 pub const LOG_CHARS_KEY: &str = "chars";
@@ -246,6 +249,7 @@ pub const PROBLEM_MISSING: &str = "missing";
 pub const PROBLEM_UNEXPECTED: &str = "unexpected";
 
 /// How many namespaces without a layer `get_architecture` names; its `total` says how many there are.
+/// Fixed limit (ADR 0221): bounds the answer.
 pub const WITHOUT_LAYER_LIMIT: usize = 100;
 
 /// Argument name reported when its value is invalid: the visibility of an instruction.

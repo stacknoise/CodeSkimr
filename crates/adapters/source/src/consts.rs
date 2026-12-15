@@ -8,12 +8,14 @@ pub const RELATIVE_PATH_SEPARATOR: char = '/';
 pub const GIT_DIR_NAME: &str = ".git";
 
 /// Read buffer size when hashing a file, in bytes.
+/// Fixed limit (ADR 0221): internal buffer size, no user effect.
 pub const HASH_BUFFER_BYTES: usize = 64 * 1024;
 
 /// Depth of a shallow clone: only the newest commit is needed.
 pub const SHALLOW_CLONE_DEPTH: u32 = 1;
 
 /// How often a running clone checks whether the scan was cancelled, in milliseconds.
+/// Fixed time (ADR 0221): how fast a cancel is noticed.
 pub const CANCEL_POLL_MS: u64 = 50;
 
 /// Prefix of a branch name in a full reference name.
@@ -50,6 +52,7 @@ pub const WORK_SEPARATOR: char = '-';
 /// How long nothing below a work folder may change before it counts as left behind by a crash. A
 /// running clone keeps writing files below its folder; a day without a single change is no clone.
 /// A parked copy counts as left behind when its fetch started this long ago.
+/// Fixed time (ADR 0221): a day without change means a clone is left behind.
 pub const WORK_FOLDER_MAX_AGE_SECS: u64 = 86_400;
 
 /// Separator between the messages of an error chain.
@@ -126,10 +129,13 @@ pub const BACKSLASH: char = '\\';
 /// dotted key.
 pub const TOML_KEY_EXTRA: &str = "-_.";
 /// Deepest folder level below the project root in which requirement files are looked for.
+/// Fixed limit (ADR 0221): bounds the search for requirement files.
 pub const REQUIREMENT_MAX_DEPTH: usize = 6;
 /// Most requirement files of one name that are read.
+/// Fixed limit (ADR 0221): bounds the search for requirement files.
 pub const REQUIREMENT_MAX_FILES: usize = 32;
 /// Most folders that are looked into when requirement files are searched.
+/// Fixed limit (ADR 0221): bounds the search for requirement files.
 pub const REQUIREMENT_MAX_FOLDERS: usize = 2000;
 /// Folders that are not entered when requirement files are looked for: dependencies, build output
 /// and virtual environments hold files of other projects.
@@ -192,6 +198,7 @@ pub const PACK_EXTENSION: &str = "pack";
 /// Packs an updated clone may hold. Every update by fetch adds one, and the objects of earlier
 /// commits stay in the older ones (issue #363); once the limit is reached the branch is cloned
 /// again, which leaves one pack with the newest commit only.
+/// Fixed limit (ADR 0221): bounds the packs a fetch leaves (issue #363).
 pub const MAX_PACKS_BEFORE_RECLONE: usize = 20;
 
 /// Detail of the reason when the pack limit made the update give way to a new clone.

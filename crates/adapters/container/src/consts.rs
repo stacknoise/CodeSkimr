@@ -30,6 +30,7 @@ pub const CREATE_COMMAND: &str = "create";
 /// The label that marks every object of a run, so the clean-up touches nothing else.
 pub const RUN_LABEL_KEY: &str = "codeskimr.run";
 /// The most characters of the id of a run in a name or label.
+/// Fixed limit (ADR 0221): names of the engine are short.
 pub const RUN_ID_MAX_CHARS: usize = 64;
 /// The network option that cuts the container off completely.
 pub const NETWORK_NONE: &str = "none";
@@ -62,6 +63,7 @@ pub const ENV_SEPARATOR: char = '=';
 /// What a writable memory file system gets as options: no programs, no devices, no set-uid.
 pub const TMPFS_OPTIONS: &str = ":rw,noexec,nosuid,nodev";
 /// Most characters of a name that is used in an argument (container, network, label value).
+/// Fixed limit (ADR 0221): names of the engine are short.
 pub const NAME_MAX_CHARS: usize = 128;
 
 /// A variable whose name contains one of these parts never reaches a container (the same rule
@@ -248,8 +250,10 @@ pub const EXCLUDED_NAME_ENDS: &[&str] = &[
     ".tfvars",
 ];
 /// Most bytes of the project that are copied into the container.
+/// Fixed limit (ADR 0221): bounds the copy into the container.
 pub const COPY_LIMIT_BYTES: u64 = 4_294_967_296;
 /// Most files of the project that are copied into the container.
+/// Fixed limit (ADR 0221): bounds the copy into the container.
 pub const COPY_LIMIT_FILES: usize = 500_000;
 /// Separator of the relative paths that the scan uses.
 pub const RELATIVE_SEPARATOR: &str = "/";
@@ -310,14 +314,19 @@ pub const LABEL_VALUE_SEPARATOR: char = '=';
 /// Prints `true` in the state output when the memory limit killed the container.
 pub const OOM_TRUE: &str = "true";
 /// Seconds a quick call (info, inspect, list, remove) may take.
+/// Fixed time (ADR 0221): a quick engine call must not hang.
 pub const QUICK_SECONDS: u64 = 60;
 /// Seconds a copy may take.
+/// Fixed time (ADR 0221): a copy that takes longer is given up.
 pub const COPY_SECONDS: u64 = 1800;
 /// Milliseconds between two looks at a running call.
+/// Fixed time (ADR 0221): how often a run looks at the engine.
 pub const POLL_MILLIS: u64 = 25;
 /// Most bytes read from the output of a call that is not a copy.
+/// Fixed limit (ADR 0221): bounds the output of an engine call.
 pub const OUTPUT_LIMIT_BYTES: u64 = 4_194_304;
 /// Most characters of an engine message that go into an error.
+/// Fixed limit (ADR 0221): keeps an error message short.
 pub const MESSAGE_LIMIT_CHARS: usize = 160;
 /// Start of the name of the folder that stages the copy in on the host.
 pub const STAGING_PREFIX: &str = "codeskimr-stage-";
@@ -421,8 +430,10 @@ pub const SUBNET_PREFIX: u8 = 28;
 /// The host number of the proxy in its range (the engine keeps number 1 for the gateway).
 pub const PROXY_HOST_NUMBER: u8 = 2;
 /// How long to wait between two looks whether the proxy listens, in milliseconds.
+/// Fixed time (ADR 0221): pause while the proxy starts.
 pub const PROXY_POLL_MILLIS: u64 = 100;
 /// How many looks at most (together about 10 seconds).
+/// Fixed limit (ADR 0221): bounds the wait for the proxy.
 pub const PROXY_POLL_TRIES: u32 = 100;
 /// What a run says when the proxy does not run after its start.
 pub const PROXY_DOWN_TEXT: &str = "the egress proxy did not start";
@@ -591,6 +602,7 @@ pub const VERIFY_ALLOWED_SECURITY_OPTIONS: &[&str] = &["no-new-privileges"];
 /// The shortest and the longest container id an engine prints (hexadecimal characters).
 pub const CONTAINER_ID_MIN_CHARS: usize = 12;
 /// The longest container id.
+/// Fixed limit (ADR 0221): an id of the engine is short.
 pub const CONTAINER_ID_MAX_CHARS: usize = 64;
 /// `create` printed no container id.
 pub const CONTAINER_ID_MISSING: &str = "the engine did not print the id of the created container";

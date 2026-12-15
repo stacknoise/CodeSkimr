@@ -33,6 +33,7 @@ pub const STATS_CODE_MAP_TITLE: &str = i18n::COMMAND_STATS_CODE_MAP_TITLE;
 /// Description key of `stats.code_map`.
 pub const STATS_CODE_MAP_DESCRIPTION: &str = i18n::COMMAND_STATS_CODE_MAP_DESCRIPTION;
 /// Files of the code map if the caller names no limit, and the most it ever holds.
+/// Default, tunable (ADR 0221): the caller may name a lower limit.
 pub const CODE_MAP_LIMIT: u32 = 2000;
 /// How many folders of a path make the group of a file in the code map.
 pub const CODE_MAP_GROUP_DEPTH: usize = 2;
@@ -55,6 +56,7 @@ pub const SYMBOLS_PATH_REACH_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_PATH_REAC
 /// Steps of one read of the calls of a symbol: the direct ones.
 pub const DIRECT_DEPTH: u32 = 1;
 /// The most references one read of a symbol returns.
+/// Fixed limit (ADR 0221): protects the answer size of one read.
 pub const USAGES_LIMIT: u32 = 500;
 /// Id of the command that lists the code no test reaches (ADR 0218).
 pub const TESTS_UNTESTED: &str = "tests.untested";
@@ -69,8 +71,10 @@ pub const TESTS_FOR_SYMBOL_TITLE: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_TITLE;
 /// Description key of `tests.for_symbol`.
 pub const TESTS_FOR_SYMBOL_DESCRIPTION: &str = i18n::COMMAND_TESTS_FOR_SYMBOL_DESCRIPTION;
 /// Rows of the list of `tests.untested` and tests of `tests.for_symbol` if the caller names no limit.
+/// Default, tunable (ADR 0221): the caller may name another limit.
 pub const TESTS_LIMIT: u32 = 100;
 /// The most rows `tests.untested` and `tests.for_symbol` give.
+/// Fixed limit (ADR 0221): protects the answer size.
 pub const TESTS_LIMIT_MAX: u32 = 1000;
 /// How near the tests reach a symbol: in a few steps (`tests.untested`).
 pub const REACH_DIRECT: &str = "direct";
@@ -91,12 +95,14 @@ pub const ANSWER_LANGUAGE_EN: &str = "en";
 /// Id of the command of the quick search.
 pub const SEARCH_QUERY: &str = "search.query";
 /// Most hits the quick search returns.
+/// Default, tunable (ADR 0221): the caller may name another limit.
 pub const SEARCH_LIMIT: u32 = 50;
 /// How many hits a search with a kind filter looks at before it keeps the ones of the kind.
 pub const SEARCH_KIND_FETCH: u32 = 1000;
 /// The fewest hits a project gets in a search over all projects.
 pub const SEARCH_MIN_SHARE: u32 = 5;
 /// The most files a search returns.
+/// Fixed limit (ADR 0221): the file list is a hint, not a result list.
 pub const SEARCH_FILE_LIMIT: u32 = 10;
 /// Title key of `search.query`.
 pub const SEARCH_TITLE: &str = i18n::COMMAND_SEARCH_QUERY_TITLE;
@@ -125,8 +131,10 @@ pub const NUMBER_SEPARATOR: &str = ": ";
 /// The mark of a code fence.
 pub const FENCE_MARK: &str = "```";
 /// Most entries a pseudocode answer may have; more is not an answer to take.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
 pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
 /// Most characters one sentence of a pseudocode answer may have.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
 pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
 /// A line end.
 pub const LINE_JOIN: &str = "\n";

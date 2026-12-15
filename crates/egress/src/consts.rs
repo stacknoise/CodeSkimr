@@ -5,8 +5,10 @@ pub const HTTPS_PORT: u16 = 443;
 /// Separates host and port in the target of a `CONNECT` request.
 pub const PORT_SEPARATOR: char = ':';
 /// Longest host name (RFC 1035) in characters.
+/// Fixed limit (ADR 0221): RFC 1035 sets it.
 pub const HOST_MAX_CHARS: usize = 253;
 /// Longest label of a host name in characters.
+/// Fixed limit (ADR 0221): RFC 1035 sets it.
 pub const HOST_LABEL_MAX_CHARS: usize = 63;
 /// Separates the labels of a host name.
 pub const HOST_LABEL_SEPARATOR: char = '.';
@@ -61,18 +63,25 @@ pub const REQUEST_LINE_SEPARATOR: char = ' ';
 /// Ends the head of a request.
 pub const HEAD_END: &[u8] = b"\r\n\r\n";
 /// Largest head of a request in bytes; a larger one is refused.
+/// Fixed limit (ADR 0221): protects the proxy from endless request heads.
 pub const HEAD_MAX_BYTES: usize = 8192;
 /// Bytes read from the client at once.
+/// Fixed limit (ADR 0221): internal read size, no user effect.
 pub const READ_CHUNK_BYTES: usize = 1024;
 /// Most connections the proxy serves at the same time; more are refused.
+/// Fixed limit (ADR 0221): protects the proxy from too many open sockets.
 pub const MAX_CONNECTIONS: usize = 64;
 /// Seconds the client has to send the head of its request.
+/// Fixed time (ADR 0221): a client that sends no head in time is dropped.
 pub const HEAD_SECONDS: u64 = 10;
 /// Seconds the proxy waits for the connection to the target.
+/// Fixed time (ADR 0221): a target that does not answer in time is given up.
 pub const CONNECT_SECONDS: u64 = 10;
 /// Seconds without data in either direction after which a tunnel is closed.
+/// Fixed time (ADR 0221): frees tunnels that nobody uses.
 pub const IDLE_SECONDS: u64 = 120;
 /// Longest part of a refused target that is written to the log, in characters.
+/// Fixed limit (ADR 0221): keeps a hostile target name out of the log.
 pub const LOG_TARGET_MAX_CHARS: usize = 260;
 /// What the proxy writes before a refused target (one line on its standard error).
 pub const LOG_REFUSED: &str = "refused ";
@@ -112,8 +121,10 @@ pub const ALLOW_TEXT: &str = "--allow holds no valid host name";
 pub const BIND_TEXT: &str = "cannot listen on the address";
 
 /// Milliseconds the accept loop waits after a failed `accept`, so a lasting error does not spin.
+/// Fixed time (ADR 0221): avoids a busy loop on a lasting error.
 pub const ACCEPT_ERROR_PAUSE_MS: u64 = 100;
 /// Seconds a write to the client or the target may take before the connection is dropped.
+/// Fixed time (ADR 0221): a stuck peer must not hold a connection.
 pub const WRITE_SECONDS: u64 = 30;
 /// The line the proxy writes to the standard error once it listens; the runner waits for it.
 pub const READY_LINE: &str = "listening";
