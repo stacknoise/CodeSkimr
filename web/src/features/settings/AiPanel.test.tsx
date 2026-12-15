@@ -60,8 +60,8 @@ describe("the settings of the AI explanation", () => {
   });
 
   it.each([
-    ["Wait (seconds)", "2", "300", { timeout_seconds: 300 }],
-    ["Longest answer (tokens)", "100", "8000", { max_output_tokens: 8000 }],
+    ["Wait", "2", "300", { timeout_seconds: 300 }],
+    ["Longest answer", "100", "8000", { max_output_tokens: 8000 }],
   ])(
     "saves %s and refuses a value that the server would refuse",
     async (label, bad, good, sent) => {
@@ -86,7 +86,9 @@ describe("the settings of the AI explanation", () => {
   it("refuses an address outside this computer without asking the server", async () => {
     serve({ "explain_ai.status": () => answer(status({ provider: "local" })) });
     render(() => <AiPanel />);
-    await waitFor(() => expect(screen.getByRole("radio", { name: /Local model/ })).toBeChecked());
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue("local"),
+    );
     const address = screen.getByDisplayValue("http://127.0.0.1:11434");
     fireEvent.input(address, { target: { value: "http://203.0.113.9:11434" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -131,5 +133,17 @@ describe("the settings of the AI explanation", () => {
     render(() => <AiPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
     expect(await screen.findByText("no key stored yet")).toBeInTheDocument();
+  });
+
+  it("shows only the fields of the chosen provider and changes them with the dropdown", async () => {
+    serve({ "explain_ai.status": () => answer(status()) });
+    render(() => <AiPanel />);
+    expect(await screen.findByRole("button", { name: "Enter key" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Address")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Provider" }), {
+      target: { value: "local" },
+    });
+    expect(screen.getByDisplayValue("http://127.0.0.1:11434")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enter key" })).toBeNull();
   });
 });

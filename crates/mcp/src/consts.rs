@@ -288,6 +288,10 @@ pub const RESOURCE_ARCHITECTURE: &str = "architecture";
 pub const RESOURCE_CONVENTIONS: &str = "conventions";
 /// Name of the resource that holds the catalogue of error codes.
 pub const RESOURCE_ERRORS: &str = "errors";
+/// What the call log writes before the kind of a resource that was read (ADR 0131): `resource:errors`.
+pub const RESOURCE_LOG_PREFIX: &str = "resource:";
+/// What the call log writes for a read of a URI that names no resource.
+pub const RESOURCE_LOG_UNKNOWN: &str = "resource";
 /// Media type of every resource: one JSON document.
 pub const RESOURCE_MIME_TYPE: &str = "application/json";
 /// Placeholder of the project in the URI template of a resource.

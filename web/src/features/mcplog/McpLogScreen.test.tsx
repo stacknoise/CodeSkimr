@@ -201,7 +201,9 @@ describe("the tab MCP", () => {
   it("changes the level, and asks first for full parameters", async () => {
     serveLog();
     render(() => <McpPanel />);
-    fireEvent.click(await screen.findByLabelText(/^Full parameters/));
+    fireEvent.change(await screen.findByRole("combobox", { name: "What the log keeps" }), {
+      target: { value: "params_full" },
+    });
     expect(screen.getByRole("alert")).toHaveTextContent("Keep full parameters?");
     fireEvent.click(screen.getByRole("button", { name: "Keep full parameters" }));
     await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "params_full" }));
@@ -210,7 +212,9 @@ describe("the tab MCP", () => {
   it("changes a level without a question", async () => {
     serveLog();
     render(() => <McpPanel />);
-    fireEvent.click(await screen.findByLabelText(/^Metadata/));
+    fireEvent.change(await screen.findByRole("combobox", { name: "What the log keeps" }), {
+      target: { value: "metadata" },
+    });
     await waitFor(() => expect(bodyOf("mcp_log.settings_set")).toEqual({ level: "metadata" }));
   });
 });

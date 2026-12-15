@@ -800,3 +800,43 @@ async fn a_caller_who_may_not_scan_cannot_force_a_new_reading_of_the_folder() {
     // Every reading of the call may be a reused one.
     assert!(freshness.reads.lock().unwrap().iter().all(|reuse| *reuse));
 }
+
+#[tokio::test]
+async fn a_read_of_a_resource_is_written_to_the_log_without_its_uri_or_document() {
+    let (mut client, watcher) = observed(McpState::default()).await;
+    let document = resource(&mut client, 2, "codeskimr://1/errors").await;
+    let refused = client
+        .call(
+            3,
+            "resources/read",
+            json!({ "uri": "codeskimr://9/errors" }),
+        )
+        .await;
+    assert!(refused["error"].is_object(), "{refused}");
+    let calls = watcher.calls.lock().unwrap();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(
+        (calls[0].tool.as_str(), calls[0].project, calls[0].code),
+        ("resource:errors", Some(1), None)
+    );
+    assert_eq!(calls[0].response_bytes, document.to_string().len() as u64);
+    assert_eq!(calls[0].params, None);
+    assert_eq!(calls[0].symbol, None);
+    assert_eq!(calls[1].code, Some(ErrorCode::ProjectNotRegistered));
+}
+
+#[tokio::test]
+async fn a_read_of_a_resource_on_a_switched_off_server_is_logged_with_mcp_204() {
+    let off = McpState {
+        enabled: false,
+        ..McpState::default()
+    };
+    let (mut client, watcher) = observed(off).await;
+    client
+        .call(2, "resources/read", json!({ "uri": ARCHITECTURE_URI }))
+        .await;
+    let calls = watcher.calls.lock().unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].tool, "resource:architecture");
+    assert_eq!(calls[0].code, Some(ErrorCode::McpSwitchedOff));
+}

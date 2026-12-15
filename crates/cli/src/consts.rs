@@ -1,7 +1,7 @@
 //! Fixed values of the command line: command and flag names, value placeholders, languages.
 
 /// Name of the program in usage lines.
-pub const BINARY_NAME: &str = "codeskimr";
+pub const BINARY_NAME: &str = codeskimr_shared::PROGRAM_NAME;
 /// Version shown by `--version`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

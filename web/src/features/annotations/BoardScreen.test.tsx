@@ -132,6 +132,17 @@ describe("the board of the tasks", () => {
     expect((screen.getByRole("button", { name: "Mine" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("shows the current status of each task in its status list", async () => {
+    serveBoard();
+    render(() => <BoardScreen />);
+    const values = async (title: string) => {
+      const card = (await screen.findByText(title)).closest("li")!;
+      return (within(card).getByRole("combobox", { name: "Status" }) as HTMLSelectElement).value;
+    };
+    expect(await values("Check the XML output")).toBe("in_progress");
+    expect(await values("Add a rounding test")).toBe("open");
+  });
+
   it("moves a task to another column with its status list", async () => {
     serveBoard();
     render(() => <BoardScreen />);
