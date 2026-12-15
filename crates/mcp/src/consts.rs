@@ -301,7 +301,15 @@ pub const RESOURCE_PROJECT_PLACEHOLDER: &str = "{project}";
 /// Between the name of a project and the name of a resource in a title.
 pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
 /// How many kinds of resource there are.
-pub const RESOURCE_KIND_COUNT: usize = 3;
+pub const RESOURCE_KIND_COUNT: usize = 4;
+/// The last part of the URI of the briefing (ADR 0238).
+pub const RESOURCE_BRIEFING: &str = "briefing";
+/// How many hotspot files and critical marks the briefing lists (ADR 0238). Fixed limit (ADR
+/// 0221): the briefing is read at the start of a conversation and stays short.
+pub const BRIEFING_LISTED: u32 = 5;
+/// The agent name under which the briefing reads the approved instructions: none is known when a
+/// resource is read.
+pub const BRIEFING_CLIENT: &str = "";
 
 /// How many changed paths `snapshot.changed_files` names at most; the rest is counted in
 /// `snapshot.changed_more` (ADR 0232). Fixed limit (ADR 0221): bounds an answer.

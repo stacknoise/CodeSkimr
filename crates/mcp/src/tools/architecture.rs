@@ -7,7 +7,7 @@ use codeskimr_domain::{
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json};
+use super::{Scope, SnapshotInfo, Tools, to_json};
 use crate::args::ArchitectureArgs;
 use crate::consts::{READ_TOOL_PERMISSION, WITHOUT_LAYER_LIMIT};
 use crate::error::McpError;
@@ -129,6 +129,14 @@ struct Answer {
     conventions: ConventionInfo,
 }
 
+/// The layers and the dependencies between them: the short form of the architecture, for the
+/// briefing.
+#[derive(Serialize)]
+pub(super) struct Brief {
+    layers: Vec<LayerInfo>,
+    dependencies: Vec<Dependency>,
+}
+
 fn layer(layer: &Layer) -> LayerInfo {
     LayerInfo {
         name: layer.name.as_str().to_owned(),
@@ -156,6 +164,18 @@ fn dependency(edge: &LayerEdge) -> Dependency {
 }
 
 impl Tools {
+    /// The layers of the project and the dependencies between them.
+    ///
+    /// # Errors
+    /// The code of a failing port.
+    pub(super) fn architecture_brief(&self, scope: &Scope) -> Result<Brief, McpError> {
+        let edges = self.index().layer_edges(scope.snapshot.id)?;
+        Ok(Brief {
+            layers: scope.project.layers.iter().map(layer).collect(),
+            dependencies: edges.iter().map(dependency).collect(),
+        })
+    }
+
     pub(super) fn conventions(&self) -> ConventionInfo {
         let limits = self.checker().limits();
         ConventionInfo {

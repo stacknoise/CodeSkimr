@@ -156,6 +156,10 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.
 
+## Briefing
+
+Die Ressource `codeskimr://<project>/briefing` fasst zusammen, was ein Agent zu Beginn wissen sollte: die Schichten, die freigegebenen Anweisungen des Projekts, wie frisch der Scan ist, wie weit Stufe 2 je Sprache reicht, die Dateien, die sich am meisten ändern, und die offenen kritischen Markierungen. Ein Teil, der sich nicht lesen ließ, sagt warum; die anderen bleiben. Ein Client, der Ressourcen anhängen kann, kann sie an jedes Gespräch hängen.
+
 ## Prompts
 
 Manche Agenten bieten die Prompts eines MCP-Servers als Befehle an (in Claude Code als `/mcp__codeskimr__before_change`). CodeSkimr hat drei; jeder gibt dem Agenten nur eine kurze Liste, welche Werkzeuge er in welcher Reihenfolge aufruft:

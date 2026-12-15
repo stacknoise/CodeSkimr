@@ -156,6 +156,10 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 Good habits for agents: call `find_similar_code` and `find_constants` before writing new code and `check_conventions` before a commit.
 
+## Briefing
+
+The resource `codeskimr://<project>/briefing` puts what an agent should know at the start into one short document: the layers, the approved instructions of the project, how fresh the scan is, how far level 2 reaches for each language, the files that change most and the open critical marks. A part that could not be read says why; the others stay. A client that attaches resources can attach it to every conversation.
+
 ## Prompts
 
 Some agents offer the prompts of an MCP server as commands (in Claude Code as `/mcp__codeskimr__before_change`). CodeSkimr has three; each one only gives the agent a short list of the tools to call and in which order:

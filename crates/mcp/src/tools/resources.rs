@@ -112,6 +112,7 @@ impl Tools {
                     conventions: self.conventions(),
                 })
             }
+            ResourceKind::Briefing => self.briefing(*principal, project),
             ResourceKind::Errors => {
                 let project = self.project(Some(project))?;
                 to_json(&ErrorsAnswer {

@@ -556,7 +556,7 @@ The local commands run as the local owner without login. After 1.0 the team edit
 | `list_snapshots` | project? | the kept snapshots, newest first, with the ids that `impact_of_diff` takes as base and target: the scan that wrote each, time, commit, files, symbols, the scans that confirmed it, time per step of saving, languages (ADR 0155, read-only) |
 | `impact_of_diff` | project, base?, target?, name?, cause?, kind?, public_only?, only_open? (filter before the cut, ADR 0117) | symbols added, removed, changed and moved between two snapshots, per changed symbol the usages with "adapted" or "not touched" (ADR 0097, from 1.1, read-only) |
 
-**Resources:** `codeskimr://<project>/architecture`, `codeskimr://<project>/conventions`, `codeskimr://<project>/errors`.
+**Resources:** `codeskimr://<project>/architecture`, `codeskimr://<project>/briefing` (ADR 0238: layers, approved instructions, freshness, level 2 per language, hotspots and critical marks in one short document; a part that cannot be read says why), `codeskimr://<project>/conventions`, `codeskimr://<project>/errors`.
 
 **Prompts (ADR 0237):** `before_change` (optional `symbol`), `after_change`, `review_diff`: texts that name the tools to call and in which order. A prompt reads no project data and needs the right `read`.
 
