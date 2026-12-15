@@ -1,0 +1,60 @@
+{
+  "corpus": {
+    "repository": "https://github.com/google/gson",
+    "commit": "a961b0fe088f8558d00cc1b56e506a3656907a91",
+    "keep": "gson/src/main/java"
+  },
+  "answer_rule": "Answer in two parts: first a short explanation, then, as the very last line of your reply, one JSON object and nothing after it. Paths are relative to the working folder, as in gson/src/main/java/com/google/gson/Gson.java. Look only at the code in gson/src/main/java and ignore comments and documentation text.",
+  "tasks": [
+    {
+      "id": "rename",
+      "title": "Prepare a rename",
+      "prompt": "I want to rename the method nextLong() of the class com.google.gson.stream.JsonReader. Which files have to change: the declaration, every override and every call of this method (not of other methods with the same name)? The last line is {\"files\": [paths]}.",
+      "kind": "files",
+      "expected": [
+        "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+        "gson/src/main/java/com/google/gson/internal/bind/JsonTreeReader.java",
+        "gson/src/main/java/com/google/gson/internal/bind/TypeAdapters.java",
+        "gson/src/main/java/com/google/gson/internal/bind/JdkOptionalTypeAdapters.java"
+      ]
+    },
+    {
+      "id": "impact",
+      "title": "Reach of a change",
+      "prompt": "I am going to change the class com.google.gson.internal.ConstructorConstructor. Which files other than ConstructorConstructor.java itself use that class (as a type, a field, a parameter, a call or a constructor call)? The last line is {\"files\": [paths]}.",
+      "kind": "files",
+      "expected": [
+        "gson/src/main/java/com/google/gson/Gson.java",
+        "gson/src/main/java/com/google/gson/GsonBuilder.java",
+        "gson/src/main/java/com/google/gson/internal/UnsafeAllocator.java",
+        "gson/src/main/java/com/google/gson/internal/bind/MapTypeAdapterFactory.java",
+        "gson/src/main/java/com/google/gson/internal/bind/JsonAdapterAnnotationTypeAdapterFactory.java",
+        "gson/src/main/java/com/google/gson/internal/bind/CollectionTypeAdapterFactory.java",
+        "gson/src/main/java/com/google/gson/internal/bind/ReflectiveTypeAdapterFactory.java"
+      ]
+    },
+    {
+      "id": "duplicate",
+      "title": "Find existing code",
+      "prompt": "I am about to write a helper that turns a primitive class such as int.class into its wrapper class such as Integer.class. Does the code base already have one? Give the file and the method name. The last line is {\"files\": [path], \"method\": \"name\"}.",
+      "kind": "method",
+      "expected": ["gson/src/main/java/com/google/gson/internal/Primitives.java"],
+      "expected_method": "wrap"
+    },
+    {
+      "id": "verify",
+      "title": "Check an unfinished change",
+      "prompt": "A colleague started renaming the method isLenient() of com.google.gson.stream.JsonReader to isLenientMode() and has so far changed only JsonReader.java (the change is in the working folder, not committed). Which other files still call JsonReader.isLenient() and would no longer compile? JsonWriter has its own isLenient(), which is not affected. The last line is {\"files\": [paths]}.",
+      "kind": "files",
+      "patch": {
+        "path": "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+        "from": "public final boolean isLenient()",
+        "to": "public final boolean isLenientMode()"
+      },
+      "expected": [
+        "gson/src/main/java/com/google/gson/ToNumberPolicy.java",
+        "gson/src/main/java/com/google/gson/internal/bind/JsonTreeReader.java"
+      ]
+    }
+  ]
+}

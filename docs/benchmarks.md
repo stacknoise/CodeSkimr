@@ -91,6 +91,14 @@ The number of analysis threads is `scan.max_workers` (0 means one per core). Lan
 
 `mcp_log/insert_batch_64` and `mcp_log/list_page_200` (`crates/adapters/storage/benches/mcp_log.rs`, ADR 0131) measure what the MCP call log costs the catalog on a full log of 10,000 rows: the batch of 64 rows the writer thread inserts, and the page of 200 rows the UI reads. A call itself only reads the switch from memory and hands its row to a queue, so these two numbers are what the log can cost a scan that shares the catalog. They have no absolute budget; the comparison against the base commit tells whether a change made the log slower.
 
+## Agent A/B test
+
+`tools/agent-bench` (ADR 0239, `tools/agent-bench/README.md`) measures whether an agent does better with the MCP server than without it. It gives the `claude` CLI four tasks on `google/gson` (rename, reach of a change, finding existing code, checking an unfinished change), once with `Read`, `Grep` and `Glob` only and once with the server added, and scores the answer against a model solution (F1 of the file list). It records tokens (cache included), tool calls, turns, seconds and cost per run. It is no CI job and no budget: it needs a model and costs money, so it runs by hand and the result is written here.
+
+**Size of `tools/list`.** Every client reads the answer to `tools/list` once per session before it asks anything. Measured on 2026-12-15 (build of `main` at 5440f53): 34 tools, 74,069 characters, roughly 18,500 tokens at 4 characters per token. The concept of the work package assumed about 23,000 characters; the list has grown with the tools since. This is the figure that decides whether the tool profiles of C3 are worth building.
+
+**Results of the runs:** not yet measured. The script was checked end to end against a stand-in for `claude` (scan, patch, MCP start, reading the stream, scoring), but the cloud session that wrote it has no sign-in for the CLI. The table is added here when a run has been made.
+
 ## Binary size
 
 There is no absolute limit (ADR 0222, blueprint 16.1). The release program, with the UI inside, may grow by at most `growth_percent` (5) over `bytes` in `tools/ci/binary-size-reference.toml`; the job `build (ubuntu-latest)` builds it after the UI exists and runs `tools/ci/check_binary_size.sh`. A pull request that grows the program on purpose sets `bytes` to the new size and says why. The release profile in `Cargo.toml` strips the symbols (12 MiB less on Linux). Reference of 2026-12-11: 88,182,696 bytes as the CI runner builds it (about 4 MB more than a local build with a different toolchain, so take the value from the CI log, `bytes, reference` line of the step "Binary size against the reference"); 20 MiB of it are the manual images. Locally: `npm run build` in `web/`, `cargo build --release -p codeskimr`, `tools/ci/check_binary_size.sh`. A build without `web/dist` is about 24 MiB smaller and says nothing about the real size.

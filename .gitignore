@@ -16,3 +16,4 @@
 __pycache__/
 *.pyc
 /tools/abaplint-scip/node_modules
+/tools/agent-bench/out/
