@@ -59,6 +59,18 @@ function MemberFacts(props: { info: SymbolInfo; member: MemberRow }) {
   return <Facts items={items()} />;
 }
 
+/** The facts of the selected member in the middle column, where an export page has no source to
+ * show (and no right column). */
+export function ExportMemberFacts() {
+  return (
+    <Show when={shownType()}>
+      {(info) => (
+        <Show when={shownMember()}>{(row) => <MemberFacts info={info()} member={row()} />}</Show>
+      )}
+    </Show>
+  );
+}
+
 /** The panel of a shown symbol: the tab Info holds the source of a type, or the facts of a member
  * (whose source has the middle column). */
 function Tabbed(props: { project: number; target: Target; info: SymbolInfo }) {

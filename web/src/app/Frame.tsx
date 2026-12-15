@@ -7,6 +7,7 @@ import { t } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
 import { activeProject } from "../shared/project/active";
 import { cx } from "../shared/ui/cx";
+import { onExportPage } from "../shared/ui/exportPage";
 import { Icon } from "../shared/ui/Icon";
 import { BREADCRUMB_SLASH, CURRENT_PAGE, LOGO_LETTER, RAIL_OWNER, type Route } from "./consts";
 import styles from "./App.module.css";
@@ -69,9 +70,11 @@ export function TopBar(props: { children?: JSX.Element }) {
       </div>
       {props.children}
       <SearchField />
-      <HelpLink />
-      <JobsButton />
-      <Bell />
+      <Show when={!onExportPage()}>
+        <HelpLink />
+        <JobsButton />
+        <Bell />
+      </Show>
     </header>
   );
 }
