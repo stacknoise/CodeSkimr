@@ -51,6 +51,12 @@ function addressWith(parts: Record<string, string | null>): string {
   return window.location.pathname + (text === "" ? "" : QUERY_START + text) + window.location.hash;
 }
 
+/** The address that the current one gets when parts of its query change, as a link target: for
+ * a link that can be opened in a new tab or copied. */
+export function hrefWith(parts: Record<string, string | null>): string {
+  return addressWith(parts);
+}
+
 /** Changes parts of the query of the address without a new entry of the history. */
 export function writeQuery(parts: Record<string, string | null>): void {
   tryReplace(window.history.state, addressWith(parts));
