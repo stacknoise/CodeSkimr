@@ -69,24 +69,34 @@ pub const EXECUTABLE_SUFFIXES: &[&str] = if cfg!(windows) {
 };
 
 /// How long a loop waits before it looks at the child again.
+/// Fixed time (ADR 0221): how often a run looks at the child.
 pub const POLL_INTERVAL: Duration = Duration::from_millis(20);
 /// How often memory and output folder are measured; both cost more than a look at the child.
+/// Fixed time (ADR 0221): measuring costs more than a look at the child.
 pub const MEASURE_INTERVAL: Duration = Duration::from_millis(250);
 /// How long the version probe of a tool may take.
+/// Fixed time (ADR 0221): a version probe must not hang.
 pub const PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 /// Memory a version probe may use, in bytes (1 GiB).
+/// Fixed limit (ADR 0221): a version probe is a small job.
 pub const PROBE_MAX_MEMORY: u64 = 1024 * 1024 * 1024;
 /// Output a version probe may write, in bytes.
+/// Fixed limit (ADR 0221): a version probe is a small job.
 pub const PROBE_MAX_OUTPUT: u64 = 64 * 1024;
 /// How long to wait for the readers of the console after the child ended.
+/// Fixed time (ADR 0221): time for the console readers after the child ended.
 pub const DRAIN_GRACE: Duration = Duration::from_millis(500);
 /// Size of one read from a console pipe.
+/// Fixed limit (ADR 0221): internal read size, no user effect.
 pub const READ_CHUNK: usize = 8 * 1024;
 /// Most bytes of each console stream that are kept (the end of it).
+/// Fixed limit (ADR 0221): keeps the end of the console only.
 pub const CAPTURE_BYTES: usize = 32 * 1024;
 /// Most bytes of the console that go into a log line or an error (its beginning and its end).
+/// Fixed limit (ADR 0221): keeps log lines and errors short.
 pub const EXCERPT_BYTES: usize = 2 * 1024;
 /// Deepest folder level that is measured in the output folder.
+/// Fixed limit (ADR 0221): bounds the measure of the output folder.
 pub const MAX_SCAN_DEPTH: usize = 32;
 /// The mark between the beginning and the end of a shortened console text.
 pub const EXCERPT_GAP: &str = " [...] ";
@@ -102,6 +112,7 @@ pub const LOG_CODE: &str = "code";
 pub const LOG_FILE: &str = "file";
 /// The largest file the runner removes as a scratch file of an indexer: what an indexer writes
 /// for its own use is a few lines, a larger file is the work of a person.
+/// Fixed limit (ADR 0221): a larger file is the work of a person.
 pub const SCRATCH_FILE_MAX_BYTES: u64 = 65_536;
 /// Log event: a file that the indexer left in the project folder was removed.
 pub const SCRATCH_REMOVED_EVENT: &str = "scratch_file_removed";
@@ -115,6 +126,7 @@ pub const INDEXER_NOTE_NAME: &str = "indexer";
 /// Separates the process id from its start time in a note.
 pub const NOTE_SEPARATOR: char = ' ';
 /// How long a run folder without a note is left alone: it may just have been created.
+/// Fixed time (ADR 0221): a new run folder may have no note yet.
 pub const ORPHAN_GRACE: Duration = Duration::from_secs(60);
 /// Reason of an error: the list of running processes cannot be read.
 pub const NO_PROCESS_LIST: &str = "no process list";
@@ -122,12 +134,15 @@ pub const NO_PROCESS_LIST: &str = "no process list";
 pub const NO_SUCH_PROCESS: &str = "no such process";
 /// How many seconds the start time of a process may differ from the one in a note: the start
 /// time is computed from the boot time of the system, which can shift a little.
+/// Fixed time (ADR 0221): the start time of a process can shift a little.
 pub const START_TOLERANCE_SECONDS: u64 = 2;
 /// Characters that cannot be part of the name of an environment variable.
 pub const FORBIDDEN_ENV_NAME_CHARS: [char; 2] = ['=', '\0'];
 /// How long the end of a run waits for the leader to be gone after the group was killed.
+/// Fixed time (ADR 0221): a leader that stays is given up.
 pub const KILL_WAIT: Duration = Duration::from_secs(10);
 /// How often the end of a run asks whether the leader is gone.
+/// Fixed time (ADR 0221): how often the end of a run asks for the leader.
 pub const KILL_POLL: Duration = Duration::from_millis(10);
 /// Value of the log field `code` when a stopped indexer was still running after the kill.
 pub const SURVIVED_CODE: &str = "indexer-survived-kill";
@@ -152,6 +167,7 @@ pub const PACKAGE_JSON: &str = "package.json";
 /// The key of the version in it.
 pub const PACKAGE_VERSION_KEY: &str = "version";
 /// Largest `package.json` that is read, in bytes.
+/// Fixed limit (ADR 0221): a hostile repository must not use unbounded memory.
 pub const MAX_PACKAGE_JSON_BYTES: u64 = 1_048_576;
 /// Folder of the run that holds the files the indexer reads: the script and the list of files.
 pub const INPUT_DIR_NAME: &str = "input";

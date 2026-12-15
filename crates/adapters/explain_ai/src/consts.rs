@@ -19,6 +19,7 @@ pub const ROLE_USER: &str = "user";
 /// The role of the message that carries the instruction (local models).
 pub const ROLE_SYSTEM: &str = "system";
 /// Most bytes of an answer that are read.
+/// Fixed limit (ADR 0221): bounds the answer of the model server.
 pub const MAX_RESPONSE_BYTES: u64 = 1_048_576;
 /// The scheme of an unencrypted local endpoint.
 pub const SCHEME_HTTP: &str = "http";
@@ -87,8 +88,10 @@ pub const LINE_END: u8 = b'\n';
 /// The byte that may stand in front of a line end.
 pub const LINE_RETURN: u8 = b'\r';
 /// Most bytes that are read of an answer that arrives in parts.
+/// Fixed limit (ADR 0221): bounds a streamed answer.
 pub const MAX_STREAM_BYTES: usize = 4_194_304;
 /// Longest time one answer may take, however long it keeps sending, in seconds (one hour).
+/// Fixed time (ADR 0221): a stream may not run for ever.
 pub const STREAM_TOTAL_SECONDS: u64 = 3600;
 /// Type of the event of Anthropic that opens a message.
 pub const EVENT_MESSAGE_START: &str = "message_start";

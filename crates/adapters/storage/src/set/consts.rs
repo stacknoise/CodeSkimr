@@ -15,11 +15,14 @@ pub const APPLICATION_ID: i64 = 0x434B_534D;
 pub const PRAGMA_APPLICATION_ID: &str = "application_id";
 
 /// Most project files that stay open; the least recently used is closed first.
+/// Fixed limit (ADR 0221): bounds the open file handles.
 pub const OPEN_FILES_MAX: usize = 32;
 /// How long a removal waits for the calls that still use the file, and how long it retries to
 /// delete a file that the system still holds, in milliseconds.
+/// Fixed time (ADR 0221): a file that the system holds is given up.
 pub const REMOVAL_WAIT_MS: u64 = 30_000;
 /// The pause between two tries of the removal, in milliseconds.
+/// Fixed time (ADR 0221): pause between two tries.
 pub const REMOVAL_PAUSE_MS: u64 = 50;
 
 /// The reason of a removal that gave up because a call still uses the file.
