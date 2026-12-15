@@ -13,6 +13,7 @@ mod args;
 mod consts;
 mod error;
 mod observe;
+mod prompts;
 mod resources;
 mod server;
 mod tools;

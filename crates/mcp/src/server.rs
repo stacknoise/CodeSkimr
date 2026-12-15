@@ -25,11 +25,11 @@ use codeskimr_i18n::Messages;
 use rmcp::ErrorData;
 use rmcp::ServerHandler;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-    JsonObject, ListResourceTemplatesResult, ListResourcesResult, ListToolsResult,
-    PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult,
-    Resource, ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig, Tool,
-    ToolAnnotations,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, GetPromptRequestParams,
+    GetPromptResponse, GetPromptResult, Implementation, JsonObject, ListPromptsResult,
+    ListResourceTemplatesResult, ListResourcesResult, ListToolsResult, PaginatedRequestParams,
+    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
+    ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
 };
 use rmcp::schemars::JsonSchema;
 use rmcp::service::{RequestContext, RoleServer};
@@ -60,6 +60,7 @@ use crate::consts::{
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
+use crate::prompts::{PromptEntry, prompt_entries};
 use crate::resources::{self, ResourceKind};
 use crate::tools::{RefreshMode, RefreshReport, Tools};
 
@@ -71,6 +72,7 @@ pub struct McpServer {
     definitions: Vec<Tool>,
     instructions: String,
     resource_texts: Vec<(ResourceKind, String)>,
+    prompts: Vec<PromptEntry>,
     principal: Principal,
     observed: Option<Observed>,
 }
@@ -293,6 +295,14 @@ fn resource_failure(error: &McpError) -> ErrorData {
     ErrorData::resource_not_found(report.description, data)
 }
 
+/// The answer to a request for a prompt that failed: invalid parameters, with the code in the
+/// data as the error of a tool has it.
+fn prompt_failure(error: &McpError) -> ErrorData {
+    let report = error.report();
+    let data = serde_json::to_value(&report).ok();
+    ErrorData::invalid_params(report.description, data)
+}
+
 /// The answer with what `refresh` did, as a field of its own (ADR 0232).
 fn with_refresh(mut answer: Value, report: Option<RefreshReport>) -> Value {
     let field = report.and_then(|found| serde_json::to_value(found).ok());
@@ -336,6 +346,7 @@ impl McpServer {
             tools: Arc::new(tools),
             definitions: definitions(messages)?,
             resource_texts: resource_texts(messages)?,
+            prompts: prompt_entries(messages)?,
             instructions: messages
                 .format(TEXT_LANGUAGE, MCP_SERVER_INSTRUCTIONS, None)
                 .map_err(CodedError::caused_by)?,
@@ -547,6 +558,24 @@ impl McpServer {
         })
     }
 
+    /// The messages of the prompt a request names. A caller who may not read and a
+    /// name that is no prompt look alike (ADR 0044), a switched-off server is `MCP-204` and a bad
+    /// argument is `MCP-101`.
+    fn prompt(&self, request: &GetPromptRequestParams) -> Result<GetPromptResult, ErrorData> {
+        if !self.switched_on() {
+            return Err(prompt_failure(&McpError::SwitchedOff));
+        }
+        let entry = self
+            .prompts
+            .iter()
+            .find(|entry| entry.name() == request.name)
+            .filter(|_| self.resources_allowed())
+            .ok_or_else(|| prompt_failure(&unknown_tool()))?;
+        entry
+            .render(request.arguments.as_ref())
+            .map_err(|error| prompt_failure(&error))
+    }
+
     /// The resources of every project the caller may see.
     fn resource_entries(&self) -> Result<Vec<Resource>, ErrorData> {
         let projects = self
@@ -602,6 +631,7 @@ impl ServerHandler for McpServer {
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
+                .enable_prompts()
                 .build(),
         )
         .with_server_info(Implementation::new(SERVER_NAME, SERVER_VERSION))
@@ -677,6 +707,31 @@ impl ServerHandler for McpServer {
         self.read_blocking(request.uri, &context)
             .await
             .map(Into::into)
+    }
+
+    fn list_prompts(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListPromptsResult, ErrorData>> + Send + '_ {
+        // Nothing while the switch is off or without the right to read, like the tool list.
+        let prompts = if self.resources_allowed() {
+            self.prompts.iter().map(PromptEntry::definition).collect()
+        } else {
+            Vec::new()
+        };
+        std::future::ready(Ok(ListPromptsResult {
+            prompts,
+            ..ListPromptsResult::default()
+        }))
+    }
+
+    fn get_prompt(
+        &self,
+        request: GetPromptRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<GetPromptResponse, ErrorData>> + Send + '_ {
+        std::future::ready(self.prompt(&request).map(Into::into))
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {

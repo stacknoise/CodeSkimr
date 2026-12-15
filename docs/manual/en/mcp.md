@@ -154,6 +154,18 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 Good habits for agents: call `find_similar_code` and `find_constants` before writing new code and `check_conventions` before a commit.
 
+## Prompts
+
+Some agents offer the prompts of an MCP server as commands (in Claude Code as `/mcp__codeskimr__before_change`). CodeSkimr has three; each one only gives the agent a short list of the tools to call and in which order:
+
+| Prompt          | What it tells the agent                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `before_change` | what to look up before it changes code: instructions, context, usages, similar code and the tests; takes an optional `symbol`    |
+| `after_change`  | to call `verify_change` and to work every point that is `open`; a point that is `unknown` is not done                            |
+| `review_diff`   | how to review a change: the checklist, the usages that no change touched, the symbols no test reaches; it changes no code        |
+
+A prompt reads no project and changes nothing. They need the right to read and are empty while MCP is switched off.
+
 ## Instructions for agents
 
 A project can keep written instructions for the agents that work on it: how its code is structured, which conventions apply, what must not be touched. They live in the project database, with a scope (the whole project, a folder, a module or a symbol), and four MCP tools hand them out. People read, approve and write them on the page Instructions of the app, described in the chapter [Instructions](instructions.md).

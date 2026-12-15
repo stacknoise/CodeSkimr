@@ -382,3 +382,17 @@ pub const CHECK_TESTS: &str = "tests_reach_changes";
 pub const VERIFY_NOTE: &str = "The change is the difference between the newest scan and the one before it, so the answer holds for the files that the newest scan saw. Usages and tests are counted from the references of the scan: dynamic calls, reflection and configuration are not seen, so an empty list is no proof. Nothing here ran a test or a compiler.";
 /// `usages[].status` of `impact_of_diff`: the holder of the usage is not part of the change.
 pub const USAGE_NOT_TOUCHED: &str = "not_touched";
+
+/// Name of the prompt that says what to look up before a change (ADR 0237).
+pub const PROMPT_BEFORE_CHANGE: &str = "before_change";
+/// Name of the prompt that says what to do after a change.
+pub const PROMPT_AFTER_CHANGE: &str = "after_change";
+/// Name of the prompt that says how to review a change.
+pub const PROMPT_REVIEW_DIFF: &str = "review_diff";
+/// How many prompts there are.
+pub const PROMPT_KIND_COUNT: usize = 3;
+/// The longest `symbol` a prompt takes, in characters. Fixed limit (ADR 0221): the text of a
+/// prompt must stay short.
+pub const PROMPT_SYMBOL_MAX_CHARS: usize = 200;
+/// Between the label and the symbol in the line that names the symbol.
+pub const PROMPT_SYMBOL_SEPARATOR: &str = " ";

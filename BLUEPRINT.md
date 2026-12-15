@@ -558,6 +558,8 @@ The local commands run as the local owner without login. After 1.0 the team edit
 
 **Resources:** `codeskimr://<project>/architecture`, `codeskimr://<project>/conventions`, `codeskimr://<project>/errors`.
 
+**Prompts (ADR 0237):** `before_change` (optional `symbol`), `after_change`, `review_diff`: texts that name the tools to call and in which order. A prompt reads no project data and needs the right `read`.
+
 **Rules:**
 
 - Read-only by default; `rescan`, `verify_change` (ADR 0235, it may scan the changed files, only for a caller with the right `scan`), `write_instruction` (ADR 0153) and `edit_architecture` (ADR 0188) are the only tools with a side effect. `edit_architecture` writes the project file in the working folder only, behind a preview and a digest, and the program starts no Git process: the agent commits the change itself.

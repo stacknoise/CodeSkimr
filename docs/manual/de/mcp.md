@@ -154,6 +154,18 @@ Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeug
 
 Gute Gewohnheiten für Agenten: `find_similar_code` und `find_constants` aufrufen, bevor neuer Code entsteht, und `check_conventions` vor einem Commit.
 
+## Prompts
+
+Manche Agenten bieten die Prompts eines MCP-Servers als Befehle an (in Claude Code als `/mcp__codeskimr__before_change`). CodeSkimr hat drei; jeder gibt dem Agenten nur eine kurze Liste, welche Werkzeuge er in welcher Reihenfolge aufruft:
+
+| Prompt          | Was er dem Agenten sagt                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before_change` | was er vor einer Änderung nachschlägt: Anweisungen, Kontext, Verwendungen, ähnlichen Code und die Tests; nimmt ein optionales `symbol`        |
+| `after_change`  | `verify_change` aufzurufen und jeden Punkt mit `open` abzuarbeiten; ein Punkt mit `unknown` ist nicht erledigt                                |
+| `review_diff`   | wie er eine Änderung prüft: die Prüfliste, die Verwendungen, die keine Änderung berührt, die Symbole, die kein Test erreicht; er ändert nichts |
+
+Ein Prompt liest kein Projekt und ändert nichts. Er braucht das Recht zu lesen und ist leer, solange MCP ausgeschaltet ist.
+
 ## Anweisungen für Agenten
 
 Ein Projekt kann geschriebene Anweisungen für die Agenten aufbewahren, die daran arbeiten: wie sein Code aufgebaut ist, welche Konventionen gelten, was nicht angefasst werden darf. Sie liegen in der Projektdatenbank, mit einem Geltungsbereich (das ganze Projekt, ein Ordner, ein Modul oder ein Symbol), und vier MCP-Werkzeuge geben sie aus. Menschen lesen, geben frei und schreiben sie auf der Seite Anweisungen der App, die im Kapitel [Anweisungen](anweisungen.md) beschrieben ist.
