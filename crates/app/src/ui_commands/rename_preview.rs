@@ -14,6 +14,7 @@ use codeskimr_application::rename::{self, RenameAsk, RenamePorts, RenamePreview}
 use codeskimr_application::rename_rows::{
     ConflictRow, LayerRow, PlaceRow, PreviewRows, SiteRow, TextRow,
 };
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, ProjectId, SymbolId};
 use serde::{Deserialize, Serialize};
@@ -155,7 +156,7 @@ impl Command for RenamePreviewCommand {
                 source: ports.source.as_ref(),
             },
             &RenameAsk {
-                project: &project,
+                project: &Layering::load(project.clone(), ports.index.as_ref(), snapshot)?,
                 snapshot,
                 symbol: &symbol,
                 new_name,

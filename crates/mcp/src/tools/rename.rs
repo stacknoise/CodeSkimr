@@ -118,7 +118,7 @@ impl Tools {
                 source: self.source_text(),
             },
             &RenameAsk {
-                project: &scope.project,
+                project: &self.layering(&scope)?,
                 snapshot: scope.snapshot.id,
                 symbol: &found,
                 new_name,

@@ -9,9 +9,10 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{SymbolKey, SymbolLabel, UsageEntry};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Confidence, Direction, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, Permission, Project, ProjectId,
+    Confidence, Direction, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, Permission, ProjectId,
     ReferenceKind, SnapshotId, SymbolId, UsageQuery,
 };
 use serde::{Deserialize, Serialize};
@@ -165,7 +166,7 @@ fn sites(entries: Vec<UsageEntry>) -> Vec<Site> {
 /// The state of one walk.
 struct Walker<'a> {
     ports: &'a UsagesPorts,
-    project: &'a Project,
+    project: &'a Layering,
     snapshot: SnapshotId,
     input: SequenceInput,
     depth: u32,
@@ -272,6 +273,7 @@ impl SymbolSequence {
     fn sequence(&self, input: SequenceInput) -> Result<SequenceOut, CodedError> {
         let ports = &self.ports;
         let (project, snapshot) = ports.current(ProjectId::new(input.project))?;
+        let project = Layering::load(project, ports.index.as_ref(), snapshot)?;
         let detail = ports
             .index
             .symbol(snapshot, &SymbolKey::Id(SymbolId::new(input.symbol)))?
