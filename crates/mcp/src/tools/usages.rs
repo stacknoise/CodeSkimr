@@ -250,7 +250,7 @@ impl Tools {
         let usages: Vec<Usage> = page.entries.iter().map(usage).collect();
         let verified = usages.iter().filter(|found| found.site.verified).count();
         to_json(&UsagesAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             direction: direction_label(direction),
             depth: depth.value,
@@ -307,7 +307,7 @@ impl Tools {
         let via_bridge =
             self.bridge_answer(&scope, found.symbol.id, Direction::Incoming, limit.value)?;
         to_json(&ImpactAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
             depth: self.max_depth(),
             total: page.total,

@@ -126,6 +126,12 @@ impl Tools {
         let notice = (detail.members.len() > members.len())
             .then(|| truncation_notice(self.max_limit(), Some(detail.members.len())));
         let layering = Layering::load(scope.project.clone(), self.index(), scope.snapshot.id)?;
-        to_json(&answer(scope.info, &layering, &detail, members, notice))
+        to_json(&answer(
+            scope.info.clone(),
+            &layering,
+            &detail,
+            members,
+            notice,
+        ))
     }
 }

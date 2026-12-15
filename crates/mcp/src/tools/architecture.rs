@@ -180,7 +180,7 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let edges = self.index().layer_edges(scope.snapshot.id)?;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             project: scope.project.name.as_str().to_owned(),
             layers: scope.project.layers.iter().map(layer).collect(),
             dependencies: edges.iter().map(dependency).collect(),

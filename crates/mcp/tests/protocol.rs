@@ -10,7 +10,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, PermissionSet, Principal};
 use codeskimr_i18n::Messages;
 use codeskimr_mcp::McpServer;
-use common::tools;
+use common::{FakeFreshness, FakeScanner, tools, tools_fresh};
 use rmcp::ServiceExt;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, split};
@@ -602,4 +602,182 @@ async fn a_server_that_is_switched_off_lists_and_reads_no_resource() {
         .call(3, "resources/read", json!({ "uri": ARCHITECTURE_URI }))
         .await;
     assert_eq!(read["error"]["data"]["code"], "MCP-204");
+}
+
+/// A client of tools over a folder that looks as `freshness` says.
+#[cfg(test)]
+async fn connected_fresh(
+    principal: Principal,
+    (scanner, freshness): (Arc<FakeScanner>, Arc<FakeFreshness>),
+) -> Client {
+    let messages = Messages::load().unwrap();
+    let server = McpServer::new(tools_fresh(scanner, freshness), &messages, principal).unwrap();
+    serve(server).await
+}
+
+#[cfg(test)]
+async fn search_with(client: &mut Client, extra: Value) -> Value {
+    let mut arguments = json!({"query": "order"});
+    arguments
+        .as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    client
+        .call(
+            5,
+            "tools/call",
+            json!({"name": "search_symbols", "arguments": arguments}),
+        )
+        .await
+}
+
+#[tokio::test]
+async fn an_answer_says_whether_the_folder_changed_since_the_scan() {
+    let scanner = Arc::new(FakeScanner::default());
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner, Arc::new(FakeFreshness::default())),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({})).await;
+    let snapshot = &answer["result"]["structuredContent"]["snapshot"];
+    assert_eq!(snapshot["stale"], false);
+    assert!(snapshot.get("changed_files").is_none());
+    assert!(
+        answer["result"]["structuredContent"]
+            .get("refresh")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn a_stale_answer_names_the_changed_files() {
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            FakeFreshness::changed(&["src/a.cs", "src/b.cs"]),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({})).await;
+    let snapshot = &answer["result"]["structuredContent"]["snapshot"];
+    assert_eq!(snapshot["stale"], true);
+    assert_eq!(snapshot["changed_files"], json!(["src/a.cs", "src/b.cs"]));
+}
+
+#[tokio::test]
+async fn an_unknown_state_of_the_folder_is_null_never_current() {
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (Arc::new(FakeScanner::default()), FakeFreshness::unknown()),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({})).await;
+    assert!(answer["result"]["structuredContent"]["snapshot"]["stale"].is_null());
+}
+
+#[tokio::test]
+async fn refresh_if_stale_scans_the_changed_files_first() {
+    let scanner = Arc::new(FakeScanner::default());
+    let freshness = FakeFreshness::changed(&["src/a.cs"]);
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner.clone(), freshness.clone()),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    assert_ne!(answer["result"]["isError"], true);
+    let report = &answer["result"]["structuredContent"]["refresh"];
+    assert_eq!(report["outcome"], "scanned");
+    assert_eq!(report["changed"], 1);
+    assert_eq!(scanner.asked.lock().unwrap().len(), 1);
+    // The folder is read afresh, never from a reading of the moments before.
+    assert_eq!(freshness.reads.lock().unwrap().first(), Some(&false));
+}
+
+#[tokio::test]
+async fn refresh_if_stale_leaves_a_fresh_folder_alone() {
+    let scanner = Arc::new(FakeScanner::default());
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner.clone(), Arc::new(FakeFreshness::default())),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    assert_eq!(
+        answer["result"]["structuredContent"]["refresh"]["outcome"],
+        "fresh"
+    );
+    assert!(scanner.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn refresh_if_stale_never_scans_without_the_scan_permission() {
+    let scanner = Arc::new(FakeScanner::default());
+    let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
+    let mut client = connected_fresh(
+        read_only,
+        (scanner.clone(), FakeFreshness::changed(&["src/a.cs"])),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    let content = &answer["result"]["structuredContent"];
+    assert_eq!(content["refresh"]["outcome"], "no_permission");
+    assert_eq!(content["snapshot"]["stale"], true);
+    assert!(scanner.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_failing_refresh_does_not_fail_the_tool() {
+    let scanner = Arc::new(FakeScanner {
+        fail: true,
+        ..FakeScanner::default()
+    });
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner, FakeFreshness::changed(&["src/a.cs"])),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    assert_ne!(answer["result"]["isError"], true);
+    let report = &answer["result"]["structuredContent"]["refresh"];
+    assert_eq!(report["outcome"], "failed");
+    assert!(report["code"].as_str().is_some());
+}
+
+#[tokio::test]
+async fn refresh_never_is_the_default_and_other_values_are_refused() {
+    let scanner = Arc::new(FakeScanner::default());
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner.clone(), FakeFreshness::changed(&["src/a.cs"])),
+    )
+    .await;
+    let never = search_with(&mut client, json!({"refresh": "never"})).await;
+    assert_ne!(never["result"]["isError"], true);
+    assert!(
+        never["result"]["structuredContent"]
+            .get("refresh")
+            .is_none()
+    );
+    assert!(scanner.asked.lock().unwrap().is_empty());
+    let wrong = search_with(&mut client, json!({"refresh": "always"})).await;
+    assert_eq!(wrong["result"]["isError"], true);
+}
+
+#[tokio::test]
+async fn only_the_reading_tools_announce_the_argument_refresh() {
+    let mut client = connected().await;
+    let listed = client.call(2, "tools/list", json!({})).await;
+    let tools = listed["result"]["tools"].as_array().unwrap();
+    let has_refresh = |name: &str| {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        tool["inputSchema"]["properties"].get("refresh").is_some()
+    };
+    assert!(has_refresh("search_symbols"));
+    assert!(has_refresh("get_context"));
+    assert!(!has_refresh("rescan"));
+    assert!(!has_refresh("write_instruction"));
+    assert!(!has_refresh("get_instructions"));
 }

@@ -81,7 +81,7 @@ You ask: "I want to make `Submit` async. What do I have to look at?"
 4. It calls `get_instructions` for the path of the file and reads what the project says about it.
 5. After the change it calls `check_conventions` and `check_rules`, and the answer tells you what is left to fix.
 
-An answer says which snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`). After you changed files, ask the agent to call `rescan` first.
+An answer says which snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`). `snapshot.stale` says whether files changed since that scan: `true` means the answer may describe code that no longer exists (`snapshot.changed_files` names some of the files), `false` means the folder is as the scan saw it, and `null` means that cannot be told, which is never "current". After you changed files, ask the agent to call `rescan` first, or to pass `refresh: "if_stale"` to any reading tool: the tool then scans the changed files before it answers. That needs the permission `scan`; without it the answer stays marked as stale.
 
 ## The tools
 

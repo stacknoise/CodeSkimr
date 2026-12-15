@@ -188,7 +188,7 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let Some(symbol) = args.symbol.as_deref() else {
             let page = self.test_reach().untested(scope.snapshot.id, &asked)?;
-            return untested_answer(scope.info, &page, window);
+            return untested_answer(scope.info.clone(), &page, window);
         };
         let found = self.find_symbol(&scope, symbol)?;
         let only_checked = asked.only_checked;
@@ -204,7 +204,7 @@ impl Tools {
             ))
         });
         to_json(&TestsAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             note: TESTS_NOTE,
             symbol: place_of(&found.symbol),
             total,

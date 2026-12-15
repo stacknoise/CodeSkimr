@@ -173,7 +173,7 @@ impl Tools {
             || found.left_out.len() > window.limit
             || window.clamped;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             total: rows.len(),
             counts: counts(&found),
             next_offset: window.next_offset(rows.len()),

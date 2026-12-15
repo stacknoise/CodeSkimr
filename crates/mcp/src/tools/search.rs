@@ -68,7 +68,7 @@ impl Tools {
             })
             .collect();
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             hits,
             notice: cut.then(|| truncation_notice(limit.value, None)),
         })

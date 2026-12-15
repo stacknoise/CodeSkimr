@@ -20,6 +20,7 @@ mod path;
 mod patterns;
 mod project;
 mod reachable;
+mod refresh;
 mod rename;
 mod rescan;
 mod resources;
@@ -47,9 +48,9 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::instructions::InstructionService;
 use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
-    ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck, ReferencePlaces,
-    ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText,
-    SymbolDetail, SymbolKey, UsageIndex,
+    ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
+    ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
+    SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
@@ -66,15 +67,27 @@ use serde_json::Value;
 use crate::consts::{ARG_DEPTH, ARG_SYMBOL, MIN_LIMIT, PARAM_PROJECT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
 pub use conventions::conventions_answer;
+pub(crate) use refresh::{RefreshMode, RefreshReport};
 pub use resources::ResourceProject;
 
 /// Which snapshot an answer is based on and how old it is.
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SnapshotInfo {
     /// Id of the snapshot.
     pub id: u64,
     /// Seconds since the snapshot was taken, zero if the clock went backwards.
     pub age_seconds: u64,
+    /// Whether a file of the project folder changed, was added or went away since the scan
+    /// (ADR 0230): `true` means the answer may describe code that no longer exists, `false` means
+    /// the folder is as the scan saw it, `null` means that cannot be told (a Git source, a folder
+    /// that cannot be read). `null` never means "current".
+    pub stale: Option<bool>,
+    /// The paths that differ from the snapshot, sorted and cut at a fixed number; left out if none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changed_files: Vec<String>,
+    /// How many more paths differ than `changed_files` names; left out if none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changed_more: Option<u64>,
 }
 
 /// A project and its newest snapshot.
@@ -159,6 +172,8 @@ pub struct Ports {
     pub pattern_languages: Arc<dyn PatternLanguages>,
     /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
     pub drift: Arc<dyn DriftHistory>,
+    /// Whether the files of a project changed since its newest scan, for `stale` (ADR 0230).
+    pub freshness: Arc<dyn ProjectFreshness>,
 }
 
 /// The tools of the server; all of them only read except `rescan`.
@@ -192,6 +207,7 @@ pub struct Tools {
     text: Arc<dyn SourceText>,
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
+    freshness: Arc<dyn ProjectFreshness>,
     limits: McpLimits,
     risks: RiskLimits,
     default_project: Option<ProjectId>,
@@ -252,6 +268,7 @@ impl Tools {
             text: ports.text,
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
+            freshness: ports.freshness,
             limits,
             risks,
             default_project,
@@ -343,7 +360,7 @@ impl Tools {
             .index
             .latest_snapshot(id)?
             .ok_or(McpError::ProjectNotScanned(id.get()))?;
-        let info = self.snapshot_info(&snapshot);
+        let info = self.fresh_snapshot_info(id, &snapshot, true);
         Ok(Scope {
             project,
             snapshot,
@@ -351,13 +368,44 @@ impl Tools {
         })
     }
 
-    /// Which snapshot it is and how old it is now.
+    /// Which snapshot it is and how old it is now; whether the folder changed is not told.
     pub(crate) fn snapshot_info(&self, snapshot: &Snapshot) -> SnapshotInfo {
         let age = self.clock.now().0.saturating_sub(snapshot.created.0);
         SnapshotInfo {
             id: snapshot.id.get(),
             age_seconds: u64::try_from(age).unwrap_or_default(),
+            stale: None,
+            changed_files: Vec::new(),
+            changed_more: None,
         }
+    }
+
+    /// Like [`Self::snapshot_info`], with what the project folder says about the snapshot
+    /// (ADR 0230). With `reuse` a reading of the folder from the last moments may be used again.
+    pub(crate) fn fresh_snapshot_info(
+        &self,
+        project: ProjectId,
+        snapshot: &Snapshot,
+        reuse: bool,
+    ) -> SnapshotInfo {
+        let fresh = self
+            .freshness
+            .freshness(project, crate::consts::STALE_LISTED_FILES, reuse);
+        SnapshotInfo {
+            stale: fresh.stale,
+            changed_files: fresh.changed,
+            changed_more: (fresh.changed_more > 0).then_some(fresh.changed_more),
+            ..self.snapshot_info(snapshot)
+        }
+    }
+
+    /// Whether the folder differs from the newest snapshot, read afresh.
+    pub(crate) fn freshness_now(
+        &self,
+        project: ProjectId,
+    ) -> codeskimr_application::ports::Freshness {
+        self.freshness
+            .freshness(project, crate::consts::STALE_LISTED_FILES, false)
     }
 
     pub(crate) fn scanner(&self) -> &dyn ProjectScanner {

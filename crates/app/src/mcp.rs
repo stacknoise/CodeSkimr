@@ -25,6 +25,7 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::config_files;
 use crate::fresh_layers::FreshLayers;
+use crate::freshness::FolderFreshness;
 use crate::instruction_service::instruction_service;
 use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
@@ -297,28 +298,32 @@ fn rescan_scanner(
     )
 }
 
+/// The analysis ports and the scanner of `rescan` that works over them.
+fn analysed(
+    context: (&Arc<SqliteStore>, &Config, &Locations),
+    channels: (EventBus, &Arc<Secrets>),
+    sources: (Option<Arc<dyn LimitSource>>, RunningScans),
+) -> Result<(Analysis, Arc<dyn ProjectScanner>), CodedError> {
+    let analysis = build_analysis(context.1, context.2)?;
+    let scanner = rescan_scanner(&analysis, context, channels, sources);
+    Ok((analysis, scanner))
+}
+
 /// The ports of the tools: the store for everything it implements, the analysis ports the
 /// convention check and the snippet fingerprints read files and language packs through, and the
 /// scanner for `rescan`.
 fn build_ports(
     store: Arc<SqliteStore>,
     config: &Config,
-    Wiring {
-        locations,
-        messages,
-        runner,
-        running,
-        limits,
-    }: Wiring<'_>,
+    wiring: Wiring<'_>,
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
-    let analysis = build_analysis(config, locations)?;
-    let scanner = rescan_scanner(
-        &analysis,
+    let locations = wiring.locations;
+    let (analysis, scanner) = analysed(
         (&store, config, locations),
         (events, secrets),
-        (limits, running),
-    );
+        (wiring.limits, wiring.running),
+    )?;
     Ok(Ports {
         projects: store.clone(),
         usages: store.clone(),
@@ -326,12 +331,13 @@ fn build_ports(
         references: store.clone(),
         places: store.clone(),
         checker: convention_checker(&analysis, config),
+        freshness: FolderFreshness::shared(&store, &analysis.discovery),
         snippets: analysis.snippets,
         clock: Arc::new(SystemClock),
         scanner,
         catalog: store.clone(),
-        tool_check: tool_checker(&store, (locations, runner))?,
-        messages,
+        tool_check: tool_checker(&store, (locations, wiring.runner))?,
+        messages: wiring.messages,
         keys: Arc::new(FolderKeys),
         key_sources: config.keys.clone(),
         annotations: store.clone(),
