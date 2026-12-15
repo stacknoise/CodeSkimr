@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { SETTINGS_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -7,7 +7,6 @@ import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
 import { ColumnWidths } from "../../shared/table/ResizableHead";
-import type { SortState } from "../../shared/table/sort";
 import { SortHeads } from "../../shared/table/SortHeads";
 import { TONE } from "../../shared/ui/consts";
 import { Pill } from "../../shared/ui/Pill";
@@ -20,32 +19,35 @@ import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { COLUMN, COLUMN_HEADS, COLUMNS, DEFAULT_SORT, MCP_LOG_TABLE_KEY, POLL_MS } from "./consts";
 import { Detail } from "./Detail";
 import { Filters } from "./Filters";
-import { passes, sortCalls } from "./filter";
 import {
   clearMcpLog,
   exportMcpCalls,
   loadMcpLog,
   loadMcpSettings,
   mcpCalls,
+  mcpChoices,
   mcpFailure,
+  mcpFilter,
   mcpLive,
   mcpLoaded,
+  mcpMatching,
   mcpSettings,
+  mcpSort,
   NO_FILTER,
+  setMcpFilter,
+  setMcpSort,
 } from "./store";
-import type { McpCall, McpFilter } from "./types";
+import type { McpCall } from "./types";
 import styles from "./McpLogScreen.module.css";
 import { bindSortToAddress } from "../../shared/table/addressSort";
 
 const columns = createTableColumns(MCP_LOG_TABLE_KEY, COLUMNS);
-const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
-const [filter, setFilter] = createSignal<McpFilter>(NO_FILTER);
 const [selected, setSelected] = createSignal<number | null>(null);
 
 /** Forgets the filter, the sort and the choice of a call (the tests of the screen). */
 export function resetMcpScreen(): void {
-  setFilter(NO_FILTER);
-  setSort(DEFAULT_SORT);
+  setMcpFilter(NO_FILTER);
+  setMcpSort(DEFAULT_SORT);
   setSelected(null);
 }
 
@@ -57,7 +59,7 @@ const projectName = (id: number): string =>
 function Heads() {
   return (
     <thead>
-      <SortHeads columns={columns} heads={COLUMN_HEADS} sort={sort()} onSort={setSort} />
+      <SortHeads columns={columns} heads={COLUMN_HEADS} sort={mcpSort()} onSort={setMcpSort} />
     </thead>
   );
 }
@@ -137,7 +139,6 @@ function Row(props: { call: McpCall }) {
 
 /** The table of the calls that pass the filter. */
 function Table(props: { shown: readonly McpCall[] }) {
-  bindSortToAddress(MCP_LOG_TABLE_KEY, sort, setSort, DEFAULT_SORT);
   return (
     <div class={styles.wrap}>
       <table
@@ -148,9 +149,7 @@ function Table(props: { shown: readonly McpCall[] }) {
         <ColumnWidths columns={columns} />
         <Heads />
         <tbody>
-          <For each={sortCalls(props.shown, currentLanguage(), sort())}>
-            {(call) => <Row call={call} />}
-          </For>
+          <For each={props.shown}>{(call) => <Row call={call} />}</For>
         </tbody>
       </table>
     </div>
@@ -226,19 +225,19 @@ function OffNotice() {
 
 /** The table, the count of what is shown and the detail panel of the selected call. */
 function Body() {
-  const shown = () => mcpCalls().filter((call) => passes(call, filter()));
+  const shown = () => mcpCalls();
   const chosen = () => mcpCalls().find((call) => call.id === selected());
   return (
     <>
       <Filters
-        calls={mcpCalls()}
-        filter={filter()}
+        choices={mcpChoices()}
+        filter={mcpFilter()}
         projectName={projectName}
-        onChange={setFilter}
+        onChange={setMcpFilter}
       />
       <Actions shown={shown()} />
       <p class={styles.note}>
-        {t(I18N_KEYS.MCP_LOG_SHOWN, { shown: shown().length, total: mcpCalls().length })}
+        {t(I18N_KEYS.MCP_LOG_SHOWN, { shown: shown().length, total: mcpMatching() })}
       </p>
       <Show when={jumpMissing()}>
         <p class={styles.note} role="status" onClick={clearJump}>
@@ -260,9 +259,11 @@ function Body() {
   );
 }
 
-/** The screen "MCP log": every call of an agent through MCP, as a table with a detail panel
- * (ADR 0131). The log is read again every two seconds while "Live" is on. */
-export function McpLogScreen() {
+/** Reads the log when the screen opens, again when the filter or the sort changes (the server
+ * filters and sorts before it cuts, ADR 0205), and every two seconds while "Live" is on. */
+function useLogReading() {
+  bindSortToAddress(MCP_LOG_TABLE_KEY, mcpSort, setMcpSort, DEFAULT_SORT);
+  createEffect(on([mcpFilter, mcpSort], () => void loadMcpLog(), { defer: true }));
   onMount(() => {
     void loadMcpLog();
     void loadMcpSettings();
@@ -274,6 +275,12 @@ export function McpLogScreen() {
     }, POLL_MS);
     onCleanup(stop);
   });
+}
+
+/** The screen "MCP log": every call of an agent through MCP, as a table with a detail panel
+ * (ADR 0131). */
+export function McpLogScreen() {
+  useLogReading();
   return (
     <>
       <header>
@@ -291,7 +298,7 @@ export function McpLogScreen() {
         )}
       </Show>
       <Show
-        when={mcpLoaded() && mcpCalls().length === 0 && mcpFailure() === null}
+        when={mcpLoaded() && mcpChoices().clients.length === 0 && mcpFailure() === null}
         fallback={<Body />}
       >
         <p class={styles.note}>{t(I18N_KEYS.MCP_LOG_EMPTY)}</p>

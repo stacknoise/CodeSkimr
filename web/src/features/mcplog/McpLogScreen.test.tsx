@@ -52,9 +52,23 @@ const SETTINGS: McpSettings = {
   keep_bytes: 67_108_864,
 };
 
+const LOG = {
+  schema: 1,
+  calls: CALLS,
+  matching: 3,
+  clients: ["claude-code 2.1", "cursor 0.4"],
+  tools: ["search_symbols", "find_usages", "get_symbol"],
+  projects: [7],
+};
+
+function lastListBody(): Record<string, unknown> {
+  const calls = fetchMock.mock.calls.filter(([path]) => String(path).endsWith("mcp_log.list"));
+  return JSON.parse(String(calls.at(-1)?.[1].body));
+}
+
 function serveLog(settings: McpSettings = SETTINGS) {
   serve({
-    "mcp_log.list": () => answer({ schema: 1, calls: CALLS }),
+    "mcp_log.list": () => answer(LOG),
     "mcp_log.settings": () => answer(settings),
     "mcp_log.settings_set": () => answer({ ...settings, enabled: false }),
     "mcp_log.clear": () => answer({ cleared: 3 }),
@@ -79,15 +93,31 @@ describe("the screen MCP log", () => {
     expect(screen.getByText("MCP-202")).toBeInTheDocument();
   });
 
-  it("narrows the table by the filter and by errors only", async () => {
+  it("sends the filter and the sort to the server, which filters and sorts before it cuts", async () => {
     serveLog();
     render(() => <McpLogScreen />);
     await screen.findByRole("table");
+    expect(lastListBody().errors_only).toBeUndefined();
     fireEvent.click(screen.getByRole("switch", { name: "Errors only" }));
-    expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: "Errors only" }));
-    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "util" } });
-    expect(screen.getByText("1 of 3 calls")).toBeInTheDocument();
+    await waitFor(() => expect(lastListBody().errors_only).toBe(true));
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: " util " } });
+    await waitFor(() => expect(lastListBody().search).toBe("util"));
+    fireEvent.change(screen.getByLabelText("Tool"), { target: { value: "find_usages" } });
+    await waitFor(() => expect(lastListBody().tool).toBe("find_usages"));
+    fireEvent.click(screen.getByRole("button", { name: /^Time taken/ }));
+    await waitFor(() =>
+      expect(lastListBody().sort).toEqual({ column: "duration", descending: true }),
+    );
+  });
+
+  it("says how many calls match the filter, not how many were read", async () => {
+    serve({
+      "mcp_log.list": () => answer({ ...LOG, matching: 4_200 }),
+      "mcp_log.settings": () => answer(SETTINGS),
+    });
+    render(() => <McpLogScreen />);
+    await screen.findByRole("table");
+    expect(screen.getByText("3 of 4,200 calls")).toBeInTheDocument();
   });
 
   it("offers the values of a dropdown alphabetically after All", async () => {
@@ -118,7 +148,7 @@ describe("the screen MCP log", () => {
 
   it("greys out the symbol of a call without a project and says why", async () => {
     serve({
-      "mcp_log.list": () => answer({ schema: 1, calls: [call({ project: null })] }),
+      "mcp_log.list": () => answer({ ...LOG, calls: [call({ project: null })], matching: 1 }),
       "mcp_log.settings": () => answer(SETTINGS),
     });
     render(() => <McpLogScreen />);

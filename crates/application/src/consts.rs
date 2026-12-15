@@ -497,6 +497,28 @@ pub const MCP_LOG_KEEP_MS: i64 = 604_800_000;
 pub const MCP_LOG_KEEP_COUNT: u32 = 10_000;
 /// At most this many bytes of text stay in the MCP log: 64 MB.
 pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
+/// How many calls `mcp_log.list` answers when the input names no limit.
+pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
+/// The most calls `mcp_log.list` answers. Fixed limit (ADR 0221): bounds what a caller can ask for.
+pub const MCP_LOG_LIST_MAX: u32 = 1_000;
+/// Column of the MCP log: when the call started.
+pub const MCP_LOG_COLUMN_TIME: &str = "time";
+/// Column of the MCP log: the client.
+pub const MCP_LOG_COLUMN_CLIENT: &str = "client";
+/// Column of the MCP log: the tool.
+pub const MCP_LOG_COLUMN_TOOL: &str = "tool";
+/// Column of the MCP log: the project.
+pub const MCP_LOG_COLUMN_PROJECT: &str = "project";
+/// Column of the MCP log: the symbol.
+pub const MCP_LOG_COLUMN_SYMBOL: &str = "symbol";
+/// Column of the MCP log: how long the call took.
+pub const MCP_LOG_COLUMN_DURATION: &str = "duration";
+/// Column of the MCP log: the size of the answer.
+pub const MCP_LOG_COLUMN_SIZE: &str = "size";
+/// Column of the MCP log: the main count of the answer.
+pub const MCP_LOG_COLUMN_RESULTS: &str = "results";
+/// Column of the MCP log: the result, `ok` or the code of a failure.
+pub const MCP_LOG_COLUMN_STATUS: &str = "status";
 
 /// Name of the file in the project folder that lists the known convention findings (ADR 0142).
 pub const BASELINE_FILE: &str = ".codeskimr-conventions-baseline.toml";

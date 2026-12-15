@@ -149,3 +149,40 @@ fn a_secret_of_a_call_is_in_neither_the_list_nor_the_export_nor_the_settings() {
         assert!(!text.contains("ghp_"), "secret in {name}");
     }
 }
+
+#[test]
+fn the_list_sorts_before_the_cut_and_refuses_an_unknown_column() {
+    use codeskimr_application::mcp_log_input::McpLogSortInput;
+    let store = store();
+    let mut slow = call("slow_tool", None);
+    slow.duration_ms = 900;
+    store
+        .insert(&[slow, call("find_usages", None)], 50)
+        .unwrap();
+    let list = McpLogList { log: store };
+    let who = principal::resolve();
+    let sorted = |column: &str| McpLogListInput {
+        sort: Some(McpLogSortInput {
+            column: column.to_owned(),
+            descending: true,
+        }),
+        limit: Some(1),
+        ..McpLogListInput::default()
+    };
+    let slowest = list.run(&who, sorted("duration")).unwrap();
+    let refused = list.run(&who, sorted("nonsense"));
+    assert_eq!(
+        (
+            slowest.calls[0].tool.as_str(),
+            slowest.matching,
+            slowest.tools,
+            refused.is_err(),
+        ),
+        (
+            "slow_tool",
+            2,
+            vec!["find_usages".to_owned(), "slow_tool".to_owned()],
+            true
+        )
+    );
+}

@@ -4,17 +4,21 @@ use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpCall, McpCallRow, McpLog, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpState,
-    McpTransport,
+    McpCall, McpCallRow, McpLog, McpLogChoices, McpLogColumn, McpLogFilter, McpLogLevel,
+    McpLogLimits, McpLogSort, McpLogStats, McpState, McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 use rusqlite::{Connection, Row, params};
 
 use super::SqliteStore;
 use super::consts::{
-    MCP_CLEAR, MCP_INSERT, MCP_KEY_ENABLED, MCP_KEY_HTTP, MCP_KEY_LEVEL, MCP_KEY_STDIO, MCP_LIST,
-    MCP_PRUNE_AGE, MCP_PRUNE_BYTES, MCP_PRUNE_COUNT, MCP_STATE_LIST, MCP_STATE_SET, MCP_STATS,
-    MCP_VALUE_OFF, MCP_VALUE_ON,
+    MCP_ASCENDING, MCP_CLEAR, MCP_CLIENTS, MCP_COUNT_HEAD, MCP_DESCENDING, MCP_FILTER, MCP_INSERT,
+    MCP_KEY_ENABLED, MCP_KEY_HTTP, MCP_KEY_LEVEL, MCP_KEY_STDIO, MCP_LIST_HEAD, MCP_ORDER_HEAD,
+    MCP_ORDER_NEWEST, MCP_ORDER_NULL_LAST, MCP_ORDER_TAIL, MCP_PROJECTS, MCP_PRUNE_AGE,
+    MCP_PRUNE_BYTES, MCP_PRUNE_COUNT, MCP_SORT_CLIENT, MCP_SORT_DURATION, MCP_SORT_PROJECT,
+    MCP_SORT_RESULTS, MCP_SORT_SIZE, MCP_SORT_STATUS, MCP_SORT_SYMBOL, MCP_SORT_TIME,
+    MCP_SORT_TOOL, MCP_STATE_LIST, MCP_STATE_SET, MCP_STATS, MCP_TOOLS, MCP_VALUE_OFF,
+    MCP_VALUE_ON,
 };
 use super::registry::Registry;
 use crate::codec::{Cols, column_int, id_from};
@@ -63,10 +67,15 @@ impl Registry {
         done
     }
 
-    /// The newest calls that match the filter.
+    /// The calls that match the filter, sorted before the cut at the limit; the newest first
+    /// without a sort.
     pub(crate) fn mcp_list(&self, filter: &McpLogFilter) -> StorageResult<Vec<McpCallRow>> {
         let conn = self.conn();
-        let mut statement = conn.prepare_cached(MCP_LIST)?;
+        let sql = format!(
+            "{MCP_LIST_HEAD}{MCP_FILTER}{}",
+            order_of(filter.sort.as_ref())
+        );
+        let mut statement = conn.prepare_cached(&sql)?;
         let rows = statement.query_map(
             params![
                 filter.client,
@@ -87,6 +96,39 @@ impl Registry {
             }
         }
         Ok(calls)
+    }
+
+    /// How many calls match the filter and the values of the dropdowns of the page.
+    pub(crate) fn mcp_choices(&self, filter: &McpLogFilter) -> StorageResult<McpLogChoices> {
+        let conn = self.conn();
+        let sql = format!("{MCP_COUNT_HEAD}{MCP_FILTER}");
+        let matching: i64 = conn.prepare_cached(&sql)?.query_row(
+            params![
+                filter.client,
+                filter.tool,
+                filter.project.map(column_int).transpose()?,
+                filter.errors_only,
+                filter.since_ms,
+                filter.search,
+            ],
+            |row| row.get(0),
+        )?;
+        let texts = |sql: &str| -> StorageResult<Vec<String>> {
+            let mut statement = conn.prepare_cached(sql)?;
+            let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+            Ok(rows.collect::<Result<Vec<_>, _>>()?)
+        };
+        let mut statement = conn.prepare_cached(MCP_PROJECTS)?;
+        let projects = statement
+            .query_map([], |row| row.get::<_, i64>(0))?
+            .map(|row| id_from(row?))
+            .collect::<StorageResult<Vec<_>>>()?;
+        Ok(McpLogChoices {
+            matching: id_from(matching)?,
+            clients: texts(MCP_CLIENTS)?,
+            tools: texts(MCP_TOOLS)?,
+            projects,
+        })
     }
 
     /// Deletes every call.
@@ -214,6 +256,36 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
     })
 }
 
+/// The order and the cut of the list: the sort that was asked for, the newest first without one.
+/// Only fixed pieces of text are put together, so no text of a caller reaches the statement.
+fn order_of(sort: Option<&McpLogSort>) -> String {
+    let Some(sort) = sort else {
+        return MCP_ORDER_NEWEST.to_owned();
+    };
+    let (expression, nullable) = match sort.column {
+        McpLogColumn::Time => (MCP_SORT_TIME, false),
+        McpLogColumn::Client => (MCP_SORT_CLIENT, false),
+        McpLogColumn::Tool => (MCP_SORT_TOOL, false),
+        McpLogColumn::Project => (MCP_SORT_PROJECT, true),
+        McpLogColumn::Symbol => (MCP_SORT_SYMBOL, true),
+        McpLogColumn::Duration => (MCP_SORT_DURATION, false),
+        McpLogColumn::Size => (MCP_SORT_SIZE, false),
+        McpLogColumn::Results => (MCP_SORT_RESULTS, true),
+        McpLogColumn::Status => (MCP_SORT_STATUS, false),
+    };
+    let direction = if sort.descending {
+        MCP_DESCENDING
+    } else {
+        MCP_ASCENDING
+    };
+    let missing = if nullable {
+        format!("{expression}{MCP_ORDER_NULL_LAST}")
+    } else {
+        String::new()
+    };
+    format!("{MCP_ORDER_HEAD}{missing}{expression}{direction}{MCP_ORDER_TAIL}")
+}
+
 impl McpLog for SqliteStore {
     fn insert(&self, calls: &[McpCall], busy_ms: u64) -> Result<(), CodedError> {
         self.registry
@@ -229,6 +301,10 @@ impl McpLog for SqliteStore {
 
     fn list(&self, filter: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
         self.registry.mcp_list(filter).map_err(CodedError::from)
+    }
+
+    fn choices(&self, filter: &McpLogFilter) -> Result<McpLogChoices, CodedError> {
+        self.registry.mcp_choices(filter).map_err(CodedError::from)
     }
 
     fn clear(&self) -> Result<u64, CodedError> {

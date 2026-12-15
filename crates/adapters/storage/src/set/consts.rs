@@ -176,14 +176,54 @@ pub const MCP_PRUNE_COUNT: &str = "DELETE FROM mcp_calls WHERE id NOT IN \
 /// Keeps the newest calls whose text adds up to at most the given bytes.
 pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COALESCE(MAX(id), 0) FROM \
     (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
-/// The newest calls that match the filter: client, tool, project, errors only, since, search, limit.
-pub const MCP_LIST: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
-    response_bytes, result_count, snapshot, code FROM mcp_calls \
-    WHERE (?1 IS NULL OR client = ?1) AND (?2 IS NULL OR tool = ?2) \
+/// The start of the list of calls; the filter and the order follow.
+pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
+    response_bytes, result_count, snapshot, code FROM mcp_calls WHERE ";
+/// The start of the count of the calls that match the filter.
+pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";
+/// The filter of the calls: client, tool, project, errors only, since, search.
+pub const MCP_FILTER: &str = "(?1 IS NULL OR client = ?1) AND (?2 IS NULL OR tool = ?2) \
     AND (?3 IS NULL OR project = ?3) AND (?4 = 0 OR code IS NOT NULL) \
     AND (?5 IS NULL OR at >= ?5) \
-    AND (?6 IS NULL OR instr(lower(coalesce(symbol, '') || ' ' || coalesce(params, '')), lower(?6)) > 0) \
-    ORDER BY id DESC LIMIT ?7";
+    AND (?6 IS NULL OR instr(lower(tool || ' ' || coalesce(symbol, '') || ' ' || coalesce(params, '')), lower(?6)) > 0)";
+/// The order and the cut of the list when no sort is asked for: the newest first.
+pub const MCP_ORDER_NEWEST: &str = " ORDER BY id DESC LIMIT ?7";
+/// The start of the order of a sort.
+pub const MCP_ORDER_HEAD: &str = " ORDER BY ";
+/// The end of the order of a sort: equal rows keep the newest first; then the cut.
+pub const MCP_ORDER_TAIL: &str = ", id DESC LIMIT ?7";
+/// A value that is missing comes last in either direction.
+pub const MCP_ORDER_NULL_LAST: &str = " IS NULL, ";
+/// The words of the direction.
+pub const MCP_ASCENDING: &str = " ASC";
+/// The words of the descending direction.
+pub const MCP_DESCENDING: &str = " DESC";
+/// The sort expression of the column time.
+pub const MCP_SORT_TIME: &str = "at";
+/// The sort expression of the column client.
+pub const MCP_SORT_CLIENT: &str = "client COLLATE NOCASE";
+/// The sort expression of the column tool.
+pub const MCP_SORT_TOOL: &str = "tool COLLATE NOCASE";
+/// The column project.
+pub const MCP_SORT_PROJECT: &str = "project";
+/// The column symbol.
+pub const MCP_SORT_SYMBOL: &str = "symbol";
+/// The sort expression of the column duration.
+pub const MCP_SORT_DURATION: &str = "duration_ms";
+/// The sort expression of the column size.
+pub const MCP_SORT_SIZE: &str = "response_bytes";
+/// The column results.
+pub const MCP_SORT_RESULTS: &str = "result_count";
+/// The sort expression of the column status: a call without a failure is `ok`, the first.
+pub const MCP_SORT_STATUS: &str = "coalesce(code, '') COLLATE NOCASE";
+/// The clients of the log, alphabetically.
+pub const MCP_CLIENTS: &str =
+    "SELECT DISTINCT client FROM mcp_calls ORDER BY client COLLATE NOCASE";
+/// The tools of the log, alphabetically.
+pub const MCP_TOOLS: &str = "SELECT DISTINCT tool FROM mcp_calls ORDER BY tool COLLATE NOCASE";
+/// The projects of the log, ascending.
+pub const MCP_PROJECTS: &str =
+    "SELECT DISTINCT project FROM mcp_calls WHERE project IS NOT NULL ORDER BY project";
 /// Deletes every call.
 pub const MCP_CLEAR: &str = "DELETE FROM mcp_calls";
 /// The number of calls and the bytes of their text.

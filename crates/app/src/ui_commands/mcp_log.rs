@@ -6,8 +6,9 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::mcp_log_input::McpLogListInput;
 use codeskimr_application::ports::{
-    McpCallRow, McpLog, McpLogFilter, McpLogLevel, McpLogLimits, McpState,
+    McpCallRow, McpLog, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpState,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
@@ -18,9 +19,9 @@ use serde_json::Value;
 use super::consts::{
     MCP_LOG_CLEAR, MCP_LOG_CLEAR_DESCRIPTION, MCP_LOG_CLEAR_TITLE, MCP_LOG_EXPORT,
     MCP_LOG_EXPORT_DESCRIPTION, MCP_LOG_EXPORT_TITLE, MCP_LOG_LEVELS, MCP_LOG_LIST,
-    MCP_LOG_LIST_DEFAULT, MCP_LOG_LIST_DESCRIPTION, MCP_LOG_LIST_MAX, MCP_LOG_LIST_TITLE,
-    MCP_LOG_SCHEMA, MCP_LOG_SETTINGS, MCP_LOG_SETTINGS_DESCRIPTION, MCP_LOG_SETTINGS_SET,
-    MCP_LOG_SETTINGS_SET_DESCRIPTION, MCP_LOG_SETTINGS_SET_TITLE, MCP_LOG_SETTINGS_TITLE,
+    MCP_LOG_LIST_DESCRIPTION, MCP_LOG_LIST_TITLE, MCP_LOG_SCHEMA, MCP_LOG_SETTINGS,
+    MCP_LOG_SETTINGS_DESCRIPTION, MCP_LOG_SETTINGS_SET, MCP_LOG_SETTINGS_SET_DESCRIPTION,
+    MCP_LOG_SETTINGS_SET_TITLE, MCP_LOG_SETTINGS_TITLE,
 };
 
 /// One call as the screens see it.
@@ -81,51 +82,16 @@ fn wire(row: McpCallRow) -> McpCallWire {
 pub struct McpLogOut {
     /// The version of this answer.
     pub schema: u32,
-    /// The calls, newest first.
+    /// The calls, in the order of the sort; the newest first without one.
     pub calls: Vec<McpCallWire>,
-}
-
-/// The input of `mcp_log.list`; every field narrows the list.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-pub struct McpLogListInput {
-    /// Only this client.
-    #[serde(default)]
-    pub client: Option<String>,
-    /// Only this tool.
-    #[serde(default)]
-    pub tool: Option<String>,
-    /// Only this project.
-    #[serde(default)]
-    pub project: Option<u64>,
-    /// Only calls that failed.
-    #[serde(default)]
-    pub errors_only: bool,
-    /// Only calls at or after this time, in milliseconds since the Unix epoch.
-    #[serde(default)]
-    pub since_ms: Option<i64>,
-    /// Only calls whose symbol or parameters contain this text.
-    #[serde(default)]
-    pub search: Option<String>,
-    /// At most this many calls; the default and the maximum are fixed.
-    #[serde(default)]
-    pub limit: Option<u32>,
-}
-
-impl McpLogListInput {
-    fn filter(self) -> McpLogFilter {
-        McpLogFilter {
-            client: self.client,
-            tool: self.tool,
-            project: self.project,
-            errors_only: self.errors_only,
-            since_ms: self.since_ms,
-            search: self.search.filter(|text| !text.is_empty()),
-            limit: self
-                .limit
-                .unwrap_or(MCP_LOG_LIST_DEFAULT)
-                .min(MCP_LOG_LIST_MAX),
-        }
-    }
+    /// How many calls match the filter, before the cut.
+    pub matching: u64,
+    /// The clients, tools and projects of the whole log, for the dropdowns of the filter.
+    pub clients: Vec<String>,
+    /// The tools of the whole log.
+    pub tools: Vec<String>,
+    /// The projects of the whole log.
+    pub projects: Vec<u64>,
 }
 
 /// The descriptor of a command of the log that only reads.
@@ -163,7 +129,7 @@ impl Command for McpLogList {
         read_log(
             self.log.as_ref(),
             *request.principal,
-            &request.input.filter(),
+            &request.input.filter()?,
         )
     }
 }
@@ -176,9 +142,19 @@ fn read_log(
     filter: &McpLogFilter,
 ) -> Result<McpLogOut, CodedError> {
     access::require(&principal, Permission::ReadSource)?;
+    let McpLogChoices {
+        matching,
+        clients,
+        tools,
+        projects,
+    } = log.choices(filter)?;
     Ok(McpLogOut {
         schema: MCP_LOG_SCHEMA,
         calls: log.list(filter)?.into_iter().map(wire).collect(),
+        matching,
+        clients,
+        tools,
+        projects,
     })
 }
 

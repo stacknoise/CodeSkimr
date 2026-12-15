@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    McpCallRow, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
+    McpCallRow, McpLogChoices, McpLogFilter, McpLogLevel, McpLogLimits, McpLogStats, McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_mcp::{LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
@@ -208,6 +208,9 @@ macro_rules! idle_log_methods {
         }
         fn list(&self, _: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError> {
             Ok(Vec::new())
+        }
+        fn choices(&self, _: &McpLogFilter) -> Result<McpLogChoices, CodedError> {
+            Ok(McpLogChoices::default())
         }
         fn clear(&self) -> Result<u64, CodedError> {
             Ok(0)

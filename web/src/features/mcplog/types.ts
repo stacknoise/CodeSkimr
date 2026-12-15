@@ -18,7 +18,21 @@ export interface McpCall {
 /** The answer of `mcp_log.list`. */
 export interface McpLogOut {
   schema: number;
+  /** The calls in the order of the sort, cut at the limit. */
   calls: McpCall[];
+  /** How many calls match the filter, before the cut. */
+  matching: number;
+  /** The clients, tools and projects of the whole log, for the dropdowns of the filter. */
+  clients: string[];
+  tools: string[];
+  projects: number[];
+}
+
+/** The values the dropdowns of the filter offer. */
+export interface McpChoices {
+  clients: readonly string[];
+  tools: readonly string[];
+  projects: readonly number[];
 }
 
 /** The answer of `mcp_log.settings` and `mcp_log.settings_set`. */

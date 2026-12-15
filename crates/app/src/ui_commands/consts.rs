@@ -920,10 +920,6 @@ pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_
 pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
 /// The version of the answers of the MCP log commands.
 pub const MCP_LOG_SCHEMA: u32 = 1;
-/// How many calls `mcp_log.list` answers when the input names no limit.
-pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
-/// The most calls `mcp_log.list` answers. Fixed limit (ADR 0221): bounds what a caller can ask for.
-pub const MCP_LOG_LIST_MAX: u32 = 1_000;
 
 /// The levels of the MCP log, in the order of the settings (ADR 0131).
 pub const MCP_LOG_LEVELS: [McpLogLevel; 4] = [

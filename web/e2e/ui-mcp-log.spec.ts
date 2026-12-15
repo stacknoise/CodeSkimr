@@ -77,9 +77,21 @@ const SETTINGS = {
 };
 
 async function fakeLog(page: Page, settings = SETTINGS): Promise<void> {
-  await page.route("**/api/v1/commands/mcp_log.list", (route) =>
-    route.fulfill({ json: { schema: 1, calls: CALLS } }),
-  );
+  await page.route("**/api/v1/commands/mcp_log.list", (route) => {
+    // The server filters; the fake answers the switch "Errors only" the same way.
+    const errorsOnly = Boolean(route.request().postDataJSON()?.errors_only);
+    const calls = errorsOnly ? CALLS.filter((call) => call.code !== null) : CALLS;
+    return route.fulfill({
+      json: {
+        schema: 1,
+        calls,
+        matching: calls.length,
+        clients: ["claude-code 2.1", "cursor 0.4"],
+        tools: ["find_usages", "get_symbol", "search_symbols"],
+        projects: [1],
+      },
+    });
+  });
   await page.route("**/api/v1/commands/mcp_log.settings", (route) =>
     route.fulfill({ json: settings }),
   );
@@ -116,7 +128,7 @@ for (const theme of THEMES) {
       await expect(gone).toBeDisabled();
       await expect(gone).toHaveAttribute("title", /names no project/);
       await page.getByRole("switch", { name: "Errors only" }).check();
-      await expect(page.getByText("1 of 3 calls")).toBeVisible();
+      await expect(page.getByText("1 of 1 calls")).toBeVisible();
       await page.getByRole("switch", { name: "Errors only" }).uncheck();
       await table.getByText("find_usages").click();
       const detail = page.getByRole("complementary");
