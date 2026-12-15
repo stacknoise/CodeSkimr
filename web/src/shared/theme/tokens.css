@@ -16,6 +16,10 @@
   --space-16: 16px;
   --space-24: 24px;
   --space-32: 32px;
+  --font-size-body: 12px;
+  --font-size-caption: 10px;
+  --font-size-label: 13px;
+  --font-size-small: 11px;
   --shadow-dialog: 0 18px 50px rgb(0 0 0 / 0.28);
   --shadow-drawer: -8px 0 24px rgb(0 0 0 / 0.12);
   --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.25);
