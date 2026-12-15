@@ -152,7 +152,7 @@ symbol = "Shop.Order.Total"
 
 ![Known findings listed with the switch "Show known"](../../screenshots/conventions-baseline/ui-baseline-known-petrol.png)
 
-**Seeing and changing single entries.** The button **View entries** opens a dialog with every entry of the baseline: rule, symbol, file, state and note.
+**Seeing and changing single entries.** The button **View entries** opens a dialog with every entry of the baseline: rule, symbol, path (the name with the symbol that contains it), file, state and note.
 
 - The state is _Finding still there_ or _done_ (nothing matches the entry any more), taken from the last check; you do not set "done" by hand, it follows from the check. A done entry drops out at the next update anyway; **Mark for deletion** marks them all for removal at once.
 - Filter by rule, state or text, sort by any column, widen the columns. Only the name of a symbol leads into the explorer.

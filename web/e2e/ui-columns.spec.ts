@@ -144,7 +144,7 @@ test("Enter on the handle of the hit list fits its column to the longest code li
 /** The note of an entry that is far longer than the 28rem a cell may start with. */
 const LONG_NOTE = "Known and accepted until the module is rewritten, ".repeat(6);
 /** The place of the note among the cells of an entry row. */
-const NOTE_CELL = 4;
+const NOTE_CELL = 5;
 /** How far a width may differ between two measurements (rounding of the layout). */
 const WIDTH_TOLERANCE_PX = 1;
 
@@ -160,10 +160,7 @@ async function entryWidths(table: Locator) {
   });
 }
 
-test("a long reason keeps the table in its box and the icon column at its width", async ({
-  page,
-  harness,
-}) => {
+test("a long reason does not widen the table or the icon column", async ({ page, harness }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openAndCheck(page, harness as Harness, "columnscap", ["hell", longSumSource(50)]);
   await page.getByRole("button", { name: /Update baseline/ }).click();
@@ -184,8 +181,9 @@ test("a long reason keeps the table in its box and the icon column at its width"
   await expect(entries.getByText(LONG_NOTE.trim())).toBeVisible();
   const after = await entryWidths(table);
   expect(after.table).toBeGreaterThan(0);
-  // The table stays inside its box: the long reason wraps or is cut, it does not push the table out.
-  expect(after.table).toBeLessThanOrEqual(after.box + WIDTH_TOLERANCE_PX);
+  // The long reason is cut, it does not widen the table. With the column "Contained in" the table may
+  // be wider than its box from the start; the box then scrolls sideways.
+  expect(after.table).toBeLessThanOrEqual(before.table + WIDTH_TOLERANCE_PX);
   // The icon column does not grow with the reason: the free room goes to the text, not to the column of the button.
   expect(after.cell).toBeLessThanOrEqual(before.cell + WIDTH_TOLERANCE_PX);
 });
