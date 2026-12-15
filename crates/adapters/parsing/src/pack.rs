@@ -39,8 +39,8 @@ pub struct LanguagePack {
     test_files: GlobSet,
     pub(crate) language: Language,
     pub(crate) separator: String,
-    /// Whether the name of the file starts every qualified name (ADR 0036).
-    pub(crate) file_in_names: bool,
+    /// How the path of the file takes part in the names (ADR 0036, ADR 0052).
+    pub(crate) path_names: PathNames,
     /// Where the namespace of a symbol comes from; the folder of the file starts the qualified
     /// names inside it for `Folder` (ADR 0119).
     pub(crate) namespace: NamespaceSource,
@@ -101,6 +101,27 @@ pub(crate) struct KindRules {
     pub(crate) modifiers: HashMap<String, SymbolKind>,
     /// File name suffix to the kind of the symbol that a file with it holds (ADR 0206).
     pub(crate) files: Vec<(String, SymbolKind)>,
+}
+
+/// How the path of a file takes part in the qualified names inside it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PathNames {
+    /// Whether the name of the file starts every qualified name (ADR 0036).
+    pub(crate) file_in_names: bool,
+    /// Folders that the names leave out (ADR 0052).
+    pub(crate) skipped: Vec<String>,
+    /// Files, without extension, that stand for their folder (ADR 0052).
+    pub(crate) roots: Vec<String>,
+}
+
+impl PathNames {
+    fn of(manifest: &PackManifest) -> Self {
+        Self {
+            file_in_names: manifest.file_in_names,
+            skipped: manifest.skip_path_segments.clone(),
+            roots: manifest.root_files.clone(),
+        }
+    }
 }
 
 impl KindRules {
@@ -196,6 +217,7 @@ impl LanguagePack {
     fn assemble(manifest: PackManifest, built: Built<'_>) -> Result<Self, ParsingError> {
         let invalid = |reason: String| ParsingError::invalid(built.folder, reason);
         Ok(Self {
+            path_names: PathNames::of(&manifest),
             kind_rules: KindRules::read(&manifest).map_err(invalid)?,
             visibility: Visibilities::resolve(manifest.visibility).map_err(invalid)?,
             kinds_by_parent: parent_kinds(manifest.kinds_by_parent).map_err(invalid)?,
@@ -208,7 +230,6 @@ impl LanguagePack {
             test_patterns: manifest.test_patterns,
             language: built.language,
             separator: manifest.separator,
-            file_in_names: manifest.file_in_names,
             namespace: manifest.namespace,
             name_case: manifest.name_case,
             bare_names_reach_members: manifest.bare_names_reach_members,

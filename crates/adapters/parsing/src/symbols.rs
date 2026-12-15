@@ -533,12 +533,15 @@ impl Builder<'_, '_> {
         let (qualified, prefix) = if let Some(package) = self.ctx.package {
             // All files of a package give their module the name of the package (ADR 0119).
             (package.to_owned(), String::new())
-        } else if self.ctx.pack.file_in_names {
+        } else if self.ctx.pack.path_names.file_in_names {
             let module = path
                 .with_extension(NO_EXTENSION)
                 .to_string_lossy()
                 .replace(PATH_SEPARATOR, &self.ctx.pack.separator);
-            (module.clone(), module)
+            // The module keeps the whole path; what stands inside it starts with the shortened
+            // path (ADR 0052).
+            let prefix = shortened_path(self.ctx.pack, &module);
+            (module, prefix)
         } else {
             // The name of the file is no part of the names inside it (ADR 0036): the module keeps
             // the path with its extension, which no type can be called.
@@ -874,6 +877,24 @@ fn new_symbol(
         has_body: has_body(pack, declaration.node),
         written,
     })
+}
+
+/// The path of a file as the names inside it start: the folders that the pack leaves out are gone
+/// and a root file stands for its folder (ADR 0052). The path is given with the separator of the
+/// pack and without the extension.
+fn shortened_path(pack: &LanguagePack, module: &str) -> String {
+    let separator = pack.separator.as_str();
+    let mut parts: Vec<&str> = module
+        .split(separator)
+        .filter(|part| !pack.path_names.skipped.iter().any(|skip| skip == part))
+        .collect();
+    if parts
+        .last()
+        .is_some_and(|last| pack.path_names.roots.iter().any(|root| root == last))
+    {
+        parts.pop();
+    }
+    parts.join(separator)
 }
 
 /// The name and kind of the symbol that the file itself is, if its name ends with a suffix of the

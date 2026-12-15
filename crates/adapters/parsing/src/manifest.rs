@@ -380,6 +380,14 @@ pub struct PackManifest {
     /// languages with their own namespaces (ADR 0036).
     #[serde(default = "file_in_names_default")]
     pub file_in_names: bool,
+    /// Folder names that the path of the file leaves out of the names (`src` of Rust, ADR 0052).
+    /// Only read where `file_in_names` is true.
+    #[serde(default)]
+    pub skip_path_segments: Vec<String>,
+    /// File names, without extension, that stand for their folder (`lib`, `main` and `mod` of
+    /// Rust, ADR 0052): the names inside such a file start with the path of the folder.
+    #[serde(default)]
+    pub root_files: Vec<String>,
     /// Where the explorer takes the namespace of a symbol from: `folder` is the folder of its
     /// file, so the tree reads package, type, member (the packages of an abapGit repository,
     /// ADR 0113).
