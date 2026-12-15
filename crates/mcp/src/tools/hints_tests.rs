@@ -5,7 +5,7 @@ use super::hint_kinds;
 #[test]
 fn a_plain_answer_earns_no_hint() {
     let answer = json!({"snapshot": {"stale": false}, "total": 3});
-    assert!(hint_kinds(&answer).is_empty());
+    assert_eq!(hint_kinds(&answer), Vec::<&str>::new());
 }
 
 #[test]
@@ -17,7 +17,7 @@ fn a_stale_snapshot_says_to_scan_again() {
 #[test]
 fn an_unknown_state_is_no_hint() {
     let answer = json!({"snapshot": {"stale": null}});
-    assert!(hint_kinds(&answer).is_empty());
+    assert_eq!(hint_kinds(&answer), Vec::<&str>::new());
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn a_fully_checked_project_earns_no_level_two_hint() {
         "languages": [{"language": "go", "level2": "checked"}],
         "syntax_error_files": 0
     }});
-    assert!(hint_kinds(&answer).is_empty());
+    assert_eq!(hint_kinds(&answer), Vec::<&str>::new());
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn a_language_no_tool_can_check_is_no_gap() {
         ],
         "syntax_error_files": 0
     }});
-    assert!(hint_kinds(&answer).is_empty());
+    assert_eq!(hint_kinds(&answer), Vec::<&str>::new());
     let gap = json!({"reliability": {
         "languages": [
             {"language": "go", "level2": "not_run"},
