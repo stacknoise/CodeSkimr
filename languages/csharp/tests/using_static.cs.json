@@ -1,0 +1,194 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 19,
+      "operands": null,
+      "operators": null,
+      "symbol": "using_static.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 11,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Calc"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Calc.Math"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Calc.Math.Twice"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Calc.Text"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.Calc.Text.Twice"
+    },
+    {
+      "decisions": null,
+      "loc": 7,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.App"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.App.Runner"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "Demo.App.Runner.Run"
+    }
+  ],
+  "loc": 19,
+  "references": [
+    {
+      "at": "0:13",
+      "from": "using_static.cs",
+      "kind": "import",
+      "receiver": null,
+      "target": "Demo.Calc.Math"
+    },
+    {
+      "at": "19:28",
+      "from": "Demo.App.Runner.Run",
+      "kind": "call",
+      "receiver": null,
+      "target": "Twice"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "using_static.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-22:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo.Calc",
+      "parent": "using_static.cs",
+      "signature": null,
+      "span": "2:0-13:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Calc.Math",
+      "parent": "Demo.Calc",
+      "signature": null,
+      "span": "4:4-7:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Calc.Math.Twice",
+      "parent": "Demo.Calc.Math",
+      "signature": "public static int Twice(int x)",
+      "span": "6:8-6:48",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Calc.Text",
+      "parent": "Demo.Calc",
+      "signature": null,
+      "span": "9:4-12:5",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Calc.Text.Twice",
+      "parent": "Demo.Calc.Text",
+      "signature": "public static int Twice(int x)",
+      "span": "11:8-11:48",
+      "static": true,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo.App",
+      "parent": "using_static.cs",
+      "signature": null,
+      "span": "15:0-21:1",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.App.Runner",
+      "parent": "Demo.App",
+      "signature": null,
+      "span": "17:4-20:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.App.Runner.Run",
+      "parent": "Demo.App.Runner",
+      "signature": "public int Run()",
+      "span": "19:8-19:37",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

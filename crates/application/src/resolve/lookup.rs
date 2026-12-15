@@ -452,11 +452,15 @@ impl<'a> Context<'a> {
         let Some(parent) = symbol.parent.and_then(|id| self.table.get(id)) else {
             return false;
         };
-        matches!(parent.kind, SymbolKind::Namespace | SymbolKind::Module)
-            && self
-                .imports
-                .get(&file)
-                .is_some_and(|names| names.contains(parent.qualified_name.as_str()))
+        let imported = self
+            .imports
+            .get(&file)
+            .is_some_and(|names| names.contains(parent.qualified_name.as_str()));
+        // A namespace or module is imported as a whole; of an imported type only its static
+        // members are reached by the bare name (`using static`, `import static`, ADR 0230).
+        imported
+            && (matches!(parent.kind, SymbolKind::Namespace | SymbolKind::Module)
+                || (is_type(parent.kind) && symbol.is_static))
     }
 
     /// Turns candidates into hits. Several candidates, the last resort and a dispatch that can
