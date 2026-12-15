@@ -678,6 +678,8 @@ pub(crate) const REACH_FILTER_NEEDS_TEST: &str = "needs_test";
 pub(crate) const REACH_SORT_NAME: &str = "name";
 /// The label of the reach sort by file.
 pub(crate) const REACH_SORT_PATH: &str = "path";
+/// The label of the sort by the qualified path of the symbol.
+pub(crate) const REACH_SORT_QUALIFIED: &str = "qualified";
 /// The label of the reach sort by visibility.
 pub(crate) const REACH_SORT_VISIBILITY: &str = "visibility";
 /// The label of the reach sort by usages.

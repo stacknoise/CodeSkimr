@@ -27,6 +27,7 @@ reach-visibility-private = private
 reach-only-checked = Nur geprüfte Aufrufe
 reach-only-checked-hint = Zählt nur Wege aus sicheren Verweisen. Ein vermuteter Weg zählt als keiner.
 reach-column-symbol = Symbol
+reach-column-qualified = Pfad
 reach-column-path = Datei
 reach-column-visibility = Sichtbarkeit
 reach-column-usages = Verwendungen

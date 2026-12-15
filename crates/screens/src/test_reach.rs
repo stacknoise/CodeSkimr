@@ -40,8 +40,8 @@ pub struct UntestedInput {
     /// Count only ways of certain references.
     #[serde(default)]
     pub only_checked: bool,
-    /// The sort before the cut: `{ "column": "name", "descending": false }` (`name`, `path`,
-    /// `visibility`, `usages` or `state`); the most used first if left out.
+    /// The sort before the cut: `{ "column": "name", "descending": false }` (`name`, `qualified`,
+    /// `path`, `visibility`, `usages` or `state`); the most used first if left out.
     #[serde(default)]
     pub sort: Option<SortInput>,
     /// Rows to skip.

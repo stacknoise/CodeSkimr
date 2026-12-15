@@ -427,6 +427,8 @@ pub const REACH_ORDER_VISIBILITY: i64 = 3;
 pub const REACH_ORDER_USAGES: i64 = 4;
 /// The number of the sort by state in that statement.
 pub const REACH_ORDER_STATE: i64 = 5;
+/// The number of the sort by the qualified path in that statement.
+pub const REACH_ORDER_QUALIFIED: i64 = 6;
 /// The filters of the reach list in the order of their numbers in that statement (`reach_filter`).
 pub const REACH_FILTERS: [ReachFilter; 4] = [
     ReachFilter::All,
