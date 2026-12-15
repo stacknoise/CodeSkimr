@@ -1,0 +1,99 @@
+/* The holder of the gear: it stands at the right end of the last head cell. */
+.holder {
+    position: absolute;
+    top: 50%;
+    right: var(--space-4);
+    transform: translateY(-50%);
+}
+
+/* The band above a table that says how many columns are hidden. */
+.band {
+    padding: var(--space-6) var(--space-12);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: var(--font-size-small);
+    text-align: left;
+    caption-side: top;
+}
+
+.band > * + * {
+    margin-left: var(--space-8);
+}
+
+.band:empty {
+    display: none;
+}
+
+.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline dotted;
+    cursor: pointer;
+}
+
+.menu {
+    position: fixed;
+    z-index: 40;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-8) 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-badge);
+    background: var(--surface);
+    box-shadow: var(--shadow-drawer);
+    white-space: nowrap;
+}
+
+.title {
+    padding: var(--space-4) var(--space-12) var(--space-8);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-4) var(--space-12);
+}
+
+.row[draggable="true"]:hover {
+    background: var(--accent-bg);
+}
+
+.grip {
+    padding: 0;
+    border: 0;
+    background: none;
+    display: inline-flex;
+    justify-content: center;
+    width: 18px;
+    color: var(--muted);
+    cursor: grab;
+}
+
+.switch {
+    flex: 1;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-12);
+    margin-top: var(--space-6);
+    padding: var(--space-8) var(--space-12) var(--space-4);
+    border-top: 1px solid var(--line-soft);
+}
+
+.saved {
+    color: var(--muted);
+    font-size: var(--font-size-small);
+}

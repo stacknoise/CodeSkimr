@@ -304,6 +304,10 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
         "Head",
         'press sorts, the handle on the right edge changes only that column; the column of buttons is headed "Actions"',
       ],
+      [
+        "Columns",
+        "the gear in the last head cell opens the column menu: a switch and a grip for every column (the first column stays first and shown), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
+      ],
       ["Alignment", "left for heads and values, numbers too"],
       ["Width", "first from the longest content, a cell at most 28 rem, then wrap or ellipsis"],
       [

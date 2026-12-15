@@ -44,3 +44,15 @@ loading-slow = Lädt noch. Ein großes Projekt braucht einen Moment, weil CodeSk
 
 # Head of every column of buttons in a table.
 table-column-actions = Aktionen
+
+# The column menu of a table (gear in the head): which columns are shown and in which order.
+table-columns-button = Spalten
+table-columns-title = Spalten dieser Tabelle
+table-columns-first-fixed = Diese Spalte bleibt immer sichtbar und vorn.
+table-columns-move = Spalte { $name } verschieben (Pfeiltaste hoch oder runter, oder ziehen)
+table-columns-show-all = Alle zeigen
+table-columns-hidden = { $count ->
+    [one] { $count } Spalte ausgeblendet
+   *[other] { $count } Spalten ausgeblendet
+}
+table-columns-saved = Gespeichert je Tabelle

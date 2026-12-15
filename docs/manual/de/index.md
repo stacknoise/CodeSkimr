@@ -64,6 +64,8 @@ Viele Bildschirme halten ihren Zustand in der Adresse, sodass der Zurück-Knopf 
 
 **Tabellen.** Eine Tabelle beginnt mit jeder Spalte so breit wie ihr längster Inhalt (sehr lange Zellen werden gekappt); Spalten nur mit Symbolen sind nur so breit wie ihr Knopf. Der Griff am Spaltenkopf zieht die Breite; ein Doppelklick passt die Spalte wieder an ihren Inhalt an. Spalten mit Knöpfen tragen in jeder Tabelle den Kopf „Aktionen“.
 
+**Spalten ein- und ausblenden, Reihenfolge.** Das Zahnrad ganz rechts im Tabellenkopf öffnet ein Menü mit einem Schalter je Spalte. Was Sie ausschalten, verschwindet aus Kopf und Zeilen; ein Band über der Tabelle sagt, wie viele Spalten fehlen, und zeigt sie mit „Alle zeigen“ wieder. Am Griff vor einer Spalte ziehen Sie sie an eine andere Stelle (oder drücken die Pfeiltasten hoch und runter, wenn der Griff den Fokus hat). Die erste Spalte, meist der Name, bleibt immer vorn und sichtbar. Sichtbarkeit und Reihenfolge merkt sich der Browser für jede Tabelle einzeln.
+
 ## Sprache des Programms
 
 Oberfläche und Meldungen gibt es auf Deutsch und Englisch. Die Browser-Oberfläche hat in der Fußzeile einen Umschalter `EN | DE` und in den Einstellungen ein Sprachfeld. Die Kommandozeile folgt `CODESKIMR_LANG`, dann `LC_ALL`, `LC_MESSAGES` und `LANG`: Ein Wert, der mit `de` beginnt, ergibt Deutsch, alles andere Englisch. Unter Windows, wo `LANG` meist fehlt, setzen Sie `CODESKIMR_LANG=de`.
