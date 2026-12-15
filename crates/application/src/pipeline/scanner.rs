@@ -22,7 +22,7 @@ use crate::cancel::CancelToken;
 use crate::consts::{
     LOG_ALERT_STEP_FAILED, LOG_ALERTS_CHECKED, LOG_CONVENTIONS_NOT_STORED, LOG_DRIFT_NOT_STORED,
     LOG_IDS_NOT_CAUGHT_UP, LOG_REPORT_NOT_STORED, LOG_SCAN_LOCK_TAKEN, LOG_SCAN_QUEUED,
-    SCAN_LOCK_POLL,
+    LOG_TREND_NOT_STORED, SCAN_LOCK_POLL,
 };
 use crate::conventions::ConventionStep;
 use crate::drift::DriftStep;
@@ -534,7 +534,7 @@ impl Scanner {
         let project = match self.projects.project(snapshot.project) {
             Ok(project) => project,
             Err(error) => {
-                tracing::warn!(event = LOG_DRIFT_NOT_STORED, code = error.code().id());
+                tracing::warn!(event = LOG_TREND_NOT_STORED, code = error.code().id());
                 return;
             }
         };
