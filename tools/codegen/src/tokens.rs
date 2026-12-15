@@ -144,6 +144,8 @@ pub struct Shared {
     pub radius: BTreeMap<String, u32>,
     /// Spacings in pixels.
     pub spacing: Vec<u32>,
+    /// Font sizes in pixels, by use (`caption`, `small`, `body`, `label`).
+    pub font_size: BTreeMap<String, u32>,
     /// Box shadows (CSS values), by use.
     pub shadow: BTreeMap<String, String>,
     /// Colours of the surface behind a dialog or a drawer (CSS values), by use.
@@ -371,6 +373,9 @@ pub fn render_css(tokens: &Tokens) -> String {
     }
     for px in &tokens.shared.spacing {
         let _ = writeln!(out, "  --space-{px}: {px}px;");
+    }
+    for (name, px) in &tokens.shared.font_size {
+        let _ = writeln!(out, "  --font-size-{name}: {px}px;");
     }
     for (name, value) in &tokens.shared.shadow {
         let _ = writeln!(out, "  --shadow-{name}: {value};");
