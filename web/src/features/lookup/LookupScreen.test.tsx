@@ -83,6 +83,10 @@ function searchConstants(query: string) {
 /** The body of the n-th request of the screen. */
 const sent = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
 
+/** The body of the request of the question "similar code". */
+const sentSimilar = () =>
+  sent(fetchMock.mock.calls.findIndex((call) => /search\.similar$/.test(String(call[0]))));
+
 function names(table: string): (string | null | undefined)[] {
   const body = within(screen.getByRole("table", { name: table })).getAllByRole("rowgroup")[1];
   return within(body as HTMLElement)
@@ -242,10 +246,7 @@ describe("the tab Similar code", () => {
     fireEvent.input(screen.getByRole("combobox"), { target: { value: "Cart.Total" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("add_up");
-    const index = fetchMock.mock.calls.findIndex((call) =>
-      /search\.similar$/.test(String(call[0])),
-    );
-    expect(sent(index)).toEqual({
+    expect(sentSimilar()).toEqual({
       project: 7,
       symbol: "Cart.Total",
     });
@@ -273,10 +274,7 @@ describe("the tab Similar code", () => {
       project_name: "app",
     });
     await screen.findByText("add_up");
-    const index = fetchMock.mock.calls.findIndex((call) =>
-      /search\.similar$/.test(String(call[0])),
-    );
-    expect(sent(index)).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
+    expect(sentSimilar()).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
   });
 
   it("lists the functions for a short name and starts the question with the chosen one", async () => {
@@ -313,10 +311,7 @@ describe("the tab Similar code", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     await screen.findByText("add_up");
     expect((field as HTMLInputElement).value).toBe("web.src.util.format.formatMoney");
-    const index = fetchMock.mock.calls.findIndex((call) =>
-      /search\.similar$/.test(String(call[0])),
-    );
-    expect(sent(index)).toEqual({ project: 7, symbol: "web.src.util.format.formatMoney" });
+    expect(sentSimilar()).toEqual({ project: 7, symbol: "web.src.util.format.formatMoney" });
   });
 
   it("drops the language when the project changes to one without it", () => {
