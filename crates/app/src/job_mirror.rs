@@ -311,6 +311,30 @@ mod tests {
         Arc::new(SqliteStore::open_in_memory(NonZeroU32::MIN).unwrap())
     }
 
+    /// A report of the stage Analyze of the project 4 with `done` of 9 units.
+    fn report(bus: &EventBus, done: u32) {
+        bus.publish(&Event::ScanProgressed(ScanProgressed {
+            project: ProjectId::new(4),
+            stage: StageKind::Analyze,
+            done,
+            total: 9,
+            elapsed_ms: 1,
+            step: None,
+        }));
+    }
+
+    /// The row of a scan of project 4 from the console.
+    fn begin_in_terminal(store: &Arc<SqliteStore>, bus: &EventBus) -> JobMirror {
+        let as_register: Arc<dyn JobRegister> = store.clone();
+        JobMirror::begin(
+            &as_register,
+            bus,
+            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
+            None,
+        )
+        .unwrap()
+    }
+
     fn rows(store: &SqliteStore) -> Vec<codeskimr_application::ports::JobRow> {
         store.list(now_ms(), &JobLimits::STANDARD).unwrap()
     }
@@ -319,22 +343,8 @@ mod tests {
     fn a_scan_is_a_running_row_with_its_progress_and_then_a_closed_one() {
         let store = register();
         let bus = EventBus::new();
-        let as_register: Arc<dyn JobRegister> = store.clone();
-        let mirror = JobMirror::begin(
-            &as_register,
-            &bus,
-            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
-            None,
-        )
-        .unwrap();
-        bus.publish(&Event::ScanProgressed(ScanProgressed {
-            project: ProjectId::new(4),
-            stage: StageKind::Analyze,
-            done: 3,
-            total: 9,
-            elapsed_ms: 11,
-            step: None,
-        }));
+        let mirror = begin_in_terminal(&store, &bus);
+        report(&bus, 3);
         let deadline = Instant::now() + Duration::from_secs(5);
         while rows(&store)[0].progress.done != 3 && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));
@@ -353,23 +363,9 @@ mod tests {
     fn a_scan_waits_in_the_register_until_its_first_progress() {
         let store = register();
         let bus = EventBus::new();
-        let as_register: Arc<dyn JobRegister> = store.clone();
-        let mirror = JobMirror::begin(
-            &as_register,
-            &bus,
-            (ProjectId::new(4), ScanOrigin::Terminal, ScanMode::Full),
-            None,
-        )
-        .unwrap();
+        let mirror = begin_in_terminal(&store, &bus);
         assert_eq!(rows(&store)[0].status, JobStatus::Waiting);
-        bus.publish(&Event::ScanProgressed(ScanProgressed {
-            project: ProjectId::new(4),
-            stage: StageKind::Analyze,
-            done: 1,
-            total: 9,
-            elapsed_ms: 1,
-            step: None,
-        }));
+        report(&bus, 1);
         let deadline = Instant::now() + Duration::from_secs(5);
         while rows(&store)[0].status != JobStatus::Running && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));
@@ -408,14 +404,7 @@ mod tests {
         .unwrap();
         let id = rows(&store)[0].id;
         assert!(store.request_cancel(id).unwrap());
-        bus.publish(&Event::ScanProgressed(ScanProgressed {
-            project: ProjectId::new(4),
-            stage: StageKind::Analyze,
-            done: 1,
-            total: 9,
-            elapsed_ms: 1,
-            step: None,
-        }));
+        report(&bus, 1);
         let deadline = Instant::now() + Duration::from_secs(5);
         while !token.is_cancelled() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));
