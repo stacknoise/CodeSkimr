@@ -50,3 +50,36 @@ export const SORT_ADDRESS_SEPARATOR = ".";
 export const SORT_ADDRESS_PREFIX = "sort.";
 /** The text of the address for a table whose sort the user cleared while its default is a sort. */
 export const SORT_ADDRESS_NONE = "none";
+
+/** The key part behind a table's name under which its column layout (order and hidden columns) is
+ * kept in `localStorage`, next to the widths. */
+export const LAYOUT_STORAGE_SUFFIX = ".layout";
+/** The stored text of a table with its own columns in their own order (no column hidden). */
+export const NO_LAYOUT = "{}";
+/** The mark of a cell (a head cell, a cell of a row, a `col`) of a hidden column; global.css hides it. */
+export const HIDDEN_ATTRIBUTE = "data-column-hidden";
+/** The position a cell had when the table was built, kept on it so that it can be put back. */
+export const HOME_ATTRIBUTE = "data-column-home";
+/** The text of a column, on its head cell, for the menu of the columns. */
+export const COLUMN_NAME_ATTRIBUTE = "data-column-name";
+/** The mark of the head cell that holds the button of the column menu. */
+export const MENU_HOST_ATTRIBUTE = "data-columns-menu-host";
+/** The cells of a row that hold the columns, and the rows that hold cells. */
+export const CELL_TAGS = ["TD", "TH", "COL"] as const;
+export const ROW_SELECTORS = "thead tr, tbody tr, tfoot tr, colgroup";
+/** The last head row, and its cells. */
+export const HEAD_ROW_SELECTOR = "thead tr:last-child";
+export const HEAD_CELL_SELECTOR = "thead tr:last-child th";
+/** A table needs at least this many columns for a menu: the first one never goes away. */
+export const MENU_MIN_COLUMNS = 2;
+/** The names of the layers of a menu, the drag of a row and the key that moves a row. */
+export const ROW_DRAG_TYPE = "text/plain";
+export const ROW_KEY_DELTA: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
+/** Pixels between the button of the menu and the menu. */
+export const MENU_GAP_PX = 6;
+/** The icons of the column menu and their size. */
+export const MENU_ICON = { gear: "gear", grip: "grip" } as const;
+export const MENU_ICON_SIZE = 14;
+/** The elements the menu adds to a table: the holder of the gear, the band of hidden columns. */
+export const HOLDER_TAG = "div";
+export const BAND_TAG = "caption";

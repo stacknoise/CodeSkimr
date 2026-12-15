@@ -1,6 +1,18 @@
-import { createSignal, type JSX } from "solid-js";
+import { createEffect, createRoot, createSignal, type JSX } from "solid-js";
 import { readSetting, writeSetting } from "../settings/storage";
 import { clampSize, type PaneBounds } from "../layout/paneSize";
+import { mountColumnsMenu } from "./ColumnsMenu";
+import {
+  isChanged,
+  moveColumn,
+  parseLayout,
+  placeColumn,
+  shownIds,
+  toggleColumn,
+  type ColumnLayout,
+  type LayoutControl,
+} from "./layout";
+import { applyLayout, watchTable } from "./layoutDom";
 import {
   ACTION_COLUMN_PX,
   COLUMN_ATTRIBUTE,
@@ -11,6 +23,8 @@ import {
   FIXED_ATTRIBUTE,
   FIXED_LAYOUT,
   FULL_WIDTH,
+  HIDDEN_ATTRIBUTE,
+  LAYOUT_STORAGE_SUFFIX,
   NO_WIDTHS,
   PIXEL_UNIT,
   ROW_SELECTOR,
@@ -25,6 +39,9 @@ export const COLUMN_BOUNDS: Omit<PaneBounds, "initial"> = {
   min: COLUMN_MIN_PX,
   max: COLUMN_MAX_PX,
 };
+
+/** The limits of a column and the width it starts with. */
+const bounds = { initial: COLUMN_MIN_PX, ...COLUMN_BOUNDS };
 
 /** What a handle changes: the width of one column. */
 export interface ColumnWidth {
@@ -55,7 +72,9 @@ export function parseWidths(text: string | null, ids: readonly string[]): Widths
 /** The widths of the cells of the head row that `from` lies in, as the browser shows them now. */
 function measured(from: Element): Widths {
   const row = from.closest(ROW_SELECTOR);
-  const cells = Array.from(row?.querySelectorAll<HTMLElement>(COLUMN_SELECTOR) ?? []);
+  const cells = Array.from(row?.querySelectorAll<HTMLElement>(COLUMN_SELECTOR) ?? []).filter(
+    (cell) => !cell.hasAttribute(HIDDEN_ATTRIBUTE),
+  );
   return Object.fromEntries(
     cells.map((cell) => [
       cell.getAttribute(COLUMN_ATTRIBUTE) ?? "",
@@ -89,8 +108,73 @@ function tableStyle(fixed: boolean, total: number, filled: boolean): JSX.CSSProp
     : { "table-layout": FIXED_LAYOUT, width: exact };
 }
 
-/** The column widths of one table. A table sizes itself until the user changes a column; then the
- * widths of all columns are fixed (taken from what is on the screen) and kept in the browser. */
+/** The widths of one table, kept in the browser. */
+function createWidthStore(key: string, ids: readonly string[]) {
+  const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
+  const keep = (next: Widths) => {
+    setWidths(next);
+    writeSetting(key, Object.keys(next).length === 0 ? null : JSON.stringify(next));
+  };
+  return { widths, keep };
+}
+
+/** The layout (shown columns, their order) of one table, kept in the browser next to its widths. */
+function createLayout(key: string, ids: readonly string[]): LayoutControl {
+  const [layout, setLayout] = createSignal<ColumnLayout>(parseLayout(readSetting(key), ids));
+  const keep = (next: ColumnLayout) => {
+    setLayout(next);
+    writeSetting(key, isChanged(ids, next) ? JSON.stringify(next) : null);
+  };
+  return {
+    ids,
+    layout,
+    toggle: (id) => keep(toggleColumn(ids, layout(), id)),
+    move: (id, delta) => keep(moveColumn(ids, layout(), id, delta)),
+    place: (id, before) => keep(placeColumn(ids, layout(), id, before)),
+    showAll: () => keep({ ...layout(), hidden: [] }),
+    changed: () => isChanged(ids, layout()),
+  };
+}
+
+/** Looks after the tables that show one set of columns: every table that is on the screen gets the
+ * layout applied (and again when its rows change) and the button of the column menu. */
+function createTableRegistry(control: LayoutControl) {
+  const tables = new Map<HTMLElement, () => void>();
+  return (table: HTMLElement) => {
+    tables.forEach((stop, other) => {
+      if (!other.isConnected && other !== table) {
+        stop();
+        tables.delete(other);
+      }
+    });
+    if (tables.has(table)) {
+      return;
+    }
+    const run = () => {
+      if (applyLayout(table, control.ids, control.layout())) {
+        mountColumnsMenu(table, control);
+      }
+    };
+    tables.set(
+      table,
+      createRoot((stop) => {
+        createEffect(() => {
+          control.layout();
+          run();
+        });
+        const unwatch = watchTable(table, run);
+        return () => {
+          unwatch();
+          stop();
+        };
+      }),
+    );
+  };
+}
+
+/** The column widths and the layout of one table. A table sizes itself until the user changes a
+ * column; then the widths of all shown columns are fixed (taken from what is on the screen) and kept
+ * in the browser. The user can also hide columns and change their order (the menu in the head). */
 export function createTableColumns(
   name: string,
   ids: readonly string[],
@@ -98,16 +182,16 @@ export function createTableColumns(
 ) {
   const actionPx = actionWidth(actionColumn);
   const key = TABLE_STORAGE_PREFIX + name;
-  const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
-  const keep = (next: Widths) => {
-    setWidths(next);
-    writeSetting(key, Object.keys(next).length === 0 ? null : JSON.stringify(next));
-  };
-  const fixed = () => ids.every((id) => widths()[id] !== undefined);
-  const total = () => ids.reduce((sum, id) => sum + (widths()[id] ?? 0), actionPx);
-  const bounds = { initial: COLUMN_MIN_PX, ...COLUMN_BOUNDS };
+  const { widths, keep } = createWidthStore(key, ids);
+  const control = createLayout(key + LAYOUT_STORAGE_SUFFIX, ids);
+  const register = createTableRegistry(control);
+  const shown = () => shownIds(control.layout());
+  const fixed = () => shown().every((id) => widths()[id] !== undefined);
+  const total = () => shown().reduce((sum, id) => sum + (widths()[id] ?? 0), actionPx);
   return {
     ids,
+    /** The layout (shown columns, their order) and how to change it. */
+    control,
     /** Whether a narrow column after the resizable ones holds buttons only. */
     actionColumn: actionColumn !== false,
     /** The width of the column after the resizable ones, `0` when there is none. */
@@ -115,12 +199,12 @@ export function createTableColumns(
     fixed,
     width: (id: string) => widths()[id],
     total,
-    /** Fixes the widths of all columns to what the head row shows now. */
+    /** Fixes the widths of all shown columns to what the head row shows now. */
     freeze: (from: Element) => {
       if (fixed()) {
         return;
       }
-      keep(measured(from));
+      keep({ ...widths(), ...measured(from) });
     },
     /** The handle of one column. */
     column: (id: string): ColumnWidth => ({
@@ -129,9 +213,11 @@ export function createTableColumns(
       set: (value) => keep({ ...widths(), [id]: clampSize(value, bounds) }),
       reset: () => keep({}),
     }),
-    /** The attributes of the table: its `style`, and the mark `data-fixed` while the widths are
-     * fixed, which the cells are cut by (see global.css). Spread them on the `table`. */
+    /** The attributes of the table: its `style`, the mark `data-fixed` while the widths are
+     * fixed, which the cells are cut by (see global.css), and the `ref` that applies the layout
+     * and adds the column menu. Spread them on the `table`. */
     attrs: () => ({
+      ref: register,
       style: tableStyle(fixed(), total(), actionColumn !== false),
       ...(fixed() ? { [FIXED_ATTRIBUTE]: "" } : {}),
     }),

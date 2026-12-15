@@ -34,6 +34,17 @@ a:hover {
     outline-offset: 1px;
 }
 
+/* A column the user hid (shared/table/layout.ts): its head cell, its cells and its `col` are gone. */
+[data-column-hidden] {
+    display: none;
+}
+
+/* The head cell that holds the gear of the column menu keeps room for it. */
+[data-columns-menu-host] {
+    position: relative;
+    padding-right: var(--space-32);
+}
+
 /* A table with fixed column widths (`data-fixed`, see shared/table/columns.ts) cuts the content of a
  * cell at the edge of its column, so that chips and long values never run into the next column. */
 table[data-fixed] td {

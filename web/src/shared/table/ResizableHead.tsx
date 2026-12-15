@@ -2,7 +2,7 @@ import { For, Show, type JSX } from "solid-js";
 import { t, type MessageKey } from "../i18n/i18n";
 import { ColumnGrip } from "./ColumnGrip";
 import type { TableColumns } from "./columns";
-import { COLUMN_ATTRIBUTE, PIXEL_UNIT } from "./consts";
+import { COLUMN_ATTRIBUTE, COLUMN_NAME_ATTRIBUTE, PIXEL_UNIT } from "./consts";
 import styles from "./ResizableHead.module.css";
 
 /** A head cell with the handle on its right edge. */
@@ -17,7 +17,7 @@ export function ResizableTh(props: {
 }) {
   return (
     <th
-      {...{ [COLUMN_ATTRIBUTE]: props.id }}
+      {...{ [COLUMN_ATTRIBUTE]: props.id, [COLUMN_NAME_ATTRIBUTE]: props.name }}
       class={`${styles.cell} ${props.class ?? ""}`}
       title={props.title ?? props.name}
       aria-sort={props.sort}
@@ -32,6 +32,11 @@ export function ResizableTh(props: {
   );
 }
 
+/** The width of a column that has one: a column that was never shown has none yet. */
+function columnStyle(width: number | undefined): JSX.CSSProperties {
+  return width === undefined ? {} : { width: `${width}${PIXEL_UNIT}` };
+}
+
 /** The `colgroup` of a table with fixed widths: a width for every column, so a handle changes the
  * column it sits at and no other (as in every table that can be resized). Behind them stands a
  * column without a width, which takes what is left of the box; it is the column of buttons of a
@@ -41,7 +46,7 @@ export function ColumnWidths(props: { columns: TableColumns }) {
     <Show when={props.columns.fixed()}>
       <colgroup>
         <For each={props.columns.ids}>
-          {(id) => <col style={{ width: `${props.columns.width(id)}${PIXEL_UNIT}` }} />}
+          {(id) => <col style={columnStyle(props.columns.width(id))} />}
         </For>
         <Show when={props.columns.actionColumn}>
           <col />

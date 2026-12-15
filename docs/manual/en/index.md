@@ -64,6 +64,8 @@ Many screens keep their state in the address, so the browser's back button bring
 
 **Tables.** A table starts with every column as wide as its longest content (long cells are capped), and the narrow columns for icons only as wide as their button. A press on the handle of a column head drags the width; a double-click fits the column to its content again. Columns with buttons carry the head "Actions" in every table.
 
+**Showing, hiding and ordering columns.** The gear at the right end of a table head opens a menu with one switch per column. What you switch off disappears from the head and the rows; a band above the table says how many columns are missing and brings them back with "Show all". Drag the grip in front of a column to move it (or press the arrow keys up and down while the grip has the focus). The first column, usually the name, always stays first and visible. The browser remembers what is shown and in which order, for each table on its own.
+
 ## Language of the program
 
 The UI and the messages come in German and English. The browser UI has a switch `EN | DE` in the footer and a language field in the settings. The command line follows `CODESKIMR_LANG`, then `LC_ALL`, `LC_MESSAGES` and `LANG`: a value that starts with `de` gives German, everything else English. On Windows, where `LANG` is usually not set, use `CODESKIMR_LANG=de`.

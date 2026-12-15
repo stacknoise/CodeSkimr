@@ -44,3 +44,15 @@ loading-slow = Still loading. A large project needs a moment, because CodeSkimr 
 
 # Head of every column of buttons in a table.
 table-column-actions = Actions
+
+# The column menu of a table (gear in the head): which columns are shown and in which order.
+table-columns-button = Columns
+table-columns-title = Columns of this table
+table-columns-first-fixed = This column always stays visible and first.
+table-columns-move = Move column { $name } (arrow up or down, or drag)
+table-columns-show-all = Show all
+table-columns-hidden = { $count ->
+    [one] { $count } column hidden
+   *[other] { $count } columns hidden
+}
+table-columns-saved = Saved for each table

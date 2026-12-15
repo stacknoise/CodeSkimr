@@ -100,7 +100,9 @@ describe("the dialog while a scan runs", () => {
   it("cannot measure again, and the bars have a width CSS understands in German", async () => {
     setLanguage("de");
     await shown(SIZES, { ...ROW, running: true });
-    const again = screen.getAllByRole("button").find((b) => b.hasAttribute("title"));
+    const again = screen
+      .getAllByRole("button")
+      .find((b) => b.hasAttribute("title") && b.title !== "Spalten");
     expect((again as HTMLButtonElement).disabled).toBe(true);
     const widths = Array.from(document.querySelectorAll<HTMLElement>("[style*='width']")).map(
       (el) => el.style.width,
