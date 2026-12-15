@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 55));
+    assert_eq!((mode.as_str(), version), ("wal", 56));
 }
 
 #[test]
@@ -1308,6 +1308,63 @@ fn a_scan_that_found_nothing_changed_copies_the_drift_figures() {
         .unwrap();
     let rows = drift_row(&conn, 20);
     assert_eq!((rows[0].2, rows[1].2), (None, Some(2)));
+}
+
+/// The convention columns of the points of a snapshot as `new/held/errors/warnings`, `-` for a gap.
+#[cfg(test)]
+fn convention_row(conn: &Connection, snapshot: i64) -> Vec<String> {
+    conn.prepare(
+        "SELECT COALESCE(convention_new, '-') || '/' || COALESCE(convention_held, '-') || '/' \
+         || COALESCE(convention_errors, '-') || '/' || COALESCE(convention_warnings, '-') \
+         FROM trend_points WHERE snapshot_id = ?1 ORDER BY id",
+    )
+    .unwrap()
+    .query_map([snapshot], |row| row.get(0))
+    .unwrap()
+    .collect::<Result<_, _>>()
+    .unwrap()
+}
+
+#[test]
+#[cfg(test)]
+fn the_convention_figures_go_into_the_newest_point_and_a_confirming_scan_copies_them() {
+    use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
+    use codeskimr_application::ports::Confirmation;
+    use codeskimr_domain::Timestamp;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let found = ConventionFigures {
+        new: 3,
+        held: 4,
+        errors: 2,
+        warnings: 1,
+    };
+    store
+        .record_conventions(SnapshotId::new(20), &found)
+        .unwrap();
+    store
+        .confirm(&Confirmation {
+            project: PROJECT,
+            snapshot: SnapshotId::new(20),
+            at: Timestamp(9_000),
+            commit: None,
+            began: None,
+            mode: ScanMode::Incremental,
+        })
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(
+        convention_row(&conn, 20),
+        ["3/4/2/1", "3/4/2/1"],
+        "the copy carries the counts"
+    );
+    assert_eq!(
+        convention_row(&conn, 10),
+        ["-/-/-/-"],
+        "a scan without figures stays a gap"
+    );
 }
 
 #[test]

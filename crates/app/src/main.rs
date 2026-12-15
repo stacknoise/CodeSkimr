@@ -41,6 +41,7 @@ mod config_files;
 mod confirm_window_http_tests;
 mod confirmation_window;
 mod consts;
+mod convention_figures;
 mod cpu_time;
 mod credential;
 #[cfg(test)]

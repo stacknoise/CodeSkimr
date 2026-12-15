@@ -37,7 +37,7 @@ fn report(outcomes: Vec<Outcome>) -> RulesReport {
     }
 }
 
-fn project() -> Project {
+pub(crate) fn project() -> Project {
     Project {
         id: ProjectId::new(1),
         name: ProjectName::new("app").unwrap(),
@@ -46,7 +46,7 @@ fn project() -> Project {
     }
 }
 
-fn snapshot() -> Snapshot {
+pub(crate) fn snapshot() -> Snapshot {
     let stats = SnapshotStats::default();
     let mut made = Snapshot {
         id: SnapshotId::new(3),
