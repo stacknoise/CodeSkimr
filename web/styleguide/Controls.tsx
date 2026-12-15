@@ -22,6 +22,7 @@ import {
   DEPTHS,
   ICON_BIN,
   ICON_REFRESH,
+  ICON_SEARCH,
   ICON_SIZE,
   INPUT_TEXT,
   LEVEL_START,
@@ -121,6 +122,17 @@ export function Inputs() {
         <TextInput aria-label={INPUT_TEXT.text} placeholder={INPUT_TEXT.text} />
         <TextInput mono aria-label={INPUT_TEXT.mono} placeholder={INPUT_TEXT.mono} />
         <TextInput disabled aria-label={INPUT_TEXT.text} placeholder={INPUT_TEXT.text} />
+        <TextInput
+          type="search"
+          aria-label={INPUT_TEXT.withAction}
+          placeholder={INPUT_TEXT.withAction}
+          action={{
+            icon: ICON_SEARCH,
+            label: INPUT_TEXT.actionLabel,
+            title: INPUT_TEXT.actionLabel,
+            onClick: () => undefined,
+          }}
+        />
         <SearchField value={query()} label={INPUT_TEXT.search} onInput={setQuery} />
       </div>
     </Section>

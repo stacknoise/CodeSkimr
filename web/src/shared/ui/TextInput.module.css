@@ -35,3 +35,28 @@
     width: 320px;
     max-width: 100%;
 }
+
+/* A field with an action: the frame carries the place and width, the input fills it and leaves room
+ * at the right for the icon button, which sits inside the frame. */
+.frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.withAction {
+    width: 100%;
+    padding-right: calc(var(--space-32) + var(--space-4));
+}
+
+.withAction::-webkit-search-cancel-button {
+    display: none;
+}
+
+.action {
+    position: absolute;
+    right: 3px;
+    border-color: transparent;
+    background: transparent;
+}

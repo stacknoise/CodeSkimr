@@ -2312,6 +2312,7 @@ export const I18N_KEYS = {
   LOOKUP_SNIPPET_PLACEHOLDER: "lookup-snippet-placeholder",
   LOOKUP_SYMBOL_LABEL: "lookup-symbol-label",
   LOOKUP_SYMBOL_PLACEHOLDER: "lookup-symbol-placeholder",
+  LOOKUP_SYMBOL_LIST_LABEL: "lookup-symbol-list-label",
   LOOKUP_SYMBOL_PICK: "lookup-symbol-pick",
   LOOKUP_SYMBOL_PICK_TITLE: "lookup-symbol-pick-title",
   LOOKUP_NEED_SNIPPET: "lookup-need-snippet",

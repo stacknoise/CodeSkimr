@@ -267,6 +267,7 @@ export const SECTIONS = {
 <CheckboxLabel class={styles.row} checked={c()} onChange={setC}>{name}</CheckboxLabel>   // a choice in a list or tree
 <TextInput value={name()} onInput={(e) => setName(e.currentTarget.value)} />           // text, number, password; mono for code and paths
 <TextInput type="search" placeholder={label} aria-label={label} ... />                   // a search field in a toolbar, 320 px, never shrunk by its row
+<TextInput type="search" action={{ icon: "search", label, title, onClick }} ... />       // a helper of the field (a picker) is an icon button inside the field, never a button beside it
 <SearchField value={query()} label={t(I18N_KEYS.SEARCH)} onInput={setQuery} />          // the search field above a list, on a row of its own`,
     spec: [
       [
@@ -279,7 +280,7 @@ export const SECTIONS = {
       ],
       [
         "Input field",
-        "TextInput: height 32, --radius-button, padding 0 10, 13 px, accent border and ring on focus; mono for code, paths and values. Every search field (type search) has the one width of 320 px, never shrunk by its row. A raw <input> is refused by the ESLint rule (checkbox, radio, range and file excepted)",
+        "TextInput: height 32, --radius-button, padding 0 10, 13 px, accent border and ring on focus; mono for code, paths and values. Every search field (type search) has the one width of 320 px, never shrunk by its row. A helper that belongs to one field (a picker, a paste) is the `action` of the TextInput: an icon button of 26 px inside the frame at the right end, with a label and a tooltip, greyed out when it cannot be used; it is never a button beside or below the field. A raw <input> is refused by the ESLint rule (checkbox, radio, range and file excepted)",
       ],
     ],
     dos: [],
@@ -447,7 +448,10 @@ export const INPUT_TEXT = {
   search: "Search",
   text: "Text input",
   mono: "Mono input (code, paths)",
+  withAction: "Input with an action",
+  actionLabel: "Pick one",
 } as const;
+export const ICON_SEARCH = "search";
 
 export interface Row {
   name: string;
