@@ -85,7 +85,11 @@ function StatusPick(props: { project: number; task: Annotation }) {
       }
     >
       <For each={sortedOptions(STATUSES, (status) => t(STATUS_LABEL[status]))}>
-        {(status) => <option value={status}>{t(STATUS_LABEL[status])}</option>}
+        {(status) => (
+          <option value={status} selected={status === (props.task.status ?? STATUS.open)}>
+            {t(STATUS_LABEL[status])}
+          </option>
+        )}
       </For>
     </Select>
   );
