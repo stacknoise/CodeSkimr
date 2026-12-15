@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 
 use codeskimr_application::access;
 use codeskimr_application::ports::{ImpactedSymbol, SymbolLabel, UsageEntry};
-use codeskimr_domain::{Direction, Principal, Project, Symbol, UsageQuery, Visibility};
+use codeskimr_application::root_lookup::Layering;
+use codeskimr_domain::{Direction, Principal, Symbol, UsageQuery, Visibility};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::bridges::BridgeAnswer;
-use super::{SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
+use super::{Scope, SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
 use crate::args::{ImpactArgs, UsagesArgs};
 use crate::consts::{
     ARG_DIRECTION, COLUMN_OFFSET, DIRECTION_INCOMING, DIRECTION_OUTGOING, LINE_OFFSET, PARAM_DEPTH,
@@ -158,7 +159,7 @@ struct Affected {
     layer: Option<String>,
 }
 
-fn affected(project: &Project, symbol: &ImpactedSymbol) -> Affected {
+fn affected(project: &Layering, symbol: &ImpactedSymbol) -> Affected {
     Affected {
         id: symbol.label.id.get(),
         qualified_name: symbol.label.qualified_name.as_str().to_owned(),
@@ -168,7 +169,7 @@ fn affected(project: &Project, symbol: &ImpactedSymbol) -> Affected {
         visibility: symbol.visibility.map(Visibility::label),
         public_interface: symbol.visibility == Some(Visibility::Public),
         verified: symbol.verified,
-        layer: project.layer_name_of(symbol.label.qualified_name.as_str()),
+        layer: project.layer_of(symbol.label.qualified_name.as_str()),
     }
 }
 
@@ -264,6 +265,18 @@ impl Tools {
         })
     }
 
+    fn affected_symbols(
+        &self,
+        scope: &Scope,
+        symbols: &[ImpactedSymbol],
+    ) -> Result<Vec<Affected>, McpError> {
+        let layering = self.layering(scope)?;
+        Ok(symbols
+            .iter()
+            .map(|symbol| affected(&layering, symbol))
+            .collect())
+    }
+
     /// The symbols a change of one symbol can reach, grouped by layer, with the public
     /// interfaces among them marked. References from tests count; the walk goes as deep as
     /// `mcp.max_depth` allows.
@@ -288,11 +301,7 @@ impl Tools {
             self.max_depth(),
             limit.value,
         )?;
-        let symbols: Vec<Affected> = page
-            .symbols
-            .iter()
-            .map(|symbol| affected(&scope.project, symbol))
-            .collect();
+        let symbols = self.affected_symbols(&scope, &page.symbols)?;
         let verified = symbols.iter().filter(|symbol| symbol.verified).count();
         let notice = cut_notice(limit.value, limit.clamped, symbols.len(), page.total, None);
         let via_bridge =

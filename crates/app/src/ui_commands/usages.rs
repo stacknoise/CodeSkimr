@@ -16,6 +16,7 @@ use codeskimr_application::ports::{
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::report_view::ReportView;
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     Confidence, Direction, Permission, Principal, Project, ProjectId, SnapshotId, SymbolId,
@@ -203,7 +204,7 @@ pub struct UsagesPorts {
 
 pub(super) use codeskimr_screens::place::{Place, place};
 
-fn hit(project: &Project, entry: &UsageEntry) -> Hit {
+fn hit(project: &Layering, entry: &UsageEntry) -> Hit {
     let reference = &entry.reference;
     Hit {
         depth: entry.depth,
@@ -217,7 +218,7 @@ fn hit(project: &Project, entry: &UsageEntry) -> Hit {
     }
 }
 
-fn bridge_hit(project: &Project, found: BridgeNeighbour) -> BridgeHit {
+fn bridge_hit(project: &Layering, found: BridgeNeighbour) -> BridgeHit {
     BridgeHit {
         rule: found.rule,
         kind: found.kind,
@@ -231,7 +232,7 @@ impl UsagesPorts {
     /// The links of the bridge rules at `symbol` in one direction, at most `USAGES_LIMIT`.
     fn bridge_walk(
         &self,
-        (project, snapshot): (&Project, SnapshotId),
+        (project, snapshot): (&Layering, SnapshotId),
         symbol: SymbolId,
         direction: Direction,
     ) -> Result<BridgeWalk, CodedError> {
@@ -255,7 +256,7 @@ impl UsagesPorts {
     /// over a bridge (read for the count alone if the callers are not asked for).
     fn bridges(
         &self,
-        at: (&Project, SnapshotId),
+        at: (&Layering, SnapshotId),
         symbol: SymbolId,
         way: Way,
     ) -> Result<(Option<BridgeWalk>, Option<BridgeWalk>, usize), CodedError> {
@@ -275,7 +276,7 @@ impl UsagesPorts {
 
     fn walk(
         &self,
-        project: &Project,
+        project: &Layering,
         snapshot: SnapshotId,
         query: &UsageQuery,
     ) -> Result<Walk, CodedError> {
@@ -311,7 +312,7 @@ impl UsagesPorts {
 
     fn impact(
         &self,
-        project: &Project,
+        project: &Layering,
         snapshot: SnapshotId,
         symbol: SymbolId,
     ) -> Result<Impact, CodedError> {
@@ -320,7 +321,7 @@ impl UsagesPorts {
             .impact(snapshot, symbol, self.max_depth, USAGES_LIMIT)?;
         let mut layers: BTreeMap<String, usize> = BTreeMap::new();
         for reached in &page.symbols {
-            if let Some(layer) = project.layer_name_of(reached.label.qualified_name.as_str()) {
+            if let Some(layer) = project.layer_of(reached.label.qualified_name.as_str()) {
                 *layers.entry(layer).or_default() += 1;
             }
         }
@@ -369,7 +370,7 @@ impl UsagesPorts {
     /// Both walks the direction asks for, and the direct usages for the counts.
     pub(super) fn walks(
         &self,
-        project: &Project,
+        project: &Layering,
         snapshot: SnapshotId,
         input: &UsagesInput,
         depth: u32,
@@ -410,6 +411,7 @@ impl UsagesQuery {
         let ports = &self.ports;
         let id = ProjectId::new(input.project);
         let (project, snapshot) = ports.current(id)?;
+        let project = Layering::load(project, ports.index.as_ref(), snapshot)?;
         let query = UsageQuery {
             symbol: SymbolId::new(input.symbol),
             direction: Direction::Incoming,
@@ -447,6 +449,7 @@ impl Command for UsagesQuery {
         let input = request.input;
         let id = ProjectId::new(input.project);
         let (project, snapshot) = ports.current(id)?;
+        let project = Layering::load(project, ports.index.as_ref(), snapshot)?;
         let key = SymbolKey::Id(SymbolId::new(input.symbol));
         let detail = ports
             .index

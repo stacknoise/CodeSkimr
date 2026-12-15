@@ -8,7 +8,8 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::path_search::{FoundPath, PathLimits, PathStep, find_paths};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Direction, LINE_OFFSET, Permission, Project, ProjectId};
+use codeskimr_application::root_lookup::Layering;
+use codeskimr_domain::{Direction, LINE_OFFSET, Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{SYMBOLS_PATH, SYMBOLS_PATH_DESCRIPTION, SYMBOLS_PATH_TITLE};
@@ -88,7 +89,7 @@ pub struct PathOut {
     pub cut: bool,
 }
 
-fn step_of(project: &Project, step: &PathStep) -> Step {
+fn step_of(project: &Layering, step: &PathStep) -> Step {
     Step {
         caller: place(project, &step.from),
         callee: place(project, &step.to),
@@ -105,7 +106,7 @@ fn step_of(project: &Project, step: &PathStep) -> Step {
     }
 }
 
-fn route_of(project: &Project, found: &FoundPath) -> Route {
+fn route_of(project: &Layering, found: &FoundPath) -> Route {
     let steps: Vec<Step> = found
         .steps
         .iter()
@@ -135,6 +136,7 @@ impl SymbolPath {
     fn path(&self, input: PathInput) -> Result<PathOut, CodedError> {
         let ports = &self.ports;
         let (project, snapshot) = ports.current(ProjectId::new(input.project))?;
+        let project = Layering::load(project, ports.index.as_ref(), snapshot)?;
         let from = ports.symbol_label(snapshot, input.from)?;
         let to = ports.symbol_label(snapshot, input.to)?;
         let limits = PathLimits {

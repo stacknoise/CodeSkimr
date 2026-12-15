@@ -7,6 +7,7 @@ use codeskimr_application::path_search::{
     FoundPath, PathLimits, PathOutcome, PathStep, find_paths,
 };
 use codeskimr_application::ports::{SymbolDetail, SymbolLabel};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_domain::{Confidence, Direction, Principal, UsageQuery};
 use serde::Serialize;
 use serde_json::Value;
@@ -54,7 +55,7 @@ struct Route {
     steps: Vec<Step>,
 }
 
-fn route(project: &codeskimr_domain::Project, found: &FoundPath) -> Route {
+fn route(project: &Layering, found: &FoundPath) -> Route {
     let presumed_steps = found.presumed_steps();
     Route {
         length: found.steps.len(),
@@ -99,6 +100,7 @@ impl Tools {
         let from = self.find_symbol(&scope, &args.from)?;
         let to = self.find_symbol(&scope, &args.to)?;
         let (outcome, clipped) = self.search_paths(&scope, (&from, &to), args)?;
+        let layering = Layering::load(scope.project.clone(), self.index(), scope.snapshot.id)?;
         to_json(&Answer {
             snapshot: scope.info,
             from: super::usages::place_of(&from.symbol),
@@ -107,7 +109,7 @@ impl Tools {
             routes: outcome
                 .paths
                 .iter()
-                .map(|found| route(&scope.project, found))
+                .map(|found| route(&layering, found))
                 .collect(),
             cut: outcome.cut || clipped,
         })

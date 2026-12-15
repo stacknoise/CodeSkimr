@@ -9,6 +9,7 @@ use codeskimr_application::config::Graph;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository, ReferencePlaces};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_domain::{
     Layer, LayerEdge, LayerMap, NodePlacement, NodeSize, Permission, Project, ProjectId, Snapshot,
     SnapshotId, layer_map, only_probable,
@@ -287,7 +288,10 @@ impl Command for GraphLayers {
                 snapshot.id,
                 (request.input.depth, request.input.namespace.as_deref()),
             )?,
-            Level::Types => types_out(ports, &project, snapshot.id, request.input.focus)?,
+            Level::Types => {
+                let layering = Layering::load(project.clone(), ports.index.as_ref(), snapshot.id)?;
+                types_out(ports, &layering, snapshot.id, request.input.focus)?
+            }
         };
         out.snapshot = Some(snapshot.id.get());
         if request.input.level == Level::Layers {

@@ -15,7 +15,7 @@ use codeskimr_application::rules::{BASELINE_FILE, Baseline, Outcome, Ring, RuleK
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
     COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
-    SnapshotId, Timestamp,
+    RootLookup, SnapshotId, Timestamp, layer_position_in,
 };
 use serde::{Deserialize, Serialize};
 
@@ -170,16 +170,16 @@ fn ring_out(ring: &Ring) -> RingOut {
 }
 
 /// The name of the layer that holds `name`.
-fn layer_of(layers: &[Layer], name: &QualifiedName) -> Option<String> {
-    layers
-        .iter()
-        .find(|layer| layer.owns(name.as_str()))
+fn layer_of(layers: &[Layer], root: &RootLookup, name: &QualifiedName) -> Option<String> {
+    layer_position_in(layers, name.as_str(), |n| root.is_root(n))
+        .and_then(|at| layers.get(at))
         .map(|layer| layer.name.to_string())
 }
 
 /// The violations of one outcome; those of the layer rule name the layer of both ends, so the
 /// screen can say why the reference is forbidden.
-fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
+fn violations_of(outcome: &Outcome, layers: (&[Layer], &RootLookup)) -> Vec<ViolationOut> {
+    let (layers, root) = layers;
     let in_layers = outcome.kind == RuleKind::Layers;
     outcome
         .violations
@@ -192,9 +192,11 @@ fn violations_of(outcome: &Outcome, layers: &[Layer]) -> Vec<ViolationOut> {
             from_symbol: None,
             to_symbol: None,
             from_layer: in_layers
-                .then(|| layer_of(layers, &violation.from))
+                .then(|| layer_of(layers, root, &violation.from))
                 .flatten(),
-            to_layer: in_layers.then(|| layer_of(layers, &violation.to)).flatten(),
+            to_layer: in_layers
+                .then(|| layer_of(layers, root, &violation.to))
+                .flatten(),
             places: violation
                 .places
                 .iter()
@@ -268,7 +270,7 @@ fn described(
     (kind, from, to, internal, reason): Shape<'_>,
     allowed: Vec<AllowedOut>,
     outcome: &Outcome,
-    layers: &[Layer],
+    layers: (&[Layer], &RootLookup),
 ) -> RuleOut {
     RuleOut {
         id: outcome.id.clone(),
@@ -285,7 +287,7 @@ fn described(
 
 /// Every rule of the answer: the layer rule first if there is one, then the rules of the project
 /// file in their order.
-fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: &[Layer]) -> Vec<RuleOut> {
+fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: (&[Layer], &RootLookup)) -> Vec<RuleOut> {
     let mut rest = shapes(rules).into_iter();
     outcomes
         .iter()
@@ -293,7 +295,7 @@ fn rules_out(outcomes: &[Outcome], rules: &Rules, layers: &[Layer]) -> Vec<RuleO
             RuleKind::Layers => {
                 let none: &[String] = &[];
                 let shape = (LAYERS, Default::default(), Default::default(), none, None);
-                Some(described(shape, allowed_of(layers), outcome, layers))
+                Some(described(shape, allowed_of(layers.0), outcome, layers))
             }
             _ => rest
                 .next()
@@ -372,6 +374,19 @@ pub(super) struct Candidate<'a> {
     pub(super) holdable: bool,
 }
 
+/// The lookup of the root symbols, read only if a layer lists `(root)` (ADR 0201).
+fn root_of(
+    layers: &[Layer],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<RootLookup, CodedError> {
+    if layers.iter().any(Layer::lists_root) {
+        Ok(references.namespaces(snapshot)?.root_lookup())
+    } else {
+        Ok(RootLookup::default())
+    }
+}
+
 /// The answer of `rules.show` for `candidate` over the references of `snapshot`; without a scan
 /// there is nothing to judge.
 pub(super) fn judged(
@@ -401,6 +416,7 @@ pub(super) fn judged(
         references,
         snapshot,
     )?;
+    let root = root_of(candidate.layers, references, snapshot)?;
     Ok(RulesOut {
         scanned: true,
         holdable,
@@ -410,7 +426,7 @@ pub(super) fn judged(
         old: answer.old_burdens(),
         new: answer.new_violations(),
         resolved: answer.resolved.len(),
-        rules: rules_out(&answer.outcomes, candidate.rules, candidate.layers),
+        rules: rules_out(&answer.outcomes, candidate.rules, (candidate.layers, &root)),
     })
 }
 

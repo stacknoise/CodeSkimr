@@ -1,7 +1,9 @@
 //! The tree of the explorer: file modules next to the types (a Python package full of modules).
 
 use codeskimr_application::ports::OutlineNode;
-use codeskimr_domain::{LanguageId, QualifiedName, SymbolId, SymbolKind, SymbolName};
+use codeskimr_domain::{
+    LanguageId, Layer, LayerName, QualifiedName, SymbolId, SymbolKind, SymbolName,
+};
 
 use super::explorer::build;
 
@@ -338,4 +340,24 @@ fn a_type_without_namespace_in_another_language_still_sits_in_its_file() {
     let spaces = &build(&[], &nodes, &folders())[0].namespaces;
     assert_eq!(spaces[0].name, "Util.cs");
     assert!(spaces[0].file);
+}
+
+#[test]
+fn a_layer_that_lists_the_root_holds_the_types_outside_every_namespace() {
+    let layer = |name: &str, namespace: &str| Layer {
+        name: LayerName::new(name).unwrap(),
+        namespaces: vec![QualifiedName::new(namespace).unwrap()],
+        may_use: None,
+    };
+    let layers = [layer("Loose", "(root)"), layer("Domain", "App.Domain")];
+    let nodes = [
+        node(1, SymbolKind::Class, "Loose", "Loose", None),
+        node(2, SymbolKind::Class, "Piece", "App.Domain.Piece", None),
+    ];
+    let found = build(&layers, &nodes, &[]);
+    let held: Vec<_> = found
+        .iter()
+        .map(|layer| (layer.name.as_str(), layer.namespaces.len()))
+        .collect();
+    assert_eq!(held, [("Loose", 1), ("Domain", 1)]);
 }

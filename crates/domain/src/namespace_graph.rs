@@ -173,7 +173,7 @@ impl NamespaceOwners<'_> {
     pub fn is_root(&self, name: &str) -> bool {
         self.root.is_some()
             && !self.known.contains_key(name)
-            && enclosing(&self.known, name).is_none()
+            && !has_enclosing(name, |prefix| self.known.contains_key(prefix))
     }
 }
 
@@ -189,6 +189,49 @@ impl NamespaceGraph {
             .collect();
         let root = known.get(ROOT_MODULE_NAME).copied();
         NamespaceOwners { known, root }
+    }
+}
+
+/// Whether a proper prefix of `name`, up to a separator, satisfies `has`.
+fn has_enclosing(name: &str, has: impl Fn(&str) -> bool) -> bool {
+    name.match_indices(NAME_SEPARATOR)
+        .chain(name.match_indices(MODULE_NAME_SEPARATOR))
+        .any(|(cut, _)| name.get(..cut).is_some_and(&has))
+}
+
+/// Tells the symbols of the module `(root)` from the others by name, without borrowing the graph
+/// (ADR 0201): it owns the names of the namespaces. Layers that list `(root)` use it for display.
+#[derive(Debug, Clone, Default)]
+pub struct RootLookup {
+    names: std::collections::HashSet<String>,
+    has_root: bool,
+}
+
+impl RootLookup {
+    /// Whether the symbol `name` sits in the module `(root)`, as [`NamespaceOwners::is_root`].
+    #[must_use]
+    pub fn is_root(&self, name: &str) -> bool {
+        self.has_root
+            && !self.names.contains(name)
+            && !has_enclosing(name, |prefix| self.names.contains(prefix))
+    }
+}
+
+impl NamespaceGraph {
+    /// The lookup of the root symbols of this graph.
+    #[must_use]
+    pub fn root_lookup(&self) -> RootLookup {
+        RootLookup {
+            names: self
+                .namespaces
+                .iter()
+                .map(|node| node.name.to_string())
+                .collect(),
+            has_root: self
+                .namespaces
+                .iter()
+                .any(|node| node.name.as_str() == ROOT_MODULE_NAME),
+        }
     }
 }
 
@@ -416,6 +459,17 @@ mod tests {
         assert!(owners.is_root("Outside.Run"));
         assert!(!owners.is_root("App.Domain.Piece"));
         assert!(!owners.is_root("App.Domain"));
+    }
+
+    #[test]
+    fn the_lookup_by_name_answers_like_the_lookup_of_the_graph() {
+        let graph = graph_of(&ROOT_NAMES, []);
+        let lookup = graph.root_lookup();
+        let owners = graph.owners();
+        for (_, _, name) in ROOT_NAMES {
+            assert_eq!(lookup.is_root(name), owners.is_root(name), "{name}");
+        }
+        assert!(!RootLookup::default().is_root("Outside"));
     }
 
     #[test]

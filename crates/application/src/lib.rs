@@ -45,6 +45,7 @@ pub mod rename;
 pub mod rename_rows;
 pub mod report_view;
 pub mod resolve;
+pub mod root_lookup;
 pub mod rules;
 pub mod scope;
 pub mod selection;

@@ -17,6 +17,9 @@ use codeskimr_domain::{
     LanguageId, Layer, Permission, Project, ProjectId, ProjectSource, Snapshot, SymbolId,
     SymbolKind,
 };
+use codeskimr_screens::outline_names::{
+    in_package, is_namespace_module, layer_index, namespace_of,
+};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{EXPLORER_OUTLINE, OUTLINE_DESCRIPTION, OUTLINE_TITLE, QUALIFIED_SEPARATOR};
@@ -191,18 +194,6 @@ struct Space {
 
 type Grouped = BTreeMap<String, Space>;
 
-/// Whether a symbol is the module of a file that names its namespace: its qualified name ends
-/// with its own name as a whole last segment. A language with real namespaces keeps the path of
-/// the file with its extension (ADR 0036), which is no namespace and gets no row.
-fn is_namespace_module(node: &OutlineNode) -> bool {
-    node.kind == SymbolKind::Module
-        && node
-            .qualified_name
-            .as_str()
-            .strip_suffix(node.name.as_str())
-            .is_some_and(|before| !before.ends_with(char::is_alphanumeric))
-}
-
 fn type_node(node: &OutlineNode) -> TypeNode {
     TypeNode {
         id: node.id.get(),
@@ -212,48 +203,6 @@ fn type_node(node: &OutlineNode) -> TypeNode {
         members: node.members,
         language: Some(node.language.to_string()),
     }
-}
-
-/// The namespace a top-level type sits in: its parent container, or the name before its own. A
-/// type of a language whose namespaces are packages (`folders`, ADR 0119) in a file that no
-/// package holds sits in the root package, which has no name.
-pub(super) fn namespace_of(
-    node: &OutlineNode,
-    names: &HashMap<SymbolId, &OutlineNode>,
-    folders: &[LanguageId],
-) -> Option<String> {
-    match node.parent {
-        Some(parent) => names
-            .get(&parent)
-            .filter(|container| !container.kind.is_type())
-            .map(|container| {
-                if container.named_by_file && in_package(node, folders) {
-                    String::new()
-                } else {
-                    container.qualified_name.to_string()
-                }
-            }),
-        None => Some(
-            node.qualified_name
-                .enclosing()
-                .unwrap_or_default()
-                .to_owned(),
-        ),
-    }
-}
-
-/// Whether the namespace of a symbol is a package that its qualified name starts with: the
-/// language is one of `folders`, the languages whose packs have `namespace = "folder"` (an
-/// abapGit repository, ADR 0113 and 0119). The module of such a file is no row of the tree.
-fn in_package(node: &OutlineNode, folders: &[LanguageId]) -> bool {
-    folders.contains(&node.language)
-}
-
-fn layer_index(layers: &[Layer], node: &OutlineNode) -> usize {
-    layers
-        .iter()
-        .position(|layer| layer.owns(node.qualified_name.as_str()))
-        .unwrap_or(layers.len())
 }
 
 fn layer_nodes(layers: &[Layer], mut groups: Vec<Grouped>) -> Vec<LayerNode> {
@@ -404,9 +353,12 @@ pub(super) fn build(
 ) -> Vec<LayerNode> {
     let by_id: HashMap<SymbolId, &OutlineNode> = nodes.iter().map(|n| (n.id, n)).collect();
     let mut groups: Vec<Grouped> = vec![Grouped::new(); layers.len() + 1];
+    let in_root = |node: &OutlineNode| {
+        namespace_of(node, &by_id, folders).is_some_and(|namespace| namespace.is_empty())
+    };
     for node in nodes.iter().filter(|node| node.kind.is_type()) {
         if let Some(namespace) = namespace_of(node, &by_id, folders)
-            && let Some(group) = groups.get_mut(layer_index(layers, node))
+            && let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node)))
         {
             let space = group.entry(namespace).or_default();
             space.file |= !in_package(node, folders) && in_file_module(node, &by_id);
@@ -418,7 +370,7 @@ pub(super) fn build(
         .iter()
         .filter(|node| is_namespace_module(node) && !in_package(node, folders))
     {
-        if let Some(group) = groups.get_mut(layer_index(layers, node)) {
+        if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
             let name = node.qualified_name.to_string();
             let mut shown = type_node(node);
             shown.members = own.get(&node.id).copied().unwrap_or_default();
@@ -429,7 +381,7 @@ pub(super) fn build(
         .iter()
         .filter(|node| holds_members(node, &own, folders))
     {
-        if let Some(group) = groups.get_mut(layer_index(layers, node)) {
+        if let Some(group) = groups.get_mut(layer_index(layers, node, in_root(node))) {
             let mut shown = type_node(node);
             shown.members = own.get(&node.id).copied().unwrap_or_default();
             let space = group.entry(holder_name(node, folders)).or_default();

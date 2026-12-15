@@ -202,6 +202,26 @@ pub struct Project {
 }
 
 impl Project {
+    /// Whether one of the layers lists the module `(root)` (ADR 0201).
+    #[must_use]
+    pub fn lists_root(&self) -> bool {
+        self.layers.iter().any(Layer::lists_root)
+    }
+
+    /// Like [`Project::layer_name_of`], and a layer that lists `(root)` also holds a symbol for
+    /// which `is_root` says that it sits in no namespace of the snapshot
+    /// (`NamespaceOwners::is_root` of its namespace graph).
+    #[must_use]
+    pub fn layer_name_in(
+        &self,
+        qualified_name: &str,
+        is_root: impl Fn(&str) -> bool,
+    ) -> Option<String> {
+        layer_position_in(&self.layers, qualified_name, is_root)
+            .and_then(|at| self.layers.get(at))
+            .map(|layer| layer.name.as_str().to_owned())
+    }
+
     /// The name of the first layer that owns the qualified name, `None` if no layer does.
     #[must_use]
     pub fn layer_name_of(&self, qualified_name: &str) -> Option<String> {
