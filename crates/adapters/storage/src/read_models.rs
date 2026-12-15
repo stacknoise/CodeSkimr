@@ -6,10 +6,12 @@
 use std::collections::BTreeMap;
 
 use codeskimr_domain::{
-    Confidence, Layer, MetricKind, ProjectId, Reference, ReferenceKind, SnapshotId, SymbolKind,
+    Confidence, Layer, MetricKind, NamespaceGraph, NamespaceOwners, ProjectId, Reference,
+    ReferenceKind, SnapshotId, SymbolKind, layer_position, layer_position_in,
 };
 use rusqlite::{Connection, params};
 
+use crate::answers::namespaces;
 use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{EDGE_STEP, REFERENCE_KIND_COLUMN, TYPE_KINDS};
 use crate::cycles::edges_in_cycles;
@@ -142,9 +144,17 @@ fn insert_usages(
 }
 
 /// Index of the layer a qualified name belongs to: the first layer with a namespace that equals
-/// the name or is a prefix of it up to a separator.
-pub(crate) fn layer_of(layers: &[Layer], name: &str) -> Option<usize> {
-    layers.iter().position(|layer| layer.owns(name))
+/// the name or is a prefix of it up to a separator. A layer that lists `(root)` also owns a name
+/// that sits in no namespace of the snapshot (ADR 0201), if `owners` is given.
+pub(crate) fn layer_of(
+    layers: &[Layer],
+    owners: Option<&NamespaceOwners<'_>>,
+    name: &str,
+) -> Option<usize> {
+    match owners {
+        Some(owners) => layer_position_in(layers, name, |n| owners.is_root(n)),
+        None => layer_position(layers, name),
+    }
 }
 
 pub(crate) fn layer_of_symbols(
@@ -152,19 +162,25 @@ pub(crate) fn layer_of_symbols(
     snapshot: i64,
     layers: &[Layer],
 ) -> StorageResult<BTreeMap<u64, usize>> {
+    let graph = if layers.iter().any(Layer::lists_root) {
+        Some(namespaces(conn, snapshot)?)
+    } else {
+        None
+    };
+    let owners = graph.as_ref().map(NamespaceGraph::owners);
     let mut statement = conn.prepare_cached(sql::SYMBOL_NAMES)?;
     let rows = statement.query_map(params![snapshot], |row| {
         let cols = Cols::new(row);
         Ok((cols.take::<i64>()?, cols.take::<String>()?))
     })?;
-    let mut owners = BTreeMap::new();
+    let mut found = BTreeMap::new();
     for row in rows {
         let (id, name) = row?;
-        if let Some(layer) = layer_of(layers, &name) {
-            owners.insert(id_from(id)?, layer);
+        if let Some(layer) = layer_of(layers, owners.as_ref(), &name) {
+            found.insert(id_from(id)?, layer);
         }
     }
-    Ok(owners)
+    Ok(found)
 }
 
 /// Counts the references between different layers, without those of kind `test` and without

@@ -1,7 +1,9 @@
 //! Registered repositories and their source.
 
 use crate::ModelError;
-use crate::consts::{MODULE_NAME_SEPARATOR, NAME_SEPARATOR, URL_AUTHORITY_END, URL_SCHEME_MARKER};
+use crate::consts::{
+    MODULE_NAME_SEPARATOR, NAME_SEPARATOR, ROOT_MODULE_NAME, URL_AUTHORITY_END, URL_SCHEME_MARKER,
+};
 use crate::qualified_name::QualifiedName;
 use crate::secret_url::without_secrets;
 use crate::vocabulary::{display_as, id_type, text_type};
@@ -126,7 +128,35 @@ pub fn layer_position(layers: &[Layer], name: &str) -> Option<usize> {
     layers.iter().position(|layer| layer.owns(name))
 }
 
+/// Like [`layer_position`], and a layer that lists the module `(root)` also owns the symbols that
+/// sit in no namespace of `owners` (ADR 0201, point 3).
+#[must_use]
+pub fn layer_position_in(
+    layers: &[Layer],
+    name: &str,
+    is_root: impl Fn(&str) -> bool,
+) -> Option<usize> {
+    layers
+        .iter()
+        .position(|layer| layer.owns_in(name, &is_root))
+}
+
 impl Layer {
+    /// Whether the layer lists the module `(root)` (ADR 0201).
+    #[must_use]
+    pub fn lists_root(&self) -> bool {
+        self.namespaces
+            .iter()
+            .any(|namespace| namespace.as_str() == ROOT_MODULE_NAME)
+    }
+
+    /// Like [`Layer::owns`], and a layer that lists `(root)` also owns a symbol that sits in no
+    /// namespace of the snapshot (`is_root` is `NamespaceOwners::is_root` of its namespace graph).
+    #[must_use]
+    pub fn owns_in(&self, name: &str, is_root: impl Fn(&str) -> bool) -> bool {
+        self.owns(name) || (self.lists_root() && is_root(name))
+    }
+
     /// Whether a dependency on `target` is allowed. Using a layer's own names is always allowed.
     #[must_use]
     pub fn allows(&self, target: &LayerName) -> bool {

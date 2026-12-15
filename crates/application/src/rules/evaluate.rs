@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use codeskimr_domain::{Layer, QualifiedName, is_within};
+use codeskimr_domain::{Layer, NamespaceGraph, NamespaceOwners, QualifiedName, is_within};
 
 use super::consts::{ID_ARROW, ID_CYCLES, ID_FORBID, ID_LAYERS, ID_PUBLIC_API, ID_SEPARATOR};
 use super::cycles::Rings;
@@ -17,7 +17,8 @@ type Found = BTreeMap<(QualifiedName, QualifiedName), Vec<Place>>;
 
 /// A rule of the project file, ready to look at a reference.
 enum Rule<'a> {
-    Layers(&'a [Layer]),
+    /// The layers and, if one of them lists `(root)`, the lookup of the root symbols (ADR 0201).
+    Layers(&'a [Layer], Option<&'a NamespaceOwners<'a>>),
     Forbid(&'a ForbidRule),
     PublicApi(&'a PublicApiRule),
 }
@@ -25,7 +26,7 @@ enum Rule<'a> {
 impl Rule<'_> {
     fn id(&self) -> String {
         match self {
-            Self::Layers(_) => ID_LAYERS.to_owned(),
+            Self::Layers(..) => ID_LAYERS.to_owned(),
             Self::Forbid(rule) => format!(
                 "{ID_FORBID}{ID_SEPARATOR}{}{ID_ARROW}{}",
                 rule.from, rule.to
@@ -36,7 +37,7 @@ impl Rule<'_> {
 
     const fn kind(&self) -> RuleKind {
         match self {
-            Self::Layers(_) => RuleKind::Layers,
+            Self::Layers(..) => RuleKind::Layers,
             Self::Forbid(_) => RuleKind::Forbid,
             Self::PublicApi(_) => RuleKind::PublicApi,
         }
@@ -46,7 +47,7 @@ impl Rule<'_> {
     /// references the rule can only judge when they are certain (the share bars of ADR 0184).
     fn concerns(&self, from: &str) -> bool {
         match self {
-            Self::Layers(layers) => layers.iter().any(|layer| layer.owns(from)),
+            Self::Layers(layers, owners) => layers.iter().any(|layer| owns(layer, *owners, from)),
             Self::Forbid(rule) => is_within(&rule.from, from),
             Self::PublicApi(rule) => !is_within(&rule.module, from),
         }
@@ -55,7 +56,7 @@ impl Rule<'_> {
     /// Whether the reference breaks the rule.
     fn breaks(&self, from: &str, to: &str) -> bool {
         match self {
-            Self::Layers(layers) => crosses(layers, from, to),
+            Self::Layers(layers, owners) => crosses(layers, *owners, from, to),
             Self::Forbid(rule) => is_within(&rule.from, from) && is_within(&rule.to, to),
             Self::PublicApi(rule) => {
                 !is_within(&rule.module, from)
@@ -68,19 +69,43 @@ impl Rule<'_> {
 /// Whether a reference leaves what the layer of its source allows (ADR 0082): both ends belong to
 /// a layer, the layers differ and the first does not list the second. The first layer that owns a
 /// name wins, as in the layer graph.
-fn crosses(layers: &[Layer], from: &str, to: &str) -> bool {
-    let owner = |name: &str| layers.iter().find(|layer| layer.owns(name));
+fn crosses(layers: &[Layer], owners: Option<&NamespaceOwners<'_>>, from: &str, to: &str) -> bool {
+    let owner = |name: &str| layers.iter().find(|layer| owns(layer, owners, name));
     match (owner(from), owner(to)) {
         (Some(source), Some(target)) => source.name != target.name && !source.allows(&target.name),
         _ => false,
     }
 }
 
+/// Whether the layer owns the name; with the lookup of the snapshot a layer that lists `(root)`
+/// also owns the symbols that sit in no namespace.
+fn owns(layer: &Layer, owners: Option<&NamespaceOwners<'_>>, name: &str) -> bool {
+    owners.map_or_else(
+        || layer.owns(name),
+        |owners| layer.owns_in(name, |n| owners.is_root(n)),
+    )
+}
+
+/// The namespaces of the snapshot, if the cycle rule or a layer that lists `(root)` needs them.
+fn graph_for(
+    rules: &Rules,
+    layers: &[Layer],
+    references: &dyn ReferencePlaces,
+    snapshot: SnapshotId,
+) -> Result<Option<NamespaceGraph>, CodedError> {
+    let needed = rules.cycles == CycleRule::Deny || layers.iter().any(Layer::lists_root);
+    needed.then(|| references.namespaces(snapshot)).transpose()
+}
+
 /// The rules in the order the screen shows them: the layers (only if one of them limits what it
 /// may use, otherwise nothing can be violated), then `forbid` and `public_api` of the project file.
-fn rules_of<'a>(rules: &'a Rules, layers: &'a [Layer]) -> Vec<Rule<'a>> {
+fn rules_of<'a>(
+    rules: &'a Rules,
+    layers: &'a [Layer],
+    owners: Option<&'a NamespaceOwners<'a>>,
+) -> Vec<Rule<'a>> {
     let restricted = layers.iter().any(|layer| layer.may_use.is_some());
-    let layered = restricted.then_some(Rule::Layers(layers));
+    let layered = restricted.then_some(Rule::Layers(layers, owners));
     layered
         .into_iter()
         .chain(rules.forbid.iter().map(Rule::Forbid))
@@ -118,12 +143,13 @@ fn evaluate_counted(
     references: &dyn ReferencePlaces,
     snapshot: SnapshotId,
 ) -> Result<Counted, CodedError> {
-    let graph = match rules.cycles {
-        CycleRule::Deny => Some(references.namespaces(snapshot)?),
-        CycleRule::Off => None,
-    };
-    let mut rings = graph.as_ref().map(Rings::new);
-    let rules = rules_of(rules, layers);
+    let graph = graph_for(rules, layers, references, snapshot)?;
+    let owners = graph.as_ref().map(NamespaceGraph::owners);
+    let mut rings = graph
+        .as_ref()
+        .filter(|_| rules.cycles == CycleRule::Deny)
+        .map(Rings::new);
+    let rules = rules_of(rules, layers, owners.as_ref());
     let walked = walk(&rules, rings.as_mut(), references, snapshot)?;
     let mut by_rule = shares_of(&rules, &walked.concerned, true);
     let mut judged = outcomes_of(&rules, walked.found);
@@ -245,7 +271,9 @@ pub fn evaluate_covered(
         checked,
         mut by_rule,
     } = evaluate_counted(rules, layers, references, snapshot)?;
-    let reading = rules_of(rules, layers);
+    let graph = graph_for(rules, layers, references, snapshot)?;
+    let owners = graph.as_ref().map(NamespaceGraph::owners);
+    let reading = rules_of(rules, layers, owners.as_ref());
     let walked = walk_uncertain(&reading, references, snapshot)?;
     add_uncertain(&mut by_rule, &reading, &walked);
     let possible: Vec<Outcome> = outcomes_of(&reading, walked.found)

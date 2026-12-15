@@ -51,6 +51,17 @@ pub trait ReferenceSites: Send + Sync {
         snapshot: SnapshotId,
         files: &[RelativePath],
     ) -> Result<Vec<ReferenceSite>, CodedError>;
+
+    /// The namespaces of the snapshot, to tell the symbols of the module `(root)` from the others
+    /// (ADR 0201). A store that does not know them answers an empty graph: then no symbol is
+    /// of the root.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        let _ = snapshot;
+        Ok(NamespaceGraph::default())
+    }
 }
 
 /// One place where a symbol refers to another: the line of the reference, not the declaration

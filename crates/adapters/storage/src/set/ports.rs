@@ -201,6 +201,7 @@ impl SimilarityIndex for SqliteStore {
 impl ReferenceSites for SqliteStore {
     forward! { ReferenceSites via of_snapshot:
         fn references_from(&self, snapshot: SnapshotId, files: &[RelativePath]) -> Result<Vec<ReferenceSite>, CodedError>;
+        fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
     }
 }
 
