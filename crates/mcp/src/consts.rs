@@ -336,3 +336,5 @@ pub const LEVEL2_SKIPPED: &str = "skipped";
 pub const LEVEL2_FAILED: &str = "failed";
 /// Level 2 never ran for the language: its references are best guesses of level 1.
 pub const LEVEL2_NOT_RUN: &str = "not_run";
+/// No tool exists that could check the language: level 1 is all there is.
+pub const LEVEL2_NO_INDEXER: &str = "no_indexer";
