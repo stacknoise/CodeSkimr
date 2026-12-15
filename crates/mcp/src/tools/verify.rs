@@ -12,7 +12,7 @@ use codeskimr_domain::{Principal, SymbolId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{RefreshReport, SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{RefreshReport, Scope, SnapshotInfo, Tools, to_json, truncation_notice};
 use crate::args::{ConventionsArgs, DiffArgs, RulesArgs, VerifyArgs};
 use crate::consts::{
     CHECK_CONVENTIONS, CHECK_CRITICAL, CHECK_DONE, CHECK_OPEN, CHECK_RULES, CHECK_SNAPSHOT,
@@ -134,11 +134,22 @@ impl DiffView {
             .collect()
     }
 
-    /// The critical symbols the change touches, each as `outcome name`.
-    fn critical_lines(&self) -> Vec<String> {
+    /// The two snapshots the comparison was made between.
+    fn compared(&self) -> Compared {
+        Compared {
+            base: self.base.snapshot,
+            target: self.target.snapshot,
+        }
+    }
+
+    /// The critical symbols the change touches, with what happened to each.
+    fn critical_hits(&self) -> Vec<CriticalHit> {
         self.critical
             .iter()
-            .map(|found| format!("{} {}", found.outcome, found.qualified_name))
+            .map(|found| CriticalHit {
+                outcome: found.outcome.clone(),
+                qualified_name: found.qualified_name.clone(),
+            })
             .collect()
     }
 
@@ -197,6 +208,21 @@ struct Changes {
     paths: Vec<String>,
     /// `false` if a list of the comparison was cut, so `paths` may miss files.
     complete: bool,
+}
+
+/// A critical symbol the change touches.
+#[derive(Debug, Serialize)]
+struct CriticalHit {
+    /// `removed`, `moved` or `changed`.
+    outcome: String,
+    qualified_name: String,
+}
+
+/// The numbers of the comparison that the checklist counts.
+struct Counts {
+    open_usages: usize,
+    critical: usize,
+    layer_edges: usize,
 }
 
 /// A usage of a changed or removed symbol whose holder no change touched.
@@ -286,7 +312,7 @@ struct Answer {
     /// Usages of changed or removed symbols that no change touched.
     not_touched: Vec<OpenUsage>,
     /// Critical symbols the change touches, with what happened to them.
-    critical: Vec<String>,
+    critical: Vec<CriticalHit>,
     rules: Option<RulesPart>,
     conventions: Option<ConventionsPart>,
     tests: Option<TestsPart>,
@@ -452,6 +478,11 @@ fn missing_baseline(error: &McpError) -> bool {
     error.code() == ErrorCode::SnapshotNotFound
 }
 
+/// The notice that a list was cut to `limit` entries.
+fn cut_notice(limit: usize, total: usize) -> CodeReport {
+    truncation_notice(u32::try_from(limit).unwrap_or(u32::MAX), Some(total))
+}
+
 /// The numbers and files of the change.
 fn changes_of(view: &DiffView, paths: Vec<String>) -> Changes {
     Changes {
@@ -496,32 +527,14 @@ impl Tools {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let refresh = self.refresh_if_stale(*principal, args.project)?;
         let scope = self.scope(args.project)?;
-        let window = self.list_window(None, args.limit);
-        let compared = self.impact_of_diff(
-            principal,
-            &DiffArgs {
-                project: args.project,
-                limit: args.limit,
-                ..DiffArgs::default()
-            },
-        );
-        // The reading of the folder that the refresh used is older than its scan: after a scan
-        // the folder is read afresh (the caller may scan, so this forces nothing he could not).
-        let snapshot = if refresh.scanned() {
-            self.fresh_snapshot_info(scope.project.id, &scope.snapshot, false)
-        } else {
-            scope.info.clone()
+        let snapshot = self.snapshot_after(&scope, &refresh);
+        let run = Run {
+            principal: *principal,
+            project: args.project,
+            limit: self.list_window(None, args.limit).limit,
         };
-        let mut answer = match compared {
-            Ok(value) => {
-                let view: DiffView = serde_json::from_value(value).unwrap_or_default();
-                let run = Run {
-                    principal: *principal,
-                    project: args.project,
-                    limit: window.limit,
-                };
-                self.checked(run, &snapshot, &view)
-            }
+        let mut answer = match self.compare_newest(*principal, args) {
+            Ok(view) => self.checked(run, &snapshot, &view),
             Err(error) if missing_baseline(&error) => Answer {
                 unavailable: Some(error.report()),
                 ..Self::unchecked(&snapshot)
@@ -531,6 +544,34 @@ impl Tools {
         answer.refresh = Some(refresh);
         answer.checklist.insert(0, snapshot_item(&snapshot));
         to_json(&answer)
+    }
+
+    /// What the answer says about the snapshot. The reading of the folder that the refresh used
+    /// is older than its scan, so after a scan the folder is read afresh (the caller may scan, so
+    /// this forces nothing he could not).
+    fn snapshot_after(&self, scope: &Scope, refresh: &RefreshReport) -> SnapshotInfo {
+        if refresh.scanned() {
+            self.fresh_snapshot_info(scope.project.id, &scope.snapshot, false)
+        } else {
+            scope.info.clone()
+        }
+    }
+
+    /// The comparison of the newest snapshot with the one before it.
+    fn compare_newest(
+        &self,
+        principal: Principal,
+        args: &VerifyArgs,
+    ) -> Result<DiffView, McpError> {
+        let compared = self.impact_of_diff(
+            &principal,
+            &DiffArgs {
+                project: args.project,
+                limit: args.limit,
+                ..DiffArgs::default()
+            },
+        )?;
+        Ok(serde_json::from_value(compared).unwrap_or_default())
     }
 
     /// The answer for a project that has nothing to compare: only the point of the snapshot.
@@ -568,17 +609,16 @@ impl Tools {
         let rules = self.rules_of(run, &touched);
         let conventions = self.conventions_of(run, &touched);
         let tests = self.tests_of(run, view);
-        let critical = view.critical_lines();
-        let checklist = checklist_of(
-            [open_total, critical.len(), view.layer_edges()],
-            (&rules, &conventions, &tests),
-        );
+        let critical = view.critical_hits();
+        let counts = Counts {
+            open_usages: open_total,
+            critical: critical.len(),
+            layer_edges: view.layer_edges(),
+        };
+        let checklist = checklist_of(&counts, (&rules, &conventions, &tests));
         let cut = view.is_cut || open_total > not_touched.len();
         Answer {
-            compared: Some(Compared {
-                base: view.base.snapshot,
-                target: view.target.snapshot,
-            }),
+            compared: Some(view.compared()),
             checklist,
             changes: Some(changes_of(view, paths.clone())),
             not_touched,
@@ -586,12 +626,7 @@ impl Tools {
             rules,
             conventions,
             tests,
-            notice: cut.then(|| {
-                truncation_notice(
-                    u32::try_from(run.limit).unwrap_or(u32::MAX),
-                    Some(open_total),
-                )
-            }),
+            notice: cut.then(|| cut_notice(run.limit, open_total)),
             ..Self::unchecked(snapshot)
         }
     }
@@ -722,7 +757,7 @@ fn snapshot_item(snapshot: &SnapshotInfo) -> Item {
 /// The points after the snapshot, from the numbers of the comparison (`open usages`, `critical
 /// symbols`, `new layer edges`) and the three parts that may be missing.
 fn checklist_of(
-    [open_usages, critical, layer_edges]: [usize; 3],
+    counts: &Counts,
     (rules, conventions, tests): (
         &Option<RulesPart>,
         &Option<ConventionsPart>,
@@ -731,11 +766,11 @@ fn checklist_of(
 ) -> Vec<Item> {
     let rule_count = rules.as_ref().map(|part| part.in_changed_files.len());
     vec![
-        counted(CHECK_USAGES, open_usages),
-        counted(CHECK_CRITICAL, critical),
+        counted(CHECK_USAGES, counts.open_usages),
+        counted(CHECK_CRITICAL, counts.critical),
         rule_count.map_or_else(
             || item(CHECK_RULES, CHECK_UNKNOWN, 0),
-            |count| counted(CHECK_RULES, count + layer_edges),
+            |count| counted(CHECK_RULES, count + counts.layer_edges),
         ),
         conventions.as_ref().map_or_else(
             || item(CHECK_CONVENTIONS, CHECK_UNKNOWN, 0),
