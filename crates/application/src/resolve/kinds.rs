@@ -29,8 +29,8 @@ const TYPE_ONLY: &[SymbolKind] = &[
     SymbolKind::Trait,
     SymbolKind::TypeAlias,
 ];
-/// Kinds that can be called.
-const CALLABLES: &[SymbolKind] = &[
+/// Kinds that can be called; they may report a return type (ADR 0231).
+pub const CALLABLES: &[SymbolKind] = &[
     SymbolKind::Method,
     SymbolKind::Function,
     SymbolKind::Constructor,

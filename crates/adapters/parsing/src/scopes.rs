@@ -13,6 +13,8 @@ pub struct RawDeclaration {
     pub name: String,
     /// The type named in the declaration, if the syntax names one.
     pub declared_type: Option<String>,
+    /// The callable whose call result initialises it, if the syntax says so (ADR 0231).
+    pub declared_call: Option<String>,
     /// Byte offset of the name.
     pub at: usize,
     /// Byte offset from which a local variable is visible: where its initial value ends, so the
@@ -34,6 +36,8 @@ struct Declaration {
 pub struct Declared<'a> {
     /// The declared type, if the syntax names one.
     pub type_name: Option<&'a str>,
+    /// The callable whose call result it holds, if the syntax names one (ADR 0231).
+    pub call: Option<&'a str>,
     /// Whether the name is a local variable or parameter.
     pub local: bool,
     /// Byte offset of the declared name.
@@ -58,6 +62,9 @@ impl Scopes {
                 .or_insert_with(|| declaration.clone());
             if kept.declared_type.is_none() {
                 kept.declared_type = declaration.declared_type;
+            }
+            if kept.declared_call.is_none() {
+                kept.declared_call = declaration.declared_call;
             }
         }
         let declarations = unique
@@ -99,6 +106,7 @@ impl Scopes {
             .min_by_key(|found| (found.scope.len(), usize::MAX - found.raw.at))
             .map(|found| Declared {
                 type_name: found.raw.declared_type.as_deref(),
+                call: found.raw.declared_call.as_deref(),
                 local: found.raw.local,
                 at: found.raw.at,
             })

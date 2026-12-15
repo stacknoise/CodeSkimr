@@ -29,6 +29,27 @@
              (pointer_type [(type_identifier) @owner (generic_type type: (type_identifier) @owner)])]))
   name: (field_identifier) @name) @symbol.method
 
+; The type that a callable returns (ADR 0231): one result that is a type name, also behind a pointer
+; or a package name. Several results, slices, maps, function types and generics report none.
+(function_declaration
+  name: (identifier) @name
+  result: [(type_identifier) @return_type
+           (qualified_type name: (type_identifier) @return_type)
+           (pointer_type [(type_identifier) @return_type
+                          (qualified_type name: (type_identifier) @return_type)])]) @symbol.function
+(method_declaration
+  name: (field_identifier) @name
+  result: [(type_identifier) @return_type
+           (qualified_type name: (type_identifier) @return_type)
+           (pointer_type [(type_identifier) @return_type
+                          (qualified_type name: (type_identifier) @return_type)])]) @symbol.method
+(method_elem
+  name: (field_identifier) @name
+  result: [(type_identifier) @return_type
+           (qualified_type name: (type_identifier) @return_type)
+           (pointer_type [(type_identifier) @return_type
+                          (qualified_type name: (type_identifier) @return_type)])]) @symbol.method
+
 ; Fields. A declaration with one name is the symbol; with several names (`A, B int`) every name is.
 ((field_declaration . name: (field_identifier) @name . type: (_)) @symbol.field (#not-eq? @name "_"))
 ((field_declaration name: (field_identifier) @name @symbol.field . name: (field_identifier)) (#not-eq? @name "_"))

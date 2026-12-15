@@ -36,6 +36,8 @@ enum Seen {
     Base,
     /// The first segment of the path of an import.
     Root(String),
+    /// The result of a call of the callable of this name (ADR 0231).
+    Call(String),
     /// Anything else.
     Other,
 }
@@ -79,6 +81,7 @@ struct Roles<'t> {
     local: Option<Node<'t>>,
     field: Option<Node<'t>>,
     declared_type: Option<Node<'t>>,
+    declared_call: Option<Node<'t>>,
     scope: Option<Node<'t>>,
     file_bound: bool,
     implied: bool,
@@ -105,6 +108,7 @@ impl<'t> Roles<'t> {
                 Some(Capture::Local) => roles.local = Some(node),
                 Some(Capture::Field) => roles.field = Some(node),
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
+                Some(Capture::DeclaredCall) => roles.declared_call = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::Implied) => roles.implied = true,
@@ -154,9 +158,13 @@ impl<'t> Facts<'t> {
             let declared_type = roles
                 .declared_type
                 .map(|node| declared_name(ctx, text_of(node, ctx.source)));
+            let declared_call = roles
+                .declared_call
+                .map(|node| declared_name(ctx, text_of(node, ctx.source)));
             self.declarations.push(RawDeclaration {
                 name: declared_name(ctx, text_of(node, ctx.source)),
                 declared_type,
+                declared_call,
                 at: node.start_byte(),
                 visible_from: visible_from(node),
                 local,
@@ -222,6 +230,7 @@ impl<'t> Facts<'t> {
             ReceiverRole::Own => Seen::Own,
             ReceiverRole::Base => Seen::Base,
             ReceiverRole::Root => Seen::Root(text),
+            ReceiverRole::Call => Seen::Call(text),
             ReceiverRole::Other => Seen::Other,
         };
         let entry = self.receivers.entry(name).or_insert(Seen::Other);
@@ -533,14 +542,22 @@ fn free_receiver(
     (callable && used && !ctx.pack.bare_names_reach_members).then_some(Receiver::Free)
 }
 
-/// A receiver name that is declared counts through its declared type, an undeclared one by its name.
+/// A receiver name that is declared counts through its declared type, or through the callable
+/// whose result it holds (ADR 0231); an undeclared one by its name.
 fn declared_receiver(name: &str, declared: Option<Declared<'_>>) -> Option<Receiver> {
     match declared {
         Some(declared) => Some(
             declared
                 .type_name
                 .and_then(|text| QualifiedName::new(text).ok())
-                .map_or(Receiver::Unknown, Receiver::Typed),
+                .map(Receiver::Typed)
+                .or_else(|| {
+                    declared
+                        .call
+                        .and_then(|text| QualifiedName::new(text).ok())
+                        .map(Receiver::Call)
+                })
+                .unwrap_or(Receiver::Unknown),
         ),
         None => QualifiedName::new(name).ok().map(Receiver::Named),
     }
@@ -552,6 +569,7 @@ fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
         Seen::Own => Some(Receiver::Own),
         Seen::Base => Some(Receiver::Base),
         Seen::Root(name) => QualifiedName::new(name).ok().map(Receiver::Root),
+        Seen::Call(name) => QualifiedName::new(name).ok().map(Receiver::Call),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
         Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at)),

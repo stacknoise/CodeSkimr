@@ -6,8 +6,8 @@ use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, id_list, label_from};
 use crate::consts::{
-    NAME_SEPARATOR, RECEIVER_BASE, RECEIVER_FREE, RECEIVER_NAMED, RECEIVER_OWN, RECEIVER_ROOT,
-    RECEIVER_TYPED, RECEIVER_UNKNOWN,
+    NAME_SEPARATOR, RECEIVER_BASE, RECEIVER_CALL, RECEIVER_FREE, RECEIVER_NAMED, RECEIVER_OWN,
+    RECEIVER_ROOT, RECEIVER_TYPED, RECEIVER_UNKNOWN,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -22,6 +22,7 @@ fn receiver_columns(receiver: Option<&Receiver>) -> (Option<&'static str>, Optio
         Some(Receiver::Base) => (Some(RECEIVER_BASE), None),
         Some(Receiver::Unknown) => (Some(RECEIVER_UNKNOWN), None),
         Some(Receiver::Root(name)) => (Some(RECEIVER_ROOT), Some(name.as_str())),
+        Some(Receiver::Call(name)) => (Some(RECEIVER_CALL), Some(name.as_str())),
         Some(Receiver::Free) => (Some(RECEIVER_FREE), None),
     }
 }
@@ -38,6 +39,7 @@ fn receiver_of(kind: Option<&str>, name: Option<String>) -> StorageResult<Option
         Some(RECEIVER_BASE) => Some(Receiver::Base),
         Some(RECEIVER_UNKNOWN) => Some(Receiver::Unknown),
         Some(RECEIVER_ROOT) => Some(Receiver::Root(qualified(name)?)),
+        Some(RECEIVER_CALL) => Some(Receiver::Call(qualified(name)?)),
         Some(RECEIVER_FREE) => Some(Receiver::Free),
         Some(_) => return Err(StorageError::OutOfRange),
     })

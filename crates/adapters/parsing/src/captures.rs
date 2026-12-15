@@ -8,15 +8,16 @@ use tree_sitter::Query;
 use crate::consts::{
     ARGUMENTS_CAPTURE, COGNITIVE_CAPTURE, COGNITIVE_FLAT_CAPTURE, COGNITIVE_SEQUENCE_CAPTURE,
     COMMENT_CAPTURE, CONTAINER_CAPTURE, CONTINUATION_CAPTURE, DECISION_CAPTURE,
-    DECLARED_TYPE_CAPTURE, DOC_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE, GROUP_CLOSE_CAPTURE,
-    GROUP_OPEN_CAPTURE, HELPER_CAPTURE_PREFIX, IMPLIED_CAPTURE, LIFT_CAPTURE,
+    DECLARED_CALL_CAPTURE, DECLARED_TYPE_CAPTURE, DOC_CAPTURE, FIELD_CAPTURE, FILE_BOUND_CAPTURE,
+    GROUP_CLOSE_CAPTURE, GROUP_OPEN_CAPTURE, HELPER_CAPTURE_PREFIX, IMPLIED_CAPTURE, LIFT_CAPTURE,
     LITERAL_CALLEE_CAPTURE, LITERAL_CAPTURE, LITERAL_EXEMPT_CAPTURE, LITERAL_FIRST_ARG_CAPTURE,
     LOCAL_CAPTURE, MODIFIER_CAPTURE, MODULE_CAPTURE, NAME_CAPTURE, NESTING_CAPTURE,
     NOT_REFERENCE_CAPTURE, OPERAND_CAPTURE, OPERATOR_CAPTURE, OWNER_CAPTURE, PARAMETER_CAPTURE,
-    RECEIVER_BASE_CAPTURE, RECEIVER_CAPTURE, RECEIVER_MEMBER_CAPTURE, RECEIVER_OTHER_CAPTURE,
-    RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE, RECEIVER_TYPE_CAPTURE, REFERENCE_CAPTURE_PREFIX,
-    SCOPE_CAPTURE, SCOPE_END_CAPTURE, SIGNATURE_CAPTURE, SPREAD_CAPTURE, STATIC_CAPTURE,
-    STEP_CAPTURE, STEP_PLAIN_CAPTURE, SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
+    RECEIVER_BASE_CAPTURE, RECEIVER_CALL_CAPTURE, RECEIVER_CAPTURE, RECEIVER_MEMBER_CAPTURE,
+    RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE, RECEIVER_TYPE_CAPTURE,
+    REFERENCE_CAPTURE_PREFIX, RETURN_TYPE_CAPTURE, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
+    SIGNATURE_CAPTURE, SPREAD_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE,
+    SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -34,6 +35,8 @@ pub enum ReceiverRole {
     Base,
     /// The first segment of the path of an import (`codeskimr_codes` in `use codeskimr_codes::A`).
     Root,
+    /// The name of the callable whose result it is (ADR 0231).
+    Call,
     /// Anything else; nothing is known about it.
     Other,
 }
@@ -57,6 +60,8 @@ pub enum Capture {
     Doc,
     /// Signature text.
     Signature,
+    /// The node that names the type a callable returns (ADR 0231).
+    ReturnType,
     /// Node whose end is the end of the symbol's scope.
     ScopeEnd,
     /// The receiver in front of the captured name.
@@ -67,6 +72,8 @@ pub enum Capture {
     Field,
     /// The type named in a declaration.
     DeclaredType,
+    /// The callable whose result initialises a declared name (ADR 0231).
+    DeclaredCall,
     /// A node that opens a scope.
     Scope,
     /// A block without a symbol of its own whose members belong to the type named by `@name`.
@@ -116,10 +123,12 @@ impl Capture {
             STATIC_CAPTURE => Some(Self::Static),
             DOC_CAPTURE => Some(Self::Doc),
             SIGNATURE_CAPTURE => Some(Self::Signature),
+            RETURN_TYPE_CAPTURE => Some(Self::ReturnType),
             SCOPE_END_CAPTURE => Some(Self::ScopeEnd),
             LOCAL_CAPTURE => Some(Self::Local),
             FIELD_CAPTURE => Some(Self::Field),
             DECLARED_TYPE_CAPTURE => Some(Self::DeclaredType),
+            DECLARED_CALL_CAPTURE => Some(Self::DeclaredCall),
             SCOPE_CAPTURE => Some(Self::Scope),
             CONTAINER_CAPTURE => Some(Self::Container),
             OWNER_CAPTURE => Some(Self::Owner),
@@ -146,6 +155,7 @@ fn receiver_role(name: &str) -> Option<ReceiverRole> {
         RECEIVER_OWN_CAPTURE => Some(ReceiverRole::Own),
         RECEIVER_BASE_CAPTURE => Some(ReceiverRole::Base),
         RECEIVER_ROOT_CAPTURE => Some(ReceiverRole::Root),
+        RECEIVER_CALL_CAPTURE => Some(ReceiverRole::Call),
         RECEIVER_OTHER_CAPTURE => Some(ReceiverRole::Other),
         _ => None,
     }

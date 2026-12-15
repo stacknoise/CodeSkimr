@@ -198,6 +198,10 @@ pub struct Symbol {
     /// parameter is the receiver (`this string text` in C#): a call `value.Name()` that no member
     /// of the type of `value` answers reaches it (ADR 0191, amendment of 2026-12-07).
     pub form: CallForm,
+    /// The simple name of the type a function, method or constructor returns, as its pack reads it
+    /// from the declaration (ADR 0231); `None` if the pack reports none or the result has no single
+    /// type name.
+    pub return_type: Option<String>,
 }
 
 #[cfg(test)]
