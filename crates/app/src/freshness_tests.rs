@@ -58,7 +58,7 @@ fn a_folder_as_the_scan_saw_it_differs_in_no_path() {
         ..PreviousState::default()
     };
     let now = [found("a.cs", "1", false), found("b.cs", "2", false)];
-    assert!(changed_paths(&now, &state).is_empty());
+    assert_eq!(changed_paths(&now, &state), Vec::<String>::new());
 }
 
 #[test]
