@@ -36,6 +36,8 @@ fn call(index: u64) -> McpCall {
         response_bytes: 4_096,
         result_count: Some(7),
         snapshot: Some(1),
+        preliminary: false,
+        stale: false,
         code: None,
     }
 }

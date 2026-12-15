@@ -25,6 +25,8 @@ fn call(at_ms: i64, tool: &str, symbol: Option<&str>) -> McpCall {
         response_bytes: 4_100,
         result_count: Some(14),
         snapshot: Some(212),
+        preliminary: false,
+        stale: false,
         code: None,
     }
 }
@@ -212,4 +214,46 @@ fn the_choices_cover_the_whole_log_and_the_count_the_filter() {
         (choices.matching, choices.tools),
         (1, vec!["middle".to_owned(), "quick".to_owned()])
     );
+}
+
+#[test]
+fn the_flags_of_an_answer_survive_the_log() {
+    let store = store();
+    let mut flagged = call(1_000, "find_usages", None);
+    flagged.preliminary = true;
+    flagged.stale = true;
+    store.insert(&[flagged.clone()], 50).unwrap();
+    assert_eq!(store.list(&newest(1)).unwrap()[0].call, flagged);
+}
+
+#[test]
+fn a_catalog_from_before_the_flags_gets_the_columns_and_keeps_its_calls() {
+    let folder = std::env::temp_dir().join(format!("codeskimr-mcp-flags-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("catalog.db");
+    {
+        let old = rusqlite::Connection::open(&path).unwrap();
+        old.execute_batch(
+            "CREATE TABLE mcp_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, \
+             client TEXT NOT NULL, transport TEXT NOT NULL, tool TEXT NOT NULL, project INTEGER, \
+             symbol TEXT, params TEXT, duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
+             result_count INTEGER, snapshot INTEGER, code TEXT, bytes INTEGER NOT NULL) STRICT; \
+             INSERT INTO mcp_calls (at, client, transport, tool, duration_ms, response_bytes, bytes) \
+             VALUES (5, 'c', 'stdio', 'get_symbol', 1, 2, 3);",
+        )
+        .unwrap();
+    }
+    let store = SqliteStore::open(&path, NonZeroU32::MIN).unwrap();
+    let rows = store.list(&newest(10)).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert!(!rows[0].call.preliminary && !rows[0].call.stale);
+    let mut flagged = call(9, "find_usages", None);
+    flagged.stale = true;
+    store.insert(&[flagged], 50).unwrap();
+    drop(store);
+    // A second open finds the columns there and changes nothing.
+    let again = SqliteStore::open(&path, NonZeroU32::MIN).unwrap();
+    assert_eq!(again.list(&newest(10)).unwrap().len(), 2);
+    drop(again);
+    std::fs::remove_dir_all(&folder).unwrap();
 }

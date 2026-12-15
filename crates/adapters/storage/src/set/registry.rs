@@ -16,10 +16,11 @@ use rusqlite::{Connection, OptionalExtension, params};
 use super::consts::APPLICATION_ID;
 use super::consts::{
     CHECK_OK, HIGHEST_NUMBER_EVER, INSTALLATION_ID, INSTALLATION_INSERT, INSTALLATION_SEPARATOR,
-    JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, PRAGMA_APPLICATION_ID,
-    PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING,
-    PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE, QUICK_CHECK,
-    REGISTRY_SCHEMA,
+    JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, MCP_ADD_PRELIMINARY,
+    MCP_ADD_STALE, MCP_CALLS_TABLE, MCP_COLUMN_PRELIMINARY, MCP_COLUMN_STALE,
+    PRAGMA_APPLICATION_ID, PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS,
+    PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE,
+    QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
 };
 use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
@@ -252,7 +253,8 @@ fn new_installation_id() -> String {
     format!("{nanos:x}{INSTALLATION_SEPARATOR}{:x}", std::process::id())
 }
 
-/// A catalog of the first version of the register has no column `cancel_requested`: it is added.
+/// A catalog of the first version of the register has no column `cancel_requested`, and one from
+/// before ADR 0239 has no flags in the table `mcp_calls`: they are added.
 fn add_missing_job_columns(conn: &Connection) -> StorageResult<()> {
     let has: bool = conn.query_row(JOB_HAS_CANCEL_COLUMN, params![JOB_CANCEL_COLUMN], |row| {
         row.get(0)
@@ -260,7 +262,38 @@ fn add_missing_job_columns(conn: &Connection) -> StorageResult<()> {
     if !has {
         add_cancel_column(conn)?;
     }
+    for (column, statement) in [
+        (MCP_COLUMN_PRELIMINARY, MCP_ADD_PRELIMINARY),
+        (MCP_COLUMN_STALE, MCP_ADD_STALE),
+    ] {
+        add_column_if_missing(conn, (MCP_CALLS_TABLE, column), statement)?;
+    }
     Ok(())
+}
+
+/// Adds `column` of `table` with `statement` unless it is there. Two programs may open the same
+/// old catalog at once; the one that comes second finds the column added.
+fn add_column_if_missing(
+    conn: &Connection,
+    (table, column): (&str, &str),
+    statement: &str,
+) -> StorageResult<()> {
+    let has = |conn: &Connection| -> StorageResult<bool> {
+        Ok(conn.query_row(TABLE_HAS_COLUMN, params![table, column], |row| row.get(0))?)
+    };
+    if has(conn)? {
+        return Ok(());
+    }
+    match conn.execute(statement, []) {
+        Ok(_) => Ok(()),
+        Err(error) => {
+            if has(conn)? {
+                Ok(())
+            } else {
+                Err(error.into())
+            }
+        }
+    }
 }
 
 /// Adds the column. Two programs may open the same old catalog at once; the one that comes second
