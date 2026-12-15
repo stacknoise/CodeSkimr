@@ -16,7 +16,8 @@ use crate::consts::{
     ANSWER_LANGUAGE_DE, ANSWER_LANGUAGE_EN, ANSWER_LEVEL_PRECISE, ANSWER_LEVEL_SIMPLE,
     ANSWER_OUTPUT_EXPLANATION, ANSWER_OUTPUT_PSEUDOCODE, FTS_QUOTE, FTS_QUOTE_DOUBLED,
     FTS_WORD_JOIN, HIT_COLUMN_DIGEST, HIT_COLUMN_KEPT, HIT_COLUMN_LANGUAGE, HIT_COLUMN_LEVEL,
-    HIT_COLUMN_NAME, HIT_COLUMN_OUTPUT, HIT_COLUMN_PATH, HIT_COLUMN_SNIPPET,
+    HIT_COLUMN_NAME, HIT_COLUMN_OUTPUT, HIT_COLUMN_PATH, HIT_COLUMN_SNIPPET, LIST_COLUMN_DIGEST,
+    LIST_COLUMN_LANGUAGE, LIST_COLUMN_LEVEL, LIST_COLUMN_TEXT,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -243,12 +244,12 @@ impl ExplainAnswerStore for ProjectDb {
                 ],
                 |row| {
                     Ok((
-                        row.get::<_, String>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                        row.get::<_, String>(4)?,
-                        row.get::<_, String>(5)?,
+                        row.get::<_, String>(HIT_COLUMN_NAME)?,
+                        row.get::<_, String>(HIT_COLUMN_PATH)?,
+                        row.get::<_, String>(LIST_COLUMN_LEVEL)?,
+                        row.get::<_, String>(LIST_COLUMN_LANGUAGE)?,
+                        row.get::<_, String>(LIST_COLUMN_DIGEST)?,
+                        row.get::<_, String>(LIST_COLUMN_TEXT)?,
                     ))
                 },
             )?;

@@ -481,3 +481,12 @@ pub const HIT_COLUMN_SNIPPET: usize = 5;
 pub const HIT_COLUMN_DIGEST: usize = 6;
 /// Column of the time the answer was kept.
 pub const HIT_COLUMN_KEPT: usize = 7;
+/// The columns of a row of the list of explanation texts, in the order of the query: name, path,
+/// level, language, digest and text. The first two are `HIT_COLUMN_NAME` and `HIT_COLUMN_PATH`.
+pub const LIST_COLUMN_LEVEL: usize = 2;
+/// Column of the language of the answer in the list of explanation texts.
+pub const LIST_COLUMN_LANGUAGE: usize = 3;
+/// Column of the digest of the text that was sent in the list of explanation texts.
+pub const LIST_COLUMN_DIGEST: usize = 4;
+/// Column of the answer text in the list of explanation texts.
+pub const LIST_COLUMN_TEXT: usize = 5;
