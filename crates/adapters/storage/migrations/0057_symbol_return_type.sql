@@ -1,4 +1,4 @@
--- Schema version 56: the type a function, method or constructor returns (ADR 0231).
+-- Schema version 57: the type a function, method or constructor returns (ADR 0231).
 --
 -- The simple name of the result type as the pack reads it from the declaration; empty where the
 -- pack reports none. Rows written before this version have none until their file is analysed
