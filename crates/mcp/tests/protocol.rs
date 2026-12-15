@@ -631,6 +631,28 @@ async fn search_with(client: &mut Client, extra: Value) -> Value {
         .await
 }
 
+/// A client of a folder with one changed file, and the scanner behind it.
+#[cfg(test)]
+async fn stale_client() -> (Client, Arc<FakeScanner>) {
+    let scanner = Arc::new(FakeScanner::default());
+    let freshness = FakeFreshness::changed(&["src/a.cs"]);
+    let client = connected_fresh(Principal::local_owner(), (scanner.clone(), freshness)).await;
+    (client, scanner)
+}
+
+/// The `refresh` report of a search with `refresh: "if_stale"` as `principal`.
+#[cfg(test)]
+async fn refresh_report(
+    principal: Principal,
+    scanner: Arc<FakeScanner>,
+    freshness: Arc<FakeFreshness>,
+) -> Value {
+    let mut client = connected_fresh(principal, (scanner, freshness)).await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    assert_ne!(answer["result"]["isError"], true);
+    answer["result"]["structuredContent"]["refresh"].clone()
+}
+
 #[tokio::test]
 async fn an_answer_says_whether_the_folder_changed_since_the_scan() {
     let scanner = Arc::new(FakeScanner::default());
@@ -681,14 +703,7 @@ async fn an_unknown_state_of_the_folder_is_null_never_current() {
 async fn refresh_if_stale_scans_the_changed_files_first() {
     let scanner = Arc::new(FakeScanner::default());
     let freshness = FakeFreshness::changed(&["src/a.cs"]);
-    let mut client = connected_fresh(
-        Principal::local_owner(),
-        (scanner.clone(), freshness.clone()),
-    )
-    .await;
-    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
-    assert_ne!(answer["result"]["isError"], true);
-    let report = &answer["result"]["structuredContent"]["refresh"];
+    let report = refresh_report(Principal::local_owner(), scanner.clone(), freshness.clone()).await;
     assert_eq!(report["outcome"], "scanned");
     assert_eq!(report["changed"], 1);
     assert_eq!(scanner.asked.lock().unwrap().len(), 1);
@@ -699,16 +714,9 @@ async fn refresh_if_stale_scans_the_changed_files_first() {
 #[tokio::test]
 async fn refresh_if_stale_leaves_a_fresh_folder_alone() {
     let scanner = Arc::new(FakeScanner::default());
-    let mut client = connected_fresh(
-        Principal::local_owner(),
-        (scanner.clone(), Arc::new(FakeFreshness::default())),
-    )
-    .await;
-    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
-    assert_eq!(
-        answer["result"]["structuredContent"]["refresh"]["outcome"],
-        "fresh"
-    );
+    let fresh = Arc::new(FakeFreshness::default());
+    let report = refresh_report(Principal::local_owner(), scanner.clone(), fresh).await;
+    assert_eq!(report["outcome"], "fresh");
     assert!(scanner.asked.lock().unwrap().is_empty());
 }
 
@@ -734,26 +742,15 @@ async fn a_failing_refresh_does_not_fail_the_tool() {
         fail: true,
         ..FakeScanner::default()
     });
-    let mut client = connected_fresh(
-        Principal::local_owner(),
-        (scanner, FakeFreshness::changed(&["src/a.cs"])),
-    )
-    .await;
-    let answer = search_with(&mut client, json!({"refresh": "if_stale"})).await;
-    assert_ne!(answer["result"]["isError"], true);
-    let report = &answer["result"]["structuredContent"]["refresh"];
+    let changed = FakeFreshness::changed(&["src/a.cs"]);
+    let report = refresh_report(Principal::local_owner(), scanner, changed).await;
     assert_eq!(report["outcome"], "failed");
     assert!(report["code"].as_str().is_some());
 }
 
 #[tokio::test]
 async fn refresh_never_is_the_default_and_other_values_are_refused() {
-    let scanner = Arc::new(FakeScanner::default());
-    let mut client = connected_fresh(
-        Principal::local_owner(),
-        (scanner.clone(), FakeFreshness::changed(&["src/a.cs"])),
-    )
-    .await;
+    let (mut client, scanner) = stale_client().await;
     let never = search_with(&mut client, json!({"refresh": "never"})).await;
     assert_ne!(never["result"]["isError"], true);
     assert!(
@@ -784,12 +781,7 @@ async fn only_the_reading_tools_announce_the_argument_refresh() {
 
 #[tokio::test]
 async fn invalid_arguments_never_start_a_refresh_scan() {
-    let scanner = Arc::new(FakeScanner::default());
-    let mut client = connected_fresh(
-        Principal::local_owner(),
-        (scanner.clone(), FakeFreshness::changed(&["src/a.cs"])),
-    )
-    .await;
+    let (mut client, scanner) = stale_client().await;
     let answer = search_with(&mut client, json!({"refresh": "if_stale", "limit": "many"})).await;
     assert_eq!(answer["result"]["isError"], true);
     assert!(scanner.asked.lock().unwrap().is_empty());
