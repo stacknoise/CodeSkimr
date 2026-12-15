@@ -15,5 +15,17 @@ describe("Cart", () => {
     expect(2).toBe(2);
   });
 
+  it(`a template title`, () => {
+    expect(3).toBe(3);
+  });
+
+  it(`a title with ${"substitution"}`, () => {
+    expect(4).toBe(4);
+  });
+
+  it.each([1, 2])("table case %i", (n) => {
+    expect(n).toBe(n);
+  });
+
   it("has no body to name", helper);
 });
