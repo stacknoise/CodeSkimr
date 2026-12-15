@@ -130,7 +130,7 @@ Four tools keep the instructions that agents and people write about a project: `
 
 ## Reliability of usage answers (ADR 0233)
 
-`find_usages`, `impact_of_change` and `find_unused` carry the block `reliability`: `languages` (per language of the project: `files` and `level2`, one of `checked`, `partly`, `outdated`, `skipped`, `failed`, `not_run`; everything but `checked` means level 1 only, whose references are guesses), `syntax_error_files` (files the parser read with syntax errors, listed by `find_syntax_errors`) and, only if `find_usages` or `impact_of_change` found nothing, `empty_note`: "no usage found" is not proof that nothing uses the symbol. It is built from the report of the last scan; level 2 is never started by an agent.
+`find_usages`, `impact_of_change` and `find_unused` carry the block `reliability`: `languages` (per language of the project: `files` and `level2`, one of `checked`, `partly`, `outdated`, `skipped`, `failed`, `not_run`; `not_run`, `skipped` and `failed` mean level 1 only, whose references are guesses, while `partly` and `outdated` mean level 2 ran but does not cover everything), `syntax_error_files` (files the parser read with syntax errors, listed by `find_syntax_errors`) and, only if `find_usages` or `impact_of_change` found nothing, `empty_note`: "no usage found" is not proof that nothing uses the symbol. It is built from the report of the last scan; level 2 is never started by an agent.
 
 ## Similar code and constants
 
