@@ -13,7 +13,9 @@ use codeskimr_i18n::{FluentArgs, FluentValue};
 use codeskimr_screens::mcp_usage::{McpLogStats, McpStatsInput, McpStatsOut, McpToolWire};
 
 use crate::annotations_cli::{Surroundings, say};
-use crate::consts::{CLI_LINE_BREAK, CLI_LIST_SEPARATOR, STATS_PERCENT_DIVISOR, stats_arg};
+use crate::consts::{
+    CLI_LINE_BREAK, CLI_LIST_SEPARATOR, STATS_DECIMAL_SEPARATOR, STATS_PERCENT_DIVISOR, stats_arg,
+};
 use crate::wiring::open_store;
 use crate::{config_files, principal};
 
@@ -32,11 +34,12 @@ fn head_line(answer: &McpStatsOut, around: &Surroundings<'_>) -> Result<String, 
     args.set(stats_arg::ERRORS, FluentValue::from(answer.errors));
     args.set(
         stats_arg::PERCENT,
-        format!(
-            "{}.{}",
-            per_mille / STATS_PERCENT_DIVISOR,
-            per_mille % STATS_PERCENT_DIVISOR
-        ),
+        [
+            (per_mille / STATS_PERCENT_DIVISOR).to_string(),
+            STATS_DECIMAL_SEPARATOR.to_owned(),
+            (per_mille % STATS_PERCENT_DIVISOR).to_string(),
+        ]
+        .concat(),
     );
     args.set(stats_arg::BYTES, FluentValue::from(answer.response_bytes));
     args.set(stats_arg::TOKENS, FluentValue::from(answer.approx_tokens));

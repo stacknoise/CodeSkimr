@@ -688,6 +688,8 @@ pub mod stats_arg {
 
 /// How many parts of a thousand make a tenth of a percent: the share is shown with one decimal.
 pub const STATS_PERCENT_DIVISOR: u64 = 10;
+/// Separates the whole part and the decimal of the share of failed calls.
+pub const STATS_DECIMAL_SEPARATOR: &str = ".";
 
 /// Names of the arguments of the messages of `codeskimr scope`.
 pub mod scope_arg {
