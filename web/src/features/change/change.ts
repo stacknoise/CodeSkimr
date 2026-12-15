@@ -10,7 +10,7 @@ import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import { compareOrder, impactOrder, METRICS_ORDER, sortCompareBy, sortImpactBy } from "./order";
-import { COMMAND, METRIC_ALL, METRICS_LEVEL, MIN_SCANS, TAB } from "./consts";
+import { COMMAND, METRIC_ALL, METRICS_LEVEL, METRICS_SORT_FIELD, MIN_SCANS, TAB } from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
 import type { ChangeAnswer, MetricsAnswer, Selection } from "./types";
@@ -67,10 +67,13 @@ export const showMetricsMetric = setMetricsMetric;
  * (ADR 0205): that of the table of the list. */
 function metricsSortInput(): Record<string, { column: string; descending: boolean }> {
   const input: Record<string, { column: string; descending: boolean }> = {};
-  const sides = { worse: METRICS_ORDER.worse[0](), better: METRICS_ORDER.better[0]() };
-  for (const [side, state] of Object.entries(sides)) {
+  const sides = [
+    { field: METRICS_SORT_FIELD.worse, state: METRICS_ORDER.worse[0]() },
+    { field: METRICS_SORT_FIELD.better, state: METRICS_ORDER.better[0]() },
+  ];
+  for (const { field, state } of sides) {
     if (state !== null) {
-      input[`sort_${side}`] = {
+      input[field] = {
         column: state.column,
         descending: state.direction === SORT_DIRECTION.descending,
       };
