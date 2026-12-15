@@ -393,6 +393,13 @@ impl McpServer {
         });
         let input = Input { arguments, refresh };
         let outcome = Self::invoke(tools, (principal, client), name, input);
+        let outcome = outcome.map(|answer| {
+            if takes_refresh(name) {
+                tools.with_hints(answer)
+            } else {
+                answer
+            }
+        });
         outcome.map_or_else(|error| failure(&error), CallToolResult::structured)
     }
 
