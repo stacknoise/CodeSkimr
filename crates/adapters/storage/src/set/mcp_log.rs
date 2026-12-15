@@ -196,7 +196,9 @@ fn write_calls(conn: &Connection, calls: &[McpCall]) -> StorageResult<()> {
                 call.result_count.map(column_int).transpose()?,
                 call.snapshot.map(column_int).transpose()?,
                 call.code.map(ErrorCode::id),
-                column_int(text_bytes(call))?
+                column_int(text_bytes(call))?,
+                call.preliminary,
+                call.stale
             ])?;
         }
     }
@@ -234,6 +236,7 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
     let result_count: Option<i64> = cols.take()?;
     let snapshot: Option<i64> = cols.take()?;
     let code: Option<String> = cols.take()?;
+    let (preliminary, stale): (bool, bool) = (cols.take()?, cols.take()?);
     let optional = |value: Option<i64>| value.map(id_from).transpose();
     Ok(McpCallRow {
         id,
@@ -249,6 +252,8 @@ fn call_row(row: &Row<'_>) -> StorageResult<McpCallRow> {
             response_bytes: id_from(response_bytes)?,
             result_count: optional(result_count)?,
             snapshot: optional(snapshot)?,
+            preliminary,
+            stale,
             code: code
                 .as_deref()
                 .and_then(|id| ErrorCode::ALL.iter().copied().find(|code| code.id() == id)),

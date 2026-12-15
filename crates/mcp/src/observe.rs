@@ -13,9 +13,10 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 
 use crate::consts::{
-    ANSWER_CODE, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR,
-    CLIENT_UNKNOWN, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL,
-    RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
+    ANSWER_CODE, ANSWER_PRELIMINARY, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_STALE,
+    ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR, CLIENT_UNKNOWN, LOG_CHARS_KEY,
+    LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL, RESOURCE_LOG_PREFIX,
+    RESOURCE_LOG_UNKNOWN,
 };
 use crate::resources;
 
@@ -111,15 +112,20 @@ impl Pending {
             .and_then(|answer| answer.get(ANSWER_SNAPSHOT))
             .and_then(|snapshot| snapshot.get(ANSWER_SNAPSHOT_ID))
             .and_then(Value::as_u64);
+        let flags = Flags {
+            preliminary: flag_at(structured, &[ANSWER_PRELIMINARY]),
+            stale: flag_at(structured, &[ANSWER_SNAPSHOT, ANSWER_STALE]),
+        };
         self.row(
             (answer_bytes(&outcome.result), result_count, snapshot),
+            flags,
             outcome.code,
         )
     }
 
     /// The row of the log for a finished read: its size in bytes and its code, if it failed.
     pub(crate) fn finish_read(self, bytes: u64, code: Option<ErrorCode>) -> McpCall {
-        self.row((bytes, None, None), code)
+        self.row((bytes, None, None), Flags::default(), code)
     }
 
     /// The row from what the call noted at its start and how it ended: the size of the answer, the
@@ -127,6 +133,7 @@ impl Pending {
     fn row(
         self,
         (bytes, result_count, snapshot): (u64, Option<u64>, Option<u64>),
+        flags: Flags,
         code: Option<ErrorCode>,
     ) -> McpCall {
         McpCall {
@@ -141,9 +148,26 @@ impl Pending {
             response_bytes: bytes,
             result_count,
             snapshot,
+            preliminary: flags.preliminary,
+            stale: flags.stale,
             code,
         }
     }
+}
+
+/// The two flags an answer can carry about how far it can be trusted (ADR 0239).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Flags {
+    pub(crate) preliminary: bool,
+    pub(crate) stale: bool,
+}
+
+/// Whether the answer holds `true` at the path of keys; a missing key or another value is no.
+fn flag_at(answer: Option<&Value>, path: &[&str]) -> bool {
+    path.iter()
+        .fold(answer, |value, key| value.and_then(|inner| inner.get(*key)))
+        .and_then(Value::as_bool)
+        .unwrap_or_default()
 }
 
 fn now_ms() -> i64 {

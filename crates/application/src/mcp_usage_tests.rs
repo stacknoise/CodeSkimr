@@ -17,6 +17,8 @@ fn call(client: &str, at_ms: i64, tool: &str, bytes: u64) -> McpCall {
         response_bytes: bytes,
         result_count: None,
         snapshot: None,
+        preliminary: false,
+        stale: false,
         code: None,
     }
 }
@@ -89,4 +91,25 @@ fn an_empty_log_gives_zeros_and_no_division() {
         (0, 0, 0)
     );
     assert_eq!(report.never_called, vec!["get_context".to_owned()]);
+}
+
+#[test]
+fn the_shares_of_preliminary_and_stale_answers_are_counted_in_all_and_per_session() {
+    let mut first = call("a", 0, "find_usages", 100);
+    first.preliminary = true;
+    let mut second = call("a", MINUTE, "find_usages", 100);
+    second.preliminary = true;
+    second.stale = true;
+    let calls = [
+        first,
+        second,
+        call("a", 2 * MINUTE, "get_symbol", 100),
+        call("b", 0, "get_symbol", 100),
+    ];
+    let report = usage(&calls, &[]);
+    assert_eq!((report.preliminary, report.preliminary_per_mille), (2, 500));
+    assert_eq!((report.stale, report.stale_per_mille), (1, 250));
+    let session = report.sessions.iter().find(|s| s.client == "a").unwrap();
+    assert_eq!((session.preliminary, session.stale), (2, 1));
+    assert_eq!(usage(&[], &[]).preliminary_per_mille, 0);
 }

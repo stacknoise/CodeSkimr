@@ -86,3 +86,16 @@ fn the_code_of_an_error_answer_is_read_from_its_structure() {
     assert_eq!(code_of(&answer), Some(ErrorCode::SymbolNotFound));
     assert_eq!(code_of(&CallToolResult::default()), None);
 }
+
+#[test]
+fn the_flags_of_an_answer_are_read_from_its_structure() {
+    let answer = json!({ "preliminary": true, "snapshot": { "id": 4, "stale": true } });
+    assert!(flag_at(Some(&answer), &[ANSWER_PRELIMINARY]));
+    assert!(flag_at(Some(&answer), &[ANSWER_SNAPSHOT, ANSWER_STALE]));
+    let quiet = json!({ "preliminary": false, "snapshot": { "id": 4 } });
+    assert!(!flag_at(Some(&quiet), &[ANSWER_PRELIMINARY]));
+    assert!(!flag_at(Some(&quiet), &[ANSWER_SNAPSHOT, ANSWER_STALE]));
+    let wrong = json!({ "preliminary": "yes" });
+    assert!(!flag_at(Some(&wrong), &[ANSWER_PRELIMINARY]));
+    assert!(!flag_at(None, &[ANSWER_PRELIMINARY]));
+}

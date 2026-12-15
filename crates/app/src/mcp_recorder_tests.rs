@@ -27,6 +27,8 @@ fn call(symbol: &str) -> McpCall {
         response_bytes: 100,
         result_count: None,
         snapshot: None,
+        preliminary: false,
+        stale: false,
         code: None,
     }
 }

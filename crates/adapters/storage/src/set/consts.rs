@@ -67,7 +67,8 @@ pub const REGISTRY_SCHEMA: &str = "\
         project INTEGER, symbol TEXT, params TEXT, \
         duration_ms INTEGER NOT NULL, response_bytes INTEGER NOT NULL, \
         result_count INTEGER, snapshot INTEGER, code TEXT, \
-        bytes INTEGER NOT NULL) STRICT; \
+        bytes INTEGER NOT NULL, \
+        preliminary INTEGER NOT NULL DEFAULT 0, stale INTEGER NOT NULL DEFAULT 0) STRICT; \
     CREATE TABLE IF NOT EXISTS mcp_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS instruction_state ( \
         project INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, \
@@ -131,6 +132,20 @@ pub const JOB_CANCEL_COLUMN: &str = "cancel_requested";
 /// Adds the column `cancel_requested` to an older table `jobs`.
 pub const JOB_ADD_CANCEL_COLUMN: &str =
     "ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0";
+/// Whether a table has a column: table, column.
+pub const TABLE_HAS_COLUMN: &str =
+    "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)";
+/// The table of the MCP call log, which older catalogs hold without the flags of the answer.
+pub const MCP_CALLS_TABLE: &str = "mcp_calls";
+/// The column of the flag `preliminary` of a call (ADR 0239).
+pub const MCP_COLUMN_PRELIMINARY: &str = "preliminary";
+/// The column of the flag `stale` of a call (ADR 0239).
+pub const MCP_COLUMN_STALE: &str = "stale";
+/// Adds the flag `preliminary` to an older table `mcp_calls`; earlier calls count as not flagged.
+pub const MCP_ADD_PRELIMINARY: &str =
+    "ALTER TABLE mcp_calls ADD COLUMN preliminary INTEGER NOT NULL DEFAULT 0";
+/// Adds the flag `stale` to an older table `mcp_calls`; earlier calls count as not flagged.
+pub const MCP_ADD_STALE: &str = "ALTER TABLE mcp_calls ADD COLUMN stale INTEGER NOT NULL DEFAULT 0";
 /// Asks an open row of a program to stop: id, status running, origins that cannot be stopped,
 /// status waiting.
 pub const JOB_REQUEST_CANCEL: &str = "UPDATE jobs SET cancel_requested = 1 \
@@ -174,8 +189,8 @@ pub const JOB_DELETE_PROJECT: &str = "DELETE FROM jobs WHERE project = ?1";
 
 /// Writes one call of the MCP log; the last column is the size of its text.
 pub const MCP_INSERT: &str = "INSERT INTO mcp_calls (at, client, transport, tool, project, symbol, params, \
-    duration_ms, response_bytes, result_count, snapshot, code, bytes) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+    duration_ms, response_bytes, result_count, snapshot, code, bytes, preliminary, stale) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)";
 /// Deletes the calls older than the limit: now, age.
 pub const MCP_PRUNE_AGE: &str = "DELETE FROM mcp_calls WHERE at < ?1 - ?2";
 /// Keeps the newest calls only: how many.
@@ -186,7 +201,7 @@ pub const MCP_PRUNE_BYTES: &str = "DELETE FROM mcp_calls WHERE id <= (SELECT COA
     (SELECT id, SUM(bytes) OVER (ORDER BY id DESC) AS running FROM mcp_calls) WHERE running > ?1)";
 /// The start of the list of calls; the filter and the order follow.
 pub const MCP_LIST_HEAD: &str = "SELECT id, at, client, transport, tool, project, symbol, params, duration_ms, \
-    response_bytes, result_count, snapshot, code FROM mcp_calls WHERE ";
+    response_bytes, result_count, snapshot, code, preliminary, stale FROM mcp_calls WHERE ";
 /// The start of the count of the calls that match the filter.
 pub const MCP_COUNT_HEAD: &str = "SELECT COUNT(*) FROM mcp_calls WHERE ";
 /// The filter of the calls: client, tool, project, errors only, since, search.
