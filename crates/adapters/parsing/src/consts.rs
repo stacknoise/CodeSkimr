@@ -332,6 +332,10 @@ pub const NAMING_TEST_CODE: &str = "+test_code:";
 pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
 /// Marks the flag `global_names` of a pack in the naming rules (ADR 0178).
 pub const NAMING_GLOBAL_NAMES: &str = "+global_names";
+/// The part of the naming rules that lists the folders the names leave out (ADR 0052).
+pub const NAMING_PATH_PARTS: &str = "+skip:";
+/// The part of the naming rules that lists the files that stand for their folder (ADR 0052).
+pub const NAMING_PATH_ROOTS: &str = "+roots:";
 
 /// Stands for a flag that a pack does not set, in the naming rules.
 pub const NAMING_NOTHING: &str = "";

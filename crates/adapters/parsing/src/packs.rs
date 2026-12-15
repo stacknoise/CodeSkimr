@@ -15,9 +15,9 @@ use codeskimr_shared::MANIFEST_FILE;
 
 use crate::consts::{
     ID_MISMATCH, LOAD_PANICKED, MIN_LOAD_THREADS, NAMING_ENTRY_POINTS, NAMING_FILE_IN_NAMES,
-    NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_NOTHING,
-    NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR, NAMING_RULES_SEPARATOR,
-    NAMING_TEST_CODE, NAMING_TESTS,
+    NAMING_GLOBAL_NAMES, NAMING_MODULE_PATHS, NAMING_NAMESPACED, NAMING_NOTHING, NAMING_PATH_PARTS,
+    NAMING_PATH_ROOTS, NAMING_PATTERN_SEPARATOR, NAMING_REVISION, NAMING_RULE_SEPARATOR,
+    NAMING_RULES_SEPARATOR, NAMING_TEST_CODE, NAMING_TESTS,
 };
 use crate::error::ParsingError;
 use crate::manifest::{
@@ -135,6 +135,8 @@ pub struct PackSummary {
     extensions: Vec<String>,
     shared_extensions: Vec<String>,
     file_in_names: bool,
+    skip_path_segments: Vec<String>,
+    root_files: Vec<String>,
     namespace_from_folder: bool,
     global_names: bool,
     test_patterns: Vec<String>,
@@ -168,6 +170,18 @@ impl PackSummary {
     #[must_use]
     pub const fn global_names(&self) -> bool {
         self.global_names
+    }
+
+    /// The part of the naming rules for the folders that the names leave out and the files that
+    /// stand for their folder (ADR 0052); empty for a pack that has none, so its rules stay as
+    /// they were.
+    fn path_parts_rule(&self) -> String {
+        if self.skip_path_segments.is_empty() && self.root_files.is_empty() {
+            return String::new();
+        }
+        let skipped = self.skip_path_segments.join(NAMING_PATTERN_SEPARATOR);
+        let roots = self.root_files.join(NAMING_PATTERN_SEPARATOR);
+        format!("{NAMING_PATH_PARTS}{skipped}{NAMING_PATH_ROOTS}{roots}")
     }
 
     /// The `test_patterns` of the pack: which files are test files.
@@ -266,6 +280,8 @@ impl Slot {
             extensions: manifest.extensions,
             shared_extensions: manifest.shared_extensions,
             file_in_names: manifest.file_in_names,
+            skip_path_segments: manifest.skip_path_segments,
+            root_files: manifest.root_files,
             namespace_from_folder: manifest.namespace == NamespaceSource::Folder,
             global_names: manifest.global_names,
             test_patterns: manifest.test_patterns,
@@ -420,6 +436,7 @@ impl LanguagePacks {
                     format!("{:?}", pack.module_paths).as_str(),
                     NAMING_ENTRY_POINTS,
                     format!("{:?}", pack.entry_points).as_str(),
+                    pack.path_parts_rule().as_str(),
                     // Only a pack with global names says so, the rules of the others stay as they were.
                     if pack.global_names() {
                         NAMING_GLOBAL_NAMES
