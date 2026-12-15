@@ -37,9 +37,9 @@ import styles from "./SearchField.module.css";
 
 /** The entries the list under the field shows: types, members and commands, a few of them. Files
  * and explanations belong to the advanced search, unless a prefix asks for them. */
-function suggestions(all: () => Entry[], filter: () => string): () => Entry[] {
+function suggestions(all: () => Entry[], filter: () => string, text: () => string): () => Entry[] {
   return createMemo(() =>
-    all()
+    (text() === "" ? [] : all())
       .filter(
         (entry) =>
           filter() !== FILTER.all ||
@@ -139,9 +139,13 @@ export function SearchField() {
   );
   onCleanup(() => registerSearchField(null));
   const parsed = createMemo(() => parseQuery(searchText(), searchChip()));
-  const entries = suggestions(createEntries(parsed), () => parsed().filter);
+  const entries = suggestions(
+    createEntries(parsed),
+    () => parsed().filter,
+    () => parsed().text,
+  );
   const rows = createMemo(() => listRows(entries()));
-  const shown = () => searchSuggestOpen() && !searchOpen() && searchText().trim() !== "";
+  const shown = () => searchSuggestOpen() && !searchOpen();
   const finish = () => {
     typeInField("");
     input?.blur();
@@ -155,7 +159,11 @@ export function SearchField() {
         setInput={(element) => (input = element)}
       />
       <Show when={shown()}>
-        <Suggestions rows={rows()} text={parsed().text} empty={entries().length === 0} />
+        <Suggestions
+          rows={rows()}
+          text={parsed().text}
+          empty={parsed().text !== "" && entries().length === 0}
+        />
       </Show>
     </div>
   );
