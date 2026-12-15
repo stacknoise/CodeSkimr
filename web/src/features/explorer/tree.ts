@@ -159,14 +159,16 @@ function groupRow(owner: number, depth: number, id: string, label: string, held:
 }
 
 /** The groups of the members of a symbol, or of the symbols that together hold the members of a
- * namespace (the first one names the groups). A namespace leaves out the group of nested types:
- * its types are rows below it already. */
+ * namespace (the first one names the groups, or `owner` if given: the first holder of the
+ * segment, so that the key of a group does not change while the other holders are read). A
+ * namespace leaves out the group of nested types: its types are rows below it already. */
 function groupRows(
   infos: readonly SymbolInfo[],
   depth: number,
   ctx: Context,
   withTypes = true,
   forceOpen = false,
+  owner?: number,
 ): TreeRow[] {
   const [first] = infos;
   if (!first) {
@@ -188,7 +190,7 @@ function groupRows(
     if (members.length === 0) {
       return [];
     }
-    const row = groupRow(first.id, depth, id, label, members);
+    const row = groupRow(owner ?? first.id, depth, id, label, members);
     const open = forceOpen || ctx.expanded.has(row.key);
     const children =
       id === GROUP.nested
@@ -384,7 +386,7 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     : holdersOf(node).flatMap((one) =>
         ctx.expanded.has(key) ? (ctx.details.get(one.id) ?? []) : [],
       );
-  const held = groupRows(infos, depth + 1, ctx, false, ctx.filtering);
+  const held = groupRows(infos, depth + 1, ctx, false, ctx.filtering, holdersOf(node)[0]?.id);
   const below = [...node.children.values()].flatMap((child) =>
     segmentRows(layer, child, depth + 1, ctx),
   );
