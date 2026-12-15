@@ -11,7 +11,7 @@ import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TextInput } from "../../shared/ui/TextInput";
 
 /** One dropdown of the filter: "All" first, the values alphabetically by the text that is read. */
-function Choice(props: {
+export function Choice(props: {
   label: string;
   value: string;
   options: readonly { value: string; text: string }[];

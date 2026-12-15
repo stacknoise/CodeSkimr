@@ -99,6 +99,19 @@ impl ScopeArgs {
     }
 }
 
+/// Arguments of `codeskimr mcp-stats` (ADR 0239): what agents do with the MCP tools.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct McpStatsArgs {
+    /// Only the calls of this client.
+    pub client: Option<String>,
+    /// Only the calls of this tool.
+    pub tool: Option<String>,
+    /// Only the calls that failed.
+    pub errors_only: bool,
+    /// Print the answer as JSON.
+    pub json: bool,
+}
+
 /// Arguments of `codeskimr mcp`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct McpArgs {
@@ -976,6 +989,8 @@ pub enum Action {
     Export(ExportArgs),
     /// `codeskimr scope`.
     Scope(ScopeArgs),
+    /// `codeskimr mcp-stats`.
+    McpStats(McpStatsArgs),
 }
 
 /// A parsed command line.

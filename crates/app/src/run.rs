@@ -36,7 +36,7 @@ use crate::watch::{self, Report};
 use crate::wiring::os_secrets;
 use crate::{
     annotations_cli, check, credential, export, instructions_cli, level2_consent, level2_console,
-    mcp, open, query_cli, scan, scope_cli, serve, start, tray, ui_commands,
+    mcp, mcp_stats_cli, open, query_cli, scan, scope_cli, serve, start, tray, ui_commands,
 };
 
 /// Why a command did not finish: a registered code, plus the parser's text for usage errors.
@@ -153,7 +153,7 @@ fn resolve_locations(
 fn needs_packs(action: &Action) -> bool {
     !matches!(
         action,
-        Action::Credential(_) | Action::Open(_) | Action::Codes(_)
+        Action::Credential(_) | Action::Open(_) | Action::Codes(_) | Action::McpStats(_)
     )
 }
 
@@ -214,6 +214,10 @@ fn run_invocation(
         Action::Serve(_) => run_serve(invocation, &locations, (messages, language)),
         Action::Export(args) => run_export(args, invocation, &locations, messages, language),
         Action::Scope(args) => run_scope(args, invocation, &locations, (messages, language)),
+        Action::McpStats(args) => {
+            let around = surroundings(invocation, &locations, (messages, language));
+            print_text(mcp_stats_cli::run_mcp_stats(args, &around))
+        }
         Action::Codes(args) => print_codes(args, messages, language),
         Action::Check(args) => {
             let checked = check::run(args, &invocation.global, &locations, &current_dir)?;

@@ -507,6 +507,19 @@ pub const NO_VERSION: &str = "?";
 /// Separates the codes in a list of codes.
 pub const CODE_LIST_SEPARATOR: &str = ", ";
 
+/// Sub-command that shows what agents do with the MCP tools (ADR 0239).
+pub const COMMAND_MCP_STATS: &str = "mcp-stats";
+/// Argument id of `mcp-stats`: only this client.
+pub const ARG_STATS_CLIENT: &str = "client";
+/// Argument id of `mcp-stats`: only this tool.
+pub const ARG_STATS_TOOL: &str = "tool";
+/// Argument id of `mcp-stats`: only the calls that failed.
+pub const ARG_ERRORS_ONLY: &str = "errors-only";
+/// Value name of the client of `mcp-stats`.
+pub const VALUE_STATS_CLIENT: &str = "CLIENT";
+/// Value name of the tool of `mcp-stats`.
+pub const VALUE_STATS_TOOL: &str = "TOOL";
+
 /// Sub-command that shows or changes what a project covers (ADR 0102).
 pub const COMMAND_SCOPE: &str = "scope";
 /// Argument id of the project of `scope`.

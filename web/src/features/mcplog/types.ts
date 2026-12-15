@@ -58,3 +58,51 @@ export interface McpFilter {
   errorsOnly: boolean;
   search: string;
 }
+
+/** One tool in the answer of `mcp_log.stats`. */
+export interface McpToolUsage {
+  tool: string;
+  calls: number;
+  errors: number;
+  response_bytes: number;
+  median_bytes: number;
+  high_bytes: number;
+  median_duration_ms: number;
+}
+
+/** One session in the answer of `mcp_log.stats`. */
+export interface McpSessionUsage {
+  client: string;
+  project: number | null;
+  first_ms: number;
+  last_ms: number;
+  calls: number;
+  errors: number;
+  response_bytes: number;
+  tools: number;
+}
+
+/** The answer of `mcp_log.stats`: counts and sizes, no symbol, parameter or answer text. */
+export interface McpStats {
+  schema: number;
+  calls: number;
+  errors: number;
+  error_per_mille: number;
+  response_bytes: number;
+  approx_tokens: number;
+  sessions_total: number;
+  median_calls_per_session: number;
+  sessions: McpSessionUsage[];
+  tools: McpToolUsage[];
+  never_called: string[];
+  tools_offered: number;
+  tool_list_bytes: number;
+  tool_list_approx_tokens: number;
+}
+
+/** What the filter of the usage asks for. */
+export interface UsageFilter {
+  client: string;
+  tool: string;
+  errorsOnly: boolean;
+}

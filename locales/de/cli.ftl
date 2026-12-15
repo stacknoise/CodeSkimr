@@ -573,3 +573,17 @@ cli-query-tests-head = { $shown } Aufrufbare, { $total } von keinem Test erreich
 cli-query-tests-line = { $kind } { $name }  { $path }  ({ $reason })
 cli-query-tests-symbol-line = { $name }  { $path }  ({ $count } Schritte, geprüft: { $reason })
 cli-compare-symbols-stale = Die Datei von { $side } hat sich seit dem letzten Scan geändert; die Zeilen passen vielleicht nicht mehr zum Symbol.
+
+cli-cmd-mcp-stats = Zeigen, was Agenten mit den MCP-Werkzeugen tun: Aufrufe, Sitzungen, Antwortgrößen und nie benutzte Werkzeuge
+cli-arg-stats-client = Nur die Aufrufe dieses Clients
+cli-arg-stats-tool = Nur die Aufrufe dieses Werkzeugs
+cli-arg-stats-errors-only = Nur die Aufrufe, die fehlgeschlagen sind
+cli-mcp-stats-none = Keine Aufrufe im MCP-Log.
+cli-mcp-stats-head = { $calls } Aufrufe in { $sessions ->
+    [one] einer Sitzung
+   *[other] { $sessions } Sitzungen
+} (Median { $median } je Sitzung), { $errors } fehlgeschlagen ({ $percent } %), Antworten { $bytes } Bytes, etwa { $tokens } Token.
+cli-mcp-stats-tool = { $tool }: { $calls } Aufrufe, { $errors } fehlgeschlagen, Antwort im Median { $median } Bytes, 95 % bis { $high } Bytes, Median { $duration } ms
+cli-mcp-stats-never = Nie aufgerufen: { $tools }
+cli-mcp-stats-all-called = Jedes Werkzeug des Servers wurde mindestens einmal aufgerufen.
+cli-mcp-stats-list = Werkzeugliste: { $offered } Werkzeuge, { $bytes } Bytes, etwa { $tokens } Token je Sitzung.

@@ -58,19 +58,19 @@ The token is meant for HTTP clients that send it themselves. Agents that are sta
 
 You do not name tools. Ask in plain words; the agent picks the tool.
 
-| You ask                                                   | The agent uses                        | You get                                                                            |
-| --------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                             |
-| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is                 |
-| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                       |
-| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code                |
-| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                          |
-| "Which tests reach `Submit`, and which code has no test?" | `find_tests`                          | the tests that reach a symbol, or the code that no test reaches; not line coverage |
-| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                       |
-| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist                 |
+| You ask                                                   | The agent uses                        | You get                                                                                       |
+| --------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| "Where is `OrderService` defined and what does it offer?" | `search_symbols`, `get_symbol`        | the place, signature, documentation, layer and members                                        |
+| "Who calls `OrderService.Submit`?"                        | `find_usages`                         | the calling symbols with file and line and how certain each hit is                            |
+| "What breaks if I change the signature of `Submit`?"      | `impact_of_change`, `get_context`     | the symbols, layers and public interfaces a change can reach                                  |
+| "Is there already a function that formats prices?"        | `find_similar_code`, `find_constants` | similar functions and existing constants, before you write new code                           |
+| "Which code is not used any more?"                        | `find_unused`                         | symbols without usage, with the assessment and the reason                                     |
+| "Which tests reach `Submit`, and which code has no test?" | `find_tests`                          | the tests that reach a symbol, or the code that no test reaches; not line coverage            |
+| "Does my change break an architecture rule?"              | `check_rules`, `get_dependencies`     | the violations down to the place in the code                                                  |
+| "What did the last two snapshots change?"                 | `list_snapshots`, `impact_of_diff`    | removed or changed symbols with their direct usages as a checklist                            |
 | "Is my change complete?"                                  | `verify_change`                       | one checklist: usages not adapted, new rule violations, findings, tests that reach the change |
-| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed   |
-| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol            |
+| "What would renaming `Submit` to `Send` hit?"             | `preview_rename`                      | places that use it, name clashes and lines with the old name; nothing is changed              |
+| "What must I know before I touch the billing module?"     | `get_instructions`, `get_context`     | the written instructions for that place and everything about the symbol                       |
 
 ## An example session
 
@@ -106,18 +106,18 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 
 ### Impact and change
 
-| Tool               | Use it to                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `impact_of_change` | which symbols, layers and public interfaces a change can reach                                                                                                                                                                                                                                                                                                                                                                     |
-| `impact_of_diff`   | what the difference between two snapshots hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older snapshot and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`). |
+| Tool               | Use it to                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_of_change` | which symbols, layers and public interfaces a change can reach                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `impact_of_diff`   | what the difference between two snapshots hits: the removed symbols and those whose signature or visibility changed, with their direct usages in the older snapshot and the ones that were not touched as a checklist; it cannot see reflection, strings or other repositories. With `metrics: true` it also lists the objects whose metrics got worse or better (`metrics_level`: `member`, `type` or `module`; `include_tests`).                                                                                          |
 | `verify_change`    | the check after a change, in one call: scans the changed files if the caller may scan, compares the newest snapshot with the one before and answers a checklist (`snapshot_current`, `usages_adapted`, `critical_reviewed`, `rules_kept`, `conventions_kept`, `tests_reach_changes`, each `done`, `open` or `unknown`) with the usages that no change touched, the new rule violations in the changed files, the findings in the changed symbols and the tests that reach the changed code; it runs no test and no compiler |
-| `preview_rename`   | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name                                                                                                                                                                                                        |
+| `preview_rename`   | what renaming a symbol would hit, without changing anything: the places that use it, symbols that already have the new name, and lines of the project folder (strings, configuration, documentation) that hold the old name                                                                                                                                                                                                                                                                                                 |
 
 ### Architecture, rules and checks
 
 | Tool                   | Use it to                                                                                                                                                                                                                  |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check_rules`          | the architecture rules of the project with their violations, down to the place in the code; violations that are already in the baseline are marked, only new ones fail the CI                                          |
+| `check_rules`          | the architecture rules of the project with their violations, down to the place in the code; violations that are already in the baseline are marked, only new ones fail the CI                                              |
 | `get_dependencies`     | what a symbol, namespace or layer depends on, and whether that breaks the layering                                                                                                                                         |
 | `get_architecture`     | the layers and the dependencies between them                                                                                                                                                                               |
 | `check_conventions`    | run the convention checks over files of the project                                                                                                                                                                        |
@@ -125,7 +125,7 @@ All tools only read, except `rescan` (and `get_project` runs the tool check, a f
 | `find_constants`       | find existing constants by name before adding a literal                                                                                                                                                                    |
 | `find_change_coupling` | pairs of files that changed in the same scans: the paths, the shared scans, the coupling in percent and whether the code connects them. A hint based on scans, not on Git                                                  |
 | `get_hotspots`         | the files that change often and are complex, ranked, each with its changes, its complexity and whether the complexity rose, fell or stayed. Based on the scans, not on Git                                                 |
-| `find_reachable`       | the symbols that a symbol reaches over calls, field accesses and the use of types (or the ones that reach it), nearest first, each with its distance and file. It helps to find the other end of `find_path`                                                |
+| `find_reachable`       | the symbols that a symbol reaches over calls, field accesses and the use of types (or the ones that reach it), nearest first, each with its distance and file. It helps to find the other end of `find_path`               |
 | `find_patterns`        | the design patterns that the structure of the newest snapshot shows (the 16 patterns of the patterns page): the symbol, its role, its path and the certainty `certain` or `probable`. An approximation, not a quality mark |
 | `get_bridges`          | the bridge rules of the project (`[[bridges.rule]]` in `.codeskimr.toml`) and what each one links across languages: contract, number of links and a few examples. A rule that is too wide links nothing and says `CFG-107` |
 
@@ -164,11 +164,11 @@ The resource `codeskimr://<project>/briefing` puts what an agent should know at 
 
 Some agents offer the prompts of an MCP server as commands (in Claude Code as `/mcp__codeskimr__before_change`). CodeSkimr has three; each one only gives the agent a short list of the tools to call and in which order:
 
-| Prompt          | What it tells the agent                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `before_change` | what to look up before it changes code: instructions, context, usages, similar code and the tests; takes an optional `symbol`    |
-| `after_change`  | to call `verify_change` and to work every point that is `open`; a point that is `unknown` is not done                            |
-| `review_diff`   | how to review a change: the checklist, the usages that no change touched, the symbols no test reaches; it changes no code        |
+| Prompt          | What it tells the agent                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `before_change` | what to look up before it changes code: instructions, context, usages, similar code and the tests; takes an optional `symbol` |
+| `after_change`  | to call `verify_change` and to work every point that is `open`; a point that is `unknown` is not done                         |
+| `review_diff`   | how to review a change: the checklist, the usages that no change touched, the symbols no test reaches; it changes no code     |
 
 A prompt reads no project and changes nothing. They need the right to read and are empty while MCP is switched off.
 
@@ -225,6 +225,15 @@ The page "MCP log" in the navigation shows every call that an agent or tool made
 A click on a row opens its parameters at the side; a click on the symbol name shows it in the explorer. The answers themselves are never stored, so "Show answer" stays grey.
 
 The filter narrows by client, tool and project, shows errors only, or searches symbols and parameters; "Live" reads the log again every two seconds, and "Export as JSON" saves what is shown. "Clear log" asks first.
+
+The tab "Usage" on the same page adds the calls up. It shows how many calls and sessions there are, how many calls failed, how big the answers were (and about how many tokens that is), how big the tool list is that every client reads once per session, a table of the tools with their counts and sizes, the tools that nobody called, and the newest sessions. A session is the run of calls of one client for one project with no pause longer than 5 minutes. The filter above narrows by client and tool or keeps only the failed calls. The console shows the same figures with `codeskimr mcp-stats`; the page shows only counts and sizes, never a symbol, a parameter or an answer text.
+
+| Question                                      | Where you read it                                     |
+| --------------------------------------------- | ----------------------------------------------------- |
+| How much do agents use the tools?             | "Calls" and "Sessions"                                |
+| Which tools do they use, which never?         | the table of tools and "Tools that were never called" |
+| How much does the tool list cost per session? | "Tool list"                                           |
+| Do some answers get too big?                  | "Answer (median)" and "Answer (95 %)"                 |
 
 The tab "MCP" in the settings switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
 

@@ -94,6 +94,9 @@ mod mcp;
 #[cfg(test)]
 mod mcp_http_tests;
 mod mcp_recorder;
+mod mcp_stats_cli;
+#[cfg(test)]
+mod mcp_stats_cli_tests;
 #[cfg(test)]
 mod memory_keystore;
 mod memory_limit;
