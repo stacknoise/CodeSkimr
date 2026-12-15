@@ -5,7 +5,8 @@ use crate::consts::{
     PLACE_COLUMN_CERTAINTY, PLACE_COLUMN_PATTERN, PLACE_COLUMN_ROLE, SORT_COLUMN_PATH,
     SORT_COLUMN_SYMBOL,
 };
-use crate::pattern_find::PatternPlace;
+use crate::pattern_find::{PatternPlace, PatternsFound, TypeFacts, all_places, cut_at_limit};
+use crate::pattern_rule::PatternRule;
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -66,4 +67,19 @@ impl PlaceSort {
             }
         });
     }
+}
+
+/// Like `find_patterns`, but the places are sorted by `sort` before the cut at the limit
+/// (ADR 0205); places that are equal in the column stay in the order of pattern and name.
+#[must_use]
+pub fn find_patterns_sorted(
+    rules: &[PatternRule],
+    types: &[TypeFacts],
+    sort: Option<&PlaceSort>,
+) -> PatternsFound {
+    let mut places = all_places(rules, types);
+    if let Some(sort) = sort {
+        sort.sort(&mut places);
+    }
+    cut_at_limit(places)
 }
