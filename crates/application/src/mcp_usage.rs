@@ -10,6 +10,16 @@ use crate::consts::{
 };
 use crate::ports::McpCall;
 
+/// What the tool list costs a client before it asks for anything (ADR 0239): the names of the
+/// tools and the size of the answer of `tools/list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolOverview {
+    /// The names of all tools, in the order of the list.
+    pub names: Vec<String>,
+    /// The bytes of the tool list as JSON, with the descriptions and the schemas of the arguments.
+    pub list_bytes: u64,
+}
+
 /// The figures of one session: the calls of one client for one project without a pause longer
 /// than the gap.
 #[derive(Debug, Clone, PartialEq, Eq)]

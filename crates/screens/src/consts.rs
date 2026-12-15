@@ -151,3 +151,14 @@ pub const CONVENTIONS_SYMBOL: &str = "symbol";
 pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
 /// Member of a finding that holds the function a copy copies (`CHK-102`).
 pub const CONVENTIONS_COPIED: &str = "duplicate_of";
+
+/// Id of the command that adds the calls of the MCP log up into sessions and figures (ADR 0239).
+pub const MCP_LOG_STATS: &str = "mcp_log.stats";
+/// Title key of `mcp_log.stats`.
+pub const MCP_LOG_STATS_TITLE: &str = i18n::COMMAND_MCP_LOG_STATS_TITLE;
+/// Description key of `mcp_log.stats`.
+pub const MCP_LOG_STATS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_STATS_DESCRIPTION;
+/// How many sessions `mcp_log.stats` lists, the newest first. Fixed limit (ADR 0239).
+pub const MCP_STATS_SESSIONS_MAX: usize = 50;
+/// The version of the answer of `mcp_log.stats`.
+pub const MCP_STATS_SCHEMA: u32 = 1;

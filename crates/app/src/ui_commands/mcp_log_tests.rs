@@ -186,3 +186,48 @@ fn the_list_sorts_before_the_cut_and_refuses_an_unknown_column() {
         )
     );
 }
+
+fn stats_command(store: &Arc<SqliteStore>) -> codeskimr_screens::mcp_usage::McpLogStats {
+    let overview =
+        codeskimr_mcp::tool_overview(&codeskimr_i18n::Messages::load().unwrap()).unwrap();
+    codeskimr_screens::mcp_usage::McpLogStats {
+        log: store.clone(),
+        overview,
+    }
+}
+
+#[test]
+fn the_usage_figures_add_the_calls_up_without_their_parameters() {
+    use codeskimr_screens::mcp_usage::McpStatsInput;
+
+    let store = store();
+    let mut first = call("get_context", None);
+    first.symbol = Some(String::from("secret_name"));
+    first.response_bytes = 400;
+    let mut second = call("find_usages", None);
+    second.at_ms = 2_000;
+    second.response_bytes = 800;
+    store.insert(&[first, second], 0).unwrap();
+    let report = stats_command(&store)
+        .run(&principal::reader(), McpStatsInput::default())
+        .unwrap();
+    assert_eq!(
+        (report.calls, report.sessions_total, report.response_bytes),
+        (2, 1, 1_200)
+    );
+    assert_eq!(report.approx_tokens, 300);
+    assert!(report.tools_offered > 0 && report.tool_list_bytes > 0);
+    assert!(
+        !serde_json::to_string(&report)
+            .unwrap()
+            .contains("secret_name")
+    );
+    let narrowed = McpStatsInput {
+        tool: Some(String::from("get_context")),
+        ..McpStatsInput::default()
+    };
+    let one = stats_command(&store)
+        .run(&principal::reader(), narrowed)
+        .unwrap();
+    assert_eq!(one.calls, 1);
+}

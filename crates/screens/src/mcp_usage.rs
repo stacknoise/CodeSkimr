@@ -6,15 +6,16 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::mcp_usage::{McpSession, McpToolUsage, McpUsage, approx_tokens, usage};
+use codeskimr_application::mcp_usage::{
+    McpSession, McpToolUsage, McpUsage, ToolOverview, approx_tokens, usage,
+};
 use codeskimr_application::ports::{McpCall, McpLog, McpLogFilter, McpLogLimits};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
-use codeskimr_mcp::ToolOverview;
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
-    MCP_LOG_SCHEMA, MCP_LOG_STATS, MCP_LOG_STATS_DESCRIPTION, MCP_LOG_STATS_TITLE,
+use crate::consts::{
+    MCP_LOG_STATS, MCP_LOG_STATS_DESCRIPTION, MCP_LOG_STATS_TITLE, MCP_STATS_SCHEMA,
     MCP_STATS_SESSIONS_MAX,
 };
 
@@ -142,7 +143,7 @@ pub struct McpStatsOut {
 fn out(report: McpUsage, overview: &ToolOverview) -> McpStatsOut {
     let sessions_total = report.sessions.len() as u64;
     McpStatsOut {
-        schema: MCP_LOG_SCHEMA,
+        schema: MCP_STATS_SCHEMA,
         calls: report.calls,
         errors: report.errors,
         error_per_mille: report.error_per_mille,
@@ -166,8 +167,10 @@ fn out(report: McpUsage, overview: &ToolOverview) -> McpStatsOut {
 
 /// Adds the calls of the log up into sessions and figures.
 pub struct McpLogStats {
-    pub(super) log: Arc<dyn McpLog>,
-    pub(super) overview: ToolOverview,
+    /// The log the calls are read from.
+    pub log: Arc<dyn McpLog>,
+    /// The tool list of the server, for the names and the size of its answer.
+    pub overview: ToolOverview,
 }
 
 impl McpLogStats {
@@ -213,5 +216,14 @@ impl Command for McpLogStats {
 }
 
 #[cfg(test)]
-#[path = "mcp_usage_tests.rs"]
-mod tests;
+mod tests {
+    use super::McpStatsInput;
+
+    #[test]
+    fn a_search_over_symbols_and_parameters_is_no_input_of_the_command() {
+        let search = serde_json::json!({"search": "secret_name"});
+        assert!(serde_json::from_value::<McpStatsInput>(search).is_err());
+        let sort = serde_json::json!({"sort": {"column": "time"}});
+        assert!(serde_json::from_value::<McpStatsInput>(sort).is_err());
+    }
+}

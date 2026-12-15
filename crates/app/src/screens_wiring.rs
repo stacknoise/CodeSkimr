@@ -9,6 +9,7 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
+use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -31,10 +32,15 @@ pub(crate) fn register(
             Arc::new(SystemClock),
             Arc::new(TestReach::new(store.clone(), config)),
         ),
+    )?;
+    codeskimr_screens::register_mcp_usage(
+        registry,
+        store.clone(),
+        codeskimr_mcp::tool_overview_standard()?,
     )
 }
 
-/// Makes `tests.untested`, `tests.for_symbol` and `stats.change_coupling` reachable over REST.
+/// Makes `tests.untested`, `tests.for_symbol`, `stats.change_coupling` and `mcp_log.stats` reachable over REST.
 ///
 /// # Errors
 ///
@@ -42,5 +48,6 @@ pub(crate) fn register(
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
-    api.expose::<TestsForSymbol>()
+    api.expose::<TestsForSymbol>()?;
+    api.expose::<McpLogStats>()
 }
