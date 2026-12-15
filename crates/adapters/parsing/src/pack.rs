@@ -15,8 +15,9 @@ use crate::captures::{MetricsQuery, Vocabulary};
 use crate::consts::{
     COMPILE_STACK_BYTES, COMPILE_THREAD_NAME, ID_MISMATCH, LOAD_PANIC_SEPARATOR, LOAD_PANICKED,
     METRICS_QUERY_FILE, PATH_DOT, PATH_SEPARATORS, QUERIES_FILE_UNKNOWN, QUERIES_FROM_CHAINED,
-    QUERIES_FROM_INVALID, QUERIES_FROM_SELF, QUERY_JOIN, REFERENCES_QUERY_FILE,
-    SHAREABLE_QUERY_FILES, SYMBOLS_QUERY_FILE, TEST_PATTERN_SEPARATOR,
+    QUERIES_FROM_INVALID, QUERIES_FROM_MISSING, QUERIES_FROM_SELF, QUERY_JOIN,
+    REFERENCES_QUERY_FILE, SHAREABLE_QUERY_FILES, SHARED_FOLDER_PREFIX, SYMBOLS_QUERY_FILE,
+    TEST_PATTERN_SEPARATOR,
 };
 use crate::error::ParsingError;
 use crate::grammar;
@@ -424,12 +425,12 @@ fn compile(language: &Language, source: &str, folder: &str) -> Result<Vocabulary
     Vocabulary::new(query).map_err(invalid)
 }
 
-/// The text of the query file `file` of the pack in `dir`: the text of the pack that
-/// `queries.files` takes it from (ADR 0056), then the file of the pack itself. `None` if neither
-/// exists.
+/// The text of the query file `file` of the pack in `dir`: the text of the folders that
+/// `queries.files` takes it from (ADRs 0056, 0236), in the order of `queries.from`, then the file
+/// of the pack itself. `None` if none of them has it.
 fn query_text(
     dir: &Path,
-    shared: Option<&(&QueriesFrom, PathBuf)>,
+    shared: Option<&(&QueriesFrom, Vec<PathBuf>)>,
     file: &str,
     folder: &str,
 ) -> Result<Option<String>, ParsingError> {
@@ -442,41 +443,47 @@ fn query_text(
             Ok(None)
         }
     };
-    let own = read(dir.join(file))?;
-    let Some((_, base_dir)) = shared.filter(|(queries, _)| queries.files.iter().any(|f| f == file))
-    else {
-        return Ok(own);
-    };
-    Ok(match (read(base_dir.join(file))?, own) {
-        (Some(base), Some(own)) => Some([base, own].join(QUERY_JOIN)),
-        (base, own) => base.or(own),
-    })
+    let mut texts = Vec::new();
+    if let Some((_, bases)) = shared.filter(|(queries, _)| queries.files.iter().any(|f| f == file))
+    {
+        for base in bases {
+            texts.extend(read(base.join(file))?);
+        }
+    }
+    texts.extend(read(dir.join(file))?);
+    Ok((!texts.is_empty()).then(|| texts.join(QUERY_JOIN)))
 }
 
-/// `queries` of the manifest with the folder it takes files from, after the checks of ADR 0056.
+/// `queries` of the manifest with the folders it takes files from, after the checks of ADR 0056.
 fn shared_queries<'m>(
     dir: &Path,
     manifest: &'m PackManifest,
     folder: &str,
-) -> Result<Option<(&'m QueriesFrom, PathBuf)>, ParsingError> {
-    manifest
-        .queries
-        .as_ref()
-        .map(|queries| shared_dir(dir, queries, folder).map(|base| (queries, base)))
-        .transpose()
+) -> Result<Option<(&'m QueriesFrom, Vec<PathBuf>)>, ParsingError> {
+    let Some(queries) = manifest.queries.as_ref() else {
+        return Ok(None);
+    };
+    let bases = queries
+        .from
+        .iter()
+        .map(|from| shared_dir(dir, queries, from, folder))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Some((queries, bases)))
 }
 
-/// The folder of the pack that `queries` takes files from, after the checks of ADR 0056.
-fn shared_dir(dir: &Path, queries: &QueriesFrom, folder: &str) -> Result<PathBuf, ParsingError> {
-    let invalid =
-        |reason: &str| ParsingError::invalid(folder, [reason, queries.from.as_str()].concat());
-    let plain = !queries.from.is_empty()
-        && !queries.from.contains(PATH_SEPARATORS)
-        && !queries.from.contains(PATH_DOT);
+/// The folder `from` that `queries` takes files from, after the checks of ADRs 0056 and 0236.
+fn shared_dir(
+    dir: &Path,
+    queries: &QueriesFrom,
+    from: &str,
+    folder: &str,
+) -> Result<PathBuf, ParsingError> {
+    let invalid = |reason: &str| ParsingError::invalid(folder, [reason, from].concat());
+    let plain = !from.is_empty() && !from.contains(PATH_SEPARATORS) && !from.contains(PATH_DOT);
     if !plain {
         return Err(invalid(QUERIES_FROM_INVALID));
     }
-    if queries.from == folder {
+    if from == folder {
         return Err(invalid(QUERIES_FROM_SELF));
     }
     if let Some(unknown) = queries
@@ -489,7 +496,15 @@ fn shared_dir(dir: &Path, queries: &QueriesFrom, folder: &str) -> Result<PathBuf
             [QUERIES_FILE_UNKNOWN, unknown].concat(),
         ));
     }
-    let base = dir.parent().unwrap_or(dir).join(&queries.from);
+    let base = dir.parent().unwrap_or(dir).join(from);
+    if from.starts_with(SHARED_FOLDER_PREFIX) {
+        // A shared folder holds query files only: nothing to chain, and it must exist.
+        return if base.is_dir() {
+            Ok(base)
+        } else {
+            Err(invalid(QUERIES_FROM_MISSING))
+        };
+    }
     if PackManifest::read(&base)?.queries.is_some() {
         return Err(invalid(QUERIES_FROM_CHAINED));
     }

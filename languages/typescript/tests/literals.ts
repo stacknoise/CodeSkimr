@@ -181,3 +181,7 @@ export function markupWithJapaneseText() {
 export function markupWithLiteralInSubstitution(items: string[]) {
   return html`<ul class="list">${items.join(", ")}</ul>`;
 }
+
+export function cast(value: unknown): number {
+  return (5 as number) + (value as number) + 0;
+}

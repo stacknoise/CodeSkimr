@@ -147,9 +147,9 @@
 ; literals here. Exceptions: the integers 0 and 1, and a literal that is a direct argument of a
 ; decorator, and the initialiser of a `const` declaration when it is a literal itself (`const MAX = 99`; the
 ; parts of `2 * 50` still count).
-; Known gaps: the default value of a TypeScript parameter, and a literal behind `as`, `satisfies` or
-; `!` are not seen in TypeScript (the grammar of JavaScript, which shares this file, lacks them;
-; TSX adds the casts), nor is a literal in JSX in TypeScript.
+; Known gaps: the default value of a TypeScript parameter, and a literal in JSX in TypeScript. The
+; casts (`as`, `satisfies`, `!`) are in `_typescript/metrics.scm`, because the grammar of JavaScript,
+; which shares this file, lacks them (ADR 0236).
 [
   (arguments [(number) (string) (template_string)] @literal)
   (binary_expression [(number) (string) (template_string)] @literal)
