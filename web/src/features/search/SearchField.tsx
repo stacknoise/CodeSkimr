@@ -37,9 +37,9 @@ import styles from "./SearchField.module.css";
 
 /** The entries the list under the field shows: types, members and commands, a few of them. Files
  * and explanations belong to the advanced search, unless a prefix asks for them. */
-function suggestions(all: () => Entry[], filter: () => string, text: () => string): () => Entry[] {
+function suggestions(all: () => Entry[], filter: () => string): () => Entry[] {
   return createMemo(() =>
-    (text() === "" ? [] : all())
+    all()
       .filter(
         (entry) =>
           filter() !== FILTER.all ||
@@ -71,7 +71,7 @@ function fieldKeys(entries: () => Entry[], finish: () => void) {
   };
 }
 
-/** The list under the field with the button "Advanced search" below it. */
+/** The list of hits under the field. */
 function Suggestions(props: { rows: ListRow[]; text: string; empty: boolean }) {
   return (
     <div class={styles.drop} onMouseDown={(event) => event.preventDefault()}>
@@ -81,10 +81,6 @@ function Suggestions(props: { rows: ListRow[]; text: string; empty: boolean }) {
       <Show when={props.empty}>
         <Note empty={false} />
       </Show>
-      <div class={styles.foot}>
-        <Button onClick={openAdvancedSearch}>{t(I18N_KEYS.APP_SEARCH_ADVANCED)}</Button>
-        <span class={styles.footHint}>{t(I18N_KEYS.APP_SEARCH_ADVANCED_HINT)}</span>
-      </div>
     </div>
   );
 }
@@ -139,32 +135,29 @@ export function SearchField() {
   );
   onCleanup(() => registerSearchField(null));
   const parsed = createMemo(() => parseQuery(searchText(), searchChip()));
-  const entries = suggestions(
-    createEntries(parsed),
-    () => parsed().filter,
-    () => parsed().text,
-  );
+  const entries = suggestions(createEntries(parsed), () => parsed().filter);
   const rows = createMemo(() => listRows(entries()));
-  const shown = () => searchSuggestOpen() && !searchOpen();
+  const shown = () => searchSuggestOpen() && !searchOpen() && searchText().trim() !== "";
   const finish = () => {
     typeInField("");
     input?.blur();
   };
   return (
-    <div class={styles.wrap}>
-      <Field
-        entries={entries()}
-        open={shown()}
-        keys={fieldKeys(entries, finish)}
-        setInput={(element) => (input = element)}
-      />
-      <Show when={shown()}>
-        <Suggestions
-          rows={rows()}
-          text={parsed().text}
-          empty={parsed().text !== "" && entries().length === 0}
+    <div class={styles.bar}>
+      <div class={styles.wrap}>
+        <Field
+          entries={entries()}
+          open={shown()}
+          keys={fieldKeys(entries, finish)}
+          setInput={(element) => (input = element)}
         />
-      </Show>
+        <Show when={shown()}>
+          <Suggestions rows={rows()} text={parsed().text} empty={entries().length === 0} />
+        </Show>
+      </div>
+      <Button onClick={openAdvancedSearch} title={t(I18N_KEYS.APP_SEARCH_ADVANCED_HINT)}>
+        {t(I18N_KEYS.APP_SEARCH_ADVANCED)}
+      </Button>
     </div>
   );
 }

@@ -64,11 +64,11 @@ describe("the search field of the top bar", () => {
     expect(searchText()).toBe("cart");
   });
 
-  it("shows the button Advanced search on a focused empty field and opens the overlay", async () => {
+  it("shows the button Advanced search beside an empty field and opens the overlay", async () => {
     shown();
     type("");
-    fireEvent.focus(field());
-    fireEvent.click(await screen.findByRole("button", { name: "Advanced search" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced search" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(searchText()).toBe("");
   });

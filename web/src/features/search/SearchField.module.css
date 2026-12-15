@@ -1,8 +1,16 @@
-.wrap {
-    position: relative;
+.bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
     margin-left: var(--space-8);
     flex: 1 1 280px;
-    max-width: 520px;
+    max-width: 640px;
+}
+
+.wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .search {
@@ -55,18 +63,4 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow-popup);
-}
-
-.foot {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-    padding: var(--space-8) var(--space-12);
-    border-top: 1px solid var(--line);
-    background: var(--bg);
-}
-
-.footHint {
-    color: var(--muted);
-    font: 12px var(--font-sans);
 }
