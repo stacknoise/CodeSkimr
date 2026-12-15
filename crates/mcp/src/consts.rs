@@ -57,6 +57,8 @@ pub const TOOL_GET_CONTEXT: &str = "get_context";
 pub const TOOL_FIND_UNUSED: &str = "find_unused";
 /// Name of the tool that says which tests reach a symbol and which code no test reaches.
 pub const TOOL_FIND_TESTS: &str = "find_tests";
+/// Name of the tool that checks a change after it was made (ADR 0235).
+pub const TOOL_VERIFY_CHANGE: &str = "verify_change";
 /// Name of the tool that lists the files the parser read with syntax errors.
 pub const TOOL_FIND_SYNTAX_ERRORS: &str = "find_syntax_errors";
 /// Name of the tool that judges the architecture rules of the project.
@@ -338,3 +340,31 @@ pub const SCHEMA_ENUM: &str = "enum";
 pub const SCHEMA_DESCRIPTION: &str = "description";
 /// JSON schema key `properties`.
 pub const SCHEMA_PROPERTIES: &str = "properties";
+
+/// How many changed symbols `verify_change` asks the tests for at most (ADR 0235). Fixed limit
+/// (ADR 0221): every symbol is one walk backwards over the references.
+pub const VERIFY_MAX_TEST_SYMBOLS: usize = 25;
+/// How many tests of one symbol `verify_change` reads at most.
+pub const VERIFY_TESTS_PER_SYMBOL: usize = 5;
+/// `checklist[].status`: the point is settled.
+pub const CHECK_DONE: &str = "done";
+/// `checklist[].status`: the point needs work of the caller.
+pub const CHECK_OPEN: &str = "open";
+/// `checklist[].status`: the point cannot be told (no baseline, no count, folder unreadable).
+pub const CHECK_UNKNOWN: &str = "unknown";
+/// `checklist[].id`: the snapshot is the state of the files.
+pub const CHECK_SNAPSHOT: &str = "snapshot_current";
+/// `checklist[].id`: every usage of a changed or removed symbol is adapted.
+pub const CHECK_USAGES: &str = "usages_adapted";
+/// `checklist[].id`: no critical symbol is touched without a look.
+pub const CHECK_CRITICAL: &str = "critical_reviewed";
+/// `checklist[].id`: no new layer or rule violation in the changed files.
+pub const CHECK_RULES: &str = "rules_kept";
+/// `checklist[].id`: no finding of the convention check in the changed symbols.
+pub const CHECK_CONVENTIONS: &str = "conventions_kept";
+/// `checklist[].id`: a test reaches every changed symbol.
+pub const CHECK_TESTS: &str = "tests_reach_changes";
+/// What the answer of `verify_change` means and what it does not see (ADR 0235).
+pub const VERIFY_NOTE: &str = "The change is the difference between the newest scan and the one before it, so the answer holds for the files that the newest scan saw. Usages and tests are counted from the references of the scan: dynamic calls, reflection and configuration are not seen, so an empty list is no proof. Nothing here ran a test or a compiler.";
+/// `usages[].status` of `impact_of_diff`: the holder of the usage is not part of the change.
+pub const USAGE_NOT_TOUCHED: &str = "not_touched";

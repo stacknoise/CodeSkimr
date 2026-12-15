@@ -33,6 +33,7 @@ mod syntax_errors;
 mod tests;
 mod unused;
 mod usages;
+mod verify;
 
 use std::sync::Arc;
 

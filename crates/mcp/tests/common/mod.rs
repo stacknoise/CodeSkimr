@@ -232,6 +232,11 @@ impl CodeIndex for FakeIndex {
             other.symbol.signature = Some("Quote(int count)".to_owned());
             return Ok(Some(other));
         }
+        if matches!(key, SymbolKey::Id(id) if id.get() == 10) {
+            let mut other = detail();
+            other.symbol = symbol_named(10, SymbolKind::Method, "App.Domain.Order.Place");
+            return Ok(Some(other));
+        }
         if matches!(key, SymbolKey::Id(id) if id.get() == 8) {
             return Ok(Some(wallet()));
         }
@@ -1156,6 +1161,37 @@ fn assemble_fresh(
     (scanner, tool_check): (Arc<FakeScanner>, Arc<FakeToolCheck>),
     freshness: Arc<FakeFreshness>,
 ) -> Tools {
+    assemble_diffs(
+        limits,
+        (index, usages, has_prints),
+        (scanner, tool_check),
+        (freshness, Arc::new(FakeDiffs)),
+    )
+}
+
+/// The tools of a project whose comparison of two scans is `diffs`.
+pub fn tools_verifying(
+    diffs: Arc<dyn codeskimr_application::compare::ScanDiffs>,
+    scanner: Arc<FakeScanner>,
+    freshness: Arc<FakeFreshness>,
+) -> Tools {
+    assemble_diffs(
+        limits(),
+        (scanned(), Arc::new(FakeUsages::default()), true),
+        (scanner, Arc::new(FakeToolCheck::default())),
+        (freshness, diffs),
+    )
+}
+
+fn assemble_diffs(
+    limits: McpLimits,
+    (index, usages, has_prints): (FakeIndex, Arc<FakeUsages>, bool),
+    (scanner, tool_check): (Arc<FakeScanner>, Arc<FakeToolCheck>),
+    (freshness, compare): (
+        Arc<FakeFreshness>,
+        Arc<dyn codeskimr_application::compare::ScanDiffs>,
+    ),
+) -> Tools {
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1185,7 +1221,7 @@ fn assemble_fresh(
             test_reach: reach(),
             rules: Arc::new(FakeRules),
             bridges: Arc::new(FakeBridges),
-            compare: Arc::new(FakeDiffs),
+            compare,
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
@@ -1474,7 +1510,7 @@ impl codeskimr_application::ports::TestReachIndex for FakeReach {
         _: (bool, usize),
         _: codeskimr_application::ports::StatisticsSetup<'_>,
     ) -> Result<(usize, Vec<codeskimr_application::ports::TestHit>), CodedError> {
-        if symbol.get() != 7 {
+        if symbol.get() != 7 && symbol.get() != 10 {
             return Ok((0, Vec::new()));
         }
         Ok((
@@ -2222,5 +2258,58 @@ impl codeskimr_application::drift::DriftHistory for FakeDrift {
             point(1_000, "1.0.0", Some(4)),
             point(2_000, "1.1.0", Some(3)),
         ])
+    }
+}
+
+/// A comparison of two scans in which a method of `Reports/A.cs` and the constructor of `Wallet`
+/// were added, and nothing else happened: no usage is left, no symbol is critical.
+pub struct FakeChangedDiffs {
+    /// Whether the project has no second snapshot to compare with.
+    pub single_snapshot: bool,
+}
+
+fn added_method(id: u64, name: &str, path: &str) -> codeskimr_domain::SymbolFact {
+    let mut fact = method(id, name);
+    fact.path = RelativePath::new(path).unwrap();
+    fact
+}
+
+impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
+    fn compare(
+        &self,
+        request: &codeskimr_application::compare::ComparisonRequest,
+    ) -> Result<codeskimr_application::compare::ScanComparison, CodedError> {
+        use codeskimr_application::compare::{Impact, LayerChanges, Listed};
+        if self.single_snapshot {
+            return Err(CodedError::new(ErrorCode::SnapshotNotFound));
+        }
+        Ok(codeskimr_application::compare::ScanComparison {
+            project: PROJECT,
+            base: scan_entry(10),
+            target: scan_entry(11),
+            added: Listed::cut(
+                vec![
+                    added_method(10, "App.Domain.Order.Place", "Reports/A.cs"),
+                    added_method(9, "App.Domain.Wallet.Wallet", "src/wallet.cs"),
+                ],
+                10,
+            ),
+            removed: Listed::cut(Vec::new(), 10),
+            changed: Listed::cut(Vec::new(), 10),
+            moved: Listed::cut(Vec::new(), 10),
+            critical: Vec::new(),
+            layers: LayerChanges::default(),
+            impact: request.with_impact.then(|| Impact {
+                symbols: Listed::cut(Vec::new(), 10),
+                content_usages: std::collections::HashMap::new(),
+            }),
+        })
+    }
+
+    fn compare_metrics(
+        &self,
+        request: &codeskimr_application::compare::MetricsRequest,
+    ) -> Result<codeskimr_application::compare::MetricComparison, CodedError> {
+        Ok(sample_metrics(request))
     }
 }
