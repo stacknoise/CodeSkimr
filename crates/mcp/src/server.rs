@@ -16,7 +16,8 @@ use codeskimr_codes::i18n::{
     MCP_TOOL_GET_HOTSPOTS, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
     MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
     MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
-    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_VERIFY_CHANGE,
+    MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal};
@@ -40,7 +41,8 @@ use crate::args::{
     CouplingArgs, DependenciesArgs, DiffArgs, DriftArgs, EditArchitectureArgs, HotspotsArgs,
     ImpactArgs, InstructionArgs, InstructionListArgs, InstructionsArgs, PathArgs, PatternsArgs,
     ProjectArgs, ReachableArgs, RenameArgs, RescanArgs, RulesArgs, SearchArgs, SimilarArgs,
-    SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
+    SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, VerifyArgs,
+    WriteInstructionArgs,
 };
 use crate::consts::{
     ANSWER_REFRESH, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT, READ_TOOL_PERMISSION,
@@ -53,7 +55,7 @@ use crate::consts::{
     TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS,
     TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
     TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
-    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_VERIFY_CHANGE,
     TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
@@ -114,6 +116,7 @@ fn takes_refresh(name: &str) -> bool {
             | TOOL_RESCAN
             | TOOL_EDIT_ARCHITECTURE
             | TOOL_WRITE_INSTRUCTION
+            | TOOL_VERIFY_CHANGE
     )
 }
 
@@ -199,6 +202,7 @@ fn definitions(messages: &Messages) -> Result<Vec<Tool>, CodedError> {
         definition::<ConstantsArgs>(messages, TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_CONSTANTS)?,
         definition::<UnusedArgs>(messages, TOOL_FIND_UNUSED, MCP_TOOL_FIND_UNUSED)?,
         definition::<TestsArgs>(messages, TOOL_FIND_TESTS, MCP_TOOL_FIND_TESTS)?,
+        definition_with::<VerifyArgs>(messages, TOOL_VERIFY_CHANGE, MCP_TOOL_VERIFY_CHANGE, false)?,
         definition::<PatternsArgs>(messages, TOOL_FIND_PATTERNS, MCP_TOOL_FIND_PATTERNS)?,
         definition::<CouplingArgs>(messages, TOOL_FIND_COUPLING, MCP_TOOL_FIND_COUPLING)?,
         definition::<SyntaxErrorsArgs>(
@@ -447,6 +451,7 @@ impl McpServer {
             TOOL_FIND_CONSTANTS => call(arguments, |args| tools.find_constants(&principal, &args)),
             TOOL_FIND_UNUSED => call(arguments, |args| tools.find_unused(&principal, &args)),
             TOOL_FIND_TESTS => call(arguments, |args| tools.find_tests(&principal, &args)),
+            TOOL_VERIFY_CHANGE => call(arguments, |args| tools.verify_change(&principal, &args)),
             TOOL_FIND_PATTERNS => call(arguments, |args| tools.find_patterns(&principal, &args)),
             TOOL_GET_HOTSPOTS => call(arguments, |args| tools.get_hotspots(&principal, &args)),
             TOOL_FIND_REACHABLE => call(arguments, |args| tools.find_reachable(&principal, &args)),

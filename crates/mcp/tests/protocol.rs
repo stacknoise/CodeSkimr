@@ -126,7 +126,7 @@ async fn serve(server: McpServer) -> Client {
 }
 
 /// The tools in the order of the list.
-const TOOL_NAMES: [&str; 33] = [
+const TOOL_NAMES: [&str; 34] = [
     "search_symbols",
     "get_symbol",
     "get_project",
@@ -144,6 +144,7 @@ const TOOL_NAMES: [&str; 33] = [
     "find_constants",
     "find_unused",
     "find_tests",
+    "verify_change",
     "find_patterns",
     "find_change_coupling",
     "find_syntax_errors",
@@ -163,10 +164,15 @@ const TOOL_NAMES: [&str; 33] = [
 ];
 
 /// The tools that change something.
-const WRITING_TOOLS: [&str; 3] = ["rescan", "edit_architecture", "write_instruction"];
+const WRITING_TOOLS: [&str; 4] = [
+    "rescan",
+    "edit_architecture",
+    "write_instruction",
+    "verify_change",
+];
 
 #[tokio::test]
-async fn lists_exactly_the_thirty_three_tools_with_schemas_and_only_three_write() {
+async fn lists_exactly_the_thirty_four_tools_with_schemas_and_only_four_write() {
     let mut client = connected().await;
     let listed = client.call(2, "tools/list", json!({})).await;
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -175,8 +181,7 @@ async fn lists_exactly_the_thirty_three_tools_with_schemas_and_only_three_write(
     for tool in tools {
         assert_eq!(
             tool["annotations"]["readOnlyHint"],
-            ![WRITING_TOOLS[0], WRITING_TOOLS[1], WRITING_TOOLS[2]]
-                .contains(&tool["name"].as_str().unwrap())
+            !WRITING_TOOLS.contains(&tool["name"].as_str().unwrap())
         );
         assert_eq!(tool["inputSchema"]["type"], "object");
         assert_ne!(tool["description"].as_str().unwrap(), "");
@@ -314,7 +319,7 @@ async fn the_tool_list_shows_only_what_the_caller_may_run() {
     let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
     let mut client = connected_as(read_only).await;
     let names = client.tool_names(20).await;
-    assert_eq!(names.len(), 30);
+    assert_eq!(names.len(), 31);
     assert!(!names.iter().any(|name| name == "rescan"));
     assert!(!names.iter().any(|name| name == "write_instruction"));
     let nobody = connected_as(Principal::limited(PermissionSet::none())).await;

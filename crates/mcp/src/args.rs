@@ -257,7 +257,7 @@ pub struct ConstantsArgs {
 }
 
 /// Arguments of `impact_of_diff`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct DiffArgs {
@@ -295,6 +295,18 @@ pub struct DiffArgs {
     /// How many symbols of each list are skipped, to read the next page: the `next_offset` of the
     /// answer; 0 if left out. The usages of a symbol are not paged.
     pub offset: Option<u32>,
+}
+
+/// Arguments of `verify_change`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct VerifyArgs {
+    /// Id of the project; the project of this server if left out.
+    pub project: Option<u64>,
+    /// Number of entries per list of the answer (usages not touched, violations, findings, tests);
+    /// the configured default if left out, never more than the configured maximum.
+    pub limit: Option<u32>,
 }
 
 /// Arguments of `check_rules`.

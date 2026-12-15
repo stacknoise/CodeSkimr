@@ -2344,6 +2344,7 @@ export const I18N_KEYS = {
   MCP_TOOL_FIND_CONSTANTS: "mcp-tool-find-constants",
   MCP_TOOL_FIND_UNUSED: "mcp-tool-find-unused",
   MCP_TOOL_FIND_TESTS: "mcp-tool-find-tests",
+  MCP_TOOL_VERIFY_CHANGE: "mcp-tool-verify-change",
   MCP_TOOL_FIND_SYNTAX_ERRORS: "mcp-tool-find-syntax-errors",
   MCP_TOOL_FIND_PATTERNS: "mcp-tool-find-patterns",
   MCP_TOOL_FIND_COUPLING: "mcp-tool-find-coupling",

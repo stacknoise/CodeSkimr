@@ -52,6 +52,11 @@ pub(crate) struct RefreshReport {
 }
 
 impl RefreshReport {
+    /// Whether the report is of a scan that wrote the newest snapshot just now.
+    pub(crate) fn scanned(&self) -> bool {
+        self.outcome == REFRESH_OUTCOME_SCANNED
+    }
+
     fn new(outcome: &'static str, changed: u64) -> Self {
         Self {
             mode: REFRESH_IF_STALE,
