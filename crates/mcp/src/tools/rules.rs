@@ -175,7 +175,7 @@ impl Tools {
             .iter()
             .any(|outcome| outcome.violations.len() > shown);
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             held_on: report.held_on.clone(),
             old: report.old_burdens(),
             new: report.new_violations(),

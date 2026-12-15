@@ -70,7 +70,7 @@ impl Tools {
         let (keys, keys_cut) =
             self.matching_keys(may_read_source, &scope.project, &args.query, &limit)?;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             constants,
             keys_searched: keys.is_some(),
             keys: keys.unwrap_or_default(),

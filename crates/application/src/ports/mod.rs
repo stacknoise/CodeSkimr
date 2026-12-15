@@ -21,6 +21,7 @@ mod credentials;
 mod digest;
 mod explain_answers;
 mod flow;
+mod freshness;
 mod highlight;
 mod hotspots;
 mod indexer;
@@ -89,6 +90,7 @@ pub use explain_answers::{
     EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers,
 };
 pub use flow::FlowReader;
+pub use freshness::{Freshness, ProjectFreshness};
 pub use highlight::{Coloured, SyntaxHighlighter, TokenClass, TokenSpan};
 pub use hotspots::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
 pub use indexer::{

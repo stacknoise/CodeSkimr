@@ -110,7 +110,7 @@ impl Tools {
             self.page_request(args.offset, args.limit),
         )?;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             total: page.total,
             offset: page.offset,
             next_offset: page.next_offset(),

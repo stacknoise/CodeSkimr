@@ -100,7 +100,7 @@ impl Tools {
         let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let total = found.places.len();
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             total,
             places: found.places.into_iter().take(max).collect(),
             truncated: found.truncated,

@@ -72,7 +72,7 @@ impl Tools {
             symbols.push(self.describe(&scope, reached)?);
         }
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             symbol: place_of(&start.symbol),
             direction: direction_label(direction),
             depth: outcome.depth,

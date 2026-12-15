@@ -208,7 +208,7 @@ impl Tools {
             rules.is_cut(),
         ];
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             budget: budget.label(),
             symbol: subject(&self.layering(&scope)?, &detail, budget),
             callers,

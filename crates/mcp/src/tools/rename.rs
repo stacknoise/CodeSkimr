@@ -126,6 +126,6 @@ impl Tools {
                 limit: usize::try_from(limit.value).unwrap_or(usize::MAX),
             },
         )?;
-        to_json(&answer(scope.info, &preview, &limit))
+        to_json(&answer(scope.info.clone(), &preview, &limit))
     }
 }

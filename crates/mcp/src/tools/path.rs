@@ -102,7 +102,7 @@ impl Tools {
         let (outcome, clipped) = self.search_paths(&scope, (&from, &to), args)?;
         let layering = Layering::load(scope.project.clone(), self.index(), scope.snapshot.id)?;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             from: super::usages::place_of(&from.symbol),
             to: super::usages::place_of(&to.symbol),
             depth: outcome.depth,

@@ -64,7 +64,7 @@ impl Tools {
             report.total
         };
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             scans: report.scans,
             skipped: report.skipped,
             total: report.total,

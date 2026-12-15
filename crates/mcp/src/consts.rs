@@ -300,3 +300,41 @@ pub const RESOURCE_PROJECT_PLACEHOLDER: &str = "{project}";
 pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
 /// How many kinds of resource there are.
 pub const RESOURCE_KIND_COUNT: usize = 3;
+
+/// How many changed paths `snapshot.changed_files` names at most; the rest is counted in
+/// `snapshot.changed_more` (ADR 0232). Fixed limit (ADR 0221): bounds an answer.
+pub const STALE_LISTED_FILES: usize = 10;
+
+/// The argument that asks a reading tool to scan first if the folder changed (ADR 0232).
+pub const ARG_REFRESH: &str = "refresh";
+/// The value of `refresh` that leaves the snapshot as it is (the default).
+pub const REFRESH_NEVER: &str = "never";
+/// The value of `refresh` that scans the changed files first if the snapshot is stale.
+pub const REFRESH_IF_STALE: &str = "if_stale";
+/// The values of `refresh`, for the schema.
+pub const REFRESH_MODES: [&str; 2] = [REFRESH_NEVER, REFRESH_IF_STALE];
+/// The field of an answer that tells what `refresh` did.
+pub const ANSWER_REFRESH: &str = "refresh";
+/// `refresh.outcome`: the folder was as the snapshot, nothing to scan.
+pub const REFRESH_OUTCOME_FRESH: &str = "fresh";
+/// `refresh.outcome`: the changed files were scanned, the answer is from the new snapshot.
+pub const REFRESH_OUTCOME_SCANNED: &str = "scanned";
+/// `refresh.outcome`: it cannot be told whether the folder changed, so nothing was scanned.
+pub const REFRESH_OUTCOME_UNKNOWN: &str = "unknown";
+/// `refresh.outcome`: the folder changed, but the caller may not scan; the answer is stale.
+pub const REFRESH_OUTCOME_NO_PERMISSION: &str = "no_permission";
+/// `refresh.outcome`: the scan failed (for example another scan runs); the answer is stale.
+pub const REFRESH_OUTCOME_FAILED: &str = "failed";
+/// `refresh.outcome`: the project has no snapshot yet; the tool answers as without `refresh`.
+pub const REFRESH_OUTCOME_NO_SNAPSHOT: &str = "no_snapshot";
+
+/// JSON schema key `type`.
+pub const SCHEMA_TYPE: &str = "type";
+/// JSON schema type `string`.
+pub const SCHEMA_STRING: &str = "string";
+/// JSON schema key `enum`.
+pub const SCHEMA_ENUM: &str = "enum";
+/// JSON schema key `description`.
+pub const SCHEMA_DESCRIPTION: &str = "description";
+/// JSON schema key `properties`.
+pub const SCHEMA_PROPERTIES: &str = "properties";

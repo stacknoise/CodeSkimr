@@ -83,7 +83,7 @@ impl Tools {
             .check(project.id)
             .map_or_else(|_| ToolsView::unchecked(), |report| ToolsView::of(&report));
         to_json(&Answer {
-            snapshot: self.snapshot_info(&snapshot),
+            snapshot: self.fresh_snapshot_info(project.id, &snapshot, false),
             mode: snapshot.mode.label(),
             files: snapshot.stats.files,
             symbols: snapshot.stats.symbols,

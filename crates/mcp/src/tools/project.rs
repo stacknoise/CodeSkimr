@@ -116,7 +116,9 @@ impl Tools {
         to_json(&Answer {
             project: project.id.get(),
             name: project.name.as_str().to_owned(),
-            snapshot: snapshot.as_ref().map(|found| self.snapshot_info(found)),
+            snapshot: snapshot
+                .as_ref()
+                .map(|found| self.fresh_snapshot_info(project.id, found, true)),
             languages,
             tools_checked_at: view.checked_at,
             tools: self.tool_infos(&view),

@@ -7,7 +7,7 @@ use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::i18n::{
-    MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
+    MCP_ARG_REFRESH, MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
     MCP_TOOL_EDIT_ARCHITECTURE, MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_COUPLING,
     MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_REACHABLE,
     MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_TESTS,
@@ -43,22 +43,23 @@ use crate::args::{
     SymbolArgs, SyntaxErrorsArgs, TestsArgs, UnusedArgs, UsagesArgs, WriteInstructionArgs,
 };
 use crate::consts::{
-    EDIT_ARCHITECTURE_PERMISSION, READ_TOOL_PERMISSION, RESOURCE_MIME_TYPE,
-    RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION, SERVER_NAME, SERVER_VERSION, TEXT_LANGUAGE,
-    TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES, TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS,
-    TOOL_FIND_COUPLING, TOOL_FIND_PATH, TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE,
-    TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS, TOOL_FIND_TESTS, TOOL_FIND_UNUSED,
-    TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE, TOOL_GET_BRIDGES, TOOL_GET_CONTEXT,
-    TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS, TOOL_GET_INSTRUCTION,
-    TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL, TOOL_IMPACT_OF_CHANGE,
-    TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS, TOOL_LIST_SNAPSHOTS,
-    TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS, TOOL_WRITE_INSTRUCTION,
-    WRITE_INSTRUCTION_PERMISSION,
+    ANSWER_REFRESH, ARG_REFRESH, EDIT_ARCHITECTURE_PERMISSION, PARAM_PROJECT, READ_TOOL_PERMISSION,
+    REFRESH_MODES, RESOURCE_MIME_TYPE, RESOURCE_TITLE_SEPARATOR, SCAN_TOOL_PERMISSION,
+    SCHEMA_DESCRIPTION, SCHEMA_ENUM, SCHEMA_PROPERTIES, SCHEMA_STRING, SCHEMA_TYPE, SERVER_NAME,
+    SERVER_VERSION, TEXT_LANGUAGE, TOOL_CHECK_CONVENTIONS, TOOL_CHECK_RULES,
+    TOOL_EDIT_ARCHITECTURE, TOOL_FIND_CONSTANTS, TOOL_FIND_COUPLING, TOOL_FIND_PATH,
+    TOOL_FIND_PATTERNS, TOOL_FIND_REACHABLE, TOOL_FIND_SIMILAR_CODE, TOOL_FIND_SYNTAX_ERRORS,
+    TOOL_FIND_TESTS, TOOL_FIND_UNUSED, TOOL_FIND_USAGES, TOOL_GET_ALERTS, TOOL_GET_ARCHITECTURE,
+    TOOL_GET_BRIDGES, TOOL_GET_CONTEXT, TOOL_GET_DEPENDENCIES, TOOL_GET_DRIFT, TOOL_GET_HOTSPOTS,
+    TOOL_GET_INSTRUCTION, TOOL_GET_INSTRUCTIONS, TOOL_GET_PROJECT, TOOL_GET_SYMBOL,
+    TOOL_IMPACT_OF_CHANGE, TOOL_IMPACT_OF_DIFF, TOOL_LIST_ANNOTATIONS, TOOL_LIST_INSTRUCTIONS,
+    TOOL_LIST_SNAPSHOTS, TOOL_PREVIEW_RENAME, TOOL_RESCAN, TOOL_SEARCH_SYMBOLS,
+    TOOL_WRITE_INSTRUCTION, WRITE_INSTRUCTION_PERMISSION,
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
 use crate::resources::{self, ResourceKind};
-use crate::tools::Tools;
+use crate::tools::{RefreshMode, RefreshReport, Tools};
 
 /// The MCP server: the tools plus the texts it announces to clients. Cloning is cheap: the tools
 /// are shared, so a transport can hand one handler to every request.
@@ -90,9 +91,59 @@ fn definition_with<A: JsonSchema + 'static>(
     let description = messages
         .format(TEXT_LANGUAGE, description_key, None)
         .map_err(CodedError::caused_by)?;
-    Ok(Tool::new(name, description, JsonObject::new())
+    let mut tool = Tool::new(name, description, JsonObject::new())
         .with_input_schema::<A>()
-        .with_annotations(ToolAnnotations::new().read_only(read_only)))
+        .with_annotations(ToolAnnotations::new().read_only(read_only));
+    if takes_refresh(name) {
+        let text = messages
+            .format(TEXT_LANGUAGE, MCP_ARG_REFRESH, None)
+            .map_err(CodedError::caused_by)?;
+        add_refresh_property(&mut tool, &text);
+    }
+    Ok(tool)
+}
+
+/// Whether the tool reads from the snapshot of a project and so takes `refresh` (ADR 0232).
+fn takes_refresh(name: &str) -> bool {
+    !matches!(
+        name,
+        TOOL_GET_INSTRUCTIONS
+            | TOOL_LIST_INSTRUCTIONS
+            | TOOL_GET_INSTRUCTION
+            | TOOL_LIST_SNAPSHOTS
+            | TOOL_RESCAN
+            | TOOL_EDIT_ARCHITECTURE
+            | TOOL_WRITE_INSTRUCTION
+    )
+}
+
+/// Adds the argument `refresh` to the schema of a tool. It is not part of the argument types:
+/// the server takes it off before the tool parses its arguments.
+fn add_refresh_property(tool: &mut Tool, description: &str) {
+    let mut property = JsonObject::new();
+    property.insert(SCHEMA_TYPE.to_owned(), Value::from(SCHEMA_STRING));
+    property.insert(SCHEMA_ENUM.to_owned(), Value::from(REFRESH_MODES.to_vec()));
+    property.insert(SCHEMA_DESCRIPTION.to_owned(), Value::from(description));
+    let schema = Arc::make_mut(&mut tool.input_schema);
+    if let Some(Value::Object(properties)) = schema.get_mut(SCHEMA_PROPERTIES) {
+        properties.insert(ARG_REFRESH.to_owned(), Value::Object(property));
+    }
+}
+
+/// Takes `refresh` off the arguments of a tool that takes it.
+fn take_refresh(
+    name: &str,
+    arguments: Option<JsonObject>,
+) -> Result<(Option<JsonObject>, RefreshMode), McpError> {
+    let (true, Some(mut arguments)) = (takes_refresh(name), arguments.clone()) else {
+        return Ok((arguments, RefreshMode::Never));
+    };
+    let mode = match arguments.remove(ARG_REFRESH) {
+        None | Some(Value::Null) => RefreshMode::Never,
+        Some(Value::String(text)) => RefreshMode::parse(&text)?,
+        Some(other) => return Err(McpError::ArgumentsInvalid(other.to_string())),
+    };
+    Ok((Some(arguments), mode))
 }
 
 /// The arguments of a call as the type of the tool.
@@ -101,12 +152,22 @@ fn parse_arguments<A: DeserializeOwned>(arguments: Option<JsonObject>) -> Result
         .map_err(|error| McpError::ArgumentsInvalid(error.to_string()))
 }
 
-/// Parses the arguments as the type the tool takes and runs the tool with them.
-fn call<A: DeserializeOwned>(
+/// What a call hands to its tool: the arguments, and the refresh the caller asked for, which runs
+/// only once the arguments are valid (ADR 0232).
+struct Input<'a> {
     arguments: Option<JsonObject>,
+    refresh: Option<Box<dyn FnOnce() -> Option<RefreshReport> + 'a>>,
+}
+
+/// Parses the arguments as the type the tool takes, refreshes if that was asked for, and runs the
+/// tool. Invalid arguments never start a scan.
+fn call<A: DeserializeOwned>(
+    input: Input<'_>,
     tool: impl FnOnce(A) -> Result<Value, McpError>,
 ) -> Result<Value, McpError> {
-    parse_arguments(arguments).and_then(tool)
+    let args = parse_arguments(input.arguments)?;
+    let report = input.refresh.and_then(|refresh| refresh());
+    tool(args).map(|answer| with_refresh(answer, report))
 }
 
 fn failure(error: &McpError) -> CallToolResult {
@@ -228,6 +289,15 @@ fn resource_failure(error: &McpError) -> ErrorData {
     ErrorData::resource_not_found(report.description, data)
 }
 
+/// The answer with what `refresh` did, as a field of its own (ADR 0232).
+fn with_refresh(mut answer: Value, report: Option<RefreshReport>) -> Value {
+    let field = report.and_then(|found| serde_json::to_value(found).ok());
+    if let (Some(value), Some(fields)) = (field, answer.as_object_mut()) {
+        fields.insert(ANSWER_REFRESH.to_owned(), value);
+    }
+    answer
+}
+
 /// The permission a call of the tool needs. An unknown name needs `read`, like most tools, so a
 /// caller who may read learns nothing from the permission check alone.
 fn required_permission(name: &str) -> Permission {
@@ -304,7 +374,21 @@ impl McpServer {
         if access::require(&principal, required_permission(name)).is_err() {
             return failure(&unknown_tool());
         }
-        let outcome = Self::invoke(tools, (principal, client), name, arguments);
+        let (arguments, mode) = match take_refresh(name, arguments) {
+            Ok(taken) => taken,
+            Err(error) => return failure(&error),
+        };
+        let project = arguments
+            .as_ref()
+            .and_then(|given| given.get(PARAM_PROJECT))
+            .and_then(Value::as_u64);
+        // A failing refresh is no failure of the tool: a missing project fails the tool itself.
+        let refresh = (mode == RefreshMode::IfStale).then(|| {
+            Box::new(move || tools.refresh_if_stale(principal, project).ok())
+                as Box<dyn FnOnce() -> Option<RefreshReport> + '_>
+        });
+        let input = Input { arguments, refresh };
+        let outcome = Self::invoke(tools, (principal, client), name, input);
         outcome.map_or_else(|error| failure(&error), CallToolResult::structured)
     }
 
@@ -313,7 +397,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_SEARCH_SYMBOLS => call(arguments, |args| tools.search_symbols(&principal, &args)),
@@ -348,7 +432,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_GET_ALERTS => call(arguments, |args| tools.get_alerts(&principal, &args)),
@@ -387,7 +471,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_GET_INSTRUCTIONS => call(arguments, |args| {
