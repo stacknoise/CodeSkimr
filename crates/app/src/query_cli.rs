@@ -5,21 +5,17 @@
 //! script needs around the answer: the version of the format, whether the scan is out of date,
 //! and a failure as JSON with its registered code.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::compare::{
     ComparisonAnswer, ComparisonRequest, FilterWanted, MetricsAnswer, MetricsWanted,
     ScanListAnswer, change_filter, metrics_request, snapshot_list,
 };
 use codeskimr_application::drift::{DriftReport, DriftRequest, Grouping, drift_report};
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{
-    Clock, CodeIndex, DiscoveredFile, FileDiscovery, PreviousState, ProjectRepository,
-};
+use codeskimr_application::ports::{Clock, CodeIndex, FileDiscovery, ProjectRepository};
 use codeskimr_cli::{
     CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContextQuery, CouplingQuery, DriftQuery,
     ExplainQuery, ImpactQuery, LayersSuggestQuery, MetricsOptions, ModulesQuery, PathQuery,
@@ -29,10 +25,7 @@ use codeskimr_cli::{
 };
 use codeskimr_codes::i18n::COMPARE_DIRECT_ONLY_NOTE;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::{
-    ContentHash, LanguageId, Permission, Principal, ProjectId, ProjectSource, RelativePath,
-    SnapshotId,
-};
+use codeskimr_domain::{Permission, Principal, ProjectId, SnapshotId};
 use codeskimr_i18n::{I18nError, Messages};
 use codeskimr_mcp::{
     ConstantsArgs, ContextArgs, CouplingArgs, DependenciesArgs, ImpactArgs, LEVEL_MODULE, McpError,
@@ -47,6 +40,7 @@ use crate::bridge_links::StoredBridges;
 use crate::clock::SystemClock;
 use crate::compact_console::compact_in_console;
 use crate::consts::{ARG_SIMILAR_FILE, NEW_VIOLATIONS, QUERY_CLI_CLIENT};
+use crate::freshness::changed_in_folder;
 use crate::mcp::project_tools;
 use crate::running::RunningScans;
 use crate::scan_lock::FileScanLocks;
@@ -560,39 +554,14 @@ fn context_args(query: &ContextQuery) -> ContextArgs {
     }
 }
 
-/// Whether files of the project changed since the newest scan: `None` if that cannot be told.
-/// Only a folder can be looked at; a Git source is a copy that only a scan updates. The files
-/// are hashed as a scan hashes them, but not parsed, and only the files of the scope of the
-/// project count (ADR 0102).
+/// Whether files of the project changed since the newest scan: `None` if that cannot be told
+/// (ADR 0232 holds the check).
 fn stale(session: &Session, around: &Surroundings<'_>) -> Option<bool> {
-    let id = ProjectId::new(session.project);
-    let ProjectSource::Folder(root) = session.store.project(id).ok()?.source else {
-        return None;
-    };
-    let state = session.store.latest_state(id).ok()?;
-    let scope = session.store.scope(id).ok()?;
     let discovery: Arc<dyn FileDiscovery> = build_analysis(&session.config, around.locations)
         .ok()?
         .discovery;
-    let found = discovery
-        .discover_scoped(&root, &state.files, &scope, &CancelToken::new())
-        .ok()?;
-    Some(found.len() < state.files.len() + state.skipped.len() || any_changed(&found, &state))
-}
-
-/// Whether a file found differs from the snapshot. A file the scan left out for good is not among
-/// the files of the snapshot, so the adapter takes it for new; it is unchanged if its hash and
-/// language are as the scan stored them (ADR 0214).
-fn any_changed(found: &[DiscoveredFile], state: &PreviousState) -> bool {
-    let left_out: HashMap<&RelativePath, (&ContentHash, &LanguageId)> = state
-        .skipped
-        .iter()
-        .map(|file| (&file.path, (&file.content_hash, &file.language)))
-        .collect();
-    found.iter().any(|file| match left_out.get(&file.path) {
-        Some(stored) => *stored != (&file.content_hash, &file.language),
-        None => file.changed,
-    })
+    let id = ProjectId::new(session.project);
+    changed_in_folder(&session.store, discovery.as_ref(), id).map(|paths| !paths.is_empty())
 }
 
 const fn kind_of(action: &QueryAction) -> QueryKind {

@@ -36,6 +36,7 @@ pub(crate) struct SymbolRow {
     min_arguments: Option<i64>,
     max_arguments: Option<i64>,
     extension: i64,
+    return_type: Option<String>,
     path: String,
 }
 
@@ -58,6 +59,7 @@ pub(crate) fn read_row(cols: &Cols<'_>) -> rusqlite::Result<SymbolRow> {
         min_arguments: cols.take()?,
         max_arguments: cols.take()?,
         extension: cols.take()?,
+        return_type: cols.take()?,
         path: cols.take()?,
     })
 }
@@ -96,6 +98,7 @@ pub(crate) fn decode(row: SymbolRow) -> StorageResult<(Symbol, RelativePath)> {
         signature: row.signature,
         doc: row.doc,
         origin: label_from(&row.origin)?,
+        return_type: row.return_type,
     };
     Ok((symbol, RelativePath::new(row.path)?))
 }

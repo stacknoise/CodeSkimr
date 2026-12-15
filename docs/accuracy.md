@@ -313,7 +313,21 @@ The target of blueprint 17.2 (symbols 99 %) is reached, so `languages/go` is ful
 | precision, `certain` only (`--certain-only`) | 98.6 % | 100 % (1,255 of 1,255) |
 | recall, `certain` only | 31.3 % | 82.3 % |
 
-These are numbers of level 1 (names and what the syntax says of the receiver): 96.1 % exact symbols is no criterion of the full tier, whose bar is the symbols (99 %, section above); the references are the measurement that level 2 improves on. The wrong 3.6 % (57 of 1,581 references) are `probable` ones: a call on the result of a call or on a variable whose type the syntax does not say (`c.Flags().HasFlags()`, `t.Execute(w, data)` after `t := template.New(...)`) falls back to the name alone, so a method of another package with the same name counts (`HasFlags`, `Len`, `Execute`), and a promoted field or method is found through the embedded type. The pack does not report return types; that would remove most of them and is a work package of its own. The tool sees a file once per system (`GOOS` linux, windows, darwin); a file that none of them builds (`cgo`, `js`) is not type-checked.
+These are numbers of level 1 (names and what the syntax says of the receiver): 96.1 % exact symbols is no criterion of the full tier, whose bar is the symbols (99 %, section above); the references are the measurement that level 2 improves on. The wrong 3.6 % (57 of 1,581 references) are `probable` ones: a call on the result of a call or on a variable whose type the syntax does not say (`c.Flags().HasFlags()`, `t.Execute(w, data)` after `t := template.New(...)`) falls back to the name alone, so a method of another package with the same name counts (`HasFlags`, `Len`, `Execute`), and a promoted field or method is found through the embedded type. The pack did not report return types at the time of this measurement; since ADR 0231 it does (see the next section). The tool sees a file once per system (`GOOS` linux, windows, darwin); a file that none of them builds (`cgo`, `js`) is not type-checked.
+
+### Go: return types (ADR 0231, issue #1626, 2026-12-15)
+
+The same measurement (`python3 tools/accuracy/measure.py go --samples 1000 --seed 1`, `cobra` at the commit of `corpus/go`, 381 symbols) after the pack reports the return type of a function or method, a call result is typed through it and a local that holds a call result takes the type of the callable:
+
+| | before | after |
+|---|---|---|
+| symbols that match exactly | 96.1 % (366 of 381) | 97.1 % (370 of 381) |
+| precision, all references | 96.4 % (57 wrong of 1,581) | 97.8 % (34 wrong of 1,558) |
+| recall, all references | 100 % (1,524 of 1,524) | 100 % (1,524 of 1,524) |
+| precision, `certain` only | 100 % | 100 % |
+| recall, `certain` only | 82.3 % | 85.2 % |
+
+The wrong calls fell from 40 to 17; the wrong reads (15) and writes (2) did not change. The remaining wrong uses were not analysed one by one; the example of the issue (`c.Flags().HasFlags()`, `Flags` returns `*pflag.FlagSet`, a type that no symbol of the project bears) is among those that are gone.
 
 ## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
 

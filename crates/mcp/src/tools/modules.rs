@@ -85,7 +85,7 @@ impl Tools {
         let report = ModuleReport::of(&graph, &scope.project.layers);
         let shown = report.kept(usize::try_from(limit.value).unwrap_or(usize::MAX));
         to_json(&ModulesAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             level: LEVEL_MODULE,
             total: graph.namespaces.len(),
             modules: report.rows(&shown),
@@ -118,7 +118,7 @@ impl Tools {
         let cap = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let found = places_between(self.places(), scope.snapshot.id, &between, cap)?;
         to_json(&PlacesAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             level: LEVEL_MODULE,
             from: ends.0,
             to: ends.1,

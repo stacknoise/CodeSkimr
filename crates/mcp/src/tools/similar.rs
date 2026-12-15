@@ -103,7 +103,7 @@ impl Tools {
         let cut = limit.clamped || hits.len() > wanted;
         hits.truncate(wanted);
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             min_similarity_percent: minimum,
             matches: hits.iter().map(found).collect(),
             notice: cut.then(|| truncation_notice(limit.value, None)),

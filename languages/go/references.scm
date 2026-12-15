@@ -100,6 +100,13 @@
   operand: [(identifier) @receiver (_) @receiver.other]
   field: (field_identifier) @name)
 
+; A member access on a call result (`c.Flags().Has()`): the return type of the callable tells the
+; type of the receiver (ADR 0231).
+(selector_expression
+  operand: (call_expression
+    function: [(identifier) @receiver.call (selector_expression field: (field_identifier) @receiver.call)])
+  field: (field_identifier) @name)
+
 ; A field named by the key of a struct literal belongs to the type of the literal.
 (composite_literal
   type: [(type_identifier) @receiver.type (generic_type type: (type_identifier) @receiver.type)]
@@ -137,6 +144,12 @@
 (method_declaration result: (parameter_list (variadic_parameter_declaration name: (identifier) @local)))
 
 (short_var_declaration left: (expression_list (identifier) @local))
+; A local that holds a call result (`x := NewCmd()`): the return type of the callable gives its
+; type (ADR 0231).
+(short_var_declaration
+  left: (expression_list . (identifier) @local .)
+  right: (expression_list . (call_expression
+    function: [(identifier) @declared_call (selector_expression field: (field_identifier) @declared_call)]) .))
 (short_var_declaration
   left: (expression_list . (identifier) @local)
   right: (expression_list . [(composite_literal type: [(type_identifier) @declared_type (generic_type type: (type_identifier) @declared_type)]) (unary_expression operand: (composite_literal type: [(type_identifier) @declared_type (generic_type type: (type_identifier) @declared_type)]))]))

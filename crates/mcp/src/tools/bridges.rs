@@ -146,7 +146,7 @@ impl Tools {
             .view(&scope.project, scope.snapshot.id)?;
         let report = bridge_report(&view, self.index(), scope.snapshot.id)?;
         to_json(&BridgesAnswer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             report,
         })
     }

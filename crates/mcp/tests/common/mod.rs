@@ -26,8 +26,8 @@ use codeskimr_application::ports::{
     TypeFocus, UsageEntry, UsageIndex, UsagePage,
 };
 use codeskimr_application::ports::{
-    ArchitectureSettings, FileHistory, FilePoint, FileText, HotspotFile, Hotspots, PreviousState,
-    ProjectFileText, ScanChange, StoredReferences,
+    ArchitectureSettings, FileHistory, FilePoint, FileText, Freshness, HotspotFile, Hotspots,
+    PreviousState, ProjectFileText, ProjectFreshness, ScanChange, StoredReferences,
 };
 use codeskimr_application::unused::{Finding, Findings, UnusedSymbols};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -94,6 +94,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -552,6 +553,7 @@ fn pattern_symbols() -> Vec<Symbol> {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
     };
     vec![
         make(1, "OrderObserver", SymbolKind::Interface, None),
@@ -715,6 +717,56 @@ impl UsageIndex for FakeUsages {
             total: all.len(),
             edges: all.into_iter().take(limit as usize).collect(),
         })
+    }
+}
+
+/// What the project folder says: as the scan saw it, unless a test sets it otherwise. It counts
+/// how often the folder was read and whether a reading could be reused.
+pub struct FakeFreshness {
+    pub state: Mutex<Freshness>,
+    pub reads: Mutex<Vec<bool>>,
+}
+
+impl Default for FakeFreshness {
+    fn default() -> Self {
+        Self {
+            state: Mutex::new(Freshness {
+                stale: Some(false),
+                ..Freshness::default()
+            }),
+            reads: Mutex::default(),
+        }
+    }
+}
+
+impl FakeFreshness {
+    /// A folder whose files `paths` changed since the scan.
+    pub fn changed(paths: &[&str]) -> Arc<Self> {
+        Arc::new(Self {
+            state: Mutex::new(Freshness {
+                stale: Some(true),
+                changed: paths.iter().map(|path| (*path).to_owned()).collect(),
+                changed_more: 0,
+            }),
+            reads: Mutex::default(),
+        })
+    }
+
+    /// A folder that cannot be told.
+    pub fn unknown() -> Arc<Self> {
+        Arc::new(Self {
+            state: Mutex::new(Freshness::unknown()),
+            reads: Mutex::default(),
+        })
+    }
+}
+
+impl ProjectFreshness for FakeFreshness {
+    fn freshness(&self, _project: ProjectId, listed: usize, reuse: bool) -> Freshness {
+        self.reads.lock().unwrap().push(reuse);
+        let mut state = self.state.lock().unwrap().clone();
+        state.changed.truncate(listed);
+        state
     }
 }
 
@@ -1078,9 +1130,33 @@ pub fn tools_listing(max_limit: u32) -> Tools {
 
 fn assemble_with(
     limits: McpLimits,
-    (index, usages, has_prints): (FakeIndex, Arc<FakeUsages>, bool),
+    setup: (FakeIndex, Arc<FakeUsages>, bool),
     scanner: Arc<FakeScanner>,
     tool_check: Arc<FakeToolCheck>,
+) -> Tools {
+    assemble_fresh(
+        limits,
+        setup,
+        (scanner, tool_check),
+        Arc::new(FakeFreshness::default()),
+    )
+}
+
+/// Tools that scan with `scanner` and see the project folder as `freshness` says (ADR 0232).
+pub fn tools_fresh(scanner: Arc<FakeScanner>, freshness: Arc<FakeFreshness>) -> Tools {
+    assemble_fresh(
+        limits(),
+        (scanned(), Arc::new(FakeUsages::default()), true),
+        (scanner, Arc::new(FakeToolCheck::default())),
+        freshness,
+    )
+}
+
+fn assemble_fresh(
+    limits: McpLimits,
+    (index, usages, has_prints): (FakeIndex, Arc<FakeUsages>, bool),
+    (scanner, tool_check): (Arc<FakeScanner>, Arc<FakeToolCheck>),
+    freshness: Arc<FakeFreshness>,
 ) -> Tools {
     Tools::new(
         Ports {
@@ -1116,6 +1192,7 @@ fn assemble_with(
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
+            freshness,
         },
         (limits, risks()),
         PROJECT,
@@ -1834,6 +1911,7 @@ pub fn tools_architecture(
     instructions: Arc<InstructionService>,
     architecture: Arc<ArchitectureEdits>,
 ) -> Tools {
+    let freshness = Arc::new(FakeFreshness::default());
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1868,6 +1946,7 @@ pub fn tools_architecture(
             text: Arc::new(FakeText),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
+            freshness,
         },
         (limits(), risks()),
         PROJECT,

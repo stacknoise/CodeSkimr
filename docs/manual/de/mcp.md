@@ -81,7 +81,7 @@ Sie fragen: „Ich will `Submit` asynchron machen. Was muss ich mir ansehen?“
 4. Er ruft `get_instructions` für den Pfad der Datei auf und liest, was das Projekt dazu sagt.
 5. Nach der Änderung ruft er `check_conventions` und `check_rules` auf, und die Antwort sagt, was noch zu beheben ist.
 
-Jede Antwort nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.age_seconds`). Haben Sie danach Dateien geändert, lassen Sie den Agenten zuerst `rescan` aufrufen.
+Jede Antwort nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.age_seconds`). `snapshot.stale` sagt, ob sich Dateien seit diesem Scan geändert haben: `true` heißt, die Antwort kann Code beschreiben, den es so nicht mehr gibt (`snapshot.changed_files` nennt einige der Dateien), `false` heißt, der Ordner ist so, wie der Scan ihn sah, und `null` heißt, das lässt sich nicht feststellen; das bedeutet nie „aktuell“. Haben Sie danach Dateien geändert, lassen Sie den Agenten zuerst `rescan` aufrufen oder bei einem lesenden Werkzeug `refresh: "if_stale"` angeben: Das Werkzeug scannt dann die geänderten Dateien, bevor es antwortet. Dafür braucht es das Recht `scan`; ohne es bleibt die Antwort als veraltet markiert.
 
 ## Die Werkzeuge
 

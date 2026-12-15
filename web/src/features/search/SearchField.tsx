@@ -71,7 +71,7 @@ function fieldKeys(entries: () => Entry[], finish: () => void) {
   };
 }
 
-/** The list under the field with the button "Advanced search" below it. */
+/** The list of hits under the field. */
 function Suggestions(props: { rows: ListRow[]; text: string; empty: boolean }) {
   return (
     <div class={styles.drop} onMouseDown={(event) => event.preventDefault()}>
@@ -81,10 +81,6 @@ function Suggestions(props: { rows: ListRow[]; text: string; empty: boolean }) {
       <Show when={props.empty}>
         <Note empty={false} />
       </Show>
-      <div class={styles.foot}>
-        <Button onClick={openAdvancedSearch}>{t(I18N_KEYS.APP_SEARCH_ADVANCED)}</Button>
-        <span class={styles.footHint}>{t(I18N_KEYS.APP_SEARCH_ADVANCED_HINT)}</span>
-      </div>
     </div>
   );
 }
@@ -147,16 +143,21 @@ export function SearchField() {
     input?.blur();
   };
   return (
-    <div class={styles.wrap}>
-      <Field
-        entries={entries()}
-        open={shown()}
-        keys={fieldKeys(entries, finish)}
-        setInput={(element) => (input = element)}
-      />
-      <Show when={shown()}>
-        <Suggestions rows={rows()} text={parsed().text} empty={entries().length === 0} />
-      </Show>
+    <div class={styles.bar}>
+      <div class={styles.wrap}>
+        <Field
+          entries={entries()}
+          open={shown()}
+          keys={fieldKeys(entries, finish)}
+          setInput={(element) => (input = element)}
+        />
+        <Show when={shown()}>
+          <Suggestions rows={rows()} text={parsed().text} empty={entries().length === 0} />
+        </Show>
+      </div>
+      <Button onClick={openAdvancedSearch} title={t(I18N_KEYS.APP_SEARCH_ADVANCED_HINT)}>
+        {t(I18N_KEYS.APP_SEARCH_ADVANCED)}
+      </Button>
     </div>
   );
 }

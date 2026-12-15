@@ -57,6 +57,7 @@ mod tests {
                 min_arguments: None,
                 max_arguments: None,
                 form: codeskimr_domain::CallForm::Member,
+                return_type: None,
                 id,
                 file: FileId::new(file),
                 kind,

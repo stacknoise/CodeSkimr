@@ -221,6 +221,7 @@
       "kind": "function",
       "name": "cognitive.runs",
       "parent": "cognitive",
+      "return_type": "bool",
       "signature": "func runs(a, b, c, d bool) bool",
       "span": "20:0-22:1",
       "static": false,

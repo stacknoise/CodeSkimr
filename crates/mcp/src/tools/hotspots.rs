@@ -83,7 +83,7 @@ impl Tools {
             .history
             .hotspots(scope.project.id, window, limit.value)?;
         Ok(Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             scans: found.scans,
             enough: found.scans >= MIN_SCANS,
             min_scans: MIN_SCANS,

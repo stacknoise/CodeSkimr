@@ -71,7 +71,7 @@ impl Tools {
         let max = usize::try_from(limit.value).unwrap_or(usize::MAX);
         let cut = found.len() > max;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             total: found.len(),
             files: found
                 .iter()

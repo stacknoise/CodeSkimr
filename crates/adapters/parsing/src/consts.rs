@@ -112,6 +112,12 @@ pub const STATIC_CAPTURE: &str = "static";
 pub const DOC_CAPTURE: &str = "doc";
 /// Capture of the signature text.
 pub const SIGNATURE_CAPTURE: &str = "signature";
+/// Marks written in front of the name of a returned type: a pointer or a reference (ADR 0231).
+pub const RESULT_MARKS: [char; 2] = ['*', '&'];
+/// The one character besides letters and digits that a plain type name may hold (ADR 0231).
+pub const IDENTIFIER_JOINER: char = '_';
+/// Capture of the node that names the type a callable returns (ADR 0231).
+pub const RETURN_TYPE_CAPTURE: &str = "return_type";
 /// Capture of the node whose end closes the scope of a declaration that does not enclose its
 /// members itself, such as a file-scoped namespace.
 pub const SCOPE_END_CAPTURE: &str = "scope_end";
@@ -151,12 +157,17 @@ pub const RECEIVER_BASE_CAPTURE: &str = "receiver.base";
 pub const RECEIVER_ROOT_CAPTURE: &str = "receiver.root";
 /// Capture of any other receiver; the syntax says nothing more about it.
 pub const RECEIVER_OTHER_CAPTURE: &str = "receiver.other";
+/// Capture of the name of the function or method whose call result is the receiver (ADR 0231).
+pub const RECEIVER_CALL_CAPTURE: &str = "receiver.call";
 /// Capture of the name of a local variable or parameter that hides members of the same name.
 pub const LOCAL_CAPTURE: &str = "local";
 /// Capture of the name of a field or property whose declared type tells the type of a receiver.
 pub const FIELD_CAPTURE: &str = "field";
 /// Capture of the type name written in a declaration or created by its initializer.
 pub const DECLARED_TYPE_CAPTURE: &str = "declared_type";
+/// Capture of the name of the function or method whose call result initialises a local
+/// (ADR 0231).
+pub const DECLARED_CALL_CAPTURE: &str = "declared_call";
 /// Capture of a node that opens a scope for the names declared in it.
 pub const SCOPE_CAPTURE: &str = "scope";
 /// Separator between visibility keywords that together name one visibility.
@@ -336,6 +347,10 @@ pub const NAMING_TEST_CODE: &str = "+test_code:";
 pub const NAMING_MODULE_PATHS: &str = "+module_paths:";
 /// Marks the flag `global_names` of a pack in the naming rules (ADR 0178).
 pub const NAMING_GLOBAL_NAMES: &str = "+global_names";
+/// The part of the naming rules that lists the folders the names leave out (ADR 0052).
+pub const NAMING_PATH_PARTS: &str = "+skip:";
+/// The part of the naming rules that lists the files that stand for their folder (ADR 0052).
+pub const NAMING_PATH_ROOTS: &str = "+roots:";
 
 /// Stands for a flag that a pack does not set, in the naming rules.
 pub const NAMING_NOTHING: &str = "";

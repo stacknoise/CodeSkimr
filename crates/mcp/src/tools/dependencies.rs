@@ -284,7 +284,7 @@ impl Tools {
         let links = links(direction, own.as_deref(), layers, &placed);
         let dependencies = listed(placed, limit);
         Ok(Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             target: symbol_target(&found.symbol),
             direction: direction_label(direction),
             total: page.total,
@@ -320,7 +320,7 @@ fn layer_answer(
     }
     let layers = layer_links(direction, name, edges);
     Ok(Answer {
-        snapshot: scope.info,
+        snapshot: scope.info.clone(),
         target: Target {
             kind: crate::consts::TARGET_LAYER,
             name: name.to_owned(),

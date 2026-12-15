@@ -111,7 +111,7 @@ impl Tools {
             self.page_request(args.offset, args.limit),
         )?;
         to_json(&Answer {
-            snapshot: scope.info,
+            snapshot: scope.info.clone(),
             open: found.open,
             total: found.page.total,
             offset: found.page.offset,
