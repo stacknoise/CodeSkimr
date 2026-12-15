@@ -57,12 +57,12 @@ pub struct McpSessionWire {
     pub calls: u64,
     /// How many of them failed.
     pub errors: u64,
-    /// The bytes of all answers.
-    pub response_bytes: u64,
     /// How many answers were preliminary.
     pub preliminary: u64,
     /// How many answers came from a snapshot that was out of date.
     pub stale: u64,
+    /// The bytes of all answers.
+    pub response_bytes: u64,
     /// How many different tools the session used.
     pub tools: u64,
 }
