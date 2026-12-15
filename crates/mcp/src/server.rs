@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::i18n::{
     MCP_ARG_REFRESH, MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
@@ -326,6 +327,27 @@ fn required_permission(name: &str) -> Permission {
 /// The answer for a tool that does not exist or that the caller may not run (ADR 0044).
 fn unknown_tool() -> McpError {
     McpError::from(CodedError::new(ErrorCode::CommandNotFound))
+}
+
+/// The overview of the tool list with the texts of the program.
+///
+/// # Errors
+/// `I18N-201` if the texts cannot be loaded or one of the tool list is missing.
+pub fn tool_overview_standard() -> Result<ToolOverview, CodedError> {
+    tool_overview(&Messages::load().map_err(CodedError::caused_by)?)
+}
+
+/// The overview of the tool list in the language of the texts for agents.
+///
+/// # Errors
+/// `I18N-201` if a text of the tool list is missing.
+pub fn tool_overview(messages: &Messages) -> Result<ToolOverview, CodedError> {
+    let tools = definitions(messages)?;
+    let list_bytes = serde_json::to_string(&tools).map_or(0, |text| text.len() as u64);
+    Ok(ToolOverview {
+        names: tools.iter().map(|tool| tool.name.to_string()).collect(),
+        list_bytes,
+    })
 }
 
 impl McpServer {

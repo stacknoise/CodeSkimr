@@ -5,8 +5,9 @@ use std::sync::Arc;
 use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::drift::DriftHistory;
 use codeskimr_application::error::CodedError;
+use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{Clock, CodeIndex, CodeMapRead, ReferencePlaces, UsageIndex};
-use codeskimr_application::ports::{FileHistory, ProjectRepository};
+use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
@@ -15,6 +16,7 @@ use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
 use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
+use crate::mcp_usage::McpLogStats;
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
@@ -220,4 +222,19 @@ pub fn register_architecture(
 /// Registers one command; a command registered twice is a coded error.
 fn add<C: Command>(registry: &mut Registry, command: C) -> Result<(), CodedError> {
     registry.register(command).map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the usage figures of the MCP log (ADR 0239).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_mcp_usage(
+    registry: &mut Registry,
+    log: Arc<dyn McpLog>,
+    overview: ToolOverview,
+) -> Result<(), CodedError> {
+    registry
+        .register(McpLogStats { log, overview })
+        .map_err(CodedError::caused_by)
 }

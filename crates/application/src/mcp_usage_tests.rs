@@ -1,0 +1,92 @@
+use super::*;
+use crate::ports::McpTransport;
+use codeskimr_codes::ErrorCode;
+
+const MINUTE: i64 = 60_000;
+
+fn call(client: &str, at_ms: i64, tool: &str, bytes: u64) -> McpCall {
+    McpCall {
+        at_ms,
+        client: client.to_owned(),
+        transport: McpTransport::Stdio,
+        tool: tool.to_owned(),
+        project: Some(1),
+        symbol: None,
+        params: None,
+        duration_ms: 10,
+        response_bytes: bytes,
+        result_count: None,
+        snapshot: None,
+        code: None,
+    }
+}
+
+#[test]
+fn a_pause_longer_than_the_gap_starts_a_new_session() {
+    let calls = [
+        call("a", 0, "get_context", 100),
+        call("a", MINUTE, "find_usages", 100),
+        call("a", 10 * MINUTE, "find_usages", 100),
+    ];
+    let found = sessions(&calls, MCP_SESSION_GAP_MS);
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].calls, 1);
+    assert_eq!(found[1].calls, 2);
+}
+
+#[test]
+fn clients_and_projects_have_sessions_of_their_own() {
+    let mut other = call("a", 0, "get_context", 1);
+    other.project = Some(2);
+    let calls = [
+        call("a", 0, "get_context", 1),
+        call("b", 0, "get_context", 1),
+        other,
+    ];
+    assert_eq!(sessions(&calls, MCP_SESSION_GAP_MS).len(), 3);
+}
+
+#[test]
+fn the_order_of_the_rows_does_not_matter() {
+    let calls = [call("a", MINUTE, "x", 1), call("a", 0, "x", 1)];
+    let found = sessions(&calls, MCP_SESSION_GAP_MS);
+    assert_eq!(
+        (found.len(), found[0].first_ms, found[0].last_ms),
+        (1, 0, MINUTE)
+    );
+}
+
+#[test]
+fn the_figures_add_up_and_name_the_tools_nobody_called() {
+    let mut failed = call("a", 0, "find_usages", 300);
+    failed.code = Some(ErrorCode::RequestInvalid);
+    let calls = [
+        call("a", 1, "get_context", 100),
+        failed,
+        call("a", 2, "get_context", 500),
+    ];
+    let report = usage(&calls, &["get_context", "find_usages", "rescan"]);
+    assert_eq!(
+        (report.calls, report.errors, report.error_per_mille),
+        (3, 1, 333)
+    );
+    assert_eq!(report.response_bytes, 900);
+    assert_eq!(report.approx_tokens, 225);
+    assert_eq!(report.tools[0].tool, "get_context");
+    assert_eq!(report.tools[0].median_bytes, 500);
+    assert_eq!(report.never_called, vec!["rescan".to_owned()]);
+}
+
+#[test]
+fn an_empty_log_gives_zeros_and_no_division() {
+    let report = usage(&[], &["get_context"]);
+    assert_eq!(
+        (
+            report.calls,
+            report.error_per_mille,
+            report.median_calls_per_session
+        ),
+        (0, 0, 0)
+    );
+    assert_eq!(report.never_called, vec!["get_context".to_owned()]);
+}

@@ -19,6 +19,7 @@ pub mod explain_search;
 pub mod export_explanations;
 pub mod export_page;
 pub mod hotspots;
+pub mod mcp_usage;
 pub mod outline_names;
 pub mod place;
 pub mod ports;
@@ -32,5 +33,5 @@ pub mod test_reach;
 pub use descriptor::diff_descriptor;
 pub use register::{
     register_architecture, register_change_coupling, register_drift, register_hotspots,
-    register_pages, register_symbol_path, register_test_reach,
+    register_mcp_usage, register_pages, register_symbol_path, register_test_reach,
 };

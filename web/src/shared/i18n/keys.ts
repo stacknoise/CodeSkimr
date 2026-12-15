@@ -1172,6 +1172,8 @@ export const I18N_KEYS = {
   COMMAND_MCP_LOG_SETTINGS_DESCRIPTION: "command-mcp-log-settings-description",
   COMMAND_MCP_LOG_EXPORT_TITLE: "command-mcp-log-export-title",
   COMMAND_MCP_LOG_EXPORT_DESCRIPTION: "command-mcp-log-export-description",
+  COMMAND_MCP_LOG_STATS_TITLE: "command-mcp-log-stats-title",
+  COMMAND_MCP_LOG_STATS_DESCRIPTION: "command-mcp-log-stats-description",
   COMMAND_MCP_LOG_SETTINGS_SET_TITLE: "command-mcp-log-settings-set-title",
   COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION: "command-mcp-log-settings-set-description",
   COMMAND_CONVENTIONS_RULES_TITLE: "command-conventions-rules-title",
