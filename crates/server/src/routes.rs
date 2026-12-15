@@ -13,15 +13,14 @@ use codeskimr_application::access;
 use codeskimr_application::registry::{CommandDescriptor, UiProof, UiProven};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Permission;
+use codeskimr_shared::MEDIA_JSON;
 use http_body_util::LengthLimitError;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::time::timeout;
 
 use crate::commands::CommandInfo;
-use crate::consts::{
-    API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_JSON, MEDIA_PARAMETER_SEPARATOR,
-};
+use crate::consts::{API_PREFIX, BODY_READ_TIMEOUT, MAX_BODY_BYTES, MEDIA_PARAMETER_SEPARATOR};
 use crate::error::Failure;
 use crate::peer::PeerAddr;
 use crate::state::AppState;

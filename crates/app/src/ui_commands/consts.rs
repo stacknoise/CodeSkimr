@@ -386,8 +386,6 @@ pub const CREDENTIALS_LOGIN_CANCEL_TITLE: &str = i18n::COMMAND_CREDENTIALS_LOGIN
 /// Description key of `credentials.login_cancel`.
 pub const CREDENTIALS_LOGIN_CANCEL_DESCRIPTION: &str =
     i18n::COMMAND_CREDENTIALS_LOGIN_CANCEL_DESCRIPTION;
-/// A host for a sign-in must start with this: the device flow sends the code and the token there.
-pub const LOGIN_HOST_PREFIX: &str = "https://";
 
 /// Most types drawn on each side of the type in the middle of the map; the rest is counted.
 pub const TYPE_SIDE_MAX: usize = 12;

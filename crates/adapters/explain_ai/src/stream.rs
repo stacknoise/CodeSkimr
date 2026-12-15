@@ -7,6 +7,7 @@
 //! and a request that is given up is closed at once (its future is dropped). Nothing that was
 //! read is ever put into an error.
 
+use codeskimr_shared::MEDIA_JSON;
 use std::time::Duration;
 
 use codeskimr_application::error::CodedError;
@@ -17,8 +18,8 @@ use reqwest::{Client, Response, StatusCode, Url};
 use tokio::time::timeout;
 
 use crate::consts::{
-    CONTENT_TYPE_EVENTS, CONTENT_TYPE_JSON, DATA_PREFIX, LINE_END, LINE_RETURN, MAX_RESPONSE_BYTES,
-    MAX_STREAM_BYTES, STREAM_TOTAL_SECONDS,
+    CONTENT_TYPE_EVENTS, DATA_PREFIX, LINE_END, LINE_RETURN, MAX_RESPONSE_BYTES, MAX_STREAM_BYTES,
+    STREAM_TOTAL_SECONDS,
 };
 
 /// The answer of a provider that arrives in parts. The provider specific reading of one event is
@@ -124,7 +125,7 @@ async fn run(
 ) -> Result<Outcome, CodedError> {
     let mut builder = client
         .post(request.url)
-        .header(CONTENT_TYPE, CONTENT_TYPE_JSON)
+        .header(CONTENT_TYPE, MEDIA_JSON)
         .body(request.body);
     for (name, mut value) in request.headers {
         value.set_sensitive(true);

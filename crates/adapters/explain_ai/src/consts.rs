@@ -14,8 +14,6 @@ pub const ANTHROPIC_VERSION_HEADER: &str = "anthropic-version";
 pub const ANTHROPIC_VERSION: &str = "2023-06-01";
 /// Path of the chat endpoint of a local model (the form that Ollama, llama.cpp and LM Studio know).
 pub const LOCAL_PATH: &str = "/v1/chat/completions";
-/// Value of the content type header.
-pub const CONTENT_TYPE_JSON: &str = "application/json";
 /// The role of the message that carries the code.
 pub const ROLE_USER: &str = "user";
 /// The role of the message that carries the instruction (local models).
@@ -26,8 +24,6 @@ pub const MAX_RESPONSE_BYTES: u64 = 1_048_576;
 pub const SCHEME_HTTP: &str = "http";
 /// The scheme of an encrypted endpoint.
 pub const SCHEME_HTTPS: &str = "https";
-/// The one host name that counts as local besides the loopback addresses.
-pub const LOCALHOST: &str = "localhost";
 /// The characters that are cut off the end of a host so that a path is joined with one slash.
 pub const SLASH: char = '/';
 /// The character a code fence is made of.

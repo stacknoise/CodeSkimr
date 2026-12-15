@@ -42,8 +42,6 @@ pub const SECRET_NAME_PARTS: &[&str] = &[
     "PRIVATE_KEY",
     "AUTH",
 ];
-/// A variable that starts with this belongs to the application and never reaches an indexer.
-pub const APPLICATION_ENV_PREFIX: &str = "CODESKIMR";
 /// Variables that name the temporary folder; they point into the output folder of the run.
 pub const TEMP_ENV: &[&str] = &["TMPDIR", "TEMP", "TMP"];
 /// Variables every indexer gets with a fixed value. On Windows the first one stops tools that the
@@ -58,8 +56,6 @@ pub const PATH_ENV: &str = "PATH";
 
 /// Prefix of the temporary output folder inside the data directory.
 pub const OUTPUT_DIR_PREFIX: &str = "level2-";
-/// Name of the index file inside the output folder.
-pub const INDEX_FILE_NAME: &str = "index.scip";
 /// Name of the empty home folder of the indexer, inside the output folder.
 pub const HOME_DIR_NAME: &str = "home";
 /// Name of the folder where the indexer may write besides its index (cache, logs).
