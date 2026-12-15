@@ -300,9 +300,21 @@ function layeredFiles(prefix: string): Record<string, string> {
  * Presentation as `name` (namespaces `<Name>.Domain` and `<Name>.Ui`), waits for its scan and
  * returns the button that opens it. */
 export async function addLayeredProject(page: Page, harness: Harness, name: string) {
+  return addProjectFiles(page, harness, name, layeredFiles(name));
+}
+
+/** Opens the UI (unless `page` shows it already), adds a project that holds `files` (paths below
+ * the project folder, folders are made as needed) as `name` and returns the button that opens it. */
+async function addProjectFiles(
+  page: Page,
+  harness: Harness,
+  name: string,
+  files: Record<string, string>,
+) {
   const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
   mkdirSync(folder);
-  for (const [file, text] of Object.entries(layeredFiles(name))) {
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
     writeFileSync(path.join(folder, file), text);
   }
   if (!page.url().startsWith(harness.url)) {
@@ -382,18 +394,7 @@ function shopFiles(prefix: string): Record<string, string> {
 
 /** Like `addLayeredProject`, with the four layers and nine files of `shopFiles` in four folders. */
 export async function addShopProject(page: Page, harness: Harness, name: string) {
-  const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
-  mkdirSync(folder);
-  for (const [file, text] of Object.entries(shopFiles(name))) {
-    mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
-    writeFileSync(path.join(folder, file), text);
-  }
-  if (!page.url().startsWith(harness.url)) {
-    const { copy } = keepLaunchFile(await harness.launchFile());
-    await page.goto(`file://${copy}`);
-  }
-  await submitFolder(page, folder);
-  return listedProject(page, name);
+  return addProjectFiles(page, harness, name, shopFiles(name));
 }
 
 /** From a project row: opens it in the explorer and selects the member `Add` of the type
