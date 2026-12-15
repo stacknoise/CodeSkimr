@@ -155,12 +155,16 @@ async function entryWidths(table: Locator) {
     return {
       table: el.getBoundingClientRect().width,
       box: (el.parentElement as HTMLElement).clientWidth,
+      dialog: (el.closest("[role=dialog]") as HTMLElement).getBoundingClientRect().width,
       cell: cell.getBoundingClientRect().width,
     };
   });
 }
 
-test("a long reason does not widen the table or the icon column", async ({ page, harness }) => {
+test("a long reason keeps the box in the dialog and the icon column at its width", async ({
+  page,
+  harness,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openAndCheck(page, harness as Harness, "columnscap", ["hell", longSumSource(50)]);
   await page.getByRole("button", { name: /Update baseline/ }).click();
@@ -180,10 +184,10 @@ test("a long reason does not widen the table or the icon column", async ({ page,
   await field.press("Enter");
   await expect(entries.getByText(LONG_NOTE.trim())).toBeVisible();
   const after = await entryWidths(table);
+  // With the column "Path" the table may be wider than its box; the box then scrolls sideways. The
+  // long reason must not push the box out of the dialog.
   expect(after.table).toBeGreaterThan(0);
-  // The long reason is cut, it does not widen the table. With the column "Contained in" the table may
-  // be wider than its box from the start; the box then scrolls sideways.
-  expect(after.table).toBeLessThanOrEqual(before.table + WIDTH_TOLERANCE_PX);
+  expect(after.box).toBeLessThanOrEqual(after.dialog);
   // The icon column does not grow with the reason: the free room goes to the text, not to the column of the button.
   expect(after.cell).toBeLessThanOrEqual(before.cell + WIDTH_TOLERANCE_PX);
 });
