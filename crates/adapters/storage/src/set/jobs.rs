@@ -101,8 +101,8 @@ impl Registry {
         Ok(())
     }
 
-    /// Closes the running rows that are stale as lost, then reads every row.
-    pub(crate) fn job_list(&self, now_ms: i64, limits: &JobLimits) -> StorageResult<Vec<JobRow>> {
+    /// Closes the rows that are running or waiting and stale as lost.
+    fn mark_stale_lost(&self, now_ms: i64, limits: &JobLimits) -> StorageResult<()> {
         let conn = self.conn();
         let stale: bool = conn.query_row(
             JOB_ANY_STALE,
@@ -126,6 +126,13 @@ impl Registry {
                 ],
             )?;
         }
+        Ok(())
+    }
+
+    /// Closes the running rows that are stale as lost, then reads every row.
+    pub(crate) fn job_list(&self, now_ms: i64, limits: &JobLimits) -> StorageResult<Vec<JobRow>> {
+        self.mark_stale_lost(now_ms, limits)?;
+        let conn = self.conn();
         let mut statement = conn.prepare_cached(JOB_LIST)?;
         let rows = statement.query_map(
             params![

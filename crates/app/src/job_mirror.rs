@@ -92,19 +92,7 @@ impl JobMirror {
         (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
         cancel: Option<CancelToken>,
     ) -> Option<Self> {
-        let start = JobStart {
-            kind,
-            project,
-            origin,
-            mode,
-            owner: process_owner().to_owned(),
-        };
-        let written = if waiting {
-            register.begin_waiting(&start, now_ms(), &JobLimits::STANDARD)
-        } else {
-            register.begin(&start, now_ms(), &JobLimits::STANDARD)
-        };
-        let id = match written {
+        let id = match Self::write_row(register, (kind, waiting), (project, origin, mode)) {
             Ok(id) => id,
             Err(error) => {
                 log_failure(&error);
@@ -132,6 +120,26 @@ impl JobMirror {
             id,
             stop,
         })
+    }
+
+    /// Writes the row of a new job, waiting or running.
+    fn write_row(
+        register: &Arc<dyn JobRegister>,
+        (kind, waiting): (JobKind, bool),
+        (project, origin, mode): (ProjectId, ScanOrigin, ScanMode),
+    ) -> Result<JobId, CodedError> {
+        let start = JobStart {
+            kind,
+            project,
+            origin,
+            mode,
+            owner: process_owner().to_owned(),
+        };
+        if waiting {
+            register.begin_waiting(&start, now_ms(), &JobLimits::STANDARD)
+        } else {
+            register.begin(&start, now_ms(), &JobLimits::STANDARD)
+        }
     }
 
     /// Closes the row with the outcome of the scan: the snapshot it wrote, or the code it failed
