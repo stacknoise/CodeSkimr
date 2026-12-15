@@ -72,6 +72,7 @@ export const TOOL_STATE = {
   missing: "missing",
   tooOld: "too_old",
   tooNew: "too_new",
+  notTested: "not_tested",
   versionUnknown: "version_unknown",
   notRunnable: "not_runnable",
 } as const;

@@ -116,6 +116,10 @@ pub struct ToolManifest {
     pub version_args: Vec<String>,
     /// Oldest version that works, such as `0.2.0`.
     pub min_version: String,
+    /// The version the pack was checked with, such as `2.120.132`; a newer or older tool that
+    /// still passes `min_version` is shown as not tested.
+    #[serde(default)]
+    pub tested_version: Option<String>,
     /// Where the project names the version it needs (the check of the tools reads it; the runner
     /// does not).
     #[serde(default)]
@@ -233,10 +237,18 @@ impl ToolManifest {
         }
         let min_version = ToolVersion::parse(&self.min_version)
             .ok_or_else(|| [INDEXER_BAD_VERSION, self.min_version.as_str()].concat())?;
+        let tested_version = self
+            .tested_version
+            .as_deref()
+            .map(|text| {
+                ToolVersion::parse(text).ok_or_else(|| [INDEXER_BAD_VERSION, text].concat())
+            })
+            .transpose()?;
         Ok(ToolSpec {
             program: self.program.clone(),
             version_args: self.version_args.clone(),
             min_version,
+            tested_version,
             npm_package: self.npm_package.clone(),
         })
     }

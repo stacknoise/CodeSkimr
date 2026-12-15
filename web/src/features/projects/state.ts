@@ -9,7 +9,7 @@ import { languageName } from "./format";
 import { interruptedNow, removingNow } from "./removing";
 import { level2RunOf, level2StartOf } from "./level2run";
 import { toolsOf } from "./projects";
-import { problemsOf } from "./tools";
+import { blockingCount } from "./tools";
 import type { ProjectRow } from "./types";
 
 /** What a project is doing or lacks, in words and in a tone. The tone is never the only sign. */
@@ -75,7 +75,7 @@ export function stateOf(row: ProjectRow, scanning: boolean): RowState {
   if (level2Failure(row) !== null) {
     return { text: t(I18N_KEYS.PROJECTS_STATE_LEVEL2_FAILED), tone: TONE.bad };
   }
-  const missing = problemsOf(toolsOf(row)).length;
+  const missing = blockingCount(toolsOf(row));
   if (missing > 0) {
     return { text: t(I18N_KEYS.PROJECTS_TOOLS_MISSING_COUNT, { count: missing }), tone: TONE.warn };
   }

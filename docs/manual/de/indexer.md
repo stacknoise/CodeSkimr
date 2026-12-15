@@ -65,6 +65,7 @@ Ein Werkzeug hat einen dieser Zustände:
 | `not_runnable`    | gefunden, aber die Versionsabfrage schlägt fehl, etwa bei der `rustup`-Hülle einer nie hinzugefügten Komponente oder einem Indexer, der beim Start abstürzt; das Panel zeigt die Fehlerzeile |
 | `too_old`         | unter der Mindestversion oder der Version, die das Projekt in `global.json`, `.nvmrc` oder `rust-toolchain.toml` verlangt                                                                    |
 | `too_new`         | neuer, als die `rollForward`-Regel in `global.json` zulässt, zum Beispiel ein SDK 9, obwohl das Projekt 8.0 nennt und nichts darüber erlaubt                                                 |
+| `not_tested`      | neuer oder anders als die Version, mit der das Programm geprüft wurde (abaplint): sie wird trotzdem verwendet, das Panel weist nur darauf hin, dass die Version nicht geprüft ist |
 | `version_unknown` | es lief, aber eine Version war nicht lesbar                                                                                                                                                  |
 
 Ein fehlendes Werkzeug **stoppt nie einen Scan**: Sie bekommen Ebene 1, ungeprüft markiert. Ein schneller Neuscan nach einer Dateiänderung wiederholt die Prüfung nicht.

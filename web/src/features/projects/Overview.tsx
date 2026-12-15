@@ -22,7 +22,7 @@ import { showTab } from "./page";
 import { toolsOf } from "./projects";
 import { lastScanLine } from "./reportText";
 import { level2Failure } from "./state";
-import { problemsOf } from "./tools";
+import { blockingCount } from "./tools";
 import type { LanguageInfo, ProjectRow } from "./types";
 import styles from "./Overview.module.css";
 
@@ -182,7 +182,7 @@ function FailureNote(props: { row: ProjectRow }) {
 
 /** The cards "Last scan" and "Tools". */
 function Cards(props: { row: ProjectRow }) {
-  const problems = () => problemsOf(toolsOf(props.row)).length;
+  const problems = () => blockingCount(toolsOf(props.row));
   return (
     <div class={styles.two}>
       <section class={styles.card} aria-label={t(I18N_KEYS.PROJECTS_CARD_LAST_SCAN)}>

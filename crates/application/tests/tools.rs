@@ -35,6 +35,7 @@ fn tool(program: &str, min: &str) -> ToolSpec {
         program: program.to_owned(),
         version_args: vec!["--version".to_owned()],
         min_version: version(min),
+        tested_version: None,
         npm_package: String::new(),
     }
 }
@@ -716,4 +717,42 @@ fn a_prerelease_of_the_required_version_is_too_old() {
     assert_eq!(state, ToolState::TooOld);
     assert_eq!(found.as_deref(), Some("8.0.100-rc.1"));
     assert_eq!(required.as_deref(), Some("8.0.100"));
+}
+
+/// The pack of the indexer names `0.2.1` as the version it was checked with.
+fn tested_world(installed: &str) -> World {
+    let mut world = csharp_world(&[("scip-dotnet", installed), ("dotnet", "8.0.404")], None);
+    let plan = world.plans.get_mut("csharp").unwrap();
+    plan.indexer.indexer.tested_version = Some(version("0.2.1"));
+    world
+}
+
+#[test]
+fn the_tested_version_of_the_pack_is_ready() {
+    let report = run(tested_world("0.2.1")).1.unwrap();
+    assert_eq!(report.findings[0].state, ToolState::Ready);
+}
+
+#[test]
+fn another_version_than_the_tested_one_is_not_tested_and_names_both() {
+    for installed in ["0.2.2", "0.3.0", "1.0.0"] {
+        let report = run(tested_world(installed)).1.unwrap();
+        let indexer = &report.findings[0];
+        assert_eq!(indexer.state, ToolState::NotTested, "{installed}");
+        assert_eq!(indexer.found.as_deref(), Some(installed));
+        assert_eq!(indexer.required.as_deref(), Some("0.2.1"));
+    }
+}
+
+#[test]
+fn a_tool_that_is_not_tested_still_runs_but_is_listed_as_a_notice() {
+    let report = run(tested_world("0.3.0")).1.unwrap();
+    assert!(report.level2_ready(&language("csharp")));
+    assert_eq!(report.problems().len(), 1);
+}
+
+#[test]
+fn an_older_version_than_the_minimum_is_too_old_not_just_not_tested() {
+    let report = run(tested_world("0.1.0")).1.unwrap();
+    assert_eq!(report.findings[0].state, ToolState::TooOld);
 }
