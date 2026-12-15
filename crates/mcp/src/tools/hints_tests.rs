@@ -54,3 +54,32 @@ fn a_fully_checked_project_earns_no_level_two_hint() {
     }});
     assert!(hint_kinds(&answer).is_empty());
 }
+
+#[test]
+fn a_language_no_tool_can_check_is_no_gap() {
+    let answer = json!({"reliability": {
+        "languages": [
+            {"language": "go", "level2": "checked"},
+            {"language": "markdown", "level2": "no_indexer"}
+        ],
+        "syntax_error_files": 0
+    }});
+    assert!(hint_kinds(&answer).is_empty());
+    let gap = json!({"reliability": {
+        "languages": [
+            {"language": "go", "level2": "not_run"},
+            {"language": "markdown", "level2": "no_indexer"}
+        ],
+        "syntax_error_files": 0
+    }});
+    assert_eq!(hint_kinds(&gap), ["level2"]);
+}
+
+#[test]
+fn preliminary_stays_when_only_no_indexer_languages_are_left() {
+    let answer = json!({"preliminary": true, "reliability": {
+        "languages": [{"language": "markdown", "level2": "no_indexer"}],
+        "syntax_error_files": 0
+    }});
+    assert_eq!(hint_kinds(&answer), ["preliminary"]);
+}

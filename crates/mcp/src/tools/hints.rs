@@ -13,7 +13,8 @@ use crate::consts::{
     ANSWER_CODE, ANSWER_HINTS, ANSWER_LEVEL2, ANSWER_NEXT_OFFSET, ANSWER_NOTICE,
     ANSWER_PRELIMINARY, ANSWER_RELIABILITY, ANSWER_SNAPSHOT, ANSWER_STALE,
     ANSWER_SYNTAX_ERROR_FILES, ANSWER_TRUTH_LANGUAGES, HINT_CUT, HINT_LEVEL2, HINT_NEXT_PAGE,
-    HINT_PRELIMINARY, HINT_STALE, HINT_SYNTAX_ERRORS, LEVEL2_CHECKED, NOTICE_CUT_CODE,
+    HINT_PRELIMINARY, HINT_STALE, HINT_SYNTAX_ERRORS, LEVEL2_CHECKED, LEVEL2_NO_INDEXER,
+    NOTICE_CUT_CODE,
 };
 
 /// One hint: a stable kind for programs and a fixed text for the reader.
@@ -28,14 +29,16 @@ fn at<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
     path.iter().try_fold(value, |found, key| found.get(*key))
 }
 
-/// Whether `answer` has a level 2 state other than `checked` for some language.
+/// Whether `answer` has a level 2 state other than `checked` or `no_indexer` for some language.
 fn level2_gap(answer: &Value) -> bool {
     at(answer, &[ANSWER_RELIABILITY, ANSWER_TRUTH_LANGUAGES])
         .and_then(Value::as_array)
         .is_some_and(|languages| {
-            languages
-                .iter()
-                .any(|language| language.get(ANSWER_LEVEL2) != Some(&Value::from(LEVEL2_CHECKED)))
+            languages.iter().any(|language| {
+                let state = language.get(ANSWER_LEVEL2);
+                state != Some(&Value::from(LEVEL2_CHECKED))
+                    && state != Some(&Value::from(LEVEL2_NO_INDEXER))
+            })
         })
 }
 
