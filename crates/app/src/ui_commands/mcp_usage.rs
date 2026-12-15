@@ -6,18 +6,40 @@ use std::sync::Arc;
 
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
-use codeskimr_application::mcp_log_input::McpLogListInput;
 use codeskimr_application::mcp_usage::{McpSession, McpToolUsage, McpUsage, approx_tokens, usage};
 use codeskimr_application::ports::{McpCall, McpLog, McpLogFilter, McpLogLimits};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::Permission;
 use codeskimr_mcp::ToolOverview;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::consts::{
     MCP_LOG_SCHEMA, MCP_LOG_STATS, MCP_LOG_STATS_DESCRIPTION, MCP_LOG_STATS_TITLE,
     MCP_STATS_SESSIONS_MAX,
 };
+
+/// The input of `mcp_log.stats`. It has no `search` and no sort: a search over the symbols and
+/// the parameters of the calls would let the counts of this command, which needs only the right
+/// `read`, tell what the right to read source text protects.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpStatsInput {
+    /// Only this client.
+    #[serde(default)]
+    pub client: Option<String>,
+    /// Only this tool.
+    #[serde(default)]
+    pub tool: Option<String>,
+    /// Only this project.
+    #[serde(default)]
+    pub project: Option<u64>,
+    /// Only calls that failed.
+    #[serde(default)]
+    pub errors_only: bool,
+    /// Only calls from this time on, in milliseconds since the Unix epoch.
+    #[serde(default)]
+    pub since_ms: Option<i64>,
+}
 
 /// One session as the screens see it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -150,10 +172,15 @@ pub struct McpLogStats {
 
 impl McpLogStats {
     /// The calls the input narrows down to, up to everything the log keeps.
-    fn calls(&self, input: McpLogListInput) -> Result<Vec<McpCall>, CodedError> {
+    fn calls(&self, input: McpStatsInput) -> Result<Vec<McpCall>, CodedError> {
         let filter = McpLogFilter {
+            client: input.client,
+            tool: input.tool,
+            project: input.project,
+            errors_only: input.errors_only,
+            since_ms: input.since_ms,
             limit: McpLogLimits::STANDARD.keep_count,
-            ..input.filter()?
+            ..McpLogFilter::default()
         };
         Ok(self
             .log
@@ -165,7 +192,7 @@ impl McpLogStats {
 }
 
 impl Command for McpLogStats {
-    type Input = McpLogListInput;
+    type Input = McpStatsInput;
     type Output = McpStatsOut;
 
     const DESCRIPTOR: CommandDescriptor = CommandDescriptor {

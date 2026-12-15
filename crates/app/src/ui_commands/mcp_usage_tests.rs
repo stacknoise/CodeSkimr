@@ -1,14 +1,12 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use codeskimr_application::mcp_log_input::McpLogListInput;
 use codeskimr_application::ports::{McpCall, McpLog, McpTransport};
 use codeskimr_application::registry::CommandExt;
-use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
 use codeskimr_storage::SqliteStore;
 
-use super::McpLogStats;
+use super::{McpLogStats, McpStatsInput};
 use crate::principal;
 
 fn call(at_ms: i64, tool: &str, bytes: u64) -> McpCall {
@@ -51,7 +49,7 @@ fn the_calls_of_the_log_are_added_up_without_their_parameters() {
         )
         .unwrap();
     let report = stats
-        .run(&principal::reader(), McpLogListInput::default())
+        .run(&principal::reader(), McpStatsInput::default())
         .unwrap();
     assert_eq!(
         (report.calls, report.sessions_total, report.response_bytes),
@@ -65,15 +63,31 @@ fn the_calls_of_the_log_are_added_up_without_their_parameters() {
 }
 
 #[test]
-fn a_sort_column_that_does_not_exist_is_refused() {
-    let (stats, _store) = command();
-    let input = McpLogListInput {
-        sort: Some(codeskimr_application::mcp_log_input::McpLogSortInput {
-            column: "nonsense".to_owned(),
-            descending: false,
-        }),
-        ..McpLogListInput::default()
+fn a_search_over_symbols_and_parameters_is_no_input_of_the_command() {
+    let refused =
+        serde_json::from_value::<McpStatsInput>(serde_json::json!({"search": "secret_name"}));
+    assert!(refused.is_err());
+    let sorted =
+        serde_json::from_value::<McpStatsInput>(serde_json::json!({"sort": {"column": "time"}}));
+    assert!(sorted.is_err());
+}
+
+#[test]
+fn a_filter_by_tool_narrows_the_counts() {
+    let (stats, store) = command();
+    store
+        .insert(
+            &[
+                call(1_000, "get_context", 400),
+                call(2_000, "find_usages", 800),
+            ],
+            0,
+        )
+        .unwrap();
+    let input = McpStatsInput {
+        tool: Some("get_context".to_owned()),
+        ..McpStatsInput::default()
     };
-    let refused = stats.run(&principal::reader(), input).unwrap_err();
-    assert_eq!(refused.code(), ErrorCode::RequestInvalid);
+    let report = stats.run(&principal::reader(), input).unwrap();
+    assert_eq!(report.calls, 1);
 }
