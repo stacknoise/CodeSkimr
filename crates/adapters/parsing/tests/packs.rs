@@ -148,6 +148,31 @@ mod tests {
         }
     }
 
+    /// A shared folder `_common` beside the pack `derived`, holding `symbols.scm` with `text`.
+    fn shared_folder(dir: &Path, text: &str) -> PathBuf {
+        let shared = dir.with_file_name("_common");
+        fs::create_dir_all(&shared).expect("dir");
+        fs::write(shared.join("symbols.scm"), text).expect("write");
+        shared
+    }
+
+    #[test]
+    fn a_pack_takes_files_from_shared_folders_in_the_order_of_the_list() {
+        let queries = "[queries]\nfrom = [\"_common\", \"rust\"]\nfiles = [\"symbols.scm\"]\n";
+        let dir = derived("shared", queries, false);
+        shared_folder(&dir, "(source_file) @symbol.module");
+        LanguagePack::load(&dir).expect("both folders compile together");
+        // A broken file of a shared folder breaks the pack that takes it.
+        shared_folder(&dir, "(no_such_node) @symbol.function");
+        assert_invalid(&dir, "shared folder");
+    }
+
+    #[test]
+    fn a_shared_folder_that_is_not_there_makes_the_pack_invalid() {
+        let queries = "[queries]\nfrom = \"_gone\"\nfiles = [\"symbols.scm\"]\n";
+        assert_invalid(&derived("shared-gone", queries, true), "missing");
+    }
+
     #[test]
     fn a_pack_cannot_take_files_from_a_pack_that_takes_files() {
         let queries = from_rust("symbols.scm");

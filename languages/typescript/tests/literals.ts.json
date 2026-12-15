@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 144,
+      "loc": 147,
       "operands": null,
       "operators": null,
       "symbol": "literals"
@@ -517,9 +517,22 @@
         3
       ],
       "symbol": "literals.markupWithLiteralInSubstitution"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "literals.cast"
     }
   ],
-  "loc": 144,
+  "loc": 147,
   "references": [
     {
       "at": "8:28",
@@ -886,7 +899,7 @@
       "name": "literals",
       "parent": null,
       "signature": null,
-      "span": "0:0-183:0",
+      "span": "0:0-187:0",
       "static": false,
       "visibility": null
     },
@@ -1357,6 +1370,16 @@
       "parent": "literals",
       "signature": "function markupWithLiteralInSubstitution(items: string[])",
       "span": "180:7-182:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "literals.cast",
+      "parent": "literals",
+      "signature": "function cast(value: unknown): number",
+      "span": "184:7-186:1",
       "static": false,
       "visibility": "public"
     }

@@ -89,15 +89,34 @@ pub struct NameRule {
     pub visibility: String,
 }
 
-/// Query files that a pack takes over from another pack (ADR 0056).
+/// Query files that a pack takes over from other packs and shared folders (ADRs 0056, 0232).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QueriesFrom {
-    /// Folder name of the pack that owns the files; it must not take files from a pack itself.
-    pub from: String,
+    /// Folder name of the pack that owns the files, or a list of folder names; it must not take
+    /// files from a pack itself. A name that starts with `_` is a shared folder: it holds query
+    /// files and no `language.toml`.
+    #[serde(deserialize_with = "one_or_many")]
+    pub from: Vec<String>,
     /// The query files (`symbols.scm`, `references.scm`, `metrics.scm`) whose text of the other
-    /// pack comes first; the file of this pack, if there is one, follows and adds patterns.
+    /// folders comes first, in the order of `from`; the file of this pack, if there is one,
+    /// follows and adds patterns.
     pub files: Vec<String>,
+}
+
+/// One folder name or a list of them.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum OneOrMany {
+    One(String),
+    Many(Vec<String>),
+}
+
+fn one_or_many<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Vec<String>, D::Error> {
+    Ok(match OneOrMany::deserialize(reader)? {
+        OneOrMany::One(name) => vec![name],
+        OneOrMany::Many(names) => names,
+    })
 }
 
 /// How the packages of a workspace are found (ADR 0136): a package is a folder whose source folder

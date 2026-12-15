@@ -1,5 +1,5 @@
-//! Golden test of `languages/typescript/metrics.scm` (the TSX and JavaScript packs take the file over,
-//! ADR 0056): one case per counting rule of ADR 0015, and the highlights of the three packs.
+//! Golden test of `languages/_ecmascript/metrics.scm` (the TypeScript, TSX and JavaScript packs take
+//! it over, ADRs 0056 and 0232): one case per counting rule of ADR 0015, and the highlights of the three packs.
 
 #[cfg(test)]
 mod common;
@@ -209,10 +209,10 @@ mod tests {
     #[test]
     fn a_function_value_behind_a_cast_is_nested_once() {
         // `(f) as T`, `(f) satisfies T` and `(f)!` as arguments: every `if` is +2 (the
-        // parentheses already make it a callback). A bare `function () {} as T` has no parentheses
-        // and is only known to the TSX pack (see docs/language-packs.md).
+        // parentheses already make it a callback). A bare `function () {} as T` counts the same in
+        // TypeScript and TSX, through the shared folder `_typescript` (ADR 0232, issue #439).
         let typescript = by_name(&facts("typescript", "cognitive.ts"));
-        assert_eq!(body(&typescript, "casts").cognitive, Some(6));
+        assert_eq!(body(&typescript, "casts").cognitive, Some(8));
         let tsx = by_name(&facts("tsx", "cognitive.tsx"));
         assert_eq!(body(&tsx, "Cast").cognitive, Some(6));
     }
@@ -243,6 +243,13 @@ mod tests {
         assert_eq!(literals("tagged"), Some(1));
         // the 8 in the JSX expression; an attribute string is the value of its element, not counted
         assert_eq!(literals("view"), Some(1));
+    }
+
+    #[test]
+    fn typescript_counts_cast_literals() {
+        let found = by_name(&facts("typescript", "literals.ts"));
+        // the 5 behind `as`; 0 is an exception
+        assert_eq!(body(&found, "cast").literals, Some(1));
     }
 
     #[test]
