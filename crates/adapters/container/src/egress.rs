@@ -35,7 +35,8 @@ pub(crate) struct Egress {
     pub(crate) network: String,
     /// The address of the proxy in that network.
     pub(crate) proxy: Ipv4Addr,
-    proxy_name: String,
+    /// The id of the proxy container that `create` printed; every later call names it by this.
+    proxy_id: String,
 }
 
 impl Egress {
@@ -85,17 +86,15 @@ pub(crate) fn start(
     let spec = proxy_spec(run_id, &network, &proxy_name, proxy, hosts)?;
     let args =
         create_args(&spec).map_err(|error| ContainerRunError::Failed(Failure::Spec(error)))?;
-    let id = engine.create(&args).map_err(|f| failed(&f))?;
-    confirm(engine, &spec, &id)?;
-    engine.attach_outside(&proxy_name).map_err(|f| failed(&f))?;
-    engine
-        .start_background(&proxy_name)
-        .map_err(|f| failed(&f))?;
-    wait_until_listening(engine, &proxy_name, cancel)?;
+    let proxy_id = engine.create(&args).map_err(|f| failed(&f))?;
+    confirm(engine, &spec, &proxy_id)?;
+    engine.attach_outside(&proxy_id).map_err(|f| failed(&f))?;
+    engine.start_background(&proxy_id).map_err(|f| failed(&f))?;
+    wait_until_listening(engine, &proxy_id, cancel)?;
     Ok(Egress {
         network,
         proxy,
-        proxy_name,
+        proxy_id,
     })
 }
 
@@ -192,7 +191,7 @@ fn refused_targets(log: &str) -> Vec<&str> {
 /// Writes the targets the proxy refused to the log, so the user sees which host a build wanted
 /// that is not on the list. Best effort: a proxy that cannot be read says nothing.
 pub(crate) fn report_refused(engine: &dyn ContainerEngine, run_id: &str, egress: &Egress) {
-    let Ok(log) = engine.logs(&egress.proxy_name) else {
+    let Ok(log) = engine.logs(&egress.proxy_id) else {
         return;
     };
     let targets = refused_targets(&log);
