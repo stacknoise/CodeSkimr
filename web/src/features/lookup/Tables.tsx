@@ -61,6 +61,7 @@ interface HeadSpec {
 
 const CONSTANT_HEADS: readonly HeadSpec[] = [
   { id: CONSTANT_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_NAME },
+  { id: CONSTANT_COLUMN.owner, label: I18N_KEYS.LOOKUP_COL_OWNER },
   { id: CONSTANT_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
   { id: CONSTANT_COLUMN.signature, label: I18N_KEYS.LOOKUP_COL_SIGNATURE },
 ];
@@ -72,6 +73,7 @@ const KEY_HEADS: readonly HeadSpec[] = [
 const MATCH_HEADS: readonly HeadSpec[] = [
   { id: MATCH_COLUMN.similarity, label: I18N_KEYS.LOOKUP_COL_SIMILARITY, numeric: true },
   { id: MATCH_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_FUNCTION },
+  { id: MATCH_COLUMN.owner, label: I18N_KEYS.LOOKUP_COL_OWNER },
   { id: MATCH_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
   { id: MATCH_COLUMN.lines, label: I18N_KEYS.LOOKUP_COL_LINES, numeric: true },
 ];
@@ -120,18 +122,33 @@ function Frame(props: {
   );
 }
 
+/** The cells that name a symbol in a row: the name as the jump into the explorer, the path of the
+ * symbol (the place it lives in) and the file. */
+function NameCells(props: {
+  project: number;
+  row: { qualified_name: string; path: string };
+  kind: string;
+}) {
+  return (
+    <>
+      <td class={styles.mono}>
+        <ExplorerName project={props.project} name={props.row.qualified_name} kind={props.kind} />
+      </td>
+      <td class={styles.path}>{splitName(props.row.qualified_name).owner}</td>
+      <td class={styles.path}>{props.row.path}</td>
+    </>
+  );
+}
+
 /** One row of the table of constants. */
 function ConstantRow(props: { project: number; row: ConstantHit }) {
   return (
     <tr>
-      <td class={styles.mono}>
-        <ExplorerName
-          project={props.project}
-          name={props.row.qualified_name}
-          kind={CONSTANT_KIND}
-        />
-      </td>
-      <td class={styles.path}>{props.row.path}</td>
+      <NameCells
+        project={props.project}
+        row={{ qualified_name: props.row.qualified_name, path: props.row.path }}
+        kind={CONSTANT_KIND}
+      />
       <td class={styles.mono}>
         <Show when={props.row.signature}>
           {(text) => <Code path={props.row.path} text={text()} />}
@@ -201,14 +218,11 @@ function MatchRow(props: { project: number; row: MatchHit }) {
       <td class={similarityClass(props.row.similarity_percent)}>
         {count(props.row.similarity_percent, currentLanguage())} %
       </td>
-      <td class={styles.mono}>
-        <ExplorerName
-          project={props.project}
-          name={props.row.qualified_name}
-          kind={props.row.kind}
-        />
-      </td>
-      <td class={styles.path}>{props.row.path}</td>
+      <NameCells
+        project={props.project}
+        row={{ qualified_name: props.row.qualified_name, path: props.row.path }}
+        kind={props.row.kind}
+      />
       <td class={styles.path}>{`${props.row.line}${LINE_RANGE_SEPARATOR}${props.row.end_line}`}</td>
     </tr>
   );

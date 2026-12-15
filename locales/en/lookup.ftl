@@ -15,6 +15,7 @@ lookup-snapshot = Last scan { $when }
 lookup-cut = There are more matches; the first { $limit } are shown.
 lookup-explorer-hint = Shows "{ $name }" in the explorer.
 lookup-col-name = Name
+lookup-col-owner = Path
 lookup-col-path = File
 lookup-col-signature = Declaration
 lookup-col-kind = Kind

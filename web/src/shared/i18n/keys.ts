@@ -2290,6 +2290,7 @@ export const I18N_KEYS = {
   LOOKUP_CUT: "lookup-cut",
   LOOKUP_EXPLORER_HINT: "lookup-explorer-hint",
   LOOKUP_COL_NAME: "lookup-col-name",
+  LOOKUP_COL_OWNER: "lookup-col-owner",
   LOOKUP_COL_PATH: "lookup-col-path",
   LOOKUP_COL_SIGNATURE: "lookup-col-signature",
   LOOKUP_COL_KIND: "lookup-col-kind",
