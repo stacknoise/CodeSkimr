@@ -328,6 +328,29 @@ fn unknown_tool() -> McpError {
     McpError::from(CodedError::new(ErrorCode::CommandNotFound))
 }
 
+/// What the tool list costs a client before it asks for anything (ADR 0239): the names of the
+/// tools and the size of the answer of `tools/list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolOverview {
+    /// The names of all tools, in the order of the list.
+    pub names: Vec<String>,
+    /// The bytes of the tool list as JSON, with the descriptions and the schemas of the arguments.
+    pub list_bytes: u64,
+}
+
+/// The overview of the tool list in the language of the texts for agents.
+///
+/// # Errors
+/// `I18N-201` if a text of the tool list is missing.
+pub fn tool_overview(messages: &Messages) -> Result<ToolOverview, CodedError> {
+    let tools = definitions(messages)?;
+    let list_bytes = serde_json::to_string(&tools).map_or(0, |text| text.len() as u64);
+    Ok(ToolOverview {
+        names: tools.iter().map(|tool| tool.name.to_string()).collect(),
+        list_bytes,
+    })
+}
+
 impl McpServer {
     /// Builds the server around `tools`. Every call runs as `principal`, which the composition
     /// root resolved: stdio is single-user, so it is the local owner. A transport that

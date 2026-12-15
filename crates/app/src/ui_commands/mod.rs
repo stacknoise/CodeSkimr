@@ -88,6 +88,7 @@ mod lookup;
 #[cfg(test)]
 mod lookup_tests;
 mod mcp_log;
+mod mcp_usage;
 mod patterns;
 #[cfg(test)]
 mod patterns_tests;
@@ -293,6 +294,7 @@ use locate::ExplorerLocate;
 use log::{LogClear, LogOpenFolder, LogPorts, LogSetLevel, LogStatusCommand, LogTail};
 use lookup::{LookupTools, SearchConstants, SearchSimilar};
 use mcp_log::{McpLogClear, McpLogExport, McpLogList, McpLogSettings, McpLogSettingsSet};
+use mcp_usage::McpLogStats;
 use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
@@ -709,6 +711,14 @@ fn register_mcp_log(registry: &mut Registry, catalog: &Arc<SqliteStore>) -> Resu
         McpLogSettingsSet {
             log: catalog.clone(),
         },
+    )?;
+    let overview = codeskimr_mcp::tool_overview(&Messages::load().map_err(CodedError::caused_by)?)?;
+    add(
+        registry,
+        McpLogStats {
+            log: catalog.clone(),
+            overview,
+        },
     )
 }
 
@@ -1049,6 +1059,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<AuthMe>()?;
     expose_jobs(api)?;
     expose_mcp_log(api)?;
+    api.expose::<McpLogStats>()?;
     expose_scans(api)?;
     expose_settings(api)?;
     expose_log(api)?;

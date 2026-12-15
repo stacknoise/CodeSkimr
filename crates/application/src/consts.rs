@@ -505,6 +505,17 @@ pub const MCP_LOG_KEEP_BYTES: u64 = 67_108_864;
 pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
 /// The most calls `mcp_log.list` answers. Fixed limit (ADR 0221): bounds what a caller can ask for.
 pub const MCP_LOG_LIST_MAX: u32 = 1_000;
+/// Two calls of one client for one project that lie further apart than this (5 minutes, in
+/// milliseconds) belong to different sessions of the usage report (ADR 0239). Fixed limit.
+pub const MCP_SESSION_GAP_MS: i64 = 300_000;
+/// Bytes that count as one token in the rough token figure of the usage report (ADR 0239).
+pub const MCP_BYTES_PER_TOKEN: u64 = 4;
+/// The denominator of the shares and percentiles of the usage report.
+pub const MCP_PER_MILLE: u64 = 1_000;
+/// The median, in thousandths.
+pub const MCP_PERCENTILE_MEDIAN_PER_MILLE: u64 = 500;
+/// The value that 95 of 100 stay under, in thousandths.
+pub const MCP_PERCENTILE_HIGH_PER_MILLE: u64 = 950;
 /// Column of the MCP log: when the call started.
 pub const MCP_LOG_COLUMN_TIME: &str = "time";
 /// Column of the MCP log: the client.

@@ -918,6 +918,14 @@ pub const MCP_LOG_SETTINGS_SET: &str = "mcp_log.settings_set";
 pub const MCP_LOG_SETTINGS_SET_TITLE: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_TITLE;
 /// Description key of `mcp_log.settings_set`.
 pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTINGS_SET_DESCRIPTION;
+/// Id of the command that adds the calls of the MCP log up into sessions and figures (ADR 0239).
+pub const MCP_LOG_STATS: &str = "mcp_log.stats";
+/// Title key of `mcp_log.stats`.
+pub const MCP_LOG_STATS_TITLE: &str = i18n::COMMAND_MCP_LOG_STATS_TITLE;
+/// Description key of `mcp_log.stats`.
+pub const MCP_LOG_STATS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_STATS_DESCRIPTION;
+/// How many sessions `mcp_log.stats` lists, the newest first. Fixed limit (ADR 0239).
+pub const MCP_STATS_SESSIONS_MAX: usize = 50;
 /// The version of the answers of the MCP log commands.
 pub const MCP_LOG_SCHEMA: u32 = 1;
 
