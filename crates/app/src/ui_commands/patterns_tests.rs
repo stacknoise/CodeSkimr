@@ -74,3 +74,32 @@ fn a_project_without_a_pattern_answers_with_an_empty_list() {
         .unwrap();
     assert_eq!(answer["places"], json!([]), "{answer}");
 }
+
+#[test]
+fn the_places_follow_the_sort_that_the_input_names() {
+    let fixture = Fixture::installed(None);
+    fs::write(fixture.root.path().join("app/bus.ts"), OBSERVER).unwrap();
+    let id = project(&fixture);
+    let by_role = |descending: bool| {
+        let answer = fixture
+            .call(
+                "patterns.find",
+                json!({ "project": id, "sort": { "column": "role", "descending": descending } }),
+            )
+            .unwrap();
+        places(&answer, "observer")
+            .iter()
+            .map(|place| place["role"].clone())
+            .collect::<Vec<_>>()
+    };
+    let (up, mut down) = (by_role(false), by_role(true));
+    down.reverse();
+    let refused = fixture.call(
+        "patterns.find",
+        json!({ "project": id, "sort": { "column": "nonsense" } }),
+    );
+    assert_eq!(
+        (up.len() > 1, up == down, refused.is_err()),
+        (true, true, true)
+    );
+}

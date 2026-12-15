@@ -11,6 +11,7 @@ import {
   type CodeView,
   type LessonLanguage,
 } from "./consts";
+import type { SortState } from "../../shared/table/sort";
 import { LESSONS } from "./lessons.generated";
 import { runTryout, startingParts, type TryoutLine } from "./runner";
 import type { Lesson } from "./types";
@@ -24,10 +25,22 @@ const [viewChoice, setViewChoice] = createSignal<CodeView | null>(null);
 const [partsOn, setPartsOn] = createSignal<Record<string, boolean>>({});
 const [result, setResult] = createSignal<TryoutLine[] | null>(null);
 
+/** The sort of the table of the places; the table binds it to the address. */
+const [placesSort, setPlacesSort] = createSignal<SortState | null>(null);
 const [patternFilter, setPatternFilter] = createSignal<string>(ALL_PATTERNS);
 const [pickedGroup, setPickedGroup] = createSignal<number | null>(null);
 
-export { language, partsOn, patternFilter, pickedGroup, result, setLanguage, stepIndex };
+export {
+  language,
+  partsOn,
+  patternFilter,
+  pickedGroup,
+  placesSort,
+  result,
+  setLanguage,
+  setPlacesSort,
+  stepIndex,
+};
 
 /** Opens the page "Patterns in the project" on the places of one pattern (`ALL_PATTERNS`: all). */
 export function showPlacesOf(pattern: string): void {

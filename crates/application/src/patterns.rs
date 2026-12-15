@@ -6,11 +6,15 @@
 use std::collections::{BTreeSet, HashMap};
 
 use codeskimr_domain::{
-    Confidence, FileId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound, ProjectId,
-    Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind, TypeFacts, find_patterns,
+    Confidence, FileId, MemberFacts, PATTERN_RULES, PatternPlace, PatternsFound, PlaceSort,
+    ProjectId, Reference, ReferenceKind, SourceFile, Symbol, SymbolId, SymbolKind, TypeFacts,
+    find_patterns_sorted,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
+use codeskimr_codes::ErrorCode;
+
+use crate::compare::CompareSort;
 use crate::consts::{MEMBER_KINDS, TYPE_KINDS};
 use crate::error::CodedError;
 use crate::pattern_structural::add_structural_bases;
@@ -319,15 +323,71 @@ fn not_judged(files: &[SourceFile], judged: &BTreeSet<String>) -> Vec<String> {
         .collect()
 }
 
+/// What a caller names to sort the places before the cut (ADR 0205): the column and the direction,
+/// and the ids of the patterns in the order of their names as the user reads them (the sort by the
+/// column "pattern" follows it). Nothing named sorts by pattern and name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct PlaceSortInput {
+    /// The column and the direction.
+    #[serde(default)]
+    pub sort: Option<CompareSort>,
+    /// The ids of the patterns in the order of their names.
+    #[serde(default)]
+    pub pattern_order: Vec<String>,
+}
+
+impl PlaceSortInput {
+    /// The sort that is named.
+    ///
+    /// # Errors
+    /// `API-101` for a column that is not known.
+    pub fn place_sort(&self) -> Result<Option<PlaceSort>, CodedError> {
+        place_sort(self.sort.as_ref(), &self.pattern_order)
+    }
+}
+
+/// The sort of the places a caller names in text: the column and the direction, and the ids of the
+/// patterns in the order of their names as the caller reads them (ADR 0205).
+///
+/// # Errors
+/// `API-101` for a column that is not known.
+pub fn place_sort(
+    sort: Option<&CompareSort>,
+    patterns: &[String],
+) -> Result<Option<PlaceSort>, CodedError> {
+    sort.map(|sort| {
+        sort.column
+            .parse()
+            .map(|column| PlaceSort {
+                column,
+                descending: sort.descending,
+                patterns: patterns.to_vec(),
+            })
+            .map_err(|_| CodedError::new(ErrorCode::RequestInvalid))
+    })
+    .transpose()
+}
+
 /// The answer for the facts of one snapshot; also the entry point of the tests.
 #[must_use]
 pub fn patterns_of(
+    facts: (&[Symbol], &[SourceFile], &[Reference]),
+    languages: (&BTreeSet<String>, &BTreeSet<String>),
+) -> PatternsOut {
+    patterns_sorted_of(facts, languages, None)
+}
+
+/// Like [`patterns_of`], with the places sorted before the cut at the limit (ADR 0205).
+#[must_use]
+pub fn patterns_sorted_of(
     (symbols, files, references): (&[Symbol], &[SourceFile], &[Reference]),
     (judged, structural): (&BTreeSet<String>, &BTreeSet<String>),
+    sort: Option<&PlaceSort>,
 ) -> PatternsOut {
-    let PatternsFound { places, left_out } = find_patterns(
+    let PatternsFound { places, left_out } = find_patterns_sorted(
         &PATTERN_RULES,
         &type_facts((symbols, files, references), (judged, structural)),
+        sort,
     );
     PatternsOut {
         snapshot: None,
@@ -343,8 +403,20 @@ pub fn patterns_of(
 /// # Errors
 /// `PRJ-201` for an unknown project, a coded failure of the `STO` group otherwise.
 pub fn find_in_project(
+    sources: (&dyn ProjectRepository, &dyn PatternLanguages),
+    project: u64,
+) -> Result<PatternsOut, CodedError> {
+    find_in_project_sorted(sources, project, None)
+}
+
+/// Like [`find_in_project`], with the places sorted before the cut at the limit (ADR 0205).
+///
+/// # Errors
+/// `PRJ-201` for an unknown project, a coded failure of the `STO` group otherwise.
+pub fn find_in_project_sorted(
     (projects, languages): (&dyn ProjectRepository, &dyn PatternLanguages),
     project: u64,
+    sort: Option<&PlaceSort>,
 ) -> Result<PatternsOut, CodedError> {
     let id = ProjectId::new(project);
     projects.project(id)?;
@@ -353,9 +425,10 @@ pub fn find_in_project(
         return Ok(PatternsOut::default());
     };
     let references = projects.stored_references(snapshot, StoredReferences::All)?;
-    let mut out = patterns_of(
+    let mut out = patterns_sorted_of(
         (&state.symbols, &state.files, &references),
         (&languages.judged(), &languages.structural()),
+        sort,
     );
     out.snapshot = Some(snapshot.get());
     Ok(out)

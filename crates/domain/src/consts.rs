@@ -649,6 +649,12 @@ pub const CERTAINTY_PROBABLE: &str = "probable";
 pub const HINT_IGNORED: char = '_';
 /// The most places one search for patterns returns (ADR 0152).
 pub const PATTERN_PLACE_LIMIT: usize = 10_000;
+/// The column of the places of patterns that holds the pattern (ADR 0205).
+pub const PLACE_COLUMN_PATTERN: &str = "pattern";
+/// The column of the places of patterns that holds the role of the symbol.
+pub const PLACE_COLUMN_ROLE: &str = "role";
+/// The column of the places of patterns that holds how sure the place is.
+pub const PLACE_COLUMN_CERTAINTY: &str = "certainty";
 
 /// Offset between a zero-based line of the index and the one-based line people read. The one
 /// place of this value for every crate (issue #784).
