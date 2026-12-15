@@ -172,7 +172,7 @@ pub struct PathArgs {
 }
 
 /// Arguments of `get_hotspots`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct HotspotsArgs {
@@ -501,7 +501,7 @@ pub struct DependenciesArgs {
 }
 
 /// Arguments of `list_annotations`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct AnnotationsArgs {
@@ -553,7 +553,7 @@ pub struct RescanArgs {
 
 /// Arguments of `get_instructions`: the place the instructions are for. Give any of `symbol`,
 /// `module` and `path`; without one the instructions of the whole project come.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(crate = "rmcp::schemars")]
 pub struct InstructionsArgs {

@@ -3,12 +3,12 @@
 //! conversation; each one is built from the same queries as a tool and needs the same right.
 
 use codeskimr_codes::i18n::{
-    MCP_RESOURCE_ARCHITECTURE, MCP_RESOURCE_CONVENTIONS, MCP_RESOURCE_ERRORS,
+    MCP_RESOURCE_ARCHITECTURE, MCP_RESOURCE_BRIEFING, MCP_RESOURCE_CONVENTIONS, MCP_RESOURCE_ERRORS,
 };
 
 use crate::consts::{
-    RESOURCE_ARCHITECTURE, RESOURCE_CONVENTIONS, RESOURCE_ERRORS, RESOURCE_KIND_COUNT,
-    RESOURCE_PATH_SEPARATOR, RESOURCE_PROJECT_PLACEHOLDER, RESOURCE_SCHEME,
+    RESOURCE_ARCHITECTURE, RESOURCE_BRIEFING, RESOURCE_CONVENTIONS, RESOURCE_ERRORS,
+    RESOURCE_KIND_COUNT, RESOURCE_PATH_SEPARATOR, RESOURCE_PROJECT_PLACEHOLDER, RESOURCE_SCHEME,
 };
 
 /// Which document a resource holds.
@@ -16,6 +16,9 @@ use crate::consts::{
 pub enum ResourceKind {
     /// Layers, dependencies between them and the code rules.
     Architecture,
+    /// What an agent should know at the start: layers, instructions, freshness, level 2,
+    /// hotspots and critical marks.
+    Briefing,
     /// The code rules of the project.
     Conventions,
     /// The catalogue of error codes.
@@ -24,27 +27,34 @@ pub enum ResourceKind {
 
 impl ResourceKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [Self; RESOURCE_KIND_COUNT] =
-        [Self::Architecture, Self::Conventions, Self::Errors];
+    pub const ALL: [Self; RESOURCE_KIND_COUNT] = [
+        Self::Architecture,
+        Self::Briefing,
+        Self::Conventions,
+        Self::Errors,
+    ];
+
+    /// The last part of the URI and the key of the text that tells an agent what the resource
+    /// holds.
+    const fn parts(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Architecture => (RESOURCE_ARCHITECTURE, MCP_RESOURCE_ARCHITECTURE),
+            Self::Briefing => (RESOURCE_BRIEFING, MCP_RESOURCE_BRIEFING),
+            Self::Conventions => (RESOURCE_CONVENTIONS, MCP_RESOURCE_CONVENTIONS),
+            Self::Errors => (RESOURCE_ERRORS, MCP_RESOURCE_ERRORS),
+        }
+    }
 
     /// The last part of the URI.
     #[must_use]
     pub const fn name(self) -> &'static str {
-        match self {
-            Self::Architecture => RESOURCE_ARCHITECTURE,
-            Self::Conventions => RESOURCE_CONVENTIONS,
-            Self::Errors => RESOURCE_ERRORS,
-        }
+        self.parts().0
     }
 
     /// The key of the text that tells an agent what the resource holds.
     #[must_use]
     pub const fn description_key(self) -> &'static str {
-        match self {
-            Self::Architecture => MCP_RESOURCE_ARCHITECTURE,
-            Self::Conventions => MCP_RESOURCE_CONVENTIONS,
-            Self::Errors => MCP_RESOURCE_ERRORS,
-        }
+        self.parts().1
     }
 
     /// The URI of this resource for a project.

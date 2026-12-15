@@ -463,7 +463,7 @@ async fn the_server_announces_resources() {
 }
 
 #[tokio::test]
-async fn the_three_resources_of_a_project_are_listed_and_templated() {
+async fn the_four_resources_of_a_project_are_listed_and_templated() {
     let mut client = connected().await;
     let listed = client.call(2, "resources/list", json!({})).await;
     let uris: Vec<&str> = listed["result"]["resources"]
@@ -476,6 +476,7 @@ async fn the_three_resources_of_a_project_are_listed_and_templated() {
         uris,
         [
             ARCHITECTURE_URI,
+            "codeskimr://1/briefing",
             "codeskimr://1/conventions",
             "codeskimr://1/errors"
         ]
@@ -486,9 +487,44 @@ async fn the_three_resources_of_a_project_are_listed_and_templated() {
     );
     let templates = client.call(3, "resources/templates/list", json!({})).await;
     assert_eq!(
-        templates["result"]["resourceTemplates"][2]["uriTemplate"],
+        templates["result"]["resourceTemplates"][3]["uriTemplate"],
         "codeskimr://{project}/errors"
     );
+}
+
+#[tokio::test]
+async fn the_briefing_holds_one_part_for_each_thing_an_agent_should_know() {
+    let mut client = connected().await;
+    let document = resource(&mut client, 2, "codeskimr://1/briefing").await;
+    assert!(document["snapshot"]["id"].is_u64(), "{document}");
+    for part in [
+        "architecture",
+        "instructions",
+        "reliability",
+        "hotspots",
+        "critical_marks",
+    ] {
+        let found = &document[part];
+        assert!(
+            found["content"].is_object() || found["unavailable"]["code"].is_string(),
+            "{part}: {document}"
+        );
+    }
+    assert!(document["architecture"]["content"]["layers"].is_array());
+    assert!(document["reliability"]["content"]["languages"].is_array());
+}
+
+#[tokio::test]
+async fn a_project_that_does_not_exist_has_no_briefing() {
+    let mut client = connected().await;
+    let read = client
+        .call(
+            2,
+            "resources/read",
+            json!({ "uri": "codeskimr://9/briefing" }),
+        )
+        .await;
+    assert!(read["error"].is_object(), "{read}");
 }
 
 /// The JSON document a resource holds.

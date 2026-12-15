@@ -2376,6 +2376,7 @@ export const I18N_KEYS = {
   MCP_TOOL_GET_INSTRUCTION: "mcp-tool-get-instruction",
   MCP_TOOL_WRITE_INSTRUCTION: "mcp-tool-write-instruction",
   MCP_RESOURCE_ARCHITECTURE: "mcp-resource-architecture",
+  MCP_RESOURCE_BRIEFING: "mcp-resource-briefing",
   MCP_RESOURCE_CONVENTIONS: "mcp-resource-conventions",
   MCP_RESOURCE_ERRORS: "mcp-resource-errors",
   MCP_ARG_REFRESH: "mcp-arg-refresh",

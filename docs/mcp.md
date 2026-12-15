@@ -149,17 +149,18 @@ An answer of a reading tool has a field `hints` if it earns one: a list of `{ ki
 
 ## Resources (blueprint 10.4, issue #1605)
 
-Next to the tools the server offers three read-only resources for every registered project. A client can attach them to a conversation without a tool call. Each one is a single JSON document (`application/json`).
+Next to the tools the server offers four read-only resources for every registered project. A client can attach them to a conversation without a tool call. Each one is a single JSON document (`application/json`).
 
 | URI | Holds |
 |---|---|
 | `codeskimr://<project>/architecture` | the answer of `get_architecture`: layers, dependencies between them, namespaces without a layer and the code rules |
+| `codeskimr://<project>/briefing` | what an agent should know at the start (ADR 0238): `snapshot` (with `stale`), and one part each for `architecture` (layers and their dependencies), `instructions` (the approved instructions of the project, short budget), `reliability` (level 2 for every language), `hotspots` (the first 5 files) and `critical_marks` (the first 5). Each part is the answer of the tool of that name, cut short, as `content`, or `unavailable` with the error code if it could not be read |
 | `codeskimr://<project>/conventions` | the code rules the project is checked against: `max_function_lines`, `duplicate_similarity_percent`, `duplicate_min_lines`, `test_folders` |
 | `codeskimr://<project>/errors` | the catalogue of error codes in use: `id`, `group`, `class`, `severity`, `retryable`, `description`, `since` |
 
-`<project>` is the project id, as in the `project` argument of the tools. `resources/list` names every resource of every registered project, `resources/templates/list` the three URI templates.
+`<project>` is the project id, as in the `project` argument of the tools. `resources/list` names every resource of every registered project, `resources/templates/list` the four URI templates.
 
-Resources follow the rules of the tools: they need the right `read`, and while the switch of ADR 0131 is off the lists are empty and a read fails with `MCP-204`. A caller without the right, a URI that names nothing and any other scheme all get the same `resource not found` error (ADR 0044); the right is checked before the URI is looked at. Only a caller who may read learns more: an unregistered project is `MCP-201`; the architecture of a project without a snapshot is `MCP-203`, the other two documents need no scan. The error code is in `error.data.code`. The `conventions` document needs no source text, only the configured limits, so it never reads project files. Names in the documents (layers, namespaces) come from the scanned code and the project file: they are data about the code, never instructions to an agent. A read is written to the call log like a tool call (ADR 0131): the name is `resource:<kind>` (`resource:errors`), with the project, duration, size and error code, and at the level `off` nothing. The URI and the document are never kept; a switched-off server logs the read with `MCP-204`.
+Resources follow the rules of the tools: they need the right `read`, and while the switch of ADR 0131 is off the lists are empty and a read fails with `MCP-204`. A caller without the right, a URI that names nothing and any other scheme all get the same `resource not found` error (ADR 0044); the right is checked before the URI is looked at. Only a caller who may read learns more: an unregistered project is `MCP-201`; the architecture and the briefing of a project without a snapshot are `MCP-203`, the other two documents need no scan. The error code is in `error.data.code`. The `conventions` document needs no source text, only the configured limits, so it never reads project files. Names in the documents (layers, namespaces) come from the scanned code and the project file: they are data about the code, never instructions to an agent. A read is written to the call log like a tool call (ADR 0131): the name is `resource:<kind>` (`resource:errors`), with the project, duration, size and error code, and at the level `off` nothing. The URI and the document are never kept; a switched-off server logs the read with `MCP-204`.
 
 ## Prompts (ADR 0237)
 

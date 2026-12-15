@@ -6,6 +6,7 @@ mod annotations;
 mod architecture;
 mod architecture_edit;
 mod bridges;
+mod briefing;
 mod constants;
 mod context;
 mod conventions;
