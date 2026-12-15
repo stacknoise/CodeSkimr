@@ -261,7 +261,7 @@ def truth(lang, source, workspace, targets):
     else:
         sys.exit(f"no reference tool for {lang} yet")
     done = subprocess.run(cmd, input=stdin, stdout=subprocess.PIPE, text=True, check=True, cwd=cwd, env=env)
-    return [{(f, l) for f, l in result} for result in json.loads(done.stdout)]
+    return [None if result is None else {(f, l) for f, l in result} for result in json.loads(done.stdout)]
 
 
 def options():
@@ -270,6 +270,8 @@ def options():
     args.add_argument("language")
     args.add_argument("--samples", type=int, default=150)
     args.add_argument("--seed", type=int, default=1)
+    args.add_argument("--with-imports", action="store_true", help="count the import references too: a module is named by `use` paths and `mod` lines, which are all the references it has (use with --kinds module,namespace)")
+    args.add_argument("--kinds", metavar="KIND,KIND", help="draw symbols of these kinds instead of the usual ones (for example `module,namespace`: the file modules and `mod` items of Rust, ADR 0061); with --samples at least their number the draw is all of them")
     args.add_argument("--codeskimr", default=str(ROOT / "target/debug/codeskimr"))
     args.add_argument("--languages", default=str(ROOT / "languages"), help="language packs that belong to the binary")
     args.add_argument("--json", action="store_true")
@@ -321,9 +323,11 @@ def measure(opt):
         import_stats = None
         if opt.scip:
             db, import_stats = import_level2(opt, db, tmp / "src")
-        files, symbols, used, kinds = ours(db, opt.verified_only, opt.certain_only, ("import", "override") if opt.no_overrides else ("import",))
+        skipped = (() if opt.with_imports else ("import",)) + (("override",) if opt.no_overrides else ())
+        files, symbols, used, kinds = ours(db, opt.verified_only, opt.certain_only, skipped)
         # Drawn by qualified name so that two versions of the scanner see the same symbols.
-        pool = sorted((s[4], i) for i, s in symbols.items() if s[2] in KINDS and not s[3].startswith("_"))
+        kinds_drawn = set(opt.kinds.split(",")) if opt.kinds else KINDS
+        pool = sorted((s[4], i) for i, s in symbols.items() if s[2] in kinds_drawn and not s[3].startswith("_"))
         if opt.symbols:
             wanted = {row["symbol"] for row in json.loads(Path(opt.symbols).read_text())["rows"]}
             picked = [i for name, i in pool if name in wanted]
@@ -333,6 +337,10 @@ def measure(opt):
         targets = [{"file": files[symbols[i][1]].replace("\\", "/"), "line": symbols[i][5] + 1, "column": symbols[i][6], "end_line": symbols[i][7] + 1, "origin": symbols[i][8], "name": symbols[i][3], "kind": symbols[i][2]} for i in picked]
         db.close()
         sets = truth(opt.language, tmp / "src", Path(opt.workspace) if opt.workspace else src, targets)
+        # A target for which the reference tool cannot say where the symbol is declared (a crate root has no `mod` line)
+        # answers `null`: it is left out of the measurement, not counted as a miss.
+        kept = [n for n, answer in enumerate(sets) if answer is not None]
+        picked, targets, sets = [picked[n] for n in kept], [targets[n] for n in kept], [sets[n] for n in kept]
     return picked, targets, sets, symbols, used, kinds, import_stats, run_report
 
 

@@ -78,6 +78,50 @@ def name_position(lines, target):
     return None
 
 
+MODULE_KINDS = ("module", "namespace")
+
+
+def mod_declaration(lines, name, first_line=0):
+    """Line and column of `name` in the first `mod name;` or `mod name {` at or below `first_line`, else None."""
+    pattern = re.compile(r"(?<![A-Za-z0-9_])mod\s+(" + re.escape(name) + r")(?![A-Za-z0-9_])")
+    for index in range(first_line, len(lines)):
+        found = pattern.search(lines[index])
+        if found:
+            return index, found.start(1)
+    return None
+
+
+def declaring_files(file):
+    """The files that may hold `mod name;` for the module that the file `file` is: the module file of its folder
+    (`mod.rs`, `lib.rs`, `main.rs`) or the file of the same name beside the folder (`a.rs` for `a/b.rs`)."""
+    folder = file.parent.parent if file.name == "mod.rs" else file.parent
+    return [folder / "mod.rs", folder.with_suffix(".rs"), folder / "lib.rs", folder / "main.rs"]
+
+
+def module_position(workspace, target):
+    """Where rust-analyzer is asked for the references of a module: the name in its `mod` item (an inline module is
+    declared at its own line), or for a file module the name in the `mod name;` line of the file that declares it.
+    Returns (path, line, column) or None for a symbol without such a line (a crate root, `lib.rs`, `main.rs`)."""
+    path = workspace / target["file"]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    inline = mod_declaration(lines, target["name"], target["line"] - 1)
+    if target["kind"] == "namespace":
+        # The `mod x;` item of a file module has the uses of that module's own symbol (ADR 0061, level 2 maps them
+        # there); only a module with a body (`mod x { ... }`) is a symbol of its own.
+        if inline and inline[0] <= target["end_line"] - 1 and not re.match(r"\s*;", lines[inline[0]][inline[1] + len(target["name"]):]):
+            return path, *inline
+        return None
+    if path.name in ("lib.rs", "main.rs"):
+        return None
+    name = path.parent.name if path.name == "mod.rs" else path.stem
+    for parent in declaring_files(path):
+        if parent.is_file() and parent != path:
+            found = mod_declaration(parent.read_text(encoding="utf-8").splitlines(), name)
+            if found:
+                return parent, *found
+    return None
+
+
 def uri_path(uri):
     """Local path of a `file:` URI: percent escapes decoded, a Windows drive (`file:///c%3A/x`) handled."""
     parsed = urlparse(uri)
@@ -110,9 +154,17 @@ def start(workspace):
 def uses_of(lsp, workspace, source, target, opened):
     """The (file, line) pairs that refer to the target, as rust-analyzer finds them."""
     path = workspace / target["file"]
+    if target["kind"] in MODULE_KINDS:
+        located = module_position(workspace, target)
+        if located is None:
+            print(f"ra: {target['name']}: no `mod` line", file=sys.stderr)
+            return None
+        path, *position = located
+        position = tuple(position)
+    else:
+        position = name_position(path.read_text(encoding="utf-8").splitlines(), target)
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
-    position = name_position(lines, target)
     if position is None:
         print(f"ra: {target['name']}: name not found", file=sys.stderr)
         return set()
@@ -124,7 +176,9 @@ def uses_of(lsp, workspace, source, target, opened):
     result = lsp.request("textDocument/references", {
         "textDocument": {"uri": path.as_uri()},
         "position": {"line": line, "character": utf16(lines[line], column)},
-        "context": {"includeDeclaration": False}}) or []
+        # The `mod x;` line names the module in the file that declares it and is one of the places the module is
+        # shown at (it is a use of the file symbol); for the other symbols the declaration is no use.
+        "context": {"includeDeclaration": target["kind"] in MODULE_KINDS}}) or []
     uses = set()
     at_name = {"line": line, "character": utf16(lines[line], column)}
     for ref in result:
@@ -143,7 +197,8 @@ def main():
     targets = json.load(sys.stdin)
     lsp = start(workspace)
     opened = set()
-    out = [sorted(uses_of(lsp, workspace, source, target, opened)) for target in targets]
+    found = [uses_of(lsp, workspace, source, target, opened) for target in targets]
+    out = [None if uses is None else sorted(uses) for uses in found]
     print(json.dumps(out))
     lsp.proc.kill()
 
