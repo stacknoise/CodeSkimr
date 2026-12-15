@@ -36,6 +36,7 @@ mod tests {
             Receiver::Base => "base".to_owned(),
             Receiver::Unknown => "unknown".to_owned(),
             Receiver::Root(name) => format!("root {name}"),
+            Receiver::Call(name) => format!("call {name}"),
             Receiver::Free => "free".to_owned(),
         }
     }
@@ -75,6 +76,9 @@ mod tests {
                 // Only a mark that is set is written, so the goldens of the other files stay as they are.
                 if s.is_test {
                     symbol["test"] = json!(true);
+                }
+                if let Some(return_type) = &s.return_type {
+                    symbol["return_type"] = json!(return_type);
                 }
                 symbol
             })

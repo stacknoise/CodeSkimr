@@ -94,6 +94,7 @@ pub fn symbol_named(id: u64, kind: SymbolKind, qualified: &str) -> Symbol {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         id: SymbolId::new(id),
         file: FileId::new(1),
         kind,
@@ -552,6 +553,7 @@ fn pattern_symbols() -> Vec<Symbol> {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
     };
     vec![
         make(1, "OrderObserver", SymbolKind::Interface, None),

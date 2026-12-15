@@ -32,6 +32,7 @@ pub fn symbol(id: u64, name: &str) -> Option<Symbol> {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         id: SymbolId::new(id),
         file: FileId::new(id % FILES + 1),
         kind: SymbolKind::Function,
