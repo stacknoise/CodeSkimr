@@ -15,7 +15,9 @@ use serde_json::{Map, Value};
 use crate::consts::{
     ANSWER_CODE, ANSWER_SNAPSHOT, ANSWER_SNAPSHOT_ID, ANSWER_TOTAL, ARG_SNIPPET, CLIENT_SEPARATOR,
     CLIENT_UNKNOWN, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX, LOG_TEXT_MAX, PARAM_PROJECT, PARAM_SYMBOL,
+    RESOURCE_LOG_PREFIX, RESOURCE_LOG_UNKNOWN,
 };
+use crate::resources;
 
 /// The log and the switch of a server, and the way its calls arrive.
 #[derive(Clone)]
@@ -73,9 +75,60 @@ impl Pending {
         })
     }
 
+    /// Notes the start of a read of a resource, logged like a tool call named `resource:<kind>`
+    /// with the project of the URI. The URI and the document are never kept; `None` if the level
+    /// keeps nothing.
+    pub(crate) fn begin_read(
+        observed: &Observed,
+        level: McpLogLevel,
+        context: &RequestContext<RoleServer>,
+        uri: &str,
+    ) -> Option<Self> {
+        let parsed = resources::parse(uri);
+        (level != McpLogLevel::Off).then(|| Self {
+            started: Instant::now(),
+            at_ms: now_ms(),
+            client: client_name(context),
+            transport: observed.transport,
+            tool: parsed.map_or_else(
+                || RESOURCE_LOG_UNKNOWN.to_owned(),
+                |(_, kind)| [RESOURCE_LOG_PREFIX, kind.name()].concat(),
+            ),
+            shaped: Shaped {
+                project: parsed.map(|(project, _)| project),
+                ..Shaped::default()
+            },
+        })
+    }
+
     /// The row of the log for the finished call.
     pub(crate) fn finish(self, outcome: &Outcome) -> McpCall {
         let structured = outcome.result.structured_content.as_ref();
+        let result_count = structured
+            .and_then(|answer| answer.get(ANSWER_TOTAL))
+            .and_then(Value::as_u64);
+        let snapshot = structured
+            .and_then(|answer| answer.get(ANSWER_SNAPSHOT))
+            .and_then(|snapshot| snapshot.get(ANSWER_SNAPSHOT_ID))
+            .and_then(Value::as_u64);
+        self.row(
+            (answer_bytes(&outcome.result), result_count, snapshot),
+            outcome.code,
+        )
+    }
+
+    /// The row of the log for a finished read: its size in bytes and its code, if it failed.
+    pub(crate) fn finish_read(self, bytes: u64, code: Option<ErrorCode>) -> McpCall {
+        self.row((bytes, None, None), code)
+    }
+
+    /// The row from what the call noted at its start and how it ended: the size of the answer, the
+    /// count of its results and its snapshot.
+    fn row(
+        self,
+        (bytes, result_count, snapshot): (u64, Option<u64>, Option<u64>),
+        code: Option<ErrorCode>,
+    ) -> McpCall {
         McpCall {
             at_ms: self.at_ms,
             client: self.client,
@@ -85,15 +138,10 @@ impl Pending {
             symbol: self.shaped.symbol,
             params: self.shaped.params,
             duration_ms: u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX),
-            response_bytes: answer_bytes(&outcome.result),
-            result_count: structured
-                .and_then(|answer| answer.get(ANSWER_TOTAL))
-                .and_then(Value::as_u64),
-            snapshot: structured
-                .and_then(|answer| answer.get(ANSWER_SNAPSHOT))
-                .and_then(|snapshot| snapshot.get(ANSWER_SNAPSHOT_ID))
-                .and_then(Value::as_u64),
-            code: outcome.code,
+            response_bytes: bytes,
+            result_count,
+            snapshot,
+            code,
         }
     }
 }
