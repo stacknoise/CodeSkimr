@@ -7,6 +7,7 @@ use codeskimr_application::config::MetricThresholds;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{MemberRow, SymbolDetail};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, SnapshotId, SymbolId, Visibility, signature_parameters};
 use serde::{Deserialize, Serialize};
@@ -299,7 +300,8 @@ impl Command for ExplorerSymbol {
         let id = SymbolId::new(request.input.symbol);
         let detail = ports.lookup(snapshot, id)?;
         let breadcrumb = ports.breadcrumb(snapshot, &detail)?;
-        let layer = project.layer_name_of(detail.symbol.qualified_name.as_str());
+        let project = Layering::load(project, ports.index.as_ref(), snapshot)?;
+        let layer = project.layer_of(detail.symbol.qualified_name.as_str());
         let module = ports.module_of(snapshot, &detail)?;
         let place = Place {
             layer,

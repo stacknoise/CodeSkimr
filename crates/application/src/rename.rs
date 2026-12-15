@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use codeskimr_domain::{
-    Confidence, Direction, FolderPath, LINE_OFFSET, Permission, Principal, Project, ProjectSource,
+    Confidence, Direction, FolderPath, LINE_OFFSET, Permission, Principal, ProjectSource,
     RelativePath, SnapshotId, SymbolId, UsageQuery, Visibility,
 };
 
@@ -26,6 +26,7 @@ use crate::ports::{
     CodeIndex, MentionLimits, NameMentions, SearchHit, SourceText, SymbolDetail, SymbolLabel,
     UsageIndex,
 };
+use crate::root_lookup::Layering;
 
 /// Whether `text` can be a new name: a letter or an underscore, then letters, digits and
 /// underscores. A language with other rules for names gets the stricter check, which only costs
@@ -246,7 +247,7 @@ pub struct RenamePorts<'a> {
 #[derive(Clone, Copy)]
 pub struct RenameAsk<'a> {
     /// The project, for the layers.
-    pub project: &'a Project,
+    pub project: &'a Layering,
     /// The snapshot the answer is based on.
     pub snapshot: SnapshotId,
     /// The symbol to rename.
@@ -307,9 +308,7 @@ fn declaration(
         confidence: None,
         verified: true,
         container: None,
-        layer: ask
-            .project
-            .layer_name_of(found.symbol.qualified_name.as_str()),
+        layer: ask.project.layer_of(found.symbol.qualified_name.as_str()),
         code: None,
     }))
 }
@@ -341,9 +340,7 @@ fn usages(
                 column: start.column,
                 confidence: Some(entry.reference.confidence),
                 verified: entry.reference.verified,
-                layer: ask
-                    .project
-                    .layer_name_of(entry.from.qualified_name.as_str()),
+                layer: ask.project.layer_of(entry.from.qualified_name.as_str()),
                 container: Some(entry.from),
                 code: None,
             }

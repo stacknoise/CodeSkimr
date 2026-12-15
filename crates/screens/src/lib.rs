@@ -17,6 +17,7 @@ pub mod explain_pseudocode;
 pub mod drift;
 pub mod explain_search;
 pub mod hotspots;
+pub mod outline_names;
 pub mod place;
 pub mod ports;
 pub mod register;

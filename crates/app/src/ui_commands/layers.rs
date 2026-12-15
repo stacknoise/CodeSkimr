@@ -22,7 +22,9 @@ use super::consts::{
     LAYERS_GET, LAYERS_GET_DESCRIPTION, LAYERS_GET_TITLE, LAYERS_SET, LAYERS_SET_DESCRIPTION,
     LAYERS_SET_TITLE,
 };
-use super::explorer::{ExplorerPorts, namespace_of};
+use codeskimr_screens::outline_names::namespace_of;
+
+use super::explorer::ExplorerPorts;
 use crate::project_file::require_version;
 pub(super) use crate::project_file::{update_project_file, write_project_file, write_temp};
 use crate::rules_check::project_files;

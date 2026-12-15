@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use codeskimr_domain::{Confidence, Project, ReferenceKind, RelativePath, SymbolId};
+use codeskimr_domain::{Confidence, ReferenceKind, RelativePath, SymbolId};
 
 use crate::consts::{
     PATH_DEFAULT_DEPTH, PATH_DEFAULT_PATHS, PATH_EXTRA_STEPS, PATH_MAX_CANDIDATES, PATH_MAX_DEPTH,
@@ -12,6 +12,7 @@ use crate::consts::{
 };
 use crate::error::CodedError;
 use crate::ports::{SymbolLabel, UsageEntry};
+use crate::root_lookup::Layering;
 
 /// What a search may do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,11 +86,11 @@ pub struct FoundPath {
 impl FoundPath {
     /// The names of the layers the path crosses, in order, without a repeat in a row.
     #[must_use]
-    pub fn layers(&self, project: &Project) -> Vec<String> {
+    pub fn layers(&self, project: &Layering) -> Vec<String> {
         let mut layers: Vec<String> = Vec::new();
         let ends = self.steps.first().map(|first| &first.from);
         for label in ends.into_iter().chain(self.steps.iter().map(|one| &one.to)) {
-            let name = project.layer_name_of(label.qualified_name.as_str());
+            let name = project.layer_of(label.qualified_name.as_str());
             if let Some(name) = name.filter(|name| layers.last() != Some(name)) {
                 layers.push(name);
             }

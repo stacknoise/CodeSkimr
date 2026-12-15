@@ -9,6 +9,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource, RelativePath};
 use serde::Serialize;
@@ -58,6 +59,7 @@ impl UsagesPorts {
             .latest_snapshot(id)?
             .ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))?
             .id;
+        let project = Layering::load(project, self.index.as_ref(), snapshot)?;
         let depth = if input.depth == 0 {
             self.max_depth
         } else {

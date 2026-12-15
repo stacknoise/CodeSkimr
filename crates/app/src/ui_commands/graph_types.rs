@@ -7,10 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use codeskimr_application::config::Graph;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{TypeFocus, TypeNeighbour};
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Layout, LayoutEdge, LayoutGraph, LayoutNode, NodeIndex, Project, SnapshotId, SymbolId,
-    name_parts,
+    Layout, LayoutEdge, LayoutGraph, LayoutNode, NodeIndex, SnapshotId, SymbolId, name_parts,
 };
 
 use super::consts::{
@@ -172,7 +172,7 @@ fn place(look: &Graph, types: &[Drawn], links: &[LinkOut]) -> Result<Vec<BoxOut>
 /// The map around one type. A symbol that is not a type is `MCP-202`, like an unknown one.
 pub(super) fn types_out(
     ports: &GraphPorts,
-    project: &Project,
+    project: &Layering,
     snapshot: SnapshotId,
     focus: Option<u64>,
 ) -> Result<GraphOut, CodedError> {
@@ -189,7 +189,7 @@ pub(super) fn types_out(
     let links = links(&found, &types);
     let mut boxes = place(&ports.look, &types, &links)?;
     for (one, drawn) in boxes.iter_mut().zip(&types) {
-        one.layer = project.layer_name_of(&drawn.qualified);
+        one.layer = project.layer_of(&drawn.qualified);
     }
     let centred = centre(&mut boxes, &ports.look);
     let hidden = |list: &[TypeNeighbour]| u32::try_from(list.len().saturating_sub(TYPE_SIDE_MAX));

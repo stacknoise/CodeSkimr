@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use codeskimr_application::access;
 use codeskimr_application::ports::{DependencyEdge, DependencyQuery};
-use codeskimr_domain::{Direction, LayerEdge, Principal, Project};
+use codeskimr_application::root_lookup::Layering;
+use codeskimr_domain::{Direction, LayerEdge, Principal};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -109,12 +110,12 @@ struct Placed<'e> {
 
 impl<'e> Placed<'e> {
     fn new(
-        project: &Project,
+        project: &Layering,
         layers: &[LayerEdge],
         scope: (Direction, Option<&str>),
         edge: &'e DependencyEdge,
     ) -> Self {
-        let layer = project.layer_name_of(edge.other.qualified_name.as_str());
+        let layer = project.layer_of(edge.other.qualified_name.as_str());
         let violates_layering = layer_pair(scope.0, scope.1, layer.as_deref())
             .and_then(|(from, to)| edge_between(layers, from, to))
             .is_some_and(|found| found.violates_layering);
@@ -272,13 +273,12 @@ impl Tools {
         let page = self
             .usage_index()
             .dependencies(scope.snapshot.id, &query, u32::MAX)?;
-        let own = scope
-            .project
-            .layer_name_of(found.symbol.qualified_name.as_str());
+        let layering = self.layering(scope)?;
+        let own = layering.layer_of(found.symbol.qualified_name.as_str());
         let placed: Vec<Placed<'_>> = page
             .edges
             .iter()
-            .map(|edge| Placed::new(&scope.project, layers, (direction, own.as_deref()), edge))
+            .map(|edge| Placed::new(&layering, layers, (direction, own.as_deref()), edge))
             .collect();
         let violations = placed.iter().filter(|p| p.violates_layering).count();
         let links = links(direction, own.as_deref(), layers, &placed);

@@ -51,6 +51,7 @@ use codeskimr_application::ports::{
     ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter, SourceText,
     SymbolDetail, SymbolKey, UsageIndex,
 };
+use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
 use codeskimr_application::test_reach::TestReach;
 use codeskimr_application::unused::UnusedSymbols;
@@ -376,6 +377,15 @@ impl Tools {
         self.messages
             .format(crate::consts::TEXT_LANGUAGE, key, None)
             .unwrap_or_else(|_| key.to_owned())
+    }
+
+    /// The project of the scope with the lookup of its root symbols (ADR 0201).
+    pub(crate) fn layering(&self, scope: &Scope) -> Result<Layering, McpError> {
+        Ok(Layering::load(
+            scope.project.clone(),
+            self.index(),
+            scope.snapshot.id,
+        )?)
     }
 
     pub(crate) fn index(&self) -> &dyn CodeIndex {

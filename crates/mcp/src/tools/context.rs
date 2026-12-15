@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use codeskimr_application::access;
 use codeskimr_application::annotations::{AnnotationQuery, annotations};
 use codeskimr_application::ports::{DependencyEdge, DependencyQuery, SymbolDetail, UsageEntry};
-use codeskimr_domain::{Direction, Principal, Project, UsageQuery};
+use codeskimr_application::root_lookup::Layering;
+use codeskimr_domain::{Direction, Principal, UsageQuery};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -123,7 +124,7 @@ struct Answer {
     notice: Option<CodeReport>,
 }
 
-fn subject(project: &Project, detail: &SymbolDetail, budget: Budget) -> Subject {
+fn subject(project: &Layering, detail: &SymbolDetail, budget: Budget) -> Subject {
     let symbol = &detail.symbol;
     Subject {
         id: symbol.id.get(),
@@ -133,7 +134,7 @@ fn subject(project: &Project, detail: &SymbolDetail, budget: Budget) -> Subject 
         doc: (budget != Budget::Short)
             .then(|| symbol.doc.clone())
             .flatten(),
-        layer: project.layer_name_of(symbol.qualified_name.as_str()),
+        layer: project.layer_of(symbol.qualified_name.as_str()),
         ambiguous: detail.same_name,
     }
 }
@@ -145,11 +146,11 @@ fn caller(entry: &UsageEntry) -> Caller {
     }
 }
 
-fn dependency(project: &Project, edge: &DependencyEdge) -> Dependency {
+fn dependency(project: &Layering, edge: &DependencyEdge) -> Dependency {
     Dependency {
         symbol: place(&edge.other),
         path: edge.path.as_str().to_owned(),
-        layer: project.layer_name_of(edge.other.qualified_name.as_str()),
+        layer: project.layer_of(edge.other.qualified_name.as_str()),
         count: edge.count,
     }
 }
@@ -209,7 +210,7 @@ impl Tools {
         to_json(&Answer {
             snapshot: scope.info,
             budget: budget.label(),
-            symbol: subject(&scope.project, &detail, budget),
+            symbol: subject(&self.layering(&scope)?, &detail, budget),
             callers,
             dependencies,
             affected_files: files,
@@ -254,10 +255,11 @@ impl Tools {
         let page = self
             .usage_index()
             .dependencies(scope.snapshot.id, &query, items)?;
+        let layering = self.layering(scope)?;
         let listed = page
             .edges
             .iter()
-            .map(|edge| dependency(&scope.project, edge))
+            .map(|edge| dependency(&layering, edge))
             .collect();
         Ok(Section::new(listed, page.total))
     }

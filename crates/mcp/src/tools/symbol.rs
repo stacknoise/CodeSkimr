@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use codeskimr_application::access;
 use codeskimr_application::ports::{MemberRef, SymbolDetail};
-use codeskimr_domain::{Principal, Project, Visibility};
+use codeskimr_application::root_lookup::Layering;
+use codeskimr_domain::{Principal, Visibility};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -74,7 +75,7 @@ fn member(member: &MemberRef) -> Member {
 
 fn answer(
     scope_info: SnapshotInfo,
-    project: &Project,
+    project: &Layering,
     detail: &SymbolDetail,
     members: Vec<Member>,
     notice: Option<CodeReport>,
@@ -89,7 +90,7 @@ fn answer(
         origin: symbol.origin.label(),
         signature: symbol.signature.clone(),
         doc: symbol.doc.clone(),
-        layer: project.layer_name_of(symbol.qualified_name.as_str()),
+        layer: project.layer_of(symbol.qualified_name.as_str()),
         metrics: detail
             .metrics
             .iter()
@@ -124,12 +125,7 @@ impl Tools {
             .collect::<Vec<_>>();
         let notice = (detail.members.len() > members.len())
             .then(|| truncation_notice(self.max_limit(), Some(detail.members.len())));
-        to_json(&answer(
-            scope.info,
-            &scope.project,
-            &detail,
-            members,
-            notice,
-        ))
+        let layering = Layering::load(scope.project.clone(), self.index(), scope.snapshot.id)?;
+        to_json(&answer(scope.info, &layering, &detail, members, notice))
     }
 }
