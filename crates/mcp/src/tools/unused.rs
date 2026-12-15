@@ -9,6 +9,7 @@ use codeskimr_domain::{
 use serde::Serialize;
 use serde_json::Value;
 
+use super::reliability::Reliability;
 use super::{SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
 use crate::args::UnusedArgs;
 use crate::consts::{ARG_ASSESSMENT, ARG_KIND, ARG_LANGUAGE, ARG_REASON, READ_TOOL_PERMISSION};
@@ -66,6 +67,8 @@ struct Answer {
     unused: Vec<Row>,
     left_out: Vec<LeftOut>,
     notice: Option<CodeReport>,
+    /// How far the answer can be trusted (ADR 0233).
+    reliability: Reliability,
 }
 
 fn row(finding: &Finding) -> Row {
@@ -145,6 +148,19 @@ fn counts(found: &Findings) -> Counts {
     }
 }
 
+/// The first `limit` symbols that the exception list took out, each with its entry.
+fn left_out_rows(found: &Findings, limit: usize) -> Vec<LeftOut> {
+    found
+        .left_out
+        .iter()
+        .take(limit)
+        .map(|(finding, entry)| LeftOut {
+            row: row(finding),
+            rule: rule(entry),
+        })
+        .collect()
+}
+
 impl Tools {
     /// Lists the symbols for which no usage was found, with the reason, so that an agent does not
     /// build on code nobody calls. A symbol that the exception list of the project takes out is
@@ -172,27 +188,21 @@ impl Tools {
             || window.offset > 0
             || found.left_out.len() > window.limit
             || window.clamped;
+        let reliability = self.reliability(scope.project.id, false)?;
         to_json(&Answer {
             snapshot: scope.info.clone(),
             total: rows.len(),
             counts: counts(&found),
             next_offset: window.next_offset(rows.len()),
             unused: window.take(&rows).map(|finding| row(finding)).collect(),
-            left_out: found
-                .left_out
-                .iter()
-                .take(window.limit)
-                .map(|(finding, entry)| LeftOut {
-                    row: row(finding),
-                    rule: rule(entry),
-                })
-                .collect(),
+            left_out: left_out_rows(&found, window.limit),
             notice: cut.then(|| {
                 truncation_notice(
                     u32::try_from(window.limit).unwrap_or(u32::MAX),
                     Some(rows.len()),
                 )
             }),
+            reliability,
         })
     }
 }

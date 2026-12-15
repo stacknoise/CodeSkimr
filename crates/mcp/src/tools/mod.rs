@@ -21,6 +21,7 @@ mod patterns;
 mod project;
 mod reachable;
 mod refresh;
+mod reliability;
 mod rename;
 mod rescan;
 mod resources;

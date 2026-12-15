@@ -83,6 +83,8 @@ You ask: "I want to make `Submit` async. What do I have to look at?"
 
 An answer says which snapshot it is based on (`snapshot.id`, `snapshot.age_seconds`). `snapshot.stale` says whether files changed since that scan: `true` means the answer may describe code that no longer exists (`snapshot.changed_files` names some of the files), `false` means the folder is as the scan saw it, and `null` means that cannot be told, which is never "current". After you changed files, ask the agent to call `rescan` first, or to pass `refresh: "if_stale"` to any reading tool: the tool then scans the changed files before it answers. That needs the permission `scan`; without it the answer stays marked as stale.
 
+The answers about usages (`find_usages`, `impact_of_change`, `find_unused`) also carry a `reliability` block: for each language whether level 2 checked it (`level2: checked`) or only level 1 guessed (`not_run`, `outdated`, `partly`, `skipped`, `failed`), how many files have syntax errors, and, if nothing was found, a note that this is not proof that nothing uses the symbol. Level 2 is started by you, never by the agent.
+
 ## The tools
 
 All tools only read, except `rescan` (and `get_project` runs the tool check, a few short processes). Every answer is structured JSON.

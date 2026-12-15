@@ -323,3 +323,16 @@ pub const REFRESH_OUTCOME_NO_PERMISSION: &str = "no_permission";
 pub const REFRESH_OUTCOME_FAILED: &str = "failed";
 /// `refresh.outcome`: the project has no snapshot yet; the tool answers as without `refresh`.
 pub const REFRESH_OUTCOME_NO_SNAPSHOT: &str = "no_snapshot";
+
+/// `reliability.languages[].level2`: an indexer of the language's own tooling produced the references.
+pub const LEVEL2_CHECKED: &str = "checked";
+/// Level 2 ran, but some files changed meanwhile or a workspace failed.
+pub const LEVEL2_PARTLY: &str = "partly";
+/// Level 2 ran, and files changed after the run.
+pub const LEVEL2_OUTDATED: &str = "outdated";
+/// Level 2 did not check the language.
+pub const LEVEL2_SKIPPED: &str = "skipped";
+/// The run, the import or the storage of level 2 failed.
+pub const LEVEL2_FAILED: &str = "failed";
+/// Level 2 never ran for the language: its references are best guesses of level 1.
+pub const LEVEL2_NOT_RUN: &str = "not_run";

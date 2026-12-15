@@ -361,3 +361,48 @@ fn get_bridges_of_an_unreadable_project_file_is_the_error_of_the_file() {
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::ConfigParseFailed);
 }
+
+#[test]
+fn an_answer_tells_how_far_level_two_checked_each_language() {
+    let answer = tools().find_usages(&owner(), &usages("1")).unwrap();
+    let languages = answer["reliability"]["languages"].as_array().unwrap();
+    let state = |name: &str| {
+        languages
+            .iter()
+            .find(|language| language["language"] == name)
+            .map(|language| language["level2"].clone())
+    };
+    // The report says level 2 checked csharp but 2 files changed meanwhile; it skipped go.
+    assert_eq!(state("csharp"), Some(Value::from("partly")));
+    assert_eq!(state("go"), Some(Value::from("skipped")));
+    assert_eq!(answer["reliability"]["syntax_error_files"], 2);
+    // A filled answer carries no note.
+    assert!(answer["reliability"].get("empty_note").is_none());
+}
+
+#[test]
+fn an_empty_answer_says_that_nothing_found_is_no_proof() {
+    let args = UsagesArgs {
+        direction: Some("outgoing".to_owned()),
+        ..usages("1")
+    };
+    let answer = tools().find_usages(&owner(), &args).unwrap();
+    assert_eq!(answer["total"], 0);
+    let note = answer["reliability"]["empty_note"].as_str().unwrap();
+    assert!(note.contains("not proof"), "{note}");
+}
+
+#[test]
+fn impact_carries_the_reliability_block_too() {
+    let impact = tools()
+        .impact_of_change(
+            &owner(),
+            &ImpactArgs {
+                symbol: "1".to_owned(),
+                project: None,
+                limit: None,
+            },
+        )
+        .unwrap();
+    assert!(impact["reliability"]["languages"].is_array());
+}

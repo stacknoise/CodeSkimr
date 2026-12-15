@@ -2369,6 +2369,7 @@ export const I18N_KEYS = {
   MCP_RESOURCE_CONVENTIONS: "mcp-resource-conventions",
   MCP_RESOURCE_ERRORS: "mcp-resource-errors",
   MCP_ARG_REFRESH: "mcp-arg-refresh",
+  MCP_RELIABILITY_EMPTY: "mcp-reliability-empty",
   NAV_MCP_LOG: "nav-mcp-log",
   MCP_LOG_TITLE: "mcp-log-title",
   MCP_LOG_SUBTITLE: "mcp-log-subtitle",
