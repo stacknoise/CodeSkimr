@@ -67,7 +67,7 @@ The corpora are Lua (`lua/lua`, MIT) and googletest (`google/googletest`, BSD-3-
 
 ## Amendment of 2026-12-04 (second): `.h` by the content of the project
 
-The product owner decided on 2026-12-04: a scan reads `.h` as C++ if the project has C++ files (`cpp`, `cc`, `cxx`, `hpp`, `hh`, `hxx`) and no C files (`c`), and as C otherwise; a setting in `.codeskimr.toml` is to override it. Done: the pack key `shared_extensions` (C++ takes `h`, C owns it), `LanguageMap::insert_shared` and `settle`, the settling after the walk in `WalkDiscovery` and in the file listing. Not done yet and tracked as an issue: the setting in the project file (it needs a configuration key, the UI and its texts).
+The product owner decided on 2026-12-04: a scan reads `.h` as C++ if the project has C++ files (`cpp`, `cc`, `cxx`, `hpp`, `hh`, `hxx`) and no C files (`c`), and as C otherwise; a setting in `.codeskimr.toml` is to override it. Done: the pack key `shared_extensions` (C++ takes `h`, C owns it), `LanguageMap::insert_shared` and `settle`, the settling after the walk in `WalkDiscovery` and in the file listing. The setting is `scan.header_language` (`auto`, `c`, `cpp`; key in `config/default.toml`, project file, and a dropdown in the parameter dialog of the UI, issue 1299).
 
 
 ## Amendment of 2026-12-04 (third): the clang check ran; source preparation of the C family

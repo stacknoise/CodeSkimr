@@ -206,6 +206,47 @@ describe("EffectivePanel", () => {
     });
   });
 
+  /** The body of the last request that saved a value. */
+  function savedBody(): unknown {
+    const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("set_value"))!;
+    return JSON.parse((call[1] as RequestInit).body as string);
+  }
+
+  it("offers the languages of a header file as a dropdown and saves the chosen word", async () => {
+    serve({
+      "settings.effective": () =>
+        answer({
+          ...LISTING,
+          settings: [
+            {
+              key: "scan.header_language",
+              value: '"auto"',
+              origin: "default",
+              hidden: false,
+              default: '"auto"',
+              edit: "scan",
+              pending: null,
+            },
+          ],
+        }),
+      "ui_settings.set_value": () => answer({ indexer_memory_mb: {} }),
+    });
+    render(() => <EffectivePanel />);
+    await screen.findByText("scan.header_language");
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    const field = screen.getByLabelText("New value");
+    expect(field).toHaveValue("auto");
+    expect(
+      within(field)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Automatic, by the project", "C", "C++"]);
+    fireEvent.change(field, { target: { value: "cpp" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(savedBody()).toEqual({ key: "scan.header_language", value: "cpp" });
+  });
+
   const LIST_ROW = {
     key: "conventions.test_patterns",
     value: '["**/*.testing.ts", "**/fixtures/**"]',

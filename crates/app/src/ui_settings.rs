@@ -1,5 +1,5 @@
 //! The settings the UI saves in the data folder (ADR 0103, ADR 0118): the memory limit per indexer
-//! and the numbers and switches of the tables that `UI_EDIT_*_TABLES` name.
+//! and the numbers, switches, lists and choices of the tables that `UI_EDIT_*_TABLES` name.
 //!
 //! They sit in one small file beside the preferences. The configuration reads the file as a layer
 //! between the user file and the project file (`LayerSource::Ui`), so a value saved here wins over
@@ -16,13 +16,13 @@ use codeskimr_application::config::{Config, ConfigLayer, LayerSource, MAX_INDEXE
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS, UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS,
-    UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES, UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER,
-    UI_LAYER_NEWLINE, UI_LAYER_TABLE, UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS,
-    UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
+    HEADER_LANGUAGE_CHOICES, UI_EDIT_CHOICE_KEYS, UI_EDIT_LEVEL2_KEYS, UI_EDIT_LEVEL2_START_KEYS,
+    UI_EDIT_LIST_KEYS, UI_EDIT_LOCKED_KEYS, UI_EDIT_SCAN_TABLES, UI_EDIT_START_TABLES,
+    UI_KEY_SEPARATOR, UI_LAYER_ASSIGN, UI_LAYER_HEADER, UI_LAYER_NEWLINE, UI_LAYER_TABLE,
+    UI_LIST_MAX_ENTRIES, UI_LIST_MAX_ENTRY_CHARS, UI_SETTINGS_FILE, UI_SETTINGS_MAX_BYTES,
 };
 
-/// A value the UI saves for a setting: a switch, a number or a list of texts.
+/// A value the UI saves for a setting: a switch, a number, a list of texts or one word of a choice.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum UiValue {
@@ -34,6 +34,8 @@ pub enum UiValue {
     Float(f64),
     /// A list of texts.
     List(Vec<String>),
+    /// One word out of a fixed set.
+    Text(String),
 }
 
 /// The kind of value a setting holds, from its default.
@@ -43,6 +45,8 @@ enum Kind {
     Int,
     Float,
     List,
+    /// One of these words.
+    Choice(&'static [&'static str]),
 }
 
 /// When a saved value counts.
@@ -79,6 +83,9 @@ impl Kind {
             #[allow(clippy::cast_precision_loss)]
             (Self::Float, UiValue::Int(number)) => Some(UiValue::Float(number as f64)),
             (Self::List, UiValue::List(entries)) => fit_list(entries),
+            (Self::Choice(words), UiValue::Text(word)) => words
+                .contains(&word.as_str())
+                .then_some(UiValue::Text(word)),
             _ => None,
         }
     }
@@ -108,6 +115,8 @@ impl UiValue {
             Self::Float(number) => format!("{number:?}"),
             // A JSON array of strings is also a TOML array of basic strings.
             Self::List(entries) => serde_json::to_string(entries).unwrap_or_default(),
+            // A JSON string is also a TOML basic string.
+            Self::Text(word) => serde_json::to_string(word).unwrap_or_default(),
         }
     }
 }
@@ -120,8 +129,15 @@ pub struct Editable {
     pub applies: Applies,
 }
 
+/// The words the UI offers for `key`, if it is a choice.
+fn choices_of(key: &str) -> Option<&'static [&'static str]> {
+    UI_EDIT_CHOICE_KEYS
+        .contains(&key)
+        .then_some(HEADER_LANGUAGE_CHOICES.as_slice())
+}
+
 /// Whether the UI may save a value for `key`, and how. Only numbers and switches of the tables the
-/// constants name, and the lists of `UI_EDIT_LIST_KEYS`; everything else (the switch of level 2, the port, the editor link, folders and
+/// constants name, the lists of `UI_EDIT_LIST_KEYS` and the choices of `UI_EDIT_CHOICE_KEYS`; everything else (the switch of level 2, the port, the editor link, folders and
 /// texts) stays with the configuration file.
 #[must_use]
 pub fn editable(key: &str) -> Option<Editable> {
@@ -140,7 +156,9 @@ pub fn editable(key: &str) -> Option<Editable> {
         .ok()?
         .into_iter()
         .find(|setting| setting.key == key)?;
-    let kind = if UI_EDIT_LIST_KEYS.contains(&key) {
+    let kind = if let Some(words) = choices_of(key) {
+        Kind::Choice(words)
+    } else if UI_EDIT_LIST_KEYS.contains(&key) {
         Kind::List
     } else {
         Kind::of(&default.value)?
@@ -470,6 +488,42 @@ mod tests {
             file.read(),
             with_values(&[("scan.parse_timeout_ms", UiValue::Int(8000))])
         );
+    }
+
+    #[test]
+    fn the_header_language_is_a_choice_of_three_words() {
+        let allowed = editable("scan.header_language").unwrap();
+        assert_eq!(allowed.applies, Applies::Scan);
+        for word in ["auto", "c", "cpp"] {
+            let value = UiValue::Text(word.to_owned());
+            assert_eq!(allowed.fit(value.clone()), Some(value));
+        }
+        for refused in [
+            UiValue::Text("rust".to_owned()),
+            UiValue::Text("C++".to_owned()),
+            UiValue::Int(1),
+        ] {
+            assert_eq!(allowed.fit(refused), None);
+        }
+    }
+
+    #[test]
+    fn a_saved_header_language_reaches_the_configuration() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = UiSettingsFile::in_dir(dir.path());
+        let settings = with_values(&[("scan.header_language", UiValue::Text("cpp".to_owned()))]);
+        fs::write(file.path(), settings.to_file_text().unwrap()).unwrap();
+        let config = Config::resolve(&[file.layer().unwrap()]).unwrap();
+        assert_eq!(config.scan.header_language, "cpp");
+    }
+
+    #[test]
+    fn a_header_language_that_is_no_choice_is_dropped_from_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = UiSettingsFile::in_dir(dir.path());
+        let settings = with_values(&[("scan.header_language", UiValue::Text("rust".to_owned()))]);
+        fs::write(file.path(), settings.to_file_text().unwrap()).unwrap();
+        assert!(file.read().is_empty());
     }
 
     #[test]

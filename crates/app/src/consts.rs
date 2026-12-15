@@ -686,6 +686,12 @@ pub const UI_EDIT_LIST_KEYS: [&str; 3] = [
     "conventions.test_folders",
     "conventions.test_patterns",
 ];
+/// The settings that hold one word out of a fixed set and that the UI may save (issue 1299). The
+/// words of each are named next to it, see `crate::ui_settings::choices_of`.
+pub const UI_EDIT_CHOICE_KEYS: [&str; 1] = ["scan.header_language"];
+/// The words the UI offers for `scan.header_language` (ADR 0174): the project decides, or the
+/// language of the packs that share `.h`.
+pub const HEADER_LANGUAGE_CHOICES: [&str; 3] = ["auto", "c", "cpp"];
 /// Most entries of a list the UI saves.
 pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.

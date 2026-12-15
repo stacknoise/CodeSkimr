@@ -32,7 +32,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 ### Grenzen
 
 - Ein Schlüssel, dessen Name `token`, `secret`, `password`, `credential`, `private` oder `key` enthält, wird ohne Wert gezeigt.
-- Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter und die drei Listen der Konventionsprüfung.
+- Listen und Tabellen (zum Beispiel Schichten, Regeln und Brücken) werden auf ihren eigenen Bildschirmen oder in der Projektdatei bearbeitet; der Dialog ändert nur Zahlen, Schalter, die Sprache von `.h`-Dateien und die drei Listen der Konventionsprüfung.
 
 ## Abhängigkeitskarte
 
@@ -225,7 +225,7 @@ Ein großes TypeScript-Projekt geht im Scan der Speicher aus. Im Reiter Paramete
 | Schlüssel | Bedeutung | Mögliche Werte | Standard | Gesetzt in (nur Abweichungen) |
 | --- | --- | --- | --- | --- |
 | `scan.excluded_folders` | Ordnernamen, die nie gescannt werden, in jeder Tiefe. Der Ordner .claude enthält die Einstellungen von Coding-Agenten und volle Kopien des Projekts, die jeden Fund verdoppeln würden. | Liste von Texten | `["bin", "obj", ".git", ".claude", "node_modules", "target", "dist"]` | nicht in der App: Konfigurationsdatei |
-| `scan.header_language` | Die Sprache, in der eine Headerdatei mit der Endung .h gelesen wird. auto entscheidet nach dem Projekt: C++, wenn es C++-Dateien und keine C-Dateien hat, sonst C. c oder cpp legt die Sprache für das ganze Projekt fest. | eines von: `auto`, `c`, `cpp` | `auto` | nicht in der App: Konfigurationsdatei |
+| `scan.header_language` | Die Sprache, in der eine Headerdatei mit der Endung .h gelesen wird. auto entscheidet nach dem Projekt: C++, wenn es C++-Dateien und keine C-Dateien hat, sonst C. c oder cpp legt die Sprache für das ganze Projekt fest. | eines von: `auto`, `c`, `cpp` | `auto` | App: ab nächstem Scan |
 | `scan.max_candidates` | Stufe 1 gibt eine Stelle im Code auf, deren Name allein auf mehr als so viele Symbole passt, weil sie bei keinem davon eine sichere Verwendung ist. Stufe 2 löst solche Stellen genau auf. | ganze Zahl | `100` | Projektdatei: nur senken; App: ab nächstem Scan |
 | `scan.max_left_out_listed` | Höchstzahl der Dateien, die ein Scan beim Namen nennt, wenn er sie auslassen musste (falsche Kodierung, Zeitgrenze, nicht lesbar). Die übrigen zählt die Zusammenfassung. | ganze Zahl | `20` | App: ab nächstem Scan |
 | `scan.max_memory_mb` | Höchster Speicher in Megabyte, den ein Scan zu dem hinzufügen darf, was das Programm beim Start hielt. Ein Scan, der mehr braucht, wird abgebrochen und hinterlässt keinen Snapshot. | ganze Zahl | `16384` | Projektdatei: nur senken; App: ab nächstem Scan |

@@ -32,7 +32,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 ### Limits
 
 - A key with a name that contains `token`, `secret`, `password`, `credential`, `private` or `key` is shown without its value.
-- Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches and the three lists of the convention checks.
+- Lists and tables (for example layers, rules and bridges) are edited on their own screens or in the project file; the dialog changes only numbers, switches, the language of `.h` files and the three lists of the convention checks.
 
 ## Annotations
 
@@ -248,7 +248,7 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
 | `scan.excluded_folders` | Folder names that are never scanned, at any depth. The folder .claude holds the settings of coding agents and full copies of the project, which would double every finding. | list of texts | `["bin", "obj", ".git", ".claude", "node_modules", "target", "dist"]` | not in the app: configuration file |
-| `scan.header_language` | The language in which a header file with the ending .h is read. auto decides by the project: C++ if it has C++ files and no C files, otherwise C. c or cpp fixes the language for the whole project. | one of: `auto`, `c`, `cpp` | `auto` | not in the app: configuration file |
+| `scan.header_language` | The language in which a header file with the ending .h is read. auto decides by the project: C++ if it has C++ files and no C files, otherwise C. c or cpp fixes the language for the whole project. | one of: `auto`, `c`, `cpp` | `auto` | app: from the next scan |
 | `scan.max_candidates` | Level 1 gives up a place in the code whose name alone matches more than this many symbols, because it is no sure usage of any of them. Level 2 resolves such places exactly. | whole number | `100` | project file: lower only; app: from the next scan |
 | `scan.max_left_out_listed` | Most files that a scan names when it had to leave them out (wrong encoding, time limit, not readable). The summary counts the others. | whole number | `20` | app: from the next scan |
 | `scan.max_memory_mb` | Most memory, in megabytes, that a scan may add to what the program held when it started. A scan that needs more is stopped and leaves no snapshot. | whole number | `16384` | project file: lower only; app: from the next scan |

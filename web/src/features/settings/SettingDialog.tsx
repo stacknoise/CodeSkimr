@@ -3,12 +3,13 @@ import { Portal } from "solid-js/web";
 import { ApiError, errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { ErrorNote } from "../../shared/ui/ErrorDetails";
-import { errorText, t } from "../../shared/i18n/i18n";
+import { errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { TONE } from "../../shared/ui/consts";
 import { useDialog } from "../../shared/ui/dialogFocus";
 import { Pill } from "../../shared/ui/Pill";
 import {
+  CHOICE_OPTIONS,
   EDIT,
   PARAMETER_TEXTS,
   HINT_SEPARATOR,
@@ -24,7 +25,7 @@ import {
   VALUE_REFUSED_CODE,
 } from "./consts";
 import { SettingMemoryNote } from "./AboveRamNote";
-import { displayValue, saveSettingValue, type EffectiveSetting } from "./effective";
+import { displayValue, plainString, saveSettingValue, type EffectiveSetting } from "./effective";
 import { createListPreview } from "./listPreview";
 import { ListPreviewPanel } from "./ListPreviewPanel";
 import { KIND_TEXTS, kindOf, linesToList, listToLines, parseEntry } from "./settingEdit";
@@ -97,31 +98,48 @@ function ListField(props: {
   );
 }
 
-/** The field of the new value: a choice for a switch, a text field for a number, one line per
- * entry for a list. */
-function Field(props: {
-  switchKind: boolean;
-  listKind: boolean;
+/** A dropdown of fixed words (a switch or a choice), sorted by the shown text. */
+function OptionsField(props: {
+  options: readonly { value: string; label: MessageKey }[];
   text: string;
   onText: (text: string) => void;
-  onSubmit: () => void;
-  ref: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
+  ref: (element: HTMLSelectElement) => void;
 }) {
-  if (props.listKind) {
-    return <ListField text={props.text} onText={props.onText} ref={props.ref} />;
-  }
-  return props.switchKind ? (
+  return (
     <Select
       id={SETTING_DIALOG_FIELD_ID}
       ref={props.ref}
       value={props.text}
       onChange={(event) => props.onText(event.currentTarget.value)}
     >
-      <For each={sortedOptions(SWITCH_CHOICES, (choice) => t(choice.label))}>
+      <For each={sortedOptions(props.options, (choice) => t(choice.label))}>
         {(choice) => <option value={choice.value}>{t(choice.label)}</option>}
       </For>
     </Select>
-  ) : (
+  );
+}
+
+/** The field of the new value: a dropdown for a switch or a fixed set of words, a text field for a
+ * number, one line per entry for a list. */
+function Field(props: {
+  settingKey: string;
+  kind: string;
+  text: string;
+  onText: (text: string) => void;
+  onSubmit: () => void;
+  ref: (element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void;
+}) {
+  if (props.kind === VALUE_KIND.list) {
+    return <ListField text={props.text} onText={props.onText} ref={props.ref} />;
+  }
+  const options =
+    props.kind === VALUE_KIND.switch ? SWITCH_CHOICES : CHOICE_OPTIONS[props.settingKey];
+  if (options !== undefined) {
+    return (
+      <OptionsField options={options} text={props.text} onText={props.onText} ref={props.ref} />
+    );
+  }
+  return (
     <TextInput
       mono
       id={SETTING_DIALOG_FIELD_ID}
@@ -139,13 +157,19 @@ function Field(props: {
 
 /** The state of the dialog: the text of the field, the failure shown, and the two ways to save. */
 function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
-  const kind = () => kindOf(setting().default);
+  const kind = () => kindOf(setting().default, setting().key);
   const kindText = () => t(KIND_TEXTS[kind()]);
   const list = () => kind() === VALUE_KIND.list;
   const shown = () => setting().pending ?? setting().value;
-  const [text, setText] = createSignal(list() ? listToLines(shown()) : shown());
+  const initial = () => {
+    if (list()) {
+      return listToLines(shown());
+    }
+    return kind() === VALUE_KIND.choice ? (plainString(shown()) ?? shown()) : shown();
+  };
+  const [text, setText] = createSignal(initial());
   const [failure, setFailure] = createSignal<{ text: string; code: ErrorCode | null } | null>(null);
-  const run = async (value: number | boolean | string[] | null) => {
+  const run = async (value: number | boolean | string | string[] | null) => {
     try {
       await saveSettingValue(setting().key, value);
       onClose();
@@ -156,6 +180,9 @@ function dialogState(setting: () => EffectiveSetting, onClose: () => void) {
   const save = () => {
     if (list()) {
       return void run(linesToList(text()));
+    }
+    if (kind() === VALUE_KIND.choice) {
+      return void run(text());
     }
     const value = parseEntry(kind(), text());
     return value === null
@@ -189,8 +216,8 @@ function FieldRow(props: {
   const state = () => props.state;
   const field = () => (
     <Field
-      switchKind={state().kind() === VALUE_KIND.switch}
-      listKind={state().kind() === VALUE_KIND.list}
+      settingKey={props.setting.key}
+      kind={state().kind()}
       text={state().text()}
       onText={state().setText}
       onSubmit={state().save}
