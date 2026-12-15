@@ -300,9 +300,21 @@ function layeredFiles(prefix: string): Record<string, string> {
  * Presentation as `name` (namespaces `<Name>.Domain` and `<Name>.Ui`), waits for its scan and
  * returns the button that opens it. */
 export async function addLayeredProject(page: Page, harness: Harness, name: string) {
+  return addProjectFiles(page, harness, name, layeredFiles(name));
+}
+
+/** Opens the UI (unless `page` shows it already), adds a project that holds `files` (paths below
+ * the project folder, folders are made as needed) as `name` and returns the button that opens it. */
+async function addProjectFiles(
+  page: Page,
+  harness: Harness,
+  name: string,
+  files: Record<string, string>,
+) {
   const folder = path.join(mkdtempSync(path.join(tmpdir(), "codeskimr-e2e-")), name);
   mkdirSync(folder);
-  for (const [file, text] of Object.entries(layeredFiles(name))) {
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
     writeFileSync(path.join(folder, file), text);
   }
   if (!page.url().startsWith(harness.url)) {
@@ -311,6 +323,78 @@ export async function addLayeredProject(page: Page, harness: Harness, name: stri
   }
   await submitFolder(page, folder);
   return listedProject(page, name);
+}
+
+/** The files of a small shop with four layers and several files in each folder (only invented
+ * names, ADR 0017): the example of the pictures that need more than one file, such as the code
+ * map and the bundled edges. */
+function shopFiles(prefix: string): Record<string, string> {
+  type Use = [folder: string, type: string];
+  const type = (folder: string, name: string, uses: Use[], lines: number) => {
+    const checks = Array.from({ length: lines }, (_, i) => `        if (a > ${i}) { a += ${i}; }`);
+    const calls = uses.map(([, used]) => `        a += new ${used}().Run(a);`);
+    return [
+      `namespace ${prefix}.${folder};\n`,
+      ...[...new Set(uses.map(([usedFolder]) => usedFolder))].map(
+        (usedFolder) => `using ${prefix}.${usedFolder};`,
+      ),
+      `\npublic class ${name}\n{\n    public int Run(int a)\n    {`,
+      ...checks,
+      ...calls,
+      "        return a;\n    }\n}\n",
+    ].join("\n");
+  };
+  return {
+    ".codeskimr.toml": [
+      `[[layers]]\nname = "Presentation"\nnamespaces = ["${prefix}.Ui"]`,
+      `[[layers]]\nname = "Application"\nnamespaces = ["${prefix}.Application"]`,
+      `[[layers]]\nname = "Data"\nnamespaces = ["${prefix}.Data"]`,
+      `[[layers]]\nname = "Domain"\nnamespaces = ["${prefix}.Domain"]`,
+    ].join("\n\n"),
+    "Domain/Order.cs": type("Domain", "Order", [["Domain", "Money"]], 12),
+    "Domain/Customer.cs": type("Domain", "Customer", [], 6),
+    "Domain/Money.cs": type("Domain", "Money", [], 4),
+    "Application/OrderService.cs": type(
+      "Application",
+      "OrderService",
+      [
+        ["Domain", "Order"],
+        ["Data", "OrderStore"],
+      ],
+      14,
+    ),
+    "Application/PricingService.cs": type(
+      "Application",
+      "PricingService",
+      [["Domain", "Money"]],
+      8,
+    ),
+    "Data/OrderStore.cs": type("Data", "OrderStore", [["Domain", "Order"]], 10),
+    "Data/CustomerStore.cs": type("Data", "CustomerStore", [["Domain", "Customer"]], 5),
+    "Ui/OrderView.cs": type(
+      "Ui",
+      "OrderView",
+      [
+        ["Application", "OrderService"],
+        ["Domain", "Order"],
+      ],
+      9,
+    ),
+    "Ui/CustomerView.cs": type(
+      "Ui",
+      "CustomerView",
+      [
+        ["Application", "PricingService"],
+        ["Domain", "Customer"],
+      ],
+      7,
+    ),
+  };
+}
+
+/** Like `addLayeredProject`, with the four layers and nine files of `shopFiles` in four folders. */
+export async function addShopProject(page: Page, harness: Harness, name: string) {
+  return addProjectFiles(page, harness, name, shopFiles(name));
 }
 
 /** From a project row: opens it in the explorer and selects the member `Add` of the type

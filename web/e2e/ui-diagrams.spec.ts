@@ -8,6 +8,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import {
   addLayeredProject,
+  addShopProject,
   expect,
   inEachTheme,
   keepLaunchFile,
@@ -65,8 +66,9 @@ async function openModuleView(
   harness: Harness,
   name: string,
   view: string,
+  add = addLayeredProject,
 ): Promise<void> {
-  const row = await addLayeredProject(page, harness, name);
+  const row = await add(page, harness, name);
   await row.click({ position: { x: 4, y: 4 } });
   await openInExplorer(page);
   await page.getByRole("link", { name: "Dependencies" }).click();
@@ -85,7 +87,7 @@ inEachTheme("shows the modules as a matrix", async (page, harness, info, theme) 
 });
 
 inEachTheme("shows the modules as bundled edges", async (page, harness, info, theme) => {
-  await openModuleView(page, harness, `bundled${theme}`, "Bundled");
+  await openModuleView(page, harness, `bundled${theme}`, "Bundled", addShopProject);
   await expect(page.getByRole("img", { name: /Bundled dependencies/ })).toBeVisible({
     timeout: SCAN_MS,
   });
@@ -165,7 +167,7 @@ inEachTheme("shows the hotspots of the statistics", async (page, harness, info, 
 });
 
 inEachTheme("shows the code map of the statistics", async (page, harness, info, theme) => {
-  const row = await addScannedProject(page, harness, `codemap${theme}`, SOURCE);
+  const row = await addShopProject(page, harness, `codemap${theme}`);
   await row.click({ position: { x: 4, y: 4 } });
   await page.getByRole("link", { name: "Statistics" }).click();
   await page.getByRole("tab", { name: "Code map" }).click();
@@ -178,5 +180,7 @@ inEachTheme("shows the code map of the statistics", async (page, harness, info, 
     .first()
     .click();
   await expect(page.getByRole("button", { name: / lines, complexity \d+$/ }).first()).toBeVisible();
+  // A file is chosen, so that the panel on the right names a file of the folder that is shown.
+  await page.getByRole("button", { name: /Order\.cs: \d+ lines, complexity \d+$/ }).click();
   await shot(page, CODE_MAP, `code-map-${theme}`, info);
 });
