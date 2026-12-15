@@ -22,11 +22,17 @@ export function activeCount(items: readonly SwitchMenuItem[]): number {
   return items.filter((item) => item.checked && item.off === undefined).length;
 }
 
+/** Something that holds the menu and its button: an element, or an object that answers for
+ * several elements (a menu in a portal stands outside the element of its button). */
+export interface MenuArea {
+  contains: (node: Node | null) => boolean;
+}
+
 /** Closes the menu with Esc and with a press outside it. */
 export function useClosing(
   open: () => boolean,
   close: () => void,
-  root: () => HTMLElement | undefined,
+  root: () => MenuArea | undefined,
 ) {
   useLayer(open);
   useKeydown((event) => {

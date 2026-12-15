@@ -1,12 +1,10 @@
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { Portal, render } from "solid-js/web";
 import { t } from "../i18n/i18n";
 import { I18N_KEYS } from "../i18n/keys";
-import { ESCAPE_KEY } from "../keys/consts";
-import { useKeydown } from "../keys/keydown";
-import { useLayer } from "../keys/layers";
 import { BareButton, Button } from "../ui/Button";
 import { ARIA_POPUP } from "../ui/consts";
+import { useClosing } from "../ui/SwitchMenu";
 import { Icon } from "../ui/Icon";
 import { ToggleSwitch } from "../ui/ToggleSwitch";
 import {
@@ -184,37 +182,17 @@ function Menu(props: {
   );
 }
 
-/** Closes the menu with Esc and with a press outside the button and the menu. */
-function useDismiss(open: () => boolean, close: () => void, inside: (node: Node) => boolean) {
-  useLayer(open);
-  useKeydown((event) => {
-    if (open() && event.key === ESCAPE_KEY) {
-      close();
-    }
-  });
-  createEffect(() => {
-    if (!open()) {
-      return;
-    }
-    const outside = (event: Event) => {
-      if (!inside(event.target as Node)) {
-        close();
-      }
-    };
-    document.addEventListener("pointerdown", outside);
-    onCleanup(() => document.removeEventListener("pointerdown", outside));
-  });
-}
-
 /** The gear in the head of a table: it opens the menu of the columns. */
 export function ColumnsMenu(props: { control: LayoutControl; table: HTMLElement }) {
   const [open, setOpen] = createSignal(false);
   let button: HTMLButtonElement | undefined;
   let menu: HTMLDivElement | undefined;
-  useDismiss(
+  useClosing(
     open,
     () => setOpen(false),
-    (node) => button?.contains(node) === true || menu?.contains(node) === true,
+    () => ({
+      contains: (node) => button?.contains(node) === true || menu?.contains(node) === true,
+    }),
   );
   return (
     <>
