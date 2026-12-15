@@ -264,3 +264,22 @@ fn a_forgotten_or_replaced_answer_is_gone_from_the_index_and_the_file() {
         "a forgotten text stays in the index"
     );
 }
+
+#[test]
+fn the_kept_explanations_hold_the_explanation_texts_and_never_the_pseudocode() {
+    let store = registered_store();
+    let text = answer("the explanation");
+    store.keep_answer(&keep("e", &text, 1)).unwrap();
+    let pseudo = AnswerToKeep {
+        output: AiOutput::Pseudocode,
+        ..keep("p", &text, 2)
+    };
+    store.keep_answer(&pseudo).unwrap();
+    let kept = store.kept_explanations(PROJECT).unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].qualified_name, "a.B.c");
+    assert_eq!(kept[0].text, "the explanation");
+    assert_eq!(kept[0].text_digest, "digest");
+    assert_eq!(kept[0].level, DetailLevel::Simple);
+    assert_eq!(kept[0].language, AnswerLanguage::En);
+}

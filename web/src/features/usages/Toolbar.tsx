@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { onExportPage } from "../../shared/ui/exportPage";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
@@ -76,7 +77,9 @@ export function Toolbar(props: { onBack: () => void; counts: CertaintyCounts }) 
       <ToggleSwitch class={styles.field} checked={testsShown()} onChange={setTestsShown}>
         {t(I18N_KEYS.USAGES_SHOW_TESTS)}
       </ToggleSwitch>
-      <span class={styles.hint}>{t(I18N_KEYS.USAGES_HINT_OPEN)}</span>
+      <Show when={!onExportPage()}>
+        <span class={styles.hint}>{t(I18N_KEYS.USAGES_HINT_OPEN)}</span>
+      </Show>
     </div>
   );
 }

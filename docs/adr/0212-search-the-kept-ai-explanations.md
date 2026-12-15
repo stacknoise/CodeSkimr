@@ -23,3 +23,12 @@ The kept answers of ADR 0190 live in one file `explain-ai-cache.json` in the dat
 - The cache key of ADR 0190 stays; the storage and limit rules of its point 4 are replaced by this ADR; the pseudocode thread decides the mode field first, so this ADR is built after it.
 - The manual and `docs/explain.md` describe the filter and the deletion; the tab "AI explanation" keeps "Forget them".
 - Risk: answers can quote code, so they are now in the database that a user may copy. Decided here: the table is excluded as point 4 says, with a canary test like the existing secret tests; `db-sizes` may show it as a number.
+
+## Addendum 2026-12-15: explanation texts in the HTML export
+
+The product owner decided on 2026-12-15 that the HTML export (ADR 0090) carries the kept AI explanation texts, so a page without source text is still worth reading. This replaces the words "are not part of exports" in point 4 for the output `explanation` only.
+
+1. Only the output `explanation` goes into the page, never the pseudocode (it follows the code line by line). Both levels and both languages are kept as they are; the page shows the language of the app and offers the level.
+2. Only an answer that is still current goes in: the digest of what would be sent for the symbol now equals the digest the answer was asked for. An answer of a changed, missing or unreadable symbol stays out.
+3. The export reads them only for a caller that holds `explain_ai` as well as `read_source`; otherwise the page has no explanations and the export does not fail.
+4. The page still holds no source text, key or model name. The manual and the page say that an explanation may quote code, so a page is looked at before it is passed on.

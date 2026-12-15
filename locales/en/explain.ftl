@@ -67,3 +67,4 @@ explain-ai-setup-link = Set it up in the settings
 explain-ai-label = The AI explanation of { $name }
 explain-ai-chip-cached = Kept explanation, nothing was sent
 explain-ai-cut-off = This explanation was cut off: the model reached its token limit (explain.ai.max_output_tokens) before it was done. It is not kept.
+explain-export-note = The explanation was written by an AI and kept in the project before this export was made. It may quote parts of the code.

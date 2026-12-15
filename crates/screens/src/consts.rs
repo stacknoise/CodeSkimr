@@ -152,6 +152,28 @@ pub const CONVENTIONS_SYMBOL_REF: &str = "symbol_ref";
 /// Member of a finding that holds the function a copy copies (`CHK-102`).
 pub const CONVENTIONS_COPIED: &str = "duplicate_of";
 
+/// The word an export names the level `Simple` of an explanation by.
+pub const EXPORT_LEVEL_SIMPLE: &str = "simple";
+/// The word an export names the level `Precise` of an explanation by.
+pub const EXPORT_LEVEL_PRECISE: &str = "precise";
+/// The word an export names the language `De` of an explanation by.
+pub const EXPORT_LANGUAGE_DE: &str = "de";
+/// The word an export names the language `En` of an explanation by.
+pub const EXPORT_LANGUAGE_EN: &str = "en";
+
+/// Folder of the UI folder that holds the export page.
+pub const EXPORT_BUNDLE_DIR: &str = "export";
+/// The page the export is made from: the built UI in one file, with a place for the data.
+pub const EXPORT_BUNDLE_FILE: &str = "export.html";
+/// Separator of the paths in the list of embedded UI files.
+pub const EXPORT_PATH_SEPARATOR: &str = "/";
+/// The place in that file where the data block goes, exactly once.
+pub const EXPORT_DATA_PLACEHOLDER: &str = "__CODESKIMR_EXPORT_DATA__";
+/// A character that must not stand in the data block as it is: it could end the script element.
+pub const EXPORT_ESCAPED_CHAR: char = '<';
+/// What takes its place; JSON reads it back as the character.
+pub const EXPORT_ESCAPE: &str = "\\u003c";
+
 /// Id of the command that adds the calls of the MCP log up into sessions and figures (ADR 0239).
 pub const MCP_LOG_STATS: &str = "mcp_log.stats";
 /// Title key of `mcp_log.stats`.

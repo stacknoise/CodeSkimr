@@ -1,3 +1,4 @@
+import type { ExportExplanation } from "../shared/ui/exportPage";
 import type { Outline, SymbolInfo } from "../features/explorer/types";
 import type { Hit, Place, Summary, UsagesAnswer } from "../features/usages/types";
 
@@ -40,4 +41,6 @@ export interface ExportData {
   /** Every place that a hit names, once. */
   places: Record<string, Place>;
   usages: Record<string, StoredUsages>;
+  /** The kept explanation texts by symbol id; missing in an export made before they were part. */
+  explanations?: Record<string, ExportExplanation[]>;
 }

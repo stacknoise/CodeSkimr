@@ -4,8 +4,7 @@ import { ColumnGrip } from "../../shared/table/ColumnGrip";
 import { SORT_MARK } from "../../shared/table/consts";
 import { pressSort } from "../../shared/table/sort";
 import { BareButton } from "../../shared/ui/Button";
-import { columnWidths, gridColumns, resetColumnWidths } from "./columns";
-import { HIT_COLUMNS } from "./consts";
+import { columnWidths, gridColumns, resetColumnWidths, shownColumns } from "./columns";
 import { widestCell } from "./fit";
 import { hitSort, setHitSort } from "./usages";
 import styles from "./HitList.module.css";
@@ -21,7 +20,7 @@ function sortMark(id: string): string {
 export function ColumnHead() {
   return (
     <div class={styles.columns} style={{ "grid-template-columns": gridColumns() }}>
-      <For each={HIT_COLUMNS}>
+      <For each={shownColumns()}>
         {(column, index) => (
           <span class={styles.cell}>
             <BareButton

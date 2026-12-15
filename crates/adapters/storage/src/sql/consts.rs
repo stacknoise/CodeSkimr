@@ -1520,6 +1520,10 @@ pub const EXPLAIN_ANSWER_UPSERT: &str = "INSERT INTO explain_answers \
 /// Deletes the oldest answers of a project beyond a limit: project id, limit.
 pub const EXPLAIN_ANSWER_TRIM: &str = "DELETE FROM explain_answers WHERE project_id = ?1 AND id NOT IN \
     (SELECT id FROM explain_answers WHERE project_id = ?1 ORDER BY created_at DESC, id DESC LIMIT ?2)";
+/// The explanation texts of a project, newest first: project id, output label; yields name, path,
+/// level, language, digest and text.
+pub const EXPLAIN_ANSWER_LIST: &str = "SELECT qualified_name, path, level, lang, text_digest, answer \
+    FROM explain_answers WHERE project_id = ?1 AND output = ?2 ORDER BY created_at DESC, id DESC";
 /// Number of answers of a project: project id.
 pub const EXPLAIN_ANSWER_COUNT: &str = "SELECT COUNT(*) FROM explain_answers WHERE project_id = ?1";
 /// Deletes every answer of a project: project id.

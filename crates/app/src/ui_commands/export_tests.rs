@@ -9,9 +9,9 @@ use std::fs;
 
 use codeskimr_codes::{Coded, ErrorCode};
 
-use super::export::{Embedded, page_from};
 use super::tests::Fixture;
 use crate::principal;
+use codeskimr_screens::export_page::{Embedded, page_from};
 
 pub(super) const PAGE: &str = "<html><script id=\"codeskimr-data\" type=\"application/json\">__CODESKIMR_EXPORT_DATA__</script></html>";
 const DATA_START: &str = "type=\"application/json\">";
@@ -56,6 +56,7 @@ fn the_page_holds_the_symbols_and_the_usages_of_the_scan() {
         names.contains(&"Calculator") && names.contains(&"Add"),
         "{names:?}"
     );
+    assert!(data["explanations"].as_object().unwrap().is_empty());
     let usages = data["usages"].as_object().unwrap();
     assert_eq!(usages.len(), symbols.len());
     let some = usages.values().next().unwrap();

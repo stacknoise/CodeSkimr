@@ -12,6 +12,7 @@ import { countersFor } from "../annotations/store";
 import { CRUMB_SEPARATOR, HOTKEY, PILL_SEPARATOR } from "./consts";
 import { languageName } from "../projects/format";
 import { graphIsOffered, showInGraph } from "../graph/show";
+import { onExportPage } from "../../shared/ui/exportPage";
 import { showUsages } from "../../shared/navigation/navigation";
 import { openInEditor } from "./editor";
 import { explorerPlace, memberFromTable, selectType, shownHasLayer, shownMember } from "./explorer";
@@ -159,18 +160,11 @@ function GraphAction(props: { symbol: number }) {
   );
 }
 
-/** The buttons of the header: usages, the layer on the dependency map, the editor, the
- * comparison with another symbol, the dropdown of the call path and the check of a rename (which
- * changes nothing). */
-function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
+/** The buttons that need the server and the source: the editor, the comparison, the call path and
+ * the check of a rename. An export page has none of them. */
+function WorkActions(props: { symbol: number; name: string; qualified: string; kind: string }) {
   return (
-    <div class={styles.actions}>
-      <Action
-        label={t(I18N_KEYS.EXPLORER_ACTION_USES)}
-        hotkey={HOTKEY.usages}
-        onClick={() => showUsages(props.symbol, explorerPlace())}
-      />
-      <GraphAction symbol={props.symbol} />
+    <>
       <Action
         label={t(I18N_KEYS.EXPLORER_ACTION_EDITOR)}
         hotkey={HOTKEY.editor}
@@ -188,6 +182,25 @@ function Actions(props: { symbol: number; name: string; qualified: string; kind:
         qualified={props.qualified}
         kind={props.kind}
       />
+    </>
+  );
+}
+
+/** The buttons of the header: usages, the layer on the dependency map, the editor, the
+ * comparison with another symbol, the dropdown of the call path and the check of a rename (which
+ * changes nothing). */
+function Actions(props: { symbol: number; name: string; qualified: string; kind: string }) {
+  return (
+    <div class={styles.actions}>
+      <Action
+        label={t(I18N_KEYS.EXPLORER_ACTION_USES)}
+        hotkey={HOTKEY.usages}
+        onClick={() => showUsages(props.symbol, explorerPlace())}
+      />
+      <GraphAction symbol={props.symbol} />
+      <Show when={!onExportPage()}>
+        <WorkActions {...props} />
+      </Show>
     </div>
   );
 }

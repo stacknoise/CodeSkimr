@@ -36,9 +36,10 @@ import { closeRename, renameTarget } from "../rename/rename";
 import { RenameDialog } from "../rename/RenameDialog";
 import { Overview } from "./Overview";
 import { clearSource, loadSource } from "./source";
-import { SidePanel } from "./SidePanel";
+import { ExportMemberFacts, SidePanel } from "./SidePanel";
 import { SourcePane } from "./SourcePane";
 import { NoticeBox } from "../../shared/ui/NoticeBox";
+import { onExportPage } from "../../shared/ui/exportPage";
 import { TreePane } from "./TreePane";
 import { useExplorer } from "./useExplorer";
 import styles from "./ExplorerScreen.module.css";
@@ -87,7 +88,7 @@ function Details(props: { onPickMember: ReturnType<typeof useExplorer>["pickMemb
             info={detail()}
             thresholds={treeOutline()?.thresholds ?? null}
             onPickMember={(row) => props.onPickMember(detail().id, row)}
-            source={<SourcePane shown wide />}
+            source={onExportPage() ? <ExportMemberFacts /> : <SourcePane shown wide />}
           />
         )}
       </Match>
@@ -151,6 +152,13 @@ function useReadingOfTheSource(): void {
   });
 }
 
+/** A key that does nothing on an export page, which has no server to keep a mark. */
+function offOnExport(action: () => void): () => void {
+  return () => {
+    if (!onExportPage()) action();
+  };
+}
+
 /** Binds the keys of the explorer to what they do with the shown symbol. */
 function useShortcuts(explorer: ReturnType<typeof useExplorer>): void {
   useExplorerKeys({
@@ -178,13 +186,13 @@ function useShortcuts(explorer: ReturnType<typeof useExplorer>): void {
     editor: () => {
       const symbol = shownSymbol();
       const project = activeProject();
-      if (symbol !== null && project !== null) {
+      if (symbol !== null && project !== null && !onExportPage()) {
         void openInEditor(project, symbol);
       }
     },
-    critical: toggleSelectionCritical,
-    note: noteOnSelection,
-    task: taskOnSelection,
+    critical: offOnExport(toggleSelectionCritical),
+    note: offOnExport(noteOnSelection),
+    task: offOnExport(taskOnSelection),
   });
 }
 
@@ -201,17 +209,19 @@ function Columns(props: { explorer: ReturnType<typeof useExplorer> }) {
       />
       <Splitter pane={treeWidth} orientation={ORIENTATION.vertical} side={SIDE.before} />
       <Details onPickMember={explorer.pickMember} />
-      <Show
-        when={shownMember() !== null}
-        fallback={
-          <Splitter pane={sourceWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
-        }
-      >
-        <Show when={annotationsAvailable() !== false}>
-          <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+      <Show when={!onExportPage()}>
+        <Show
+          when={shownMember() !== null}
+          fallback={
+            <Splitter pane={sourceWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+          }
+        >
+          <Show when={annotationsAvailable() !== false}>
+            <Splitter pane={panelWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+          </Show>
         </Show>
+        <SidePanel />
       </Show>
-      <SidePanel />
     </div>
   );
 }

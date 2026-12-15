@@ -15,7 +15,6 @@ import { BareButton } from "../../shared/ui/Button";
 import { UI_COMMANDS } from "./commands";
 import {
   ANSWER_LETTER,
-  CHIPS,
   COMMAND_LETTER,
   DIALOG,
   FILE_LETTER,
@@ -32,6 +31,7 @@ import {
 import { AnswerChips, Snippet } from "./Answer";
 import { buildEntries, listRows, type Entry, type ListRow } from "./entries";
 import { nextChip, onSearchKey, type SearchKeyActions } from "./keys";
+import { filterOffered, offeredChips } from "./offered";
 import { parseQuery, splitMatch } from "./parse";
 import { Preview } from "./Preview";
 import {
@@ -107,7 +107,10 @@ const ACTIONS: SearchKeyActions = {
   close: closeSearch,
   choose,
   activate,
-  chip: (step) => pickChip(nextChip(searchChip(), step, filterUsable)),
+  chip: (step) =>
+    pickChip(
+      nextChip(searchChip(), step, (filter) => filterOffered(filter) && filterUsable(filter)),
+    ),
   copy: copyName,
   editor: openInEditorFrom,
   graph: showInGraphFrom,
@@ -180,7 +183,7 @@ function Option(props: { entry: Entry; index: number; text: string }) {
 function Chips() {
   return (
     <div class={styles.chips}>
-      <For each={CHIPS}>
+      <For each={offeredChips()}>
         {(chip) => (
           <BareButton
             tabIndex={-1}

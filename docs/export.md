@@ -30,11 +30,11 @@ codeskimr export <project> --html <file>
 
 ## What the page holds
 
-The tree of layers, namespaces and types; for every type and member the breadcrumb, metrics, signature, documentation comment, file and line range; for every one of them its usages (callers and callees, direct usages only, tests included, with the filters of the toolbar applied in the page); the impact of a change; the name, commit and date of the scan.
+The tree of layers, namespaces and types; for every type and member the breadcrumb, metrics, signature, documentation comment, file and line range; for every one of them its usages (callers and callees, direct usages only, tests included, with the filters of the toolbar applied in the page); the impact of a change; the kept AI explanation texts (output `explanation` only, never the pseudocode) of the symbols whose text still matches the code now (digest check through `SymbolFreshness`; needs the right `explain_ai`, without it the page has none, ADR 0212 addendum 2026-12-15); the name, commit and date of the scan.
 
 **Not in it:** source text (the declaration bodies, `explorer.source`; the pane says so), the folder or address of the project, the installation token or anything from the keystore. Source text would need `read_source` (ADR 0035); a later option would have to ask for that on purpose.
 
-**Note:** signatures and documentation comments are text from the source. If a project keeps secrets or internal remarks in them, they are in the page too. Check a page before it leaves the team.
+**Note:** signatures, documentation comments and explanation texts are text from or about the source (an explanation may quote code). If a project keeps secrets or internal remarks in them, they are in the page too. Check a page before it leaves the team.
 
 ## Unchecked usages
 

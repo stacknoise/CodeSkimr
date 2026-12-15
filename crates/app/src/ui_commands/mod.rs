@@ -1716,6 +1716,13 @@ pub(crate) fn export_command(
             usages: UsagesQuery {
                 ports: usages_ports(store, config.mcp.max_depth),
             },
+            explanations: codeskimr_screens::export_explanations::ExplanationParts {
+                answers: store.clone(),
+                fresh: Arc::new(NowOfSymbols {
+                    reader: symbol_explain_ports(store, config, locations),
+                    digest: Arc::new(Blake3Digest),
+                }),
+            },
             max_references: config.export.max_references,
         },
         locations.existing_dir(&config.ui.dir),

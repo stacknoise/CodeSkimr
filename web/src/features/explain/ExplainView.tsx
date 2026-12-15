@@ -6,6 +6,9 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { activeProject } from "../../shared/project/active";
 import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
+import { onExportPage } from "../../shared/ui/exportPage";
+import { ExportExplanationView } from "./ExportExplanation";
+import { explainOffered, sequenceOffered } from "./offered";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
@@ -200,6 +203,30 @@ export function ExplainView(props: { symbol: number; kind: string }) {
   );
 }
 
+/** The part "Explanation": the live view in the app, the kept text in an export. */
+function ExplainPart(props: { symbol: number; kind: string }) {
+  return (
+    <Show when={onExportPage()} fallback={<ExplainView symbol={props.symbol} kind={props.kind} />}>
+      <ExportExplanationView symbol={props.symbol} />
+    </Show>
+  );
+}
+
+/** The tab bar of the parts; with a single part there is nothing to switch, so it is left out. */
+function PartBar(props: { tabs: TabItem<Part>[]; current: Part }) {
+  return (
+    <Show when={props.tabs.length > 1}>
+      <TabBar
+        tabs={props.tabs}
+        current={props.current}
+        idPrefix={PART_ID_PREFIX}
+        label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
+        onSelect={showPart}
+      />
+    </Show>
+  );
+}
+
 /** The switch "Source | Explanation | Sequence" of a selected symbol: the source as given, the
  * explanation (every type, function and declaration, ADR 0228) or the sequence of the calls (a
  * function, method or constructor only, ADR 0158). Namespaces and modules show the source alone. */
@@ -215,19 +242,20 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
     return fits ? chosen : PART.source;
   };
   const tabs = (): TabItem<Part>[] => [
-    { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_SOURCE) },
-    { id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: whyNot() },
-    { id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() },
+    {
+      id: PART.source,
+      label: t(onExportPage() ? I18N_KEYS.EXPLAIN_TAB_OVERVIEW : I18N_KEYS.EXPLAIN_TAB_SOURCE),
+    },
+    ...(explainOffered(props.symbol)
+      ? [{ id: PART.explain, label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN), off: whyNot() }]
+      : []),
+    ...(sequenceOffered()
+      ? [{ id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() }]
+      : []),
   ];
   return (
     <>
-      <TabBar
-        tabs={tabs()}
-        current={part()}
-        idPrefix={PART_ID_PREFIX}
-        label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
-        onSelect={showPart}
-      />
+      <PartBar tabs={tabs()} current={part()} />
       <Show
         when={part() === PART.explain}
         fallback={
@@ -236,7 +264,7 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
           </Show>
         }
       >
-        <ExplainView symbol={props.symbol} kind={props.kind} />
+        <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Show>
     </>
   );
@@ -250,23 +278,21 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
     shownPart() === PART.explain && explainable() ? PART.explain : PART.source;
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_OVERVIEW) },
-    {
-      id: PART.explain,
-      label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN),
-      off: explainable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF_KIND),
-    },
+    ...(explainOffered(props.symbol)
+      ? [
+          {
+            id: PART.explain,
+            label: t(I18N_KEYS.EXPLAIN_TAB_EXPLAIN),
+            off: explainable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF_KIND),
+          },
+        ]
+      : []),
   ];
   return (
     <>
-      <TabBar
-        tabs={tabs()}
-        current={part()}
-        idPrefix={PART_ID_PREFIX}
-        label={t(I18N_KEYS.EXPLAIN_TABS_LABEL)}
-        onSelect={showPart}
-      />
+      <PartBar tabs={tabs()} current={part()} />
       <Show when={part() === PART.explain} fallback={props.overview}>
-        <ExplainView symbol={props.symbol} kind={props.kind} />
+        <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Show>
     </>
   );

@@ -43,6 +43,7 @@ import { hiddenByFilter, type CertaintyCounts } from "../../shared/certainty/fil
 import { splitName } from "../change/names";
 import { ExplorerLink } from "../explorer/ExplorerLink";
 import type { BridgeHit, Hit, Place, UsagesAnswer } from "./types";
+import { onExportPage } from "../../shared/ui/exportPage";
 import styles from "./HitList.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
@@ -103,7 +104,9 @@ function Row(props: { hit: Hit; place: Place; index: number }) {
         {kindText(props.hit)}
       </span>
       <Where place={{ ...props.place, line: props.hit.line }} />
-      <CodeText hit={props.hit} />
+      <Show when={!onExportPage()}>
+        <CodeText hit={props.hit} />
+      </Show>
       <span class={styles.place}>{location(props.hit)}</span>
       <span
         class={cx(styles.state, styles[state()])}
@@ -122,9 +125,11 @@ function BridgeRow(props: { link: BridgeHit }) {
     <div class={styles.hit} style={{ "grid-template-columns": gridColumns() }}>
       <span class={cx(styles.kind, styles.bridge)}>{t(I18N_KEYS.USAGES_BRIDGE_KIND)}</span>
       <Where place={props.link.other} />
-      <span class={styles.code} title={props.link.contract}>
-        {props.link.rule} · {props.link.contract}
-      </span>
+      <Show when={!onExportPage()}>
+        <span class={styles.code} title={props.link.contract}>
+          {props.link.rule} · {props.link.contract}
+        </span>
+      </Show>
       <span class={styles.place}>{props.link.path}</span>
       <span class={cx(styles.state, styles.declared)} title={t(I18N_KEYS.USAGES_BRIDGE_TIP)}>
         {t(I18N_KEYS.USAGES_BRIDGE_STATE)}

@@ -6,7 +6,7 @@ use codeskimr_application::ports::{
     AiAnswer, AiOutput, AnswerHit, AnswerLanguage, AnswerQuery, AnswerToKeep, DetailLevel,
     EXPLAIN_ANSWER_MAX_CHARS, EXPLAIN_ANSWERS_MAX_PER_PROJECT, EXPLAIN_SEARCH_MAX_CHARS,
     EXPLAIN_SEARCH_MAX_HITS, EXPLAIN_SEARCH_MAX_WORDS, EXPLAIN_SEARCH_SNIPPET_WORDS,
-    EXPLAIN_SNIPPET_CLOSE, EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers,
+    EXPLAIN_SNIPPET_CLOSE, EXPLAIN_SNIPPET_OPEN, ExplainAnswerStore, KeptAnswers, KeptExplanation,
 };
 use codeskimr_domain::{ProjectId, Timestamp};
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -16,7 +16,8 @@ use crate::consts::{
     ANSWER_LANGUAGE_DE, ANSWER_LANGUAGE_EN, ANSWER_LEVEL_PRECISE, ANSWER_LEVEL_SIMPLE,
     ANSWER_OUTPUT_EXPLANATION, ANSWER_OUTPUT_PSEUDOCODE, FTS_QUOTE, FTS_QUOTE_DOUBLED,
     FTS_WORD_JOIN, HIT_COLUMN_DIGEST, HIT_COLUMN_KEPT, HIT_COLUMN_LANGUAGE, HIT_COLUMN_LEVEL,
-    HIT_COLUMN_NAME, HIT_COLUMN_OUTPUT, HIT_COLUMN_PATH, HIT_COLUMN_SNIPPET,
+    HIT_COLUMN_NAME, HIT_COLUMN_OUTPUT, HIT_COLUMN_PATH, HIT_COLUMN_SNIPPET, LIST_COLUMN_DIGEST,
+    LIST_COLUMN_LANGUAGE, LIST_COLUMN_LEVEL, LIST_COLUMN_TEXT,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
@@ -229,6 +230,41 @@ impl ExplainAnswerStore for ProjectDb {
                 read_hit_row,
             )?;
             rows.map(|row| hit_of(row?)).collect()
+        })
+        .map_err(CodedError::from)
+    }
+
+    fn kept_explanations(&self, project: ProjectId) -> Result<Vec<KeptExplanation>, CodedError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare_cached(sql::EXPLAIN_ANSWER_LIST)?;
+            let rows = statement.query_map(
+                params![
+                    column_int(project.get())?,
+                    output_label(AiOutput::Explanation)
+                ],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(HIT_COLUMN_NAME)?,
+                        row.get::<_, String>(HIT_COLUMN_PATH)?,
+                        row.get::<_, String>(LIST_COLUMN_LEVEL)?,
+                        row.get::<_, String>(LIST_COLUMN_LANGUAGE)?,
+                        row.get::<_, String>(LIST_COLUMN_DIGEST)?,
+                        row.get::<_, String>(LIST_COLUMN_TEXT)?,
+                    ))
+                },
+            )?;
+            rows.map(|row| {
+                let (qualified_name, path, level, language, text_digest, text) = row?;
+                Ok(KeptExplanation {
+                    qualified_name,
+                    path,
+                    level: level_of(&level)?,
+                    language: language_of(&language)?,
+                    text_digest,
+                    text,
+                })
+            })
+            .collect()
         })
         .map_err(CodedError::from)
     }

@@ -54,6 +54,24 @@ pub struct AnswerHit {
     pub kept_at: Timestamp,
 }
 
+/// One kept explanation text with where it belongs, what an export of the project carries (ADR 0090,
+/// ADR 0212). Only the output `Explanation` is read this way, never the pseudocode.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptExplanation {
+    /// Qualified name of the symbol the answer explains.
+    pub qualified_name: String,
+    /// Path of the file that declares the symbol.
+    pub path: String,
+    /// How much the answer says.
+    pub level: DetailLevel,
+    /// The language of the answer.
+    pub language: AnswerLanguage,
+    /// Digest of the text that was sent when the answer was asked for.
+    pub text_digest: String,
+    /// What the model wrote, plain text.
+    pub text: String,
+}
+
 /// An answer to keep, with what the store needs to know about it.
 #[derive(Debug, Clone, Copy)]
 pub struct AnswerToKeep<'a> {
@@ -111,6 +129,13 @@ pub trait ExplainAnswerStore: Send + Sync {
     /// # Errors
     /// A coded failure of the `STO` group.
     fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError>;
+
+    /// Every explanation text kept for `project` (the output `Explanation`, not the pseudocode),
+    /// newest first. At most `EXPLAIN_ANSWERS_MAX_PER_PROJECT` are kept, so the list is bounded.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn kept_explanations(&self, project: ProjectId) -> Result<Vec<KeptExplanation>, CodedError>;
 
     /// Number of answers kept for `project`.
     ///

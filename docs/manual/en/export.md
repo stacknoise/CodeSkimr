@@ -40,17 +40,18 @@ A colleague without CodeSkimr should look at the structure of the project `shop`
 - The tree of layers, namespaces and types.
 - For every type and member: breadcrumb, metrics, signature, documentation comment, file and line range.
 - The usages of every symbol (callers and callees, direct usages only, tests included; the toolbar filters work in the page; the depth select is not offered) and the impact of a change.
+- The kept AI explanation texts of the symbols, if you hold the right for the AI explanation and the text still fits today's code (tab "Explanation" of the symbol). Pseudocode is not included.
 - Name, commit and date of the scan.
 
 The page looks and behaves like the app. Navigation uses the address fragment (`#/usages`), so it works from a file.
 
 ## What is not in it
 
-- **No source text.** The code pane says so. Source text needs the right to read source and is not exported.
+- **No source text.** The source column, the editor, the comparison, the path, the rename check, the flow diagram and the sequence picture are not in the page, they are hidden. The search knows types and members only. Source text needs the right to read source and is not exported.
 - **No dependencies.** The map, the matrix and the layer picture are not in the export, and the explorer has no button for them there.
 - No folder or address of the project, no installation token, nothing from the keystore.
 
-> **Check before sharing:** signatures and documentation comments are text from your source. If a project keeps secrets or internal remarks in them, they are in the page too. Look at an export before it leaves your team.
+> **Check before sharing:** signatures and documentation comments are text from your source. If a project keeps secrets or internal remarks in them, they are in the page too. The same holds for explanation texts: an AI explanation may quote parts of the code. Look at an export before it leaves your team.
 
 ## Unchecked usages stay visible
 
