@@ -84,6 +84,9 @@ pub struct FolderFreshness {
     store: Arc<SqliteStore>,
     discovery: Arc<dyn FileDiscovery>,
     last: Mutex<HashMap<ProjectId, Reading>>,
+    /// One gate per project: whoever reads the folder keeps it, the others wait and take the
+    /// reading that was made meanwhile.
+    gates: Mutex<HashMap<ProjectId, Arc<Mutex<()>>>>,
 }
 
 impl FolderFreshness {
@@ -94,6 +97,7 @@ impl FolderFreshness {
             store,
             discovery,
             last: Mutex::new(HashMap::new()),
+            gates: Mutex::new(HashMap::new()),
         }
     }
 
@@ -106,15 +110,18 @@ impl FolderFreshness {
         Arc::new(Self::new(Arc::clone(store), Arc::clone(discovery)))
     }
 
-    /// The reading of the last moments, if there is one and the caller accepts it.
-    fn remembered(&self, project: ProjectId, reuse: bool) -> Option<Reading> {
+    /// The reading of the project that `accept` takes, if there is one.
+    fn remembered(&self, project: ProjectId, accept: &dyn Fn(&Reading) -> bool) -> Option<Changed> {
         let last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
         last.get(&project)
-            .filter(|reading| reuse && reading.at.elapsed() < FRESHNESS_REUSE)
-            .map(|reading| Reading {
-                at: reading.at,
-                changed: reading.changed.clone(),
-            })
+            .filter(|reading| accept(reading))
+            .map(|reading| reading.changed.clone())
+    }
+
+    /// The gate of the project.
+    fn gate(&self, project: ProjectId) -> Arc<Mutex<()>> {
+        let mut gates = self.gates.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(gates.entry(project).or_default())
     }
 
     /// Reads the folder and keeps the reading.
@@ -134,9 +141,23 @@ impl FolderFreshness {
 
 impl ProjectFreshness for FolderFreshness {
     fn freshness(&self, project: ProjectId, listed: usize, reuse: bool) -> Freshness {
-        let changed = self
-            .remembered(project, reuse)
-            .map_or_else(|| self.read(project), |reading| reading.changed);
+        let arrived = Instant::now();
+        // A caller who reuses takes a reading of the last moments; one who does not takes any
+        // reading that was made after the call arrived, which a read that began meanwhile gives.
+        let accept = move |reading: &Reading| {
+            if reuse {
+                reading.at.elapsed() < FRESHNESS_REUSE
+            } else {
+                reading.at >= arrived
+            }
+        };
+        let changed = self.remembered(project, &accept).unwrap_or_else(|| {
+            let gate = self.gate(project);
+            let _reading = gate.lock().unwrap_or_else(PoisonError::into_inner);
+            // Another call may have read the folder while this one waited for the gate.
+            self.remembered(project, &accept)
+                .unwrap_or_else(|| self.read(project))
+        });
         changed.map_or_else(Freshness::unknown, |paths| Freshness {
             stale: Some(!paths.is_empty()),
             changed_more: u64::try_from(paths.len().saturating_sub(listed)).unwrap_or(u64::MAX),

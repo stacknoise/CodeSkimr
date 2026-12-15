@@ -151,12 +151,22 @@ fn parse_arguments<A: DeserializeOwned>(arguments: Option<JsonObject>) -> Result
         .map_err(|error| McpError::ArgumentsInvalid(error.to_string()))
 }
 
-/// Parses the arguments as the type the tool takes and runs the tool with them.
-fn call<A: DeserializeOwned>(
+/// What a call hands to its tool: the arguments, and the refresh the caller asked for, which runs
+/// only once the arguments are valid (ADR 0232).
+struct Input<'a> {
     arguments: Option<JsonObject>,
+    refresh: Option<Box<dyn FnOnce() -> Option<RefreshReport> + 'a>>,
+}
+
+/// Parses the arguments as the type the tool takes, refreshes if that was asked for, and runs the
+/// tool. Invalid arguments never start a scan.
+fn call<A: DeserializeOwned>(
+    input: Input<'_>,
     tool: impl FnOnce(A) -> Result<Value, McpError>,
 ) -> Result<Value, McpError> {
-    parse_arguments(arguments).and_then(tool)
+    let args = parse_arguments(input.arguments)?;
+    let report = input.refresh.and_then(|refresh| refresh());
+    tool(args).map(|answer| with_refresh(answer, report))
 }
 
 fn failure(error: &McpError) -> CallToolResult {
@@ -372,11 +382,12 @@ impl McpServer {
             .and_then(|given| given.get(PARAM_PROJECT))
             .and_then(Value::as_u64);
         // A failing refresh is no failure of the tool: a missing project fails the tool itself.
-        let report = (mode == RefreshMode::IfStale)
-            .then(|| tools.refresh_if_stale(principal, project))
-            .and_then(Result::ok);
-        let outcome = Self::invoke(tools, (principal, client), name, arguments)
-            .map(|answer| with_refresh(answer, report));
+        let refresh = (mode == RefreshMode::IfStale).then(|| {
+            Box::new(move || tools.refresh_if_stale(principal, project).ok())
+                as Box<dyn FnOnce() -> Option<RefreshReport> + '_>
+        });
+        let input = Input { arguments, refresh };
+        let outcome = Self::invoke(tools, (principal, client), name, input);
         outcome.map_or_else(|error| failure(&error), CallToolResult::structured)
     }
 
@@ -385,7 +396,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_SEARCH_SYMBOLS => call(arguments, |args| tools.search_symbols(&principal, &args)),
@@ -420,7 +431,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_GET_ALERTS => call(arguments, |args| tools.get_alerts(&principal, &args)),
@@ -459,7 +470,7 @@ impl McpServer {
         tools: &Tools,
         (principal, client): (Principal, &str),
         name: &str,
-        arguments: Option<JsonObject>,
+        arguments: Input<'_>,
     ) -> Result<Value, McpError> {
         match name {
             TOOL_GET_INSTRUCTIONS => call(arguments, |args| {

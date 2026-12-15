@@ -75,12 +75,15 @@ impl Tools {
         if self.index().latest_snapshot(project.id)?.is_none() {
             return Ok(RefreshReport::new(REFRESH_OUTCOME_NO_SNAPSHOT, 0));
         }
-        let fresh = self.freshness_now(project.id);
+        // The right comes before the folder is read: a caller who may not scan gets the reading of
+        // the last moments, so `refresh` is no way to force a pass over the folder.
+        let may_scan = access::require(&principal, SCAN_TOOL_PERMISSION).is_ok();
+        let fresh = self.freshness_for(project.id, may_scan);
         let changed = fresh.changed_more + fresh.changed.len() as u64;
         match fresh.stale {
             None => Ok(RefreshReport::new(REFRESH_OUTCOME_UNKNOWN, 0)),
             Some(false) => Ok(RefreshReport::new(REFRESH_OUTCOME_FRESH, 0)),
-            Some(true) if access::require(&principal, SCAN_TOOL_PERMISSION).is_err() => {
+            Some(true) if !may_scan => {
                 Ok(RefreshReport::new(REFRESH_OUTCOME_NO_PERMISSION, changed))
             }
             Some(true) => Ok(match self.scanner().rescan(&principal, project.id) {

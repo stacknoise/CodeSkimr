@@ -781,3 +781,30 @@ async fn only_the_reading_tools_announce_the_argument_refresh() {
     assert!(!has_refresh("write_instruction"));
     assert!(!has_refresh("get_instructions"));
 }
+
+#[tokio::test]
+async fn invalid_arguments_never_start_a_refresh_scan() {
+    let scanner = Arc::new(FakeScanner::default());
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (scanner.clone(), FakeFreshness::changed(&["src/a.cs"])),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"refresh": "if_stale", "limit": "many"})).await;
+    assert_eq!(answer["result"]["isError"], true);
+    assert!(scanner.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_caller_who_may_not_scan_cannot_force_a_new_reading_of_the_folder() {
+    let freshness = FakeFreshness::changed(&["src/a.cs"]);
+    let read_only = Principal::limited(PermissionSet::none().with(Permission::Read));
+    let mut client = connected_fresh(
+        read_only,
+        (Arc::new(FakeScanner::default()), freshness.clone()),
+    )
+    .await;
+    search_with(&mut client, json!({"refresh": "if_stale"})).await;
+    // Every reading of the call may be a reused one.
+    assert!(freshness.reads.lock().unwrap().iter().all(|reuse| *reuse));
+}

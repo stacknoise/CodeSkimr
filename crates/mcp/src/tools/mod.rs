@@ -399,13 +399,15 @@ impl Tools {
         }
     }
 
-    /// Whether the folder differs from the newest snapshot, read afresh.
-    pub(crate) fn freshness_now(
+    /// What the folder says about the newest snapshot: read afresh if `afresh`, otherwise the
+    /// reading of the last moments may be used.
+    pub(crate) fn freshness_for(
         &self,
         project: ProjectId,
+        afresh: bool,
     ) -> codeskimr_application::ports::Freshness {
         self.freshness
-            .freshness(project, crate::consts::STALE_LISTED_FILES, false)
+            .freshness(project, crate::consts::STALE_LISTED_FILES, !afresh)
     }
 
     pub(crate) fn scanner(&self) -> &dyn ProjectScanner {
