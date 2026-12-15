@@ -537,4 +537,38 @@ mod tests {
             ["src::box", "src::box"]
         );
     }
+
+    #[test]
+    fn an_imported_function_wins_over_a_class_of_the_same_name_that_is_not_imported() {
+        // A component and an unrelated class share a name (issue #611, point 2): the import of
+        // the file says which one `<Card />` means.
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path();
+        write(root, "src/model.tsx", "export class Card { id = 1; }\n");
+        write(
+            root,
+            "src/card.tsx",
+            "export function Card() { return <div />; }\n",
+        );
+        write(
+            root,
+            "src/main.tsx",
+            "import { Card } from \"./card\";\nexport function Page() { return <Card />; }\n",
+        );
+        let uses = resolved_uses(
+            root,
+            "tsx",
+            &["src/model.tsx", "src/card.tsx", "src/main.tsx"],
+            &[
+                ReferenceKind::Call,
+                ReferenceKind::Read,
+                ReferenceKind::TypeUse,
+            ],
+        );
+        assert_eq!(
+            uses,
+            [("src.card.Card".to_owned(), Confidence::Certain)],
+            "{uses:?}"
+        );
+    }
 }
