@@ -15,3 +15,4 @@
 # Python bytecode
 __pycache__/
 *.pyc
+/tools/abaplint-scip/node_modules
