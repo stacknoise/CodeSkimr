@@ -75,7 +75,14 @@ fn outcome(tool: &ToolSpec, status: &IndexerStatus, limits: &[ToolLimit]) -> Out
             found: Some(seen.version.to_string()),
             required: limit.asked,
         },
-        None => of(ToolState::Ready, Some(seen.version.to_string())),
+        None => match tool.tested_version {
+            Some(tested) if tested != seen.version => Outcome {
+                state: ToolState::NotTested,
+                found: Some(seen.version.to_string()),
+                required: tested,
+            },
+            _ => of(ToolState::Ready, Some(seen.version.to_string())),
+        },
     }
 }
 
@@ -181,6 +188,7 @@ mod tests {
             program: program.to_owned(),
             version_args: Vec::new(),
             min_version: ToolVersion::find_in("0.6.0").unwrap(),
+            tested_version: None,
             npm_package: String::new(),
         }
     }

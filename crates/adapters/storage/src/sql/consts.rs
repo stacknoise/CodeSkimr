@@ -1374,10 +1374,12 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
 pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
     commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
     mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, layer_violations_new, \
-    layer_violations_old, module_cycles, rules_digest) \
+    layer_violations_old, module_cycles, rules_digest, convention_new, convention_held, \
+    convention_errors, convention_warnings) \
     SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
     loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, \
-    layer_violations_new, layer_violations_old, module_cycles, rules_digest \
+    layer_violations_new, layer_violations_old, module_cycles, rules_digest, convention_new, \
+    convention_held, convention_errors, convention_warnings \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
 
 /// Every point of a project, oldest first (ADR 0219): project.
@@ -1393,6 +1395,12 @@ pub const DRIFT_DIGEST: &str = "SELECT rules_digest FROM trend_points WHERE snap
 /// violations new, layer violations old, rings, digest.
 pub const DRIFT_RECORD: &str = "UPDATE trend_points SET layer_violations_new = ?2, \
     layer_violations_old = ?3, module_cycles = ?4, rules_digest = ?5 WHERE id = \
+    (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
+
+/// Writes the convention figures into the newest point of a snapshot (issue #1457): snapshot, new
+/// findings, held findings, new errors, new warnings.
+pub const CONVENTION_RECORD: &str = "UPDATE trend_points SET convention_new = ?2, \
+    convention_held = ?3, convention_errors = ?4, convention_warnings = ?5 WHERE id = \
     (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
 /// Stores a row for every file of the snapshot whose content hash differs from the newest row of

@@ -247,7 +247,7 @@ Good to know:
 
 ### AI explanation
 
-The AI explanation is an extra and off by default. On the tab **AI explanation** of the settings you switch it on and choose a provider: **Anthropic Claude** with your API key (it lives in the key store of the system, never in a file, and is never shown again) or a **local model** such as Ollama, whose address must point to this computer (`127.0.0.1`, `::1` or `localhost`). The setting holds for all projects. The field **Wait (seconds)** says how long CodeSkimr waits for the answer (60 by default, 5 to 3600); a large local model may need more.
+The AI explanation is an extra and off by default. On the tab **AI explanation** of the settings you switch it on and choose in the dropdown **Provider**: **Anthropic Claude** with your API key (it lives in the key store of the system, never in a file, and is never shown again) or a **local model** such as Ollama, whose address must point to this computer (`127.0.0.1`, `::1` or `localhost`). The setting holds for all projects. The field **Wait** (in seconds, group **Limits**) says how long CodeSkimr waits for the answer (60 by default, 5 to 3600); a large local model may need more.
 
 ![The tab "AI explanation" of the settings](../../screenshots/explain-ai/settings-petrol.png)
 

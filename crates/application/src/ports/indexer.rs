@@ -30,6 +30,9 @@ pub struct ToolSpec {
     pub version_args: Vec<String>,
     /// Oldest version that works.
     pub min_version: ToolVersion,
+    /// The version the pack was checked with, if it names one (ADR 0180): a tool that is ready but
+    /// has another version is `not_tested`.
+    pub tested_version: Option<ToolVersion>,
     /// The name of an npm package that is installed globally instead of a program on the `PATH`
     /// (`@abaplint/core`, ADR 0180): the check asks `npm root -g` for the folder and reads the
     /// version from the `package.json` in it; `program` then only names the tool in messages.

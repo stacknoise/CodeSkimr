@@ -256,6 +256,7 @@ mod tests {
             program: "p".to_owned(),
             version_args: Vec::new(),
             min_version: ToolVersion::parse("2.0.0").unwrap(),
+            tested_version: None,
             npm_package: "pkg".to_owned(),
         }
     }
@@ -311,6 +312,7 @@ mod tests {
         assert!(installed.folder.ends_with("pkg"), "{:?}", installed.folder);
         let too_old = ToolSpec {
             min_version: ToolVersion::parse("4.0.0").unwrap(),
+            tested_version: None,
             ..tool
         };
         assert!(super::check(&too_old, &probe).is_err());

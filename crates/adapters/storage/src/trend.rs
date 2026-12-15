@@ -5,11 +5,12 @@
 //! on. Only numbers are stored. `file_trend` keeps the same for single files (ADR 0194): a row
 //! whenever the content hash of a path differs from the one before.
 
+use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
 use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::Confirmation;
 use codeskimr_domain::{CommitHash, ProjectId, SnapshotId};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, ToSql, params, params_from_iter};
 
 use crate::codec::{Cols, column_int, small};
 use crate::consts::PROGRAM_VERSION;
@@ -54,20 +55,54 @@ pub(crate) fn stored_digest(
     Ok(digest.flatten())
 }
 
+/// Writes `figures` into the newest point of `snapshot` with the statement `sql`, which takes the
+/// snapshot first and the figures after it.
+fn write_figures(
+    conn: &Connection,
+    sql: &str,
+    snapshot: SnapshotId,
+    figures: &[&dyn ToSql],
+) -> StorageResult<()> {
+    let snapshot = column_int(snapshot.get())?;
+    let all = std::iter::once(&snapshot as &dyn ToSql).chain(figures.iter().copied());
+    conn.prepare_cached(sql)?.execute(params_from_iter(all))?;
+    Ok(())
+}
+
 /// Writes the drift figures into the newest point of `snapshot` (ADR 0219).
 pub(crate) fn record_drift(
     conn: &Connection,
     snapshot: SnapshotId,
     figures: &DriftFigures,
 ) -> StorageResult<()> {
-    conn.prepare_cached(sql::DRIFT_RECORD)?.execute(params![
-        column_int(snapshot.get())?,
-        figures.layer_violations_new,
-        figures.layer_violations_old,
-        figures.module_cycles,
-        figures.rules_digest,
-    ])?;
-    Ok(())
+    write_figures(
+        conn,
+        sql::DRIFT_RECORD,
+        snapshot,
+        &[
+            &figures.layer_violations_new,
+            &figures.layer_violations_old,
+            &figures.module_cycles,
+            &figures.rules_digest,
+        ],
+    )
+}
+
+impl ConventionStore for ProjectDb {
+    fn record_conventions(
+        &self,
+        snapshot: SnapshotId,
+        figures: &ConventionFigures,
+    ) -> Result<(), CodedError> {
+        let counts: &[&dyn ToSql] = &[
+            &figures.new,
+            &figures.held,
+            &figures.errors,
+            &figures.warnings,
+        ];
+        self.write(|tx| write_figures(tx, sql::CONVENTION_RECORD, snapshot, counts))
+            .map_err(CodedError::from)
+    }
 }
 
 impl DriftStore for ProjectDb {

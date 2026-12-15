@@ -116,6 +116,19 @@ describe("the tools of a project", () => {
     expect(screen.getByText("1 tool missing")).toBeInTheDocument();
   });
 
+  it("tells that a version was not checked but does not count it as missing", async () => {
+    const other: ToolsInfo = {
+      ...MISSING,
+      tools: [{ ...(MISSING.tools[0] as ToolsInfo["tools"][number]), state: "not_tested" }],
+    };
+    const row = { ...ROW, id: 31, location: "/work/untested", tools: other };
+    const warning = await openTools(row, other);
+    expect(warning).toHaveTextContent(
+      "version not checked: 8.0.404 installed, the program was checked with 9.0.100",
+    );
+    expect(screen.queryByText("1 tool missing")).not.toBeInTheDocument();
+  });
+
   it("says that a tool was found but does not start, with the line of its error", async () => {
     const crashed: ToolsInfo = {
       ...MISSING,

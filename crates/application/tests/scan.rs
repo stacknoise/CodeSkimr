@@ -2368,6 +2368,7 @@ fn rust_indexer() -> IndexerSpec {
         program: "rust-analyzer".to_owned(),
         version_args: Vec::new(),
         min_version: ToolVersion::default(),
+        tested_version: None,
         npm_package: String::new(),
     };
     IndexerSpec {

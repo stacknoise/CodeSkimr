@@ -82,6 +82,7 @@ projects-tools-state-missing = fehlt
 projects-tools-state-not-runnable = gefunden, startet aber nicht: { $found }
 projects-tools-state-not-runnable-silent = gefunden, startet aber nicht
 projects-tools-state-too-old = zu alt: { $found } installiert, { $required } gefordert
+projects-tools-state-not-tested = Version nicht geprüft: { $found } installiert, geprüft wurde mit { $required }; sie wird trotzdem verwendet
 projects-tools-state-too-new = zu neu: { $found } installiert, mehr, als das Projekt erlaubt (es nennt { $required }); ohne passende installierte Version schlägt Stufe 2 fehl
 projects-tools-state-unknown = Version nicht lesbar (gefordert: { $required })
 projects-tools-for = für { $languages }

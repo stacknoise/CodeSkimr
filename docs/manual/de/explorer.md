@@ -247,7 +247,7 @@ Gut zu wissen:
 
 ### KI-Erklärung
 
-Die KI-Erklärung ist ein Zusatz und standardmäßig aus. Im Reiter **KI-Erklärung** der Einstellungen schalten Sie sie ein und wählen einen Anbieter: **Anthropic Claude** mit Ihrem API-Schlüssel (er liegt im Schlüsselbund des Systems, nie in einer Datei und wird nie wieder angezeigt) oder ein **lokales Modell** wie Ollama, dessen Adresse auf diesen Rechner zeigen muss (`127.0.0.1`, `::1` oder `localhost`). Die Einstellung gilt für alle Projekte. Das Feld **Wartezeit (Sekunden)** sagt, wie lange CodeSkimr auf die Antwort wartet (Standard 60, 5 bis 3600); ein großes lokales Modell braucht unter Umständen mehr.
+Die KI-Erklärung ist ein Zusatz und standardmäßig aus. Im Reiter **KI-Erklärung** der Einstellungen schalten Sie sie ein und wählen im Auswahlfeld **Anbieter**: **Anthropic Claude** mit Ihrem API-Schlüssel (er liegt im Schlüsselbund des Systems, nie in einer Datei und wird nie wieder angezeigt) oder ein **lokales Modell** wie Ollama, dessen Adresse auf diesen Rechner zeigen muss (`127.0.0.1`, `::1` oder `localhost`). Die Einstellung gilt für alle Projekte. Das Feld **Wartezeit** (in Sekunden, Gruppe **Grenzen**) sagt, wie lange CodeSkimr auf die Antwort wartet (Standard 60, 5 bis 3600); ein großes lokales Modell braucht unter Umständen mehr.
 
 ![Der Reiter „KI-Erklärung“ der Einstellungen](../../screenshots/explain-ai/settings-petrol.png)
 
