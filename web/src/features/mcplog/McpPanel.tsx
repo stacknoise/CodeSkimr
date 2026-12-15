@@ -1,4 +1,4 @@
-import { createSignal, type JSX, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, onMount, Show } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -10,7 +10,7 @@ import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } f
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
 import { Button } from "../../shared/ui/Button";
-import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { Select } from "../../shared/ui/Select";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
@@ -121,21 +121,36 @@ function keepDays(settings: McpSettings): number {
   return Math.round(settings.keep_ms / DAY_MS);
 }
 
+/** Changes the level of the log; the level that keeps full parameters asks first. */
+function chooseLevel(id: string): void {
+  if (id === LEVEL_FULL) {
+    setAsking(CONFIRM.full);
+  } else {
+    void changeMcpSettings({ level: id as McpSettings["level"] });
+  }
+}
+
 /** What the log keeps: a dropdown (the levels go from nothing to everything, so they keep their
  * order) and, in words, what the chosen level keeps. */
 function LevelRow(props: { settings: McpSettings }) {
   const level = () => LEVELS.find((entry) => entry.id === props.settings.level);
   return (
     <Row title={t(I18N_KEYS.MCP_SETTINGS_LEVEL)} hint={levelHint(level())}>
-      <ChoiceSelect
-        ordered
-        label={t(I18N_KEYS.MCP_SETTINGS_LEVEL)}
-        options={LEVELS.map((entry) => ({ id: entry.id, text: t(entry.label) }))}
+      <Select
+        small
+        aria-label={t(I18N_KEYS.MCP_SETTINGS_LEVEL)}
         value={props.settings.level}
-        onChange={(id) =>
-          id === LEVEL_FULL ? setAsking(CONFIRM.full) : void changeMcpSettings({ level: id })
-        }
-      />
+        onChange={(event) => chooseLevel(event.currentTarget.value)}
+      >
+        {/* dropdown-order: the levels go from nothing to everything, not alphabetically */}
+        <For each={LEVELS}>
+          {(entry) => (
+            <option value={entry.id} selected={entry.id === props.settings.level}>
+              {t(entry.label)}
+            </option>
+          )}
+        </For>
+      </Select>
     </Row>
   );
 }

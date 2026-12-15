@@ -4,6 +4,7 @@
     /* A label never wraps; the column fits the longest one ("Gespeicherte Erklärungen"). */
     grid-template-columns: 12rem minmax(0, 1fr);
     gap: var(--space-8);
+    align-items: center;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     padding: var(--space-12) var(--space-16);
