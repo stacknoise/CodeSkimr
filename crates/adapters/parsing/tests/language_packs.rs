@@ -135,7 +135,7 @@ mod tests {
         let mut checked = 0;
         for entry in fs::read_dir(languages()).expect("languages folder") {
             let pack_dir = entry.expect("entry").path();
-            if !pack_dir.is_dir() {
+            if !pack_dir.join("language.toml").is_file() {
                 continue;
             }
             let pack = LanguagePack::load(&pack_dir)

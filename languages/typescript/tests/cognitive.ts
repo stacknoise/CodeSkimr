@@ -99,4 +99,5 @@ export function casts(p: boolean): void {
   run((() => { if (p) { go(); } }) as Handler);
   run((() => { if (p) { go(); } }) satisfies Handler);
   run((() => { if (p) { go(); } })!);
+  run(function () { if (p) { go(); } } as Handler);
 }

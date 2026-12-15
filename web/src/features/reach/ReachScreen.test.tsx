@@ -98,6 +98,15 @@ describe("the screen tests and code", () => {
     expect(screen.getByText(/not line coverage/)).toBeTruthy();
   });
 
+  it("shows the qualified path in a column of its own, not as a tooltip of the name", async () => {
+    render(() => <ReachScreen />);
+    await screen.findByText("Hidden");
+    const first = screen.getAllByRole("row")[1];
+    const cells = first?.querySelectorAll("td");
+    expect(cells?.[1]?.textContent).toBe("Shop");
+    expect(cells?.[0]?.hasAttribute("title")).toBe(false);
+  });
+
   it("asks the server to sort, so the sort holds for the whole list", async () => {
     render(() => <ReachScreen />);
     await screen.findByText("Hidden");

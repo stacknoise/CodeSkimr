@@ -149,6 +149,7 @@ mod tests {
     fn a_sort_by_file_visibility_or_usages_orders_every_row_and_reverses() {
         for column in [
             ReachColumn::Path,
+            ReachColumn::Qualified,
             ReachColumn::Visibility,
             ReachColumn::Usages,
         ] {
@@ -156,7 +157,7 @@ mod tests {
             let mut down = sorted(column, true);
             assert_eq!(up.len(), down.len(), "{column:?}");
             assert_ne!(up, Vec::<u64>::new());
-            if column == ReachColumn::Path {
+            if column == ReachColumn::Qualified {
                 down.reverse();
                 assert_eq!(up, down);
             }

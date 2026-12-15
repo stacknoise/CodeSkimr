@@ -13,6 +13,7 @@ mod coupling;
 mod dependencies;
 mod diff;
 mod drift;
+mod hints;
 mod hotspots;
 mod instructions;
 mod modules;

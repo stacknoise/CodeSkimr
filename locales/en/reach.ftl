@@ -27,6 +27,7 @@ reach-visibility-private = private
 reach-only-checked = Only checked calls
 reach-only-checked-hint = Count only ways made of certain references. An assumed way counts as none.
 reach-column-symbol = Symbol
+reach-column-qualified = Path
 reach-column-path = File
 reach-column-visibility = Visibility
 reach-column-usages = Usages

@@ -8,7 +8,8 @@ use codeskimr_domain::{
 
 use crate::consts::{
     REACH_FILTER_ALL, REACH_FILTER_INDIRECT, REACH_FILTER_NEEDS_TEST, REACH_FILTER_NOT_REACHED,
-    REACH_SORT_NAME, REACH_SORT_PATH, REACH_SORT_STATE, REACH_SORT_USAGES, REACH_SORT_VISIBILITY,
+    REACH_SORT_NAME, REACH_SORT_PATH, REACH_SORT_QUALIFIED, REACH_SORT_STATE, REACH_SORT_USAGES,
+    REACH_SORT_VISIBILITY,
 };
 use crate::error::CodedError;
 use crate::ports::StatisticsSetup;
@@ -38,6 +39,7 @@ const FILTER_LABELS: &[(&str, ReachFilter)] = &[
 const COLUMN_LABELS: &[(&str, ReachColumn)] = &[
     (REACH_SORT_NAME, ReachColumn::Name),
     (REACH_SORT_PATH, ReachColumn::Path),
+    (REACH_SORT_QUALIFIED, ReachColumn::Qualified),
     (REACH_SORT_VISIBILITY, ReachColumn::Visibility),
     (REACH_SORT_USAGES, ReachColumn::Usages),
     (REACH_SORT_STATE, ReachColumn::State),
@@ -67,6 +69,8 @@ pub enum ReachColumn {
     Name,
     /// The file that declares it.
     Path,
+    /// Its qualified path (namespace, module, class and name).
+    Qualified,
     /// Its visibility; symbols without one come last in either direction.
     Visibility,
     /// Its usages.

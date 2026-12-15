@@ -936,3 +936,33 @@ async fn a_server_that_is_switched_off_lists_and_gets_no_prompt() {
         .await;
     assert_eq!(got["error"]["data"]["code"], "MCP-204");
 }
+
+#[tokio::test]
+async fn a_stale_answer_carries_a_hint_and_a_fresh_one_does_not() {
+    let mut stale = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            FakeFreshness::changed(&["src/a.cs"]),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut stale, json!({})).await;
+    let hints = &answer["result"]["structuredContent"]["hints"];
+    assert_eq!(hints[0]["kind"], "stale");
+    assert!(hints[0]["text"].as_str().unwrap().contains("rescan"));
+    let mut fresh = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            Arc::new(FakeFreshness::default()),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut fresh, json!({})).await;
+    let hints = answer["result"]["structuredContent"]["hints"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(hints.iter().all(|hint| hint["kind"] != "stale"));
+}

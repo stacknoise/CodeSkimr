@@ -14,6 +14,18 @@ export const PANEL_ID = "lookup-panel";
 /** The tab stop of a tab button: only the chosen tab is reached with the Tab key. */
 export const TAB_STOP = { on: 0, off: -1 } as const;
 
+/** How many functions the list under the field of the function shows at most. */
+export const SYMBOL_SUGGEST_LIMIT = 8;
+
+/** Id of the list under the field of the function. */
+export const SYMBOL_LIST_ID = "lookup-symbol-list";
+
+/** Prefix of the ids of its entries. */
+export const SYMBOL_OPTION_PREFIX = "lookup-symbol-option-";
+
+/** The icon of the button in the field that opens the search of the functions. */
+export const ICON_SEARCH = "search" as const;
+
 /** What the tab "Similar code" starts from: a piece of code or a function of the project. */
 export const SIMILAR_MODE = { snippet: "snippet", symbol: "symbol" } as const;
 export type SimilarMode = (typeof SIMILAR_MODE)[keyof typeof SIMILAR_MODE];
