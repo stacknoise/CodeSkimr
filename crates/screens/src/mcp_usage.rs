@@ -57,6 +57,10 @@ pub struct McpSessionWire {
     pub calls: u64,
     /// How many of them failed.
     pub errors: u64,
+    /// How many answers were preliminary.
+    pub preliminary: u64,
+    /// How many answers came from a snapshot that was out of date.
+    pub stale: u64,
     /// The bytes of all answers.
     pub response_bytes: u64,
     /// How many different tools the session used.
@@ -72,6 +76,8 @@ fn session_wire(session: &McpSession) -> McpSessionWire {
         calls: session.calls,
         errors: session.errors,
         response_bytes: session.response_bytes,
+        preliminary: session.preliminary,
+        stale: session.stale,
         tools: session.tools.len() as u64,
     }
 }
@@ -122,6 +128,14 @@ pub struct McpStatsOut {
     pub response_bytes: u64,
     /// The answers as a rough count of tokens.
     pub approx_tokens: u64,
+    /// How many answers said they were preliminary.
+    pub preliminary: u64,
+    /// The share of preliminary answers, in thousandths.
+    pub preliminary_per_mille: u64,
+    /// How many answers came from a snapshot that was out of date.
+    pub stale: u64,
+    /// The share of answers from an out-of-date snapshot, in thousandths.
+    pub stale_per_mille: u64,
     /// How many sessions the calls form.
     pub sessions_total: u64,
     /// The median number of calls of a session.
@@ -149,6 +163,10 @@ fn out(report: McpUsage, overview: &ToolOverview) -> McpStatsOut {
         error_per_mille: report.error_per_mille,
         response_bytes: report.response_bytes,
         approx_tokens: report.approx_tokens,
+        preliminary: report.preliminary,
+        preliminary_per_mille: report.preliminary_per_mille,
+        stale: report.stale,
+        stale_per_mille: report.stale_per_mille,
         sessions_total,
         median_calls_per_session: report.median_calls_per_session,
         sessions: report

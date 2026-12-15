@@ -144,6 +144,12 @@ pub struct McpCall {
     pub result_count: Option<u64>,
     /// The snapshot the answer is based on.
     pub snapshot: Option<u64>,
+    /// The answer said it is preliminary: a guess of the first level that the second level has
+    /// not confirmed (ADR 0239).
+    pub preliminary: bool,
+    /// The answer said that its snapshot is out of date: the folder changed since the scan
+    /// (ADR 0239).
+    pub stale: bool,
     /// The code of a failure.
     pub code: Option<ErrorCode>,
 }

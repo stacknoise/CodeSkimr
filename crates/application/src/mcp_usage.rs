@@ -38,6 +38,10 @@ pub struct McpSession {
     pub errors: u64,
     /// The bytes of all answers.
     pub response_bytes: u64,
+    /// How many answers were preliminary.
+    pub preliminary: u64,
+    /// How many answers came from a snapshot that was out of date.
+    pub stale: u64,
     /// The tools the session used, each once.
     pub tools: BTreeSet<String>,
 }
@@ -74,6 +78,14 @@ pub struct McpUsage {
     pub response_bytes: u64,
     /// The bytes of all answers as a rough count of tokens (a fixed number of bytes per token).
     pub approx_tokens: u64,
+    /// How many answers said they were preliminary (calls from before ADR 0239 count as not).
+    pub preliminary: u64,
+    /// The share of preliminary answers, in thousandths.
+    pub preliminary_per_mille: u64,
+    /// How many answers came from a snapshot that was out of date.
+    pub stale: u64,
+    /// The share of answers from an out-of-date snapshot, in thousandths.
+    pub stale_per_mille: u64,
     /// The sessions, the newest first.
     pub sessions: Vec<McpSession>,
     /// The median number of calls of a session.
@@ -82,6 +94,31 @@ pub struct McpUsage {
     pub tools: Vec<McpToolUsage>,
     /// The tools of the server that no call used.
     pub never_called: Vec<String>,
+}
+
+/// The figures of every tool that was called, the most called first, and the known tools that no
+/// call used.
+fn tool_figures(calls: &[McpCall], known_tools: &[&str]) -> (Vec<McpToolUsage>, Vec<String>) {
+    let mut by_tool: BTreeMap<&str, Vec<&McpCall>> = BTreeMap::new();
+    for call in calls {
+        by_tool.entry(call.tool.as_str()).or_default().push(call);
+    }
+    let mut tools: Vec<McpToolUsage> = by_tool
+        .iter()
+        .map(|(tool, used)| tool_usage(tool, used))
+        .collect();
+    tools.sort_by(|a, b| b.calls.cmp(&a.calls).then_with(|| a.tool.cmp(&b.tool)));
+    let never_called = known_tools
+        .iter()
+        .filter(|tool| !by_tool.contains_key(**tool))
+        .map(|tool| (*tool).to_owned())
+        .collect();
+    (tools, never_called)
+}
+
+/// How many of `calls` satisfy `test`.
+fn count_where(calls: &[McpCall], test: impl Fn(&McpCall) -> bool) -> u64 {
+    calls.iter().filter(|call| test(call)).count() as u64
 }
 
 /// `bytes` of text as a rough count of tokens.
@@ -115,6 +152,8 @@ pub fn sessions(calls: &[McpCall], gap_ms: i64) -> Vec<McpSession> {
                 calls: 0,
                 errors: 0,
                 response_bytes: 0,
+                preliminary: 0,
+                stale: 0,
                 tools: BTreeSet::new(),
             })
             .add(call);
@@ -130,6 +169,8 @@ impl McpSession {
         self.calls += 1;
         self.errors += u64::from(call.code.is_some());
         self.response_bytes += call.response_bytes;
+        self.preliminary += u64::from(call.preliminary);
+        self.stale += u64::from(call.stale);
         self.tools.insert(call.tool.clone());
     }
 }
@@ -168,26 +209,20 @@ fn tool_usage(tool: &str, calls: &[&McpCall]) -> McpToolUsage {
 /// those that nobody called.
 #[must_use]
 pub fn usage(calls: &[McpCall], known_tools: &[&str]) -> McpUsage {
-    let mut by_tool: BTreeMap<&str, Vec<&McpCall>> = BTreeMap::new();
-    for call in calls {
-        by_tool.entry(call.tool.as_str()).or_default().push(call);
-    }
-    let mut tools: Vec<McpToolUsage> = by_tool
-        .iter()
-        .map(|(tool, used)| tool_usage(tool, used))
-        .collect();
-    tools.sort_by(|a, b| b.calls.cmp(&a.calls).then_with(|| a.tool.cmp(&b.tool)));
-    let never_called = known_tools
-        .iter()
-        .filter(|tool| !by_tool.contains_key(**tool))
-        .map(|tool| (*tool).to_owned())
-        .collect();
+    let (tools, never_called) = tool_figures(calls, known_tools);
     let all = sessions(calls, MCP_SESSION_GAP_MS);
     let mut per_session: Vec<u64> = all.iter().map(|session| session.calls).collect();
     per_session.sort_unstable();
     let total = calls.len() as u64;
-    let errors = calls.iter().filter(|call| call.code.is_some()).count() as u64;
+    let errors = count_where(calls, |call| call.code.is_some());
     let response_bytes = calls.iter().map(|call| call.response_bytes).sum();
+    let preliminary = calls.iter().filter(|call| call.preliminary).count() as u64;
+    let stale = calls.iter().filter(|call| call.stale).count() as u64;
+    let per_mille = |part: u64| {
+        (part * MCP_PER_MILLE)
+            .checked_div(total)
+            .unwrap_or_default()
+    };
     McpUsage {
         calls: total,
         errors,
@@ -196,6 +231,10 @@ pub fn usage(calls: &[McpCall], known_tools: &[&str]) -> McpUsage {
             .unwrap_or_default(),
         response_bytes,
         approx_tokens: approx_tokens(response_bytes),
+        preliminary,
+        preliminary_per_mille: per_mille(preliminary),
+        stale,
+        stale_per_mille: per_mille(stale),
         sessions: all,
         median_calls_per_session: percentile(&per_session, MCP_PERCENTILE_MEDIAN_PER_MILLE),
         tools,
