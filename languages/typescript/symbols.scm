@@ -266,3 +266,21 @@
     . [(arrow_function) (function_expression)])
   (#match? @_runner "^(it|test|specify)$")
   (#match? @_variant "^(only|skip|concurrent)$")) @symbol.function
+; A title in a template string without a substitution (`it(`adds up`, () => {})`) and a table test
+; (`it.each(rows)("adds %i", (n) => {})`, the title keeps its `%` placeholders) are test cases too.
+(call_expression
+  function: (identifier) @_runner
+  arguments: (arguments
+    . (template_string . (string_fragment) @name .)
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(it|test|specify)$")) @symbol.function
+(call_expression
+  function: (call_expression
+    function: (member_expression
+      object: (identifier) @_runner
+      property: (property_identifier) @_each))
+  arguments: (arguments
+    . (string (string_fragment) @name)
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(it|test|specify)$")
+  (#eq? @_each "each")) @symbol.function

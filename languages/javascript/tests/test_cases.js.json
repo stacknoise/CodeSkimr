@@ -2,7 +2,7 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 15,
+      "loc": 24,
       "operands": null,
       "operators": null,
       "symbol": "test_cases"
@@ -27,9 +27,23 @@
       "operands": null,
       "operators": null,
       "symbol": "test_cases.a named function body"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.a template title"
+    },
+    {
+      "decisions": null,
+      "loc": 3,
+      "operands": null,
+      "operators": null,
+      "symbol": "test_cases.table case %i"
     }
   ],
-  "loc": 15,
+  "loc": 24,
   "references": [
     {
       "at": "0:9",
@@ -138,13 +152,83 @@
     },
     {
       "at": "17:2",
+      "from": "test_cases.a template title",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "18:4",
+      "from": "test_cases.a template title",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "18:14",
+      "from": "test_cases.a template title",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "21:2",
       "from": "test_cases",
       "kind": "call",
       "receiver": null,
       "target": "it"
     },
     {
-      "at": "17:28",
+      "at": "22:4",
+      "from": "test_cases",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "22:14",
+      "from": "test_cases",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "25:2",
+      "from": "test_cases.table case %i",
+      "kind": "read",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "25:5",
+      "from": "test_cases.table case %i",
+      "kind": "call",
+      "receiver": "named it",
+      "target": "each"
+    },
+    {
+      "at": "26:4",
+      "from": "test_cases.table case %i",
+      "kind": "call",
+      "receiver": null,
+      "target": "expect"
+    },
+    {
+      "at": "26:14",
+      "from": "test_cases.table case %i",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "toBe"
+    },
+    {
+      "at": "29:2",
+      "from": "test_cases",
+      "kind": "call",
+      "receiver": null,
+      "target": "it"
+    },
+    {
+      "at": "29:28",
       "from": "test_cases",
       "kind": "read",
       "receiver": null,
@@ -158,7 +242,7 @@
       "name": "test_cases",
       "parent": null,
       "signature": null,
-      "span": "0:0-19:0",
+      "span": "0:0-31:0",
       "static": false,
       "visibility": null
     },
@@ -189,6 +273,26 @@
       "parent": "test_cases",
       "signature": "test(\"a named function body\", function () { expect(2).toBe(2); })",
       "span": "13:2-15:4",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.a template title",
+      "parent": "test_cases",
+      "signature": "it(`a template title`, () => { expect(3).toBe(3); })",
+      "span": "17:2-19:4",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "function",
+      "name": "test_cases.table case %i",
+      "parent": "test_cases",
+      "signature": "it.each([1, 2])(\"table case %i\", (n) => { expect(n).toBe(n); })",
+      "span": "25:2-27:4",
       "static": false,
       "visibility": "private"
     }
