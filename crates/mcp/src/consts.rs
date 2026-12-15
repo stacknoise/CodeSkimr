@@ -323,3 +323,14 @@ pub const REFRESH_OUTCOME_NO_PERMISSION: &str = "no_permission";
 pub const REFRESH_OUTCOME_FAILED: &str = "failed";
 /// `refresh.outcome`: the project has no snapshot yet; the tool answers as without `refresh`.
 pub const REFRESH_OUTCOME_NO_SNAPSHOT: &str = "no_snapshot";
+
+/// JSON schema key `type`.
+pub const SCHEMA_TYPE: &str = "type";
+/// JSON schema type `string`.
+pub const SCHEMA_STRING: &str = "string";
+/// JSON schema key `enum`.
+pub const SCHEMA_ENUM: &str = "enum";
+/// JSON schema key `description`.
+pub const SCHEMA_DESCRIPTION: &str = "description";
+/// JSON schema key `properties`.
+pub const SCHEMA_PROPERTIES: &str = "properties";
