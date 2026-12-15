@@ -33,3 +33,15 @@ describe("Cart", () => {
 
   it("has no body to name", helper);
 });
+
+describe("Wallet", () => {
+  it("adds up the items", () => {
+    expect(5).toBe(5);
+  });
+
+  describe.skip("nested", () => {
+    it("adds up the items", () => {
+      expect(6).toBe(6);
+    });
+  });
+});

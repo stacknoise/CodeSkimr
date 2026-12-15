@@ -148,3 +148,24 @@
     . [(arrow_function) (function_expression)])
   (#match? @_runner "^(it|test|specify)$")
   (#eq? @_each "each")) @symbol.function
+
+; A `describe` block (also `context` and `suite`, and their `.only` and `.skip` forms) groups test
+; cases. Its title names a class-like symbol that holds the cases, so two cases with the same title in
+; different blocks have different paths and a name alone no longer leads to the first one only.
+(call_expression
+  function: (identifier) @_runner
+  arguments: (arguments
+    . [(string (string_fragment) @name)
+       (template_string . (string_fragment) @name .)]
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(describe|context|suite)$")) @symbol.class
+(call_expression
+  function: (member_expression
+    object: (identifier) @_runner
+    property: (property_identifier) @_variant)
+  arguments: (arguments
+    . [(string (string_fragment) @name)
+       (template_string . (string_fragment) @name .)]
+    . [(arrow_function) (function_expression)])
+  (#match? @_runner "^(describe|context|suite)$")
+  (#match? @_variant "^(only|skip)$")) @symbol.class
