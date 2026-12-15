@@ -4,13 +4,13 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { cx } from "../../shared/ui/cx";
 import { runsElsewhere } from "../scan/jobs";
 import { busyReason } from "./busy";
-import { REMOVE_ICON } from "./consts";
 import { markRemoving } from "./removing";
 import { Icon, type IconName } from "../../shared/ui/Icon";
+import { ICON_NAMES } from "../../shared/ui/consts";
 import { BareButton } from "../../shared/ui/Button";
 import { RemoveDialog } from "./RemoveDialog";
 import type { ProjectRow } from "./types";
-import styles from "./ProjectTable.module.css";
+import styles from "./RemoveAction.module.css";
 
 /** A button of the row that does not select the row. */
 function RowButton(props: {
@@ -83,7 +83,7 @@ export function RemoveAction(props: { row: ProjectRow; onRemove: () => Promise<b
       <RowButton
         label={t(I18N_KEYS.PROJECTS_REMOVE, { name: props.row.name })}
         text={t(I18N_KEYS.PROJECTS_REMOVE_BUTTON)}
-        icon={REMOVE_ICON}
+        icon={ICON_NAMES.trash}
         disabled={elsewhere()}
         hint={elsewhere() ? busyReason(props.row.id) : undefined}
         onClick={() => setAskingFor(props.row.id)}

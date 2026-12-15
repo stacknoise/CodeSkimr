@@ -362,8 +362,6 @@ export const DB_SIZES_COPY_SEPARATOR = "\t";
 /** The separator of the lines of that text. */
 export const DB_SIZES_COPY_LINE_BREAK = "\n";
 
-/** Icon of the button that removes a project. */
-export const REMOVE_ICON = "trash";
 /** Icon of the button that renames a project, and its size. */
 export const RENAME_ICON = "edit";
 export const RENAME_ICON_SIZE = 14;

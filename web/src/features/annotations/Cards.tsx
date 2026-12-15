@@ -1,4 +1,4 @@
-import { ARIA_ROLE } from "../../shared/ui/consts";
+import { ARIA_ROLE, ICON_NAMES } from "../../shared/ui/consts";
 import { createSignal, Show, type JSX } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -6,7 +6,7 @@ import { cx } from "../../shared/ui/cx";
 import { Icon } from "../../shared/ui/Icon";
 import { BareButton, Button, DangerButton } from "../../shared/ui/Button";
 import { deleteAnnotation, updateAnnotation } from "./api";
-import { ICON_TRASH, MS_PER_SECOND, STATUS } from "./consts";
+import { MS_PER_SECOND, STATUS } from "./consts";
 import { dueDate, isLate, shortDate } from "./format";
 import { NoteForm, TaskForm } from "./Forms";
 import { RichText } from "./RichText";
@@ -35,7 +35,7 @@ function DeleteTrigger(props: { icon: boolean; onAsk: () => void }) {
         aria-label={t(I18N_KEYS.ANNOTATIONS_DELETE)}
         onClick={props.onAsk}
       >
-        <Icon name={ICON_TRASH} />
+        <Icon name={ICON_NAMES.trash} />
       </Button>
     </Show>
   );

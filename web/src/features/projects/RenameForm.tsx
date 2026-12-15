@@ -14,7 +14,7 @@ import {
   startRename,
   typeRename,
 } from "./projects";
-import styles from "./ProjectTable.module.css";
+import styles from "./RenameForm.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
 /** The name of a project row with its rename button. While the name is edited the input, "Save" and
