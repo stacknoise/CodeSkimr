@@ -575,11 +575,7 @@ fn a_kept_explanation_is_found_in_the_search_and_marked_outdated_after_the_code_
     assert_eq!(hits[0]["outdated"], false);
     assert!(hits[0]["target"]["id"].is_u64());
     assert!(hits[0]["snippet"].as_str().unwrap().contains("numbers"));
-    let file = fixture.root.path().join("app/Calculator.cs");
-    let changed = std::fs::read_to_string(&file)
-        .unwrap()
-        .replace("a + b", "b + a + 0");
-    std::fs::write(&file, changed).unwrap();
+    change_the_code(&fixture);
     let again = search_explanations(&fixture, principal::browser_client(), project, "numbers");
     assert_eq!(again["explanations"][0]["outdated"], true);
 }
@@ -752,6 +748,24 @@ fn an_answer_kept_after_the_first_read_is_found_before_the_request_goes_out() {
     assert_eq!(asked(&recorder).len(), 1, "the text is not sent twice");
 }
 
+/// Changes the code of the symbol `Add`, so an explanation that was kept for it is outdated.
+fn change_the_code(fixture: &Fixture) {
+    let file = fixture.root.path().join("app/Calculator.cs");
+    let changed = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("a + b", "b + a + 0");
+    std::fs::write(&file, changed).unwrap();
+}
+
+/// A project whose symbol `Add` has a kept explanation, with the page for the export.
+fn kept_for_export() -> (Fixture, u64, serde_json::Value) {
+    let fixture = Fixture::installed(Some(super::export_tests::PAGE));
+    let (project, add) = project_with_add(&fixture);
+    let (command, _recorder) = command(&fixture, switched_on);
+    ask(&command, (project, &add), true).unwrap();
+    (fixture, project, add)
+}
+
 /// The explanations of the HTML export of `project`, asked as `who`.
 fn exported_explanations(fixture: &Fixture, who: Principal, project: u64) -> serde_json::Value {
     let out = fixture
@@ -767,11 +781,7 @@ fn exported_explanations(fixture: &Fixture, who: Principal, project: u64) -> ser
 
 #[test]
 fn the_export_carries_a_current_explanation_only_for_a_caller_with_the_right() {
-    let fixture = Fixture::installed(Some(super::export_tests::PAGE));
-    let place = project_with_add(&fixture);
-    let (command, _recorder) = command(&fixture, switched_on);
-    let (project, add) = place;
-    ask(&command, (project, &add), true).unwrap();
+    let (fixture, project, add) = kept_for_export();
     let with = exported_explanations(&fixture, principal::browser_client(), project);
     let texts = with[add.to_string()]
         .as_array()
@@ -787,16 +797,8 @@ fn the_export_carries_a_current_explanation_only_for_a_caller_with_the_right() {
 
 #[test]
 fn the_export_leaves_out_an_explanation_of_changed_code() {
-    let fixture = Fixture::installed(Some(super::export_tests::PAGE));
-    let place = project_with_add(&fixture);
-    let (command, _recorder) = command(&fixture, switched_on);
-    let (project, add) = place;
-    ask(&command, (project, &add), true).unwrap();
-    let file = fixture.root.path().join("app/Calculator.cs");
-    let changed = std::fs::read_to_string(&file)
-        .unwrap()
-        .replace("a + b", "b + a + 0");
-    std::fs::write(&file, changed).unwrap();
+    let (fixture, project, _) = kept_for_export();
+    change_the_code(&fixture);
     let left = exported_explanations(&fixture, principal::browser_client(), project);
     assert!(left.as_object().unwrap().is_empty());
 }
