@@ -31,12 +31,13 @@ import {
   enterChange,
   loadChange,
   reloadForFilter,
+  reloadMetricsForSort,
   resetChange,
   selectChangeRow,
   showChangeTab,
 } from "./change";
 import { readChangeAddress, writeChangeAddress, type ChangeView } from "./address";
-import { compareOrder, impactOrder } from "./order";
+import { compareOrder, impactOrder, METRICS_ORDER } from "./order";
 import { impactRows } from "./rows";
 import { clearJump } from "./jump";
 import { JumpMissing } from "./JumpMissing";
@@ -248,6 +249,18 @@ function sortReads(): void {
         const project = activeProject();
         if (project !== null) {
           reloadForFilter(project);
+        }
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(
+    on(
+      () => [METRICS_ORDER.worse[0](), METRICS_ORDER.better[0]()],
+      () => {
+        const project = activeProject();
+        if (project !== null) {
+          reloadMetricsForSort(project);
         }
       },
       { defer: true },

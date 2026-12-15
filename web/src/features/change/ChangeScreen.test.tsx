@@ -1066,6 +1066,20 @@ describe("ChangeScreen, view Metrics", () => {
     expect(worse.getAllByRole("columnheader")).toHaveLength(6);
   });
 
+  it("asks the server to sort a list before it cuts it, when its sort changes", async () => {
+    serveChange({ "scans.metrics": () => answer(METRICS) });
+    render(() => <ChangeScreen />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Metrics" }));
+    const worse = within(await screen.findByRole("region", { name: "Got worse" }));
+    fireEvent.click(worse.getByRole("button", { name: "Metric" }));
+    await waitFor(() =>
+      expect(bodiesOf("scans.metrics").at(-1)).toMatchObject({
+        sort_worse: { column: "metric", descending: false },
+      }),
+    );
+    expect(bodiesOf("scans.metrics").at(-1)).not.toHaveProperty("sort_better");
+  });
+
   it("greys out the metrics that members do not have, with the reason, and resets the choice", async () => {
     serveChange({ "scans.metrics": () => answer(METRICS) });
     render(() => <ChangeScreen />);

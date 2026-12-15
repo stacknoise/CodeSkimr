@@ -6,13 +6,13 @@
 
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    Crossing, MetricChange, MetricKind, MetricLevel, MetricMove, MoveDirection, ProjectId,
-    SnapshotId, Verdict,
+    Crossing, MetricChange, MetricKind, MetricLevel, MetricMove, MetricSort, MoveDirection,
+    ProjectId, SnapshotId, Verdict,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::metrics::{MetricComparison, MetricsRequest};
-use super::report::Listed;
+use super::metrics::{MetricComparison, MetricSorts, MetricsRequest};
+use super::report::{CompareInput, CompareSort, Listed};
 use super::wire::{ListedOut, ScanOut};
 use crate::consts::{
     COMPARE_SCHEMA, CROSSING_INTO_POOR, CROSSING_OUT_OF_POOR, DIRECTION_BETTER, DIRECTION_GREW,
@@ -109,6 +109,11 @@ pub struct MetricsWanted<'a> {
     pub only: &'a [String],
     /// Whether test code is looked at too.
     pub include_tests: bool,
+    /// The sort of the list of the worse objects: a column and whether the largest comes first
+    /// (ADR 0205); the strongest move first if left out.
+    pub sort_worse: Option<(&'a str, bool)>,
+    /// The sort of the list of the better objects.
+    pub sort_better: Option<(&'a str, bool)>,
 }
 
 /// The request for the scans `(base, target)` of `project` as the caller named it.
@@ -129,6 +134,16 @@ pub fn metrics_request(
         .iter()
         .map(|text| parse_judged_metric(text).ok_or_else(invalid))
         .collect::<Result<Vec<_>, _>>()?;
+    let sort = |wanted: Option<(&str, bool)>| {
+        wanted
+            .map(|(column, descending)| {
+                column
+                    .parse()
+                    .map(|column| MetricSort { column, descending })
+                    .map_err(|_| invalid())
+            })
+            .transpose()
+    };
     Ok(MetricsRequest {
         project,
         base,
@@ -136,7 +151,61 @@ pub fn metrics_request(
         level,
         include_tests: wanted.include_tests,
         only,
+        sort: MetricSorts {
+            worse: sort(wanted.sort_worse)?,
+            better: sort(wanted.sort_better)?,
+        },
     })
+}
+
+/// The input of `scans.metrics`: the scans as for `scans.compare` and what to look at (ADR 0114).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct MetricsInput {
+    /// The scans to compare, as for `scans.compare`.
+    #[serde(flatten)]
+    pub compare: CompareInput,
+    /// `module`, `type` or `member`; `member` if left out.
+    #[serde(default)]
+    pub level: Option<String>,
+    /// Whether test code is looked at too; `false` if left out.
+    #[serde(default)]
+    pub include_tests: bool,
+    /// Only objects in which one of these metrics moved: `loc`, `cc`, `mi`, `ce` or
+    /// `instability`; every judged metric if left out.
+    #[serde(default)]
+    pub metrics: Vec<String>,
+    /// How the list of the worse objects is sorted before the cut (ADR 0205).
+    #[serde(default)]
+    pub sort_worse: Option<CompareSort>,
+    /// How the list of the better objects is sorted before the cut.
+    #[serde(default)]
+    pub sort_better: Option<CompareSort>,
+}
+
+impl MetricsInput {
+    /// The request of the use case.
+    ///
+    /// # Errors
+    /// `API-101` for a level, a metric or a sort column that is not known.
+    pub fn request(&self) -> Result<MetricsRequest, CodedError> {
+        fn wanted(sort: Option<&CompareSort>) -> Option<(&str, bool)> {
+            sort.map(|sort| (sort.column.as_str(), sort.descending))
+        }
+        metrics_request(
+            ProjectId::new(self.compare.project),
+            (
+                self.compare.base.map(SnapshotId::new),
+                self.compare.target.map(SnapshotId::new),
+            ),
+            MetricsWanted {
+                level: self.level.as_deref(),
+                only: &self.metrics,
+                include_tests: self.include_tests,
+                sort_worse: wanted(self.sort_worse.as_ref()),
+                sort_better: wanted(self.sort_better.as_ref()),
+            },
+        )
+    }
 }
 
 /// One object whose metrics moved.
