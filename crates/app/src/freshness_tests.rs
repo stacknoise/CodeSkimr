@@ -1,4 +1,4 @@
-//! Which paths differ from the snapshot (ADR 0230).
+//! Which paths differ from the snapshot (ADR 0232).
 
 use codeskimr_application::ports::{DiscoveredFile, PreviousState, SkippedFile};
 use codeskimr_codes::ErrorCode;

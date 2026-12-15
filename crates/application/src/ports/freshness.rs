@@ -1,4 +1,4 @@
-//! Whether the files of a project changed since its newest scan (ADR 0230; adapter: `codeskimr_app`).
+//! Whether the files of a project changed since its newest scan (ADR 0232; adapter: `codeskimr_app`).
 
 use codeskimr_domain::ProjectId;
 

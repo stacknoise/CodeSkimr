@@ -102,7 +102,7 @@ fn definition_with<A: JsonSchema + 'static>(
     Ok(tool)
 }
 
-/// Whether the tool reads from the snapshot of a project and so takes `refresh` (ADR 0230).
+/// Whether the tool reads from the snapshot of a project and so takes `refresh` (ADR 0232).
 fn takes_refresh(name: &str) -> bool {
     !matches!(
         name,
@@ -278,7 +278,7 @@ fn resource_failure(error: &McpError) -> ErrorData {
     ErrorData::resource_not_found(report.description, data)
 }
 
-/// The answer with what `refresh` did, as a field of its own (ADR 0230).
+/// The answer with what `refresh` did, as a field of its own (ADR 0232).
 fn with_refresh(mut answer: Value, report: Option<RefreshReport>) -> Value {
     let field = report.and_then(|found| serde_json::to_value(found).ok());
     if let (Some(value), Some(fields)) = (field, answer.as_object_mut()) {

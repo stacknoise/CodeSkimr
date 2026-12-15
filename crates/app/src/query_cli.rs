@@ -555,7 +555,7 @@ fn context_args(query: &ContextQuery) -> ContextArgs {
 }
 
 /// Whether files of the project changed since the newest scan: `None` if that cannot be told
-/// (ADR 0230 holds the check).
+/// (ADR 0232 holds the check).
 fn stale(session: &Session, around: &Surroundings<'_>) -> Option<bool> {
     let discovery: Arc<dyn FileDiscovery> = build_analysis(&session.config, around.locations)
         .ok()?

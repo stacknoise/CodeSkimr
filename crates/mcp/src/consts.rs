@@ -298,10 +298,10 @@ pub const RESOURCE_TITLE_SEPARATOR: &str = " / ";
 pub const RESOURCE_KIND_COUNT: usize = 3;
 
 /// How many changed paths `snapshot.changed_files` names at most; the rest is counted in
-/// `snapshot.changed_more` (ADR 0230). Fixed limit (ADR 0221): bounds an answer.
+/// `snapshot.changed_more` (ADR 0232). Fixed limit (ADR 0221): bounds an answer.
 pub const STALE_LISTED_FILES: usize = 10;
 
-/// The argument that asks a reading tool to scan first if the folder changed (ADR 0230).
+/// The argument that asks a reading tool to scan first if the folder changed (ADR 0232).
 pub const ARG_REFRESH: &str = "refresh";
 /// The value of `refresh` that leaves the snapshot as it is (the default).
 pub const REFRESH_NEVER: &str = "never";

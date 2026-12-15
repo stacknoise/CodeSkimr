@@ -1,4 +1,4 @@
-# 0230 – MCP answers say if the files changed since the scan
+# 0232 – MCP answers say if the files changed since the scan
 
 Status: accepted (the product owner chose "a hint and a scan on request" on 2026-12-15, concept `agenten-optimum-konzept.md`, wave A, idea 1).
 

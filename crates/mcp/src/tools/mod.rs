@@ -78,7 +78,7 @@ pub struct SnapshotInfo {
     /// Seconds since the snapshot was taken, zero if the clock went backwards.
     pub age_seconds: u64,
     /// Whether a file of the project folder changed, was added or went away since the scan
-    /// (ADR 0230): `true` means the answer may describe code that no longer exists, `false` means
+    /// (ADR 0232): `true` means the answer may describe code that no longer exists, `false` means
     /// the folder is as the scan saw it, `null` means that cannot be told (a Git source, a folder
     /// that cannot be read). `null` never means "current".
     pub stale: Option<bool>,
@@ -172,7 +172,7 @@ pub struct Ports {
     pub pattern_languages: Arc<dyn PatternLanguages>,
     /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
     pub drift: Arc<dyn DriftHistory>,
-    /// Whether the files of a project changed since its newest scan, for `stale` (ADR 0230).
+    /// Whether the files of a project changed since its newest scan, for `stale` (ADR 0232).
     pub freshness: Arc<dyn ProjectFreshness>,
 }
 
@@ -381,7 +381,7 @@ impl Tools {
     }
 
     /// Like [`Self::snapshot_info`], with what the project folder says about the snapshot
-    /// (ADR 0230). With `reuse` a reading of the folder from the last moments may be used again.
+    /// (ADR 0232). With `reuse` a reading of the folder from the last moments may be used again.
     pub(crate) fn fresh_snapshot_info(
         &self,
         project: ProjectId,

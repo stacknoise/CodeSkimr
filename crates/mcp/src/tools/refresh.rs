@@ -1,4 +1,4 @@
-//! `refresh: "if_stale"` of the reading tools (ADR 0230): an incremental scan before the answer,
+//! `refresh: "if_stale"` of the reading tools (ADR 0232): an incremental scan before the answer,
 //! only if the folder changed since the newest snapshot and only for a caller who may scan.
 
 use codeskimr_application::access;

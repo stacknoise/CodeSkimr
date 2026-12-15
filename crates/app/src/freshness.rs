@@ -1,4 +1,4 @@
-//! Whether the files of a project folder changed since its newest scan (ADR 0099, ADR 0230): the
+//! Whether the files of a project folder changed since its newest scan (ADR 0099, ADR 0232): the
 //! one check behind `stale` of the query commands and of every answer of the MCP tools.
 
 use std::collections::{HashMap, HashSet};

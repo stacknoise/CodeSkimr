@@ -1140,7 +1140,7 @@ fn assemble_with(
     )
 }
 
-/// Tools that scan with `scanner` and see the project folder as `freshness` says (ADR 0230).
+/// Tools that scan with `scanner` and see the project folder as `freshness` says (ADR 0232).
 pub fn tools_fresh(scanner: Arc<FakeScanner>, freshness: Arc<FakeFreshness>) -> Tools {
     assemble_fresh(
         limits(),

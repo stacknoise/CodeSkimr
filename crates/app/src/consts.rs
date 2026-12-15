@@ -1078,5 +1078,5 @@ pub const TEMP_SUFFIX: &str = ".tmp";
 pub const TEMP_SEPARATOR: &str = ".";
 
 /// How long an answer about the freshness of a project folder may be handed out again, in
-/// seconds: a chain of tool calls reads the folder once, not once per call (ADR 0230).
+/// seconds: a chain of tool calls reads the folder once, not once per call (ADR 0232).
 pub const FRESHNESS_REUSE_SECONDS: u64 = 2;
