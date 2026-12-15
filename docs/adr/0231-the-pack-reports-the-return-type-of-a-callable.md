@@ -1,4 +1,4 @@
-# 0230 – The pack reports the return type of a callable
+# 0231 – The pack reports the return type of a callable
 
 Status: accepted (issue #1626; the product owner chose "a new symbol field with an ADR" on a decision card on 2026-12-15). Label `blueprint-change`: it adds a field to the symbol and to the names kept as written (`PendingReference`, `docs/references.md`) and one rule to level 1 resolution.
 
