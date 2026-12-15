@@ -78,7 +78,16 @@ const SETTINGS = {
 
 async function fakeLog(page: Page, settings = SETTINGS): Promise<void> {
   await page.route("**/api/v1/commands/mcp_log.list", (route) =>
-    route.fulfill({ json: { schema: 1, calls: CALLS } }),
+    route.fulfill({
+      json: {
+        schema: 1,
+        calls: CALLS,
+        matching: CALLS.length,
+        clients: ["claude-code 2.1", "cursor 0.4"],
+        tools: ["find_usages", "get_symbol", "search_symbols"],
+        projects: [1],
+      },
+    }),
   );
   await page.route("**/api/v1/commands/mcp_log.settings", (route) =>
     route.fulfill({ json: settings }),

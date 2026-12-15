@@ -4,9 +4,8 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Select } from "../../shared/ui/Select";
 import { ALL, SEARCH_ID } from "./consts";
-import { distinct } from "./filter";
 import { mcpLive, setMcpLive } from "./store";
-import type { McpCall, McpFilter } from "./types";
+import type { McpChoices, McpFilter } from "./types";
 import styles from "./McpLogScreen.module.css";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -66,31 +65,28 @@ function TextFilters(props: { filter: McpFilter; set: (part: Partial<McpFilter>)
 const plain = (text: string) => ({ value: text, text });
 
 /** The filter above the table: client, tool, project, errors only and a search. The choices are
- * the values that the loaded calls have. */
+ * the values that the whole log has. */
 export function Filters(props: {
-  calls: readonly McpCall[];
+  choices: McpChoices;
   filter: McpFilter;
   projectName: (id: number) => string;
   onChange: (next: McpFilter) => void;
 }) {
   const set = (part: Partial<McpFilter>) => props.onChange({ ...props.filter, ...part });
   const projects = () =>
-    distinct(
-      props.calls.filter((call) => call.project !== null),
-      (call) => String(call.project),
-    ).map((id) => ({ value: id, text: props.projectName(Number(id)) }));
+    props.choices.projects.map((id) => ({ value: String(id), text: props.projectName(id) }));
   return (
     <div class={styles.filters}>
       <Choice
         label={t(I18N_KEYS.MCP_LOG_FILTER_CLIENT)}
         value={props.filter.client}
-        options={distinct(props.calls, (call) => call.client).map(plain)}
+        options={props.choices.clients.map(plain)}
         onChange={(client) => set({ client })}
       />
       <Choice
         label={t(I18N_KEYS.MCP_LOG_FILTER_TOOL)}
         value={props.filter.tool}
-        options={distinct(props.calls, (call) => call.tool).map(plain)}
+        options={props.choices.tools.map(plain)}
         onChange={(tool) => set({ tool })}
       />
       <Choice

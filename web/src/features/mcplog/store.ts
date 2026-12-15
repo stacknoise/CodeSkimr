@@ -1,16 +1,19 @@
 import { createSignal } from "solid-js";
+import { SORT_DIRECTION } from "../../shared/table/consts";
+import type { SortState } from "../../shared/table/sort";
 import { runCommand } from "../../shared/api/commands";
 import { failed, type Failure } from "../explorer/failure";
 import {
   ALL,
   COMMAND,
+  DEFAULT_SORT,
   LINK_TAG,
   EXPORT_FILE,
   EXPORT_TYPE,
   JSON_INDENT,
   READ_LIMIT,
 } from "./consts";
-import type { McpCall, McpFilter, McpLogOut, McpSettings } from "./types";
+import type { McpCall, McpChoices, McpFilter, McpLogOut, McpSettings } from "./types";
 
 const [calls, setCalls] = createSignal<readonly McpCall[]>([]);
 const [loaded, setLoaded] = createSignal(false);
@@ -18,6 +21,8 @@ const [failure, setFailure] = createSignal<Failure | null>(null);
 const [settings, setSettings] = createSignal<McpSettings | null>(null);
 const [settingsFailure, setSettingsFailure] = createSignal<Failure | null>(null);
 const [live, setLive] = createSignal(true);
+const [matching, setMatching] = createSignal(0);
+const [choices, setChoices] = createSignal<McpChoices>({ clients: [], tools: [], projects: [] });
 
 /** The calls of the last read, the newest first. */
 export const mcpCalls = calls;
@@ -43,14 +48,61 @@ export const NO_FILTER: McpFilter = {
   search: "",
 };
 
-/** Reads the newest calls. A failed read keeps the calls that were shown. */
+const [filter, setFilter] = createSignal<McpFilter>(NO_FILTER);
+const [sort, setSort] = createSignal<SortState | null>(DEFAULT_SORT);
+
+/** What the filter above the table asks for; the server filters before it cuts (ADR 0205). */
+export const mcpFilter = filter;
+export const setMcpFilter = setFilter;
+/** How the table is sorted; the server sorts before it cuts (ADR 0205). */
+export const mcpSort = sort;
+export const setMcpSort = setSort;
+/** How many calls match the filter, before the cut at the limit. */
+export const mcpMatching = matching;
+/** The values the dropdowns of the filter offer: those of the whole log. */
+export const mcpChoices = choices;
+
+/** The input of a read: the filter and the sort as the server takes them. */
+function listInput(): Record<string, unknown> {
+  const asked = filter();
+  const order = sort();
+  return {
+    limit: READ_LIMIT,
+    ...(asked.client === ALL ? {} : { client: asked.client }),
+    ...(asked.tool === ALL ? {} : { tool: asked.tool }),
+    ...(asked.project === ALL ? {} : { project: Number(asked.project) }),
+    ...(asked.errorsOnly ? { errors_only: true } : {}),
+    ...(asked.search.trim() === "" ? {} : { search: asked.search.trim() }),
+    ...(order === null
+      ? {}
+      : {
+          sort: {
+            column: order.column,
+            descending: order.direction === SORT_DIRECTION.descending,
+          },
+        }),
+  };
+}
+
+/** The number of the newest read; an older answer that comes late is dropped. */
+let latestRead = 0;
+
+/** Reads the calls that match the filter, in the order of the sort. A failed read keeps the calls
+ * that were shown. */
 export async function loadMcpLog(signal?: AbortSignal): Promise<void> {
+  const mine = ++latestRead;
   try {
-    const answer = await runCommand<McpLogOut>(COMMAND.list, { limit: READ_LIMIT }, signal);
-    setCalls(answer.calls);
-    setFailure(null);
+    const answer = await runCommand<McpLogOut>(COMMAND.list, listInput(), signal);
+    if (mine === latestRead) {
+      setCalls(answer.calls);
+      setMatching(answer.matching);
+      setChoices({ clients: answer.clients, tools: answer.tools, projects: answer.projects });
+      setFailure(null);
+    }
   } catch (error) {
-    setFailure(failed(error));
+    if (mine === latestRead) {
+      setFailure(failed(error));
+    }
   } finally {
     setLoaded(true);
   }
@@ -104,6 +156,10 @@ export function exportMcpCalls(shown: readonly McpCall[]): void {
 // codeskimr: allow CHK-102 lists the signals of the store to clear, as the reset of another store does
 export function resetMcpLog(): void {
   setCalls([]);
+  setMatching(0);
+  setChoices({ clients: [], tools: [], projects: [] });
+  setFilter(NO_FILTER);
+  setSort(DEFAULT_SORT);
   setLoaded(false);
   setFailure(null);
   setSettings(null);

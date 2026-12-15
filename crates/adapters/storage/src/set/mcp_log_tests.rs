@@ -1,7 +1,8 @@
 use std::num::NonZeroU32;
 
 use codeskimr_application::ports::{
-    McpCall, McpLog, McpLogFilter, McpLogLevel, McpLogLimits, McpState, McpTransport,
+    McpCall, McpLog, McpLogColumn, McpLogFilter, McpLogLevel, McpLogLimits, McpLogSort, McpState,
+    McpTransport,
 };
 use codeskimr_codes::ErrorCode;
 
@@ -146,4 +147,69 @@ fn the_state_is_on_until_written_and_comes_back_as_written() {
     assert_eq!(store.state().unwrap(), off);
     assert!(!off.allows(McpTransport::Stdio));
     assert!(off.allows(McpTransport::Http));
+}
+
+fn slow(at_ms: i64, tool: &str, duration_ms: u64) -> McpCall {
+    McpCall {
+        duration_ms,
+        ..call(at_ms, tool, None)
+    }
+}
+
+fn by_duration(descending: bool, limit: u32, tool: Option<&str>) -> McpLogFilter {
+    McpLogFilter {
+        tool: tool.map(String::from),
+        sort: Some(McpLogSort {
+            column: McpLogColumn::Duration,
+            descending,
+        }),
+        limit,
+        ..McpLogFilter::default()
+    }
+}
+
+fn tools_of(store: &SqliteStore, filter: &McpLogFilter) -> Vec<String> {
+    store
+        .list(filter)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.call.tool)
+        .collect()
+}
+
+#[test]
+fn a_sort_is_applied_before_the_cut() {
+    let store = store();
+    let calls = [
+        slow(1_000, "slowest", 900),
+        slow(2_000, "quick", 5),
+        slow(3_000, "middle", 50),
+        slow(4_000, "other", 7),
+    ];
+    store.insert(&calls, 50).unwrap();
+    assert_eq!(
+        (
+            tools_of(&store, &by_duration(true, 2, None)),
+            tools_of(&store, &by_duration(false, 1, None)),
+            tools_of(&store, &by_duration(false, 10, Some("middle"))),
+        ),
+        (
+            vec!["slowest".to_owned(), "middle".to_owned()],
+            vec!["quick".to_owned()],
+            vec!["middle".to_owned()],
+        )
+    );
+}
+
+#[test]
+fn the_choices_cover_the_whole_log_and_the_count_the_filter() {
+    let store = store();
+    store
+        .insert(&[slow(1_000, "quick", 5), slow(2_000, "middle", 50)], 50)
+        .unwrap();
+    let choices = store.choices(&by_duration(true, 1, Some("quick"))).unwrap();
+    assert_eq!(
+        (choices.matching, choices.tools),
+        (1, vec!["middle".to_owned(), "quick".to_owned()])
+    );
 }

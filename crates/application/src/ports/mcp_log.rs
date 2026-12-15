@@ -7,8 +7,10 @@ use codeskimr_codes::ErrorCode;
 
 use crate::consts::{
     MCP_LEVEL_METADATA, MCP_LEVEL_OFF, MCP_LEVEL_PARAMS_FULL, MCP_LEVEL_PARAMS_SHORT,
-    MCP_LOG_KEEP_BYTES, MCP_LOG_KEEP_COUNT, MCP_LOG_KEEP_MS, MCP_TRANSPORT_HTTP,
-    MCP_TRANSPORT_STDIO,
+    MCP_LOG_COLUMN_CLIENT, MCP_LOG_COLUMN_DURATION, MCP_LOG_COLUMN_PROJECT, MCP_LOG_COLUMN_RESULTS,
+    MCP_LOG_COLUMN_SIZE, MCP_LOG_COLUMN_STATUS, MCP_LOG_COLUMN_SYMBOL, MCP_LOG_COLUMN_TIME,
+    MCP_LOG_COLUMN_TOOL, MCP_LOG_KEEP_BYTES, MCP_LOG_KEEP_COUNT, MCP_LOG_KEEP_MS,
+    MCP_TRANSPORT_HTTP, MCP_TRANSPORT_STDIO,
 };
 use crate::error::CodedError;
 
@@ -155,6 +157,75 @@ pub struct McpCallRow {
     pub call: McpCall,
 }
 
+/// The columns of the log that the list can be sorted by (ADR 0205).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum McpLogColumn {
+    /// When the call started.
+    Time,
+    /// The client.
+    Client,
+    /// The tool.
+    Tool,
+    /// The project.
+    Project,
+    /// The symbol.
+    Symbol,
+    /// How long the call took.
+    Duration,
+    /// The size of the answer.
+    Size,
+    /// The main count of the answer.
+    Results,
+    /// The result: ok, or the code of a failure.
+    Status,
+}
+
+impl McpLogColumn {
+    /// Every column.
+    pub const ALL: [Self; 9] = [
+        Self::Time,
+        Self::Client,
+        Self::Tool,
+        Self::Project,
+        Self::Symbol,
+        Self::Duration,
+        Self::Size,
+        Self::Results,
+        Self::Status,
+    ];
+
+    /// The label the page uses for the column.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Time => MCP_LOG_COLUMN_TIME,
+            Self::Client => MCP_LOG_COLUMN_CLIENT,
+            Self::Tool => MCP_LOG_COLUMN_TOOL,
+            Self::Project => MCP_LOG_COLUMN_PROJECT,
+            Self::Symbol => MCP_LOG_COLUMN_SYMBOL,
+            Self::Duration => MCP_LOG_COLUMN_DURATION,
+            Self::Size => MCP_LOG_COLUMN_SIZE,
+            Self::Results => MCP_LOG_COLUMN_RESULTS,
+            Self::Status => MCP_LOG_COLUMN_STATUS,
+        }
+    }
+
+    /// The column of a label.
+    #[must_use]
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|column| column.label() == label)
+    }
+}
+
+/// How the list is sorted before it is cut: by this column, from the smallest or the largest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct McpLogSort {
+    /// The column to sort by.
+    pub column: McpLogColumn,
+    /// Largest value (or last text) first.
+    pub descending: bool,
+}
+
 /// What the page asks for; an empty filter lists the newest calls.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct McpLogFilter {
@@ -170,8 +241,24 @@ pub struct McpLogFilter {
     pub since_ms: Option<i64>,
     /// Only calls whose symbol or parameters contain this text.
     pub search: Option<String>,
+    /// The sort before the cut at `limit`; the newest calls first if left out.
+    pub sort: Option<McpLogSort>,
     /// At most this many rows.
     pub limit: u32,
+}
+
+/// What the page needs besides the rows: how many rows match the filter and the values the
+/// dropdowns of the filter offer, over the whole log and not over the rows that were listed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct McpLogChoices {
+    /// How many rows match the filter, before the cut.
+    pub matching: u64,
+    /// Every client in the log, alphabetically.
+    pub clients: Vec<String>,
+    /// Every tool in the log, alphabetically.
+    pub tools: Vec<String>,
+    /// Every project id in the log, ascending.
+    pub projects: Vec<u64>,
 }
 
 /// The limits that decide which rows are forgotten (ADR 0131).
@@ -219,11 +306,18 @@ pub trait McpLog: Send + Sync {
     /// `STO-601` and the other `STO` codes of the catalog.
     fn prune(&self, now_ms: i64, limits: &McpLogLimits, busy_ms: u64) -> Result<(), CodedError>;
 
-    /// The newest rows that match `filter`, newest first.
+    /// The rows that match `filter`, sorted by `filter.sort` before the cut at the limit; the
+    /// newest first without a sort.
     ///
     /// # Errors
     /// `STO-601` and the other `STO` codes of the catalog.
     fn list(&self, filter: &McpLogFilter) -> Result<Vec<McpCallRow>, CodedError>;
+
+    /// The number of rows that match `filter` and the values of the dropdowns of the page.
+    ///
+    /// # Errors
+    /// `STO-601` and the other `STO` codes of the catalog.
+    fn choices(&self, filter: &McpLogFilter) -> Result<McpLogChoices, CodedError>;
 
     /// Deletes every row and returns how many there were.
     ///
