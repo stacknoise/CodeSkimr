@@ -83,3 +83,5 @@ export const MENU_ICON_SIZE = 14;
 /** The elements the menu adds to a table: the holder of the gear, the band of hidden columns. */
 export const HOLDER_TAG = "div";
 export const BAND_TAG = "caption";
+/** The two fields of a stored layout. */
+export const LAYOUT_FIELD = { order: "order", hidden: "hidden" } as const;

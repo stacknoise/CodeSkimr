@@ -1,4 +1,4 @@
-import { NO_LAYOUT } from "./consts";
+import { LAYOUT_FIELD, NO_LAYOUT } from "./consts";
 
 /** Which columns of a table are shown and in which order. `order` holds every id of the table,
  * `hidden` the ids that are not shown. The first column is the name of a row: it stays first and
@@ -37,7 +37,10 @@ export function parseLayout(text: string | null, ids: readonly string[]): Column
     const record = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
     const list = (value: unknown): string[] =>
       Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
-    return normalizeLayout(ids, { order: list(record["order"]), hidden: list(record["hidden"]) });
+    return normalizeLayout(ids, {
+      order: list(record[LAYOUT_FIELD.order]),
+      hidden: list(record[LAYOUT_FIELD.hidden]),
+    });
   } catch {
     return defaultLayout(ids);
   }

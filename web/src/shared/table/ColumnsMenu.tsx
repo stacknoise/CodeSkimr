@@ -11,6 +11,7 @@ import {
   COLUMN_ATTRIBUTE,
   BAND_TAG,
   COLUMN_NAME_ATTRIBUTE,
+  COLUMN_SELECTOR,
   HEAD_CELL_SELECTOR,
   HOLDER_TAG,
   MENU_ICON,
@@ -28,7 +29,7 @@ import styles from "./ColumnsMenu.module.css";
 
 /** The names of the columns as the head of the table shows them, by id. */
 function columnNames(table: HTMLElement): Map<string, string> {
-  const heads = table.querySelectorAll<HTMLElement>(`th[${COLUMN_ATTRIBUTE}]`);
+  const heads = table.querySelectorAll<HTMLElement>(COLUMN_SELECTOR);
   return new Map(
     Array.from(heads).map((head) => [
       head.getAttribute(COLUMN_ATTRIBUTE) ?? "",
