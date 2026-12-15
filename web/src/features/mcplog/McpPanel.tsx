@@ -1,4 +1,4 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, type JSX, onMount, Show } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -10,29 +10,10 @@ import { changeMcpSettings, loadMcpSettings, mcpSettings, mcpSettingsFailure } f
 import type { McpSettings } from "./types";
 import styles from "../settings/SettingsScreen.module.css";
 import { Button } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { Pill } from "../../shared/ui/Pill";
+import { TONE } from "../../shared/ui/consts";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
-
-/** One switch of the tab: it changes the setting at once; it shows the setting, not the press, so a
- * change that asks first leaves it as it is. */
-function Switch(props: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <ToggleSwitch
-      class={styles.check}
-      title={props.hint}
-      checked={props.checked}
-      disabled={props.disabled}
-      onChange={props.onChange}
-    >
-      {props.label}
-    </ToggleSwitch>
-  );
-}
 
 /** A change that asks first: switching MCP off and keeping full parameters. */
 const CONFIRM = { off: "off", full: "full" } as const;
@@ -67,80 +48,61 @@ function Question() {
   );
 }
 
-/** What the log keeps and how much it holds now. */
-function Retention(props: { settings: McpSettings }) {
-  const language = () => currentLanguage();
+/** One line of the list: the title and what it does on the left, the control on the right. */
+function Row(props: { title: string; hint: string; children: JSX.Element }) {
   return (
-    <>
-      <p class={styles.note}>
-        {t(I18N_KEYS.MCP_SETTINGS_STATS, {
-          rows: count(props.settings.rows, language()),
-          size: size(props.settings.bytes, language()),
-        })}
-      </p>
-      <p class={styles.note}>
-        {t(I18N_KEYS.MCP_SETTINGS_KEEP, {
-          days: Math.round(props.settings.keep_ms / DAY_MS),
-          count: count(props.settings.keep_count, language()),
-          size: size(props.settings.keep_bytes, language()),
-        })}
-      </p>
-    </>
+    <div class={styles.listRow}>
+      <div>
+        <b>{props.title}</b>
+        <p class={styles.note}>{props.hint}</p>
+      </div>
+      {props.children}
+    </div>
   );
 }
 
-/** The levels of the log as radio buttons, each with what it keeps. */
-function Levels(props: { settings: McpSettings }) {
+/** One switch of the list with its title and what it does. */
+function SwitchRow(props: {
+  title: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
   return (
-    <fieldset class={styles.levels}>
-      <legend>{t(I18N_KEYS.MCP_SETTINGS_LEVEL)}</legend>
-      <For each={LEVELS}>
-        {(level) => (
-          <label class={styles.check} title={t(level.hint)}>
-            <input
-              type="radio"
-              name={LEVEL_GROUP}
-              checked={props.settings.level === level.id}
-              onChange={(event) => {
-                event.currentTarget.checked = props.settings.level === level.id;
-                level.id === LEVEL_FULL
-                  ? setAsking(CONFIRM.full)
-                  : void changeMcpSettings({ level: level.id });
-              }}
-            />
-            <span>
-              {t(level.label)} <span class={styles.muted}>{t(level.hint)}</span>
-            </span>
-          </label>
-        )}
-      </For>
-    </fieldset>
+    <Row title={props.title} hint={props.hint}>
+      <ToggleSwitch
+        label={props.title}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={props.onChange}
+      />
+    </Row>
   );
 }
-
-/** The name of the group of the radio buttons. */
-const LEVEL_GROUP = "mcp-log-level";
 
 /** The master switch and the switches of the two ways. */
 function Switches(props: { settings: McpSettings }) {
   return (
     <>
-      <Switch
-        label={t(I18N_KEYS.MCP_SETTINGS_ENABLED)}
+      <SwitchRow
+        title={t(I18N_KEYS.MCP_SETTINGS_ENABLED)}
         hint={t(I18N_KEYS.MCP_SETTINGS_ENABLED_HINT)}
         checked={props.settings.enabled}
         onChange={(enabled) =>
           enabled ? void changeMcpSettings({ enabled }) : setAsking(CONFIRM.off)
         }
       />
-      <Switch
-        label={t(I18N_KEYS.MCP_SETTINGS_STDIO)}
+      <SwitchRow
+        title={t(I18N_KEYS.MCP_SETTINGS_STDIO)}
+        hint={t(I18N_KEYS.MCP_SETTINGS_STDIO_HINT)}
         checked={props.settings.stdio}
         disabled={!props.settings.enabled}
         onChange={(stdio) => void changeMcpSettings({ stdio })}
       />
-      <Switch
-        label={t(I18N_KEYS.MCP_SETTINGS_HTTP)}
+      <SwitchRow
+        title={t(I18N_KEYS.MCP_SETTINGS_HTTP)}
+        hint={t(I18N_KEYS.MCP_SETTINGS_HTTP_HINT)}
         checked={props.settings.http}
         disabled={!props.settings.enabled}
         onChange={(http) => void changeMcpSettings({ http })}
@@ -149,12 +111,78 @@ function Switches(props: { settings: McpSettings }) {
   );
 }
 
+/** What the chosen level of the log keeps, in words. */
+function levelHint(level: (typeof LEVELS)[number] | undefined): string {
+  return level === undefined ? "" : t(level.hint);
+}
+
+/** The days the log keeps its calls. */
+function keepDays(settings: McpSettings): number {
+  return Math.round(settings.keep_ms / DAY_MS);
+}
+
+/** What the log keeps: a dropdown (the levels go from nothing to everything, so they keep their
+ * order) and, in words, what the chosen level keeps. */
+function LevelRow(props: { settings: McpSettings }) {
+  const level = () => LEVELS.find((entry) => entry.id === props.settings.level);
+  return (
+    <Row title={t(I18N_KEYS.MCP_SETTINGS_LEVEL)} hint={levelHint(level())}>
+      <ChoiceSelect
+        ordered
+        label={t(I18N_KEYS.MCP_SETTINGS_LEVEL)}
+        options={LEVELS.map((entry) => ({ id: entry.id, text: t(entry.label) }))}
+        value={props.settings.level}
+        onChange={(id) =>
+          id === LEVEL_FULL ? setAsking(CONFIRM.full) : void changeMcpSettings({ level: id })
+        }
+      />
+    </Row>
+  );
+}
+
+/** How long and how much the log keeps. */
+function KeepRow(props: { settings: McpSettings }) {
+  const language = () => currentLanguage();
+  return (
+    <Row
+      title={t(I18N_KEYS.MCP_SETTINGS_KEEP_TITLE)}
+      hint={t(I18N_KEYS.MCP_SETTINGS_KEEP, {
+        days: keepDays(props.settings),
+        count: count(props.settings.keep_count, language()),
+        size: size(props.settings.keep_bytes, language()),
+      })}
+    >
+      <Pill tone={TONE.neutral}>
+        {t(I18N_KEYS.MCP_SETTINGS_KEEP_DAYS, { days: keepDays(props.settings) })}
+      </Pill>
+    </Row>
+  );
+}
+
+/** How much the log holds now, and the button that opens it. */
+function LogRow(props: { settings: McpSettings }) {
+  const language = () => currentLanguage();
+  return (
+    <Row
+      title={t(I18N_KEYS.MCP_SETTINGS_LOG_TITLE)}
+      hint={t(I18N_KEYS.MCP_SETTINGS_STATS, {
+        rows: count(props.settings.rows, language()),
+        size: size(props.settings.bytes, language()),
+      })}
+    >
+      <Button onClick={() => navigate(MCP_LOG_ROUTE.path)}>
+        {t(I18N_KEYS.MCP_SETTINGS_OPEN_LOG)}
+      </Button>
+    </Row>
+  );
+}
+
 /** The tab "MCP": the master switch, the switches of the two ways, and what the log keeps
  * (ADR 0131). A change reaches a running client within a second. */
 export function McpPanel() {
   onMount(() => void loadMcpSettings());
   return (
-    <section class={`${styles.panel} ${styles.narrow}`}>
+    <section class={`${styles.panel} ${styles.listPanel}`}>
       <h2>{t(I18N_KEYS.MCP_SETTINGS_TITLE)}</h2>
       <p class={styles.note}>{t(I18N_KEYS.MCP_SETTINGS_NOTE)}</p>
       <Show when={mcpSettingsFailure()}>
@@ -168,17 +196,15 @@ export function McpPanel() {
       </Show>
       <Show when={mcpSettings()}>
         {(settings) => (
-          <>
+          <div class={styles.list}>
             <Switches settings={settings()} />
             <Question />
-            <Levels settings={settings()} />
-            <Retention settings={settings()} />
-          </>
+            <LevelRow settings={settings()} />
+            <KeepRow settings={settings()} />
+            <LogRow settings={settings()} />
+          </div>
         )}
       </Show>
-      <Button onClick={() => navigate(MCP_LOG_ROUTE.path)}>
-        {t(I18N_KEYS.MCP_SETTINGS_OPEN_LOG)}
-      </Button>
     </section>
   );
 }
