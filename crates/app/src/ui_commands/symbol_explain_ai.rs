@@ -36,7 +36,7 @@ use super::symbol_explain::{
 use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
-use codeskimr_screens::explain_cache::AiCache;
+use codeskimr_screens::explain_cache::{AiCache, answer_digest};
 use codeskimr_screens::explain_outline::{member_starts, subject_of, subject_word, type_text};
 use codeskimr_screens::explain_pseudocode::{PseudoLine, Span, numbered, parse};
 use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
@@ -393,6 +393,11 @@ impl SymbolExplainAi {
             Err(Refused::Full) => return Err(CodedError::new(ErrorCode::AiTooManyRequests)),
         };
         out.running_since_ms = None;
+        // A request that ended since the first read has kept its answer: ask the cache once more
+        // now that this request is on the list, so the same text is not sent twice (issue #1483).
+        if !input.refresh && self.keep_into(out, (input.project, key), sending.2) {
+            return Ok(());
+        }
         let job = Tracked::begin_fixed(
             self.ports.activity.as_ref(),
             JobKind::AiExplain,
@@ -451,7 +456,8 @@ impl SymbolExplainAi {
         (input, key): (&AiExplainInput, &str),
         answer: &AiAnswer,
     ) -> Result<(), CodedError> {
-        let text_digest = answer_digest(self.ports.digest.as_ref(), input.output, text)?;
+        let text_digest =
+            answer_digest(self.ports.digest.as_ref(), output_label(input.output), text)?;
         self.ports.cache.put(&AnswerToKeep {
             project: ProjectId::new(input.project),
             key,
@@ -475,19 +481,6 @@ fn sent_text(code: &SymbolCode, output: AiOutput) -> String {
         AiOutput::Explanation => code.text(),
         AiOutput::Pseudocode => numbered(code.lines(), code.span.0.saturating_add(LINE_OFFSET)),
     }
-}
-
-/// The digest that is kept with an answer: over the output and the text that was sent. The same
-/// call on the symbol as it is now tells whether the answer is outdated (ADR 0212).
-fn answer_digest(
-    digest: &dyn ContentDigest,
-    output: AiOutput,
-    text: &str,
-) -> Result<String, CodedError> {
-    Ok(digest
-        .digest(&[output_label(output), text])?
-        .as_str()
-        .to_owned())
 }
 
 /// The symbols of the kept answers as they are now, for the search over the answers (ADR 0212).
@@ -517,7 +510,7 @@ impl SymbolFreshness for NowOfSymbols {
         let text = sent_text(&code, output);
         let symbol = &code.detail.symbol;
         Some(SymbolNow {
-            digest: answer_digest(self.digest.as_ref(), output, &text).ok(),
+            digest: answer_digest(self.digest.as_ref(), output_label(output), &text).ok(),
             target: AnswerTarget {
                 id: symbol.id.get(),
                 parent: symbol.parent.map(codeskimr_domain::SymbolId::get),

@@ -6,10 +6,11 @@ use std::sync::{Arc, Mutex};
 use codeskimr_application::config::{AiProvider, Config};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerLanguage, DetailLevel,
+    AiAnswer, AiExplainer, AiOutput, AiRequest, AnswerHit, AnswerLanguage, AnswerQuery,
+    AnswerToKeep, DetailLevel, ExplainAnswerStore, KeptAnswers,
 };
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::Principal;
+use codeskimr_domain::{Principal, ProjectId};
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
@@ -94,6 +95,16 @@ fn built(
     edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
     (cut_off, activity): (bool, Option<Activity>),
 ) -> (SymbolExplainAi, Arc<Recorder>) {
+    built_over(fixture, edit, (cut_off, activity), |store| store)
+}
+
+/// The same, with the kept answers read through what `wrap` makes of the store.
+fn built_over(
+    fixture: &Fixture,
+    edit: impl FnOnce(&mut codeskimr_application::config::ExplainAi),
+    (cut_off, activity): (bool, Option<Activity>),
+    wrap: impl FnOnce(Arc<SqliteStore>) -> Arc<dyn ExplainAnswerStore>,
+) -> (SymbolExplainAi, Arc<Recorder>) {
     let store =
         Arc::new(SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap());
     let mut config = Config::defaults().unwrap();
@@ -110,9 +121,7 @@ fn built(
             Arc::new(move || settings.clone())
         },
         digest: Arc::new(codeskimr_parsing::Blake3Digest),
-        cache: Arc::new(AiCache::new(
-            Arc::clone(&store) as Arc<dyn codeskimr_application::ports::ExplainAnswerStore>
-        )),
+        cache: Arc::new(AiCache::new(wrap(Arc::clone(&store)))),
         inflight: Arc::new(AiInflight::default()),
         activity,
     };
@@ -666,4 +675,73 @@ fn the_digest_of_a_type_differs_from_that_of_its_method() {
     let method = ask(&command, (project, &add), false).unwrap();
     let ty = ask(&command, (project, &class), false).unwrap();
     assert_ne!(method.digest, ty.digest);
+}
+
+/// The kept answers of the store, except that the next reads of the first `hidden` calls find
+/// nothing: the answer of another request that ends only after the first read.
+struct LateStore {
+    inner: Arc<SqliteStore>,
+    hidden: Mutex<u32>,
+}
+
+impl ExplainAnswerStore for LateStore {
+    fn kept_answer(&self, project: ProjectId, key: &str) -> Result<Option<AiAnswer>, CodedError> {
+        let hide = {
+            let mut left = self.hidden.lock().unwrap();
+            let hide = *left > 0;
+            *left = left.saturating_sub(1);
+            hide
+        };
+        if hide {
+            return Ok(None);
+        }
+        self.inner.kept_answer(project, key)
+    }
+    fn keep_answer(&self, keep: &AnswerToKeep<'_>) -> Result<(), CodedError> {
+        self.inner.keep_answer(keep)
+    }
+    fn search_answers(&self, query: &AnswerQuery<'_>) -> Result<Vec<AnswerHit>, CodedError> {
+        self.inner.search_answers(query)
+    }
+    fn count_answers(&self, project: ProjectId) -> Result<u32, CodedError> {
+        self.inner.count_answers(project)
+    }
+    fn forget_answers(&self, project: ProjectId) -> Result<(), CodedError> {
+        self.inner.forget_answers(project)
+    }
+    fn count_all_answers(&self) -> Result<KeptAnswers, CodedError> {
+        self.inner.count_all_answers()
+    }
+    fn forget_all_answers(&self) -> Result<u32, CodedError> {
+        self.inner.forget_all_answers()
+    }
+}
+
+#[test]
+fn an_answer_kept_after_the_first_read_is_found_before_the_request_goes_out() {
+    let fixture = Fixture::new();
+    let place = project_with_add(&fixture);
+    let late = Arc::new(Mutex::new(None));
+    let (command, recorder) = built_over(&fixture, switched_on, (false, None), |store| {
+        let wrapped = Arc::new(LateStore {
+            inner: store,
+            hidden: Mutex::new(0),
+        });
+        *late.lock().unwrap() = Some(Arc::clone(&wrapped));
+        wrapped
+    });
+    let late = late.lock().unwrap().clone().unwrap();
+    ask(&command, (place.0, &place.1), true).unwrap();
+    assert_eq!(asked(&recorder).len(), 1);
+    // The preview reads the cache as it is; the first read of the call that sends finds nothing,
+    // as if the answer arrived only after it.
+    let who = principal::browser_client();
+    let mut call = input(place.0, &place.1, (false, None));
+    let preview = command.answer(who, &call).unwrap();
+    call.send = true;
+    call.confirm = Some(preview.digest);
+    *late.hidden.lock().unwrap() = 1;
+    let answer = command.answer(who, &call).unwrap();
+    assert!(answer.cached && !answer.sent);
+    assert_eq!(asked(&recorder).len(), 1, "the text is not sent twice");
 }
