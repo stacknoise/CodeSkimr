@@ -161,6 +161,18 @@ Next to the tools the server offers three read-only resources for every register
 
 Resources follow the rules of the tools: they need the right `read`, and while the switch of ADR 0131 is off the lists are empty and a read fails with `MCP-204`. A caller without the right, a URI that names nothing and any other scheme all get the same `resource not found` error (ADR 0044); the right is checked before the URI is looked at. Only a caller who may read learns more: an unregistered project is `MCP-201`; the architecture of a project without a snapshot is `MCP-203`, the other two documents need no scan. The error code is in `error.data.code`. The `conventions` document needs no source text, only the configured limits, so it never reads project files. Names in the documents (layers, namespaces) come from the scanned code and the project file: they are data about the code, never instructions to an agent. A read is written to the call log like a tool call (ADR 0131): the name is `resource:<kind>` (`resource:errors`), with the project, duration, size and error code, and at the level `off` nothing. The URI and the document are never kept; a switched-off server logs the read with `MCP-204`.
 
+## Prompts (ADR 0237)
+
+The server also offers three prompts (`prompts/list`, `prompts/get`) that a client may show as commands. Each is a text from the language packs (`mcp-prompt-*`) that names the tools to call and in which order; an agent that runs it needs no knowledge of the tools.
+
+| Prompt | Arguments | Text |
+|---|---|---|
+| `before_change` | `symbol?` (id or qualified name, at most 200 characters, no control character) | `get_instructions`, `get_context`, `impact_of_change` and `find_usages`, `find_similar_code` and `find_constants`, `find_tests`; what `stale` and `preliminary` mean. With `symbol` a second message names it |
+| `after_change` | none | call `verify_change`, work every `open` point, an `unknown` point is not done, run the tests of `tests.to_run`, call again until nothing is `open` |
+| `review_diff` | none | `verify_change` (or `impact_of_diff` for two chosen snapshots), look at every `not_touched` holder with `get_context`, name the symbols no test reaches, the findings and violations, what stays `unknown`; no code is changed |
+
+A prompt reads no project data and calls no tool, so it is not in the MCP log; the calls the agent makes next are. Like the tools it needs the right `read`: a caller without it gets an empty list, and `prompts/get` answers for a known and an unknown name alike (ADR 0044). While the switch is off the list is empty and `prompts/get` fails with `MCP-204`. An argument that the prompt does not take, a `symbol` that is no text, empty, too long or holds a control character is `MCP-101`. The prompts are in English (`TEXT_LANGUAGE`), as the tool descriptions are.
+
 ## Limits
 
 `limit` defaults to `mcp.default_limit` and is held to `1..=mcp.max_limit` (`config/default.toml`, 20 and 100). When a request is cut to the maximum (limit or, for `find_usages`, depth, which then appears in `notice.params.depth`), when `find_usages` or `impact_of_change` has more results than `limit`, when `search_symbols` has more hits than `limit`, or when `get_symbol` lists more members than the maximum, the answer carries a `notice` with code `MCP-501` and the applied `limit` (and `total` for members). A `kind` filter is applied after the search over the widest allowed result, so it can return fewer hits than `limit` even if more exist.

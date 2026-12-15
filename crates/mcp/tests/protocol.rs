@@ -40,6 +40,20 @@ impl Client {
         self.receive().await
     }
 
+    /// Sends `initialize` and returns the answer.
+    async fn initialize(&mut self, id: u64) -> Value {
+        self.call(
+            id,
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "0"}
+            }),
+        )
+        .await
+    }
+
     /// The names of the tools the server lists for this caller.
     async fn tool_names(&mut self, id: u64) -> Vec<String> {
         let listed = self.call(id, "tools/list", json!({})).await;
@@ -107,17 +121,7 @@ async fn serve(server: McpServer) -> Client {
         reader: BufReader::new(read),
         writer: write,
     };
-    let init = client
-        .call(
-            1,
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"}
-            }),
-        )
-        .await;
+    let init = client.initialize(1).await;
     assert_eq!(init["result"]["serverInfo"]["name"], "codeskimr");
     client
         .send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
@@ -454,17 +458,7 @@ const ARCHITECTURE_URI: &str = "codeskimr://1/architecture";
 #[tokio::test]
 async fn the_server_announces_resources() {
     let mut client = connected().await;
-    let init = client
-        .call(
-            2,
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"}
-            }),
-        )
-        .await;
+    let init = client.initialize(2).await;
     assert!(init["result"]["capabilities"]["resources"].is_object());
 }
 
@@ -844,6 +838,103 @@ async fn a_read_of_a_resource_on_a_switched_off_server_is_logged_with_mcp_204() 
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].tool, "resource:architecture");
     assert_eq!(calls[0].code, Some(ErrorCode::McpSwitchedOff));
+}
+
+#[tokio::test]
+async fn the_server_announces_three_prompts_and_the_one_argument() {
+    let mut client = connected().await;
+    let init = client.initialize(2).await;
+    assert!(init["result"]["capabilities"]["prompts"].is_object());
+    let listed = client.call(3, "prompts/list", json!({})).await;
+    let prompts = listed["result"]["prompts"].as_array().unwrap();
+    let names: Vec<_> = prompts
+        .iter()
+        .map(|p| p["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["before_change", "after_change", "review_diff"]);
+    assert_eq!(prompts[0]["arguments"][0]["name"], "symbol");
+    assert_eq!(prompts[0]["arguments"][0]["required"], false);
+    assert!(prompts[1]["arguments"].is_null());
+    assert_ne!(prompts[0]["description"].as_str().unwrap(), "");
+}
+
+#[tokio::test]
+async fn a_prompt_names_the_tools_and_puts_the_symbol_in_a_line_of_its_own() {
+    let mut client = connected().await;
+    let got = client
+        .call(
+            2,
+            "prompts/get",
+            json!({"name": "before_change", "arguments": {"symbol": "App.Domain.Order"}}),
+        )
+        .await;
+    let messages = got["result"]["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 2);
+    assert!(
+        messages[0]["content"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("`get_context`")
+    );
+    assert_eq!(
+        messages[1]["content"]["text"],
+        "Symbol to change: App.Domain.Order"
+    );
+    let after = client
+        .call(3, "prompts/get", json!({"name": "after_change"}))
+        .await;
+    let text = after["result"]["messages"][0]["content"]["text"]
+        .as_str()
+        .unwrap();
+    assert!(text.contains("`verify_change`") && text.contains("`unknown`"));
+    assert_eq!(after["result"]["messages"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_prompt_refuses_arguments_it_does_not_take_and_symbols_that_are_no_symbols() {
+    let mut client = connected().await;
+    let too_long = "x".repeat(201);
+    let bad = [
+        json!({"name": "before_change", "arguments": {"symbol": too_long}}),
+        json!({"name": "before_change", "arguments": {"symbol": "a\nb"}}),
+        json!({"name": "before_change", "arguments": {"symbol": 7}}),
+        json!({"name": "before_change", "arguments": {"other": "x"}}),
+        json!({"name": "after_change", "arguments": {"symbol": "x"}}),
+    ];
+    for (id, params) in (2..).zip(bad) {
+        let got = client.call(id, "prompts/get", params).await;
+        assert_eq!(got["error"]["data"]["code"], "MCP-101", "{got}");
+    }
+}
+
+#[tokio::test]
+async fn a_caller_without_the_right_to_read_sees_and_gets_no_prompt() {
+    let mut client = connected_as(Principal::limited(PermissionSet::none())).await;
+    let listed = client.call(2, "prompts/list", json!({})).await;
+    assert_eq!(listed["result"]["prompts"], json!([]));
+    let known = client
+        .call(3, "prompts/get", json!({"name": "after_change"}))
+        .await;
+    let unknown = client
+        .call(4, "prompts/get", json!({"name": "no_such_prompt"}))
+        .await;
+    assert!(known["error"].is_object(), "{known}");
+    assert_eq!(known["error"]["data"], unknown["error"]["data"]);
+}
+
+#[tokio::test]
+async fn a_server_that_is_switched_off_lists_and_gets_no_prompt() {
+    let off = McpState {
+        enabled: false,
+        ..McpState::default()
+    };
+    let (mut client, _watcher) = observed(off).await;
+    let listed = client.call(2, "prompts/list", json!({})).await;
+    assert_eq!(listed["result"]["prompts"], json!([]));
+    let got = client
+        .call(3, "prompts/get", json!({"name": "after_change"}))
+        .await;
+    assert_eq!(got["error"]["data"]["code"], "MCP-204");
 }
 
 #[tokio::test]
