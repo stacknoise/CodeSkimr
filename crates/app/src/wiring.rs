@@ -6,10 +6,12 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::convention_figures::ScanConventions;
 use crate::rules_check::DriftRules;
 use crate::starting_folders::AbapGitStartingFolders;
 use codeskimr_application::alerts::AlertStep;
 use codeskimr_application::config::{Config, Level2, Runtime};
+use codeskimr_application::conventions::ConventionStep;
 use codeskimr_application::drift::DriftStep;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
@@ -151,12 +153,11 @@ pub fn scanner_over(
         max_workers: config.scan.max_workers,
         max_left_out_listed: config.scan.max_left_out_listed,
     };
-    Scanner::new(ports, &ids, events.clone())
+    new_scanner(ports, (&ids, &events), analysis, (store, locations))
         .with_locks(Arc::new(FileScanLocks::new(locations)))
         .with_memory(crate::memory_limit::scan_limit(config))
         .with_level2(pass)
         .with_alerts(alert_step(store, events))
-        .with_drift(drift_step(store))
         .with_reports(ReportStep::new(store.clone(), Arc::new(SystemClock)))
 }
 
@@ -172,10 +173,40 @@ fn scan_source(locations: &Locations, secrets: &Arc<Secrets>) -> impl SourceProv
     )
 }
 
+/// A scanner with the steps that write to the point of the scan in `trend_points`: the drift
+/// (ADR 0219) and the convention check (issue #1457).
+fn new_scanner(
+    ports: ScannerPorts,
+    (ids, events): (&Arc<ProjectIds>, &EventBus),
+    analysis: &Analysis,
+    (store, locations): (&Arc<SqliteStore>, &Locations),
+) -> Scanner {
+    Scanner::new(ports, ids, events.clone())
+        .with_drift(drift_step(store))
+        .with_conventions(convention_step(analysis, store, locations))
+}
+
 /// The drift step of ADR 0219 over the store: the rules judge over its references.
 fn drift_step(store: &Arc<SqliteStore>) -> DriftStep {
     DriftStep::new(
         Arc::new(DriftRules::new(store.clone(), Arc::new(Blake3Digest))),
+        store.clone(),
+    )
+}
+
+/// The convention step of issue #1457: the files of a project folder are checked over the language
+/// packs of `analysis`, and the counts are written to the store.
+fn convention_step(
+    analysis: &Analysis,
+    store: &Arc<SqliteStore>,
+    locations: &Locations,
+) -> ConventionStep {
+    ConventionStep::new(
+        Arc::new(ScanConventions::new(
+            Arc::clone(&analysis.discovery),
+            Arc::clone(&analysis.analyzer),
+            locations.clone(),
+        )),
         store.clone(),
     )
 }

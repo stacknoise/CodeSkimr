@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
 use codeskimr_application::drift::{DriftFigures, DriftHistory, DriftPoint, DriftStore};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ids::{project_of_raw, project_of_snapshot};
@@ -381,6 +382,12 @@ impl DriftStore for SqliteStore {
     forward! { DriftStore via of_snapshot:
         fn stored_digest(&self, snapshot: SnapshotId) -> Result<Option<String>, CodedError>;
         fn record_drift(&self, snapshot: SnapshotId, figures: &DriftFigures) -> Result<(), CodedError>;
+    }
+}
+
+impl ConventionStore for SqliteStore {
+    forward! { ConventionStore via of_snapshot:
+        fn record_conventions(&self, snapshot: SnapshotId, figures: &ConventionFigures) -> Result<(), CodedError>;
     }
 }
 
