@@ -204,13 +204,14 @@ impl ContainerIndexRunner {
         Ok(format!("{}{random:024x}", owner_tag(data_dir)))
     }
 
-    /// Makes the volume and the container and copies the project in.
+    /// Makes the volume and the container and copies the project in; gives the id of the container,
+    /// by which every later call names it.
     fn prepare(
         engine: &dyn ContainerEngine,
         job: &IndexJob<'_>,
         spec: &ContainerSpec,
         cancel: &CancelToken,
-    ) -> Result<(), ContainerRunError> {
+    ) -> Result<String, ContainerRunError> {
         let args = create_args(spec).map_err(|error| failed(Failure::Spec(error)))?;
         if let Some((volume, _)) = &spec.volume {
             engine
@@ -224,12 +225,13 @@ impl ContainerIndexRunner {
         let root = job.permit.project_root();
         let files = project_files(root).map_err(|error| failed(Failure::Copy(error)))?;
         let copy = CopyIn {
-            container: &spec.name,
+            container: &id,
             root,
             files: &files,
             work: WORK_DIR,
         };
-        engine.copy_in(&copy, cancel).map_err(started_failed)
+        engine.copy_in(&copy, cancel).map_err(started_failed)?;
+        Ok(id)
     }
 
     fn run_container(
@@ -242,7 +244,7 @@ impl ContainerIndexRunner {
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
-        Self::prepare(engine, job, spec, cancel)?;
+        let id = Self::prepare(engine, job, spec, cancel)?;
         if cancel.is_cancelled() {
             return Err(ContainerRunError::Cancelled);
         }
@@ -251,7 +253,7 @@ impl ContainerIndexRunner {
             .recheck()
             .map_err(ContainerRunError::NotConfirmed)?;
         let exit = engine
-            .start(&spec.name, job.limits.timeout, cancel)
+            .start(&id, job.limits.timeout, cancel)
             .map_err(started_failed)?;
         if exit.out_of_memory {
             return Err(ContainerRunError::MemoryLimit);
@@ -259,13 +261,13 @@ impl ContainerIndexRunner {
         if exit.code != Some(0) {
             return Err(failed(Failure::Exit(exit.code)));
         }
-        self.fetch_index(engine, &spec.name, job.limits.max_output_bytes, cancel)
+        self.fetch_index(engine, &id, job.limits.max_output_bytes, cancel)
     }
 
     fn fetch_index(
         &self,
         engine: &dyn ContainerEngine,
-        name: &str,
+        container: &str,
         largest: u64,
         cancel: &CancelToken,
     ) -> Result<IndexArtifact, ContainerRunError> {
@@ -277,7 +279,7 @@ impl ContainerIndexRunner {
         engine
             .copy_out(
                 &CopyOut {
-                    container: name,
+                    container,
                     from: CONTAINER_INDEX_FILE,
                     to: &target,
                     max_bytes: largest,

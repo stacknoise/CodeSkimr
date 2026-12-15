@@ -275,6 +275,8 @@ export const DELTA_SIGN = { up: "+", down: "−" } as const;
 export const METRIC_DECIMALS = 2;
 /** The id of the box of the list of what got worse and of what got better. */
 export const METRICS_LIST = { worse: "worse", better: "better" } as const;
+/** The input field with the sort of each of the two lists of the metrics. */
+export const METRICS_SORT_FIELD = { worse: "sort_worse", better: "sort_better" } as const;
 /** The prefix of the key under which the widths of the columns of a list are kept. */
 export const METRICS_TABLE_KEY = "change-metrics-";
 /** The columns of the two lists of the view "Metrics", by id. */

@@ -9,8 +9,8 @@ import type { SnapshotEntry, SnapshotListAnswer } from "../scan/types";
 import type { ChangeAddress } from "./address";
 import { changeFilter, filterInput, kindsOf, patchFilter, resetFilter } from "./filter";
 import { SORT_DIRECTION } from "../../shared/table/consts";
-import { compareOrder, impactOrder, sortCompareBy, sortImpactBy } from "./order";
-import { COMMAND, METRIC_ALL, METRICS_LEVEL, MIN_SCANS, TAB } from "./consts";
+import { compareOrder, impactOrder, METRICS_ORDER, sortCompareBy, sortImpactBy } from "./order";
+import { COMMAND, METRIC_ALL, METRICS_LEVEL, METRICS_SORT_FIELD, MIN_SCANS, TAB } from "./consts";
 import { factsOf, firstToSelect, impactRows } from "./rows";
 import { metricAvailable } from "./metrics";
 import type { ChangeAnswer, MetricsAnswer, Selection } from "./types";
@@ -63,6 +63,36 @@ export const changeMetricsMetric = metricsMetric;
 /** Narrows the lists of the metrics to one metric. */
 export const showMetricsMetric = setMetricsMetric;
 
+/** The sort the server applies to each of the two lists of the metrics before it cuts them
+ * (ADR 0205): that of the table of the list. */
+function metricsSortInput(): Record<string, { column: string; descending: boolean }> {
+  const input: Record<string, { column: string; descending: boolean }> = {};
+  const sides = [
+    { field: METRICS_SORT_FIELD.worse, state: METRICS_ORDER.worse[0]() },
+    { field: METRICS_SORT_FIELD.better, state: METRICS_ORDER.better[0]() },
+  ];
+  for (const { field, state } of sides) {
+    if (state !== null) {
+      input[field] = {
+        column: state.column,
+        descending: state.direction === SORT_DIRECTION.descending,
+      };
+    }
+  }
+  return input;
+}
+
+/** The sort the metrics that are shown were read with, as text. */
+let loadedMetricsSort = "";
+
+/** Reads the metrics again if the sort of one of the two lists holds back other objects than the
+ * answer that is shown was read with. */
+export function reloadMetricsForSort(project: number): void {
+  if (metrics() !== null && JSON.stringify(metricsSortInput()) !== loadedMetricsSort) {
+    void loadMetrics(project);
+  }
+}
+
 /** Reads the metric changes between the two scans of the answer that is shown (`scans.metrics`),
  * for the level that is chosen. The pair is the one the comparison resolved, so both views show the
  * same two scans. */
@@ -74,14 +104,17 @@ export async function loadMetrics(project: number): Promise<void> {
   const mine = ++latestMetrics;
   setMetricsReading(true);
   setMetricsFailure(null);
+  const sort = metricsSortInput();
   try {
     const read = await runCommand<MetricsAnswer>(COMMAND.metrics, {
       project,
       base: compared.base.snapshot,
       target: compared.target.snapshot,
       level: metricsLevel(),
+      ...sort,
     });
     if (mine === latestMetrics) {
+      loadedMetricsSort = JSON.stringify(sort);
       setMetrics(read);
     }
   } catch (error) {

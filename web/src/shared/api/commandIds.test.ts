@@ -11,6 +11,13 @@ const REGISTRY_TESTS = "../crates/app/src/ui_commands/tests.rs";
 const SOURCE_ROOT = "src";
 const LIST_START = "const COMMAND_IDS";
 const LIST_END = "];";
+/** Commands of the registry that the web code does not call on purpose, each with its reason. A new
+ * command either gets a call in the web code or a line here. */
+const NOT_CALLED_BY_WEB: Record<string, string> = {
+  "mcp_log.export": "the export of the MCP log is a command of the console",
+  "scans.compare":
+    "the screen of the changes asks `scans.impact`, which holds everything this one answers",
+};
 const QUOTED = /"([a-z0-9_.]+)"/g;
 /** A literal in a call of `runCommand`, with or without a type argument. */
 const CALL = /runCommand(?:<[^(]*>)?\(\s*"([a-z0-9_.]+)"/g;
@@ -73,5 +80,21 @@ describe("the command ids of the web code", () => {
     }
     expect(named).toBeGreaterThan(50);
     expect(unknown).toEqual([]);
+  });
+
+  it("has a call in the web code for every command of the registry, or a reason not to", () => {
+    // Any string literal with the id counts: a few commands are named by a constant of their own
+    // (`PREFERENCES_GET`) that the patterns above do not see.
+    const called = new Set<string>();
+    for (const file of sourceFiles(SOURCE_ROOT)) {
+      for (const match of readFileSync(file, "utf8").matchAll(QUOTED)) {
+        called.add(match[1] as string);
+      }
+    }
+    const missing = [...ids].filter((id) => !called.has(id) && !(id in NOT_CALLED_BY_WEB));
+    // A reason that has become false (the web code calls the command now) must go.
+    const outdated = Object.keys(NOT_CALLED_BY_WEB).filter((id) => called.has(id) || !ids.has(id));
+    expect(missing).toEqual([]);
+    expect(outdated).toEqual([]);
   });
 });

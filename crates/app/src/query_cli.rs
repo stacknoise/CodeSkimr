@@ -295,6 +295,7 @@ fn metrics_answer(
             level: options.level.as_deref(),
             only: &options.only,
             include_tests: options.include_tests,
+            ..MetricsWanted::default()
         },
     )?;
     let found =

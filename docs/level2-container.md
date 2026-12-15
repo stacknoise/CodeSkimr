@@ -108,7 +108,7 @@ Required before the runner is wired in (all done except the last item; step 2b-2
 - `inspect` of the container after `create` confirms the hardening (user, read-only root,
   capabilities, network, memory, swap, CPU and process limits, memory file systems and name server) that
   the argument list asked for. An entry of `SecurityOpt` other than `no-new-privileges` is refused
-  (`label=disable`, `apparmor=unconfined`, ...). The read-back uses the id that `create` printed, not the name.
+  (`label=disable`, `apparmor=unconfined`, ...). The read-back and every later call (copy in, start, copy out, logs, attach, background start) name the container by the id that `create` printed, not by its name.
 - Podman, Docker Desktop on Windows and macOS (the modes of files that come from a Windows host)
   and rootless Docker are measured.
 

@@ -156,6 +156,26 @@ export function readTexts() {
 
 const SHELL = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets/shell.html"), "utf8");
 
+/** The font files of the page, with the package of the UI that holds each (same files as `web/src/app/fonts.css`). */
+const FONT_FILES = [
+  ["inter-latin-ext-wght-normal.woff2", "inter"],
+  ["inter-latin-wght-normal.woff2", "inter"],
+  ["jetbrains-mono-latin-ext-wght-normal.woff2", "jetbrains-mono"],
+  ["jetbrains-mono-latin-wght-normal.woff2", "jetbrains-mono"],
+];
+
+/** Copies the fonts of the UI below `out/fonts`, so the page looks like the UI and stays offline. */
+function copyFonts(out) {
+  mkdirSync(join(out, "fonts"), { recursive: true });
+  for (const [file, name] of FONT_FILES) {
+    const from = join(ROOT, "web/node_modules/@fontsource-variable", name, "files", file);
+    if (!existsSync(from)) {
+      throw new Error(`the font ${file} is missing: run "npm ci" in web/ first`);
+    }
+    copyFileSync(from, join(out, "fonts", file));
+  }
+}
+
 /** Builds everything below `out`. */
 export function build(out) {
   const rows = readIndex(readFileSync(join(MANUAL, "README.md"), "utf8"));
@@ -183,9 +203,10 @@ export function build(out) {
   const nav = JSON.stringify(rows.map((row) => ({ en: row.file.en, de: row.file.de, title: row.title })));
   writeFileSync(join(out, "index.html"), SHELL.replace("<!--ARTICLES-->", articles).replace("<!--NAV-->", escapeHtml(nav))
       .replace("<!--TEXTS-->", escapeHtml(JSON.stringify(readTexts()))));
-  for (const name of ["manual.css", "manual.js"]) {
+  for (const name of ["manual.css", "manual.js", "fonts.css"]) {
     copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets", name), join(out, name));
   }
+  copyFonts(out);
   copyFileSync(join(ROOT, "web/src/shared/theme/tokens.css"), join(out, "tokens.css"));
   copyFileSync(join(ROOT, "web/public/theme-init.js"), join(out, "theme-init.js"));
   return { chapters: rows.length, screens: shots.size };

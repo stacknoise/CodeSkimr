@@ -484,6 +484,11 @@ fn find_shape(
 /// at the limit and says how many places it left out.
 #[must_use]
 pub fn find_patterns(rules: &[PatternRule], types: &[TypeFacts]) -> PatternsFound {
+    cut_at_limit(all_places(rules, types))
+}
+
+/// Every place of every rule, ordered by pattern, qualified name and role, before the cut.
+pub(crate) fn all_places(rules: &[PatternRule], types: &[TypeFacts]) -> Vec<PatternPlace> {
     let index = Index::of(types);
     let mut places: Vec<PatternPlace> = rules
         .iter()
@@ -500,6 +505,11 @@ pub fn find_patterns(rules: &[PatternRule], types: &[TypeFacts]) -> PatternsFoun
     places.dedup_by(|a, b| {
         (a.pattern, a.symbol, a.role, a.group) == (b.pattern, b.symbol, b.role, b.group)
     });
+    places
+}
+
+/// Cuts the places at the limit and says how many it left out.
+pub(crate) fn cut_at_limit(mut places: Vec<PatternPlace>) -> PatternsFound {
     let left_out = places.len().saturating_sub(PATTERN_PLACE_LIMIT);
     places.truncate(PATTERN_PLACE_LIMIT);
     PatternsFound { places, left_out }

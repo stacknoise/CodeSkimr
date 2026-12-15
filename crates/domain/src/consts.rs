@@ -49,6 +49,18 @@ pub const SORT_COLUMN_VISIBILITY: &str = "visibility";
 pub const SORT_COLUMN_USAGES: &str = "usages";
 /// Label of `ChangeColumn::State`.
 pub const SORT_COLUMN_STATE: &str = "state";
+/// Label of `MetricColumn::Object`.
+pub const METRIC_COLUMN_OBJECT: &str = "object";
+/// Label of `MetricColumn::Owner`.
+pub const METRIC_COLUMN_OWNER: &str = "owner";
+/// Label of `MetricColumn::File`.
+pub const METRIC_COLUMN_FILE: &str = "file";
+/// Label of `MetricColumn::Metric`.
+pub const METRIC_COLUMN_METRIC: &str = "metric";
+/// Label of `MetricColumn::Values`.
+pub const METRIC_COLUMN_VALUES: &str = "values";
+/// Label of `MetricColumn::Change`.
+pub const METRIC_COLUMN_CHANGE: &str = "change";
 
 /// Name of the module that holds every symbol outside all namespaces and modules (ADR 0201).
 pub const ROOT_MODULE_NAME: &str = "(root)";
@@ -637,6 +649,12 @@ pub const CERTAINTY_PROBABLE: &str = "probable";
 pub const HINT_IGNORED: char = '_';
 /// The most places one search for patterns returns (ADR 0152).
 pub const PATTERN_PLACE_LIMIT: usize = 10_000;
+/// The column of the places of patterns that holds the pattern (ADR 0205).
+pub const PLACE_COLUMN_PATTERN: &str = "pattern";
+/// The column of the places of patterns that holds the role of the symbol.
+pub const PLACE_COLUMN_ROLE: &str = "role";
+/// The column of the places of patterns that holds how sure the place is.
+pub const PLACE_COLUMN_CERTAINTY: &str = "certainty";
 
 /// Offset between a zero-based line of the index and the one-based line people read. The one
 /// place of this value for every crate (issue #784).

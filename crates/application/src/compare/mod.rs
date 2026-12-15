@@ -28,8 +28,10 @@ use crate::error::CodedError;
 use crate::ports::{
     AnnotationFilter, AnnotationStore, CodeIndex, ComparisonSource, ScanEntry, UsageIndex,
 };
-pub use metrics::{MetricComparison, MetricRules, MetricsRequest};
-pub use metrics_wire::{MetricChangeOut, MetricsAnswer, MetricsWanted, MoveOut, metrics_request};
+pub use metrics::{MetricComparison, MetricRules, MetricSorts, MetricsRequest};
+pub use metrics_wire::{
+    MetricChangeOut, MetricsAnswer, MetricsInput, MetricsWanted, MoveOut, metrics_request,
+};
 pub use report::{
     BridgedUsage, CompareInput, CompareSort, ComparisonRequest, CriticalChange, CriticalOutcome,
     FilterWanted, Impact, ImpactUsage, LayerChange, LayerChanges, ListWindow, Listed,

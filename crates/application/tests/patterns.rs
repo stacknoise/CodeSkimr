@@ -213,3 +213,22 @@ mod cases {
         assert!(factory.contains(&("make_rule".to_owned(), "creator".to_owned())));
     }
 }
+
+#[test]
+fn a_sort_by_an_unknown_column_is_refused_and_a_known_one_is_read() {
+    use codeskimr_application::compare::CompareSort;
+    use codeskimr_application::patterns::place_sort;
+    let wanted = |column: &str| CompareSort {
+        column: column.to_owned(),
+        descending: true,
+    };
+    let order = vec!["strategy".to_owned()];
+    assert_eq!(
+        (
+            place_sort(Some(&wanted("nonsense")), &order).is_err(),
+            place_sort(Some(&wanted("role")), &order).is_ok_and(|sort| sort.is_some()),
+            place_sort(None, &order).is_ok_and(|sort| sort.is_none()),
+        ),
+        (true, true, true)
+    );
+}
