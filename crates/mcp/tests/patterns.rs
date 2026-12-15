@@ -14,6 +14,8 @@ fn args() -> PatternsArgs {
         project: None,
         pattern: None,
         certainty: None,
+        sort: None,
+        descending: None,
         limit: Some(3),
     }
 }
@@ -86,4 +88,44 @@ fn a_principal_without_the_read_right_is_refused() {
     let nobody = Principal::limited(PermissionSet::none().with(Permission::Scan));
     let failure = tools().find_patterns(&nobody, &args()).unwrap_err();
     assert_eq!(failure.code(), ErrorCode::PermissionDenied);
+}
+
+#[test]
+fn the_places_follow_the_sort_and_an_unknown_column_is_refused() {
+    let roles = |descending: bool| {
+        let sorted = PatternsArgs {
+            sort: Some("role".to_owned()),
+            descending: Some(descending),
+            limit: Some(10),
+            ..args()
+        };
+        let answer = tools()
+            .find_patterns(&Principal::local_owner(), &sorted)
+            .unwrap();
+        answer["places"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|place| place["role"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let (up, down) = (roles(false), roles(true));
+    let (mut ascending, mut descending) = (up.clone(), down.clone());
+    ascending.sort();
+    descending.sort();
+    descending.reverse();
+    let unknown = PatternsArgs {
+        sort: Some("nonsense".to_owned()),
+        ..args()
+    };
+    let refused = tools().find_patterns(&Principal::local_owner(), &unknown);
+    assert_eq!(
+        (
+            up == ascending,
+            down == descending,
+            up.len() > 1,
+            refused.is_err()
+        ),
+        (true, true, true, true)
+    );
 }

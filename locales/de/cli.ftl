@@ -426,6 +426,8 @@ cli-syntax-errors-problem-unexpected = { $line }:{ $column }  unerwartet `{ $det
 cli-cmd-patterns = Die Entwurfsmuster auflisten, die die Struktur des neuesten Snapshots zeigt (die Antwort des Befehls patterns.find); eine Näherung und ein Hinweis, kein Gütesiegel
 cli-arg-pattern = Nur die Fundstellen dieses Musters (die Kennung seiner Lektion, zum Beispiel observer)
 cli-arg-certainty = Nur die Fundstellen dieser Sicherheit
+cli-arg-patterns-sort = Die Fundstellen vor dem Kürzen nach dieser Spalte sortieren: pattern, symbol, path, role oder certainty
+cli-arg-patterns-descending = Mit --sort: letzter Text zuerst
 cli-patterns-none = Kein Entwurfsmuster gefunden.
 cli-patterns-head = { $count ->
     [one] Eine Fundstelle eines Entwurfsmusters (eine Näherung, kein Gütesiegel):

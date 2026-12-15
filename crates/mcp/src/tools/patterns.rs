@@ -1,14 +1,14 @@
 //! `find_patterns` (ADR 0152).
 
 use codeskimr_application::access;
-use codeskimr_application::patterns::{PatternsOut, PlaceOut, find_in_project};
-use codeskimr_domain::{PATTERN_RULES, PatternCertainty, Principal};
+use codeskimr_application::patterns::{PatternsOut, PlaceOut, find_in_project_sorted};
+use codeskimr_domain::{PATTERN_RULES, PatternCertainty, PlaceColumn, PlaceSort, Principal};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{SnapshotInfo, Tools, to_json, truncation_notice};
+use super::{SnapshotInfo, Tools, optional_label, to_json, truncation_notice};
 use crate::args::PatternsArgs;
-use crate::consts::{ARG_CERTAINTY, ARG_PATTERN, READ_TOOL_PERMISSION};
+use crate::consts::{ARG_CERTAINTY, ARG_PATTERN, ARG_SORT, READ_TOOL_PERMISSION};
 use crate::error::{CodeReport, McpError};
 
 #[derive(Serialize)]
@@ -46,6 +46,17 @@ fn known_certainty(asked: Option<&str>) -> Result<Option<PatternCertainty>, McpE
         .transpose()
 }
 
+/// The sort that was asked for, or the error for an unknown column.
+fn sort_of(args: &PatternsArgs) -> Result<Option<PlaceSort>, McpError> {
+    Ok(
+        optional_label::<PlaceColumn>(args.sort.as_deref(), ARG_SORT)?.map(|column| PlaceSort {
+            column,
+            descending: args.descending.unwrap_or(false),
+            patterns: Vec::new(),
+        }),
+    )
+}
+
 fn filtered(
     found: PatternsOut,
     pattern: Option<&str>,
@@ -68,7 +79,7 @@ impl Tools {
     ///
     /// # Errors
     /// `AUTH-401` if the principal may not read, `MCP-201` and `MCP-203` for the project, `MCP-101`
-    /// for an unknown pattern or certainty, or the code of a failing port.
+    /// for an unknown pattern, certainty or sort column, or the code of a failing port.
     pub fn find_patterns(
         &self,
         principal: &Principal,
@@ -77,11 +88,13 @@ impl Tools {
         access::require(principal, READ_TOOL_PERMISSION)?;
         let pattern = known_pattern(args.pattern.as_deref())?;
         let certainty = known_certainty(args.certainty.as_deref())?;
+        let sort = sort_of(args)?;
         let scope = self.scope(args.project)?;
         let limit = self.apply_limit(args.limit);
-        let found = find_in_project(
+        let found = find_in_project_sorted(
             (self.projects.as_ref(), self.pattern_languages.as_ref()),
             scope.project.id.get(),
+            sort.as_ref(),
         )?;
         let found = filtered(found, pattern, certainty);
         let max = usize::try_from(limit.value).unwrap_or(usize::MAX);

@@ -478,6 +478,8 @@ fn patterns_args(query: &PatternsQuery) -> PatternsArgs {
         project: None,
         pattern: query.pattern.clone(),
         certainty: query.certainty.clone(),
+        sort: query.sort.clone(),
+        descending: Some(query.descending),
         limit: query.limit,
     }
 }

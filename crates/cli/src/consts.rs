@@ -896,6 +896,14 @@ pub const ARG_CERTAINTY: &str = "certainty";
 pub const VALUE_CERTAINTY: &str = "CERTAINTY";
 /// The certainties the command line accepts.
 pub const CERTAINTIES: [&str; 2] = ["certain", "probable"];
+/// Option of `patterns`: the column to sort by.
+pub const ARG_PATTERNS_SORT: &str = "sort";
+/// Placeholder shown for it.
+pub const VALUE_PATTERNS_SORT: &str = "COLUMN";
+/// The columns the command line accepts.
+pub const PATTERNS_COLUMNS: &[&str] = &["pattern", "symbol", "path", "role", "certainty"];
+/// Option of `patterns`: the last text first.
+pub const ARG_PATTERNS_DESCENDING: &str = "descending";
 /// Name of the command that lists files that change in the same scans (ADR 0220).
 pub const COMMAND_COUPLING: &str = "coupling";
 /// Option of `coupling`: shared scans a pair needs at least.

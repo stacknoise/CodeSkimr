@@ -800,6 +800,8 @@ export const I18N_KEYS = {
   CLI_CMD_PATTERNS: "cli-cmd-patterns",
   CLI_ARG_PATTERN: "cli-arg-pattern",
   CLI_ARG_CERTAINTY: "cli-arg-certainty",
+  CLI_ARG_PATTERNS_SORT: "cli-arg-patterns-sort",
+  CLI_ARG_PATTERNS_DESCENDING: "cli-arg-patterns-descending",
   CLI_PATTERNS_NONE: "cli-patterns-none",
   CLI_PATTERNS_HEAD: "cli-patterns-head",
   CLI_PATTERNS_LINE: "cli-patterns-line",

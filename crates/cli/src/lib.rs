@@ -27,6 +27,7 @@ mod modules_text;
 mod notes;
 mod parser;
 mod path_text;
+mod patterns_query;
 mod patterns_text;
 mod query;
 mod query_common;
