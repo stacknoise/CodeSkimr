@@ -176,6 +176,14 @@ function copyFonts(out) {
   }
 }
 
+/** The licence texts of the fonts (SIL Open Font License) travel with the font files. */
+function copyFontLicenses(out) {
+  const folder = join(ROOT, "web/public/licenses");
+  for (const file of readdirSync(folder)) {
+    copyFileSync(join(folder, file), join(out, "fonts", file));
+  }
+}
+
 /** Builds everything below `out`. */
 export function build(out) {
   const rows = readIndex(readFileSync(join(MANUAL, "README.md"), "utf8"));
@@ -207,6 +215,7 @@ export function build(out) {
     copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "assets", name), join(out, name));
   }
   copyFonts(out);
+  copyFontLicenses(out);
   copyFileSync(join(ROOT, "web/src/shared/theme/tokens.css"), join(out, "tokens.css"));
   copyFileSync(join(ROOT, "web/public/theme-init.js"), join(out, "theme-init.js"));
   return { chapters: rows.length, screens: shots.size };
