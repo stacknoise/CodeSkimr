@@ -83,6 +83,8 @@ Sie fragen: „Ich will `Submit` asynchron machen. Was muss ich mir ansehen?“
 
 Jede Antwort nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.age_seconds`). `snapshot.stale` sagt, ob sich Dateien seit diesem Scan geändert haben: `true` heißt, die Antwort kann Code beschreiben, den es so nicht mehr gibt (`snapshot.changed_files` nennt einige der Dateien), `false` heißt, der Ordner ist so, wie der Scan ihn sah, und `null` heißt, das lässt sich nicht feststellen; das bedeutet nie „aktuell“. Haben Sie danach Dateien geändert, lassen Sie den Agenten zuerst `rescan` aufrufen oder bei einem lesenden Werkzeug `refresh: "if_stale"` angeben: Das Werkzeug scannt dann die geänderten Dateien, bevor es antwortet. Dafür braucht es das Recht `scan`; ohne es bleibt die Antwort als veraltet markiert.
 
+Die Antworten über Verwendungen (`find_usages`, `impact_of_change`, `find_unused`) tragen außerdem einen Block `reliability`: je Sprache, ob Stufe 2 sie geprüft hat (`level2: checked`) oder nur Stufe 1 geraten hat (`not_run`, `outdated`, `partly`, `skipped`, `failed`), wie viele Dateien Syntaxfehler haben und, wenn nichts gefunden wurde, ein Hinweis, dass das kein Beweis ist, dass nichts das Symbol verwendet. Stufe 2 starten Sie, nie der Agent.
+
 ## Die Werkzeuge
 
 Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeugprüfung aus, einige kurze Prozesse). Jede Antwort ist strukturiertes JSON.

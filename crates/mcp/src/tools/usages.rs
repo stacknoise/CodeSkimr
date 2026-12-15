@@ -5,11 +5,12 @@ use std::collections::BTreeMap;
 use codeskimr_application::access;
 use codeskimr_application::ports::{ImpactedSymbol, SymbolLabel, UsageEntry};
 use codeskimr_application::root_lookup::Layering;
-use codeskimr_domain::{Direction, Principal, Symbol, UsageQuery, Visibility};
+use codeskimr_domain::{Direction, Principal, Symbol, SymbolId, UsageQuery, Visibility};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::bridges::BridgeAnswer;
+use super::reliability::Reliability;
 use super::{Scope, SnapshotInfo, Tools, parse_key, to_json, truncation_notice};
 use crate::args::{ImpactArgs, UsagesArgs};
 use crate::consts::{
@@ -104,6 +105,22 @@ struct UsagesAnswer {
     /// What the bridge rules of the project add: usages across languages that a rule declared.
     /// They are not in `usages` and never count as `verified`.
     via_bridge: BridgeAnswer,
+    /// How far the answer can be trusted (ADR 0233).
+    reliability: Reliability,
+}
+
+/// The question of `find_usages` for the symbol.
+fn usage_query(
+    args: &UsagesArgs,
+    symbol: SymbolId,
+    (direction, depth): (Direction, u32),
+) -> UsageQuery {
+    UsageQuery {
+        symbol,
+        direction,
+        depth,
+        include_tests: args.include_tests.unwrap_or(false),
+    }
 }
 
 /// The direction a caller named, or `default` if it named none.
@@ -213,6 +230,8 @@ struct ImpactAnswer {
     notice: Option<CodeReport>,
     /// The symbols that use the changed symbol over a bridge rule, one step only.
     via_bridge: BridgeAnswer,
+    /// How far the answer can be trusted (ADR 0233).
+    reliability: Reliability,
 }
 
 impl Tools {
@@ -230,12 +249,7 @@ impl Tools {
         let scope = self.scope(args.project)?;
         let limit = self.apply_limit(args.limit);
         let found = self.find_symbol(&scope, &args.symbol)?;
-        let query = UsageQuery {
-            symbol: found.symbol.id,
-            direction,
-            depth: depth.value,
-            include_tests: args.include_tests.unwrap_or(false),
-        };
+        let query = usage_query(args, found.symbol.id, (direction, depth.value));
         let page = self
             .usage_index()
             .usages(scope.snapshot.id, &query, limit.value)?;
@@ -247,6 +261,7 @@ impl Tools {
             depth.clamped.then_some(depth.value),
         );
         let via_bridge = self.bridge_answer(&scope, found.symbol.id, direction, limit.value)?;
+        let reliability = self.reliability(scope.project.id, page.total == 0)?;
         let usages: Vec<Usage> = page.entries.iter().map(usage).collect();
         let verified = usages.iter().filter(|found| found.site.verified).count();
         to_json(&UsagesAnswer {
@@ -262,6 +277,7 @@ impl Tools {
             usages,
             notice,
             via_bridge,
+            reliability,
         })
     }
 
@@ -306,6 +322,7 @@ impl Tools {
         let notice = cut_notice(limit.value, limit.clamped, symbols.len(), page.total, None);
         let via_bridge =
             self.bridge_answer(&scope, found.symbol.id, Direction::Incoming, limit.value)?;
+        let reliability = self.reliability(scope.project.id, page.total == 0)?;
         to_json(&ImpactAnswer {
             snapshot: scope.info.clone(),
             symbol: place_of(&found.symbol),
@@ -319,6 +336,7 @@ impl Tools {
             symbols,
             notice,
             via_bridge,
+            reliability,
         })
     }
 }
