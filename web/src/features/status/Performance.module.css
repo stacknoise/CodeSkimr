@@ -19,4 +19,7 @@
     width: min(440px, calc(100vw - 2 * var(--space-16)));
     z-index: 20;
     box-shadow: var(--shadow-popup);
+    /* The status bar does not wrap; the popup stands in it and must wrap its own texts. */
+    white-space: normal;
+    overflow-wrap: anywhere;
 }

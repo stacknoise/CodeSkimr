@@ -652,6 +652,24 @@ describe("holders of a namespace", () => {
     expect(members.map((one) => one.type)).toEqual([5, 6]);
   });
 
+  it("keeps the key of a group while the other holders are read, so an open group stays open", () => {
+    const opened = new Set([...open, groupKey(5, "methods")]);
+    const groupOf = (details: Map<number, SymbolInfo>) =>
+      buildRows(outline, opened, details, "", LABELS).find((one) => one.kind === "group");
+    // Only the second holder is read first: the group has the key of the first holder all the same.
+    const early = groupOf(new Map([[6, info(6, fn(31, "b"))]]));
+    expect(early?.key).toBe(groupKey(5, "methods"));
+    expect(early?.open).toBe(true);
+    const late = groupOf(
+      new Map([
+        [5, info(5, fn(30, "a"))],
+        [6, info(6, fn(31, "b"))],
+      ]),
+    );
+    expect(late?.key).toBe(early?.key);
+    expect(late?.open).toBe(true);
+  });
+
   it("finds a function of a holder by its name when filtering, once the holder is read", () => {
     const details = new Map([
       [5, info(5, fn(30, "load_smw0"), fn(32, "other"))],

@@ -1149,6 +1149,7 @@ fn stem_symbol(request: &AnalyzeRequest<'_>, file: &SourceFile) -> Result<Symbol
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         id: request.ids.symbol(),
         file: file.id,
         kind: SymbolKind::Function,
@@ -1171,6 +1172,7 @@ fn old_symbol(id: u64, file: u64, name: &str) -> Result<Symbol, CodedError> {
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         id: SymbolId::new(id),
         file: FileId::new(file),
         kind: SymbolKind::Function,
@@ -2366,6 +2368,7 @@ fn rust_indexer() -> IndexerSpec {
         program: "rust-analyzer".to_owned(),
         version_args: Vec::new(),
         min_version: ToolVersion::default(),
+        tested_version: None,
         npm_package: String::new(),
     };
     IndexerSpec {

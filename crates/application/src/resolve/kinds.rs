@@ -29,8 +29,8 @@ const TYPE_ONLY: &[SymbolKind] = &[
     SymbolKind::Trait,
     SymbolKind::TypeAlias,
 ];
-/// Kinds that can be called.
-const CALLABLES: &[SymbolKind] = &[
+/// Kinds that can be called; they may report a return type (ADR 0231).
+pub const CALLABLES: &[SymbolKind] = &[
     SymbolKind::Method,
     SymbolKind::Function,
     SymbolKind::Constructor,
@@ -51,7 +51,8 @@ pub const OVERRIDABLE: &[SymbolKind] = &[
     // The associated type of a trait (`type Output;`) that an implementation fixes.
     SymbolKind::TypeAlias,
 ];
-/// Kinds that an import names.
+/// Kinds that an import names: a namespace or module, or a type (`import a.B`, `using static A.B`,
+/// ADR 0230).
 const NAMESPACES: &[SymbolKind] = &[SymbolKind::Namespace, SymbolKind::Module];
 /// Kinds of types that only declare what implementers provide.
 const CONTRACTS: &[SymbolKind] = &[SymbolKind::Interface, SymbolKind::Trait];
@@ -61,7 +62,7 @@ const READ: &[&[SymbolKind]] = &[VALUES, VALUE_TYPES, CALLABLES, TYPE_ONLY];
 const WRITE: &[&[SymbolKind]] = &[VALUES];
 const TYPE_USE: &[&[SymbolKind]] = &[TYPES];
 const OVERRIDE: &[&[SymbolKind]] = &[OVERRIDABLE];
-const IMPORT: &[&[SymbolKind]] = &[NAMESPACES];
+const IMPORT: &[&[SymbolKind]] = &[NAMESPACES, TYPES];
 const TEST: &[&[SymbolKind]] = &[CALLABLES, VALUES, TYPES];
 
 /// The kinds an occurrence of `kind` can point to, in order of preference: a lookup tries the

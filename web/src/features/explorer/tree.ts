@@ -158,15 +158,23 @@ function groupRow(owner: number, depth: number, id: string, label: string, held:
   };
 }
 
+/** What `groupRows` can be told besides the symbols: leave out the group of nested types, open
+ * every group, name the groups after `owner`. */
+interface GroupOptions {
+  withTypes?: boolean;
+  forceOpen?: boolean;
+  owner?: number | undefined;
+}
+
 /** The groups of the members of a symbol, or of the symbols that together hold the members of a
- * namespace (the first one names the groups). A namespace leaves out the group of nested types:
- * its types are rows below it already. */
+ * namespace (the first one names the groups, or `owner` if given: the first holder of the
+ * segment, so that the key of a group does not change while the other holders are read). A
+ * namespace leaves out the group of nested types: its types are rows below it already. */
 function groupRows(
   infos: readonly SymbolInfo[],
   depth: number,
   ctx: Context,
-  withTypes = true,
-  forceOpen = false,
+  { withTypes = true, forceOpen = false, owner }: GroupOptions = {},
 ): TreeRow[] {
   const [first] = infos;
   if (!first) {
@@ -188,7 +196,7 @@ function groupRows(
     if (members.length === 0) {
       return [];
     }
-    const row = groupRow(first.id, depth, id, label, members);
+    const row = groupRow(owner ?? first.id, depth, id, label, members);
     const open = forceOpen || ctx.expanded.has(row.key);
     const children =
       id === GROUP.nested
@@ -351,6 +359,11 @@ function moduleFields(node: Segment): Partial<TreeRow> {
     : {};
 }
 
+/** The groups of a segment: no nested types (they are rows below it), named after its first holder. */
+function segmentGroups(node: Segment, ctx: Context): GroupOptions {
+  return { withTypes: false, forceOpen: ctx.filtering, owner: holdersOf(node)[0]?.id };
+}
+
 /** The rows of a segment: its row, and if it is open the segments below, then its own types.
  * A segment without a matching type has no row. `depth` is the depth of its row. */
 function segmentRows(layer: string, node: Segment, depth: number, ctx: Context): TreeRow[] {
@@ -384,7 +397,7 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     : holdersOf(node).flatMap((one) =>
         ctx.expanded.has(key) ? (ctx.details.get(one.id) ?? []) : [],
       );
-  const held = groupRows(infos, depth + 1, ctx, false, ctx.filtering);
+  const held = groupRows(infos, depth + 1, ctx, segmentGroups(node, ctx));
   const below = [...node.children.values()].flatMap((child) =>
     segmentRows(layer, child, depth + 1, ctx),
   );

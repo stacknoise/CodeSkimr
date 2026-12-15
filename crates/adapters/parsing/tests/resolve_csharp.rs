@@ -383,4 +383,22 @@ mod tests {
             [(42, Confidence::Certain)]
         );
     }
+
+    #[test]
+    fn a_bare_call_reaches_the_static_member_of_a_type_that_using_static_names() {
+        // `Twice` is a static member of two classes; only `Math` is named by `using static`.
+        let (facts, found) = resolved("using_static.cs");
+        let hits: Vec<(String, Confidence)> = found
+            .iter()
+            .filter(|r| r.kind == ReferenceKind::Call)
+            .filter_map(|r| {
+                let target = facts.symbols.iter().find(|s| s.id == r.to)?;
+                Some((target.qualified_name.to_string(), r.confidence))
+            })
+            .collect();
+        assert_eq!(
+            hits,
+            [("Demo.Calc.Math.Twice".to_owned(), Confidence::Certain)]
+        );
+    }
 }

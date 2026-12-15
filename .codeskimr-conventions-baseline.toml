@@ -651,245 +651,245 @@ symbol = "web.vite.export.swaps"
 [[known]]
 rule = "CHK-102"
 path = "crates/adapters/storage/src/instructions.rs"
-symbol = "crates::adapters::storage::src::instructions::find_proposal"
+symbol = "crates::adapters::storage::instructions::find_proposal"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/adapters/storage/src/projects.rs"
-symbol = "crates::adapters::storage::src::projects::ProjectDb::stored_references"
+symbol = "crates::adapters::storage::projects::ProjectDb::stored_references"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/adapters/storage/src/sites.rs"
-symbol = "crates::adapters::storage::src::sites::ProjectDb::for_each_uncertain_reference"
+symbol = "crates::adapters::storage::sites::ProjectDb::for_each_uncertain_reference"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/adapters/storage/src/snapshots.rs"
-symbol = "crates::adapters::storage::src::snapshots::insert_skipped"
+symbol = "crates::adapters::storage::snapshots::insert_skipped"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/instructions_cli.rs"
-symbol = "crates::app::src::instructions_cli::run_instructions"
+symbol = "crates::app::instructions_cli::run_instructions"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/log_file.rs"
-symbol = "crates::app::src::log_file::tests::a_link_is_not_written_through"
+symbol = "crates::app::log_file::tests::a_link_is_not_written_through"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::expose_index_views"
+symbol = "crates::app::ui_commands::expose_index_views"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::expose_instructions"
+symbol = "crates::app::ui_commands::expose_instructions"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::expose_log"
+symbol = "crates::app::ui_commands::expose_log"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::expose_scans"
+symbol = "crates::app::ui_commands::expose_scans"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::expose_settings"
+symbol = "crates::app::ui_commands::expose_settings"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_bridges_edit"
+symbol = "crates::app::ui_commands::register_bridges_edit"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_database"
+symbol = "crates::app::ui_commands::register_database"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_unused_marks"
+symbol = "crates::app::ui_commands::register_unused_marks"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/stats.rs"
-symbol = "crates::app::src::ui_commands::stats::UnusedReason::from"
+symbol = "crates::app::ui_commands::stats::UnusedReason::from"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_commands/symbol_explain.rs"
-symbol = "crates::app::src::ui_commands::symbol_explain::edge_label"
+symbol = "crates::app::ui_commands::symbol_explain::edge_label"
 note = "A match from one enum to its fixed label; the same shape as every such mapping, nothing to share."
 
 [[known]]
 rule = "CHK-102"
 path = "crates/app/src/ui_settings.rs"
-symbol = "crates::app::src::ui_settings::UiSettingsFile::read"
+symbol = "crates::app::ui_settings::UiSettingsFile::read"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/config/validate.rs"
-symbol = "crates::application::src::config::validate::check_metric_thresholds"
+symbol = "crates::application::config::validate::check_metric_thresholds"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/ports/mcp_log.rs"
-symbol = "crates::application::src::ports::mcp_log::McpLogLevel::from_label"
+symbol = "crates::application::ports::mcp_log::McpLogLevel::from_label"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/ports/mcp_log.rs"
-symbol = "crates::application::src::ports::mcp_log::McpLogLevel::label"
+symbol = "crates::application::ports::mcp_log::McpLogLevel::label"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/rename.rs"
-symbol = "crates::application::src::rename::TextKind::label"
+symbol = "crates::application::rename::TextKind::label"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/application/src/stage.rs"
-symbol = "crates::application::src::stage::PersistStep::label"
+symbol = "crates::application::stage::PersistStep::label"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/bridge_use_text.rs"
-symbol = "crates::cli::src::bridge_use_text::markdown_summary"
+symbol = "crates::cli::bridge_use_text::markdown_summary"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/find_text.rs"
-symbol = "crates::cli::src::find_text::key_line"
+symbol = "crates::cli::find_text::key_line"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/notes.rs"
-symbol = "crates::cli::src::notes::instructions_action"
+symbol = "crates::cli::notes::instructions_action"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/notes.rs"
-symbol = "crates::cli::src::notes::instructions_command"
+symbol = "crates::cli::notes::instructions_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/parser.rs"
-symbol = "crates::cli::src::parser::check_args"
+symbol = "crates::cli::parser::check_args"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/parser.rs"
-symbol = "crates::cli::src::parser::scan_command"
+symbol = "crates::cli::parser::scan_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::modules_action"
+symbol = "crates::cli::query::modules_action"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::modules_command"
+symbol = "crates::cli::query::modules_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::rename_command"
+symbol = "crates::cli::query::rename_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::rules_action"
+symbol = "crates::cli::query::rules_action"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::rules_command"
+symbol = "crates::cli::query::rules_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query.rs"
-symbol = "crates::cli::src::query::unused_command"
+symbol = "crates::cli::query::unused_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query_find.rs"
-symbol = "crates::cli::src::query_find::constants_command"
+symbol = "crates::cli::query_find::constants_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query_find.rs"
-symbol = "crates::cli::src::query_find::similar_command"
+symbol = "crates::cli::query_find::similar_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/query_text.rs"
-symbol = "crates::cli::src::query_text::text_hit_line"
+symbol = "crates::cli::query_text::text_hit_line"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/render.rs"
-symbol = "crates::cli::src::render::stage_message"
+symbol = "crates::cli::render::stage_message"
 note = "A match from one enum to its fixed message; the same shape as every such mapping, nothing to share."
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/retention.rs"
-symbol = "crates::cli::src::retention::retention_command"
+symbol = "crates::cli::retention::retention_command"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/scope.rs"
-symbol = "crates::cli::src::scope::args"
+symbol = "crates::cli::scope::args"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/scope.rs"
-symbol = "crates::cli::src::scope::values"
+symbol = "crates::cli::scope::values"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/snapshots_text.rs"
-symbol = "crates::cli::src::snapshots_text::languages_line"
+symbol = "crates::cli::snapshots_text::languages_line"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/cli/src/symbol_explain.rs"
-symbol = "crates::cli::src::symbol_explain::explain_command"
+symbol = "crates::cli::symbol_explain::explain_command"
 note = "Defines the arguments of one console command; the sibling commands define theirs the same way and differ in the arguments."
 
 [[known]]
 rule = "CHK-102"
 path = "crates/domain/src/namespace_graph.rs"
-symbol = "crates::domain::src::namespace_graph::tests::abap_packages_are_the_nodes_and_their_objects_count_as_types"
+symbol = "crates::domain::namespace_graph::tests::abap_packages_are_the_nodes_and_their_objects_count_as_types"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/mcp/src/server.rs"
-symbol = "crates::mcp::src::server::McpServer::invoke_more"
+symbol = "crates::mcp::server::McpServer::invoke_more"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/mcp/src/tools/instructions.rs"
-symbol = "crates::mcp::src::tools::instructions::budget_of"
+symbol = "crates::mcp::tools::instructions::budget_of"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/mcp/src/tools/rules.rs"
-symbol = "crates::mcp::src::tools::rules::kind_label"
+symbol = "crates::mcp::tools::rules::kind_label"
 
 [[known]]
 rule = "CHK-102"
 path = "crates/mcp/src/tools/rules.rs"
-symbol = "crates::mcp::src::tools::rules::ring"
+symbol = "crates::mcp::tools::rules::ring"
 note = "The wire shape of a ring for the MCP tool; the UI has its own shape in another crate, and the two crates do not depend on each other."
 
 [[known]]
@@ -1022,202 +1022,202 @@ symbol = "web.src.shared.table.sort.sortedBy"
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/parsing/src/analyzer.rs"
-symbol = "crates::adapters::parsing::src::analyzer::TreeSitterAnalyzer::run"
+symbol = "crates::adapters::parsing::analyzer::TreeSitterAnalyzer::run"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/parsing/src/pack.rs"
-symbol = "crates::adapters::parsing::src::pack::LanguagePack::assemble"
+symbol = "crates::adapters::parsing::pack::LanguagePack::assemble"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/parsing/src/symbols.rs"
-symbol = "crates::adapters::parsing::src::symbols::Builder::enter_owner"
+symbol = "crates::adapters::parsing::symbols::Builder::enter_owner"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/parsing/src/symbols.rs"
-symbol = "crates::adapters::parsing::src::symbols::Builder::push"
+symbol = "crates::adapters::parsing::symbols::Builder::push"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/scip/src/create.rs"
-symbol = "crates::adapters::scip::src::create::build"
+symbol = "crates::adapters::scip::create::build"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/storage/src/instructions.rs"
-symbol = "crates::adapters::storage::src::instructions::put_proposal"
+symbol = "crates::adapters::storage::instructions::put_proposal"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/storage/src/replace.rs"
-symbol = "crates::adapters::storage::src::replace::replace_level2"
+symbol = "crates::adapters::storage::replace::replace_level2"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/storage/src/set/jobs.rs"
-symbol = "crates::adapters::storage::src::set::jobs::job_columns"
+symbol = "crates::adapters::storage::set::jobs::job_columns"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/storage/src/snapshots.rs"
-symbol = "crates::adapters::storage::src::snapshots::insert_facts"
+symbol = "crates::adapters::storage::snapshots::insert_facts"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/adapters/storage/src/symbol_statistics.rs"
-symbol = "crates::adapters::storage::src::symbol_statistics::store"
+symbol = "crates::adapters::storage::symbol_statistics::store"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/job_mirror.rs"
-symbol = "crates::app::src::job_mirror::JobMirror::begin_as"
+symbol = "crates::app::job_mirror::JobMirror::begin_as"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/level2_consent.rs"
-symbol = "crates::app::src::level2_consent::run"
+symbol = "crates::app::level2_consent::run"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/mcp.rs"
-symbol = "crates::app::src::mcp::build_ports"
+symbol = "crates::app::mcp::build_ports"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/query_cli.rs"
-symbol = "crates::app::src::query_cli::ask_scans"
+symbol = "crates::app::query_cli::ask_scans"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/run.rs"
-symbol = "crates::app::src::run::run_invocation"
+symbol = "crates::app::run::run_invocation"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/serve.rs"
-symbol = "crates::app::src::serve::serving_parts"
+symbol = "crates::app::serve::serving_parts"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/explorer.rs"
-symbol = "crates::app::src::ui_commands::explorer::build"
+symbol = "crates::app::ui_commands::explorer::build"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/export.rs"
-symbol = "crates::app::src::ui_commands::export::HtmlExport::collect"
+symbol = "crates::app::ui_commands::export::HtmlExport::collect"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/jobs.rs"
-symbol = "crates::app::src::ui_commands::jobs::tests::a_job_of_this_process_is_listed_and_stopped"
+symbol = "crates::app::ui_commands::jobs::tests::a_job_of_this_process_is_listed_and_stopped"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::command_api_over"
+symbol = "crates::app::ui_commands::command_api_over"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_credentials"
+symbol = "crates::app::ui_commands::register_credentials"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_projects"
+symbol = "crates::app::ui_commands::register_projects"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/mod.rs"
-symbol = "crates::app::src::ui_commands::mod::register_retention"
+symbol = "crates::app::ui_commands::register_retention"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/ui_commands/projects.rs"
-symbol = "crates::app::src::ui_commands::projects::project_row"
+symbol = "crates::app::ui_commands::projects::project_row"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/app/src/wiring.rs"
-symbol = "crates::app::src::wiring::scanner_over"
+symbol = "crates::app::wiring::scanner_over"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/abapgit.rs"
-symbol = "crates::application::src::abapgit::summarize"
+symbol = "crates::application::abapgit::summarize"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/activity.rs"
-symbol = "crates::application::src::activity::Activity::begin"
+symbol = "crates::application::activity::Activity::begin"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/compare/wire.rs"
-symbol = "crates::application::src::compare::wire::summary"
+symbol = "crates::application::compare::wire::summary"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/conventions/checker.rs"
-symbol = "crates::application::src::conventions::checker::ConventionChecker::report"
+symbol = "crates::application::conventions::checker::ConventionChecker::report"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/level2/pass.rs"
-symbol = "crates::application::src::level2::pass::Level2Pass::try_group"
+symbol = "crates::application::level2::pass::Level2Pass::try_group"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/pipeline/stages.rs"
-symbol = "crates::application::src::pipeline::stages::DiscoverStage::run"
+symbol = "crates::application::pipeline::stages::DiscoverStage::run"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/pipeline/stages.rs"
-symbol = "crates::application::src::pipeline::stages::PersistStage::run"
+symbol = "crates::application::pipeline::stages::PersistStage::run"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/application/src/resolve/mod.rs"
-symbol = "crates::application::src::resolve::mod::ScopedResolver::resolve"
+symbol = "crates::application::resolve::ScopedResolver::resolve"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/cli/src/check.rs"
-symbol = "crates::cli::src::check::check_text"
+symbol = "crates::cli::check::check_text"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/cli/src/check.rs"
-symbol = "crates::cli::src::check::detail_line"
+symbol = "crates::cli::check::detail_line"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/cli/src/parser.rs"
-symbol = "crates::cli::src::parser::scan_command"
+symbol = "crates::cli::parser::scan_command"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/mcp/src/tools/rules.rs"
-symbol = "crates::mcp::src::tools::rules::Tools::check_rules"
+symbol = "crates::mcp::tools::rules::Tools::check_rules"
 
 [[known]]
 rule = "CHK-104"
 path = "crates/mcp/src/tools/usages.rs"
-symbol = "crates::mcp::src::tools::usages::Tools::find_usages"
+symbol = "crates::mcp::tools::usages::Tools::find_usages"
 
 [[known]]
 rule = "CHK-105"
 path = "crates/app/src/bridge_proto.rs"
-symbol = "crates::app::src::bridge_proto::calls"
+symbol = "crates::app::bridge_proto::calls"
 
 [[known]]
 rule = "CHK-105"
 path = "crates/application/src/resolve/mod.rs"
-symbol = "crates::application::src::resolve::mod::ScopedResolver::resolve"
+symbol = "crates::application::resolve::ScopedResolver::resolve"
 
 [[known]]
 rule = "CHK-105"

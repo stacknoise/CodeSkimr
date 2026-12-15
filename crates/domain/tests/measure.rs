@@ -11,6 +11,7 @@ fn symbol(id: u64, kind: SymbolKind, parent: Option<u64>) -> Result<Symbol, Mode
     let at = Position { line: 0, column: 0 };
     Ok(Symbol {
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         is_test: false,
         is_entry: false,
         min_arguments: None,

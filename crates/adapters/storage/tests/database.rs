@@ -43,7 +43,7 @@ fn file_database_uses_wal_and_the_current_schema_version() {
     let version: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .unwrap();
-    assert_eq!((mode.as_str(), version), ("wal", 55));
+    assert_eq!((mode.as_str(), version), ("wal", 57));
 }
 
 #[test]
@@ -745,7 +745,7 @@ fn connections_opening_a_new_database_at_once_all_succeed() {
 /// of a file (version 29) with the places of the problems (version 31) and the settings of a
 /// project (version 32) the roots of the packages (version 33) and the test mark of a symbol (version 34).
 const NEWEST_CHANGES_DROPPED: &str =
-    "ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
+    "ALTER TABLE projects DROP COLUMN source_generation; ALTER TABLE level2_consent DROP COLUMN source_generation; DROP VIEW symbols; CREATE VIEW symbols AS SELECT f.snapshot_id AS snapshot_id, s.id AS id, s.file_id AS file_id, s.kind AS kind, s.name AS name, s.qualified_name AS qualified_name, s.parent_id AS parent_id, s.visibility AS visibility, s.is_static AS is_static, s.start_line AS start_line, s.start_column AS start_column, s.end_line AS end_line, s.end_column AS end_column, s.signature AS signature, s.doc AS doc, s.origin AS origin FROM files f JOIN symbol_rows s ON s.file_id = f.id; ALTER TABLE symbol_rows DROP COLUMN return_type; ALTER TABLE symbol_rows DROP COLUMN is_extension; ALTER TABLE symbol_rows DROP COLUMN min_arguments; ALTER TABLE symbol_rows DROP COLUMN max_arguments; ALTER TABLE pending_references DROP COLUMN arguments; ALTER TABLE symbol_rows DROP COLUMN is_entry; ALTER TABLE symbol_rows DROP COLUMN is_test; DROP TABLE crate_roots; DROP TABLE project_settings; DROP TABLE file_syntax_problems; DROP TABLE scan_steps; DROP TABLE scan_log; DROP TABLE scope_folders; DROP TABLE scope_languages;
      ALTER TABLE snapshots DROP COLUMN duration_ms;
      ALTER TABLE snapshots DROP COLUMN files_changed;
      ALTER TABLE files DROP COLUMN syntax_errors;";
@@ -1308,6 +1308,63 @@ fn a_scan_that_found_nothing_changed_copies_the_drift_figures() {
         .unwrap();
     let rows = drift_row(&conn, 20);
     assert_eq!((rows[0].2, rows[1].2), (None, Some(2)));
+}
+
+/// The convention columns of the points of a snapshot as `new/held/errors/warnings`, `-` for a gap.
+#[cfg(test)]
+fn convention_row(conn: &Connection, snapshot: i64) -> Vec<String> {
+    conn.prepare(
+        "SELECT COALESCE(convention_new, '-') || '/' || COALESCE(convention_held, '-') || '/' \
+         || COALESCE(convention_errors, '-') || '/' || COALESCE(convention_warnings, '-') \
+         FROM trend_points WHERE snapshot_id = ?1 ORDER BY id",
+    )
+    .unwrap()
+    .query_map([snapshot], |row| row.get(0))
+    .unwrap()
+    .collect::<Result<_, _>>()
+    .unwrap()
+}
+
+#[test]
+#[cfg(test)]
+fn the_convention_figures_go_into_the_newest_point_and_a_confirming_scan_copies_them() {
+    use codeskimr_application::conventions::{ConventionFigures, ConventionStore};
+    use codeskimr_application::ports::Confirmation;
+    use codeskimr_domain::Timestamp;
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, keep(5)).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    persist_two_scans(&store);
+    let found = ConventionFigures {
+        new: 3,
+        held: 4,
+        errors: 2,
+        warnings: 1,
+    };
+    store
+        .record_conventions(SnapshotId::new(20), &found)
+        .unwrap();
+    store
+        .confirm(&Confirmation {
+            project: PROJECT,
+            snapshot: SnapshotId::new(20),
+            at: Timestamp(9_000),
+            commit: None,
+            began: None,
+            mode: ScanMode::Incremental,
+        })
+        .unwrap();
+    let conn = Connection::open(&db.0).unwrap();
+    assert_eq!(
+        convention_row(&conn, 20),
+        ["3/4/2/1", "3/4/2/1"],
+        "the copy carries the counts"
+    );
+    assert_eq!(
+        convention_row(&conn, 10),
+        ["-/-/-/-"],
+        "a scan without figures stays a gap"
+    );
 }
 
 #[test]

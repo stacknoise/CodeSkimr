@@ -14,8 +14,9 @@ use tree_sitter::{Node, QueryCapture, QueryCursor, StreamingIterator};
 
 use crate::captures::Capture;
 use crate::consts::{
-    BODY_FIELD, CALLABLE_KINDS, COMMENT_KIND, HEADER_SEPARATOR, LIFT_MIN_FRAMES, LINE_SEPARATOR,
-    NO_EXTENSION, PATH_SEPARATOR, SIGNATURE_CUT, VALUE_FIELD, WORD_SEPARATOR,
+    BODY_FIELD, CALLABLE_KINDS, COMMENT_KIND, HEADER_SEPARATOR, IDENTIFIER_JOINER, LIFT_MIN_FRAMES,
+    LINE_SEPARATOR, NO_EXTENSION, PATH_SEPARATOR, RESULT_MARKS, SIGNATURE_CUT, VALUE_FIELD,
+    WORD_SEPARATOR,
 };
 use crate::error::ParsingError;
 use crate::location::{name_text, span_between, span_of, text_of};
@@ -149,6 +150,8 @@ struct Declaration<'t> {
     is_static: bool,
     docs: Vec<Node<'t>>,
     signature: Option<Node<'t>>,
+    /// The node that names the result type of a callable (`@return_type`, ADR 0231).
+    return_type: Option<Node<'t>>,
     scope_end: Option<Node<'t>>,
     /// A block without a symbol whose members belong to the type `name` (`@container`).
     container: bool,
@@ -181,6 +184,7 @@ struct Parts<'t> {
     is_static: bool,
     docs: Vec<Node<'t>>,
     signature: Option<Node<'t>>,
+    return_type: Option<Node<'t>>,
     scope_end: Option<Node<'t>>,
     container: Option<Node<'t>>,
     owner: Option<Node<'t>>,
@@ -197,6 +201,7 @@ impl<'t> Parts<'t> {
             Capture::Static => self.is_static = true,
             Capture::Doc => self.docs.push(node),
             Capture::Signature => self.signature = Some(node),
+            Capture::ReturnType => self.return_type = Some(node),
             Capture::ScopeEnd => self.scope_end = Some(node),
             Capture::Container => self.container = Some(node),
             Capture::Owner => self.owner = Some(node),
@@ -208,6 +213,7 @@ impl<'t> Parts<'t> {
             | Capture::Local
             | Capture::Field
             | Capture::DeclaredType
+            | Capture::DeclaredCall
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
@@ -237,6 +243,7 @@ impl<'t> Parts<'t> {
             is_static: self.is_static,
             docs: self.docs,
             signature: self.signature,
+            return_type: self.return_type,
             scope_end: self.scope_end,
         })
     }
@@ -428,6 +435,7 @@ impl<'t> Declaration<'t> {
         self.owner = self.owner.or(other.owner);
         self.lift |= other.lift;
         self.signature = self.signature.or(other.signature);
+        self.return_type = self.return_type.or(other.return_type);
         merge_nodes(&mut self.modifiers, &mut other.modifiers);
         merge_nodes(&mut self.docs, &mut other.docs);
     }
@@ -461,6 +469,8 @@ struct NewSymbol {
     visibility: Option<Visibility>,
     is_static: bool,
     signature: Option<String>,
+    /// The simple name of the result type of a callable (ADR 0231).
+    return_type: Option<String>,
     doc: Option<String>,
     has_body: bool,
     /// What is written at the declaration: test code, entry point.
@@ -523,12 +533,15 @@ impl Builder<'_, '_> {
         let (qualified, prefix) = if let Some(package) = self.ctx.package {
             // All files of a package give their module the name of the package (ADR 0119).
             (package.to_owned(), String::new())
-        } else if self.ctx.pack.file_in_names {
+        } else if self.ctx.pack.path_names.file_in_names {
             let module = path
                 .with_extension(NO_EXTENSION)
                 .to_string_lossy()
                 .replace(PATH_SEPARATOR, &self.ctx.pack.separator);
-            (module.clone(), module)
+            // The module keeps the whole path; what stands inside it starts with the shortened
+            // path (ADR 0052).
+            let prefix = shortened_path(self.ctx.pack, &module);
+            (module, prefix)
         } else {
             // The name of the file is no part of the names inside it (ADR 0036): the module keeps
             // the path with its extension, which no type can be called.
@@ -549,6 +562,7 @@ impl Builder<'_, '_> {
                 visibility: None,
                 is_static: false,
                 signature: None,
+                return_type: None,
                 doc: None,
                 has_body: false,
                 written: Written::default(),
@@ -577,6 +591,7 @@ impl Builder<'_, '_> {
                 visibility: None,
                 is_static: false,
                 signature: None,
+                return_type: None,
                 doc: None,
                 has_body: false,
                 // A file that is a symbol (a report) is started, not called: an entry point.
@@ -755,6 +770,7 @@ impl Builder<'_, '_> {
             is_static: new.is_static,
             span: new.span,
             signature: new.signature,
+            return_type: new.return_type,
             doc: new.doc,
             origin: SymbolOrigin::Syntax,
         });
@@ -856,10 +872,29 @@ fn new_symbol(
                 .iter()
                 .any(|word| pack.static_keywords.contains(*word)),
         signature: signature_of(kind, declaration, ctx),
+        return_type: return_type_of(kind, declaration, ctx),
         doc: doc(ctx, &declaration.docs),
         has_body: has_body(pack, declaration.node),
         written,
     })
+}
+
+/// The path of a file as the names inside it start: the folders that the pack leaves out are gone
+/// and a root file stands for its folder (ADR 0052). The path is given with the separator of the
+/// pack and without the extension.
+fn shortened_path(pack: &LanguagePack, module: &str) -> String {
+    let separator = pack.separator.as_str();
+    let mut parts: Vec<&str> = module
+        .split(separator)
+        .filter(|part| !pack.path_names.skipped.iter().any(|skip| skip == part))
+        .collect();
+    if parts
+        .last()
+        .is_some_and(|last| pack.path_names.roots.iter().any(|root| root == last))
+    {
+        parts.pop();
+    }
+    parts.join(separator)
 }
 
 /// The name and kind of the symbol that the file itself is, if its name ends with a suffix of the
@@ -888,6 +923,33 @@ fn written_of(
         is_test: is_test_declaration(ctx, declaration, kind, name),
         is_entry: by_modifier,
     }
+}
+
+/// The simple name of the type a callable returns: the text of the `@return_type` capture without
+/// the marks of a pointer or a reference, and without the package in front of it. A result that
+/// is no single type name (a slice, a generic, a tuple, a function type) gives none (ADR 0231).
+fn return_type_of(
+    kind: SymbolKind,
+    declaration: &Declaration<'_>,
+    ctx: &SymbolContext<'_>,
+) -> Option<String> {
+    let node = declaration
+        .return_type
+        .filter(|_| CALLABLE_KINDS.contains(&kind))?;
+    simple_type_name(ctx, text_of(node, ctx.original))
+}
+
+/// The last segment of a plain type name; `None` if the text is anything else.
+fn simple_type_name(ctx: &SymbolContext<'_>, text: &str) -> Option<String> {
+    let bare = text.trim().trim_start_matches(RESULT_MARKS);
+    let last = bare
+        .rsplit(ctx.pack.separator.as_str())
+        .next()
+        .filter(|name| !name.is_empty())?;
+    let plain = last
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == IDENTIFIER_JOINER);
+    plain.then(|| ctx.pack.fold_name(last).into_owned())
 }
 
 /// The signature text: the `@signature` capture of the pack. A constant without one gets its whole

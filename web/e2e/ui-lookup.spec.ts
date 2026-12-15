@@ -37,7 +37,7 @@ for (const theme of THEMES) {
     await row.click({ position: { x: 4, y: 4 } });
     await page.getByRole("link", { name: "Exists already?", exact: true }).click();
     await page.getByRole("searchbox").fill("timeout");
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("button", { name: "TimeoutSeconds", exact: true })).toBeVisible();
     await expect(page.getByText(/1 constant/)).toBeVisible();
     await expect(page.locator("td code span").first()).toBeVisible();
@@ -45,7 +45,7 @@ for (const theme of THEMES) {
     await page.getByRole("tab", { name: "Similar code" }).click();
     await page.getByRole("main").getByRole("combobox").selectOption("csharp");
     await page.getByRole("textbox").fill(SNIPPET);
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("button", { name: "Sum", exact: true })).toBeVisible();
     await expect(page.locator("pre code span").first()).toBeVisible();
     // The code is longer than one piece the server colours, and the coloured layer still lies

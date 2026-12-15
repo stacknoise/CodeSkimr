@@ -180,6 +180,7 @@ pub fn symbol(
         min_arguments: None,
         max_arguments: None,
         form: codeskimr_domain::CallForm::Member,
+        return_type: None,
         is_static: false,
         span: span(start, end),
         signature: None,

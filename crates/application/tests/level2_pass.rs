@@ -71,6 +71,7 @@ mod cases {
                 program: name.to_owned(),
                 version_args: Vec::new(),
                 min_version: ToolVersion::parse("1.0").unwrap(),
+                tested_version: None,
                 npm_package: String::new(),
             },
             ..IndexerSpec::default()
@@ -267,6 +268,7 @@ mod cases {
             min_arguments: None,
             max_arguments: None,
             form: codeskimr_domain::CallForm::Member,
+            return_type: None,
             id: SymbolId::new(id),
             file,
             kind: codeskimr_domain::SymbolKind::Enum,

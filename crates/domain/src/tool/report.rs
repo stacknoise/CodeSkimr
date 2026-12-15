@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::consts::{
-    TOOL_STATE_MISSING, TOOL_STATE_NOT_RUNNABLE, TOOL_STATE_READY, TOOL_STATE_TOO_NEW,
-    TOOL_STATE_TOO_OLD, TOOL_STATE_VERSION_UNKNOWN,
+    TOOL_STATE_MISSING, TOOL_STATE_NOT_RUNNABLE, TOOL_STATE_NOT_TESTED, TOOL_STATE_READY,
+    TOOL_STATE_TOO_NEW, TOOL_STATE_TOO_OLD, TOOL_STATE_VERSION_UNKNOWN,
 };
 use crate::file::LanguageId;
 use crate::snapshot::Timestamp;
@@ -28,6 +28,9 @@ labeled_enum!(
         /// The program is found, but it does not run: its version command fails (it crashes, or it
         /// is the shim of a component that was never added).
         NotRunnable => TOOL_STATE_NOT_RUNNABLE,
+        /// It runs and is not older than required, but it is not the version the pack was checked
+        /// with (ADR 0180, decision 3). It is not refused: level 2 runs with it.
+        NotTested => TOOL_STATE_NOT_TESTED,
     }
 );
 
@@ -100,8 +103,8 @@ impl ToolReport {
         languages
     }
 
-    /// Whether every tool of `language` is ready, so that level 2 can run for it. A language
-    /// without tools is not ready.
+    /// Whether every tool of `language` is ready, so that level 2 can run for it. A tool that
+    /// is not tested still counts, it runs. A language without tools is not ready.
     #[must_use]
     pub fn level2_ready(&self, language: &LanguageId) -> bool {
         let mut own = self
@@ -109,7 +112,8 @@ impl ToolReport {
             .iter()
             .filter(|finding| &finding.language == language)
             .peekable();
-        own.peek().is_some() && own.all(|finding| finding.state == ToolState::Ready)
+        own.peek().is_some()
+            && own.all(|finding| matches!(finding.state, ToolState::Ready | ToolState::NotTested))
     }
 
     /// All tools, one entry per tool and outcome, ordered by name.

@@ -90,8 +90,8 @@ mod tests {
             name: LayerName::new("Domain").unwrap(),
             namespaces: vec![QualifiedName::new("crates::domain").unwrap()],
         };
-        assert!(layer.owns("crates::domain::src::lib::Order"));
-        assert!(!layer.owns("crates::domain_extra::src::lib"));
+        assert!(layer.owns("crates::domain::order::Order"));
+        assert!(!layer.owns("crates::domain_extra::order"));
     }
 
     #[test]

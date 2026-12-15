@@ -286,11 +286,11 @@ pub const FILE_INSERT: &str = "INSERT INTO files \
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
 /// Adds a symbol: id, file, kind, name, qualified name, parent, visibility, static,
 /// start line and column, end line and column, signature, doc, origin, content hash, test mark,
-/// entry point mark, fewest and most arguments, extension mark.
+/// entry point mark, fewest and most arguments, extension mark, return type.
 pub const SYMBOL_INSERT: &str = "INSERT INTO symbol_rows (id, file_id, kind, name, \
     qualified_name, parent_id, visibility, is_static, start_line, start_column, end_line, \
-    end_column, signature, doc, origin, content_hash, is_test, is_entry, min_arguments, max_arguments, is_extension) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)";
+    end_column, signature, doc, origin, content_hash, is_test, is_entry, min_arguments, max_arguments, is_extension, return_type) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)";
 /// Adds a reference: id, snapshot that writes it, from, to, file, start line and column, end line
 /// and column, kind, confidence, verified.
 pub const REFERENCE_INSERT: &str = "INSERT INTO symbol_references (id, first_snapshot, \
@@ -575,7 +575,7 @@ pub const TYPE_SUMMARY: &str = "SELECT member_count, loc, max_complexity, mainta
 /// `SYMBOL_BY_ID` or `SYMBOL_BY_NAME` follows.
 pub const SYMBOL_SELECT: &str = "SELECT s.id, s.file_id, s.kind, s.name, s.qualified_name, \
     s.parent_id, s.visibility, s.is_static, s.start_line, s.start_column, s.end_line, \
-    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, s.min_arguments, s.max_arguments, s.is_extension, f.path FROM symbols s \
+    s.end_column, s.signature, s.doc, s.origin, s.is_test, s.is_entry, s.min_arguments, s.max_arguments, s.is_extension, s.return_type, f.path FROM symbols s \
     JOIN files f ON f.snapshot_id = s.snapshot_id AND f.id = s.file_id \
     WHERE s.snapshot_id = ?1 AND ";
 /// Condition of `SYMBOL_SELECT`: symbol id.
@@ -1374,10 +1374,12 @@ pub const TREND_POINT_INSERT: &str = "INSERT INTO trend_points (project_id, snap
 pub const TREND_POINT_CONFIRM: &str = "INSERT INTO trend_points (project_id, snapshot_id, created, \
     commit_hash, mode, program_version, files, symbols, refs, callables, loc, cc_sum, cc_max, \
     mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, layer_violations_new, \
-    layer_violations_old, module_cycles, rules_digest) \
+    layer_violations_old, module_cycles, rules_digest, convention_new, convention_held, \
+    convention_errors, convention_warnings) \
     SELECT project_id, snapshot_id, ?2, ?3, ?4, program_version, files, symbols, refs, callables, \
     loc, cc_sum, cc_max, mi_avg, ce_sum, ce_max, instability_avg, syntax_problems, \
-    layer_violations_new, layer_violations_old, module_cycles, rules_digest \
+    layer_violations_new, layer_violations_old, module_cycles, rules_digest, convention_new, \
+    convention_held, convention_errors, convention_warnings \
     FROM trend_points WHERE snapshot_id = ?1 ORDER BY id DESC LIMIT 1";
 
 /// Every point of a project, oldest first (ADR 0219): project.
@@ -1393,6 +1395,12 @@ pub const DRIFT_DIGEST: &str = "SELECT rules_digest FROM trend_points WHERE snap
 /// violations new, layer violations old, rings, digest.
 pub const DRIFT_RECORD: &str = "UPDATE trend_points SET layer_violations_new = ?2, \
     layer_violations_old = ?3, module_cycles = ?4, rules_digest = ?5 WHERE id = \
+    (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
+
+/// Writes the convention figures into the newest point of a snapshot (issue #1457): snapshot, new
+/// findings, held findings, new errors, new warnings.
+pub const CONVENTION_RECORD: &str = "UPDATE trend_points SET convention_new = ?2, \
+    convention_held = ?3, convention_errors = ?4, convention_warnings = ?5 WHERE id = \
     (SELECT MAX(id) FROM trend_points WHERE snapshot_id = ?1)";
 
 /// Stores a row for every file of the snapshot whose content hash differs from the newest row of

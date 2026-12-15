@@ -497,6 +497,7 @@ version = "1.0.0"
 dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
+ "codeskimr_shared",
  "globset",
  "serde",
  "thiserror 2.0.21",
@@ -526,6 +527,7 @@ dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
  "codeskimr_i18n",
+ "codeskimr_shared",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

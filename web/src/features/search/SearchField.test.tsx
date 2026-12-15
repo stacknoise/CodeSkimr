@@ -64,6 +64,15 @@ describe("the search field of the top bar", () => {
     expect(searchText()).toBe("cart");
   });
 
+  it("shows the button Advanced search beside an empty field and opens the overlay", async () => {
+    shown();
+    type("");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced search" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(searchText()).toBe("");
+  });
+
   it("takes the focus with Ctrl+K and opens the overlay with Ctrl+Shift+K", async () => {
     shown();
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
@@ -76,7 +85,9 @@ describe("the search field of the top bar", () => {
   it("opens the chosen hit with Enter and empties the field", async () => {
     shown();
     type("cart");
-    await screen.findByRole("listbox");
+    await waitFor(() =>
+      expect(within(screen.getByRole("listbox")).getByText("Types")).toBeTruthy(),
+    );
     fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() => expect(searchText()).toBe(""));
   });

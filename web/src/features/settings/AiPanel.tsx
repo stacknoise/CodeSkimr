@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
+import { createEffect, createSignal, For, type JSX, Match, onMount, Show, Switch } from "solid-js";
 import { errorCodeOf } from "../../shared/api/client";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { t } from "../../shared/i18n/i18n";
@@ -20,7 +20,6 @@ import {
 import { AI_PROVIDER, type AiProvider } from "../explain/consts";
 import { cx } from "../../shared/ui/cx";
 import {
-  AI_PROVIDER_GROUP_ID,
   AI_PROVIDERS,
   AI_TIMEOUT_MAX,
   AI_TIMEOUT_MIN,
@@ -31,6 +30,8 @@ import {
 import panel from "./SettingsScreen.module.css";
 import styles from "./AiPanel.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
+import { Select } from "../../shared/ui/Select";
+import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { AUTOCOMPLETE_NEW_PASSWORD } from "../../shared/ui/consts";
 
 /** What the panel says after the last action. */
@@ -177,29 +178,24 @@ function KeyRow(props: { onFailed: (code: ErrorCode | null) => void }) {
   );
 }
 
-/** One provider with its explanation; the radio button chooses it. */
-function Choice(props: {
-  provider: AiProvider;
-  chosen: boolean;
-  title: string;
-  note: string;
-  onChoose: () => void;
-}) {
+/** A group of the form as a card with its title and, if there is one, a line under it. */
+function Card(props: { title?: string; note?: string; children: JSX.Element }) {
   return (
-    <label class={cx(styles.choice, props.chosen && styles.chosen)}>
-      <input
-        type="radio"
-        name={AI_PROVIDER_GROUP_ID}
-        value={props.provider}
-        checked={props.chosen}
-        onChange={props.onChoose}
-      />
-      <span>
-        <b>{props.title}</b>
-        <span class={panel.note}> {props.note}</span>
-      </span>
-    </label>
+    <section class={styles.card}>
+      <Show when={props.title !== undefined}>
+        <h3 class={styles.cardTitle}>{props.title}</h3>
+      </Show>
+      <Show when={props.note !== undefined}>
+        <p class={panel.note}>{props.note}</p>
+      </Show>
+      {props.children}
+    </section>
   );
+}
+
+/** The help text under a field, in the column of the fields. */
+function Hint(props: { children: JSX.Element }) {
+  return <p class={cx(panel.note, styles.hint)}>{props.children}</p>;
 }
 
 /** The result of the last action. */
@@ -272,9 +268,10 @@ function FormButtons(props: { onSave: () => void; onReset: () => void }) {
   );
 }
 
-/** A whole number of the AI explanation: its label, its range and the note under it. */
+/** A whole number of the AI explanation: its label, its unit, its range and the help under it. */
 function NumberRow(props: {
   label: string;
+  unit: string;
   note: string;
   range: readonly [number, number];
   value: number;
@@ -282,20 +279,24 @@ function NumberRow(props: {
 }) {
   return (
     <>
-      <label class={styles.field}>
+      <div class={styles.field}>
         <span>{props.label}</span>
-        <TextInput
-          mono
-          class={cx(styles.input, styles.short)}
-          type="number"
-          min={props.range[0]}
-          max={props.range[1]}
-          step={1}
-          value={props.value}
-          onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
-        />
-      </label>
-      <p class={panel.note}>{props.note}</p>
+        <div class={styles.row}>
+          <TextInput
+            mono
+            class={cx(styles.input, styles.short)}
+            type="number"
+            aria-label={props.label}
+            min={props.range[0]}
+            max={props.range[1]}
+            step={1}
+            value={props.value}
+            onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
+          />
+          <span class={panel.muted}>{props.unit}</span>
+        </div>
+      </div>
+      <Hint>{props.note}</Hint>
     </>
   );
 }
@@ -319,42 +320,71 @@ function CacheRow(props: { onFailed: (code: ErrorCode | null) => void }) {
           </Button>
         </div>
       </div>
-      <p class={panel.note}>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</p>
+      <Hint>{t(I18N_KEYS.SETTINGS_AI_CACHE_NOTE)}</Hint>
     </>
   );
 }
 
-/** The form: the draft of the choices, the key and the buttons. */
+/** The two number fields of the limits card. */
+function LimitsCard(props: { draft: AiChoice; onChange: (part: Partial<AiChoice>) => void }) {
+  return (
+    <Card title={t(I18N_KEYS.SETTINGS_AI_LIMITS_TITLE)} note={t(I18N_KEYS.SETTINGS_AI_LIMITS_NOTE)}>
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}
+        unit={t(I18N_KEYS.SETTINGS_AI_TIMEOUT_UNIT)}
+        note={t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}
+        range={[AI_TIMEOUT_MIN, AI_TIMEOUT_MAX]}
+        value={props.draft.timeout_seconds}
+        onInput={(timeout_seconds) => props.onChange({ timeout_seconds })}
+      />
+      <NumberRow
+        label={t(I18N_KEYS.SETTINGS_AI_TOKENS)}
+        unit={t(I18N_KEYS.SETTINGS_AI_TOKENS_UNIT)}
+        note={t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}
+        range={[AI_TOKENS_MIN, AI_TOKENS_MAX]}
+        value={props.draft.max_output_tokens}
+        onInput={(max_output_tokens) => props.onChange({ max_output_tokens })}
+      />
+    </Card>
+  );
+}
+
+/** The switch that allows the AI explanation and the notice about what is sent. */
+function AllowCard(props: { enabled: boolean; onChange: (enabled: boolean) => void }) {
+  return (
+    <>
+      <Card>
+        <ToggleSwitch checked={props.enabled} onChange={props.onChange}>
+          <span>
+            <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>
+            {TEXT_SPACE}
+            <span class={panel.muted}>{t(I18N_KEYS.SETTINGS_AI_ENABLED_NOTE)}</span>
+          </span>
+        </ToggleSwitch>
+      </Card>
+      <p class={styles.privacy}>
+        <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}
+      </p>
+    </>
+  );
+}
+
+/** The form (mock 102 A): the cards of the choices, the key and the buttons. */
 function Form(props: { saved: AiChoice }) {
   const state = useDraft(() => props.saved);
   return (
     <>
-      <ToggleSwitch checked={state.draft().enabled} onChange={(enabled) => state.part({ enabled })}>
-        <span>
-          <b>{t(I18N_KEYS.SETTINGS_AI_ENABLED)}</b>
-          {TEXT_SPACE}
-          <span class={panel.muted}>{t(I18N_KEYS.SETTINGS_AI_ENABLED_NOTE)}</span>
-        </span>
-      </ToggleSwitch>
-      <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
-      <NumberRow
-        label={t(I18N_KEYS.SETTINGS_AI_TIMEOUT)}
-        note={t(I18N_KEYS.SETTINGS_AI_TIMEOUT_NOTE)}
-        range={[AI_TIMEOUT_MIN, AI_TIMEOUT_MAX]}
-        value={state.draft().timeout_seconds}
-        onInput={(timeout_seconds) => state.part({ timeout_seconds })}
-      />
-      <NumberRow
-        label={t(I18N_KEYS.SETTINGS_AI_TOKENS)}
-        note={t(I18N_KEYS.SETTINGS_AI_TOKENS_NOTE)}
-        range={[AI_TOKENS_MIN, AI_TOKENS_MAX]}
-        value={state.draft().max_output_tokens}
-        onInput={(max_output_tokens) => state.part({ max_output_tokens })}
-      />
-      <p class={styles.privacy}>
-        <b>{t(I18N_KEYS.SETTINGS_AI_PRIVACY_TITLE)}:</b> {t(I18N_KEYS.SETTINGS_AI_PRIVACY)}
-      </p>
-      <CacheRow onFailed={state.keyFailed} />
+      <AllowCard enabled={state.draft().enabled} onChange={(enabled) => state.part({ enabled })} />
+      <Card
+        title={t(I18N_KEYS.SETTINGS_AI_PROVIDER_GROUP)}
+        note={t(I18N_KEYS.SETTINGS_AI_PROVIDER_NOTE)}
+      >
+        <ProviderFields draft={state.draft()} onChange={state.part} onKeyFailed={state.keyFailed} />
+      </Card>
+      <LimitsCard draft={state.draft()} onChange={state.part} />
+      <Card>
+        <CacheRow onFailed={state.keyFailed} />
+      </Card>
       <FormButtons onSave={() => void state.save()} onReset={state.reset} />
       <Result note={state.note()} code={state.code()} />
     </>
@@ -394,34 +424,43 @@ function FieldsOf(props: {
   );
 }
 
-/** The two providers with the fields that belong to each. */
+/** The dropdown of the provider, what it means, and the fields of the chosen provider only. */
 function ProviderFields(props: {
   draft: AiChoice;
   onChange: (part: Partial<AiChoice>) => void;
   onKeyFailed: (code: ErrorCode | null) => void;
 }) {
+  const entries = () => sortedOptions(AI_PROVIDERS, (entry) => t(entry.title));
+  const chosen = () => AI_PROVIDERS.find((entry) => entry.provider === props.draft.provider);
   return (
-    <fieldset class={styles.group} aria-label={t(I18N_KEYS.SETTINGS_AI_PROVIDER_GROUP)}>
-      <For each={AI_PROVIDERS}>
-        {(entry) => (
-          <>
-            <Choice
-              provider={entry.provider}
-              chosen={props.draft.provider === entry.provider}
-              title={t(entry.title)}
-              note={t(entry.note)}
-              onChoose={() => props.onChange({ provider: entry.provider })}
-            />
-            <FieldsOf {...props} provider={entry.provider} />
-          </>
-        )}
-      </For>
-    </fieldset>
+    <>
+      <label class={styles.field}>
+        <span>{t(I18N_KEYS.SETTINGS_AI_PROVIDER_GROUP)}</span>
+        <Select
+          class={styles.select}
+          value={props.draft.provider}
+          onChange={(event) =>
+            props.onChange({ provider: event.currentTarget.value as AiProvider })
+          }
+        >
+          <For each={entries()}>
+            {(entry) => (
+              <option value={entry.provider} selected={entry.provider === props.draft.provider}>
+                {t(entry.title)}
+              </option>
+            )}
+          </For>
+        </Select>
+      </label>
+      <Show when={chosen()}>{(entry) => <Hint>{t(entry().note)}</Hint>}</Show>
+      <FieldsOf {...props} provider={props.draft.provider} />
+    </>
   );
 }
 
 /** The settings of the AI explanation (ADR 0187, mock 77 A): on or off, the provider, the key in the
- * key store, the model and the address of a local model. The key never comes back to the page. */
+ * key store, the model and the address of a local model, in cards (mock 102 A). The key never comes
+ * back to the page. */
 export function AiPanel() {
   onMount(() => void loadAiStatus());
   return (

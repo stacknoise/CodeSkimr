@@ -7,7 +7,8 @@ use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, Symb
 use super::consts::NAME_JOINER;
 use super::context::Context;
 use super::kinds::{
-    OVERRIDABLE, TYPES, VALUES, candidates, is_contract, is_overridable, is_type, reported,
+    CALLABLES, OVERRIDABLE, TYPES, VALUES, candidates, is_contract, is_overridable, is_type,
+    reported,
 };
 use crate::ports::{PendingReference, Receiver};
 
@@ -208,6 +209,7 @@ impl<'a> Context<'a> {
     fn has_unknown_receiver(&self, occurrence: &PendingReference) -> bool {
         match &occurrence.receiver {
             Some(Receiver::Unknown) => true,
+            Some(Receiver::Call(_)) => self.receiver_types(occurrence).is_none(),
             Some(Receiver::Named(name)) => !Self::has_qualifier(self.table.named(name.as_str())),
             _ => false,
         }
@@ -233,8 +235,40 @@ impl<'a> Context<'a> {
             (Some(Receiver::Named(name)), _) => {
                 self.named_receiver_types(occurrence, name.as_str())
             }
+            (Some(Receiver::Call(name)), _) => self.call_result_types(occurrence, name.as_str()),
             (Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_)) | None, _) => None,
         }
+    }
+
+    /// The type that a call result has (ADR 0231): the callables of that name that the occurrence
+    /// reaches must all report the same return type, and that type must be a type of the project
+    /// that the occurrence sees. In every other case nothing is known about the receiver.
+    fn call_result_types(
+        &self,
+        occurrence: &PendingReference,
+        callee: &str,
+    ) -> Option<Vec<SymbolId>> {
+        let callables = self.named_of(occurrence.file, callee, CALLABLES);
+        let first = callables.first()?.return_type.as_deref()?;
+        if callables
+            .iter()
+            .any(|symbol| symbol.return_type.as_deref() != Some(first))
+        {
+            return None;
+        }
+        let types = self.type_ids(occurrence, first);
+        if !types.is_empty() {
+            return Some(types);
+        }
+        // A type that no symbol of the project bears is an outside type: its members are no
+        // project symbols, as for a declared outside type. One that the project declares but the
+        // occurrence does not see tells nothing.
+        let declared = self
+            .table
+            .named(first)
+            .iter()
+            .any(|symbol| TYPES.contains(&symbol.kind));
+        (!declared).then(Vec::new)
     }
 
     /// A receiver name that is a project type gives that type. One that is no project type and no
@@ -452,11 +486,15 @@ impl<'a> Context<'a> {
         let Some(parent) = symbol.parent.and_then(|id| self.table.get(id)) else {
             return false;
         };
-        matches!(parent.kind, SymbolKind::Namespace | SymbolKind::Module)
-            && self
-                .imports
-                .get(&file)
-                .is_some_and(|names| names.contains(parent.qualified_name.as_str()))
+        let imported = self
+            .imports
+            .get(&file)
+            .is_some_and(|names| names.contains(parent.qualified_name.as_str()));
+        // A namespace or module is imported as a whole; of an imported type only its static
+        // members are reached by the bare name (`using static`, `import static`, ADR 0230).
+        imported
+            && (matches!(parent.kind, SymbolKind::Namespace | SymbolKind::Module)
+                || (is_type(parent.kind) && symbol.is_static))
     }
 
     /// Turns candidates into hits. Several candidates, the last resort and a dispatch that can

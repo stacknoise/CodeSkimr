@@ -24,6 +24,11 @@ grammar = "rust"
 tier = "full"
 extensions = ["rs"]
 separator = "::"
+# The names do not contain `src` and a root file stands for its folder (ADR 0052): the items of
+# `crates/domain/src/lib.rs` live in `crates::domain`, those of `crates/domain/src/a/mod.rs` in
+# `crates::domain::a`.
+skip_path_segments = ["src"]
+root_files = ["lib", "main", "mod"]
 # A member always needs its receiver: a bare name in a function is a local or an outer name (ADR 0053).
 bare_names_reach_members = false
 # Frames that let the highlighter read a lone signature (docs/language-packs.md).

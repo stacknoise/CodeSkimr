@@ -49,6 +49,10 @@ pub enum Receiver {
     /// type (`var x = make()`), a call result or a chain. The member name alone may then belong
     /// to any type, so the resolver must not pick a scope member of the enclosing type for it.
     Unknown,
+    /// The receiver is the result of a call of a function or method of this name, or a variable
+    /// that holds it (`a.Make().Run()`, `x := Make(); x.Run()`): the return type of the callable
+    /// tells its type if every callable of the name agrees (ADR 0231).
+    Call(QualifiedName),
     /// The name of an import is written behind this first segment of its path (`codeskimr_codes`
     /// in `use codeskimr_codes::ErrorCode`): which package of the workspace it comes from. Name
     /// resolution does not look at it (ADR 0136).
