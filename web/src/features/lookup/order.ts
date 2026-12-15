@@ -27,6 +27,7 @@ export function sortConstants(
 ): ConstantHit[] {
   return sorted(rows, language, sort, (row, column) => {
     if (column === CONSTANT_COLUMN.path) return row.path;
+    if (column === CONSTANT_COLUMN.owner) return splitName(row.qualified_name).owner;
     return column === CONSTANT_COLUMN.signature
       ? (row.signature ?? "")
       : splitName(row.qualified_name).short;
@@ -57,6 +58,8 @@ export function sortMatches(
         return row.similarity_percent;
       case MATCH_COLUMN.path:
         return row.path;
+      case MATCH_COLUMN.owner:
+        return splitName(row.qualified_name).owner;
       case MATCH_COLUMN.lines:
         return row.end_line - row.line;
       default:

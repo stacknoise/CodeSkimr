@@ -152,6 +152,17 @@ describe("the tab Constants and keys", () => {
     expect(screen.queryByText("TIMEOUT_SECONDS")).not.toBeInTheDocument();
   });
 
+  it("shows the path of a constant in a column of its own", async () => {
+    serve(CONSTANTS);
+    render(() => <LookupScreen />);
+    searchConstants("timeout");
+    await screen.findByText("TIMEOUT_SECONDS");
+    const table = within(screen.getByRole("table", { name: "Constants with this name" }));
+    expect(table.getByRole("columnheader", { name: /Path/ })).toBeInTheDocument();
+    expect(table.getByText("Defaults")).toBeInTheDocument();
+    expect(table.getByText("Http")).toBeInTheDocument();
+  });
+
   it("sorts a table by a column and takes the sort away with the third press", async () => {
     serve(CONSTANTS);
     render(() => <LookupScreen />);

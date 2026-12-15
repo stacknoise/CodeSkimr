@@ -15,6 +15,7 @@ lookup-snapshot = Letzter Scan { $when }
 lookup-cut = Es gibt mehr Treffer; gezeigt werden die ersten { $limit }.
 lookup-explorer-hint = Zeigt „{ $name }“ im Explorer.
 lookup-col-name = Name
+lookup-col-owner = Pfad
 lookup-col-path = Datei
 lookup-col-signature = Deklaration
 lookup-col-kind = Art

@@ -29,10 +29,16 @@ export const TABLE_KEY = {
 } as const;
 
 /** The columns of the table of constants. */
-export const CONSTANT_COLUMN = { name: "name", path: "path", signature: "signature" } as const;
+export const CONSTANT_COLUMN = {
+  name: "name",
+  owner: "owner",
+  path: "path",
+  signature: "signature",
+} as const;
 export type ConstantColumn = (typeof CONSTANT_COLUMN)[keyof typeof CONSTANT_COLUMN];
 export const CONSTANT_COLUMNS: readonly ConstantColumn[] = [
   CONSTANT_COLUMN.name,
+  CONSTANT_COLUMN.owner,
   CONSTANT_COLUMN.path,
   CONSTANT_COLUMN.signature,
 ];
@@ -50,6 +56,7 @@ export const KEY_COLUMNS: readonly KeyColumn[] = [
 export const MATCH_COLUMN = {
   similarity: "similarity",
   name: "name",
+  owner: "owner",
   path: "path",
   lines: "lines",
 } as const;
@@ -57,6 +64,7 @@ export type MatchColumn = (typeof MATCH_COLUMN)[keyof typeof MATCH_COLUMN];
 export const MATCH_COLUMNS: readonly MatchColumn[] = [
   MATCH_COLUMN.similarity,
   MATCH_COLUMN.name,
+  MATCH_COLUMN.owner,
   MATCH_COLUMN.path,
   MATCH_COLUMN.lines,
 ];

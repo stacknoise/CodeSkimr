@@ -61,6 +61,7 @@ interface HeadSpec {
 
 const CONSTANT_HEADS: readonly HeadSpec[] = [
   { id: CONSTANT_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_NAME },
+  { id: CONSTANT_COLUMN.owner, label: I18N_KEYS.LOOKUP_COL_OWNER },
   { id: CONSTANT_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
   { id: CONSTANT_COLUMN.signature, label: I18N_KEYS.LOOKUP_COL_SIGNATURE },
 ];
@@ -72,6 +73,7 @@ const KEY_HEADS: readonly HeadSpec[] = [
 const MATCH_HEADS: readonly HeadSpec[] = [
   { id: MATCH_COLUMN.similarity, label: I18N_KEYS.LOOKUP_COL_SIMILARITY, numeric: true },
   { id: MATCH_COLUMN.name, label: I18N_KEYS.LOOKUP_COL_FUNCTION },
+  { id: MATCH_COLUMN.owner, label: I18N_KEYS.LOOKUP_COL_OWNER },
   { id: MATCH_COLUMN.path, label: I18N_KEYS.LOOKUP_COL_PATH },
   { id: MATCH_COLUMN.lines, label: I18N_KEYS.LOOKUP_COL_LINES, numeric: true },
 ];
@@ -131,6 +133,7 @@ function ConstantRow(props: { project: number; row: ConstantHit }) {
           kind={CONSTANT_KIND}
         />
       </td>
+      <td class={styles.path}>{splitName(props.row.qualified_name).owner}</td>
       <td class={styles.path}>{props.row.path}</td>
       <td class={styles.mono}>
         <Show when={props.row.signature}>
@@ -208,6 +211,7 @@ function MatchRow(props: { project: number; row: MatchHit }) {
           kind={props.row.kind}
         />
       </td>
+      <td class={styles.path}>{splitName(props.row.qualified_name).owner}</td>
       <td class={styles.path}>{props.row.path}</td>
       <td class={styles.path}>{`${props.row.line}${LINE_RANGE_SEPARATOR}${props.row.end_line}`}</td>
     </tr>
