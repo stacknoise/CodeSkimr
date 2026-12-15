@@ -77,8 +77,7 @@ pub const SYMBOLS_EXPLAIN: &str = "symbols.explain";
 pub const SYMBOLS_EXPLAIN_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_TITLE;
 /// Description key of `symbols.explain`.
 pub const SYMBOLS_EXPLAIN_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_DESCRIPTION;
-/// Most lines of a file that the explanation reads; a longer file is not covered.
-/// Fixed limit (ADR 0221): bounds the file that an explanation reads.
+/// Most lines of a file that the explanation reads; a longer file is not covered. Fixed limit (ADR 0221): bounds the file that an explanation reads.
 pub const EXPLAIN_FILE_MAX_LINES: u32 = 100_000;
 /// Id of the command that explains the code of a symbol with an AI provider (ADR 0187).
 pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
@@ -140,14 +139,11 @@ pub const SOURCE_TITLE: &str = i18n::COMMAND_EXPLORER_SOURCE_TITLE;
 /// Description key of `explorer.source`.
 pub const SOURCE_DESCRIPTION: &str = i18n::COMMAND_EXPLORER_SOURCE_DESCRIPTION;
 /// Most lines of one declaration that `explorer.source` returns: a safety cap far above any real
-/// declaration, so the code is not cut in practice (#1337).
-/// Fixed limit (ADR 0221): a safety cap far above any real declaration.
+/// declaration, so the code is not cut in practice (#1337). Fixed limit (ADR 0221): a safety cap far above any real declaration.
 pub const SOURCE_MAX_LINES: u32 = 100_000;
-/// Largest file that `explorer.source` reads, in bytes: 16 MiB (#1339).
-/// Fixed limit (ADR 0221): a file that is read whole must stay small.
+/// Largest file that `explorer.source` reads, in bytes: 16 MiB (#1339). Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const SOURCE_MAX_BYTES: u64 = 16_777_216;
-/// The most places in a declaration where a symbol is named that the source column gets.
-/// Fixed limit (ADR 0221): bounds one answer.
+/// The most places in a declaration where a symbol is named that the source column gets. Fixed limit (ADR 0221): bounds one answer.
 pub const SOURCE_MAX_SPANS: usize = 4_000;
 
 /// Id of the command that places the layers of the dependency map.
@@ -183,8 +179,7 @@ pub const USAGES_QUERY: &str = "usages.query";
 pub const USAGES_TITLE: &str = i18n::COMMAND_USAGES_QUERY_TITLE;
 /// Description key of `usages.query`.
 pub const USAGES_DESCRIPTION: &str = i18n::COMMAND_USAGES_QUERY_DESCRIPTION;
-/// Most references and symbols of one walk that `usages.query` returns.
-/// Default, tunable (ADR 0221): the size of the result list.
+/// Most references and symbols of one walk that `usages.query` returns. Default, tunable (ADR 0221): the size of the result list.
 pub const USAGES_LIMIT: u32 = 500;
 /// Id of the command that returns the code lines of the hits of a usages query.
 pub const USAGES_CODE: &str = "usages.code";
@@ -192,14 +187,11 @@ pub const USAGES_CODE: &str = "usages.code";
 pub const USAGES_CODE_TITLE: &str = i18n::COMMAND_USAGES_CODE_TITLE;
 /// Description key of `usages.code`.
 pub const USAGES_CODE_DESCRIPTION: &str = i18n::COMMAND_USAGES_CODE_DESCRIPTION;
-/// Most hits `usages.code` reads a line for; the hit list shows the first ones.
-/// Fixed limit (ADR 0221): bounds one answer.
+/// Most hits `usages.code` reads a line for; the hit list shows the first ones. Fixed limit (ADR 0221): bounds one answer.
 pub const USAGES_CODE_MAX_HITS: usize = 200;
-/// Most lines `usages.code` reads from one file to reach all its hits; hits further down get no code.
-/// Fixed limit (ADR 0221): bounds one read of a file.
+/// Most lines `usages.code` reads from one file to reach all its hits; hits further down get no code. Fixed limit (ADR 0221): bounds one read of a file.
 pub const USAGES_CODE_MAX_SPAN: u32 = 5_000;
-/// Most characters of one code line `usages.code` returns.
-/// Fixed limit (ADR 0221): bounds one answer.
+/// Most characters of one code line `usages.code` returns. Fixed limit (ADR 0221): bounds one answer.
 pub const USAGES_CODE_MAX_CHARS: usize = 240;
 /// State of level 2 when no hit of the answer was verified by an indexer (ADR 0033): level 2 is off,
 /// was not run, or did not reach the symbol.
@@ -291,8 +283,7 @@ pub const AUTH_ME_TITLE: &str = i18n::COMMAND_AUTH_ME_TITLE;
 /// Description key of `auth.me`.
 pub const AUTH_ME_DESCRIPTION: &str = i18n::COMMAND_AUTH_ME_DESCRIPTION;
 
-/// Longest chain of enclosing symbols in the breadcrumb.
-/// Fixed limit (ADR 0221): bounds one answer.
+/// Longest chain of enclosing symbols in the breadcrumb. Fixed limit (ADR 0221): bounds one answer.
 pub const BREADCRUMB_DEPTH: usize = 8;
 
 /// Rating label of a value within the good range.
@@ -396,11 +387,9 @@ pub const CREDENTIALS_LOGIN_CANCEL_TITLE: &str = i18n::COMMAND_CREDENTIALS_LOGIN
 pub const CREDENTIALS_LOGIN_CANCEL_DESCRIPTION: &str =
     i18n::COMMAND_CREDENTIALS_LOGIN_CANCEL_DESCRIPTION;
 
-/// Most types drawn on each side of the type in the middle of the map; the rest is counted.
-/// Default, tunable (ADR 0221): how many types the map draws on each side.
+/// Most types drawn on each side of the type in the middle of the map; the rest is counted. Default, tunable (ADR 0221): how many types the map draws on each side.
 pub const TYPE_SIDE_MAX: usize = 12;
-/// The most namespaces drawn on each side of the namespace in the middle.
-/// Default, tunable (ADR 0221): how many namespaces the map draws on each side.
+/// The most namespaces drawn on each side of the namespace in the middle. Default, tunable (ADR 0221): how many namespaces the map draws on each side.
 pub const NAMESPACE_SIDE_MAX: usize = 24;
 /// Between the qualified name and the id in the name of a box, if two drawn types share a name.
 pub const BOX_ID_SEPARATOR: &str = " #";
@@ -453,13 +442,11 @@ pub const EDIT_START: &str = "start";
 pub const EDIT_CLI: &str = "cli";
 /// Only the configuration file may change it.
 pub const EDIT_LOCKED: &str = "locked";
-/// Longest name of a theme or a language that is stored.
-/// Fixed limit (ADR 0221): bounds text that is stored.
+/// Longest name of a theme or a language that is stored. Fixed limit (ADR 0221): bounds text that is stored.
 pub const PREFERENCE_MAX_CHARS: usize = 32;
 /// Characters besides lower-case letters and digits that a stored name may contain.
 pub const PREFERENCE_EXTRA_CHAR: char = '-';
-/// Largest preferences file that is read; anything bigger is ignored.
-/// Fixed limit (ADR 0221): a file that is read whole must stay small.
+/// Largest preferences file that is read; anything bigger is ignored. Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const PREFERENCES_MAX_BYTES: u64 = 4096;
 /// Mode of the preferences file: the owner may read and write, nobody else.
 #[cfg(unix)]
@@ -524,8 +511,7 @@ pub const RULES_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_RULES_BASELINE_EDIT_TI
 /// Description key of `rules.baseline_edit`.
 pub const RULES_BASELINE_EDIT_DESCRIPTION: &str = i18n::COMMAND_RULES_BASELINE_EDIT_DESCRIPTION;
 /// Most rules (bans and public interfaces together, or bridge rules) that one call of `rules.set`,
-/// `rules.preview`, `bridges.set` or `bridges.preview` takes.
-/// Fixed limit (ADR 0221): bounds what one write call may carry.
+/// `rules.preview`, `bridges.set` or `bridges.preview` takes. Fixed limit (ADR 0221): bounds what one write call may carry.
 pub const MAX_RULES_PER_CALL: usize = 500;
 /// Id of the command that writes the architecture rules into the project file.
 pub const RULES_SET: &str = "rules.set";
@@ -706,11 +692,9 @@ pub const STATS_RANKING: &str = "stats.ranking";
 pub const STATS_RANKING_TITLE: &str = i18n::COMMAND_STATS_RANKING_TITLE;
 /// Description key of `stats.ranking`.
 pub const STATS_RANKING_DESCRIPTION: &str = i18n::COMMAND_STATS_RANKING_DESCRIPTION;
-/// Rows of a ranking if the caller names no limit.
-/// Default, tunable (ADR 0221): the size of the result list.
+/// Rows of a ranking if the caller names no limit. Default, tunable (ADR 0221): the size of the result list.
 pub const STATS_LIMIT: u32 = 100;
-/// Most rows of a ranking, whatever the caller asks for.
-/// Fixed limit (ADR 0221): bounds what a caller can ask for.
+/// Most rows of a ranking, whatever the caller asks for. Fixed limit (ADR 0221): bounds what a caller can ask for.
 pub const STATS_LIMIT_MAX: u32 = 500;
 /// The rows a sorted ranking reads before it cuts to the limit: all of them (ADR 0205).
 pub const STATS_SORT_READ_ALL: usize = usize::MAX;
@@ -777,8 +761,7 @@ pub const RENAME_PREVIEW: &str = "rename.preview";
 pub const RENAME_PREVIEW_TITLE: &str = i18n::COMMAND_RENAME_PREVIEW_TITLE;
 /// Description key of `rename.preview`.
 pub const RENAME_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_RENAME_PREVIEW_DESCRIPTION;
-/// Most places and text lines `rename.preview` lists; the counts stay whole.
-/// Default, tunable (ADR 0221): the size of the result list.
+/// Most places and text lines `rename.preview` lists; the counts stay whole. Default, tunable (ADR 0221): the size of the result list.
 pub const RENAME_PREVIEW_LIMIT: usize = 500;
 
 /// The bits of a Unix file mode that make a file executable (owner, group, other).
@@ -822,11 +805,9 @@ pub const CODE_HIGHLIGHT: &str = "code.highlight";
 pub const HIGHLIGHT_TITLE: &str = i18n::COMMAND_CODE_HIGHLIGHT_TITLE;
 /// Description key of `code.highlight`.
 pub const HIGHLIGHT_DESCRIPTION: &str = i18n::COMMAND_CODE_HIGHLIGHT_DESCRIPTION;
-/// Most pieces one call of `code.highlight` colours; the rest comes back plain.
-/// Fixed limit (ADR 0221): bounds one call.
+/// Most pieces one call of `code.highlight` colours; the rest comes back plain. Fixed limit (ADR 0221): bounds one call.
 pub const HIGHLIGHT_MAX_PIECES: usize = 200;
-/// Most characters of one piece that `code.highlight` colours; a longer piece comes back plain.
-/// Fixed limit (ADR 0221): bounds one call.
+/// Most characters of one piece that `code.highlight` colours; a longer piece comes back plain. Fixed limit (ADR 0221): bounds one call.
 pub const HIGHLIGHT_MAX_CHARS: usize = 600;
 
 /// Id of the command that checks the code of a folder project against the code rules.
@@ -941,8 +922,7 @@ pub const MCP_LOG_SETTINGS_SET_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_SETTING
 pub const MCP_LOG_SCHEMA: u32 = 1;
 /// How many calls `mcp_log.list` answers when the input names no limit.
 pub const MCP_LOG_LIST_DEFAULT: u32 = 200;
-/// The most calls `mcp_log.list` answers.
-/// Fixed limit (ADR 0221): bounds what a caller can ask for.
+/// The most calls `mcp_log.list` answers. Fixed limit (ADR 0221): bounds what a caller can ask for.
 pub const MCP_LOG_LIST_MAX: u32 = 1_000;
 
 /// The levels of the MCP log, in the order of the settings (ADR 0131).
@@ -979,11 +959,9 @@ pub const CONVENTIONS_BASELINE_EDIT_TITLE: &str = i18n::COMMAND_CONVENTIONS_BASE
 /// Description key of `conventions.baseline_edit`.
 pub const CONVENTIONS_BASELINE_EDIT_DESCRIPTION: &str =
     i18n::COMMAND_CONVENTIONS_BASELINE_EDIT_DESCRIPTION;
-/// How many entries one call of `conventions.baseline_edit` may remove or annotate.
-/// Fixed limit (ADR 0221): bounds what one write call may carry.
+/// How many entries one call of `conventions.baseline_edit` may remove or annotate. Fixed limit (ADR 0221): bounds what one write call may carry.
 pub const MAX_BASELINE_EDITS: usize = 10_000;
-/// How long the note of an entry may be, in characters.
-/// Fixed limit (ADR 0221): bounds text that is stored.
+/// How long the note of an entry may be, in characters. Fixed limit (ADR 0221): bounds text that is stored.
 pub const MAX_BASELINE_NOTE_CHARS: usize = 500;
 /// Id of the command that switches convention rules and changes their limits.
 pub const CONVENTIONS_SET: &str = "conventions.set";
@@ -997,8 +975,7 @@ pub const CONVENTIONS_PREVIEW: &str = "conventions.preview";
 pub const CONVENTIONS_PREVIEW_TITLE: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_TITLE;
 /// Description key of `conventions.preview`.
 pub const CONVENTIONS_PREVIEW_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_PREVIEW_DESCRIPTION;
-/// Most rules one call of `conventions.set` changes.
-/// Fixed limit (ADR 0221): bounds what one write call may carry.
+/// Most rules one call of `conventions.set` changes. Fixed limit (ADR 0221): bounds what one write call may carry.
 pub const CONVENTIONS_MAX_RULES_PER_CALL: usize = 16;
 
 /// What the limit of a convention rule counts, as the screen names it (`conventions.rules`).
@@ -1027,20 +1004,15 @@ pub const CONVENTIONS_KEY_PARAMETERS: &str = "max_parameters";
 pub const CONVENTIONS_KEY_CONSTRUCTOR: &str = "max_constructor_parameters";
 /// Id of the row of the constructor limit in the table; its rule is `CHK-106`.
 pub const CONVENTIONS_ROW_CONSTRUCTOR: &str = "CHK-106.constructor";
-/// Largest similarity the screen offers, in percent.
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Largest similarity the screen offers, in percent. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const CONVENTIONS_MAX_SIMILARITY: u32 = 100;
-/// Largest limit of code lines the screen offers.
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Largest limit of code lines the screen offers. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const CONVENTIONS_MAX_LINES: u32 = 1000;
-/// Largest limit of cognitive complexity the screen offers.
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Largest limit of cognitive complexity the screen offers. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
-/// Largest limit of parameters the screen offers.
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Largest limit of parameters the screen offers. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
-/// Smallest limit a convention rule can be given.
-/// Fixed limit (ADR 0221): the lower bound that validates a setting.
+/// Smallest limit a convention rule can be given. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const CONVENTIONS_MIN_LIMIT: u32 = 1;
 
 /// The version of the answers of the commands of the instructions.
@@ -1142,11 +1114,9 @@ pub const INSTRUCTION_IMPORT_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
 /// The only files that an export writes, at the root of the project folder. Other tools read
 /// them as instructions, so no other name is ever written (blueprint 12, S-07).
 pub const INSTRUCTION_EXPORT_FILES: [&str; 2] = ["CLAUDE.md", "AGENTS.md"];
-/// Most characters of the path of a file to import.
-/// Fixed limit (ADR 0221): bounds text that a request may carry.
+/// Most characters of the path of a file to import. Fixed limit (ADR 0221): bounds text that a request may carry.
 pub const INSTRUCTION_IMPORT_PATH_MAX: usize = 260;
-/// Most folders between the project folder and a file to import.
-/// Fixed limit (ADR 0221): bounds the search for a file to import.
+/// Most folders between the project folder and a file to import. Fixed limit (ADR 0221): bounds the search for a file to import.
 pub const INSTRUCTION_IMPORT_DEPTH_MAX: usize = 8;
 /// The mode of a file that is created by an export on Unix: readable by all, written by its owner.
 #[cfg(unix)]
@@ -1183,35 +1153,25 @@ pub const EXPLAIN_AI_KEY_DELETE_TITLE: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELET
 pub const EXPLAIN_AI_KEY_DELETE_DESCRIPTION: &str = i18n::COMMAND_EXPLAIN_AI_KEY_DELETE_DESCRIPTION;
 /// File in the data folder that holds what the user chose for the AI explanation.
 pub const EXPLAIN_AI_FILE: &str = "explain-ai.json";
-/// Largest such file that is read; anything bigger is ignored.
-/// Fixed limit (ADR 0221): a file that is read whole must stay small.
+/// Largest such file that is read; anything bigger is ignored. Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const EXPLAIN_AI_FILE_MAX_BYTES: u64 = 8192;
-/// Longest model name that is stored.
-/// Fixed limit (ADR 0221): bounds text that is stored.
+/// Longest model name that is stored. Fixed limit (ADR 0221): bounds text that is stored.
 pub const EXPLAIN_AI_MODEL_MAX_CHARS: usize = 100;
-/// Longest address of a local endpoint that is stored.
-/// Fixed limit (ADR 0221): bounds text that is stored.
+/// Longest address of a local endpoint that is stored. Fixed limit (ADR 0221): bounds text that is stored.
 pub const EXPLAIN_AI_ENDPOINT_MAX_CHARS: usize = 200;
-/// Shortest wait for the answer of the AI provider that can be saved, in seconds.
-/// Fixed limit (ADR 0221): the lower bound that validates a setting.
+/// Shortest wait for the answer of the AI provider that can be saved, in seconds. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const EXPLAIN_AI_TIMEOUT_MIN_SECONDS: u32 = 5;
-/// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour).
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Longest wait for the answer of the AI provider that can be saved, in seconds (one hour). Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const EXPLAIN_AI_TIMEOUT_MAX_SECONDS: u32 = 3600;
-/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199).
-/// Default, tunable (ADR 0221): how many requests to the provider run at once.
+/// Most requests to the AI provider that run at the same time; a further one is refused (ADR 0199). Default, tunable (ADR 0221): how many requests to the provider run at once.
 pub const EXPLAIN_AI_MAX_PARALLEL: usize = 2;
-/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200).
-/// Fixed limit (ADR 0221): bounds what is handed to the screen.
+/// Most bytes of the text so far of a request that runs that are handed to the screen (ADR 0200). Fixed limit (ADR 0221): bounds what is handed to the screen.
 pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
-/// Fewest tokens an answer of the AI provider may be given, as saved.
-/// Fixed limit (ADR 0221): the lower bound that validates a setting.
+/// Fewest tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const EXPLAIN_AI_TOKENS_MIN: u32 = 256;
-/// Most tokens an answer of the AI provider may be given, as saved.
-/// Fixed limit (ADR 0221): the upper bound that validates a setting.
+/// Most tokens an answer of the AI provider may be given, as saved. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const EXPLAIN_AI_TOKENS_MAX: u32 = 32000;
-/// Longest API key that is stored.
-/// Fixed limit (ADR 0221): bounds text that is stored.
+/// Longest API key that is stored. Fixed limit (ADR 0221): bounds text that is stored.
 pub const EXPLAIN_AI_KEY_MAX_CHARS: usize = 400;
 /// The user name stored next to the API key; the credential holds a name and a secret.
 pub const EXPLAIN_AI_KEY_USER: &str = "api-key";
@@ -1228,14 +1188,11 @@ pub const SYMBOLS_SEQUENCE: &str = "symbols.sequence";
 pub const SYMBOLS_SEQUENCE_TITLE: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_TITLE;
 /// Description key of `symbols.sequence`.
 pub const SYMBOLS_SEQUENCE_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_SEQUENCE_DESCRIPTION;
-/// How many steps deep the sequence goes if the caller does not say.
-/// Default, tunable (ADR 0221): the depth of a sequence without an explicit depth.
+/// How many steps deep the sequence goes if the caller does not say. Default, tunable (ADR 0221): the depth of a sequence without an explicit depth.
 pub const SEQUENCE_DEFAULT_DEPTH: u32 = 3;
-/// The most steps deep the sequence goes, whatever the caller asks.
-/// Fixed limit (ADR 0221): bounds the cost of a sequence.
+/// The most steps deep the sequence goes, whatever the caller asks. Fixed limit (ADR 0221): bounds the cost of a sequence.
 pub const SEQUENCE_MAX_DEPTH: u32 = 6;
-/// The most calls one sequence lists; the rest is counted as cut.
-/// Default, tunable (ADR 0221): the size of the result list.
+/// The most calls one sequence lists; the rest is counted as cut. Default, tunable (ADR 0221): the size of the result list.
 pub const SEQUENCE_MAX_CALLS: usize = 200;
 
 /// The word the answer names the output "explanation" by.
