@@ -123,6 +123,7 @@ version = "1.0.0"
 dependencies = [
  "codeskimr_codes",
  "codeskimr_domain",
+ "codeskimr_shared",
  "globset",
  "serde",
  "thiserror",
@@ -181,6 +182,10 @@ dependencies = [
  "codeskimr_fsguard",
  "thiserror",
 ]
+
+[[package]]
+name = "codeskimr_shared"
+version = "1.0.0"
 
 [[package]]
 name = "codeskimr_source"

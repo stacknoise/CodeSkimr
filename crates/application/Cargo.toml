@@ -17,6 +17,7 @@ test-doubles = []
 
 [dependencies]
 codeskimr_domain = { path = "../domain" }
+codeskimr_shared = { path = "../shared" }
 codeskimr_codes = { path = "../codes" }
 globset.workspace = true
 serde.workspace = true
