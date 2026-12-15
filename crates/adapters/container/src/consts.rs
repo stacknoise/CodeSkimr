@@ -592,14 +592,21 @@ pub const VERIFY_OPTION_SEPARATOR: char = '=';
 /// The entries of `SecurityOpt` that only add confinement; every other entry takes some away or
 /// is not known, and is refused.
 pub const VERIFY_ALLOWED_SECURITY_OPTIONS: &[&str] = &["no-new-privileges"];
+/// The shortest and the longest container id an engine prints (hexadecimal characters).
+pub const CONTAINER_ID_MIN_CHARS: usize = 12;
+/// The longest container id.
+pub const CONTAINER_ID_MAX_CHARS: usize = 64;
+/// `create` printed no container id.
+pub const CONTAINER_ID_MISSING: &str = "the engine did not print the id of the created container";
 /// A limit is not what was asked for.
 pub const VERIFY_BAD_LIMIT: &str = "the container has other limits than asked for";
 /// A memory file system is not what was asked for.
 pub const VERIFY_BAD_TMPFS: &str = "the container has other memory file systems than asked for";
 /// A name server is not what was asked for.
 pub const VERIFY_BAD_DNS: &str = "the container has another name server than asked for";
-/// Reads everything about a container as JSON.
-pub const INSPECT_ARGS: &[&str] = &["inspect", "--format", "{{json .}}"];
+/// Reads everything about a container as JSON. `--type container` keeps an id or name from
+/// matching an image, a network or a volume.
+pub const INSPECT_ARGS: &[&str] = &["inspect", "--type", "container", "--format", "{{json .}}"];
 
 /// Containers with the run label, any value, by name.
 pub const LIST_CONTAINER_NAMES_ARGS: &[&str] =

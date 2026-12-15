@@ -247,7 +247,7 @@ fn check_namespaces(host: &Value) -> Result<(), Mismatch> {
     Ok(())
 }
 
-/// Reads the created container `spec.name` back and checks that the engine made it as the
+/// Reads the created container `id` back and checks that the engine made it as the
 /// argument list asked (user, read-only root, capabilities, network, mounts). Nothing starts on a
 /// difference.
 ///
@@ -256,9 +256,11 @@ fn check_namespaces(host: &Value) -> Result<(), Mismatch> {
 pub(crate) fn confirm(
     engine: &dyn ContainerEngine,
     spec: &ContainerSpec,
+    id: &str,
 ) -> Result<(), ContainerRunError> {
+    // By the id that `create` printed, not by the name (issue #1547).
     let json = engine
-        .inspect(&spec.name)
+        .inspect(id)
         .map_err(|failure| ContainerRunError::Failed(Failure::Engine(failure_text(&failure))))?;
     let expected = Expected {
         network: match &spec.network {

@@ -219,11 +219,16 @@ impl ContainerEngine for FakeEngine {
         Ok(self.proxy_log.clone())
     }
 
-    fn create(&self, args: &[String]) -> Result<(), EngineFailure> {
+    fn create(&self, args: &[String]) -> Result<String, EngineFailure> {
         self.note("create");
         *self.created.lock().unwrap() = args.to_vec();
         self.all_created.lock().unwrap().push(args.to_vec());
-        Ok(())
+        // The fake names a container by its name, which is also what `described` looks up.
+        Ok(args
+            .iter()
+            .find_map(|arg| arg.strip_prefix("--name="))
+            .unwrap_or_default()
+            .to_owned())
     }
 
     fn copy_in(&self, job: &CopyIn<'_>, _cancel: &CancelToken) -> Result<(), EngineFailure> {
