@@ -85,6 +85,8 @@ Jede Antwort nennt den Snapshot, auf dem sie beruht (`snapshot.id`, `snapshot.ag
 
 Die Antworten über Verwendungen (`find_usages`, `impact_of_change`, `find_unused`) tragen außerdem einen Block `reliability`: je Sprache, ob Stufe 2 sie geprüft hat (`level2: checked`) oder nur Stufe 1 geraten hat (`not_run`, `outdated`, `partly`, `skipped`, `failed`), wie viele Dateien Syntaxfehler haben und, wenn nichts gefunden wurde, ein Hinweis, dass das kein Beweis ist, dass nichts das Symbol verwendet. Stufe 2 starten Sie, nie der Agent.
 
+Wo es hilft, enthält eine Antwort `hints`: kurze Hinweise auf den nächsten sinnvollen Aufruf, etwa die nächste Seite mit `next_offset` zu lesen, neu zu scannen, weil sich Dateien geändert haben, oder `find_syntax_errors` aufzurufen, bevor man einer leeren Antwort traut.
+
 ## Die Werkzeuge
 
 Alle Werkzeuge lesen nur, außer `rescan` (und `get_project` führt die Werkzeugprüfung aus, einige kurze Prozesse). Jede Antwort ist strukturiertes JSON.

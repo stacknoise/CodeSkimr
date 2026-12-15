@@ -336,3 +336,36 @@ pub const LEVEL2_SKIPPED: &str = "skipped";
 pub const LEVEL2_FAILED: &str = "failed";
 /// Level 2 never ran for the language: its references are best guesses of level 1.
 pub const LEVEL2_NOT_RUN: &str = "not_run";
+
+/// The field of an answer that names the next useful call (ADR 0234).
+pub const ANSWER_HINTS: &str = "hints";
+/// The field of an answer that holds the offset of its next page.
+pub const ANSWER_NEXT_OFFSET: &str = "next_offset";
+/// The field of an answer that holds the notice of a cut.
+pub const ANSWER_NOTICE: &str = "notice";
+/// The field of an answer that says a usage is unchecked.
+pub const ANSWER_PRELIMINARY: &str = "preliminary";
+/// The block of an answer about how far it can be trusted.
+pub const ANSWER_RELIABILITY: &str = "reliability";
+/// `reliability.languages`.
+pub const ANSWER_TRUTH_LANGUAGES: &str = "languages";
+/// `reliability.syntax_error_files`.
+pub const ANSWER_SYNTAX_ERROR_FILES: &str = "syntax_error_files";
+/// `snapshot.stale`.
+pub const ANSWER_STALE: &str = "stale";
+/// The code of the notice of a cut answer.
+pub const NOTICE_CUT_CODE: &str = "MCP-501";
+/// The hint that files changed since the scan.
+pub const HINT_STALE: &str = "stale";
+/// The hint that a next page exists.
+pub const HINT_NEXT_PAGE: &str = "next_page";
+/// The hint that the answer was cut and no next page exists.
+pub const HINT_CUT: &str = "cut";
+/// The hint that level 2 did not check every language.
+pub const HINT_LEVEL2: &str = "level2";
+/// The hint that listed usages are unchecked.
+pub const HINT_PRELIMINARY: &str = "preliminary";
+/// The hint that files with syntax errors can hide usages.
+pub const HINT_SYNTAX_ERRORS: &str = "syntax_errors";
+/// `reliability.languages[].level2`.
+pub const ANSWER_LEVEL2: &str = "level2";

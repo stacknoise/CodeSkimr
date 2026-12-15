@@ -132,6 +132,10 @@ Four tools keep the instructions that agents and people write about a project: `
 
 `find_usages`, `impact_of_change` and `find_unused` carry the block `reliability`: `languages` (per language of the project: `files` and `level2`, one of `checked`, `partly`, `outdated`, `skipped`, `failed`, `not_run`; everything but `checked` means level 1 only, whose references are guesses), `syntax_error_files` (files the parser read with syntax errors, listed by `find_syntax_errors`) and, only if `find_usages` or `impact_of_change` found nothing, `empty_note`: "no usage found" is not proof that nothing uses the symbol. It is built from the report of the last scan; level 2 is never started by an agent.
 
+## Hints (ADR 0234)
+
+An answer of a reading tool has a field `hints` if it earns one: a list of `{ kind, text }` with the kinds `stale`, `next_page`, `cut`, `level2` and `syntax_errors`. They are derived from the answer itself (`snapshot.stale`, `next_offset`, `notice`, `preliminary`, `reliability`), name the next useful call and are fixed texts. A hint never starts a scan and never asks the agent to start level 2.
+
 ## Similar code and constants
 
 - `find_similar_code` answers "does this already exist?". The subject is either a stored function (`symbol`, an id or qualified name) or a `snippet` with the id of its language pack (`language`, for example `csharp`); giving both or neither is `MCP-101` with `params.detail = symbol or snippet`. The snippet is parsed like the content of a file and fingerprinted with the same normalisation and parameters as a scan (identifiers and literals do not matter), so a renamed copy of a function is found. Give one complete function that the pack parses at the top of a file; a method on its own in a language that needs a class around it gets different syntax nodes and matches less. A snippet larger than `mcp.max_snippet_bytes`, one too short to have fingerprints (`similarity.min_tokens`) and a symbol without stored fingerprints (not a function, or too short) are `MCP-101` with `params.detail` naming `snippet` or `symbol`; an unknown or missing language pack is `PRS-201`.

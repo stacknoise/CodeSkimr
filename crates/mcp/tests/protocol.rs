@@ -808,3 +808,33 @@ async fn a_caller_who_may_not_scan_cannot_force_a_new_reading_of_the_folder() {
     // Every reading of the call may be a reused one.
     assert!(freshness.reads.lock().unwrap().iter().all(|reuse| *reuse));
 }
+
+#[tokio::test]
+async fn a_stale_answer_carries_a_hint_and_a_fresh_one_does_not() {
+    let mut stale = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            FakeFreshness::changed(&["src/a.cs"]),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut stale, json!({})).await;
+    let hints = &answer["result"]["structuredContent"]["hints"];
+    assert_eq!(hints[0]["kind"], "stale");
+    assert!(hints[0]["text"].as_str().unwrap().contains("rescan"));
+    let mut fresh = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            Arc::new(FakeFreshness::default()),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut fresh, json!({})).await;
+    let hints = answer["result"]["structuredContent"]["hints"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert!(hints.iter().all(|hint| hint["kind"] != "stale"));
+}

@@ -85,6 +85,8 @@ An answer says which snapshot it is based on (`snapshot.id`, `snapshot.age_secon
 
 The answers about usages (`find_usages`, `impact_of_change`, `find_unused`) also carry a `reliability` block: for each language whether level 2 checked it (`level2: checked`) or only level 1 guessed (`not_run`, `outdated`, `partly`, `skipped`, `failed`), how many files have syntax errors, and, if nothing was found, a note that this is not proof that nothing uses the symbol. Level 2 is started by you, never by the agent.
 
+Where it helps, an answer ends with `hints`: short notes that name the next useful call, for example to read the next page with `next_offset`, to scan again because files changed, or to call `find_syntax_errors` before trusting an empty answer.
+
 ## The tools
 
 All tools only read, except `rescan` (and `get_project` runs the tool check, a few short processes). Every answer is structured JSON.
