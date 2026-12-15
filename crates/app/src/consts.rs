@@ -37,6 +37,7 @@ pub const DATABASE_FILE: &str = "catalog.db";
 /// How long the first start waits for the token lock of another program.
 pub const TOKEN_LOCK_WAIT: Duration = Duration::from_secs(10);
 /// How often it looks at the lock while it waits.
+/// Fixed time (ADR 0221): internal timing of the wait for the token lock.
 pub const TOKEN_LOCK_POLL: Duration = Duration::from_millis(50);
 pub const TOKEN_LOCK_FILE: &str = "token.lock";
 /// The folder inside the data folder that holds the scan locks of the projects.
@@ -54,8 +55,10 @@ pub const PACKS_CACHE_DIR: &str = "languages";
 /// The file that says a folder of embedded packs was written completely.
 pub const PACKS_COMPLETE_MARKER: &str = ".complete";
 /// Age from which an unfinished pack folder counts as left behind by a crashed start.
+/// Fixed time (ADR 0221): internal timing of the cleanup after a crashed start.
 pub const PACKS_STAGING_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 /// Age from which the pack folder of a program that was replaced is removed.
+/// Fixed time (ADR 0221): internal timing of the cleanup of replaced packs.
 pub const PACKS_REPLACED_MAX_AGE: std::time::Duration =
     std::time::Duration::from_secs(30 * 24 * 60 * 60);
 /// Between the fingerprint and the process number in the name of a folder that is being written.
@@ -98,12 +101,16 @@ pub const SCP_PATH_SEPARATOR: char = ':';
 /// Most scans that run at the same time, over all projects. Each scan fills the cores and holds
 /// the parsed files in memory, so more only slow down all of them (and let a caller exhaust the
 /// machine); one more is refused with `PRJ-501`.
+/// Default, tunable (ADR 0221): how many scans may run at once.
 pub const MAX_PARALLEL_SCANS: usize = 4;
 /// Longest Git address that is accepted, in characters.
+/// Fixed limit (ADR 0221): bounds text that a request may carry.
 pub const MAX_GIT_URL_CHARS: usize = 2048;
 /// Longest branch name that is accepted, in characters.
+/// Fixed limit (ADR 0221): bounds text that a request may carry.
 pub const MAX_BRANCH_CHARS: usize = 255;
 /// The longest display name of a project, in characters.
+/// Fixed limit (ADR 0221): bounds text that a request may carry.
 pub const MAX_PROJECT_NAME_CHARS: usize = 80;
 /// Folder names that tell little on their own; a project in such a folder is named after the
 /// folder above it as well (`webshop/src`).
@@ -132,6 +139,7 @@ pub const HEADER_EXTENSION: &str = "h";
 /// Bytes in a megabyte, for the size limit of a source.
 pub const BYTES_PER_MB: u64 = 1_048_576;
 /// How often a running scan checks its memory, in milliseconds (ADR 0087).
+/// Fixed time (ADR 0221): internal timing of the memory guard of a scan.
 pub const MEMORY_CHECK_INTERVAL_MS: u64 = 500;
 /// The share of the installed memory that a scan may hold at most, in percent (ADR 0087).
 pub const MEMORY_RAM_SHARE_PERCENT: u64 = 70;
@@ -358,6 +366,7 @@ pub const ENV_USER: &str = "USER";
 /// Environment variable with the login name, where `USER` is not set.
 pub const ENV_LOGNAME: &str = "LOGNAME";
 /// The most characters of the name of the person that are kept (ADR 0153).
+/// Fixed limit (ADR 0221): bounds text that is stored.
 pub const PERSON_NAME_MAX_CHARS: usize = 64;
 /// Invisible formatting characters that could reorder or hide text: the soft hyphen, the Arabic
 /// letter mark, zero-width characters, the direction marks, overrides and isolates, the invisible
@@ -397,6 +406,7 @@ pub const STICKY_MASK: u32 = 0o1000;
 #[cfg(unix)]
 pub const ROOT_UID: u32 = 0;
 /// Launch files older than this many seconds beyond the lifetime of a code are removed.
+/// Fixed time (ADR 0221): internal timing of the cleanup of launch files.
 pub const LAUNCH_FILE_GRACE_SECONDS: u64 = 60;
 
 /// Start of the launch page; the address follows.
@@ -416,14 +426,19 @@ pub const HTTP_OK: u16 = 200;
 /// Status of an answer that refuses the token.
 pub const HTTP_UNAUTHORIZED: u16 = 401;
 /// Longest wait for a connection to the local server, in milliseconds.
+/// Fixed limit (ADR 0221): a call to the local server must not hang.
 pub const CONNECT_TIMEOUT_MS: u64 = 2_000;
 /// Longest wait for an answer of the local server, in milliseconds.
+/// Fixed limit (ADR 0221): a call to the local server must not hang.
 pub const REPLY_TIMEOUT_MS: u64 = 5_000;
 /// Pause between two looks at whether the launch code has been taken, in milliseconds.
+/// Fixed time (ADR 0221): internal timing of the wait for the launch code.
 pub const CODE_POLL_MS: u64 = 500;
 /// Largest answer of the local server that is read, in bytes, as a buffer size.
+/// Fixed limit (ADR 0221): bounds the answer of the local server that is read.
 pub const MAX_REPLY_LEN: usize = 65_536;
 /// Largest answer of the local server that is read, in bytes, as the reader counts them.
+/// Fixed limit (ADR 0221): bounds the answer of the local server that is read.
 pub const MAX_REPLY_BYTES: u64 = MAX_REPLY_LEN as u64;
 /// Separates the head of an HTTP message from its body.
 pub const HTTP_HEAD_END: &str = "\r\n\r\n";
@@ -462,6 +477,7 @@ pub const LINE_FEED: char = '\n';
 pub const CARRIAGE_RETURN: char = '\r';
 
 /// Longest secret that is read from standard input, in bytes.
+/// Fixed limit (ADR 0221): bounds a secret that is read from standard input.
 pub const MAX_SECRET_BYTES: u64 = 65_536;
 /// Log event: the check of the tools of a project failed; the scan goes on.
 pub const LOG_TOOL_CHECK_FAILED: &str = "tool_check_failed";
@@ -472,6 +488,7 @@ pub const LOG_HEADER_LANGUAGE_IGNORED: &str = "header_language_ignored";
 
 /// Largest file that is read for the version a project requires (`global.json`, `.nvmrc` and so
 /// on), in bytes.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const REQUIREMENT_MAX_BYTES: u64 = 65_536;
 
 /// Windows process creation flag: the new process gets a console window of its own.
@@ -526,18 +543,22 @@ pub const CONSOLE_INPUT: &str = "CONIN$";
 pub const CONSOLE_OUTPUT: &str = "CONOUT$";
 
 /// Pause between two looks at whether the runs have ended.
+/// Fixed time (ADR 0221): internal timing of the wait for runs.
 pub const IDLE_POLL: Duration = Duration::from_millis(50);
 /// The first turn of a wait in a queue, for the growing sleep between two looks.
 pub const QUEUE_FIRST_TURN: u32 = 0;
 /// What the sleep of a queued job is multiplied with on turn 0 (it doubles with each turn).
 pub const QUEUE_SLEEP_UNIT: u32 = 1;
 /// The longest sleep between two looks of a scan or run that waits in a queue (ADR 0223).
+/// Fixed time (ADR 0221): internal timing of the scan queue (ADR 0223).
 pub const QUEUE_POLL_MAX: Duration = Duration::from_millis(500);
 /// How long the end of the server waits for the runs it cancelled (ADR 0072).
+/// Fixed time (ADR 0221): internal timing of the stop, a user gains nothing from changing it.
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// Name of the thread that deletes the dismissed alerts that are past their retention (ADR 0068).
 pub const PURGE_THREAD_NAME: &str = "alert-purge";
 /// How long the server waits between two purges of dismissed alerts: one day (ADR 0068).
+/// Fixed time (ADR 0221): internal timing of the alert cleanup.
 pub const PURGE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 /// Name of the thread that runs level 2 after a scan from the browser (ADR 0072).
 pub const LEVEL2_THREAD_NAME: &str = "level2-run";
@@ -625,6 +646,7 @@ pub mod note_arg {
 pub const STATISTICS_THREAD_NAME: &str = "statistics-count";
 /// How long watch mode must be quiet, in milliseconds, before the numbers of the statistics are
 /// counted after a rescan: counting meanwhile would slow the next rescan down (blueprint 16.1).
+/// Fixed time (ADR 0221): internal timing of watch mode.
 pub const WATCH_COUNT_IDLE_MS: u64 = 3_000;
 /// Log event: the numbers of the statistics could not be counted after a scan.
 pub const LOG_STATISTICS_FAILED: &str = "statistics_count_failed";
@@ -661,10 +683,12 @@ pub mod scope_arg {
 }
 
 /// Largest project file that is read; a bigger one is refused.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const PROJECT_FILE_MAX_BYTES: u64 = 1_048_576;
 /// File in the data folder that holds the settings the UI saved (ADR 0103).
 pub const UI_SETTINGS_FILE: &str = "ui-settings.json";
 /// Largest settings file that is read; anything bigger is ignored.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const UI_SETTINGS_MAX_BYTES: u64 = 4096;
 /// Header of the table of the configuration layer made from the saved memory limits.
 pub const UI_LAYER_HEADER: &str = "[level2.indexer_memory_mb]";
@@ -693,8 +717,10 @@ pub const UI_EDIT_CHOICE_KEYS: [&str; 1] = ["scan.header_language"];
 /// language of the packs that share `.h`.
 pub const HEADER_LANGUAGE_CHOICES: [&str; 3] = ["auto", "c", "cpp"];
 /// Most entries of a list the UI saves.
+/// Fixed limit (ADR 0221): bounds what the UI may store.
 pub const UI_LIST_MAX_ENTRIES: usize = 200;
 /// Longest entry of a list the UI saves, in characters.
+/// Fixed limit (ADR 0221): bounds what the UI may store.
 pub const UI_LIST_MAX_ENTRY_CHARS: usize = 200;
 /// The tables the UI may save that the running program reads when it starts.
 pub const UI_EDIT_START_TABLES: [&str; 11] = [
@@ -752,12 +778,14 @@ pub const LOG_DIR: &str = "logs";
 /// The active log file inside [`LOG_DIR`]; older ones carry `.1`, `.2` and so on behind it.
 pub const LOG_FILE: &str = "codeskimr.log";
 /// The size at which the active log file is renamed and a new one starts.
+/// Default, tunable (ADR 0221): the size at which the log rotates.
 pub const LOG_FILE_MAX_BYTES: u64 = 10 * 1024 * 1024;
 /// How many log files exist at most, the active one included.
 pub const LOG_FILES_KEPT: u32 = 5;
 /// How much of the end of the log file the UI can read at once.
 pub const LOG_TAIL_BYTES: u64 = 512 * 1024;
 /// The most lines one read of the log gives.
+/// Fixed limit (ADR 0221): bounds what one read of the log returns.
 pub const LOG_TAIL_MAX_LINES: usize = 2000;
 /// How long a level other than the default stays; then the default counts again.
 pub const LOG_LEVEL_HOLD: Duration = Duration::from_secs(24 * 60 * 60);
@@ -782,8 +810,10 @@ pub const LOG_LEVELS: [tracing_subscriber::filter::LevelFilter; 5] = [
 ];
 
 /// Most bytes read from `.abapgit.xml`; the file is a few hundred bytes long.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const ABAPGIT_CONFIG_MAX_BYTES: u64 = 65_536;
 /// Most `package.devc.xml` files the explorer reads for the descriptions of the packages.
+/// Fixed limit (ADR 0221): bounds the cost of the package read.
 pub const ABAPGIT_PACKAGE_FILES_MAX: usize = 5_000;
 
 /// Name of the thread that writes the job of a scan of this process into the register (ADR 0120).
@@ -791,13 +821,16 @@ pub const JOB_MIRROR_THREAD_NAME: &str = "job-mirror";
 /// Name of the thread that reads the jobs of other processes from the register (ADR 0120).
 pub const JOB_WATCH_THREAD_NAME: &str = "job-watch";
 /// How often at most the progress of a running scan is written into the register.
+/// Fixed time (ADR 0221): internal timing of the job register.
 pub const JOB_WRITE_INTERVAL: Duration = Duration::from_millis(500);
 /// How often a running scan reports that it is alive, even without progress.
 pub const JOB_HEARTBEAT: Duration = Duration::from_secs(2);
 /// How often the server reads the register while a scan of another process runs.
+/// Fixed time (ADR 0221): internal timing of the job register.
 pub const JOB_POLL: Duration = Duration::from_secs(2);
 /// How many times longer the server waits between two reads while no scan of another process
 /// runs (ADR 0120, addendum): a console scan then shows up after at most this many polls.
+/// Fixed time (ADR 0221): internal timing of the job register.
 pub const JOB_POLL_IDLE_FACTOR: u32 = 5;
 /// How the debug output names the job register that `RunningScans` reads on demand.
 pub const REGISTER_HANDLE_NAME: &str = "RegisterHandle";
@@ -809,9 +842,11 @@ pub const LOG_JOB_REGISTER_FAILED: &str = "job_register_failed";
 /// Name of the thread that runs a sign-in with the device flow that the UI started (ADR 0124).
 pub const LOGIN_THREAD_NAME: &str = "device-login";
 /// How many sign-ins may wait for their approval at the same time.
+/// Fixed limit (ADR 0221): bounds the sign-ins that wait at the same time.
 pub const LOGIN_MAX_ACTIVE: usize = 4;
 /// How long a start waits for the platform to answer with the code. A little more than the
 /// request timeout of the flow, so a slow platform ends in its own error first.
+/// Fixed limit (ADR 0221): a start must not wait without end for the platform.
 pub const LOGIN_ANNOUNCE_TIMEOUT: Duration = Duration::from_secs(45);
 /// Log event: a sign-in started from the UI ended. Carries the name and the outcome, never a token.
 pub const LOG_LOGIN_ENDED: &str = "device_login_ended";
@@ -850,12 +885,16 @@ pub const SUGGEST_SKIPPED_FOLDERS: [&str; 7] = [
     "vendor",
 ];
 /// How deep below the project folder interface files are looked for.
+/// Fixed limit (ADR 0221): bounds the cost of a search in the project folder.
 pub const SUGGEST_MAX_DEPTH: usize = 6;
 /// The most folder entries one search reads.
+/// Fixed limit (ADR 0221): bounds the cost of a search in the project folder.
 pub const SUGGEST_MAX_ENTRIES: usize = 50_000;
 /// The largest interface file that is read, in bytes.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const SUGGEST_MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 /// The most interface files one search returns.
+/// Fixed limit (ADR 0221): bounds what one search returns.
 pub const SUGGEST_MAX_FILES: usize = 20;
 /// A file name that starts like this (in lower case) and ends like one of `SUGGEST_NAME_ENDS` may
 /// be an interface.
@@ -866,8 +905,10 @@ pub const SUGGEST_NAME_ENDS: [&str; 3] = [".json", ".yaml", ".yml"];
 pub const SUGGEST_YAML_ENDS: [&str; 2] = [".yaml", ".yml"];
 /// The most nodes the reader of a YAML file builds; an alias counts as the size of its target, so
 /// a file of nested aliases is refused before anything is copied (ADR 0132).
+/// Fixed limit (ADR 0221): bounds the memory for untrusted YAML.
 pub const SUGGEST_YAML_MAX_NODES: usize = 200_000;
 /// The deepest nesting of lists and maps in a YAML file that is read; a deeper file is refused.
+/// Fixed limit (ADR 0221): bounds the nesting of untrusted YAML.
 pub const SUGGEST_YAML_MAX_DEPTH: usize = 64;
 /// Between the folders of a relative path in the answer.
 pub const SUGGEST_PATH_SEPARATOR: &str = "/";
@@ -974,8 +1015,10 @@ pub const SUGGEST_IDENT_EXTRA: char = '_';
 /// What a comment line between an attribute and its declaration starts with.
 pub const SUGGEST_COMMENT_STARTS: [&str; 4] = ["//", "#", "/*", "*"];
 /// At most this many source files are read for one question.
+/// Fixed limit (ADR 0221): bounds the cost of one question.
 pub const SUGGEST_CODE_MAX_FILES: usize = 200;
 /// Source files above this size are skipped.
+/// Fixed limit (ADR 0221): a file that is read whole must stay small.
 pub const SUGGEST_CODE_MAX_BYTES: u64 = 512 * 1024;
 
 /// Name of the thread that writes the MCP call log (ADR 0131).
@@ -983,18 +1026,23 @@ pub const MCP_LOG_THREAD_NAME: &str = "mcp-log";
 /// The queue between the calls and the writer of the MCP log: a full queue drops the row.
 pub const MCP_LOG_QUEUE: usize = 256;
 /// The writer waits this long for a lock of the catalog, in milliseconds; then the rows are dropped.
+/// Fixed time (ADR 0221): internal timing of the MCP log writer.
 pub const MCP_LOG_BUSY_MS: u64 = 50;
 /// The writer takes at most this many rows into one transaction.
 pub const MCP_LOG_BATCH: usize = 64;
 /// The rows that wait for a locked catalog; a row beyond this is dropped. A row is at most a few
 /// KB (parameters up to 4 KB, three text fields up to `MCP_LOG_FIELD_MAX`), so the backlog holds
 /// about 10 MB at most.
+/// Fixed limit (ADR 0221): bounds the memory of the MCP log writer.
 pub const MCP_LOG_BACKLOG_MAX: usize = 2_000;
 /// The writer waits this long before it tries a batch again.
+/// Fixed time (ADR 0221): internal timing of the MCP log writer.
 pub const MCP_LOG_RETRY_PAUSE: Duration = Duration::from_millis(250);
 /// The writer forgets old rows at most this often.
+/// Fixed time (ADR 0221): internal timing of the MCP log writer.
 pub const MCP_LOG_PRUNE_INTERVAL: Duration = Duration::from_secs(60);
 /// A failure of the MCP log is logged at most this often.
+/// Fixed time (ADR 0221): internal timing of the MCP log writer.
 pub const MCP_LOG_WARN_INTERVAL: Duration = Duration::from_secs(60);
 /// A process reads the switch of MCP at most this often.
 pub const MCP_SWITCH_CACHE: Duration = Duration::from_secs(1);
@@ -1005,6 +1053,7 @@ pub const LOG_MCP_SWITCH_UNREAD: &str = "mcp_switch_unread";
 
 /// The longest text of the client, the tool or the symbol of a call in the log, in bytes: a row of
 /// the log has a bounded size (ADR 0131).
+/// Fixed limit (ADR 0221): bounds text that a client sends.
 pub const MCP_LOG_FIELD_MAX: usize = 256;
 
 /// Name of the thread that reads the switch of MCP.
