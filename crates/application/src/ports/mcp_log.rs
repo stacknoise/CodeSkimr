@@ -182,7 +182,7 @@ pub enum McpLogColumn {
 
 impl McpLogColumn {
     /// Every column.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: &'static [Self] = &[
         Self::Time,
         Self::Client,
         Self::Tool,
@@ -213,7 +213,10 @@ impl McpLogColumn {
     /// The column of a label.
     #[must_use]
     pub fn from_label(label: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|column| column.label() == label)
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|column| column.label() == label)
     }
 }
 
