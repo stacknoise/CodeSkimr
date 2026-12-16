@@ -5,7 +5,9 @@
 //! The result tells which symbols were *added*, *removed*, *changed* (signature, visibility or
 //! content) or *moved* (the same key in another file). A renamed symbol has another key, so it is
 //! removed and added. What is left after that is paired once more by name and shape, but only
-//! where the pair is unique (ADR 0225); anything less clear stays removed and added.
+//! where the pair is unique (ADR 0225); anything less clear stays removed and added. A callable
+//! whose parameter list changed (one removed and one added of the same name) is a changed
+//! signature, not a removal and an addition (ADR 0247).
 
 use std::collections::{HashMap, HashSet};
 
@@ -353,6 +355,9 @@ pub fn compare_symbols(base: &[SymbolFact], target: &[SymbolFact]) -> Comparison
     }
     paired.added.extend(targets.into_values().flatten());
     let by_shape = pair_by_shape(&mut paired.removed, &mut paired.added);
+    paired
+        .pairs
+        .extend(pair_by_name(&mut paired.removed, &mut paired.added));
     let mut comparison = Comparison {
         added: paired.added.into_iter().cloned().collect(),
         removed: paired.removed.into_iter().cloned().collect(),
@@ -420,22 +425,20 @@ fn shape_key(fact: &SymbolFact) -> ShapeKey<'_> {
     }
 }
 
-/// The types and functions that exist once among `removed` and once among `added` under the same
-/// shape: the pairs, taken out of both lists.
-fn unique_by_shape<'a>(
+/// The symbols accepted by `wanted` that exist once among `removed` and once among `added` under
+/// the same `key`: the pairs, taken out of both lists.
+fn unique_pairs<'a, K: Eq + std::hash::Hash>(
     removed: &mut Group<'a>,
     added: &mut Group<'a>,
+    wanted: impl Fn(&SymbolFact) -> bool,
+    key: impl Fn(&'a SymbolFact) -> K,
 ) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
-    let mut counts: HashMap<ShapeKey<'_>, (Group<'a>, Group<'a>)> = HashMap::new();
-    for fact in removed
-        .iter()
-        .copied()
-        .filter(|fact| pairs_alone(fact.kind))
-    {
-        counts.entry(shape_key(fact)).or_default().0.push(fact);
+    let mut counts: HashMap<K, (Group<'a>, Group<'a>)> = HashMap::new();
+    for fact in removed.iter().copied().filter(|fact| wanted(fact)) {
+        counts.entry(key(fact)).or_default().0.push(fact);
     }
-    for fact in added.iter().copied().filter(|fact| pairs_alone(fact.kind)) {
-        counts.entry(shape_key(fact)).or_default().1.push(fact);
+    for fact in added.iter().copied().filter(|fact| wanted(fact)) {
+        counts.entry(key(fact)).or_default().1.push(fact);
     }
     let pairs: Vec<_> = counts
         .into_values()
@@ -449,6 +452,26 @@ fn unique_by_shape<'a>(
     removed.retain(|fact| !pairs.iter().any(|(base, _)| base.id == fact.id));
     added.retain(|fact| !pairs.iter().any(|(_, target)| target.id == fact.id));
     pairs
+}
+
+/// The types and functions that exist once among `removed` and once among `added` under the same
+/// shape: the pairs, taken out of both lists.
+fn unique_by_shape<'a>(
+    removed: &mut Group<'a>,
+    added: &mut Group<'a>,
+) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
+    unique_pairs(removed, added, |fact| pairs_alone(fact.kind), shape_key)
+}
+
+/// The callables that exist once among `removed` and once among `added` under the same kind and
+/// the same qualified name (ADR 0247): their parameter list changed, so the key no longer matches,
+/// but nothing else could be meant. The pairs are taken out of both lists.
+fn pair_by_name<'a>(
+    removed: &mut Group<'a>,
+    added: &mut Group<'a>,
+) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
+    let name_key = |fact: &'a SymbolFact| (fact.kind, fact.qualified_name.as_str());
+    unique_pairs(removed, added, |fact| fact.kind.is_callable(), name_key)
 }
 
 /// The pair for a symbol whose holder was paired: the added symbol of the same kind and parameters
