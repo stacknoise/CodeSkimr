@@ -406,22 +406,23 @@ mod tests {
     }
 
     #[test]
-    fn a_rescan_is_refused_while_the_project_is_scanned_elsewhere() {
+    fn a_rescan_waits_while_the_project_is_scanned_elsewhere_and_then_scans() {
         let running = RunningScans::default();
-        let exclusive = ExclusiveScans::new(Scanner, running.clone());
+        let exclusive = Arc::new(ExclusiveScans::new(Scanner, running.clone()));
         let id = ProjectId::new(7);
-        let principal = crate::principal::remote_client();
         let scanning = running.start(id).unwrap();
-        assert_eq!(
-            exclusive.rescan(&principal, id).unwrap_err().code(),
-            ErrorCode::SnapshotInProgress
-        );
+        let waiting = Arc::clone(&exclusive);
+        let rescan = std::thread::spawn(move || {
+            waiting
+                .rescan(&crate::principal::remote_client(), id)
+                .unwrap_err()
+                .code()
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!rescan.is_finished(), "it waits instead of PRJ-302");
         drop(scanning);
         // The scan itself runs (here: ends cancelled) and releases the project afterwards.
-        assert_eq!(
-            exclusive.rescan(&principal, id).unwrap_err().code(),
-            ErrorCode::ScanCancelled
-        );
+        assert_eq!(rescan.join().unwrap(), ErrorCode::ScanCancelled);
         assert!(!running.is_running(id));
     }
 
