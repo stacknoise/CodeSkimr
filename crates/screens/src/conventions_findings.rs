@@ -17,9 +17,8 @@ use serde_json::{Value, json};
 use crate::consts::{
     CONVENTIONS_FINDINGS, CONVENTIONS_FINDINGS_COMMAND, CONVENTIONS_FINDINGS_DESCRIPTION,
     CONVENTIONS_FINDINGS_TITLE, CONVENTIONS_SYMBOL, CONVENTIONS_SYMBOL_REF, FINDING_CODE,
-    FINDING_COLUMN_LINE, FINDING_COLUMN_MEASURE, FINDING_COLUMN_OWNER, FINDING_COLUMN_PATH,
-    FINDING_COLUMN_RULE, FINDING_COLUMN_SYMBOL, FINDING_KNOWN, FINDING_LINE, FINDING_MEASURES,
-    FINDING_PATH, FINDING_SEVERITY, FINDINGS_WINDOW_DEFAULT, FINDINGS_WINDOW_MAX,
+    FINDING_KNOWN, FINDING_LINE, FINDING_MEASURES, FINDING_PATH, FINDING_SEVERITY,
+    FINDINGS_WINDOW_DEFAULT, FINDINGS_WINDOW_MAX,
 };
 
 /// A column of the table of findings that can be sorted.
@@ -38,21 +37,6 @@ pub enum FindingColumn {
     Line,
     /// What the rule measures.
     Measure,
-}
-
-impl FindingColumn {
-    /// The id of the column as the screen and the wire spell it.
-    #[must_use]
-    pub const fn id(self) -> &'static str {
-        match self {
-            Self::Rule => FINDING_COLUMN_RULE,
-            Self::Symbol => FINDING_COLUMN_SYMBOL,
-            Self::Owner => FINDING_COLUMN_OWNER,
-            Self::Path => FINDING_COLUMN_PATH,
-            Self::Line => FINDING_COLUMN_LINE,
-            Self::Measure => FINDING_COLUMN_MEASURE,
-        }
-    }
 }
 
 /// What a window of findings asks for.

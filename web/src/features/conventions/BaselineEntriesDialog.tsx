@@ -10,8 +10,9 @@ import { TabBar } from "../../shared/ui/TabBar";
 import { useDialog } from "../../shared/ui/dialogFocus";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { createBaselineEdit, entryKey, stateOf, type BaselineEdit } from "./baselineEntries";
-import { EntriesTable } from "./BaselineEntriesTable";
-import { HeldTable } from "./HeldEntriesTable";
+import { baselineSpec } from "./BaselineEntriesTable";
+import { EntriesTable } from "./EntriesShared";
+import { heldSpec } from "./HeldEntriesTable";
 import { createHeldEdit, heldKey, heldState, type HeldEdit } from "./heldEntries";
 import type { Failure } from "../explorer/failure";
 import {
@@ -279,6 +280,7 @@ function ConventionsPanel(props: { project: number; edit: BaselineEdit }) {
   return (
     <Panel state={state()}>
       <EntriesTable
+        spec={baselineSpec}
         project={props.project}
         edit={props.edit}
         rows={filters.rows()}
@@ -333,7 +335,13 @@ function RulesPanel(props: { project: number; edit: HeldEdit }) {
   });
   return (
     <Panel state={state()}>
-      <HeldTable project={props.project} edit={props.edit} rows={filters.rows()} saving={false} />
+      <EntriesTable
+        spec={heldSpec}
+        project={props.project}
+        edit={props.edit}
+        rows={filters.rows()}
+        saving={false}
+      />
     </Panel>
   );
 }

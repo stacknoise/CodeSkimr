@@ -207,15 +207,3 @@ pub const FINDING_LINE: &str = "line";
 pub const FINDING_KNOWN: &str = "known";
 /// The members of a finding that hold what the rule measures, in the order the first one set wins.
 pub const FINDING_MEASURES: [&str; 4] = ["lines", "value", "literals", "similarity_percent"];
-/// The column of the table of findings: the code of the rule.
-pub const FINDING_COLUMN_RULE: &str = "rule";
-/// The column of the table of findings: the name of the function itself.
-pub const FINDING_COLUMN_SYMBOL: &str = "symbol";
-/// The column of the table of findings: where the function lives.
-pub const FINDING_COLUMN_OWNER: &str = "owner";
-/// The column of the table of findings: the file.
-pub const FINDING_COLUMN_PATH: &str = "path";
-/// The column of the table of findings: the first line.
-pub const FINDING_COLUMN_LINE: &str = "line";
-/// The column of the table of findings: what the rule measures.
-pub const FINDING_COLUMN_MEASURE: &str = "measure";

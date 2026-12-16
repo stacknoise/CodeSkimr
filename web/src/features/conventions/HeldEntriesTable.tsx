@@ -1,9 +1,8 @@
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { createSorting } from "../../shared/table/createSorting";
 import { splitName } from "../change/names";
-import { EntriesShell, ActionCell, StateCell, SymbolName } from "./EntriesShared";
+import { ActionCell, StateCell, SymbolName, type EntriesSpec } from "./EntriesShared";
 import { heldKey, type HeldEdit } from "./heldEntries";
 import { ENTRY_STATE, HELD_COLUMN, HELD_COLUMNS, HELD_TABLE_KEY, type HeldColumn } from "./consts";
 import type { HeldEntry } from "./types";
@@ -59,23 +58,12 @@ function valueOf(entry: HeldEntry, column: string): string {
   }
 }
 
-/** The table of the held violations that pass the filters. */
-export function HeldTable(props: {
-  project: number;
-  edit: HeldEdit;
-  rows: readonly HeldEntry[];
-  saving: boolean;
-}) {
-  const sorting = createSorting<HeldEntry>(() => props.rows, valueOf, HELD_TABLE_KEY);
-  return (
-    <EntriesShell
-      columns={columns}
-      heads={HEADS}
-      label={t(I18N_KEYS.CONVENTIONS_ENTRIES_HELD_TABLE_LABEL)}
-      sorting={sorting}
-      row={(entry) => (
-        <Row project={props.project} edit={props.edit} entry={entry} saving={props.saving} />
-      )}
-    />
-  );
-}
+/** The columns, the sort and the row of this table. */
+export const heldSpec: EntriesSpec<HeldEntry, HeldEdit> = {
+  columns,
+  heads: HEADS,
+  label: I18N_KEYS.CONVENTIONS_ENTRIES_HELD_TABLE_LABEL,
+  tableKey: HELD_TABLE_KEY,
+  valueOf,
+  Row,
+};

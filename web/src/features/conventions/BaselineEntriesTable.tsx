@@ -3,10 +3,9 @@ import { createSignal, Show } from "solid-js";
 import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { createTableColumns } from "../../shared/table/columns";
-import { createSorting } from "../../shared/table/createSorting";
 import { splitName } from "../change/names";
 import type { BaselineEdit } from "./baselineEntries";
-import { EntriesShell, ActionCell, StateCell, SymbolName } from "./EntriesShared";
+import { ActionCell, StateCell, SymbolName, type EntriesSpec } from "./EntriesShared";
 import { entryKey, stateOf } from "./baselineEntries";
 import {
   ENTRIES_TABLE_KEY,
@@ -112,26 +111,15 @@ function Row(props: {
   );
 }
 
-/** The table of the entries that pass the filters: sortable, with columns that can be widened. */
-export function EntriesTable(props: {
-  project: number;
-  edit: BaselineEdit;
-  rows: readonly BaselineEntry[];
-  saving: boolean;
-}) {
-  const sorting = createSorting<BaselineEntry>(() => props.rows, valueOf, ENTRIES_TABLE_KEY);
-  return (
-    <EntriesShell
-      columns={columns}
-      heads={HEADS}
-      label={t(I18N_KEYS.CONVENTIONS_ENTRIES_TABLE_LABEL)}
-      sorting={sorting}
-      row={(entry) => (
-        <Row project={props.project} edit={props.edit} entry={entry} saving={props.saving} />
-      )}
-    />
-  );
-}
+/** The columns, the sort and the row of this table. */
+export const baselineSpec: EntriesSpec<BaselineEntry, BaselineEdit> = {
+  columns,
+  heads: HEADS,
+  label: I18N_KEYS.CONVENTIONS_ENTRIES_TABLE_LABEL,
+  tableKey: ENTRIES_TABLE_KEY,
+  valueOf,
+  Row,
+};
 
 /** The value of an entry in a column, for the sort. */
 function valueOf(entry: BaselineEntry, column: string): string {

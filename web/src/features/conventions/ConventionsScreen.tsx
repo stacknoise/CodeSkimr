@@ -394,7 +394,8 @@ function MoreFindings(props: { project: number }) {
   return (
     <Show when={hasMoreFindings()}>
       <p class={styles.note} role="status">
-        {t(I18N_KEYS.CONVENTIONS_MORE, { loaded: findingRows().length, shown: findingsShown() })}{" "}
+        {t(I18N_KEYS.CONVENTIONS_MORE, { loaded: findingRows().length, shown: findingsShown() })}
+        {CHIP_GAP}
         <Button
           disabled={findingsLoading()}
           onClick={() => void loadMoreFindings(questionOf(props.project))}
