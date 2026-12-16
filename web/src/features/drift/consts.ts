@@ -98,7 +98,12 @@ export const PLOT = {
   dotRadius: 2.5,
   minWidth: 240,
   markerLabelStep: 14,
+  /** Free space between the plot edge and the first and last point, so that dots, the end of the
+   * line and the labels stay inside the frame. */
+  edgePad: 8,
 } as const;
+/** The number of ends of the time axis that keep a padding: the first and the last point. */
+export const AXIS_ENDS = 2;
 /** The zoom of the time axis: 1 shows all, and the largest zoom. */
 export const ZOOM = { min: 1, max: 40, step: 1.15, notch: 100 } as const;
 export const SECONDS_TO_MS = 1000;
@@ -113,7 +118,9 @@ export const PLACE_DECIMALS = 1;
 export const DOT_LIMIT = 60;
 /** The levels the labels of the markers are staggered on, and the longest label in pixels. */
 export const MARKER_LEVELS = 2;
-export const MARKER_LABEL_WIDTH = 96;
+export const MARKER_CHAR_WIDTH = 6;
+/** The space between two labels on one level, in pixels. */
+export const MARKER_LABEL_GAP = 6;
 /** The kind of a marker for changed layers, rules or baseline. */
 export const MARKER_RULES = "rules_changed";
 /** The kind of a marker for a new program version. */

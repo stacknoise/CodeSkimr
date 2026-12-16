@@ -9,8 +9,6 @@ import {
   CLIP,
   DOT_LIMIT,
   LAST,
-  MARKER_LABEL_WIDTH,
-  MARKER_LEVELS,
   MARKER_RULES,
   PLOT,
   SECONDS_TO_MS,
@@ -21,6 +19,8 @@ import {
   clampView,
   innerWidth,
   pathOf,
+  slotsOf,
+  type LabelSlot,
   spanOf,
   ticksOf,
   type Span,
@@ -48,19 +48,17 @@ function markerName(marker: Marker): string {
       : t(I18N_KEYS.DRIFT_MARK_VERSION, { version: marker.program_version });
 }
 
-/** The level of each label so that two labels do not write over each other: a label that would
- * touch the one before goes one level down; with no level left it is left out (`null`) and keeps
- * its dashed line and its tooltip. */
-function levelsOf(places: readonly number[]): (number | null)[] {
-  const ends: number[] = new Array<number>(MARKER_LEVELS).fill(Number.NEGATIVE_INFINITY);
-  return places.map((place) => {
-    const level = ends.findIndex((end) => end <= place);
-    if (level < 0) {
-      return null;
-    }
-    ends[level] = place + MARKER_LABEL_WIDTH;
-    return level;
-  });
+function MarkLabel(props: { x: number; text: string; slot: LabelSlot }) {
+  return (
+    <text
+      class={styles.markerText}
+      x={props.x + (props.slot.flip ? -PLOT.labelGap : PLOT.labelGap)}
+      y={PLOT.top - PLOT.labelGap - props.slot.level * PLOT.markerLabelStep}
+      text-anchor={props.slot.flip ? TEXT_ANCHOR.end : TEXT_ANCHOR.start}
+    >
+      {props.text}
+    </text>
+  );
 }
 
 function Marks(props: {
@@ -72,14 +70,14 @@ function Marks(props: {
   const right = () => props.width - PLOT.right;
   const visible = () =>
     props.markers
-      .map((marker) => ({ marker, x: props.place(marker.at) }))
+      .map((marker) => ({ marker, x: props.place(marker.at), text: markerName(marker) }))
       .filter((mark) => mark.x >= left() && mark.x <= right());
-  const levels = createMemo(() => levelsOf(visible().map((mark) => mark.x)));
+  const slots = createMemo(() => slotsOf(visible(), right()));
   return (
     <For each={visible()}>
       {(mark, index) => (
         <g>
-          <title>{markerName(mark.marker)}</title>
+          <title>{mark.text}</title>
           <line
             class={styles.marker}
             x1={mark.x}
@@ -87,14 +85,8 @@ function Marks(props: {
             y1={PLOT.top}
             y2={PLOT.height - PLOT.bottom}
           />
-          <Show when={levels()[index()] !== null}>
-            <text
-              class={styles.markerText}
-              x={mark.x + PLOT.labelGap}
-              y={PLOT.top - PLOT.labelGap - (levels()[index()] ?? 0) * PLOT.markerLabelStep}
-            >
-              {markerName(mark.marker)}
-            </text>
+          <Show when={slots()[index()]}>
+            {(slot) => <MarkLabel x={mark.x} text={mark.text} slot={slot()} />}
           </Show>
         </g>
       )}
@@ -272,7 +264,8 @@ export function DriftChart(props: {
     () => area,
     chart.view,
     (next) => chart.setView(clampView(next, chart.width())),
-    (notches, at) => chart.setView(zoomAt(chart.view(), notches, at - PLOT.left, chart.width())),
+    (notches, at) =>
+      chart.setView(zoomAt(chart.view(), notches, at - PLOT.left - PLOT.edgePad, chart.width())),
   );
   return (
     <section class={styles.card}>
