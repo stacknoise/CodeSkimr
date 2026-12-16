@@ -6,7 +6,7 @@
 //! before the table existed, or counted for other test folders, is counted at its first question.
 
 use std::collections::BTreeMap;
-use std::sync::PoisonError;
+use std::sync::{Arc, PoisonError};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -99,20 +99,49 @@ impl ProjectDb {
         work: impl Fn(&Connection) -> StorageResult<T>,
     ) -> StorageResult<T> {
         match self.ensure_statistics(snapshot, names) {
-            Ok(()) => match reader {
-                Reader::Shared => self.read(&work),
-                Reader::Apart => self.read_apart(&work),
-            },
+            Ok(()) => {
+                self.counted.clear();
+                match reader {
+                    Reader::Shared => self.read(&work),
+                    Reader::Apart => self.read_apart(&work),
+                }
+            }
             Err(error) if error.is_blocked() => {
                 tracing::info!(event = LOG_STATISTICS_NOT_STORED);
                 let raw = column_int(snapshot.get())?;
+                let counted = self.counted_while_blocked(snapshot, raw, names)?;
                 self.read_apart(|conn| {
-                    let counted = count(conn, raw, names)?;
                     with_temporary_tables(conn, |tx| store(tx, raw, names, &counted), &work)
                 })
             }
             Err(error) => Err(error),
         }
+    }
+}
+
+impl ProjectDb {
+    /// The numbers of `snapshot` for an answer while the store is blocked: the ones kept from the
+    /// answer before if no connection has committed since, else counted now and kept (issue 936),
+    /// so the several questions of one screen count once while the lock lasts.
+    fn counted_while_blocked(
+        &self,
+        snapshot: SnapshotId,
+        raw: i64,
+        names: &[String],
+    ) -> StorageResult<Arc<Counted>> {
+        let key = test_key(names);
+        let (written, version) = (self.write_count(), self.data_version()?);
+        if let Some((kept_for, counted)) = self.counted.get(snapshot, version)
+            && kept_for == key
+        {
+            return Ok(counted);
+        }
+        let counted = Arc::new(self.read_apart(|conn| count(conn, raw, names))?);
+        self.counted
+            .put((snapshot, version), &(key, Arc::clone(&counted)), || {
+                self.unwritten_since(written)
+            });
+        Ok(counted)
     }
 }
 
@@ -158,7 +187,8 @@ fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Co
 }
 
 /// What a count of a snapshot finds: its symbols with their numbers, and what the tests reach.
-struct Counted {
+#[derive(Debug)]
+pub(crate) struct Counted {
     facts: Vec<SymbolFacts>,
     reach: Vec<TestReach>,
     /// Whether the count of the reach failed (it is not the same as a count that finds nothing).
@@ -708,5 +738,30 @@ mod tests {
     fn a_count_that_finds_nothing_is_not_a_failure() {
         let (rows, failed) = reach_outcome(Ok(Vec::new()));
         assert_eq!((rows.len(), failed), (0, false));
+    }
+
+    #[test]
+    fn the_blocked_count_is_kept_until_this_store_writes() {
+        let store = ProjectDb::open_in_memory(std::num::NonZeroU32::new(3).unwrap()).unwrap();
+        let snapshot = SnapshotId::new(7);
+        let names = vec![String::from("tests")];
+        let first = store.counted_while_blocked(snapshot, 7, &names).unwrap();
+        let again = store.counted_while_blocked(snapshot, 7, &names).unwrap();
+        assert!(
+            Arc::ptr_eq(&first, &again),
+            "the second question counted again"
+        );
+        let other = vec![String::from("spec")];
+        let changed = store.counted_while_blocked(snapshot, 7, &other).unwrap();
+        assert!(
+            !Arc::ptr_eq(&first, &changed),
+            "other test folders reused the count"
+        );
+        store.forget_builds();
+        let after = store.counted_while_blocked(snapshot, 7, &other).unwrap();
+        assert!(
+            !Arc::ptr_eq(&changed, &after),
+            "a write did not drop the count"
+        );
     }
 }
