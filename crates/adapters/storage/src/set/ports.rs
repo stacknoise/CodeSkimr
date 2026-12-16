@@ -212,6 +212,7 @@ impl ReferencePlaces for SqliteStore {
         fn for_each_uncertain_reference(&self, snapshot: SnapshotId, visit: &mut dyn FnMut(ReferencePlace)) -> Result<(), CodedError>;
         fn namespaces(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
         fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
+        fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError>;
         fn file_owners(&self, snapshot: SnapshotId) -> Result<Vec<FileOwner>, CodedError>;
     }
 }
