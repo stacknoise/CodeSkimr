@@ -1231,4 +1231,21 @@ mod tests {
         let found = resolve(&table, &[call]);
         assert_eq!(found[0].confidence, Confidence::Probable);
     }
+
+    #[test]
+    fn two_modules_with_one_name_in_different_folders_stay_uncertain() {
+        let (mut table, price, _, _) = qualified_modules();
+        let first = table.add(SymbolKind::Module, "util", None, 3);
+        let one = table.add(SymbolKind::Function, "util.run", Some(first), 3);
+        let second = table.add(SymbolKind::Module, "util", None, 4);
+        let two = table.add(SymbolKind::Function, "util.run", Some(second), 4);
+        let call = named(occurrence(price, 1, ReferenceKind::Call, "run"), "util");
+        let found = resolve(&table, &[call]);
+        let mut hit = targets(&found);
+        hit.sort();
+        let mut want = [one, two];
+        want.sort();
+        assert_eq!(hit, want);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
 }
