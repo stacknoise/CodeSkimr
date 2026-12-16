@@ -16,6 +16,11 @@ function box(): HTMLElement {
   return root;
 }
 
+/** The minimum widths set on all head cells, in document order. */
+function minWidths(root: HTMLElement): string[] {
+  return Array.from(root.querySelectorAll<HTMLElement>("th")).map((cell) => cell.style.minWidth);
+}
+
 describe("alignColumns", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -27,18 +32,14 @@ describe("alignColumns", () => {
     });
     const root = box();
     alignColumns(root);
-    const widths = Array.from(root.querySelectorAll<HTMLElement>("th")).map(
-      (cell) => cell.style.minWidth,
-    );
+    const widths = minWidths(root);
     expect(widths).toEqual(["120px", "200px", "120px", "200px"]);
   });
 
   it("leaves a list without width alone", () => {
     const root = box();
     alignColumns(root);
-    const widths = Array.from(root.querySelectorAll<HTMLElement>("th")).map(
-      (cell) => cell.style.minWidth,
-    );
+    const widths = minWidths(root);
     expect(widths).toEqual(["", "", "", ""]);
   });
 });
