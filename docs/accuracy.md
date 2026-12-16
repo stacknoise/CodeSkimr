@@ -260,7 +260,7 @@ Repeated on `main` after ADR 0206 step 3 (method result types, PR #1826, 2026-12
 
 | Measure | Result |
 | --- | --- |
-| Class or interface names written as `TYPE REF TO`, `TYPE`, `INHERITING FROM`, `RAISING`, `class=>` with a stored reference | 2,042 of 2,042 (100 %; the lines `type ref to` 633, `type` 74, `inherit` 26, `raising` 96, `class=>` 812) |
+| Class or interface names written as `TYPE REF TO`, `TYPE`, `INHERITING FROM`, `RAISING`, `class=>` with a stored reference | 1,641 of 1,641 (100 %; the lines `type ref to` 633, `type` 74, `inherit` 26, `raising` 96, `class=>` 812) |
 | Method or constant after `=>` or `~` with a stored reference | `iface~` 321 of 333 (96 %), `=>name(` 432 of 460 (94 %), `=>name` 362 of 364 (99 %) |
 | Calls `obj->m( )` of an object with one declared project class: the right method among the targets | 932 of 936 (3 point to other methods as well, 1 has no reference) |
 | ... of them `certain` / `probable` | 820 / 115 |
