@@ -425,22 +425,20 @@ fn shape_key(fact: &SymbolFact) -> ShapeKey<'_> {
     }
 }
 
-/// The types and functions that exist once among `removed` and once among `added` under the same
-/// shape: the pairs, taken out of both lists.
-fn unique_by_shape<'a>(
+/// The symbols accepted by `wanted` that exist once among `removed` and once among `added` under
+/// the same `key`: the pairs, taken out of both lists.
+fn unique_pairs<'a, K: Eq + std::hash::Hash>(
     removed: &mut Group<'a>,
     added: &mut Group<'a>,
+    wanted: impl Fn(&SymbolFact) -> bool,
+    key: impl Fn(&'a SymbolFact) -> K,
 ) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
-    let mut counts: HashMap<ShapeKey<'_>, (Group<'a>, Group<'a>)> = HashMap::new();
-    for fact in removed
-        .iter()
-        .copied()
-        .filter(|fact| pairs_alone(fact.kind))
-    {
-        counts.entry(shape_key(fact)).or_default().0.push(fact);
+    let mut counts: HashMap<K, (Group<'a>, Group<'a>)> = HashMap::new();
+    for fact in removed.iter().copied().filter(|fact| wanted(fact)) {
+        counts.entry(key(fact)).or_default().0.push(fact);
     }
-    for fact in added.iter().copied().filter(|fact| pairs_alone(fact.kind)) {
-        counts.entry(shape_key(fact)).or_default().1.push(fact);
+    for fact in added.iter().copied().filter(|fact| wanted(fact)) {
+        counts.entry(key(fact)).or_default().1.push(fact);
     }
     let pairs: Vec<_> = counts
         .into_values()
@@ -456,6 +454,15 @@ fn unique_by_shape<'a>(
     pairs
 }
 
+/// The types and functions that exist once among `removed` and once among `added` under the same
+/// shape: the pairs, taken out of both lists.
+fn unique_by_shape<'a>(
+    removed: &mut Group<'a>,
+    added: &mut Group<'a>,
+) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
+    unique_pairs(removed, added, |fact| pairs_alone(fact.kind), shape_key)
+}
+
 /// The callables that exist once among `removed` and once among `added` under the same kind and
 /// the same qualified name (ADR 0247): their parameter list changed, so the key no longer matches,
 /// but nothing else could be meant. The pairs are taken out of both lists.
@@ -463,37 +470,8 @@ fn pair_by_name<'a>(
     removed: &mut Group<'a>,
     added: &mut Group<'a>,
 ) -> Vec<(&'a SymbolFact, &'a SymbolFact)> {
-    let mut sides: HashMap<(SymbolKind, &str), (Group<'a>, Group<'a>)> = HashMap::new();
-    for fact in removed
-        .iter()
-        .copied()
-        .filter(|fact| fact.kind.is_callable())
-    {
-        sides
-            .entry((fact.kind, fact.qualified_name.as_str()))
-            .or_default()
-            .0
-            .push(fact);
-    }
-    for fact in added.iter().copied().filter(|fact| fact.kind.is_callable()) {
-        sides
-            .entry((fact.kind, fact.qualified_name.as_str()))
-            .or_default()
-            .1
-            .push(fact);
-    }
-    let pairs: Vec<_> = sides
-        .into_values()
-        .filter_map(|sides| match sides {
-            (before, after) if before.len() == 1 && after.len() == 1 => {
-                before.first().copied().zip(after.first().copied())
-            }
-            _ => None,
-        })
-        .collect();
-    removed.retain(|fact| !pairs.iter().any(|(base, _)| base.id == fact.id));
-    added.retain(|fact| !pairs.iter().any(|(_, target)| target.id == fact.id));
-    pairs
+    let name_key = |fact: &'a SymbolFact| (fact.kind, fact.qualified_name.as_str());
+    unique_pairs(removed, added, |fact| fact.kind.is_callable(), name_key)
 }
 
 /// The pair for a symbol whose holder was paired: the added symbol of the same kind and parameters
