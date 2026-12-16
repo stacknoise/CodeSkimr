@@ -6,14 +6,7 @@ use codeskimr_application::conventions::{Detail, Finding};
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 
-/// Key of the list of allowed numbers in the table `conventions` (ADR 0246).
-const NUMBERS_KEY: &str = "allowed_numbers";
-/// Key of the list of allowed texts in the table `conventions` (ADR 0246).
-const STRINGS_KEY: &str = "allowed_strings";
-/// Most entries one list of allowed numbers or texts holds. Fixed limit (ADR 0221): bounds what one write call may carry.
-const MAX_ALLOWED: usize = 200;
-/// Most characters one entry of those lists has. Fixed limit (ADR 0221): bounds what one write call may carry.
-const MAX_ALLOWED_CHARS: usize = 200;
+use crate::consts::{ALLOWED_NUMBERS_KEY, ALLOWED_STRINGS_KEY, MAX_ALLOWED, MAX_ALLOWED_CHARS};
 
 /// The measure a finding of a limit rule is about, `None` for the other findings.
 fn measure(finding: &Finding) -> Option<u32> {
@@ -56,7 +49,10 @@ pub fn allowed_changes(
     strings: &Option<Vec<String>>,
 ) -> Result<Vec<ConventionChange>, CodedError> {
     let mut changes = Vec::new();
-    for (key, list) in [(NUMBERS_KEY, numbers), (STRINGS_KEY, strings)] {
+    for (key, list) in [
+        (ALLOWED_NUMBERS_KEY, numbers),
+        (ALLOWED_STRINGS_KEY, strings),
+    ] {
         let Some(list) = list else { continue };
         let too_long = list.len() > MAX_ALLOWED
             || list

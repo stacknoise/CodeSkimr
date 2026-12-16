@@ -207,3 +207,12 @@ pub const FINDING_LINE: &str = "line";
 pub const FINDING_KNOWN: &str = "known";
 /// The members of a finding that hold what the rule measures, in the order the first one set wins.
 pub const FINDING_MEASURES: [&str; 4] = ["lines", "value", "literals", "similarity_percent"];
+
+/// Key of the list of allowed numbers in the table `conventions` (ADR 0246).
+pub const ALLOWED_NUMBERS_KEY: &str = "allowed_numbers";
+/// Key of the list of allowed texts in the table `conventions` (ADR 0246).
+pub const ALLOWED_STRINGS_KEY: &str = "allowed_strings";
+/// Most entries one list of allowed numbers or texts holds. Fixed limit (ADR 0221): bounds what one write call may carry.
+pub const MAX_ALLOWED: usize = 200;
+/// Most characters one entry of those lists has. Fixed limit (ADR 0221): bounds what one write call may carry.
+pub const MAX_ALLOWED_CHARS: usize = 200;
