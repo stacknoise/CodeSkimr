@@ -10,7 +10,7 @@ use codeskimr_application::{
     error::CodedError,
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
-use codeskimr_domain::{Permission, Principal, SortKey, owner_of, short_of, sort_keyed};
+use codeskimr_domain::{Permission, Principal, SortKey, owner_of, short_of, sort_keyed, text_key};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -81,12 +81,10 @@ fn measure_of(finding: &Value) -> usize {
 fn key_of(finding: &Value, column: FindingColumn) -> SortKey {
     let symbol = text_of(finding, CONVENTIONS_SYMBOL);
     match column {
-        FindingColumn::Rule => SortKey::Text(text_of(finding, FINDING_CODE).to_lowercase()),
-        FindingColumn::Symbol => {
-            SortKey::Name(short_of(symbol).to_lowercase(), symbol.to_lowercase())
-        }
-        FindingColumn::Owner => SortKey::Text(owner_of(symbol).to_lowercase()),
-        FindingColumn::Path => SortKey::Text(text_of(finding, FINDING_PATH).to_lowercase()),
+        FindingColumn::Rule => SortKey::Text(text_key(text_of(finding, FINDING_CODE))),
+        FindingColumn::Symbol => SortKey::Name(text_key(short_of(symbol)), text_key(symbol)),
+        FindingColumn::Owner => SortKey::Text(text_key(owner_of(symbol))),
+        FindingColumn::Path => SortKey::Text(text_key(text_of(finding, FINDING_PATH))),
         FindingColumn::Line => SortKey::Number(
             finding
                 .get(FINDING_LINE)
