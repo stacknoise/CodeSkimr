@@ -590,7 +590,7 @@ fn declared_receiver(
         .map(|text| match scopes.bound_of(text, declared.at) {
             Bounded::No => text,
             Bounded::By(bound) => bound,
-            Bounded::Several => "",
+            Bounded::Several => <&str>::default(),
         });
     let receiver = typed
         .and_then(|text| QualifiedName::new(text).ok())
