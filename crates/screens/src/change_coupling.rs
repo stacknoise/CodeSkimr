@@ -26,7 +26,7 @@ pub struct CouplingPorts {
     pub history: Arc<dyn FileHistory>,
     /// The files and types of the newest snapshot.
     pub index: Arc<dyn CodeIndex>,
-    /// The certain references between files, to tell hidden pairs from linked ones.
+    /// The certain and probable references between files, to tell hidden pairs from linked ones.
     pub references: Arc<dyn ReferencePlaces>,
 }
 
