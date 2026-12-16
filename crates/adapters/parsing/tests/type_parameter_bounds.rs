@@ -1,4 +1,4 @@
-//! A receiver whose declared type is a type parameter counts through its constraint (ADR 0242).
+//! A receiver whose declared type is a type parameter counts through its constraint (ADR 0243).
 
 #[cfg(test)]
 mod common;

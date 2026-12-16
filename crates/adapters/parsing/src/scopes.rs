@@ -24,7 +24,7 @@ pub struct RawDeclaration {
     pub local: bool,
 }
 
-/// A constraint of a type parameter as the query found it (ADR 0242).
+/// A constraint of a type parameter as the query found it (ADR 0243).
 #[derive(Debug, Clone)]
 pub struct RawBound {
     /// The type parameter.
@@ -117,7 +117,7 @@ impl Scopes {
         }
     }
 
-    /// What the constraints of the type parameter `name` say at byte offset `at` (ADR 0242): the
+    /// What the constraints of the type parameter `name` say at byte offset `at` (ADR 0243): the
     /// innermost scope around `at` that declares a parameter of that name decides.
     #[must_use]
     pub fn bound_of(&self, name: &str, at: usize) -> Bounded<'_> {

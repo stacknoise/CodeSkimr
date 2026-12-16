@@ -223,7 +223,7 @@
 
 ; ---------------------------------------------------------------------------------------------
 ; Type parameters: `T: Foo` and `where T: Foo` make a receiver of type `T` count as a `Foo`
-; (ADR 0242).
+; (ADR 0243).
 (type_parameter
   name: (type_identifier) @type_param
   bounds: (trait_bounds [(type_identifier) @type_bound

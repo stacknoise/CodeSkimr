@@ -74,9 +74,9 @@ pub enum Capture {
     DeclaredType,
     /// The callable whose result initialises a declared name (ADR 0231).
     DeclaredCall,
-    /// The name of a type parameter that a constraint limits (ADR 0242).
+    /// The name of a type parameter that a constraint limits (ADR 0243).
     TypeParam,
-    /// The type that bounds the type parameter of the same match (ADR 0242).
+    /// The type that bounds the type parameter of the same match (ADR 0243).
     TypeBound,
     /// A node that opens a scope.
     Scope,

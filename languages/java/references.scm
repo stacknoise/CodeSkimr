@@ -99,7 +99,7 @@
   field: (identifier) @name)
 
 ; ---------------------------------------------------------------------------------------------
-; Type parameters: `<T extends Foo>` makes a receiver of type `T` count as a `Foo` (ADR 0242).
+; Type parameters: `<T extends Foo>` makes a receiver of type `T` count as a `Foo` (ADR 0243).
 (type_parameter
   (type_identifier) @type_param
   (type_bound [(type_identifier) @type_bound

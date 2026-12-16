@@ -123,7 +123,7 @@
   property: [(property_identifier) (private_property_identifier)] @name)
 
 ; ---------------------------------------------------------------------------------------------
-; Type parameters: `T extends Foo` makes a receiver of type `T` count as a `Foo` (ADR 0242). A
+; Type parameters: `T extends Foo` makes a receiver of type `T` count as a `Foo` (ADR 0243). A
 ; union or an intersection names no one type; the capture then holds the whole type text, which
 ; the adapter does not take as a type name.
 (type_parameter

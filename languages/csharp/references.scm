@@ -194,7 +194,7 @@
   (interface_declaration) (query_expression)] @scope)
 
 ; ---------------------------------------------------------------------------------------------
-; Type parameters: `where T : IFoo` makes a receiver of type `T` count as an `IFoo` (ADR 0242).
+; Type parameters: `where T : IFoo` makes a receiver of type `T` count as an `IFoo` (ADR 0243).
 ; `class`, `struct`, `new()` and `notnull` name no type and are not matched.
 (type_parameter_constraints_clause
   (identifier) @type_param

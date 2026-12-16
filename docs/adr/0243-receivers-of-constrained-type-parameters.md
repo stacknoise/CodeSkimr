@@ -1,4 +1,4 @@
-# 0242 – A receiver of a constrained type parameter counts through its constraint
+# 0243 – A receiver of a constrained type parameter counts through its constraint
 
 Status: proposed (issue #1805, split off from #74; the product owner chose "split" on 2026-12-15). No blueprint rule changes: it adds two captures to the pack query vocabulary (`docs/language-packs.md`) and one rule to the adapter that builds the receiver.
 

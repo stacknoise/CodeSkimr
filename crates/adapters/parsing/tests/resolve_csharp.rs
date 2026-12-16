@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn a_receiver_of_a_constrained_type_parameter_is_found_in_its_constraint() {
-        // ADR 0242: `T item` with `where T : IShape` calls `IShape.Area`, in a method and in a
+        // ADR 0243: `T item` with `where T : IShape` calls `IShape.Area`, in a method and in a
         // class with a field of the type; two constraints and none leave the rest as before.
         let shape = receiver_usages_in("generics.cs", "Generics.IShape.Area");
         assert_eq!(lines(&shape), [26, 31, 33]);

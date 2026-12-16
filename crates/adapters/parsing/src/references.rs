@@ -66,7 +66,7 @@ struct Facts<'t> {
     /// Receivers by the byte range of the member name behind them.
     receivers: HashMap<Range<usize>, Seen>,
     declarations: Vec<RawDeclaration>,
-    /// The constraints of type parameters (ADR 0242).
+    /// The constraints of type parameters (ADR 0243).
     bounds: Vec<RawBound>,
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
@@ -181,7 +181,7 @@ impl<'t> Facts<'t> {
         }
     }
 
-    /// Keeps the constraint of a type parameter (ADR 0242). A union or an intersection names no
+    /// Keeps the constraint of a type parameter (ADR 0243). A union or an intersection names no
     /// one type: its constraint is no name.
     fn take_bound(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
         let (Some(param), Some(bound)) = (roles.type_param, roles.type_bound) else {
@@ -575,7 +575,7 @@ fn free_receiver(
 
 /// A receiver name that is declared counts through its declared type, or through the callable
 /// whose result it holds (ADR 0231); an undeclared one by its name. A declared type that is a
-/// type parameter counts through its constraint (ADR 0242): one constraint gives that type,
+/// type parameter counts through its constraint (ADR 0243): one constraint gives that type,
 /// several give no type.
 fn declared_receiver(
     name: &str,
