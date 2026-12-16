@@ -71,7 +71,7 @@ Shows what agents do with the MCP tools, added up from the MCP log (ADR 0239): t
 codeskimr agent-setup [--project <folder>] [--tools core|all] [--json]
 ```
 
-Prints the texts that set an agent up for a project (ADR 0248): the entry of the MCP server for the file `.mcp.json` (with the folder from `--project`, default the current folder, and `--tools core` if the agent should see only the short tool list of ADR 0241), a section of instructions for `CLAUDE.md` (first `get_context`, after the change `verify_change`, how to read `stale`, `verified` and `reliability`) and example hooks for `.claude/settings.json`. The command writes no file and starts nothing; you copy the texts. `--json` prints the answer of the command `agent_setup.get`. It needs no scan.
+Prints the texts that set an agent up for a project (ADR 0248): the entry of the MCP server for the file `.mcp.json` (with the folder from `--project`, default the current folder, and `--tools core` if the agent should see only the short tool list of ADR 0241), a section of instructions for `CLAUDE.md` (first `get_context`, after the change `verify_change`, how to read `stale`, `verified` and `reliability`) and example hooks for `.claude/settings.json` (the hook runs on every machine that takes over that file, so adopt it as a team). The command writes no file and starts nothing; you copy the texts. `--json` prints the answer of the command `agent_setup.get`. It needs no scan.
 
 ## `codeskimr open`
 

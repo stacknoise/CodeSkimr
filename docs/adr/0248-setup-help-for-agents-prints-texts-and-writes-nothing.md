@@ -22,5 +22,6 @@ An agent uses CodeSkimr well only if it is told how: start the MCP server for th
 ## Consequences
 
 - The entry of the server and the section of instructions come from one place and change with the tools (a change of the workflow is a change of one template).
+- The example hook runs `codeskimr check` on every machine that takes over the file `.claude/settings.json`, so it is a decision of the team and not of one person; the console text and the manual say so.
 - A person who wants a different server name or file layout edits the copied text.
 - The templates are English; the texts around them (the console lines, the page) are German and English.

@@ -8,4 +8,4 @@ This project is indexed by CodeSkimr and offered to you as the MCP server `codes
 - A result marked `verified: false` or `preliminary` is a guess of the first stage. An empty list is not proof that nothing uses a symbol: read the `reliability` block of the answer.
 - Long lists cost context: pass `detail: "compact"` or name the `fields` you need.
 - Before you write new code, call `find_similar_code` and `find_constants` so that you reuse what exists.
-- CodeSkimr only reads. It never changes your files and never commits.
+- CodeSkimr never changes your source files and never commits. It keeps its own index of the project, and it writes the file `.codeskimr.toml` only when you allow it.
