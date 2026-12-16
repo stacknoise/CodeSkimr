@@ -9,7 +9,7 @@ use std::sync::Arc;
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::module_report::{
-    CycleOut, ModuleReport, ModuleRow, PossibleCycleOut, RiskOut, ViolationOut, possible_cycles,
+    CycleOut, ModuleReport, ModuleRow, RiskOut, ViolationOut,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
@@ -54,8 +54,6 @@ pub struct ModulesOut {
     pub modules_more: u32,
     /// The rings among all modules.
     pub cycles: Vec<CycleOut>,
-    /// The rings that only probable references close (issue #1844).
-    pub possible_cycles: Vec<PossibleCycleOut>,
     /// The dependencies against the layering among all modules.
     pub violations: Vec<ViolationOut>,
     /// The modules that stand out.
@@ -171,11 +169,7 @@ impl Command for GraphModules {
         };
         let depth = usize::try_from(request.input.depth).unwrap_or_default();
         let graph = ports.index.namespace_graph(snapshot.id)?.collapsed(depth);
-        let possible = ports
-            .index
-            .possible_namespace_graph(snapshot.id)?
-            .collapsed(depth);
-        let mut out = answer(ports, (&graph, &possible), &project.layers)?;
+        let mut out = answer(ports, &graph, &project.layers)?;
         out.snapshot = Some(snapshot.id.get());
         Ok(out)
     }
@@ -183,7 +177,7 @@ impl Command for GraphModules {
 
 fn answer(
     ports: &GraphPorts,
-    (graph, possible): (&NamespaceGraph, &NamespaceGraph),
+    graph: &NamespaceGraph,
     layers: &[Layer],
 ) -> Result<ModulesOut, CodedError> {
     let report = ModuleReport::of(graph, layers);
@@ -203,7 +197,6 @@ fn answer(
         modules: report.rows(&shown),
         modules_more: u32::try_from(left_out).unwrap_or(u32::MAX),
         cycles: report.cycles(),
-        possible_cycles: possible_cycles(graph, possible),
         violations: report.violation_rows(),
         risks: report.risks(&ports.look.risk_limits()),
     })

@@ -18,7 +18,7 @@ Options 2 and 3, one after the other. This ADR is option 2.
 
 - `NamespaceGraph` stays the certain graph. A second graph (`possible_namespace_graph`) adds the probable places that are a dependency whichever candidate is meant: every candidate lies in one module and it is not the module of the caller. A place with candidates in several modules, or with one in the module of the caller, adds nothing.
 - `possible_cycles(certain, possible)` lists the rings of the second graph that are no ring of the first, each with `unsure`: the dependencies of the ring that no certain reference shows.
-- `get_dependencies` with `level` `module` and `codeskimr modules` show `possible_cycles`; so does the command `graph.modules` of the UI (the picture and table of the UI show them in a later package).
+- `get_dependencies` with `level` `module` and `codeskimr modules` show `possible_cycles`. The UI (command `graph.modules`, tab Modules) follows in its own package: the lines of `crates/app/src/ui_commands` are at their ceiling (ADR 0213), so the logic of the page goes to `crates/screens` first.
 - A possible cycle never fails the CI and is never held: the rule `cycles` and the `drift` figure `module_cycles` count the certain cycles only.
 
 ## Consequences
