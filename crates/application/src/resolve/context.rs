@@ -1,8 +1,8 @@
 //! What the resolver knows while it runs: the symbol table, the imports of every file and the
 //! type hierarchy found so far.
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::{PoisonError, RwLock};
 
 use codeskimr_domain::{FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
@@ -19,7 +19,7 @@ pub struct Context<'a> {
     pub(super) imports: HashMap<FileId, HashSet<String>>,
     pub(super) hierarchy: Hierarchy,
     /// The members that replace a member, by that member; valid for the hierarchy as it is now.
-    pub(super) replacements: RefCell<HashMap<SymbolId, Vec<&'a Symbol>>>,
+    pub(super) replacements: RwLock<HashMap<SymbolId, Vec<&'a Symbol>>>,
     /// Most candidates a place may reach through the bare name.
     pub(super) max_candidates: usize,
     /// The members that stand in no type but in a module (a Rust `impl` of a type of another module):
@@ -56,7 +56,7 @@ impl<'a> Context<'a> {
             apart,
             imports: HashMap::new(),
             hierarchy: Hierarchy::default(),
-            replacements: RefCell::default(),
+            replacements: RwLock::default(),
             max_candidates,
             families: numbered(&reach.families),
             global_files: reach.global_files.clone(),
@@ -138,7 +138,10 @@ impl<'a> Context<'a> {
             .get(occurrence.from)
             .is_some_and(|symbol| is_type(symbol.kind));
         if from_is_type {
-            self.replacements.get_mut().clear();
+            self.replacements
+                .get_mut()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clear();
             for hit in hits {
                 self.hierarchy.add(occurrence.from, hit.to);
             }
