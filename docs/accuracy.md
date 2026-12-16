@@ -329,6 +329,8 @@ The same measurement (`python3 tools/accuracy/measure.py go --samples 1000 --see
 
 The wrong calls fell from 40 to 17; the wrong reads (15) and writes (2) did not change. The remaining wrong uses were not analysed one by one; the example of the issue (`c.Flags().HasFlags()`, `Flags` returns `*pflag.FlagSet`, a type that no symbol of the project bears) is among those that are gone.
 
+**Chains of calls (ADR 0242, issue #1806, 2026-12-16).** The same measurement after chains are resolved link by link gives the same numbers as above (370 of 381 exact, precision 97.8 %, recall 100 %, 17 wrong calls): `cobra` holds no chain whose links the name alone could not tell apart, so the step is not visible there. It is pinned by the golden file `languages/go/tests/results.go` and the resolver tests; a corpus with such chains would show it.
+
 ## Level 1 guesses that level 2 removes (ADR 0182, 2026-12-05)
 
 What the rule of ADR 0182 does on the public corpora, measured through the real way (`measure.py LANGUAGE --level2-run`, scan with the indexer started by the runner) with all references counted, not only the verified ones (the script was run with its `--verified-only` switch lifted, because the rule acts on references that are not verified). The same binary and the same draw (seed 1, 400 symbols) twice: once as on `main`, once with the removal switched off (the list `disowned` empty). rust-analyzer 1.97.0, scip-typescript 0.6.2, abaplint 2.120.132.
