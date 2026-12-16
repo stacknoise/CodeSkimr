@@ -25,3 +25,7 @@ An agent uses CodeSkimr well only if it is told how: start the MCP server for th
 - The example hook runs `codeskimr check` on every machine that takes over the file `.claude/settings.json`, so it is a decision of the team and not of one person; docs/cli.md says so.
 - A person who wants a different server name or file layout edits the copied text.
 - The templates are English; the texts around them (the console lines, the page) are German and English.
+
+## Addendum: the page in the user interface
+
+The tab "Set up an agent" (de: "Agent einrichten") on the page "MCP log" calls the same command `agent_setup.get`. It shows the three texts with a copy button each and writes nothing. The project list offers only projects that lie in a folder. The page needs no new right and no new command.

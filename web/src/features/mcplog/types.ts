@@ -106,3 +106,16 @@ export interface UsageFilter {
   tool: string;
   errorsOnly: boolean;
 }
+
+/** One text of the answer of `agent_setup.get`: the file it belongs into, its format and the text. */
+export interface SetupPart {
+  id: string;
+  file: string;
+  format: string;
+  content: string;
+}
+
+/** The answer of `agent_setup.get`. */
+export interface AgentSetup {
+  parts: SetupPart[];
+}
