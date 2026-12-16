@@ -431,11 +431,25 @@
   "loc": 87,
   "references": [
     {
+      "at": "20:22",
+      "from": "literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
+    },
+    {
       "at": "20:38",
       "from": "literals.annotated",
       "kind": "type_use",
       "receiver": null,
       "target": "int"
+    },
+    {
+      "at": "20:51",
+      "from": "literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Order"
     },
     {
       "at": "49:4",

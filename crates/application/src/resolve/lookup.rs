@@ -143,8 +143,37 @@ impl<'a> Context<'a> {
                 }
             }
             None if self.has_unknown_receiver(occurrence) => Self::unknown(&named),
-            None => self.in_scope(occurrence.from, occurrence.file, &named),
+            None => self
+                .declared_in_qualifier(occurrence, &named)
+                .unwrap_or_else(|| self.in_scope(occurrence.from, occurrence.file, &named)),
         }
+    }
+
+    /// A name written behind a module or namespace (`strategy::round_to_ten`,
+    /// `report_service.count_by_unit`) is one that the qualifier declares directly. `None` if the
+    /// occurrence has no such qualifier or the qualifier declares nothing of that name; the scopes
+    /// and imports then decide.
+    fn declared_in_qualifier(
+        &self,
+        occurrence: &PendingReference,
+        named: &[&'a Symbol],
+    ) -> Option<Found<'a>> {
+        let Some(Receiver::Named(qualifier)) = &occurrence.receiver else {
+            return None;
+        };
+        let owners: Vec<SymbolId> = self
+            .table
+            .named(qualifier.as_str())
+            .iter()
+            .filter(|symbol| matches!(symbol.kind, SymbolKind::Module | SymbolKind::Namespace))
+            .map(|symbol| symbol.id)
+            .collect();
+        let inside: Vec<&'a Symbol> = named
+            .iter()
+            .copied()
+            .filter(|symbol| symbol.parent.is_some_and(|parent| owners.contains(&parent)))
+            .collect();
+        (!inside.is_empty()).then(|| Found::near(inside))
     }
 
     /// Whether a later group of kinds has a candidate that a scope of the occurrence reaches.
