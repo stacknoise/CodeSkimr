@@ -310,8 +310,9 @@ impl RunningScans {
     }
 }
 
-/// A scanner that lets one scan per project run at a time, sharing the lock with the UI: a
-/// second `rescan` of a project that is being scanned is `PRJ-302`.
+/// A scanner that lets one scan per project run at a time, sharing the lock and the queue with
+/// the UI: a `rescan` of a project that is being scanned waits for its turn and then scans, as a
+/// scan of the UI does (ADR 0242). It shows as a waiting job until then.
 pub struct ExclusiveScans {
     inner: Box<dyn ProjectScanner>,
     running: RunningScans,
@@ -334,7 +335,7 @@ impl ProjectScanner for ExclusiveScans {
         project: ProjectId,
         paths: &[String],
     ) -> Result<Rescanned, CodedError> {
-        let _scanning = self.running.start(project)?;
+        let _scanning = self.running.start_scan(project)?;
         self.inner.rescan_paths(principal, project, paths)
     }
 }
