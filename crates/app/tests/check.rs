@@ -21,6 +21,12 @@ mod tests {
     /// A Java class with two methods: one with two literals, one with a single one.
     const JAVA: &str = "package demo;\n\npublic class Limits {\n    public int pair() {\n        return 42 + 7;\n    }\n\n    public String single() {\n        return \"x\" + 0;\n    }\n}\n";
 
+    /// A Rust file with one function with two literals and a test module with literals.
+    const RUST: &str = "pub fn pair() -> u32 {\n    42 + 7\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn checks() {\n        assert_eq!(super::pair(), 49);\n    }\n}\n";
+
+    /// A Kotlin function with six parameters and deep nesting, and two literals.
+    const KOTLIN: &str = "package demo\n\nfun lines(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int): Int {\n    var n = 42\n    if (a > 0) {\n        for (i in 0 until b) {\n            if (c > i) {\n                while (d > n) {\n                    if (e > f && f > 7) {\n                        n++\n                    }\n                }\n            }\n        }\n    }\n    return n\n}\n";
+
     struct Project {
         root: TempDir,
     }
@@ -260,6 +266,30 @@ mod tests {
         let json = report(&project.check(&["--json", "src/Limits.java"]));
         let counts = literal_counts(&json);
         assert_eq!(counts, [("demo.Limits.pair", 2), ("demo.Limits.single", 1)]);
+    }
+
+    #[test]
+    fn literals_in_a_rust_function_count_and_its_test_module_does_not() {
+        let project = Project::new();
+        fs::write(project.root.path().join("project/src/lib.rs"), RUST).unwrap();
+        fs::write(project.root.path().join("project/build.rs"), RUST).unwrap();
+        let json = report(&project.check(&["--json", "src/lib.rs", "build.rs"]));
+        assert_eq!(literal_counts(&json), [("pair", 2)]);
+    }
+
+    #[test]
+    fn a_kotlin_function_is_measured_for_complexity_parameters_and_literals() {
+        let project = Project::new();
+        fs::write(project.root.path().join("project/src/Lines.kt"), KOTLIN).unwrap();
+        let json = report(&project.check(&["--json", "src/Lines.kt"]));
+        let codes: Vec<&str> = json["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["code"].as_str().unwrap())
+            .collect();
+        assert_eq!(codes, ["CHK-101", "CHK-105", "CHK-106"]);
+        assert_eq!(json["not_checked"], serde_json::json!(["CHK-103"]));
     }
 
     #[test]
