@@ -21,3 +21,5 @@ Status: accepted
 - `CHK-101` works for Python now and for every pack that adds the captures, without a change in the engine.
 - The literals in a function are counted, not listed with their own line; the finding stands at the function. A later change may add positions if the count proves too coarse.
 - The pack vocabulary is described in `docs/language-packs.md`; `BLUEPRINT.md` names the captures in the file tree of a pack.
+
+Amended by ADR 0249: the Rust and Kotlin packs report literals too, and the check leaves out test code inside a file.

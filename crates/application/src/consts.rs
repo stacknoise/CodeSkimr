@@ -56,6 +56,8 @@ pub const CURRENT_DIR: &str = ".";
 pub const CURRENT_DIR_PREFIX: &str = "./";
 /// Top-level folder of developer tooling; R-06 does not apply to its literals (blueprint 3, R-06).
 pub const TOOLS_FOLDER: &str = "tools";
+/// File name of a Rust build script; R-06 does not apply to its literals (blueprint 3, R-06).
+pub const BUILD_SCRIPT: &str = "build.rs";
 /// First id handed out for the throw-away ids of a check; nothing is stored.
 pub const CHECK_FIRST_ID: u64 = 1;
 /// How many stored functions a check asks for per function it compares against the project; a

@@ -594,3 +594,6 @@ cli-mcp-stats-tool = { $tool }: { $calls } calls, { $errors } failed, answer med
 cli-mcp-stats-never = Never called: { $tools }
 cli-mcp-stats-all-called = Every tool of the server was called at least once.
 cli-mcp-stats-list = Tool list: { $offered } tools, { $bytes } bytes, about { $tokens } tokens per session.
+cli-cmd-agent-setup = Print the texts that set an agent up for a project: the entry of the MCP server, instructions for CLAUDE.md and example hooks. Nothing is written
+cli-agent-setup-part = Put this into { $file }:
+cli-agent-setup-note = CodeSkimr wrote nothing: copy the texts into your files yourself.

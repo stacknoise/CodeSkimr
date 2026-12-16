@@ -459,3 +459,45 @@ fn possible_namespace_graph_adds_the_places_that_lead_into_one_other_module() {
         ]
     );
 }
+
+#[test]
+fn file_links_count_certain_and_probable_references_but_no_test_or_same_file_ones() {
+    use codeskimr_application::ports::SnapshotStore;
+    let store = common::store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = common::data(common::header(10, codeskimr_domain::ScanMode::Full));
+    scan.files = vec![
+        common::file(10, 11, "src/cost.rs", "h"),
+        common::file(10, 12, "src/planner.rs", "h"),
+        common::file(10, 13, "src/other.rs", "h"),
+        common::file(10, 14, "src/test.rs", "h"),
+    ];
+    scan.symbols = vec![
+        symbol(21, 11, SymbolKind::Function, "cost.price", None),
+        symbol(22, 12, SymbolKind::Function, "planner.plan", None),
+        symbol(23, 13, SymbolKind::Function, "other.run", None),
+        symbol(24, 14, SymbolKind::Function, "test.check", None),
+        symbol(25, 11, SymbolKind::Function, "cost.again", None),
+    ];
+    scan.references = vec![
+        // The call from the planner to the price is only probable, and still a link.
+        probable(reference(31, 12, 22, 21)),
+        reference(32, 13, 23, 22),
+        from_a_test(reference(33, 14, 24, 21)),
+        reference(34, 11, 21, 25),
+    ];
+    store.persist(scan).unwrap();
+    let links: Vec<_> = store
+        .file_links(SNAPSHOT)
+        .unwrap()
+        .iter()
+        .map(|edge| (edge.from.as_str().to_owned(), edge.to.as_str().to_owned()))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("src/other.rs".to_owned(), "src/planner.rs".to_owned()),
+            ("src/planner.rs".to_owned(), "src/cost.rs".to_owned()),
+        ]
+    );
+}

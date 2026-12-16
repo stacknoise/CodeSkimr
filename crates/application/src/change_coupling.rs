@@ -86,7 +86,7 @@ pub struct CoupledPair {
     pub changes_b: u32,
     /// Share of the scans of the less changed file in which the other changed too, in percent.
     pub coupling: u32,
-    /// No certain reference between the two files in either direction.
+    /// No certain or probable reference between the two files in either direction.
     pub hidden: bool,
     /// The time of the last shared scan, seconds since the epoch.
     pub last: i64,
@@ -246,7 +246,7 @@ pub fn coupling_of(
     let window = ask.window.unwrap_or(WINDOW).clamp(1, WINDOW_MAX);
     let scans = history.scan_changes(project, window)?;
     let edges = match index.latest_snapshot(project)? {
-        Some(snapshot) => places.file_edges(snapshot.id)?,
+        Some(snapshot) => places.file_links(snapshot.id)?,
         None => Vec::new(),
     };
     Ok(change_coupling(&scans, &edges, &ask.scope()))

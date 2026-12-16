@@ -7,6 +7,9 @@
 
 #[cfg(test)]
 mod abap_package_tests;
+mod agent_setup_cli;
+#[cfg(test)]
+mod agent_setup_cli_tests;
 #[cfg(test)]
 mod alert_tests;
 mod annotations_cli;

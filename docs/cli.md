@@ -65,7 +65,17 @@ Shows the scope of a project (ADR 0102): the languages and folders it leaves out
 
 Shows what agents do with the MCP tools, added up from the MCP log (ADR 0239): the number of calls and sessions, the median number of calls per session, the share of failed calls, the size of all answers and a rough count of tokens (4 bytes make one token; it is a guide, never a bill), then one line per tool that was called (calls, failed, median and 95th percentile of the size of an answer, median duration), the tools of the server that nobody called, and the size of the tool list that every client reads once per session. A session is the run of calls of one client for one project with no pause longer than 5 minutes. `--client` and `--tool` narrow the calls down, `--errors-only` keeps the failed ones, and `--json` prints the answer of the command `mcp_log.stats`. The command needs no project and shows no symbol, parameter or answer text, only counts and sizes. The log keeps 7 days and 10,000 calls (ADR 0131), and a call is missing if the log was off.
 
+## `codeskimr agent-setup`
+
+```
+codeskimr agent-setup [--project <folder>] [--tools core|all] [--json]
+```
+
+Prints the texts that set an agent up for a project (ADR 0248): the entry of the MCP server for the file `.mcp.json` (with the folder from `--project`, default the current folder, and `--tools core` if the agent should see only the short tool list of ADR 0241), a section of instructions for `CLAUDE.md` (first `get_context`, after the change `verify_change`, how to read `stale`, `verified` and `reliability`) and example hooks for `.claude/settings.json` (the hook runs on every machine that takes over that file, so adopt it as a team). The command writes no file and starts nothing; you copy the texts. `--json` prints the answer of the command `agent_setup.get`. It needs no scan.
+
 ## `codeskimr open`
+
+```
 
 ```
 codeskimr open [--no-browser [--print-url]]

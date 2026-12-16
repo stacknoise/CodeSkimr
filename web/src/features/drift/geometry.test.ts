@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clampView, pathOf, shownMarkers, spanOf, ticksOf, xOf, zoomAt } from "./geometry";
+import { clampView, pathOf, shownMarkers, slotsOf, spanOf, ticksOf, xOf, zoomAt } from "./geometry";
+import { PLOT } from "./consts";
 import type { Marker } from "./types";
 
 const WIDTH = 500;
@@ -50,5 +51,25 @@ describe("the geometry of the drift charts", () => {
     expect(shownMarkers(markers, "version")).toEqual([markers[0]]);
     expect(shownMarkers(markers, "rules")).toEqual([markers[1]]);
     expect(shownMarkers(markers, "none")).toEqual([]);
+  });
+
+  it("keeps the first and the last point inside the plot with room for a dot", () => {
+    const span = { from: 0, to: 100 };
+    const view = { zoom: 1, offset: 0 };
+    expect(xOf(0, span, WIDTH, view)).toBeGreaterThan(PLOT.left);
+    expect(xOf(100, span, WIDTH, view)).toBeLessThanOrEqual(WIDTH - PLOT.right - PLOT.dotRadius);
+  });
+
+  it("writes a label that would pass the right edge to the left of its line", () => {
+    const right = WIDTH - PLOT.right;
+    const [last] = slotsOf([{ x: right - 2, text: "Version 1.1.0-rc.28" }], right);
+    expect(last).toEqual({ level: 0, flip: true });
+  });
+
+  it("puts touching labels on different levels and drops one with no level left", () => {
+    const text = "Regeln geändert";
+    const marks = [0, 10, 20].map((x) => ({ x: 100 + x, text }));
+    const slots = slotsOf(marks, WIDTH);
+    expect(slots.map((slot) => slot?.level)).toEqual([0, 1, undefined]);
   });
 });

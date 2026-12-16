@@ -20,8 +20,8 @@ use crate::access;
 use crate::cancel::CancelToken;
 use crate::config::Conventions;
 use crate::consts::{
-    CHECK_ALLOW_MARKER, CHECK_ALLOW_PARAMETERS_MARKER, CHECK_FIRST_ID, CHECK_SNAPSHOT_ID,
-    PATH_SEPARATOR, TOOLS_FOLDER,
+    BUILD_SCRIPT, CHECK_ALLOW_MARKER, CHECK_ALLOW_PARAMETERS_MARKER, CHECK_FIRST_ID,
+    CHECK_SNAPSHOT_ID, PATH_SEPARATOR, TOOLS_FOLDER,
 };
 use crate::error::CodedError;
 use crate::ids::IdSequence;
@@ -154,7 +154,7 @@ impl ConventionChecker {
             starting_folder: None,
         })?;
         let mut callables = callables(&file.path, &facts);
-        if in_tools_folder(&file.path) {
+        if allows_literals(&file.path) {
             exempt_literals(&mut callables);
         }
         Ok(Analysed {
@@ -322,9 +322,11 @@ pub(crate) fn in_test_folder(path: &RelativePath, test_folders: &[String]) -> bo
         .any(|part| test_folders.iter().any(|folder| folder == part))
 }
 
-/// Whether `path` lies below the top-level tooling folder, whose literals R-06 allows.
-fn in_tools_folder(path: &RelativePath) -> bool {
+/// Whether R-06 allows the literals of the file: it lies below the top-level tooling folder, or it
+/// is a build script.
+fn allows_literals(path: &RelativePath) -> bool {
     path.as_str().split(PATH_SEPARATOR).next() == Some(TOOLS_FOLDER)
+        || path.as_str().rsplit(PATH_SEPARATOR).next() == Some(BUILD_SCRIPT)
 }
 
 /// Takes the literals off the callables of a file that R-06 exempts; a pack that reports none
