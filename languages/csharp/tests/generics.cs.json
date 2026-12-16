@@ -1,0 +1,439 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 28,
+      "operands": null,
+      "operators": null,
+      "symbol": "generics.cs"
+    },
+    {
+      "decisions": null,
+      "loc": 28,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.IShape"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.IShape.Area"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.IPlain"
+    },
+    {
+      "decisions": null,
+      "loc": 1,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.IPlain.Area"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.Square"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Generics.Square.Area"
+    },
+    {
+      "decisions": null,
+      "loc": 4,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.Wall"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "Demo.Generics.Wall.Area"
+    },
+    {
+      "decisions": null,
+      "loc": 5,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.Painter"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "Demo.Generics.Painter.Cost"
+    },
+    {
+      "decisions": null,
+      "loc": 6,
+      "operands": null,
+      "operators": null,
+      "symbol": "Demo.Generics.Tools"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "Demo.Generics.Tools.Sum"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "Demo.Generics.Tools.Twice"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "Demo.Generics.Tools.Open"
+    }
+  ],
+  "loc": 28,
+  "references": [
+    {
+      "at": "12:22",
+      "from": "Demo.Generics.Square",
+      "kind": "inherit",
+      "receiver": null,
+      "target": "IShape"
+    },
+    {
+      "at": "22:34",
+      "from": "Demo.Generics.Painter",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IShape"
+    },
+    {
+      "at": "24:12",
+      "from": "Demo.Generics.Painter",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "26:23",
+      "from": "Demo.Generics.Painter.Cost",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "26:39",
+      "from": "Demo.Generics.Painter.Cost",
+      "kind": "call",
+      "receiver": "typed IShape",
+      "target": "Area"
+    },
+    {
+      "at": "26:48",
+      "from": "Demo.Generics.Painter.Cost",
+      "kind": "read",
+      "receiver": null,
+      "target": "shape"
+    },
+    {
+      "at": "26:54",
+      "from": "Demo.Generics.Painter.Cost",
+      "kind": "call",
+      "receiver": "typed IShape",
+      "target": "Area"
+    },
+    {
+      "at": "31:25",
+      "from": "Demo.Generics.Tools.Sum",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "31:43",
+      "from": "Demo.Generics.Tools.Sum",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IShape"
+    },
+    {
+      "at": "31:58",
+      "from": "Demo.Generics.Tools.Sum",
+      "kind": "call",
+      "receiver": "typed IShape",
+      "target": "Area"
+    },
+    {
+      "at": "33:27",
+      "from": "Demo.Generics.Tools.Twice",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "33:45",
+      "from": "Demo.Generics.Tools.Twice",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IShape"
+    },
+    {
+      "at": "33:53",
+      "from": "Demo.Generics.Tools.Twice",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IPlain"
+    },
+    {
+      "at": "33:68",
+      "from": "Demo.Generics.Tools.Twice",
+      "kind": "call",
+      "receiver": "unknown",
+      "target": "Area"
+    },
+    {
+      "at": "35:26",
+      "from": "Demo.Generics.Tools.Open",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "T"
+    },
+    {
+      "at": "35:58",
+      "from": "Demo.Generics.Tools.Open",
+      "kind": "call",
+      "receiver": "typed T",
+      "target": "Area"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "generics.cs",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-37:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "Demo.Generics",
+      "parent": "generics.cs",
+      "signature": null,
+      "span": "0:0-37:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "Demo.Generics.IShape",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "2:0-5:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.IShape.Area",
+      "parent": "Demo.Generics.IShape",
+      "signature": "double Area();",
+      "span": "4:4-4:18",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "interface",
+      "name": "Demo.Generics.IPlain",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "7:0-10:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.IPlain.Area",
+      "parent": "Demo.Generics.IPlain",
+      "signature": "double Area();",
+      "span": "9:4-9:18",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Generics.Square",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "12:0-15:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Square.Area",
+      "parent": "Demo.Generics.Square",
+      "signature": "public double Area()",
+      "span": "14:4-14:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Generics.Wall",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "17:0-20:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Wall.Area",
+      "parent": "Demo.Generics.Wall",
+      "signature": "public double Area()",
+      "span": "19:4-19:30",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Generics.Painter",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "22:0-27:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "field",
+      "name": "Demo.Generics.Painter.shape",
+      "parent": "Demo.Generics.Painter",
+      "signature": null,
+      "span": "24:14-24:19",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Painter.Cost",
+      "parent": "Demo.Generics.Painter",
+      "signature": "public double Cost(T item)",
+      "span": "26:4-26:61",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "Demo.Generics.Tools",
+      "parent": "Demo.Generics",
+      "signature": null,
+      "span": "29:0-36:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Tools.Sum",
+      "parent": "Demo.Generics.Tools",
+      "signature": "public double Sum<T>(T item) where T : IShape",
+      "span": "31:4-31:65",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Tools.Twice",
+      "parent": "Demo.Generics.Tools",
+      "signature": "public double Twice<T>(T item) where T : IShape, IPlain",
+      "span": "33:4-33:75",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "Demo.Generics.Tools.Open",
+      "parent": "Demo.Generics.Tools",
+      "signature": "public double Open<T>(T item) where T : class",
+      "span": "35:4-35:65",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

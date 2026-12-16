@@ -4,6 +4,7 @@
 //! This crate knows no adapter. It turns `argv` into an [`Invocation`] and renders results; the
 //! composition root (`codeskimr`) runs the request against the wired application.
 
+mod agent_setup;
 mod args;
 mod bridge_use_text;
 mod bridges_text;
@@ -45,16 +46,16 @@ mod tests_query;
 mod warning;
 
 pub use args::{
-    Action, AddAnnotation, AlertsAction, AnnotationFields, AnnotationsAction, BridgesQuery, ById,
-    ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery, CompareQuery,
-    CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery, CouplingQuery,
-    CredentialAction, DbSizesQuery, DismissAlerts, DriftQuery, ExplainQuery, ExportArgs,
-    GlobalOptions, ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery, Level2Action,
-    ListAlerts, ListAnnotations, ListInstructions, McpArgs, McpStatsArgs, MetricsOptions,
-    MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PathQuery, PatternsQuery,
-    ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange, RetentionQuery,
-    RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery, SnapshotsQuery,
-    StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, TestsQuery, UnusedQuery,
+    Action, AddAnnotation, AgentSetupArgs, AlertsAction, AnnotationFields, AnnotationsAction,
+    BridgesQuery, ById, ChangeFilterArgs, CheckArgs, CheckFormat, Clears, CodesArgs, CompactQuery,
+    CompareQuery, CompareSymbolsQuery, ConstantsQuery, ContainerEngineArg, ContextQuery,
+    CouplingQuery, CredentialAction, DbSizesQuery, DismissAlerts, DriftQuery, ExplainQuery,
+    ExportArgs, GlobalOptions, ImpactQuery, InstructionsAction, Invocation, LayersSuggestQuery,
+    Level2Action, ListAlerts, ListAnnotations, ListInstructions, McpArgs, McpStatsArgs,
+    MetricsOptions, MetricsSide, ModulesQuery, OpenArgs, PageArgs, Parsed, PathQuery,
+    PatternsQuery, ProviderChoice, QueryAction, QueryTarget, RenameQuery, RetentionChange,
+    RetentionQuery, RulesQuery, ScanArgs, ScansQuery, ScopeArgs, ServeArgs, SideArg, SimilarQuery,
+    SnapshotsQuery, StartArgs, SymbolArg, SymbolsQuery, SyntaxErrorsQuery, TestsQuery, UnusedQuery,
     UpdateAnnotation, UsagesQuery,
 };
 pub use change_text::change_markdown;

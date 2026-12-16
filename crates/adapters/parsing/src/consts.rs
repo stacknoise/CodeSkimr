@@ -78,6 +78,8 @@ pub const VALUE_FIELD: &str = "value";
 /// declaration (`DATA(lo)`), which the grammar reads as one token.
 pub const OPEN_BRACKET: char = '(';
 
+/// Part of the node kind of a name (`identifier`, `type_identifier`).
+pub const IDENTIFIER_KIND_PART: &str = "identifier";
 /// Part of the node kind of a string literal in the grammars (`string`, `backtick_string`).
 pub const STRING_KIND_PART: &str = "string";
 
@@ -179,6 +181,10 @@ pub const DECLARED_TYPE_CAPTURE: &str = "declared_type";
 /// Capture of the name of the function or method whose call result initialises a local
 /// (ADR 0231).
 pub const DECLARED_CALL_CAPTURE: &str = "declared_call";
+/// Capture of the name of a type parameter that a constraint limits (ADR 0243).
+pub const TYPE_PARAM_CAPTURE: &str = "type_param";
+/// Capture of the type name that bounds the type parameter of the same match (ADR 0243).
+pub const TYPE_BOUND_CAPTURE: &str = "type_bound";
 /// Capture of a node that opens a scope for the names declared in it.
 pub const SCOPE_CAPTURE: &str = "scope";
 /// Separator between visibility keywords that together name one visibility.
