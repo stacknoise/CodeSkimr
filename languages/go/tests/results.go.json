@@ -2,14 +2,14 @@
   "counts": [
     {
       "decisions": null,
-      "loc": 17,
+      "loc": 21,
       "operands": null,
       "operators": null,
       "symbol": "results.go"
     },
     {
       "decisions": null,
-      "loc": 17,
+      "loc": 21,
       "operands": null,
       "operators": null,
       "symbol": "shop"
@@ -125,9 +125,35 @@
         12
       ],
       "symbol": "shop.Use"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "shop.Flags.Parent"
+    },
+    {
+      "decisions": 0,
+      "loc": 3,
+      "operands": [
+        3,
+        4
+      ],
+      "operators": [
+        2,
+        6
+      ],
+      "symbol": "shop.UseChain"
     }
   ],
-  "loc": 17,
+  "loc": 21,
   "references": [
     {
       "at": "7:9",
@@ -247,6 +273,48 @@
       "kind": "call",
       "receiver": "unknown",
       "target": "Flags"
+    },
+    {
+      "at": "40:9",
+      "from": "shop.Flags.Parent",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Flags"
+    },
+    {
+      "at": "40:26",
+      "from": "shop.Flags.Parent",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cmd"
+    },
+    {
+      "at": "43:17",
+      "from": "shop.UseChain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Cmd"
+    },
+    {
+      "at": "44:3",
+      "from": "shop.UseChain",
+      "kind": "call",
+      "receiver": "typed Cmd",
+      "target": "Flags"
+    },
+    {
+      "at": "44:11",
+      "from": "shop.UseChain",
+      "kind": "call",
+      "receiver": "call Flags",
+      "target": "Parent"
+    },
+    {
+      "at": "44:20",
+      "from": "shop.UseChain",
+      "kind": "call",
+      "receiver": "chain Flags Parent",
+      "target": "Flags"
     }
   ],
   "symbols": [
@@ -256,7 +324,7 @@
       "name": "results.go",
       "parent": null,
       "signature": null,
-      "span": "0:0-38:0",
+      "span": "0:0-46:0",
       "static": false,
       "visibility": null
     },
@@ -266,7 +334,7 @@
       "name": "shop",
       "parent": "results.go",
       "signature": null,
-      "span": "1:0-38:0",
+      "span": "1:0-46:0",
       "static": false,
       "visibility": null
     },
@@ -371,6 +439,27 @@
       "parent": "shop",
       "signature": "func Use(c *Cmd)",
       "span": "31:0-37:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "Parent returns the command that owns the flags.",
+      "kind": "method",
+      "name": "shop.Flags.Parent",
+      "parent": "shop.Flags",
+      "return_type": "Cmd",
+      "signature": "func (f *Flags) Parent() *Cmd",
+      "span": "40:0-40:44",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": "UseChain calls through a chain of results (ADR 0242).",
+      "kind": "function",
+      "name": "shop.UseChain",
+      "parent": "shop",
+      "signature": "func UseChain(c *Cmd)",
+      "span": "43:0-45:1",
       "static": false,
       "visibility": "public"
     }

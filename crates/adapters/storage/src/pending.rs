@@ -1,28 +1,38 @@
 //! The names as written, kept for the next incremental scan (issue #49).
 
+use std::borrow::Cow;
+
 use codeskimr_application::ports::{PendingReference, Receiver};
 use codeskimr_domain::{FileId, QualifiedName, ReferenceKind, SymbolId};
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, id_list, label_from};
 use crate::consts::{
-    NAME_SEPARATOR, RECEIVER_BASE, RECEIVER_CALL, RECEIVER_FREE, RECEIVER_NAMED, RECEIVER_OWN,
-    RECEIVER_ROOT, RECEIVER_TYPED, RECEIVER_UNKNOWN,
+    NAME_SEPARATOR, RECEIVER_BASE, RECEIVER_CALL, RECEIVER_CHAIN, RECEIVER_FREE, RECEIVER_NAMED,
+    RECEIVER_OWN, RECEIVER_ROOT, RECEIVER_TYPED, RECEIVER_UNKNOWN,
 };
 use crate::error::{StorageError, StorageResult};
 use crate::sql;
 
 /// The label and the name column of a receiver.
-fn receiver_columns(receiver: Option<&Receiver>) -> (Option<&'static str>, Option<&str>) {
+fn receiver_columns(receiver: Option<&Receiver>) -> (Option<&'static str>, Option<Cow<'_, str>>) {
     match receiver {
         None => (None, None),
-        Some(Receiver::Typed(name)) => (Some(RECEIVER_TYPED), Some(name.as_str())),
-        Some(Receiver::Named(name)) => (Some(RECEIVER_NAMED), Some(name.as_str())),
+        Some(Receiver::Typed(name)) => (Some(RECEIVER_TYPED), Some(Cow::Borrowed(name.as_str()))),
+        Some(Receiver::Named(name)) => (Some(RECEIVER_NAMED), Some(Cow::Borrowed(name.as_str()))),
         Some(Receiver::Own) => (Some(RECEIVER_OWN), None),
         Some(Receiver::Base) => (Some(RECEIVER_BASE), None),
         Some(Receiver::Unknown) => (Some(RECEIVER_UNKNOWN), None),
-        Some(Receiver::Root(name)) => (Some(RECEIVER_ROOT), Some(name.as_str())),
-        Some(Receiver::Call(name)) => (Some(RECEIVER_CALL), Some(name.as_str())),
+        Some(Receiver::Root(name)) => (Some(RECEIVER_ROOT), Some(Cow::Borrowed(name.as_str()))),
+        Some(Receiver::Call(name)) => (Some(RECEIVER_CALL), Some(Cow::Borrowed(name.as_str()))),
+        Some(Receiver::Chain(names)) => {
+            let joined = names
+                .iter()
+                .map(QualifiedName::as_str)
+                .collect::<Vec<_>>()
+                .join(&NAME_SEPARATOR.to_string());
+            (Some(RECEIVER_CHAIN), Some(Cow::Owned(joined)))
+        }
         Some(Receiver::Free) => (Some(RECEIVER_FREE), None),
     }
 }
@@ -40,6 +50,12 @@ fn receiver_of(kind: Option<&str>, name: Option<String>) -> StorageResult<Option
         Some(RECEIVER_UNKNOWN) => Some(Receiver::Unknown),
         Some(RECEIVER_ROOT) => Some(Receiver::Root(qualified(name)?)),
         Some(RECEIVER_CALL) => Some(Receiver::Call(qualified(name)?)),
+        Some(RECEIVER_CHAIN) => Some(Receiver::Chain(
+            name.ok_or(StorageError::OutOfRange)?
+                .split(NAME_SEPARATOR)
+                .map(|part| Ok(QualifiedName::new(part)?))
+                .collect::<StorageResult<Vec<_>>>()?,
+        )),
         Some(RECEIVER_FREE) => Some(Receiver::Free),
         Some(_) => return Err(StorageError::OutOfRange),
     })
