@@ -13,7 +13,7 @@ use codeskimr_i18n::FluentArgs;
 use codeskimr_screens::agent_setup::{AgentSetupGet, AgentSetupInput, AgentSetupOut};
 
 use crate::annotations_cli::{Surroundings, say};
-use crate::consts::{CLI_LINE_BREAK, agent_setup_arg};
+use crate::consts::{CLI_BLANK_LINE, CLI_LINE_BREAK, agent_setup_arg};
 use crate::principal;
 
 fn text_of(answer: &AgentSetupOut, around: &Surroundings<'_>) -> Result<String, CodedError> {
@@ -25,7 +25,7 @@ fn text_of(answer: &AgentSetupOut, around: &Surroundings<'_>) -> Result<String, 
         blocks.push([head, part.content.clone()].join(CLI_LINE_BREAK));
     }
     blocks.push(say(around, CLI_AGENT_SETUP_NOTE, &FluentArgs::new())?);
-    Ok(blocks.join(&CLI_LINE_BREAK.repeat(2)))
+    Ok(blocks.join(CLI_BLANK_LINE))
 }
 
 /// Prints the texts that set an agent up for the project in `--project` (default: the current
