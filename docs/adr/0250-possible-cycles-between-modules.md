@@ -1,4 +1,4 @@
-# 0249 – Possible cycles between modules
+# 0250 – Possible cycles between modules
 
 Status: accepted (by the product owner, 2026-12-16, with the card "Beides nacheinander"). Issue #1844. Follow-up of ADR 0108 (cycles between modules) and ADR 0148 (possible rule violations).
 
