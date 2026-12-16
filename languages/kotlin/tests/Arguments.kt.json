@@ -1,0 +1,308 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 18,
+      "operands": null,
+      "operators": null,
+      "symbol": "Arguments.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 18,
+      "operands": null,
+      "operators": null,
+      "symbol": "counting"
+    },
+    {
+      "decisions": null,
+      "loc": 17,
+      "operands": null,
+      "operators": null,
+      "symbol": "counting.Arguments"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "counting.Arguments.plain"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "counting.Arguments.optional"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        0,
+        0
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "counting.Arguments.many"
+    },
+    {
+      "decisions": 0,
+      "loc": 11,
+      "operands": [
+        9,
+        22
+      ],
+      "operators": [
+        2,
+        10
+      ],
+      "symbol": "counting.Arguments.run"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "counting.Arguments.value"
+    }
+  ],
+  "loc": 18,
+  "references": [
+    {
+      "at": "3:17",
+      "from": "counting.Arguments.plain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "4:20",
+      "from": "counting.Arguments.optional",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "4:28",
+      "from": "counting.Arguments.optional",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "5:26",
+      "from": "counting.Arguments.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "7:18",
+      "from": "counting.Arguments.run",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IntArray"
+    },
+    {
+      "at": "8:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "9:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "9:14",
+      "from": "counting.Arguments.run",
+      "kind": "read",
+      "receiver": null,
+      "target": "a"
+    },
+    {
+      "at": "10:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "many"
+    },
+    {
+      "at": "11:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "many"
+    },
+    {
+      "at": "12:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "optional"
+    },
+    {
+      "at": "13:13",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": "own",
+      "target": "plain"
+    },
+    {
+      "at": "13:19",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "value"
+    },
+    {
+      "at": "14:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "15:8",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "16:18",
+      "from": "counting.Arguments.run",
+      "kind": "call",
+      "receiver": null,
+      "target": "plain"
+    },
+    {
+      "at": "19:17",
+      "from": "counting.Arguments.value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "19:25",
+      "from": "counting.Arguments.value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "19:31",
+      "from": "counting.Arguments.value",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Arguments.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-21:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "counting",
+      "parent": "Arguments.kt",
+      "signature": null,
+      "span": "0:0-21:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "counting.Arguments",
+      "parent": "counting",
+      "signature": null,
+      "span": "2:0-20:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.plain",
+      "parent": "counting.Arguments",
+      "signature": "fun plain(a: Int)",
+      "span": "3:4-3:24",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.optional",
+      "parent": "counting.Arguments",
+      "signature": "fun optional(a: Int, b: Int = 2)",
+      "span": "4:4-4:39",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.many",
+      "parent": "counting.Arguments",
+      "signature": "fun many(vararg rest: Int)",
+      "span": "5:4-5:33",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.run",
+      "parent": "counting.Arguments",
+      "signature": "fun run(list: IntArray)",
+      "span": "7:4-17:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "counting.Arguments.value",
+      "parent": "counting.Arguments",
+      "signature": "fun value(a: Int, b: Int): Int",
+      "span": "19:4-19:42",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}

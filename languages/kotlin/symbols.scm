@@ -26,6 +26,7 @@
  .
  (object_declaration
    (modifiers (visibility_modifier) @modifier)?
+   "object" @modifier
    (type_identifier) @name) @symbol.class)
 ; A companion object has a name only when it is written; without one its members belong to the
 ; surrounding class.

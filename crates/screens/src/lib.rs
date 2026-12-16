@@ -5,11 +5,13 @@
 //! may depend on `application`, `domain`, `codes` and `i18n` only, never on `cli`, `mcp` or
 //! `server`, because they use it.
 
+pub mod agent_setup;
 pub mod architecture;
 pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
 pub mod conventions_findings;
+pub mod conventions_limits;
 pub mod conventions_runs;
 mod descriptor;
 pub mod explain_cache;
@@ -34,6 +36,7 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_architecture, register_change_coupling, register_drift, register_hotspots,
-    register_mcp_usage, register_pages, register_symbol_path, register_test_reach,
+    register_agent_setup, register_architecture, register_change_coupling, register_drift,
+    register_hotspots, register_mcp_usage, register_pages, register_symbol_path,
+    register_test_reach,
 };

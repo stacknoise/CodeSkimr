@@ -378,6 +378,10 @@ impl CodeIndex for ProjectDb {
         Self::namespace_graph(self, snapshot)
     }
 
+    fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        Self::possible_namespace_graph(self, snapshot)
+    }
+
     fn type_focus(
         &self,
         snapshot: SnapshotId,

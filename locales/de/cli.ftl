@@ -405,6 +405,12 @@ cli-query-modules-resolve = Beenden lässt er sich mit dem Wegnehmen von { $from
     [one] 1 Stelle
    *[other] { $count } Stellen
 })
+cli-query-modules-possible-cycles = Mögliche Zyklen (nur über wahrscheinliche Verweise): { $shown }
+cli-query-modules-possible-cycle = { $modules } Module im möglichen Ring: { $chain }
+cli-query-modules-unsure = Nur wahrscheinlich: { $from } -> { $to } ({ $count ->
+    [one] 1 Stelle
+   *[other] { $count } Stellen
+})
 cli-query-modules-violations = Gegen die Schichtung: { $shown }
 cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_layer }): { $count ->
     [one] 1 Stelle
@@ -588,3 +594,6 @@ cli-mcp-stats-tool = { $tool }: { $calls } Aufrufe, { $errors } fehlgeschlagen, 
 cli-mcp-stats-never = Nie aufgerufen: { $tools }
 cli-mcp-stats-all-called = Jedes Werkzeug des Servers wurde mindestens einmal aufgerufen.
 cli-mcp-stats-list = Werkzeugliste: { $offered } Werkzeuge, { $bytes } Bytes, etwa { $tokens } Token je Sitzung.
+cli-cmd-agent-setup = Die Texte ausgeben, die einen Agenten für ein Projekt einrichten: den Eintrag des MCP-Servers, Anweisungen für CLAUDE.md und Beispiel-Hooks. Es wird nichts geschrieben
+cli-agent-setup-part = Das gehört in { $file }:
+cli-agent-setup-note = CodeSkimr hat nichts geschrieben: Kopieren Sie die Texte selbst in Ihre Dateien.

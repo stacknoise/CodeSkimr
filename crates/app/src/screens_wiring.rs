@@ -8,6 +8,7 @@ use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
+use codeskimr_screens::agent_setup::AgentSetupGet;
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::mcp_usage::McpLogStats;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
@@ -33,6 +34,7 @@ pub(crate) fn register(
             Arc::new(TestReach::new(store.clone(), config)),
         ),
     )?;
+    codeskimr_screens::register_agent_setup(registry)?;
     codeskimr_screens::register_mcp_usage(
         registry,
         store.clone(),
@@ -49,5 +51,6 @@ pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<StatsChangeCoupling>()?;
     api.expose::<TestsUntested>()?;
     api.expose::<TestsForSymbol>()?;
+    api.expose::<AgentSetupGet>()?;
     api.expose::<McpLogStats>()
 }

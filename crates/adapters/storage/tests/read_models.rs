@@ -409,3 +409,95 @@ fn probable_references_between_layers_are_counted_per_place_and_apart_from_the_c
         .collect();
     assert_eq!(shown, [("Api", "Core", 2)]);
 }
+
+/// The dependencies of a namespace graph as pairs of names.
+fn named_edges(graph: &codeskimr_domain::NamespaceGraph) -> Vec<(String, String)> {
+    graph
+        .edges
+        .iter()
+        .map(|edge| (graph.name_at(edge.from), graph.name_at(edge.to)))
+        .collect()
+}
+
+#[test]
+fn possible_namespace_graph_adds_the_places_that_lead_into_one_other_module() {
+    let layers = demo_layers();
+    let symbols = vec![
+        symbol(21, 11, SymbolKind::Class, "App.Api.Controller", None),
+        symbol(22, 11, SymbolKind::Class, "App.Core.Service", None),
+        symbol(26, 11, SymbolKind::Class, "App.Core.Other", None),
+        symbol(23, 11, SymbolKind::Class, "App.Data.Repo", None),
+        symbol(24, 11, SymbolKind::Class, "App.Api.Own", None),
+        symbol(41, 11, SymbolKind::Namespace, "App.Api", None),
+        symbol(42, 11, SymbolKind::Namespace, "App.Core", None),
+        symbol(43, 11, SymbolKind::Namespace, "App.Data", None),
+    ];
+    let at = |mut found: Reference, line: u32| {
+        found.span = common::span(line);
+        found
+    };
+    let references = vec![
+        // Two candidates in one other module: a dependency whichever is meant.
+        at(probable(reference(31, 11, 21, 22)), 3),
+        at(probable(reference(32, 11, 21, 26)), 3),
+        // A candidate in the module of the caller: it may be no dependency at all.
+        at(probable(reference(33, 11, 22, 23)), 5),
+        at(probable(reference(34, 11, 22, 22)), 5),
+        // A certain one stays in both graphs.
+        at(reference(35, 11, 23, 21), 7),
+    ];
+    let store = scanned(&layers, symbols, references, vec![]);
+    let certain = named_edges(&store.namespace_graph(SNAPSHOT).unwrap());
+    assert_eq!(certain, [("App.Data".to_owned(), "App.Api".to_owned())]);
+    let mut possible = named_edges(&store.possible_namespace_graph(SNAPSHOT).unwrap());
+    possible.sort();
+    assert_eq!(
+        possible,
+        [
+            ("App.Api".to_owned(), "App.Core".to_owned()),
+            ("App.Data".to_owned(), "App.Api".to_owned())
+        ]
+    );
+}
+
+#[test]
+fn file_links_count_certain_and_probable_references_but_no_test_or_same_file_ones() {
+    use codeskimr_application::ports::SnapshotStore;
+    let store = common::store(3);
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    let mut scan = common::data(common::header(10, codeskimr_domain::ScanMode::Full));
+    scan.files = vec![
+        common::file(10, 11, "src/cost.rs", "h"),
+        common::file(10, 12, "src/planner.rs", "h"),
+        common::file(10, 13, "src/other.rs", "h"),
+        common::file(10, 14, "src/test.rs", "h"),
+    ];
+    scan.symbols = vec![
+        symbol(21, 11, SymbolKind::Function, "cost.price", None),
+        symbol(22, 12, SymbolKind::Function, "planner.plan", None),
+        symbol(23, 13, SymbolKind::Function, "other.run", None),
+        symbol(24, 14, SymbolKind::Function, "test.check", None),
+        symbol(25, 11, SymbolKind::Function, "cost.again", None),
+    ];
+    scan.references = vec![
+        // The call from the planner to the price is only probable, and still a link.
+        probable(reference(31, 12, 22, 21)),
+        reference(32, 13, 23, 22),
+        from_a_test(reference(33, 14, 24, 21)),
+        reference(34, 11, 21, 25),
+    ];
+    store.persist(scan).unwrap();
+    let links: Vec<_> = store
+        .file_links(SNAPSHOT)
+        .unwrap()
+        .iter()
+        .map(|edge| (edge.from.as_str().to_owned(), edge.to.as_str().to_owned()))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("src/other.rs".to_owned(), "src/planner.rs".to_owned()),
+            ("src/planner.rs".to_owned(), "src/cost.rs".to_owned()),
+        ]
+    );
+}

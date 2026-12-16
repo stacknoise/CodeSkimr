@@ -185,7 +185,7 @@
 }
 
 .series text.seriesValue {
-    fill: var(--text);
+    fill: var(--ink);
     dominant-baseline: auto;
 }
 

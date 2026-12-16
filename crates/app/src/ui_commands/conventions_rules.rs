@@ -11,7 +11,7 @@ use codeskimr_application::config::{
     Config, ConfigLayer, ConventionChange, ConventionValue, Conventions, PROJECT_CONFIG_FILE,
     with_conventions,
 };
-use codeskimr_application::conventions::{Detail, Finding, RuleSeverities};
+use codeskimr_application::conventions::RuleSeverities;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::{ErrorCode, Severity};
@@ -25,6 +25,8 @@ use super::consts::{
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
     CONVENTIONS_WARNING_KEY,
 };
+use codeskimr_screens::conventions_limits::{allowed_changes, count_at};
+
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
 use super::layers::update_project_file;
@@ -87,6 +89,11 @@ pub struct RuleOut {
 pub struct RulesOut {
     /// The rules, in the order of their codes.
     pub rules: Vec<RuleOut>,
+    /// The numbers that `CHK-101` allows besides the exceptions of the language packs
+    /// (ADR 0246), as in effect.
+    pub allowed_numbers: Vec<String>,
+    /// The texts that `CHK-101` allows besides the exceptions of the language packs (ADR 0246).
+    pub allowed_strings: Vec<String>,
     /// The version of the project file as the rules were read; `conventions.set` refuses a file
     /// that changed since.
     pub file_version: String,
@@ -147,6 +154,8 @@ impl Command for ConventionsRules {
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         Ok(RulesOut {
             rules: rules_of(&effective.conventions, &default.conventions),
+            allowed_numbers: effective.conventions.allowed_numbers,
+            allowed_strings: effective.conventions.allowed_strings,
             file_version: version_of(&text),
         })
     }
@@ -168,6 +177,11 @@ pub struct ChangeInput {
     /// What a finding of the rule counts as: `error`, `warning` or `info`; left out, it stays as
     /// it is. The rows of one code share it.
     pub severity: Option<String>,
+    /// The numbers `CHK-101` allows (ADR 0246); an empty list takes the key out. Only the rule
+    /// `CHK-101` has them; left out, they stay as they are.
+    pub allowed_numbers: Option<Vec<String>>,
+    /// The texts `CHK-101` allows (ADR 0246); like `allowed_numbers`.
+    pub allowed_strings: Option<Vec<String>>,
 }
 
 /// The input of `conventions.set`.
@@ -263,6 +277,14 @@ fn table_changes(
             severity_asked = true;
         }
         changes.extend(limit_change(spec, change)?);
+        if spec.code == ErrorCode::LiteralFound {
+            changes.extend(allowed_changes(
+                &change.allowed_numbers,
+                &change.allowed_strings,
+            )?);
+        } else if change.allowed_numbers.is_some() || change.allowed_strings.is_some() {
+            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        }
     }
     changes.push(RuleLists::change(CONVENTIONS_DISABLED_KEY, lists.disabled));
     if severity_asked {
@@ -385,36 +407,6 @@ pub struct Preview {
     pub now: usize,
     /// Findings it would give with the limit asked for.
     pub then: usize,
-}
-
-/// The measure a finding of a limit rule is about, `None` for the other findings.
-fn measure(finding: &Finding) -> Option<u32> {
-    match finding.detail {
-        Detail::TooLong { lines, .. } => Some(lines),
-        Detail::Over { value, .. } => Some(value),
-        Detail::Duplicate {
-            similarity_percent, ..
-        } => Some(similarity_percent),
-        _ => None,
-    }
-}
-
-/// How many findings of `code` a limit of `limit` leaves; a copy counts from the limit on, the
-/// other measures above it.
-fn count_at(findings: &[Finding], code: ErrorCode, limit: u32) -> usize {
-    let duplicate = code == ErrorCode::DuplicateBlock;
-    findings
-        .iter()
-        .filter(|finding| finding.code == code)
-        .filter_map(measure)
-        .filter(|value| {
-            if duplicate {
-                *value >= limit
-            } else {
-                *value > limit
-            }
-        })
-        .count()
 }
 
 /// Counts the findings a changed limit would give.

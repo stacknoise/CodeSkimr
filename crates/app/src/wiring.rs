@@ -383,6 +383,10 @@ pub fn build_analysis(config: &Config, locations: &Locations) -> Result<Analysis
         .with_signature_limit(config.scan.max_signature_chars)
         .with_extends_depth(config.scan.max_tsconfig_depth)
         .with_exempt_calls(&config.conventions.exempt_calls)
+        .with_allowed_literals(
+            &config.conventions.allowed_numbers,
+            &config.conventions.allowed_strings,
+        )
         .with_excluded_folders(&config.scan.excluded_folders);
     let discovery = WalkDiscovery::new(discovery_config(config), languages);
     let analyzer = Arc::new(analyzer);

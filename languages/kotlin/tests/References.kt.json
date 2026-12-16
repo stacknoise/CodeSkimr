@@ -85,11 +85,11 @@
   "loc": 39,
   "references": [
     {
-      "at": "2:24",
+      "at": "2:7",
       "from": "refs",
       "kind": "import",
       "receiver": null,
-      "target": "Helper"
+      "target": "com.example.util.Helper"
     },
     {
       "at": "3:24",

@@ -15,6 +15,7 @@ import { projects } from "../projects/projects";
 import { BareButton } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import {
+  CODE,
   LIMIT_UNIT,
   OPEN_ICON,
   RULE_COLUMN,
@@ -23,6 +24,7 @@ import {
   RULES_TABLE_KEY,
   type RuleColumn,
 } from "./consts";
+import { LiteralsDialog } from "./LiteralsDialog";
 import { RuleLimitDialog } from "./RuleLimitDialog";
 import { limitText, meaningOf, nameOf } from "./ruleTexts";
 import {
@@ -103,10 +105,19 @@ function lockedReason(rule: RuleSetting, git: boolean): MessageKey | null {
 }
 
 /** The limit of a rule; one that is not the default is marked, with the default in its tooltip. */
-function Limit(props: { rule: RuleSetting }) {
+function Limit(props: { rule: RuleSetting; allowed: number }) {
   const changed = () => props.rule.value !== props.rule.default;
   return (
-    <Show when={props.rule.unit !== LIMIT_UNIT.none} fallback={<span class={styles.note}>–</span>}>
+    <Show
+      when={props.rule.unit !== LIMIT_UNIT.none}
+      fallback={
+        <span class={styles.note}>
+          {props.allowed > 0
+            ? t(I18N_KEYS.CONVENTIONS_RULES_ALLOWED, { count: props.allowed })
+            : "–"}
+        </span>
+      }
+    >
       <span
         class={`${styles.limit} ${changed() ? styles.limitChanged : ""}`}
         title={
@@ -171,15 +182,20 @@ function SeverityCell(props: { project: number; rule: RuleSetting; git: boolean 
 
 /** The pen that opens the dialog of the limit; off, with the reason, where there is nothing to change. */
 function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdit: () => void }) {
+  const literals = () => props.rule.code === CODE.literals;
   const reason = (): MessageKey | null =>
     props.locked ??
-    (props.rule.unit === LIMIT_UNIT.none ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT : null);
+    (props.rule.unit === LIMIT_UNIT.none && !literals()
+      ? I18N_KEYS.CONVENTIONS_RULES_NO_LIMIT
+      : null);
+  const label = () =>
+    literals() ? I18N_KEYS.CONVENTIONS_RULES_EDIT_LITERALS : I18N_KEYS.CONVENTIONS_RULES_EDIT;
   return (
     <BareButton
       class={styles.iconButton}
       disabled={reason() !== null}
-      aria-label={t(I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
-      title={t(reason() ?? I18N_KEYS.CONVENTIONS_RULES_EDIT, { code: nameOf(props.rule) })}
+      aria-label={t(label(), { code: nameOf(props.rule) })}
+      title={t(reason() ?? label(), { code: nameOf(props.rule) })}
       onClick={props.onEdit}
     >
       <Icon name={OPEN_ICON} />
@@ -190,6 +206,7 @@ function EditButton(props: { rule: RuleSetting; locked: MessageKey | null; onEdi
 function Row(props: {
   project: number;
   rule: RuleSetting;
+  allowed: number;
   git: boolean;
   onEdit: (rule: RuleSetting) => void;
 }) {
@@ -207,7 +224,7 @@ function Row(props: {
       </td>
       <td>{meaningOf(props.rule.id)}</td>
       <td>
-        <Limit rule={props.rule} />
+        <Limit rule={props.rule} allowed={props.rule.code === CODE.literals ? props.allowed : 0} />
       </td>
       <td>
         <SeverityCell project={props.project} rule={props.rule} git={props.git} />
@@ -258,7 +275,15 @@ function Table(props: {
         <tbody>
           <For each={sorted(props.settings.rules)}>
             {(rule) => (
-              <Row project={props.project} rule={rule} git={props.git} onEdit={props.onEdit} />
+              <Row
+                project={props.project}
+                rule={rule}
+                allowed={
+                  props.settings.allowed_numbers.length + props.settings.allowed_strings.length
+                }
+                git={props.git}
+                onEdit={props.onEdit}
+              />
             )}
           </For>
         </tbody>
@@ -274,6 +299,26 @@ function useRulesOf(project: () => number, git: () => boolean): void {
       clearRuleSaveFailure();
       if (!git()) void loadRuleSettings(id);
     }),
+  );
+}
+
+/** The dialog of a rule: the numbers and texts that the literal rule allows, or the limit. */
+function EditDialog(props: { project: number; rule: RuleSetting; onClose: () => void }) {
+  return (
+    <Show
+      when={props.rule.code === CODE.literals}
+      fallback={
+        <RuleLimitDialog project={props.project} rule={props.rule} onClose={props.onClose} />
+      }
+    >
+      <LiteralsDialog
+        project={props.project}
+        rule={props.rule}
+        numbers={ruleSettingsOf(props.project)?.allowed_numbers ?? []}
+        strings={ruleSettingsOf(props.project)?.allowed_strings ?? []}
+        onClose={props.onClose}
+      />
+    </Show>
   );
 }
 
@@ -309,7 +354,7 @@ export function RulesTable(props: { project: number }) {
       <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_RULES_FOOTNOTE)}</p>
       <Show when={editedRule()}>
         {(rule) => (
-          <RuleLimitDialog project={props.project} rule={rule()} onClose={() => setEditing(null)} />
+          <EditDialog project={props.project} rule={rule()} onClose={() => setEditing(null)} />
         )}
       </Show>
     </section>

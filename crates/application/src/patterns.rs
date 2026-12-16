@@ -243,6 +243,7 @@ fn type_fact(
             .get(&symbol.file)
             .map(|file| file.path.as_str().to_owned())
             .unwrap_or_default(),
+        is_static: symbol.is_static,
         bases: of(&found.bases),
         held: of(&found.held),
         kept: of(&found.kept),

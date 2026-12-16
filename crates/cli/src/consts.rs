@@ -143,6 +143,8 @@ pub const FORMAT_SARIF: &str = "sarif";
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
 pub const ARG_PROJECT: &str = "project";
+/// Sub-command that prints the texts that set an agent up (ADR 0248).
+pub const COMMAND_AGENT_SETUP: &str = "agent-setup";
 /// Argument id and long flag of the tool profile of `codeskimr mcp` (ADR 0241).
 pub const ARG_TOOLS: &str = "tools";
 /// Value name of [`ARG_TOOLS`] in the help.
@@ -862,6 +864,10 @@ pub mod key {
     pub const IN_CYCLE: &str = "in_cycle";
     /// Field of the answer about modules: the rings.
     pub const CYCLES: &str = "cycles";
+    /// Field of the answer about modules: the rings that only probable references close.
+    pub const POSSIBLE_CYCLES: &str = "possible_cycles";
+    /// Field of a possible ring: the dependencies that no certain reference shows.
+    pub const UNSURE: &str = "unsure";
     /// Field of the answer about modules: the modules that stand out.
     pub const RISKS: &str = "risks";
     /// Field of a ring: the dependencies to remove to end it.

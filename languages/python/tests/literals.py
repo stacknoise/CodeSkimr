@@ -141,3 +141,7 @@ def cast_type_name(value):
 
 def translated(self):
     return self.text("save-button") + other("raw-text") + self.ensure_name("field", "kept")
+
+
+def negative(value):
+    return value - 2 - -2 + 7

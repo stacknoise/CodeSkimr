@@ -1,6 +1,6 @@
 //! The numbers behind the modules of a project (ADR 0108).
 
-use codeskimr_application::module_report::ModuleReport;
+use codeskimr_application::module_report::{ModuleReport, possible_cycles};
 use codeskimr_domain::{
     Layer, LayerName, ModelError, NamespaceEdge, NamespaceGraph, NamespaceNode, QualifiedName,
     RiskLimits,
@@ -81,5 +81,29 @@ fn a_risk_names_the_module_and_the_less_stable_one_it_depends_on() -> Result<(),
     assert_eq!(risks.len(), 1);
     assert_eq!(risks[0].module, "M0");
     assert_eq!(risks[0].depends_on, "M2");
+    Ok(())
+}
+
+#[test]
+fn a_ring_that_only_probable_edges_close_is_a_possible_cycle() -> Result<(), ModelError> {
+    let certain = graph(3, &[(0, 1, 2), (1, 2, 1)])?;
+    let possible = graph(3, &[(0, 1, 2), (1, 2, 1), (2, 0, 1)])?;
+    let found = possible_cycles(&certain, &possible);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].modules, ["M0", "M1", "M2"]);
+    let unsure: Vec<(&str, &str)> = found[0]
+        .unsure
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+        .collect();
+    assert_eq!(unsure, [("M2", "M0")]);
+    Ok(())
+}
+
+#[test]
+fn a_certain_ring_is_not_repeated_as_a_possible_one() -> Result<(), ModelError> {
+    let certain = graph(2, &[(0, 1, 2), (1, 0, 1)])?;
+    let possible = graph(2, &[(0, 1, 3), (1, 0, 1)])?;
+    assert_eq!(possible_cycles(&certain, &possible), []);
     Ok(())
 }

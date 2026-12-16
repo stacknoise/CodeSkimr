@@ -58,6 +58,8 @@ literal_nodes = [
     "boolean_literal",
     "null_literal",
 ]
+# A Kotlin `object` is one instance of its own: the pattern rules read it as a static type (ADR 0227).
+static_keywords = ["object"]
 
 # KDoc: the description above the first block tag (`@param`, `@return` ...) is the documentation;
 # `[Name]` links and Markdown stay in the text.
@@ -128,3 +130,10 @@ ignore_arguments = true
 # edges (ADR 0185).
 [patterns]
 judged = true
+
+# Number of arguments of a call against the parameters of a callable (ADR 0191). A trailing lambda
+# or a spread makes the count of a call unknown (`references.scm`); a secondary constructor, whose
+# signature does not repeat its name, has no range.
+[arguments]
+variadic = ["vararg "]
+defaults = [" = "]

@@ -57,3 +57,16 @@ A hand test on a small invented project found the state, command and adapter pat
 3. Places stay `probable` and experimental (`measured = false`).
 
 Not changed: a C# property of the base type is not yet `kept`, so a holder that keeps its state in a property is not listed, only the base and its variants.
+
+## Amendment (2026-12-16): strategy, state, repository and singleton in Rust, Python, Java and Kotlin
+
+A hand test on the demo project "Nordhafen Lager" (stage 2: Rust, Python, Java, Kotlin) built in six places that the page did not find (issue 1847). Causes and changes:
+
+1. **Strategy without a holder.** `RoutingStrategy` (Rust) and `RoundingPolicy` (Python) are chosen by a factory function or by the caller and kept by no type. The rule strategy gets the demand `named_base` like state and command: a base with a type hint (`*Strategy`, `*Policy`) and two variants that override a method of it is a place without a holder. A base without the name still needs a holder that keeps it.
+2. **State as a sealed hierarchy.** `sealed class OrderStatus` (Kotlin) has variants that carry data and no method to override. The rule state drops the demand `override` and gets the hint `*Status`; `named_base` and `hint_required` stay, so only a base with the name and two variants is a place, and a holder that keeps the base is listed when there is one.
+3. **Repository over an import.** The Java pack captured only the last name of an import (`InvoiceRepository`), but the resolver reads an import as a qualified name. No import resolved, so `class JdbcInvoiceRepository implements InvoiceRepository` from another package was `probable` and the rules (which read certain references only) never saw it. The packs of Java and Kotlin now capture the whole qualified name, and a type that a file imports by its qualified name is reached by its bare name. The pattern rules did not change for this.
+4. **Singleton without a hidden constructor.** A Python class cannot hide its constructor, and a Kotlin `object` has none to hide. The rule singleton also accepts (a) a static accessor next to a field or constant that keeps the instance (name hint `*instance`), and (b) a static type with a type hint (`*Registry`, `*Singleton`). For that the packs mark the Python `@classmethod` and the Kotlin `object` as static (`static_keywords`), and the facts of a type get `is_static`.
+
+Places stay `probable` and experimental (`measured = false`); the bar of 2026-12-02 (10 places, 2 projects, 90 %) is unchanged and not met by this change.
+
+Consequences: a Kotlin `object` and a Python class method are static now, which the explorer shows as such. The resolver reads more Java and Kotlin references as certain; the first scan after the update is a full scan of such projects (the pack changed).

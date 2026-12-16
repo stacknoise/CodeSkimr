@@ -32,6 +32,7 @@ mod load_cache_tests;
 mod migrate;
 mod outline;
 mod pending;
+mod possible_graph;
 mod previous;
 mod probable_edges;
 mod projects;

@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use codeskimr_cli::{
-    Action, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs, Parsed,
-    ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse, serve_started,
-    start_keep_open,
+    Action, AgentSetupArgs, CliError, CredentialAction, Level2Action, McpStatsArgs, OpenArgs,
+    Parsed, ProviderChoice, ScanArgs, ScopeArgs, ServeArgs, StartArgs, language_from, parse,
+    serve_started, start_keep_open,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_i18n::Messages;
@@ -100,6 +100,29 @@ fn mcp_offers_all_tools_unless_the_core_profile_is_asked_for() {
     assert!(matches!(core.action, Action::Mcp(args) if args.core_tools));
     let error = run(&["codeskimr", "mcp", "--tools", "few"]).unwrap_err();
     assert_eq!(error.code(), ErrorCode::CliArgumentsInvalid);
+}
+
+#[test]
+fn agent_setup_takes_a_project_a_tool_profile_and_json() {
+    let plain = invocation(&["codeskimr", "agent-setup"]);
+    let full = invocation(&[
+        "codeskimr",
+        "agent-setup",
+        "--project",
+        "p",
+        "--tools",
+        "core",
+        "--json",
+    ]);
+    assert_eq!(plain.action, Action::AgentSetup(AgentSetupArgs::default()));
+    assert_eq!(
+        full.action,
+        Action::AgentSetup(AgentSetupArgs {
+            project: Some(PathBuf::from("p")),
+            core_tools: true,
+            json: true,
+        })
+    );
 }
 
 #[test]

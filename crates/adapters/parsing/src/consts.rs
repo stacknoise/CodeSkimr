@@ -78,12 +78,25 @@ pub const VALUE_FIELD: &str = "value";
 /// declaration (`DATA(lo)`), which the grammar reads as one token.
 pub const OPEN_BRACKET: char = '(';
 
+/// Part of the node kind of a name (`identifier`, `type_identifier`).
+pub const IDENTIFIER_KIND_PART: &str = "identifier";
 /// Part of the node kind of a string literal in the grammars (`string`, `backtick_string`).
 pub const STRING_KIND_PART: &str = "string";
 
 /// The marks that enclose a string literal: a name written in one (`CALL FUNCTION 'NAME'`) is the
 /// text between them.
 pub const QUOTE_MARKS: [char; 3] = ['\'', '"', '`'];
+
+/// The minus sign of a negative number (ADR 0246).
+pub const NEGATIVE_MARK: char = '-';
+/// The minus sign as a byte of the source.
+pub const NEGATIVE_BYTE: u8 = b'-';
+/// The separator inside a number (`100_000`) that the lists of allowed numbers leave out.
+pub const NUMBER_SEPARATOR: char = '_';
+/// The point of a decimal number.
+pub const DECIMAL_POINT: char = '.';
+/// How many quotes a triple-quoted string has besides the pair that every string has.
+pub const EXTRA_QUOTES: usize = 2;
 
 /// See [`OPEN_BRACKET`].
 pub const CLOSE_BRACKET: char = ')';
@@ -168,6 +181,10 @@ pub const DECLARED_TYPE_CAPTURE: &str = "declared_type";
 /// Capture of the name of the function or method whose call result initialises a local
 /// (ADR 0231).
 pub const DECLARED_CALL_CAPTURE: &str = "declared_call";
+/// Capture of the name of a type parameter that a constraint limits (ADR 0243).
+pub const TYPE_PARAM_CAPTURE: &str = "type_param";
+/// Capture of the type name that bounds the type parameter of the same match (ADR 0243).
+pub const TYPE_BOUND_CAPTURE: &str = "type_bound";
 /// Capture of a node that opens a scope for the names declared in it.
 pub const SCOPE_CAPTURE: &str = "scope";
 /// Separator between visibility keywords that together name one visibility.
