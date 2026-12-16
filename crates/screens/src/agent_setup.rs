@@ -6,7 +6,6 @@
 use codeskimr_application::access;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_codes::ErrorCode;
 use codeskimr_domain::Permission;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -109,7 +108,7 @@ impl Command for AgentSetupGet {
     fn execute(&self, request: Request<'_, Self>) -> Result<AgentSetupOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
         if request.input.folder.len() > AGENT_SETUP_FOLDER_MAX {
-            return Err(CodedError::new(ErrorCode::RequestInvalid));
+            return Err(CodedError::new(codeskimr_codes::ErrorCode::RequestInvalid));
         }
         Ok(AgentSetupOut {
             parts: agent_setup(&request.input.folder, request.input.core_tools),
