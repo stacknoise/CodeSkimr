@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{BodyCounts, RelativePath, SymbolCounts, SymbolId, SymbolKind};
+use codeskimr_domain::{BodyCounts, RelativePath, Symbol, SymbolCounts, SymbolId, SymbolKind};
 
 use super::model::{Detail, Finding, Location};
 use crate::ports::FileFacts;
@@ -40,8 +40,20 @@ fn is_plain_mapping(kind: SymbolKind, body: &BodyCounts) -> bool {
         && body.cognitive == Some(0)
 }
 
-/// The callables of a file that have a measured body, without test code that a pack marks inside
-/// a file that is no test file (`#[cfg(test)]`, ADR 0141).
+/// The literals of `symbol` that the rule reports: none in test code (ADR 0249), and `None` stays
+/// `None` so that a pack that counts none still lists the rule as not checked.
+fn reported_literals(symbol: &Symbol, counted: Option<u32>) -> Option<u32> {
+    counted.map(|count| if symbol.is_test { 0 } else { count })
+}
+
+/// The rows of the literals of `symbol` that the rule reports: none in test code.
+fn reported_lines(symbol: &Symbol, rows: Option<&&[u32]>) -> Vec<u32> {
+    rows.filter(|_| !symbol.is_test)
+        .map_or_else(Vec::new, |lines| lines.to_vec())
+}
+
+/// The callables of a file that have a measured body. Test code that a pack marks inside a file that
+/// is no test file (`#[cfg(test)]`, ADR 0141) has no literals to report (ADR 0249).
 pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable> {
     let sites: HashMap<SymbolId, &[u32]> = facts
         .literal_sites
@@ -56,7 +68,7 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
     facts
         .symbols
         .iter()
-        .filter(|symbol| symbol.kind.is_callable() && !symbol.is_test)
+        .filter(|symbol| symbol.kind.is_callable())
         .filter_map(|symbol| {
             let count = counts.get(&symbol.id)?;
             let body = count.body?;
@@ -70,14 +82,12 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
                 id: symbol.id,
                 cognitive: body.cognitive,
                 parameters: body.parameters,
-                literals: body.literals,
+                literals: reported_literals(symbol, body.literals),
                 is_constructor: symbol.kind == SymbolKind::Constructor,
                 plain_constructor: symbol.kind == SymbolKind::Constructor
                     && body.plain_body == Some(true),
                 plain_mapping: is_plain_mapping(symbol.kind, &body),
-                literal_lines: sites
-                    .get(&symbol.id)
-                    .map_or_else(Vec::new, |lines| lines.to_vec()),
+                literal_lines: reported_lines(symbol, sites.get(&symbol.id)),
             })
         })
         .collect()

@@ -12,7 +12,7 @@ ADR 0058 kept Rust out of the pack rollout because `#[cfg(test)]` modules inside
 
 1. **Kotlin** gets cognitive complexity (`if`, `else`, `when`, loops, `catch`, runs of `&&` and `||`, `break` and `continue` with a label, nesting through lambdas), the parameter count (`function_value_parameters`, with defaults and `vararg`) and literals (numbers, strings, characters; exceptions: 0 and 1 with their suffixes, the empty string, values in annotations). A local `val` is no exception, because Kotlin has `const val` and a named constant for it.
 2. **Rust** gets literals in its pack. Exceptions: 0 and 1 with a suffix, the empty string, a format string without a letter outside its placeholders (`"{a}{b}"`), the index of a tuple field, the value of a `const` or `static` item in a function, the arguments of `cfg!`, `env!` and `option_env!`, and what an attribute holds. A format string with fixed text counts, as it does for the Dylint lint.
-3. **Test code inside a file.** The check leaves out the functions that a pack marks as test code (`#[cfg(test)]`, `#[test]`, ADR 0141), for all rules and all languages. Before, only whole test files were skipped, so a Rust `mod tests` was measured like production code. This is what makes the literals of Rust possible.
+3. **Test code inside a file.** The check reports no literals (`CHK-101`) for functions that a pack marks as test code (`#[cfg(test)]`, `#[test]`, ADR 0141), in all languages. Before, only whole test files were skipped, so a Rust `mod tests` would be measured like production code. The other rules and the duplicate comparison still see these functions, as before.
 4. **Build scripts** (`build.rs`) are exempt from `CHK-101` like `tools/` (blueprint R-06 already allows them for the Dylint lint).
 5. **Display.** The rule stays in `not_checked` while a pack does not count it. Naming the languages behind a rule in `not_checked` is a separate package (issue #1852); the packs ABAP, Dart, R, Ruby and Swift (all three rules) and PHP (literals) still lack the counts.
 6. **Own repository.** The two `#[cfg(test)]` modules that `main.rs` declares in other files (`e2e.rs`, `oauth_stub.rs`) are named in `conventions.test_patterns` of `.codeskimr.toml`, because the attribute stands in another file.
@@ -21,5 +21,5 @@ ADR 0058 kept Rust out of the pack rollout because `#[cfg(test)]` modules inside
 
 - Rust projects get `CHK-101` findings from the check, the MCP tool and the UI, not only from the Dylint lint. The Dylint lint stays the rule in CI for this repository.
 - The first check of a Kotlin or Rust project after the update can report new findings. A project that does not want them uses the baseline or `conventions.disabled_rules`.
-- Test functions in `src` of other languages (C#, Java with test annotations, Python) are no longer reported, as the documentation already said for tests.
+- Test functions inside `src` of other languages (Java and Kotlin with test annotations, Python) no longer give `CHK-101` findings.
 - Known gaps: macros other than the format family are read as plain token trees; a literal in a macro definition (`macro_rules!`) is not counted for anyone.
