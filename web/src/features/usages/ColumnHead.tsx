@@ -1,12 +1,10 @@
 import { For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { ColumnGrip } from "../../shared/table/ColumnGrip";
-import { ColumnsMenu } from "../../shared/table/ColumnsMenu";
 import { SORT_MARK } from "../../shared/table/consts";
 import { pressSort } from "../../shared/table/sort";
 import { BareButton } from "../../shared/ui/Button";
-import { onExportPage } from "../../shared/ui/exportPage";
-import { columnWidths, gridColumns, hitLayout, resetColumnWidths, shownColumns } from "./columns";
+import { columnWidths, gridColumns, resetColumnWidths, shownColumns } from "./columns";
 import { widestCell } from "./fit";
 import { HIT_COLUMNS } from "./consts";
 import { hitSort, setHitSort } from "./usages";
@@ -19,7 +17,7 @@ function sortMark(id: string): string {
 }
 
 /** The names of all columns, shown or not, by id: what the menu of the columns lists. */
-function columnNames(): Map<string, string> {
+export function columnNames(): Map<string, string> {
   return new Map(HIT_COLUMNS.map((column) => [column.id, t(column.label)]));
 }
 
@@ -50,11 +48,6 @@ export function ColumnHead() {
           </span>
         )}
       </For>
-      <Show when={!onExportPage()}>
-        <span class={styles.gear}>
-          <ColumnsMenu control={hitLayout} names={columnNames} />
-        </span>
-      </Show>
     </div>
   );
 }
