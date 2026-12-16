@@ -592,7 +592,7 @@ mod tests {
         let target = vec![method(3, "A.build", "void build(Options options)")];
         let found = compare_symbols(&base, &target);
         assert_eq!((found.removed.len(), found.added.len()), (2, 1));
-        assert!(found.changed.is_empty());
+        assert_eq!(found.changed, Vec::new());
     }
 
     #[test]
