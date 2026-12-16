@@ -323,6 +323,25 @@ function ModuleList(props: {
   );
 }
 
+/** The slider of the strength of the bundles. */
+function StrengthSlider(props: { strength: number; onStrength: (value: number) => void }) {
+  return (
+    <label class={styles.check}>
+      {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
+      <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>
+      <input
+        type="range"
+        min={BUNDLE_STRENGTH.min}
+        max={BUNDLE_STRENGTH.max}
+        step={BUNDLE_STRENGTH.step}
+        value={props.strength}
+        onInput={(event) => props.onStrength(Number(event.currentTarget.value))}
+      />
+      <span>{t(I18N_KEYS.GRAPH_BUNDLED_TIGHT)}</span>
+    </label>
+  );
+}
+
 /** The row above the picture: the view, the filter and the strength of the bundles. */
 function Bar(props: {
   weak: boolean;
@@ -353,19 +372,7 @@ function Bar(props: {
           },
         ]}
       />
-      <label class={styles.check}>
-        {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
-        <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>
-        <input
-          type="range"
-          min={BUNDLE_STRENGTH.min}
-          max={BUNDLE_STRENGTH.max}
-          step={BUNDLE_STRENGTH.step}
-          value={props.strength}
-          onInput={(event) => props.onStrength(Number(event.currentTarget.value))}
-        />
-        <span>{t(I18N_KEYS.GRAPH_BUNDLED_TIGHT)}</span>
-      </label>
+      <StrengthSlider strength={props.strength} onStrength={props.onStrength} />
     </div>
   );
 }
