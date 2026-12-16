@@ -40,7 +40,7 @@ func Use(c *Cmd) {
 // Parent returns the command that owns the flags.
 func (f *Flags) Parent() *Cmd { return nil }
 
-// UseChain calls through a chain of results (ADR 0240).
+// UseChain calls through a chain of results (ADR 0242).
 func UseChain(c *Cmd) {
 	c.Flags().Parent().Flags()
 }

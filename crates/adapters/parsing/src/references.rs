@@ -581,7 +581,7 @@ fn receiver_of(
     }
 }
 
-/// The receiver that a call result is: one call, or a chain of them (ADR 0240). The call in front
+/// The receiver that a call result is: one call, or a chain of them (ADR 0242). The call in front
 /// of a call is the receiver that the query saw for the name of the inner call.
 fn call_receiver(seen: &Seen, receivers: &HashMap<Range<usize>, Seen>) -> Option<Receiver> {
     let mut names = Vec::new();

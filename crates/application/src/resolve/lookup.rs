@@ -257,7 +257,7 @@ impl<'a> Context<'a> {
         self.result_types(occurrence, &callables)
     }
 
-    /// The type that a chain of calls ends in (ADR 0240): the first call is looked up by its name
+    /// The type that a chain of calls ends in (ADR 0242): the first call is looked up by its name
     /// as a single call is; each later one among the members of the type of the call before it.
     /// A type outside the project ends the chain: what its members return is not known.
     fn chain_result_types(

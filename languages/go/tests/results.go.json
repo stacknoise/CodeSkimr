@@ -454,7 +454,7 @@
       "visibility": "public"
     },
     {
-      "doc": "UseChain calls through a chain of results (ADR 0240).",
+      "doc": "UseChain calls through a chain of results (ADR 0242).",
       "kind": "function",
       "name": "shop.UseChain",
       "parent": "shop",

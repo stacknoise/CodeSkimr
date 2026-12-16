@@ -55,7 +55,7 @@ pub enum Receiver {
     Call(QualifiedName),
     /// The receiver is the result of a chain of calls (`a.Make().Next().Run()`): the names of
     /// the callables, the innermost first, at least two. The result type of each call is looked up
-    /// among the members of the type of the call before it (ADR 0240).
+    /// among the members of the type of the call before it (ADR 0242).
     Chain(Vec<QualifiedName>),
     /// The name of an import is written behind this first segment of its path (`codeskimr_codes`
     /// in `use codeskimr_codes::ErrorCode`): which package of the workspace it comes from. Name
