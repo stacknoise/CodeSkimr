@@ -747,3 +747,6 @@ pub(crate) const ACCENT_FOLDS: [(char, &str); 12] = [
 pub(crate) const LETTER_PAIR_FOLDS: [(char, &str); 3] = [('ß', "ss"), ('æ', "ae"), ('œ', "oe")];
 /// The digit that a number does not start with when it is compared by its value.
 pub(crate) const LEADING_ZERO: char = '0';
+/// The marks (punctuation and symbols) in the order of the collation of the browser; white space
+/// comes before them and every other mark after them.
+pub(crate) const MARK_ORDER: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";

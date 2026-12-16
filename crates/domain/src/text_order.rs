@@ -2,11 +2,14 @@
 //! with the collation strength `base` and numeric digits. The case and the marks of a letter
 //! have no weight, and a run of digits counts by its value (`item2` before `item10`).
 
-use crate::consts::{ACCENT_FOLDS, LEADING_ZERO, LETTER_PAIR_FOLDS};
+use crate::consts::{ACCENT_FOLDS, LEADING_ZERO, LETTER_PAIR_FOLDS, MARK_ORDER};
 
 /// One piece of a text: a run of digits compares by its value and comes before any letter.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Piece {
+    /// A space, a punctuation or a symbol: before every digit and letter, in the order of the
+    /// collation of the browser, then by its code point.
+    Mark(usize, char),
     /// A run of digits without leading zeros: the longer run is the larger number.
     Number(usize, String),
     /// Any other character, in its lower case and without its mark.
@@ -37,6 +40,18 @@ fn folded(letter: char) -> Vec<char> {
         .collect()
 }
 
+/// Where a mark stands among the marks: white space first, then the marks of `MARK_ORDER`, then
+/// every other mark (by its code point).
+fn mark_rank(mark: char) -> usize {
+    if mark.is_whitespace() {
+        return 0;
+    }
+    MARK_ORDER
+        .chars()
+        .position(|one| one == mark)
+        .map_or(MARK_ORDER.len() + 1, |at| at + 1)
+}
+
 /// Closes the run of digits that is open.
 fn close_run(pieces: &mut Vec<Piece>, run: &mut String) {
     if run.is_empty() {
@@ -59,7 +74,11 @@ pub fn text_key(text: &str) -> TextKey {
             continue;
         }
         close_run(&mut pieces, &mut run);
-        pieces.extend(folded(letter).into_iter().map(Piece::Letter));
+        if letter.is_alphanumeric() {
+            pieces.extend(folded(letter).into_iter().map(Piece::Letter));
+        } else {
+            pieces.push(Piece::Mark(mark_rank(letter), letter));
+        }
     }
     close_run(&mut pieces, &mut run);
     TextKey(pieces)
@@ -86,6 +105,15 @@ mod tests {
         assert_eq!(order("Ärger", "arger"), Ordering::Equal);
         assert_eq!(order("Éa", "eb"), Ordering::Less);
         assert_eq!(order("straße", "STRASSE"), Ordering::Equal);
+    }
+
+    #[test]
+    fn marks_come_before_digits_and_letters() {
+        for mark in [".", "_", "-", "/"] {
+            assert_eq!(order(&format!("a{mark}b"), "a1"), Ordering::Less);
+        }
+        assert_eq!(order("a~", "aa"), Ordering::Less);
+        assert_eq!(order("a_b", "a-b"), Ordering::Less);
     }
 
     #[test]
