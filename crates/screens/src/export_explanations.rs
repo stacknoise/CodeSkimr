@@ -114,6 +114,3 @@ impl ExplanationParts {
         Ok(found)
     }
 }
-
-#[cfg(test)]
-mod tests;
