@@ -51,7 +51,10 @@ fn string_content(text: &str) -> &str {
     };
     let inner = &text[open + mark.len_utf8()..close];
     let extra: String = std::iter::repeat_n(mark, EXTRA_QUOTES).collect();
-    if inner.len() >= 2 * EXTRA_QUOTES && inner.starts_with(&extra) && inner.ends_with(&extra) {
+    if inner.len() >= EXTRA_QUOTES + EXTRA_QUOTES
+        && inner.starts_with(&extra)
+        && inner.ends_with(&extra)
+    {
         return &inner[EXTRA_QUOTES..inner.len() - EXTRA_QUOTES];
     }
     inner
