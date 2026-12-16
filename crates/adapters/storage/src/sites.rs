@@ -107,10 +107,30 @@ fn places(
 
 /// The references between files of the snapshot, counted per pair of files.
 fn file_edges(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileEdge>> {
-    let mut statement = conn.prepare_cached(sql::FILE_EDGES)?;
     let snapshot = column_int(snapshot.get())?;
     let (test, certain) = (ReferenceKind::Test.label(), Confidence::Certain.label());
-    let mut rows = statement.query(params![snapshot, test, certain])?;
+    edge_rows(conn, sql::FILE_EDGES, params![snapshot, test, certain])
+}
+
+/// The pairs of files with a certain or a probable reference between them.
+fn file_links(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<FileEdge>> {
+    let snapshot = column_int(snapshot.get())?;
+    let test = ReferenceKind::Test.label();
+    let (certain, probable) = (Confidence::Certain.label(), Confidence::Probable.label());
+    edge_rows(
+        conn,
+        sql::FILE_LINKS,
+        params![snapshot, test, certain, probable],
+    )
+}
+
+fn edge_rows(
+    conn: &Connection,
+    query: &str,
+    bind: impl rusqlite::Params,
+) -> StorageResult<Vec<FileEdge>> {
+    let mut statement = conn.prepare_cached(query)?;
+    let mut rows = statement.query(bind)?;
     let mut found = Vec::new();
     while let Some(row) = rows.next()? {
         let cols = Cols::new(row);
@@ -144,6 +164,11 @@ fn file_owners(conn: &Connection, snapshot: SnapshotId) -> StorageResult<Vec<Fil
 }
 
 impl ReferencePlaces for ProjectDb {
+    fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
+        self.read(|conn| file_links(conn, snapshot))
+            .map_err(CodedError::from)
+    }
+
     fn file_edges(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
         self.read(|conn| file_edges(conn, snapshot))
             .map_err(CodedError::from)

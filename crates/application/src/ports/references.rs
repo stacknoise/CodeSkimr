@@ -121,6 +121,17 @@ pub trait ReferencePlaces: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// The pairs of different files with a certain or a probable reference between them (one
+    /// edge each, count one), so that the change coupling counts every call in the code as a
+    /// dependency (ADR 0220). A store that does not know them answers none.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn file_links(&self, snapshot: SnapshotId) -> Result<Vec<FileEdge>, CodedError> {
+        let _ = snapshot;
+        Ok(Vec::new())
+    }
+
     /// The top-level symbols of every file (not namespaces or modules), so that a file finds its
     /// module by the majority of them.
     ///
