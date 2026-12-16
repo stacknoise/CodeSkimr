@@ -28,6 +28,7 @@ import {
   type View,
 } from "./consts";
 import { Detail } from "./Detail";
+import { Setup } from "./Setup";
 import { Usage } from "./Usage";
 import { Filters } from "./Filters";
 import {
@@ -232,10 +233,11 @@ function OffNotice() {
 
 /** The table, the count of what is shown and the detail panel of the selected call. */
 function CallsView() {
+  const empty = () => mcpLoaded() && mcpChoices().clients.length === 0 && mcpFailure() === null;
   const shown = () => mcpCalls();
   const chosen = () => mcpCalls().find((call) => call.id === selected());
   return (
-    <>
+    <Show when={!empty()} fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_LOG_EMPTY)}</p>}>
       <Filters
         choices={mcpChoices()}
         filter={mcpFilter()}
@@ -262,7 +264,7 @@ function CallsView() {
           {(call) => <Detail call={call()} onClose={() => setSelected(null)} />}
         </Show>
       </div>
-    </>
+    </Show>
   );
 }
 
@@ -272,6 +274,7 @@ function Body() {
   const tabs = () => [
     { id: VIEW.calls, label: t(I18N_KEYS.MCP_LOG_TAB_CALLS) },
     { id: VIEW.usage, label: t(I18N_KEYS.MCP_LOG_TAB_USAGE) },
+    { id: VIEW.setup, label: t(I18N_KEYS.MCP_LOG_TAB_SETUP) },
   ];
   return (
     <>
@@ -282,8 +285,14 @@ function Body() {
         label={t(I18N_KEYS.MCP_LOG_TABS_LABEL)}
         onSelect={setView}
       />
-      <Show when={view() === VIEW.usage} fallback={<CallsView />}>
+      <Show when={view() === VIEW.calls}>
+        <CallsView />
+      </Show>
+      <Show when={view() === VIEW.usage}>
         <Usage />
+      </Show>
+      <Show when={view() === VIEW.setup}>
+        <Setup />
       </Show>
     </>
   );
@@ -327,12 +336,7 @@ export function McpLogScreen() {
           </div>
         )}
       </Show>
-      <Show
-        when={mcpLoaded() && mcpChoices().clients.length === 0 && mcpFailure() === null}
-        fallback={<Body />}
-      >
-        <p class={styles.note}>{t(I18N_KEYS.MCP_LOG_EMPTY)}</p>
-      </Show>
+      <Body />
     </>
   );
 }

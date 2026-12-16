@@ -1,0 +1,122 @@
+import { render, screen, fireEvent, waitFor } from "@solidjs/testing-library";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const listed = vi.hoisted(() => ({ rows: [] as unknown[] }));
+vi.mock("../projects/projects", () => ({ projects: () => listed.rows }));
+
+import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
+import { setLanguage } from "../../shared/i18n/i18n";
+import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
+import { resetSetup } from "./setupStore";
+import { resetMcpLog, setMcpLive } from "./store";
+
+useServerSession();
+
+const LOG = {
+  schema: 1,
+  calls: [],
+  matching: 0,
+  clients: [],
+  tools: [],
+  projects: [],
+};
+const SETTINGS = { schema: 1, enabled: true, stdio: true, http: true, level: "params_short" };
+const PARTS = {
+  parts: [
+    { id: "mcp", file: ".mcp.json", format: "json", content: '{"mcpServers": {}}' },
+    { id: "instructions", file: "CLAUDE.md", format: "markdown", content: "## CodeSkimr" },
+    { id: "hooks", file: ".claude/settings.json", format: "json", content: '{"hooks": {}}' },
+  ],
+};
+
+function serveSetup() {
+  serve({
+    "mcp_log.list": () => answer(LOG),
+    "mcp_log.settings": () => answer(SETTINGS),
+    "agent_setup.get": () => answer(PARTS),
+  });
+}
+
+function lastBody(): Record<string, unknown> {
+  const calls = fetchMock.mock.calls.filter(([path]) => String(path).endsWith("agent_setup.get"));
+  return JSON.parse(calls[calls.length - 1]?.[1].body);
+}
+
+async function openSetup() {
+  render(() => <McpLogScreen />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Set up an agent" }));
+}
+
+beforeEach(() => {
+  setLanguage("en");
+  resetMcpLog();
+  resetMcpScreen();
+  resetSetup();
+  setMcpLive(false);
+  listed.rows = [
+    { id: 7, name: "shop", kind: "folder", location: "/work/shop" },
+    { id: 8, name: "lib", kind: "git", location: "https://example.org/lib.git" },
+  ];
+});
+
+describe("the tab Set up an agent of the MCP log", () => {
+  it("asks for a folder first and reads nothing without one", async () => {
+    serveSetup();
+    await openSetup();
+    expect(await screen.findByText(/Choose a project or enter a folder/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("agent_setup.get"))).toBe(
+      false,
+    );
+  });
+
+  it("offers only the projects that lie in a folder and fills the folder from one", async () => {
+    serveSetup();
+    await openSetup();
+    const choice = await screen.findByLabelText("Project");
+    expect(screen.getByRole("option", { name: "shop" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "lib" })).toBeNull();
+    fireEvent.change(choice, { target: { value: "/work/shop" } });
+    expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
+    expect(screen.getByLabelText("Project folder")).toHaveValue("/work/shop");
+    expect(screen.getByText("Put this into CLAUDE.md")).toBeInTheDocument();
+    expect(bodyOf("agent_setup.get")).toEqual({ folder: "/work/shop", core_tools: false });
+  });
+
+  it("asks again with the short tool list when the switch is on", async () => {
+    serveSetup();
+    await openSetup();
+    fireEvent.input(await screen.findByLabelText("Project folder"), {
+      target: { value: "/work/shop" },
+    });
+    await screen.findByText("Put this into .mcp.json");
+    fireEvent.click(screen.getByRole("switch", { name: "Short tool list" }));
+    await waitFor(() => expect(lastBody().core_tools).toBe(true));
+  });
+
+  it("copies a text to the clipboard and says so", async () => {
+    serveSetup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await openSetup();
+    fireEvent.input(await screen.findByLabelText("Project folder"), {
+      target: { value: "/work/shop" },
+    });
+    await screen.findByText("Put this into CLAUDE.md");
+    fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[1] as HTMLElement);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("## CodeSkimr"));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("shows the code of a failed read", async () => {
+    serve({
+      "mcp_log.list": () => answer(LOG),
+      "mcp_log.settings": () => answer(SETTINGS),
+      "agent_setup.get": () => answer({ code: "REQ-101" }, 400),
+    });
+    await openSetup();
+    fireEvent.input(await screen.findByLabelText("Project folder"), {
+      target: { value: "/work/shop" },
+    });
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});

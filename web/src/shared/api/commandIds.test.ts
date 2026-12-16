@@ -14,7 +14,6 @@ const LIST_END = "];";
 /** Commands of the registry that the web code does not call on purpose, each with its reason. A new
  * command either gets a call in the web code or a line here. */
 const NOT_CALLED_BY_WEB: Record<string, string> = {
-  "agent_setup.get": "the page Set up an agent comes in the next package of ADR 0248",
   "mcp_log.export": "the export of the MCP log is a command of the console",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
