@@ -62,14 +62,11 @@ export const HIDDEN_ATTRIBUTE = "data-column-hidden";
 export const HOME_ATTRIBUTE = "data-column-home";
 /** The text of a column, on its head cell, for the menu of the columns. */
 export const COLUMN_NAME_ATTRIBUTE = "data-column-name";
-/** The mark of the head cell that holds the button of the column menu. */
-export const MENU_HOST_ATTRIBUTE = "data-columns-menu-host";
 /** The cells of a row that hold the columns, and the rows that hold cells. */
 export const CELL_TAGS = ["TD", "TH", "COL"] as const;
 export const ROW_SELECTORS = "thead tr, tbody tr, tfoot tr, colgroup";
-/** The last head row, and its cells. */
+/** The last head row. */
 export const HEAD_ROW_SELECTOR = "thead tr:last-child";
-export const HEAD_CELL_SELECTOR = "thead tr:last-child th";
 /** A table needs at least this many columns for a menu: the first one never goes away. */
 export const MENU_MIN_COLUMNS = 2;
 /** The names of the layers of a menu, the drag of a row and the key that moves a row. */
@@ -83,5 +80,6 @@ export const MENU_ICON_SIZE = 14;
 /** The elements the menu adds to a table: the holder of the gear, the band of hidden columns. */
 export const HOLDER_TAG = "div";
 export const BAND_TAG = "caption";
+export const NOTICE_TAG = "span";
 /** The two fields of a stored layout. */
 export const LAYOUT_FIELD = { order: "order", hidden: "hidden" } as const;

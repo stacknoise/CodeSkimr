@@ -2,13 +2,14 @@ import { createEffect, For, type JSX, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Code } from "../../shared/code/Code";
-import { ColumnHead } from "./ColumnHead";
+import { ColumnHead, columnNames } from "./ColumnHead";
 import { gridColumns, hitLayout, shownColumns } from "./columns";
-import { HiddenBand } from "../../shared/table/ColumnsMenu";
+import { ColumnsMenu, HiddenBand } from "../../shared/table/ColumnsMenu";
 import { hitsHeight } from "./layout";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE as PILL_TONE } from "../../shared/ui/consts";
 import { cx } from "../../shared/ui/cx";
+import { onExportPage } from "../../shared/ui/exportPage";
 import {
   HIT_COLUMN_ID,
   HIT_LIST_ATTRIBUTE,
@@ -242,6 +243,9 @@ function ListHead(props: {
         <kbd>{KEY.open}</kbd>
         <span>{t(I18N_KEYS.USAGES_HITS_OPEN)}</span>
       </span>
+      <Show when={!onExportPage()}>
+        <ColumnsMenu control={hitLayout} names={columnNames} />
+      </Show>
     </div>
   );
 }

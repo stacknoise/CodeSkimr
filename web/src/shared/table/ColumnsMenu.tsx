@@ -12,13 +12,11 @@ import {
   BAND_TAG,
   COLUMN_NAME_ATTRIBUTE,
   COLUMN_SELECTOR,
-  HEAD_CELL_SELECTOR,
   HOLDER_TAG,
+  NOTICE_TAG,
   MENU_ICON,
   MENU_ICON_SIZE,
-  HIDDEN_ATTRIBUTE,
   MENU_GAP_PX,
-  MENU_HOST_ATTRIBUTE,
   MENU_MIN_COLUMNS,
   PIXEL_UNIT,
   ROW_DRAG_TYPE,
@@ -260,50 +258,26 @@ export function HiddenBand(props: { control: LayoutControl }) {
   );
 }
 
-/** What was added to a table: the holder of the button and the band, and what stops them. */
-interface Mounted {
-  button: HTMLElement;
-  band: HTMLElement;
-  stop: () => void;
-}
+/** What was added to a table: the caption with a row that holds the band of hidden columns and the gear. */
+const mounted = new WeakSet<HTMLElement>();
 
-const mounted = new WeakMap<HTMLElement, Mounted>();
-
-/** The head cell the button stands in: the last one that is shown. */
-function hostCell(table: HTMLElement): HTMLElement | null {
-  const cells = table.querySelectorAll<HTMLElement>(HEAD_CELL_SELECTOR);
-  const shown = Array.from(cells).filter((cell) => !cell.hasAttribute(HIDDEN_ATTRIBUTE));
-  return shown[shown.length - 1] ?? null;
-}
-
-/** Adds the column menu to a table that has at least two columns: the button in the last shown
- * head cell (it moves with the layout) and the band of hidden columns above the table. Safe to
- * call again and again; a table that is gone is forgotten by the caller. */
+/** Adds the column menu to a table that has at least two columns: a row above the head (a
+ * `caption`) with the band of hidden columns on the left and the gear at the right end, where it
+ * stays in view when the table scrolls sideways. Safe to call again and again. */
 export function mountColumnsMenu(table: HTMLElement, control: LayoutControl): void {
-  if (control.ids.length < MENU_MIN_COLUMNS) {
+  if (control.ids.length < MENU_MIN_COLUMNS || mounted.has(table)) {
     return;
   }
-  const host = hostCell(table);
-  if (host === null) {
-    return;
-  }
-  let own = mounted.get(table);
-  if (own === undefined) {
-    const button = document.createElement(HOLDER_TAG);
-    const band = document.createElement(BAND_TAG);
-    band.className = styles.band ?? "";
-    button.className = styles.holder ?? "";
-    table.insertBefore(band, table.firstChild);
-    const stops = [
-      render(() => <ColumnsMenu control={control} table={table} />, button),
-      render(() => <HiddenBand control={control} />, band),
-    ];
-    own = { button, band, stop: () => stops.forEach((stop) => stop()) };
-    mounted.set(table, own);
-  }
-  if (own.button.parentElement !== host) {
-    mounted.get(table)?.button.parentElement?.removeAttribute(MENU_HOST_ATTRIBUTE);
-    host.append(own.button);
-    host.setAttribute(MENU_HOST_ATTRIBUTE, "");
-  }
+  mounted.add(table);
+  const caption = document.createElement(BAND_TAG);
+  const row = document.createElement(HOLDER_TAG);
+  const notice = document.createElement(NOTICE_TAG);
+  const gear = document.createElement(HOLDER_TAG);
+  row.className = styles.caption ?? "";
+  gear.className = styles.holder ?? "";
+  row.append(notice, gear);
+  caption.append(row);
+  table.insertBefore(caption, table.firstChild);
+  render(() => <HiddenBand control={control} />, notice);
+  render(() => <ColumnsMenu control={control} table={table} />, gear);
 }
