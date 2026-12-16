@@ -1052,7 +1052,7 @@ async fn the_core_profile_lists_only_the_core_tools_and_refuses_the_others() {
         .with_profile(ToolProfile::Core);
     let mut client = serve(server).await;
     let names = client.tool_names(2).await;
-    assert!(!names.is_empty());
+    assert!(names.len() > 1);
     assert!(names.len() < TOOL_NAMES.len());
     assert!(names.iter().any(|name| name == "search_symbols"));
     assert!(names.iter().all(|name| name != "edit_architecture"));
