@@ -1089,4 +1089,37 @@ mod tests {
         let calls = of_kind(&found, ReferenceKind::Call);
         assert_eq!(calls, [shop.interface_print, shop.printer_print]);
     }
+
+    #[test]
+    fn the_result_does_not_depend_on_the_number_of_workers() {
+        let shop = shop();
+        let pending: Vec<PendingReference> = (0..6000_u32)
+            .flat_map(|line| {
+                let mut one = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Printer");
+                let at = Position { line, column: 1 };
+                one.span = Span::new(at, at).expect("span");
+                let call = typed(
+                    occurrence(shop.save, 2, ReferenceKind::Call, "Print"),
+                    "IPrinter",
+                );
+                [one.clone(), one, call]
+            })
+            .collect();
+        let run = |workers: usize| {
+            ScopedResolver::default()
+                .with_workers(workers)
+                .resolve(
+                    &shop.table.symbols,
+                    &pending,
+                    &Reach::default(),
+                    (&IdSequence::starting_at(1), &CancelToken::new()),
+                )
+                .expect("resolves")
+        };
+        let single = run(1);
+        assert!(single.references.len() > 6000);
+        for workers in [2, 4, 8] {
+            assert_eq!(run(workers), single, "{workers} workers");
+        }
+    }
 }

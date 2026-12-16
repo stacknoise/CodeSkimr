@@ -1,6 +1,7 @@
 //! The resolution steps of blueprint 9.2 for one pending name.
 
 use std::collections::HashSet;
+use std::sync::PoisonError;
 
 use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
 
@@ -553,12 +554,19 @@ impl<'a> Context<'a> {
     }
 
     fn replacements_of(&self, member: &Symbol) -> Vec<&'a Symbol> {
-        if let Some(known) = self.replacements.borrow().get(&member.id) {
-            return known.clone();
+        let known = self
+            .replacements
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&member.id)
+            .cloned();
+        if let Some(known) = known {
+            return known;
         }
         let found = self.find_replacements(member);
         self.replacements
-            .borrow_mut()
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
             .insert(member.id, found.clone());
         found
     }
