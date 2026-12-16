@@ -280,6 +280,16 @@ pub trait CodeIndex: Send + Sync {
     /// A coded failure of the `STO` group.
     fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError>;
 
+    /// The namespace graph with the dependencies that only `probable` references show, besides
+    /// the certain ones: the graph of the possible cycles (issue #1844). The default is the
+    /// certain graph, which shows no more cycles than `namespace_graph`.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn possible_namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
+        self.namespace_graph(snapshot)
+    }
+
     /// The types that use one type and the types it uses, with the number of references; `None`
     /// if the symbol is not a type of the snapshot.
     ///

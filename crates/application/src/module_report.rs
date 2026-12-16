@@ -56,6 +56,19 @@ pub struct CycleOut {
     pub resolution: Vec<EdgeOut>,
 }
 
+/// A ring that only exists if probable references count (issue #1844): the resolver is not sure
+/// about the dependencies marked in `unsure`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PossibleCycleOut {
+    /// The modules of the ring, by name.
+    pub modules: Vec<String>,
+    /// Every dependency between two modules of the ring.
+    pub edges: Vec<EdgeOut>,
+    /// The dependencies of the ring that no certain reference shows: without them the ring is not
+    /// there.
+    pub unsure: Vec<EdgeOut>,
+}
+
 /// A dependency between two modules that breaks the layering.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ViolationOut {
@@ -258,4 +271,51 @@ fn violations_of(graph: &NamespaceGraph, layers: &[Layer]) -> Vec<Violation> {
             })
         })
         .collect()
+}
+
+/// The rings among the modules of `possible` (the graph with the dependencies that only probable
+/// references show) that are no ring of `certain`: the possible cycles. Both graphs are of the
+/// same depth. A ring that `certain` has is not repeated.
+#[must_use]
+pub fn possible_cycles(
+    certain: &NamespaceGraph,
+    possible: &NamespaceGraph,
+) -> Vec<PossibleCycleOut> {
+    let known: BTreeSet<Vec<String>> = find_cycles(certain)
+        .iter()
+        .map(|ring| ring_names(certain, &ring.modules))
+        .collect();
+    let sure: BTreeSet<(String, String)> = certain
+        .edges
+        .iter()
+        .map(|edge| (certain.name_at(edge.from), certain.name_at(edge.to)))
+        .collect();
+    find_cycles(possible)
+        .into_iter()
+        .filter(|ring| !known.contains(&ring_names(possible, &ring.modules)))
+        .map(|ring| {
+            let edge = |edge: &NamespaceEdge| EdgeOut {
+                from: possible.name_at(edge.from),
+                to: possible.name_at(edge.to),
+                count: edge.count,
+            };
+            let edges: Vec<EdgeOut> = ring.edges.iter().map(edge).collect();
+            let unsure = edges
+                .iter()
+                .filter(|found| !sure.contains(&(found.from.clone(), found.to.clone())))
+                .cloned()
+                .collect();
+            PossibleCycleOut {
+                modules: ring_names(possible, &ring.modules),
+                edges,
+                unsure,
+            }
+        })
+        .collect()
+}
+
+fn ring_names(graph: &NamespaceGraph, modules: &[usize]) -> Vec<String> {
+    let mut names: Vec<String> = modules.iter().map(|&at| graph.name_at(at)).collect();
+    names.sort();
+    names
 }

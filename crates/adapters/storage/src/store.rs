@@ -76,6 +76,8 @@ pub struct ProjectDb {
     recent_scans: NonZeroU32,
     /// The namespace graphs of the snapshots that were asked about last (small).
     pub(crate) graphs: Kept<codeskimr_domain::NamespaceGraph>,
+    /// The same with the dependencies that only probable references show (issue #1844).
+    pub(crate) possible_graphs: Kept<codeskimr_domain::NamespaceGraph>,
     /// The owning type of every symbol of the snapshots that were asked about last, for the type
     /// focus: built from all symbols once, so a click only reads the references of one type.
     pub(crate) owners: Kept<Arc<codeskimr_domain::TypeOwners>>,
@@ -138,6 +140,8 @@ pub(crate) type BuildGate = Arc<Mutex<()>>;
 pub(crate) enum Build {
     /// The namespace graph.
     Graph,
+    /// The namespace graph with the dependencies that only probable references show.
+    PossibleGraph,
     /// The owning types of the symbols.
     Owners,
     /// The numbers of the statistics.
@@ -274,6 +278,7 @@ impl ProjectDb {
             retention,
             recent_scans: options.recent_scans,
             graphs: Kept::new(),
+            possible_graphs: Kept::new(),
             owners: Kept::new(),
             counted: Kept::new(),
             builds: Mutex::new(HashMap::new()),
@@ -311,6 +316,7 @@ impl ProjectDb {
     pub(crate) fn forget_builds(&self) {
         self.writes.fetch_add(1, Ordering::SeqCst);
         self.graphs.clear();
+        self.possible_graphs.clear();
         self.counted.clear();
         self.owners.clear();
         self.walks
