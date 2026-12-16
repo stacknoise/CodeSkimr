@@ -222,8 +222,22 @@
   name: (identifier) @name)
 
 ; ---------------------------------------------------------------------------------------------
+; Type parameters: `T: Foo` and `where T: Foo` make a receiver of type `T` count as a `Foo`
+; (ADR 0242).
+(type_parameter
+  name: (type_identifier) @type_param
+  bounds: (trait_bounds [(type_identifier) @type_bound
+                  (generic_type type: (type_identifier) @type_bound)
+                  (scoped_type_identifier name: (type_identifier) @type_bound)]))
+(where_predicate
+  left: (type_identifier) @type_param
+  bounds: (trait_bounds [(type_identifier) @type_bound
+                  (generic_type type: (type_identifier) @type_bound)
+                  (scoped_type_identifier name: (type_identifier) @type_bound)]))
+
+; ---------------------------------------------------------------------------------------------
 ; Scopes: nodes in which a declared name is visible.
-[(function_item) (closure_expression) (block) (for_expression) (match_arm) (if_expression)
+[(function_item) (impl_item) (trait_item) (closure_expression) (block) (for_expression) (match_arm) (if_expression)
  (while_expression)] @scope
 
 ; ---------------------------------------------------------------------------------------------

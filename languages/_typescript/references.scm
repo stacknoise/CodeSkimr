@@ -123,6 +123,18 @@
   property: [(property_identifier) (private_property_identifier)] @name)
 
 ; ---------------------------------------------------------------------------------------------
+; Type parameters: `T extends Foo` makes a receiver of type `T` count as a `Foo` (ADR 0242). A
+; union or an intersection names no one type; the capture then holds the whole type text, which
+; the adapter does not take as a type name.
+(type_parameter
+  name: (type_identifier) @type_param
+  constraint: (constraint
+    [(type_identifier) @type_bound
+     (generic_type name: (type_identifier) @type_bound)
+     (union_type) @type_bound
+     (intersection_type) @type_bound]))
+
+; ---------------------------------------------------------------------------------------------
 ; Scopes: nodes in which a declared name is visible.
 ([(statement_block) (for_statement) (for_in_statement) (arrow_function) (function_expression)
   (function_declaration) (generator_function_declaration) (method_definition) (catch_clause)

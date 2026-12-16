@@ -99,6 +99,13 @@
   field: (identifier) @name)
 
 ; ---------------------------------------------------------------------------------------------
+; Type parameters: `<T extends Foo>` makes a receiver of type `T` count as a `Foo` (ADR 0242).
+(type_parameter
+  (type_identifier) @type_param
+  (type_bound [(type_identifier) @type_bound
+               (generic_type . (type_identifier) @type_bound)]))
+
+; ---------------------------------------------------------------------------------------------
 ; Scopes: nodes in which a declared name is visible.
 [(block) (method_declaration) (constructor_declaration) (compact_constructor_declaration)
  (lambda_expression) (for_statement) (enhanced_for_statement) (catch_clause)

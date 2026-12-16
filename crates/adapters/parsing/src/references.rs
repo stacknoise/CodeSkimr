@@ -14,10 +14,12 @@ use tree_sitter::{Node, QueryCursor, QueryMatch, StreamingIterator};
 
 use crate::captures::{Capture, ReceiverRole, Vocabulary};
 use crate::consts::PATH_SEPARATOR_TEXT;
-use crate::consts::{CLOSE_BRACKET, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD};
+use crate::consts::{
+    CLOSE_BRACKET, IDENTIFIER_KIND_PART, OPEN_BRACKET, QUOTE_MARKS, STRING_KIND_PART, VALUE_FIELD,
+};
 use crate::error::ParsingError;
 use crate::location::{span_of, text_of};
-use crate::scopes::{Declared, RawDeclaration, Scopes};
+use crate::scopes::{Bounded, Declared, RawBound, RawDeclaration, Scopes};
 use crate::symbols::{SymbolContext, SymbolTable};
 use crate::value_names::names_of;
 
@@ -64,6 +66,8 @@ struct Facts<'t> {
     /// Receivers by the byte range of the member name behind them.
     receivers: HashMap<Range<usize>, Seen>,
     declarations: Vec<RawDeclaration>,
+    /// The constraints of type parameters (ADR 0242).
+    bounds: Vec<RawBound>,
     scopes: Vec<Range<usize>>,
     /// Byte ranges of names that are no occurrence (`@not_reference`).
     vetoed: HashSet<Range<usize>>,
@@ -83,6 +87,8 @@ struct Roles<'t> {
     declared_type: Option<Node<'t>>,
     declared_call: Option<Node<'t>>,
     scope: Option<Node<'t>>,
+    type_param: Option<Node<'t>>,
+    type_bound: Option<Node<'t>>,
     file_bound: bool,
     implied: bool,
     not_reference: Option<Node<'t>>,
@@ -109,6 +115,8 @@ impl<'t> Roles<'t> {
                 Some(Capture::Field) => roles.field = Some(node),
                 Some(Capture::DeclaredType) => roles.declared_type = Some(node),
                 Some(Capture::DeclaredCall) => roles.declared_call = Some(node),
+                Some(Capture::TypeParam) => roles.type_param = Some(node),
+                Some(Capture::TypeBound) => roles.type_bound = Some(node),
                 Some(Capture::Scope) => roles.scope = Some(node),
                 Some(Capture::FileBound) => roles.file_bound = true,
                 Some(Capture::Implied) => roles.implied = true,
@@ -144,6 +152,7 @@ impl<'t> Facts<'t> {
         if let Some(scope) = roles.scope {
             self.scopes.push(scope.byte_range());
         }
+        self.take_bound(ctx, roles);
         if let (Some(kind), Some(node)) = (roles.kind, roles.name.or(roles.occurrence)) {
             self.add_occurrences(ctx, roles, (kind, node));
         }
@@ -170,6 +179,24 @@ impl<'t> Facts<'t> {
                 local,
             });
         }
+    }
+
+    /// Keeps the constraint of a type parameter (ADR 0242). A union or an intersection names no
+    /// one type: its constraint is no name.
+    fn take_bound(&mut self, ctx: &SymbolContext<'_>, roles: &Roles<'t>) {
+        let (Some(param), Some(bound)) = (roles.type_param, roles.type_bound) else {
+            return;
+        };
+        let named = bound.kind().contains(IDENTIFIER_KIND_PART);
+        self.bounds.push(RawBound {
+            name: declared_name(ctx, text_of(param, ctx.source)),
+            bound: if named {
+                declared_name(ctx, text_of(bound, ctx.source))
+            } else {
+                String::new()
+            },
+            at: param.start_byte(),
+        });
     }
 
     /// Adds the occurrence of a match; in a markup pack the value token holds the names itself
@@ -300,7 +327,11 @@ pub fn extract(
     let mut facts = Facts::collect(ctx, vocabulary, root);
     drop_vetoed(&mut facts);
     facts.occurrences = expand(ctx, table, std::mem::take(&mut facts.occurrences));
-    let scopes = Scopes::new(&facts.scopes, facts.declarations.clone());
+    let scopes = Scopes::new(
+        &facts.scopes,
+        facts.declarations.clone(),
+        facts.bounds.clone(),
+    );
     let called = names_of_kind(&facts.occurrences, ReferenceKind::Call);
     let written = names_of_kind(&facts.occurrences, ReferenceKind::Write);
     let mut seen = HashSet::new();
@@ -543,24 +574,35 @@ fn free_receiver(
 }
 
 /// A receiver name that is declared counts through its declared type, or through the callable
-/// whose result it holds (ADR 0231); an undeclared one by its name.
-fn declared_receiver(name: &str, declared: Option<Declared<'_>>) -> Option<Receiver> {
-    match declared {
-        Some(declared) => Some(
+/// whose result it holds (ADR 0231); an undeclared one by its name. A declared type that is a
+/// type parameter counts through its constraint (ADR 0242): one constraint gives that type,
+/// several give no type.
+fn declared_receiver(
+    name: &str,
+    declared: Option<Declared<'_>>,
+    scopes: &Scopes,
+) -> Option<Receiver> {
+    let Some(declared) = declared else {
+        return QualifiedName::new(name).ok().map(Receiver::Named);
+    };
+    let typed = declared
+        .type_name
+        .map(|text| match scopes.bound_of(text, declared.at) {
+            Bounded::No => text,
+            Bounded::By(bound) => bound,
+            Bounded::Several => "",
+        });
+    let receiver = typed
+        .and_then(|text| QualifiedName::new(text).ok())
+        .map(Receiver::Typed)
+        .or_else(|| {
             declared
-                .type_name
+                .call
+                .filter(|_| typed.is_none())
                 .and_then(|text| QualifiedName::new(text).ok())
-                .map(Receiver::Typed)
-                .or_else(|| {
-                    declared
-                        .call
-                        .and_then(|text| QualifiedName::new(text).ok())
-                        .map(Receiver::Call)
-                })
-                .unwrap_or(Receiver::Unknown),
-        ),
-        None => QualifiedName::new(name).ok().map(Receiver::Named),
-    }
+                .map(Receiver::Call)
+        });
+    Some(receiver.unwrap_or(Receiver::Unknown))
 }
 
 /// The receiver as the resolver gets it: a variable counts through its declared type.
@@ -572,7 +614,7 @@ fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
         Seen::Call(name) => QualifiedName::new(name).ok().map(Receiver::Call),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
-        Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at)),
-        Seen::Name(name, at) => declared_receiver(name, scopes.find(name, *at)),
+        Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at), scopes),
+        Seen::Name(name, at) => declared_receiver(name, scopes.find(name, *at), scopes),
     }
 }

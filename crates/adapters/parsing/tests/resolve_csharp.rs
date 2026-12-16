@@ -401,4 +401,17 @@ mod tests {
             [("Demo.Calc.Math.Twice".to_owned(), Confidence::Certain)]
         );
     }
+
+    #[test]
+    fn a_receiver_of_a_constrained_type_parameter_is_found_in_its_constraint() {
+        // ADR 0242: `T item` with `where T : IShape` calls `IShape.Area`, in a method and in a
+        // class with a field of the type; two constraints and none leave the rest as before.
+        let shape = receiver_usages_in("generics.cs", "Generics.IShape.Area");
+        assert_eq!(lines(&shape), [26, 31, 33]);
+        assert!(shape.contains(&(26, Confidence::Probable)), "{shape:?}");
+        let wall = receiver_usages_in("generics.cs", "Generics.Wall.Area");
+        assert_eq!(lines(&wall), [33], "{wall:?}");
+        let plain = receiver_usages_in("generics.cs", "Generics.IPlain.Area");
+        assert_eq!(lines(&plain), [33], "{plain:?}");
+    }
 }

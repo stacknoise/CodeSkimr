@@ -17,7 +17,7 @@ use crate::consts::{
     RECEIVER_OTHER_CAPTURE, RECEIVER_OWN_CAPTURE, RECEIVER_ROOT_CAPTURE, RECEIVER_TYPE_CAPTURE,
     REFERENCE_CAPTURE_PREFIX, RETURN_TYPE_CAPTURE, SCOPE_CAPTURE, SCOPE_END_CAPTURE,
     SIGNATURE_CAPTURE, SPREAD_CAPTURE, STATIC_CAPTURE, STEP_CAPTURE, STEP_PLAIN_CAPTURE,
-    SYMBOL_CAPTURE_PREFIX, VISIBILITY_CAPTURE,
+    SYMBOL_CAPTURE_PREFIX, TYPE_BOUND_CAPTURE, TYPE_PARAM_CAPTURE, VISIBILITY_CAPTURE,
 };
 
 /// What the syntax says about the receiver in front of a member name.
@@ -74,6 +74,10 @@ pub enum Capture {
     DeclaredType,
     /// The callable whose result initialises a declared name (ADR 0231).
     DeclaredCall,
+    /// The name of a type parameter that a constraint limits (ADR 0242).
+    TypeParam,
+    /// The type that bounds the type parameter of the same match (ADR 0242).
+    TypeBound,
     /// A node that opens a scope.
     Scope,
     /// A block without a symbol of its own whose members belong to the type named by `@name`.
@@ -129,6 +133,8 @@ impl Capture {
             FIELD_CAPTURE => Some(Self::Field),
             DECLARED_TYPE_CAPTURE => Some(Self::DeclaredType),
             DECLARED_CALL_CAPTURE => Some(Self::DeclaredCall),
+            TYPE_PARAM_CAPTURE => Some(Self::TypeParam),
+            TYPE_BOUND_CAPTURE => Some(Self::TypeBound),
             SCOPE_CAPTURE => Some(Self::Scope),
             CONTAINER_CAPTURE => Some(Self::Container),
             OWNER_CAPTURE => Some(Self::Owner),
