@@ -118,10 +118,10 @@ const WORDS = {
 /** So many folded lines that the arrow line ("1000 lines") is longer than the short measure. */
 const MANY_LINES = 1000;
 
-/** Lets the check answer with one literal on many lines and nothing else: the folded line is the
+/** Lets the window of findings hold one literal on many lines and nothing else: the folded line is the
  * longest text of the column "Measured" then. */
 async function answerWithManyLines(page: Page): Promise<void> {
-  await page.route("**/api/v1/commands/conventions.check", async (route) => {
+  await page.route("**/api/v1/commands/conventions.findings", async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     body.findings = body.findings.filter((finding: { code: string }) => finding.code === "CHK-101");

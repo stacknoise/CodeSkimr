@@ -40,7 +40,7 @@ A colleague without CodeSkimr should look at the structure of the project `shop`
 - The tree of layers, namespaces and types.
 - For every type and member: breadcrumb, metrics, signature, documentation comment, file and line range.
 - The usages of every symbol (callers and callees, direct usages only, tests included; the toolbar filters work in the page; the depth select is not offered) and the impact of a change.
-- The kept AI explanation texts of the symbols, if you hold the right for the AI explanation and the text still fits today's code (tab "Explanation" of the symbol). Pseudocode is not included.
+- The kept AI explanation texts of the symbols, if you hold the right for the AI explanation and the text still fits today's code (tab "Explanation" of the symbol). Pseudocode is not included. If several symbols share one name (overloads), the text goes only to the symbol the name points to in today's code; the others have no text, and a text is never given to the wrong symbol.
 - Name, commit and date of the scan.
 
 The page looks and behaves like the app. Navigation uses the address fragment (`#/usages`), so it works from a file.

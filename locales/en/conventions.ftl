@@ -63,7 +63,8 @@ conventions-markdown-severity = { $severity ->
 }
 conventions-markdown-none = No findings.
 conventions-table-label = Findings of the check
-conventions-more = { $hidden } more findings are not listed: the list holds { $shown } at most (mcp.max_limit).
+conventions-more = { $loaded } of { $shown } findings are listed.
+conventions-load-more = Show more
 conventions-filter-label = Filter the findings
 conventions-filter-search = Search function or file …
 conventions-filter-rule-label = Rule

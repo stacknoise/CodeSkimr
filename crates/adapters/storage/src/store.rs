@@ -79,6 +79,11 @@ pub struct ProjectDb {
     /// The owning type of every symbol of the snapshots that were asked about last, for the type
     /// focus: built from all symbols once, so a click only reads the references of one type.
     pub(crate) owners: Kept<Arc<codeskimr_domain::TypeOwners>>,
+    /// The numbers of the statistics that were counted for an answer while a write of another
+    /// process blocked storing them (issue 936), with the test folders they were counted for. Kept
+    /// only as long as that lock lasts: dropped when the numbers can be stored, when this store
+    /// writes, and when another connection has committed (the `data_version` changes).
+    pub(crate) counted: Kept<(String, Arc<crate::counted_statistics::Counted>)>,
     /// One lock per snapshot and kind of build: a second caller for the same build waits for the
     /// first and finds its result; callers for other snapshots do not wait.
     pub(crate) builds: Mutex<HashMap<(i64, Build), BuildGate>>,
@@ -187,7 +192,7 @@ impl<T: Clone> Kept<T> {
         kept.truncate(KEPT_BUILDS);
     }
 
-    fn clear(&self) {
+    pub(crate) fn clear(&self) {
         self.0
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -270,6 +275,7 @@ impl ProjectDb {
             recent_scans: options.recent_scans,
             graphs: Kept::new(),
             owners: Kept::new(),
+            counted: Kept::new(),
             builds: Mutex::new(HashMap::new()),
             walks: Mutex::new(Vec::new()),
             writes: AtomicU64::new(0),
@@ -305,6 +311,7 @@ impl ProjectDb {
     pub(crate) fn forget_builds(&self) {
         self.writes.fetch_add(1, Ordering::SeqCst);
         self.graphs.clear();
+        self.counted.clear();
         self.owners.clear();
         self.walks
             .lock()

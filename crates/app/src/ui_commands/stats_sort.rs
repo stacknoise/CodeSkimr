@@ -4,6 +4,7 @@
 
 use std::cmp::Ordering;
 
+use codeskimr_domain::text_key;
 use serde::Deserialize;
 
 use super::stats::{RankingOut, RowOut};
@@ -47,7 +48,7 @@ pub struct SortInput {
 enum Cell<'a> {
     /// A figure.
     Number(f64),
-    /// A text, compared without regard to the case.
+    /// A text, compared like the browser does (case and marks without weight, digits by value).
     Text(&'a str),
     /// No value: such a row comes last in either direction.
     Missing,
@@ -75,15 +76,11 @@ fn cell(row: &RowOut, column: SortColumn) -> Cell<'_> {
     }
 }
 
-fn lower(text: &str) -> String {
-    text.chars().flat_map(char::to_lowercase).collect()
-}
-
 /// Compares two filled cells; a number and a text never meet in one column.
 fn compare_filled(a: &Cell<'_>, b: &Cell<'_>) -> Ordering {
     match (a, b) {
         (Cell::Number(x), Cell::Number(y)) => x.total_cmp(y),
-        (Cell::Text(x), Cell::Text(y)) => lower(x).cmp(&lower(y)),
+        (Cell::Text(x), Cell::Text(y)) => text_key(x).cmp(&text_key(y)),
         _ => Ordering::Equal,
     }
 }

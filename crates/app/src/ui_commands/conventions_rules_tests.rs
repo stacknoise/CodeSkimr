@@ -295,8 +295,14 @@ fn writing_needs_the_right_to_manage_and_previewing_the_right_to_read_source() {
 
 /// Whether the check reports the long method of `Long.cs`.
 fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
-    let answer = fixture
+    fixture
         .call("conventions.check", json!({ "project": id }))
+        .unwrap();
+    let answer = fixture
+        .call(
+            "conventions.findings",
+            json!({ "project": id, "limit": 1000 }),
+        )
         .unwrap();
     answer["findings"]
         .as_array()
