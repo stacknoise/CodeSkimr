@@ -70,7 +70,7 @@ Die Schublade hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen 
 
 ### Bedienung
 
-- Ein Klick auf eine Meldung springt zum Symbol im Explorer.
+- Der Titel einer Meldung ist der Symbolname, der Pfad steht grau darunter. Ein Klick auf den Symbolnamen springt zum Symbol im Explorer.
 - Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters.
 - Bei einer verwaisten Meldung verschiebt „Neu zuordnen“ die Anmerkung zum nächstliegenden Symbol, „Markierung entfernen“ nimmt die Markierung weg.
 - `Esc` schließt die Schublade.
