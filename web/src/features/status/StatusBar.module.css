@@ -63,7 +63,7 @@
 }
 
 .jobs:hover {
-    color: var(--text);
+    color: var(--ink);
     text-decoration: underline;
 }
 
