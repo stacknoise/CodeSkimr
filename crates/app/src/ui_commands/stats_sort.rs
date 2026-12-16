@@ -2,9 +2,7 @@
 //! by one column, and only then cut to the limit, so a sort shows the top of all rows and not the
 //! top of the first rows of the ranking.
 
-use std::cmp::Ordering;
-
-use codeskimr_domain::text_key;
+use codeskimr_domain::{SortKey, sort_keyed, text_key};
 use serde::Deserialize;
 
 use super::stats::{RankingOut, RowOut};
@@ -44,69 +42,47 @@ pub struct SortInput {
     pub descending: bool,
 }
 
-/// What a row holds in a column.
-enum Cell<'a> {
-    /// A figure.
-    Number(f64),
-    /// A text, compared like the browser does (case and marks without weight, digits by value).
-    Text(&'a str),
-    /// No value: such a row comes last in either direction.
-    Missing,
-}
-
-fn number(value: Option<f64>) -> Cell<'static> {
-    value.map_or(Cell::Missing, Cell::Number)
-}
-
-fn text(value: Option<&str>) -> Cell<'_> {
-    value.map_or(Cell::Missing, Cell::Text)
-}
-
-fn cell(row: &RowOut, column: SortColumn) -> Cell<'_> {
+/// What a row holds in a column; a row without a value comes last in either direction. The key
+/// of a text is built once for each row, not for each comparison.
+fn key_of(row: &RowOut, column: SortColumn) -> Option<SortKey> {
+    let text = |value: &str| Some(SortKey::Text(text_key(value)));
     match column {
-        SortColumn::Name => Cell::Text(&row.name),
-        SortColumn::File => Cell::Text(&row.path),
-        SortColumn::Usages => Cell::Number(f64::from(row.certain)),
-        SortColumn::Assessment => text(row.assessment),
-        SortColumn::Reason => text(row.reason),
-        SortColumn::Complexity => number(row.complexity),
-        SortColumn::Lines => number(row.loc),
-        SortColumn::Efferent => number(row.efferent),
-        SortColumn::Afferent => number(row.afferent),
+        SortColumn::Name => text(&row.name),
+        SortColumn::File => text(&row.path),
+        SortColumn::Usages => Some(SortKey::figure(f64::from(row.certain))),
+        SortColumn::Assessment => row.assessment.and_then(text),
+        SortColumn::Reason => row.reason.and_then(text),
+        SortColumn::Complexity => row.complexity.map(SortKey::figure),
+        SortColumn::Lines => row.loc.map(SortKey::figure),
+        SortColumn::Efferent => row.efferent.map(SortKey::figure),
+        SortColumn::Afferent => row.afferent.map(SortKey::figure),
     }
 }
 
-/// Compares two filled cells; a number and a text never meet in one column.
-fn compare_filled(a: &Cell<'_>, b: &Cell<'_>) -> Ordering {
-    match (a, b) {
-        (Cell::Number(x), Cell::Number(y)) => x.total_cmp(y),
-        (Cell::Text(x), Cell::Text(y)) => text_key(x).cmp(&text_key(y)),
-        _ => Ordering::Equal,
-    }
-}
-
-fn compare(a: &RowOut, b: &RowOut, sort: SortInput) -> Ordering {
-    let (left, right) = (cell(a, sort.column), cell(b, sort.column));
-    let by_value = match (&left, &right) {
-        (Cell::Missing, Cell::Missing) => Ordering::Equal,
-        (Cell::Missing, _) => return Ordering::Greater,
-        (_, Cell::Missing) => return Ordering::Less,
-        _ => compare_filled(&left, &right),
-    };
-    let directed = if sort.descending {
-        by_value.reverse()
-    } else {
-        by_value
-    };
-    // The second key keeps rows of equal values in the same order from call to call.
-    directed.then_with(|| a.id.cmp(&b.id))
+/// Sorts `items` by the cell of their row and keeps the first `limit` of them. Rows of equal
+/// values stay in the order of their ids, so the order does not change from call to call.
+fn sort_cut<T>(
+    mut items: Vec<T>,
+    row_of: impl Fn(&T) -> &RowOut,
+    sort: SortInput,
+    limit: usize,
+) -> Vec<T> {
+    items.sort_by_key(|item| row_of(item).id);
+    let mut sorted = sort_keyed(items, sort.descending, |item| {
+        key_of(row_of(item), sort.column)
+    });
+    sorted.truncate(limit);
+    sorted
 }
 
 /// Sorts the rows of the answer by `sort` and keeps the first `limit` of them; the total stays
 /// that of the whole ranking.
 pub(super) fn cut_sorted(out: &mut RankingOut, sort: SortInput, limit: usize) {
-    out.rows.sort_by(|a, b| compare(a, b, sort));
-    out.rows.truncate(limit);
-    out.left_out.sort_by(|a, b| compare(&a.row, &b.row, sort));
-    out.left_out.truncate(limit);
+    out.rows = sort_cut(std::mem::take(&mut out.rows), |row| row, sort, limit);
+    out.left_out = sort_cut(
+        std::mem::take(&mut out.left_out),
+        |left| &left.row,
+        sort,
+        limit,
+    );
 }
