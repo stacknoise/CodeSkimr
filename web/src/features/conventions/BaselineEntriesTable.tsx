@@ -7,7 +7,7 @@ import { createSorting } from "../../shared/table/createSorting";
 import { splitName } from "../change/names";
 import type { BaselineEdit } from "./baselineEntries";
 import { EntriesShell, ActionCell, StateCell, SymbolName } from "./EntriesShared";
-import { entryKey, findingOf, stateOf } from "./baselineEntries";
+import { entryKey, stateOf } from "./baselineEntries";
 import {
   ENTRIES_TABLE_KEY,
   ENTRY_COLUMN,
@@ -17,7 +17,7 @@ import {
   NOTE_LIMIT,
   type EntryColumn,
 } from "./consts";
-import type { BaselineEntry, ConventionsOut } from "./types";
+import type { BaselineEntry } from "./types";
 import styles from "./BaselineEntries.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
@@ -34,8 +34,8 @@ const HEADS: readonly { id: string; label: MessageKey }[] = [
 
 /** The name of the function of an entry: a link into the explorer while the last check still
  * finds it and the scan knows the function. */
-function Name(props: { project: number; answer: ConventionsOut; entry: BaselineEntry }) {
-  const ref = () => findingOf(props.answer, props.entry)?.symbol_ref ?? null;
+function Name(props: { project: number; entry: BaselineEntry }) {
+  const ref = () => props.entry.symbol_ref;
   return <SymbolName project={props.project} name={props.entry.symbol} symbol={ref()} />;
 }
 
@@ -82,7 +82,6 @@ function Note(props: { edit: BaselineEdit; entry: BaselineEntry; saving: boolean
 
 function Row(props: {
   project: number;
-  answer: ConventionsOut;
   edit: BaselineEdit;
   entry: BaselineEntry;
   saving: boolean;
@@ -92,7 +91,7 @@ function Row(props: {
     <tr class={marked() ? styles.markedRow : undefined}>
       <td class={styles.mono}>{props.entry.rule}</td>
       <td class={styles.mono}>
-        <Name project={props.project} answer={props.answer} entry={props.entry} />
+        <Name project={props.project} entry={props.entry} />
       </td>
       <td class={styles.path} title={splitName(props.entry.symbol).owner}>
         {splitName(props.entry.symbol).owner}
@@ -100,7 +99,7 @@ function Row(props: {
       <td class={styles.path} title={props.entry.path}>
         {props.entry.path}
       </td>
-      <StateCell marked={marked()} done={stateOf(props.answer, props.entry) === ENTRY_STATE.done} />
+      <StateCell marked={marked()} done={stateOf(props.entry) === ENTRY_STATE.done} />
       <td>
         <Note edit={props.edit} entry={props.entry} saving={props.saving} />
       </td>
@@ -116,16 +115,11 @@ function Row(props: {
 /** The table of the entries that pass the filters: sortable, with columns that can be widened. */
 export function EntriesTable(props: {
   project: number;
-  answer: ConventionsOut;
   edit: BaselineEdit;
   rows: readonly BaselineEntry[];
   saving: boolean;
 }) {
-  const sorting = createSorting<BaselineEntry>(
-    () => props.rows,
-    (entry, column) => valueOf(props.answer, entry, column),
-    ENTRIES_TABLE_KEY,
-  );
+  const sorting = createSorting<BaselineEntry>(() => props.rows, valueOf, ENTRIES_TABLE_KEY);
   return (
     <EntriesShell
       columns={columns}
@@ -133,20 +127,14 @@ export function EntriesTable(props: {
       label={t(I18N_KEYS.CONVENTIONS_ENTRIES_TABLE_LABEL)}
       sorting={sorting}
       row={(entry) => (
-        <Row
-          project={props.project}
-          answer={props.answer}
-          edit={props.edit}
-          entry={entry}
-          saving={props.saving}
-        />
+        <Row project={props.project} edit={props.edit} entry={entry} saving={props.saving} />
       )}
     />
   );
 }
 
 /** The value of an entry in a column, for the sort. */
-function valueOf(answer: ConventionsOut, entry: BaselineEntry, column: string): string {
+function valueOf(entry: BaselineEntry, column: string): string {
   switch (column) {
     case ENTRY_COLUMN.symbol:
       return splitName(entry.symbol).short;
@@ -155,7 +143,7 @@ function valueOf(answer: ConventionsOut, entry: BaselineEntry, column: string): 
     case ENTRY_COLUMN.path:
       return entry.path;
     case ENTRY_COLUMN.state:
-      return stateOf(answer, entry);
+      return stateOf(entry);
     case ENTRY_COLUMN.note:
       return entry.note;
     default:

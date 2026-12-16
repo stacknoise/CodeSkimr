@@ -253,14 +253,14 @@ function Panel(props: { state: PanelState; children: JSX.Element }) {
 }
 
 /** The tab of the conventions. */
-function ConventionsPanel(props: { project: number; answer: ConventionsOut; edit: BaselineEdit }) {
+function ConventionsPanel(props: { project: number; edit: BaselineEdit }) {
   const filters = createFilters(props.edit.entries, {
     rule: (entry) => entry.rule,
     text: (entry) => [entry.symbol, entry.path, entry.note].join(ENTRY_KEY_SEPARATOR),
-    state: (entry) => stateOf(props.answer, entry),
+    state: (entry) => stateOf(entry),
   });
   const done = createMemo(() =>
-    props.edit.entries().filter((entry) => stateOf(props.answer, entry) === ENTRY_STATE.done),
+    props.edit.entries().filter((entry) => stateOf(entry) === ENTRY_STATE.done),
   );
   const state = (): PanelState => ({
     filters,
@@ -280,7 +280,6 @@ function ConventionsPanel(props: { project: number; answer: ConventionsOut; edit
     <Panel state={state()}>
       <EntriesTable
         project={props.project}
-        answer={props.answer}
         edit={props.edit}
         rows={filters.rows()}
         saving={props.edit.busy()}
@@ -298,14 +297,14 @@ function ConventionsTab(props: {
 }) {
   return (
     <Show
-      when={props.answer}
+      when={props.answer !== null}
       fallback={
         <div class={styles.body}>
           <p class={styles.hint}>{t(I18N_KEYS.CONVENTIONS_ENTRIES_NEEDS_CHECK)}</p>
         </div>
       }
     >
-      {(answer) => <ConventionsPanel project={props.project} answer={answer()} edit={props.edit} />}
+      <ConventionsPanel project={props.project} edit={props.edit} />
     </Show>
   );
 }

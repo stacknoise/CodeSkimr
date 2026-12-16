@@ -61,10 +61,26 @@ export interface ConventionsOut {
   /** The new findings per severity word, all of them and not only the listed ones; a word that
    * does not occur is missing. */
   by_severity: Partial<Record<Severity, number>>;
-  findings: Finding[];
   unchecked: Skipped[];
   unmatched: string[];
   not_checked: string[];
+}
+
+/** What `conventions.findings` answers: one window of the findings, cut on the server after the
+ * filter and the sort (ADR 0242). */
+export interface FindingsWindow {
+  findings: Finding[];
+  /** How many findings pass the filter, in all windows. */
+  shown: number;
+  /** How many findings the check lists: the known ones only while they are shown. */
+  listed: number;
+  /** The codes of the rules of the listed findings, alphabetical. */
+  rules: string[];
+  /** The severity words of the listed findings, alphabetical. */
+  severities: Severity[];
+  offset: number;
+  /** Where the next window starts, `null` on the last one. */
+  next_offset: number | null;
 }
 
 /** What `conventions.baseline` answers: how many findings the baseline lists now, how many of them
@@ -126,6 +142,10 @@ export interface BaselineEntry {
   symbol: string;
   /** Why the finding is known; empty if nobody said. */
   note: string;
+  /** No finding of the last check matches the entry any more: the debt is paid. */
+  done: boolean;
+  /** The symbol of the newest scan for the function of the finding, `null` if there is none. */
+  symbol_ref: SymbolRef | null;
 }
 
 /** What `conventions.baseline_entries` answers. */

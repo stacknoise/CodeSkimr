@@ -184,3 +184,38 @@ pub const MCP_LOG_STATS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_STATS_DESCRIPT
 pub const MCP_STATS_SESSIONS_MAX: usize = 50;
 /// The version of the answer of `mcp_log.stats`.
 pub const MCP_STATS_SCHEMA: u32 = 2;
+
+/// Id of the command that lists a window of the findings of the last convention check (ADR 0242).
+pub const CONVENTIONS_FINDINGS_COMMAND: &str = "conventions.findings";
+/// Title key of `conventions.findings`.
+pub const CONVENTIONS_FINDINGS_TITLE: &str = i18n::COMMAND_CONVENTIONS_FINDINGS_TITLE;
+/// Description key of `conventions.findings`.
+pub const CONVENTIONS_FINDINGS_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_FINDINGS_DESCRIPTION;
+/// How many findings a window holds when the caller names no limit.
+pub const FINDINGS_WINDOW_DEFAULT: usize = 100;
+/// The most findings one window may hold.
+pub const FINDINGS_WINDOW_MAX: usize = 1000;
+/// Member of a finding that holds the code of its rule.
+pub const FINDING_CODE: &str = "code";
+/// Member of a finding that holds its severity word.
+pub const FINDING_SEVERITY: &str = "severity";
+/// Member of a finding that holds its path below the project.
+pub const FINDING_PATH: &str = "path";
+/// Member of a finding that holds its first line.
+pub const FINDING_LINE: &str = "line";
+/// Member of a finding that is `true` for a finding of the baseline.
+pub const FINDING_KNOWN: &str = "known";
+/// The members of a finding that hold what the rule measures, in the order the first one set wins.
+pub const FINDING_MEASURES: [&str; 4] = ["lines", "value", "literals", "similarity_percent"];
+/// The column of the table of findings: the code of the rule.
+pub const FINDING_COLUMN_RULE: &str = "rule";
+/// The column of the table of findings: the name of the function itself.
+pub const FINDING_COLUMN_SYMBOL: &str = "symbol";
+/// The column of the table of findings: where the function lives.
+pub const FINDING_COLUMN_OWNER: &str = "owner";
+/// The column of the table of findings: the file.
+pub const FINDING_COLUMN_PATH: &str = "path";
+/// The column of the table of findings: the first line.
+pub const FINDING_COLUMN_LINE: &str = "line";
+/// The column of the table of findings: what the rule measures.
+pub const FINDING_COLUMN_MEASURE: &str = "measure";
