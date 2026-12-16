@@ -51,10 +51,33 @@ fn refused_for(fixture: &Fixture, project: u64, command: &str) {
     }
 }
 
+/// The check of the project with all its findings, the known ones too: the answer of the check
+/// has none (ADR 0244), they come from the command that lists them.
 fn check(fixture: &Fixture, project: u64) -> Value {
+    let mut answer = checked_only(fixture, project);
+    let window = fixture
+        .call(
+            "conventions.findings",
+            json!({ "project": project, "show_known": true, "limit": 1000 }),
+        )
+        .unwrap();
+    answer["findings"] = window["findings"].clone();
+    answer
+}
+
+/// What `conventions.check` answers itself.
+fn checked_only(fixture: &Fixture, project: u64) -> Value {
     fixture
         .call("conventions.check", json!({ "project": project }))
         .unwrap()
+}
+
+fn findings(fixture: &Fixture, project: u64, query: &Value) -> Value {
+    let mut input = json!({ "project": project });
+    for (key, value) in query.as_object().unwrap() {
+        input[key] = value.clone();
+    }
+    fixture.call("conventions.findings", input).unwrap()
 }
 
 #[test]
@@ -131,7 +154,7 @@ fn an_unknown_project_is_refused_with_its_code() {
 
 #[test]
 fn a_project_is_checked_by_one_run_at_a_time() {
-    let runs = super::conventions::Runs::default();
+    let runs = codeskimr_screens::conventions_runs::Runs::default();
     let first = runs.begin(7).unwrap();
     assert_eq!(
         runs.begin(7).unwrap_err().code(),
@@ -342,4 +365,42 @@ fn an_edit_of_the_baseline_waits_for_the_lock_of_the_project_files() {
             )
             .unwrap()
     });
+}
+
+#[test]
+fn the_check_answers_the_figures_and_the_findings_come_in_windows() {
+    let (fixture, project, _) = with_long_method();
+    let answer = checked_only(&fixture, project);
+    assert!(answer["total"].as_u64().unwrap() >= 1, "{answer}");
+    assert_eq!(answer["findings"], json!([]));
+    let window = findings(&fixture, project, &json!({}));
+    assert_eq!(window["listed"], answer["total"], "{window}");
+    assert_eq!(long_finding(&window)["symbol"], "Demo.Long.Sum");
+    assert!(
+        window["rules"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("CHK-104"))
+    );
+    let none = findings(&fixture, project, &json!({ "text": "no such function" }));
+    assert_eq!(
+        (none["shown"].clone(), none["listed"].clone()),
+        (json!(0), window["listed"].clone())
+    );
+    let narrow = findings(&fixture, project, &json!({ "rule": "CHK-104", "limit": 1 }));
+    assert_eq!(narrow["findings"].as_array().unwrap().len(), 1);
+    let sorted = findings(
+        &fixture,
+        project,
+        &json!({ "sort": "measure", "descending": true }),
+    );
+    assert_eq!(sorted["shown"], window["shown"]);
+}
+
+#[test]
+fn the_findings_are_listed_without_an_earlier_check_and_only_with_the_right_to_read_source() {
+    let (fixture, project, _) = with_long_method();
+    let window = findings(&fixture, project, &json!({}));
+    assert!(window["shown"].as_u64().unwrap() >= 1, "{window}");
+    refused_for(&fixture, project, "conventions.findings");
 }

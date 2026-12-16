@@ -4,7 +4,8 @@ import { runCommand } from "../../shared/api/commands";
 import { activeProject } from "../../shared/project/active";
 import { failed, type Failure } from "../explorer/failure";
 import { COMMAND } from "./consts";
-import type { BaselineWritten, ConventionsOut, Finding } from "./types";
+import { resetFindings } from "./findingsWindow";
+import type { BaselineWritten, ConventionsOut } from "./types";
 
 /** What the last check of one project left: its answer or its failure, and when it was done. */
 interface Outcome {
@@ -63,11 +64,9 @@ export async function runConventionsCheck(project: number): Promise<void> {
 export function resetConventions(): void {
   setOutcomes(new Map<number, Outcome>());
   setRunningProjects(new Set<number>());
+  resetFindings();
 }
 
-/** The findings of the check that the baseline does not know. */
-export const newFindings = (answer: ConventionsOut): Finding[] =>
-  answer.findings.filter((finding) => finding.known !== true);
 /** How many findings are new: all of them but the ones of the baseline. */
 export const newTotal = (answer: ConventionsOut): number => answer.total - answer.known;
 /** How many entries of the baseline no finding matches any more: the debts that were paid. */
