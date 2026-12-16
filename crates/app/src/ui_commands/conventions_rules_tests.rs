@@ -244,6 +244,9 @@ fn wrong_changes_are_refused_and_leave_the_file_alone() {
         json!([{ "id": "CHK-104", "enabled": true, "value": 0 }]),
         json!([{ "id": "CHK-102", "enabled": true, "value": 101 }]),
         json!([{ "id": "CHK-104", "enabled": true, "value": 1001 }]),
+        json!([{ "id": "CHK-104", "enabled": true, "allowed_numbers": ["2"] }]),
+        json!([{ "id": "CHK-101", "enabled": true, "allowed_numbers": ["two"] }]),
+        json!([{ "id": "CHK-101", "enabled": true, "allowed_strings": ["x".repeat(201)] }]),
     ] {
         assert_eq!(set(&fixture, id, &changes), Err("CFG-101"), "{changes}");
     }
@@ -414,4 +417,49 @@ fn a_switched_off_rule_is_named_in_the_report() {
         answer["not_checked"].to_string().contains("CHK-106"),
         "{answer}"
     );
+}
+
+fn literal_findings(fixture: &Fixture, id: u64) -> usize {
+    let answer = fixture
+        .call("conventions.check", json!({ "project": id }))
+        .unwrap();
+    answer["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["code"] == "CHK-101")
+        .count()
+}
+
+#[test]
+fn the_allowed_numbers_and_texts_are_written_shown_and_used_by_the_check() {
+    let (fixture, id) = installed();
+    fs::write(
+        fixture.root.path().join("app").join("Half.cs"),
+        "namespace Demo;\n\npublic class Half\n{\n    public int Of(int value)\n    {\n        return value / 2;\n    }\n}\n",
+    )
+    .unwrap();
+    assert_eq!(literal_findings(&fixture, id), 1);
+    let allow = json!([{
+        "id": "CHK-101", "enabled": true,
+        "allowed_numbers": ["2", "-1", "2", ""], "allowed_strings": ["/"],
+    }]);
+    set(&fixture, id, &allow).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("allowed_numbers = [\"-1\", \"2\"]"), "{text}");
+    assert!(text.contains("allowed_strings = [\"/\"]"), "{text}");
+    let shown = fixture
+        .call("conventions.rules", json!({ "project": id }))
+        .unwrap();
+    assert_eq!(shown["allowed_numbers"], json!(["-1", "2"]));
+    assert_eq!(shown["allowed_strings"], json!(["/"]));
+    assert_eq!(literal_findings(&fixture, id), 0);
+    // empty lists are the default again: the keys leave the file
+    let back = json!([{
+        "id": "CHK-101", "enabled": true, "allowed_numbers": [], "allowed_strings": [],
+    }]);
+    set(&fixture, id, &back).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(!text.contains("allowed_"), "{text}");
+    assert_eq!(literal_findings(&fixture, id), 1);
 }

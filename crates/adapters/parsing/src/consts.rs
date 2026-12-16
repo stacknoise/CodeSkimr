@@ -85,6 +85,17 @@ pub const STRING_KIND_PART: &str = "string";
 /// text between them.
 pub const QUOTE_MARKS: [char; 3] = ['\'', '"', '`'];
 
+/// The minus sign of a negative number (ADR 0246).
+pub const NEGATIVE_MARK: char = '-';
+/// The minus sign as a byte of the source.
+pub const NEGATIVE_BYTE: u8 = b'-';
+/// The separator inside a number (`100_000`) that the lists of allowed numbers leave out.
+pub const NUMBER_SEPARATOR: char = '_';
+/// The point of a decimal number.
+pub const DECIMAL_POINT: char = '.';
+/// How many quotes a triple-quoted string has besides the pair that every string has.
+pub const EXTRA_QUOTES: usize = 2;
+
 /// See [`OPEN_BRACKET`].
 pub const CLOSE_BRACKET: char = ')';
 

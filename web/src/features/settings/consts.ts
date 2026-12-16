@@ -296,6 +296,8 @@ export const PARAMETER_TEXTS: Record<string, MessageKey> = {
   "conventions.test_folders": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_FOLDERS,
   "conventions.test_patterns": I18N_KEYS.PARAMETER_CONVENTIONS_TEST_PATTERNS,
   "conventions.exempt_calls": I18N_KEYS.PARAMETER_CONVENTIONS_EXEMPT_CALLS,
+  "conventions.allowed_numbers": I18N_KEYS.PARAMETER_CONVENTIONS_ALLOWED_NUMBERS,
+  "conventions.allowed_strings": I18N_KEYS.PARAMETER_CONVENTIONS_ALLOWED_STRINGS,
   "conventions.max_cognitive_complexity": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_COGNITIVE_COMPLEXITY,
   "conventions.max_parameters": I18N_KEYS.PARAMETER_CONVENTIONS_MAX_PARAMETERS,
   "conventions.max_constructor_parameters":

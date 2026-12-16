@@ -19,11 +19,12 @@ use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    CONVENTIONS_DISABLED_KEY, CONVENTIONS_INFO_KEY, CONVENTIONS_MAX_RULES_PER_CALL,
-    CONVENTIONS_MIN_LIMIT, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
+    CONVENTIONS_DISABLED_KEY, CONVENTIONS_INFO_KEY, CONVENTIONS_MAX_ALLOWED,
+    CONVENTIONS_MAX_ALLOWED_CHARS, CONVENTIONS_MAX_RULES_PER_CALL, CONVENTIONS_MIN_LIMIT,
+    CONVENTIONS_NUMBERS_KEY, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
     CONVENTIONS_PREVIEW_TITLE, CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION,
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
-    CONVENTIONS_WARNING_KEY,
+    CONVENTIONS_STRINGS_KEY, CONVENTIONS_WARNING_KEY,
 };
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
@@ -87,6 +88,11 @@ pub struct RuleOut {
 pub struct RulesOut {
     /// The rules, in the order of their codes.
     pub rules: Vec<RuleOut>,
+    /// The numbers that `CHK-101` allows besides the exceptions of the language packs
+    /// (ADR 0246), as in effect.
+    pub allowed_numbers: Vec<String>,
+    /// The texts that `CHK-101` allows besides the exceptions of the language packs (ADR 0246).
+    pub allowed_strings: Vec<String>,
     /// The version of the project file as the rules were read; `conventions.set` refuses a file
     /// that changed since.
     pub file_version: String,
@@ -147,6 +153,8 @@ impl Command for ConventionsRules {
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         Ok(RulesOut {
             rules: rules_of(&effective.conventions, &default.conventions),
+            allowed_numbers: effective.conventions.allowed_numbers,
+            allowed_strings: effective.conventions.allowed_strings,
             file_version: version_of(&text),
         })
     }
@@ -168,6 +176,11 @@ pub struct ChangeInput {
     /// What a finding of the rule counts as: `error`, `warning` or `info`; left out, it stays as
     /// it is. The rows of one code share it.
     pub severity: Option<String>,
+    /// The numbers `CHK-101` allows (ADR 0246); an empty list takes the key out. Only the rule
+    /// `CHK-101` has them; left out, they stay as they are.
+    pub allowed_numbers: Option<Vec<String>>,
+    /// The texts `CHK-101` allows (ADR 0246); like `allowed_numbers`.
+    pub allowed_strings: Option<Vec<String>>,
 }
 
 /// The input of `conventions.set`.
@@ -263,6 +276,7 @@ fn table_changes(
             severity_asked = true;
         }
         changes.extend(limit_change(spec, change)?);
+        changes.extend(allowed_changes(spec, change)?);
     }
     changes.push(RuleLists::change(CONVENTIONS_DISABLED_KEY, lists.disabled));
     if severity_asked {
@@ -303,6 +317,32 @@ fn limit_change(spec: &Spec, change: &ChangeInput) -> Result<Option<ConventionCh
         key: limit.key.to_owned(),
         value: value.map(ConventionValue::Number),
     }))
+}
+
+/// The changes of the lists of allowed numbers and texts that `change` asks for.
+///
+/// # Errors
+/// `CFG-101` for a list of a rule that has none, a list that is too long or an entry that is too
+/// long.
+fn allowed_changes(spec: &Spec, change: &ChangeInput) -> Result<Vec<ConventionChange>, CodedError> {
+    let lists = [
+        (CONVENTIONS_NUMBERS_KEY, &change.allowed_numbers),
+        (CONVENTIONS_STRINGS_KEY, &change.allowed_strings),
+    ];
+    let mut changes = Vec::new();
+    for (key, list) in lists {
+        let Some(list) = list else { continue };
+        let too_long = list.len() > CONVENTIONS_MAX_ALLOWED
+            || list
+                .iter()
+                .any(|entry| entry.chars().count() > CONVENTIONS_MAX_ALLOWED_CHARS);
+        if spec.code != ErrorCode::LiteralFound || too_long {
+            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        }
+        let kept = list.iter().filter(|entry| !entry.is_empty()).cloned();
+        changes.push(RuleLists::change(key, kept.collect()));
+    }
+    Ok(changes)
 }
 
 /// Whether `value` is a limit the screen offers: 1 up to the maximum of the rule.

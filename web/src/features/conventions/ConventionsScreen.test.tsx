@@ -95,6 +95,8 @@ const ANSWER: ConventionsOut = {
 
 const RULES = {
   file_version: "1",
+  allowed_numbers: [],
+  allowed_strings: [],
   rules: [
     {
       id: "CHK-101",

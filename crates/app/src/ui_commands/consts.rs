@@ -996,6 +996,14 @@ pub const CONVENTIONS_MAX_LINES: u32 = 1000;
 pub const CONVENTIONS_MAX_COMPLEXITY: u32 = 200;
 /// Largest limit of parameters the screen offers. Fixed limit (ADR 0221): the upper bound that validates a setting.
 pub const CONVENTIONS_MAX_PARAMETERS: u32 = 50;
+/// Key of the list of allowed numbers in the table `conventions` (ADR 0246).
+pub const CONVENTIONS_NUMBERS_KEY: &str = "allowed_numbers";
+/// Key of the list of allowed texts in the table `conventions` (ADR 0246).
+pub const CONVENTIONS_STRINGS_KEY: &str = "allowed_strings";
+/// Most entries one list of allowed numbers or texts holds. Fixed limit (ADR 0221): bounds what one write call may carry.
+pub const CONVENTIONS_MAX_ALLOWED: usize = 200;
+/// Most characters one entry of those lists has. Fixed limit (ADR 0221): bounds what one write call may carry.
+pub const CONVENTIONS_MAX_ALLOWED_CHARS: usize = 200;
 /// Smallest limit a convention rule can be given. Fixed limit (ADR 0221): the lower bound that validates a setting.
 pub const CONVENTIONS_MIN_LIMIT: u32 = 1;
 

@@ -2,6 +2,16 @@
 
 use codeskimr_application::config::PREFIX_MARK;
 
+use crate::allowed_literals::AllowedLiterals;
+
+/// What a project takes off the literals of `CHK-101`: calls with a describing first argument and
+/// listed numbers and texts (ADR 0149, ADR 0246).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Exemptions {
+    pub(crate) calls: ExemptCalls,
+    pub(crate) literals: AllowedLiterals,
+}
+
 /// The entries of `conventions.exempt_calls`: the last name of a call, or a prefix ending in `*`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ExemptCalls(Vec<String>);

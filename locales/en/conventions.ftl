@@ -121,6 +121,14 @@ conventions-dialog-promise = Only the table `[conventions]` of the file is writt
 conventions-dialog-cancel = Cancel
 conventions-dialog-save = Save
 conventions-dialog-saving = Saving
+conventions-rules-edit-literals = Change the allowed numbers and texts of { $code }
+conventions-rules-allowed = { $count } allowed
+conventions-literals-title = { $rule }: allowed numbers and texts
+conventions-literals-numbers = Allowed numbers
+conventions-literals-numbers-hint = One number per line, written as in the code (2, -1, 0.5). The exceptions of the language packs (0 and 1) stay. An entry with a minus applies only to the number with a minus sign before it.
+conventions-literals-numbers-bad = These are no numbers: { $entries }.
+conventions-literals-strings = Allowed texts
+conventions-literals-strings-hint = One text per line, without quotes (/ or utf-8). The exceptions of the language packs (for example the empty text) stay.
 
 conventions-figure-known = Known (baseline)
 conventions-baseline-known = { $count ->

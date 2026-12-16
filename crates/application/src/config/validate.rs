@@ -3,12 +3,13 @@
 use std::collections::HashSet;
 
 use super::consts::{
-    CALL_NAME_EXTRA, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS, MAX_COMPARE_LINES_LIMIT,
-    MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT, MAX_INDEXER_MEMORY_MB,
-    MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT, MAX_TIMEOUT_SECONDS_LIMIT,
-    MAX_TSCONFIG_DEPTH_LIMIT, PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK,
-    SCHEME_EXTRA_CHARS, SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX,
-    UNIT_MIN, URL_SCHEME_SEPARATOR, keys,
+    CALL_NAME_EXTRA, DECIMAL_POINT, FORBIDDEN_EDITOR_SCHEMES, LANGUAGE_ID_EXTRA_CHARS,
+    MAX_COMPARE_LINES_LIMIT, MAX_CREATED_SYMBOLS_LIMIT, MAX_INDEX_BYTES_LIMIT,
+    MAX_INDEXER_MEMORY_MB, MAX_OUTPUT_BYTES_LIMIT, MAX_PARALLEL_RUNS_LIMIT,
+    MAX_TIMEOUT_SECONDS_LIMIT, MAX_TSCONFIG_DEPTH_LIMIT, NEGATIVE_MARK, NO_FRACTION,
+    PATH_SEPARATORS, PERCENT_MAX, PLACEHOLDER_PATH, PREFIX_MARK, SCHEME_EXTRA_CHARS,
+    SEVERITY_CHECKS, SWITCHABLE_CHECKS, UI_COOLDOWN_MIN_SECONDS, UNIT_MAX, UNIT_MIN,
+    URL_SCHEME_SEPARATOR, keys,
 };
 use super::error::{ConfigError, Violation};
 use super::model::{
@@ -140,6 +141,7 @@ fn check_conventions(conventions: &Conventions) -> Result<(), ConfigError> {
     )?;
     check_test_patterns(&conventions.test_patterns)?;
     check_exempt_calls(&conventions.exempt_calls)?;
+    check_allowed_numbers(&conventions.allowed_numbers)?;
     check_disabled_rules(&conventions.disabled_rules)?;
     check_severity_rules(conventions)
 }
@@ -158,6 +160,23 @@ fn check_exempt_calls(entries: &[String]) -> Result<(), ConfigError> {
         return Ok(());
     }
     fail(keys::EXEMPT_CALLS, Violation::MustBeCallName)
+}
+
+/// Every entry of `conventions.allowed_numbers` is a number as the code writes it: digits with
+/// one point at most, and a minus sign in front (ADR 0246).
+fn check_allowed_numbers(entries: &[String]) -> Result<(), ConfigError> {
+    let number = |entry: &String| {
+        let bare = entry.strip_prefix(NEGATIVE_MARK).unwrap_or(entry);
+        let (whole, fraction) = bare
+            .split_once(DECIMAL_POINT)
+            .unwrap_or((bare, NO_FRACTION));
+        let digits = |part: &str| !part.is_empty() && part.chars().all(|ch| ch.is_ascii_digit());
+        digits(whole) && digits(fraction)
+    };
+    if entries.iter().all(number) {
+        return Ok(());
+    }
+    fail(keys::ALLOWED_NUMBERS, Violation::MustBeNumber)
 }
 
 /// Every entry of `conventions.test_patterns` must compile as a glob.

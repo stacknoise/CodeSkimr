@@ -96,6 +96,7 @@ Im Reiter „Regeln und Grenzwerte“ (neben „Prüfung“) listet die Tabelle 
 
 - Der Schalter vor einer Regel schaltet sie ein oder aus; eine ausgeschaltete Regel meldet nichts.
 - Der Stift öffnet einen Dialog für den Grenzwert der Regel (wie viele Zeilen, wie komplex, wie viele Parameter, wie ähnlich). Er erklärt die Regel, zeigt den Standard und sagt, wie viele Funde die Dateien mit dem getippten Grenzwert ergäben, etwa „Mit 12 findet die Prüfung 9 statt 2 (7 mehr)“.
+- Bei `CHK-101` (Literale) hat die Regel keinen Grenzwert. Dort öffnet der Stift einen Dialog „Erlaubte Zahlen und Texte“ mit zwei Feldern, je Zeile ein Eintrag. Zahlen schreiben Sie wie im Code (`2`, `-1`, `0.5`); ein Eintrag mit Minus gilt nur für die Zahl mit direkt davorstehendem Minuszeichen. Texte schreiben Sie ohne Anführungszeichen (`/`, `utf-8`). Diese Werte zählt die Prüfung nicht mehr als Literale, zusätzlich zu den Ausnahmen, die sie ohnehin kennt (0, 1, der leere Text). Ein Eintrag, der keine Zahl ist, wird abgelehnt. In der Spalte „Grenzwert“ steht, wie viele Werte erlaubt sind.
 - „Zurück zum Standard“ nimmt Ihren Wert wieder aus der Datei. Ein Grenzwert, der nicht der Standard ist, ist in der Tabelle markiert.
 - `CHK-106` hat zwei Zeilen: die Grenze für Funktionen und darunter die für Konstruktoren („CHK-106 (Konstruktoren)“). Ohne eigenen Wert folgt die Konstruktorzeile der Funktionsgrenze. Der Schalter beider Zeilen gehört zur selben Regel und schaltet sie gemeinsam.
 

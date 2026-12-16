@@ -10,7 +10,7 @@ use codeskimr_domain::{
 use tree_sitter::{Node, QueryCursor, StreamingIterator};
 
 use crate::captures::{MetricRole as Role, MetricsQuery};
-use crate::exempt_calls::ExemptCalls;
+use crate::exempt_calls::{ExemptCalls, Exemptions};
 use crate::location::text_of;
 use crate::symbols::SymbolTable;
 
@@ -89,14 +89,18 @@ fn tally<'t>(
     root: Node<'t>,
     source: &str,
     table: &SymbolTable,
-    calls: &ExemptCalls,
+    exemptions: &Exemptions,
 ) -> Found<'t> {
     let mut found = Found::default();
     let mut seen: HashSet<(Role, usize)> = HashSet::new();
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&query.query, root, source.as_bytes());
     while let Some(matched) = matches.next() {
-        exempt_first_arg(&mut found, (query, source, calls), matched.captures());
+        exempt_first_arg(
+            &mut found,
+            (query, source, &exemptions.calls),
+            matched.captures(),
+        );
         for capture in matched.captures() {
             let role = usize::try_from(capture.index)
                 .ok()
@@ -109,18 +113,34 @@ fn tally<'t>(
             if !seen.insert((role, capture.node.id())) {
                 continue;
             }
-            match role {
-                Role::Nesting => drop(found.nesting.insert(capture.node.id())),
-                Role::Continuation => drop(found.continuations.insert(capture.node.id())),
-                Role::LiteralExempt => drop(found.exempt.insert(capture.node.id())),
-                _ => {}
-            }
+            note_exemption(&mut found, role, capture.node, (source, exemptions));
             if owner.kind.is_callable() {
                 record(&mut found, owner.id, role, capture.node, source);
             }
         }
     }
     found
+}
+
+/// Remembers what a capture of `role` says about its node besides the count it adds: the nodes
+/// that nest or continue a chain and the literals that are exceptions, by the language pack or by
+/// the lists of the project (ADR 0246).
+fn note_exemption<'t>(
+    found: &mut Found<'t>,
+    role: Role,
+    node: Node<'t>,
+    (source, exemptions): (&str, &Exemptions),
+) {
+    let id = node.id();
+    match role {
+        Role::Nesting => drop(found.nesting.insert(id)),
+        Role::Continuation => drop(found.continuations.insert(id)),
+        Role::LiteralExempt => drop(found.exempt.insert(id)),
+        Role::Literal if exemptions.literals.allows(node, source) => {
+            found.exempt.insert(id);
+        }
+        _ => {}
+    }
 }
 
 /// Takes the first string argument of a call off the literals when the project lists the callee as
@@ -278,13 +298,13 @@ fn code_lines(
 /// A pack without `metrics.scm` delivers lines only.
 #[must_use]
 pub fn counts_of(
-    (query, calls): (Option<&MetricsQuery>, &ExemptCalls),
+    (query, exemptions): (Option<&MetricsQuery>, &Exemptions),
     root: Node<'_>,
     source: &str,
     table: &SymbolTable,
     lines: &[LineKind],
 ) -> Counted {
-    let measured = query.map(|query| Measured::new(query, root, source, table, calls));
+    let measured = query.map(|query| Measured::new(query, root, source, table, exemptions));
     let local = locals(&table.symbols);
     let counts = table
         .symbols
@@ -333,10 +353,10 @@ impl<'t> Measured<'t> {
         root: Node<'t>,
         source: &str,
         table: &SymbolTable,
-        calls: &ExemptCalls,
+        exemptions: &Exemptions,
     ) -> Self {
         Self {
-            found: tally(query, root, source, table, calls),
+            found: tally(query, root, source, table, exemptions),
             support: Support {
                 cognitive: query.counts_cognitive(),
                 parameters: query.counts_parameters(),

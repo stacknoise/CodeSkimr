@@ -1061,6 +1061,8 @@ pub fn checker() -> Arc<ConventionChecker> {
             test_folders: vec!["tests".to_owned()],
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
+            allowed_numbers: Vec::new(),
+            allowed_strings: Vec::new(),
             disabled_rules: Vec::new(),
             warning_rules: Vec::new(),
             info_rules: Vec::new(),

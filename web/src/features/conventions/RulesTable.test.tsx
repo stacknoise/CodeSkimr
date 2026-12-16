@@ -27,6 +27,8 @@ const rule = (id: string, over: object) => ({
 
 const RULES = {
   file_version: "7",
+  allowed_numbers: [],
+  allowed_strings: [],
   rules: [
     rule("CHK-101", {}),
     rule("CHK-103", { fixed: true }),
@@ -135,6 +137,43 @@ describe("the table of convention rules", () => {
     });
   });
 
+  it("writes the allowed numbers and texts of the literal rule and refuses a wrong number", async () => {
+    serveRules({
+      "conventions.rules": () =>
+        answer({ ...RULES, allowed_numbers: ["2"], allowed_strings: ["utf-8"] }),
+    });
+    render(() => <RulesTable project={7} />);
+    expect(await screen.findByText("2 allowed")).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "CHK-101: allowed numbers and texts",
+    });
+    const [numbers, strings] = within(dialog).getAllByRole("textbox") as HTMLTextAreaElement[];
+    expect(numbers?.value).toBe("2");
+    expect(strings?.value).toBe("utf-8");
+    fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\nabc" } });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("These are no numbers: abc.");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\n100" } });
+    fireEvent.input(strings as HTMLElement, { target: { value: "/\n\n/" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+    expect(bodyOf("conventions.set")).toMatchObject({
+      changes: [
+        {
+          id: "CHK-101",
+          enabled: true,
+          allowed_numbers: ["2", "-1", "100"],
+          allowed_strings: ["/"],
+        },
+      ],
+    });
+  });
+
   it("locks the layer rule and a rule without a limit, and says why", async () => {
     serveRules();
     render(() => <RulesTable project={7} />);
@@ -144,10 +183,15 @@ describe("the table of convention rules", () => {
       "title",
       expect.stringContaining("Layers"),
     );
-    const literals = rowOf("CHK-101");
-    const pen = within(literals).getByRole("button", { name: "Change the limit of CHK-101" });
+    const pen = within(layers).getByRole("button", { name: "Change the limit of CHK-103" });
     expect(pen).toBeDisabled();
-    expect(pen).toHaveAttribute("title", "This rule has no limit to change.");
+    expect(pen).toHaveAttribute("title", expect.stringContaining("Layers"));
+    // the literal rule has no limit but lists of allowed values, so its pen works
+    expect(
+      within(rowOf("CHK-101")).getByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    ).toBeEnabled();
   });
 
   it("changes a limit in the dialog with a preview of the findings, and saves it", async () => {

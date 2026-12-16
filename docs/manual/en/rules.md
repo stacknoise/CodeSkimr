@@ -89,6 +89,7 @@ In the tab "Rules and limits" (next to "Check") the table lists the rules of the
 
 - The switch in front of a rule turns it on or off; a rule that is off reports nothing.
 - The pen opens a dialog for the limit of the rule (how many lines, how complex, how many parameters, how similar). It explains the rule, shows the default and says how many findings the files would give with the limit you type, for example "with 12 the check finds 9 instead of 2 (7 more)".
+- `CHK-101` (literals) has no limit. Its pen opens a dialog "Allowed numbers and texts" with two fields, one entry per line. Write numbers as in the code (`2`, `-1`, `0.5`); an entry with a minus applies only to the number with a minus sign directly before it. Write texts without quotes (`/`, `utf-8`). The check no longer counts these values as literals, in addition to the exceptions it knows anyway (0, 1, the empty text). An entry that is no number is refused. The column "Limit" shows how many values are allowed.
 - "Back to the default" takes your value out of the file. A limit that is not the default is marked in the table.
 - `CHK-106` has two rows: the limit for functions and below it the one for constructors ("CHK-106 (constructors)"). Without a value of its own the constructor row follows the limit for functions. The switch of both rows belongs to the same rule and turns it on or off for both.
 
