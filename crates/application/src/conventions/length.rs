@@ -40,7 +40,8 @@ fn is_plain_mapping(kind: SymbolKind, body: &BodyCounts) -> bool {
         && body.cognitive == Some(0)
 }
 
-/// The callables of a file that have a measured body.
+/// The callables of a file that have a measured body, without test code that a pack marks inside
+/// a file that is no test file (`#[cfg(test)]`, ADR 0141).
 pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable> {
     let sites: HashMap<SymbolId, &[u32]> = facts
         .literal_sites
@@ -55,7 +56,7 @@ pub(super) fn callables(path: &RelativePath, facts: &FileFacts) -> Vec<Callable>
     facts
         .symbols
         .iter()
-        .filter(|symbol| symbol.kind.is_callable())
+        .filter(|symbol| symbol.kind.is_callable() && !symbol.is_test)
         .filter_map(|symbol| {
             let count = counts.get(&symbol.id)?;
             let body = count.body?;

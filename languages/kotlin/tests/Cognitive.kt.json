@@ -1,0 +1,629 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 73,
+      "operands": null,
+      "operators": null,
+      "symbol": "Cognitive.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 73,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo"
+    },
+    {
+      "decisions": null,
+      "loc": 72,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Cognitive"
+    },
+    {
+      "decisions": 2,
+      "loc": 5,
+      "operands": [
+        5,
+        8
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "demo.Cognitive.Cognitive"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        2,
+        2
+      ],
+      "operators": [
+        1,
+        1
+      ],
+      "symbol": "demo.Cognitive.straight"
+    },
+    {
+      "decisions": 3,
+      "loc": 10,
+      "operands": [
+        5,
+        8
+      ],
+      "operators": [
+        5,
+        8
+      ],
+      "symbol": "demo.Cognitive.nested"
+    },
+    {
+      "decisions": 2,
+      "loc": 9,
+      "operands": [
+        4,
+        7
+      ],
+      "operators": [
+        3,
+        7
+      ],
+      "symbol": "demo.Cognitive.chain"
+    },
+    {
+      "decisions": 3,
+      "loc": 1,
+      "operands": [
+        4,
+        4
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "demo.Cognitive.runs"
+    },
+    {
+      "decisions": 2,
+      "loc": 10,
+      "operands": [
+        5,
+        6
+      ],
+      "operators": [
+        6,
+        10
+      ],
+      "symbol": "demo.Cognitive.handler"
+    },
+    {
+      "decisions": 1,
+      "loc": 7,
+      "operands": [
+        5,
+        7
+      ],
+      "operators": [
+        5,
+        5
+      ],
+      "symbol": "demo.Cognitive.callbacks"
+    },
+    {
+      "decisions": 2,
+      "loc": 7,
+      "operands": [
+        4,
+        6
+      ],
+      "operators": [
+        3,
+        5
+      ],
+      "symbol": "demo.Cognitive.branches"
+    },
+    {
+      "decisions": 5,
+      "loc": 17,
+      "operands": [
+        9,
+        17
+      ],
+      "operators": [
+        11,
+        13
+      ],
+      "symbol": "demo.Cognitive.loops"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        7,
+        7
+      ],
+      "operators": [
+        2,
+        5
+      ],
+      "symbol": "demo.Cognitive.many"
+    },
+    {
+      "decisions": 2,
+      "loc": 1,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        2,
+        4
+      ],
+      "symbol": "demo.Cognitive.ternaries"
+    },
+    {
+      "decisions": 2,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        2
+      ],
+      "symbol": "demo.Cognitive.elvis"
+    }
+  ],
+  "loc": 73,
+  "references": [
+    {
+      "at": "4:31",
+      "from": "demo.Cognitive.a",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "4:51",
+      "from": "demo.Cognitive.b",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "5:19",
+      "from": "demo.Cognitive.Cognitive",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "7:12",
+      "from": "demo.Cognitive.Cognitive",
+      "kind": "call",
+      "receiver": null,
+      "target": "println"
+    },
+    {
+      "at": "11:20",
+      "from": "demo.Cognitive.straight",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "11:26",
+      "from": "demo.Cognitive.straight",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "13:18",
+      "from": "demo.Cognitive.nested",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "13:26",
+      "from": "demo.Cognitive.nested",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "13:32",
+      "from": "demo.Cognitive.nested",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "24:17",
+      "from": "demo.Cognitive.chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "24:23",
+      "from": "demo.Cognitive.chain",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "34:16",
+      "from": "demo.Cognitive.runs",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "34:28",
+      "from": "demo.Cognitive.runs",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "34:40",
+      "from": "demo.Cognitive.runs",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "34:52",
+      "from": "demo.Cognitive.runs",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "34:62",
+      "from": "demo.Cognitive.runs",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "36:19",
+      "from": "demo.Cognitive.handler",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "36:28",
+      "from": "demo.Cognitive.handler",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "38:21",
+      "from": "demo.Cognitive.handler",
+      "kind": "call",
+      "receiver": "typed String",
+      "target": "toInt"
+    },
+    {
+      "at": "40:18",
+      "from": "demo.Cognitive.handler",
+      "kind": "call",
+      "receiver": "typed String",
+      "target": "isNotEmpty"
+    },
+    {
+      "at": "47:25",
+      "from": "demo.Cognitive.callbacks",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "47:30",
+      "from": "demo.Cognitive.callbacks",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "48:14",
+      "from": "demo.Cognitive.callbacks",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "forEach"
+    },
+    {
+      "at": "50:16",
+      "from": "demo.Cognitive.callbacks",
+      "kind": "call",
+      "receiver": null,
+      "target": "println"
+    },
+    {
+      "at": "55:20",
+      "from": "demo.Cognitive.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "55:26",
+      "from": "demo.Cognitive.branches",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "63:17",
+      "from": "demo.Cognitive.loops",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "63:23",
+      "from": "demo.Cognitive.loops",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "81:16",
+      "from": "demo.Cognitive.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "81:24",
+      "from": "demo.Cognitive.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "81:35",
+      "from": "demo.Cognitive.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "81:57",
+      "from": "demo.Cognitive.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "81:63",
+      "from": "demo.Cognitive.many",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "83:21",
+      "from": "demo.Cognitive.ternaries",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "83:29",
+      "from": "demo.Cognitive.ternaries",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "83:35",
+      "from": "demo.Cognitive.ternaries",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "85:17",
+      "from": "demo.Cognitive.elvis",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "85:26",
+      "from": "demo.Cognitive.elvis",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "85:33",
+      "from": "demo.Cognitive.elvis",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Cognitive.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-87:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "demo",
+      "parent": "Cognitive.kt",
+      "signature": null,
+      "span": "2:0-87:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Cognitive",
+      "parent": "demo",
+      "signature": null,
+      "span": "4:0-86:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "demo.Cognitive.a",
+      "parent": "demo.Cognitive",
+      "signature": null,
+      "span": "4:16-4:34",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "property",
+      "name": "demo.Cognitive.b",
+      "parent": "demo.Cognitive",
+      "signature": null,
+      "span": "4:36-4:57",
+      "static": false,
+      "visibility": "private"
+    },
+    {
+      "doc": null,
+      "kind": "constructor",
+      "name": "demo.Cognitive.Cognitive",
+      "parent": "demo.Cognitive",
+      "signature": "constructor(a: Int) : this(a, \"\") {",
+      "span": "5:4-9:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.straight",
+      "parent": "demo.Cognitive",
+      "signature": "fun straight(a: Int): Int",
+      "span": "11:4-11:37",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.nested",
+      "parent": "demo.Cognitive",
+      "signature": "fun nested(a: Int, b: Int): Int",
+      "span": "13:4-22:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.chain",
+      "parent": "demo.Cognitive",
+      "signature": "fun chain(a: Int): Int",
+      "span": "24:4-32:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.runs",
+      "parent": "demo.Cognitive",
+      "signature": "fun runs(a: Boolean, b: Boolean, c: Boolean, d: Boolean): Boolean",
+      "span": "34:4-34:90",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.handler",
+      "parent": "demo.Cognitive",
+      "signature": "fun handler(x: String): Int",
+      "span": "36:4-45:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.callbacks",
+      "parent": "demo.Cognitive",
+      "signature": "fun callbacks(items: List<Int>)",
+      "span": "47:4-53:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.branches",
+      "parent": "demo.Cognitive",
+      "signature": "fun branches(a: Int): Int",
+      "span": "55:4-61:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.loops",
+      "parent": "demo.Cognitive",
+      "signature": "fun loops(a: Int): Int",
+      "span": "63:4-79:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.many",
+      "parent": "demo.Cognitive",
+      "signature": "fun many(a: Int, b: String, c: Int = 3, vararg rest: Int): Int",
+      "span": "81:4-81:97",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.ternaries",
+      "parent": "demo.Cognitive",
+      "signature": "fun ternaries(a: Int, b: Int): Int",
+      "span": "83:4-83:80",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Cognitive.elvis",
+      "parent": "demo.Cognitive",
+      "signature": "fun elvis(a: Int?, b: Int?): Int",
+      "span": "85:4-85:50",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}
