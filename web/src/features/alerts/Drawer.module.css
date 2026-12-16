@@ -174,7 +174,7 @@
 }
 
 .path {
-    margin: 2px 0 0;
+    margin: var(--space-4) 0 0;
     font: 11px var(--font-mono);
     color: var(--muted);
     overflow-wrap: anywhere;
