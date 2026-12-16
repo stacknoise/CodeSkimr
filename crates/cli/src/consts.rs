@@ -143,6 +143,14 @@ pub const FORMAT_SARIF: &str = "sarif";
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
 pub const ARG_PROJECT: &str = "project";
+/// Argument id and long flag of the tool profile of `codeskimr mcp` (ADR 0241).
+pub const ARG_TOOLS: &str = "tools";
+/// Value name of [`ARG_TOOLS`] in the help.
+pub const VALUE_TOOLS: &str = "PROFILE";
+/// The tool profile with the core tools only.
+pub const TOOLS_CORE: &str = "core";
+/// The tool profile with all tools, the default.
+pub const TOOLS_ALL: &str = "all";
 /// Argument id and long flag of the data folder.
 pub const ARG_DATA_DIR: &str = "data-dir";
 /// Argument id and long flag of the language pack folder.

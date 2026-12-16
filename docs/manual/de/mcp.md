@@ -31,6 +31,7 @@ Hinweise zum Eintrag:
 
 ## Andere Agenten
 
+- **Kürzere Werkzeugliste:** Hängen Sie `--tools core` an den Startbefehl (`codeskimr mcp --project /pfad --tools core`). Der Agent sieht dann nur die zwölf Werkzeuge, die die meisten Gespräche brauchen, und spart Kontext; die übrigen Werkzeuge (zum Beispiel das Schreiben der Architekturregeln) werden weder aufgelistet noch lassen sie sich aufrufen. Ohne die Option sieht der Agent alle Werkzeuge.
 - **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /pfad/zu/ihrem/projekt`. Mit `--scope project` wird der Eintrag in die Datei `.mcp.json` im Projektordner geschrieben und gilt für alle, die darin arbeiten; ohne Angabe gilt er nur für Sie in diesem Ordner. `claude mcp list` zeigt, ob der Eintrag da ist und startet.
 - **Code-Sitzungen der Claude-Desktop-App:** Nehmen Sie statt `claude mcp add` oder einer Projektdatei `.mcp.json` die Benutzerdatei: Tragen Sie den Eintrag von oben unter `mcpServers` in die Datei `.claude.json` im Benutzerordner ein (Windows: `%USERPROFILE%\.claude.json`).
 - **Cursor und andere Agenten:** Nehmen Sie denselben Eintrag `mcpServers` in der Konfigurationsdatei des Agenten.

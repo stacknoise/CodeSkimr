@@ -138,6 +138,10 @@ Four tools keep the instructions that agents and people write about a project: `
 - Only the items of these lists are cut. `total`, the counts, `preliminary`, `reliability`, `snapshot`, `notice` and `hints` stay in every answer; the answer is still as complete as the tool made it, only each item is shorter. With a `depth` above 1, `compact` leaves out `to` of a usage, so pass `fields` to keep it.
 - The answers of these six tools carry `approx_tokens`: the bytes of the answer as JSON divided by 4, rounded up, counted after `detail` and `fields` took effect. It is a guide for an agent that plans its context, no bill. The arguments are taken off before the tool parses its own, like `refresh`, and are in the MCP log with the other parameters.
 
+## Tool profiles (ADR 0241)
+
+`codeskimr mcp --tools core` offers only `search_symbols`, `get_symbol`, `get_context`, `find_usages`, `impact_of_change`, `find_tests`, `find_similar_code`, `find_constants`, `check_conventions`, `verify_change`, `rescan` and `get_instructions` (table `CORE_TOOLS` in `crates/mcp/src/consts.rs`). The other tools are not in `tools/list` and a call to them answers as an unknown tool. A profile only takes tools away: it never adds one and never changes a right. The default is `all`; the HTTP endpoint of the app always offers all tools.
+
 ## Reliability of usage answers (ADR 0233)
 
 `find_usages`, `impact_of_change` and `find_unused` carry the block `reliability`: `languages` (per language of the project: `files` and `level2`, one of `checked`, `partly`, `outdated`, `skipped`, `failed`, `not_run`; `no_indexer` means no tool exists for the language, so level 1 is all there is; `not_run`, `skipped` and `failed` mean level 1 only, whose references are guesses, while `partly` and `outdated` mean level 2 ran but does not cover everything), `syntax_error_files` (files the parser read with syntax errors, listed by `find_syntax_errors`) and, only if `find_usages` or `impact_of_change` found nothing, `empty_note`: "no usage found" is not proof that nothing uses the symbol. It is built from the report of the last scan; level 2 is never started by an agent.

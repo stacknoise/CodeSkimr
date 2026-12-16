@@ -503,3 +503,20 @@ pub const COMPACT_LISTS: [(&str, &str, &[&str]); 7] = [
         &["code", "severity", "path", "symbol", "line"],
     ),
 ];
+
+/// The tools of the profile `core` (ADR 0241): look up a symbol, see what a change reaches, look
+/// for existing code before writing new, and check a change afterwards.
+pub const CORE_TOOLS: [&str; 12] = [
+    TOOL_SEARCH_SYMBOLS,
+    TOOL_GET_SYMBOL,
+    TOOL_GET_CONTEXT,
+    TOOL_FIND_USAGES,
+    TOOL_IMPACT_OF_CHANGE,
+    TOOL_FIND_TESTS,
+    TOOL_FIND_SIMILAR_CODE,
+    TOOL_FIND_CONSTANTS,
+    TOOL_CHECK_CONVENTIONS,
+    TOOL_VERIFY_CHANGE,
+    TOOL_RESCAN,
+    TOOL_GET_INSTRUCTIONS,
+];

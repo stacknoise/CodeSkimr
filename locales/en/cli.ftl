@@ -31,6 +31,7 @@ cli-tray-tooltip = CodeSkimr
 cli-arg-source = Folder or Git URL to scan
 cli-arg-branch = Branch of a Git source (default: main)
 cli-arg-json = Print the summary as JSON
+cli-arg-tools = Which tools to offer: core (the twelve most used) or all (default)
 cli-arg-project = Folder of the scanned project (default: the current folder)
 cli-arg-data-dir = Folder for the database and the Git cache
 cli-arg-config = User configuration file

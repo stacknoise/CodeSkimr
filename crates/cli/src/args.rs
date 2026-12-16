@@ -117,6 +117,8 @@ pub struct McpStatsArgs {
 pub struct McpArgs {
     /// Folder of the scanned project; the current folder if absent.
     pub project: Option<PathBuf>,
+    /// Offer only the core tools (`--tools core`, ADR 0241); all tools if false.
+    pub core_tools: bool,
 }
 
 /// Arguments of `codeskimr serve`: none yet; the port comes from the setting `server.port`.
