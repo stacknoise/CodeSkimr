@@ -11,7 +11,7 @@ use codeskimr_application::{
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_domain::{Permission, Principal, SortKey, owner_of, short_of, sort_keyed};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::consts::{
@@ -167,15 +167,33 @@ pub fn findings_window(findings: &[Value], query: &FindingQuery) -> Value {
         .clamp(1, FINDINGS_WINDOW_MAX);
     let end = query.offset.saturating_add(limit);
     let shown = ordered.len();
-    json!({
-        "findings": ordered.iter().skip(query.offset).take(limit).collect::<Vec<_>>(),
-        "shown": shown,
-        "listed": listed.len(),
-        "rules": distinct(&listed, FINDING_CODE),
-        "severities": distinct(&listed, FINDING_SEVERITY),
-        "offset": query.offset,
-        "next_offset": (end < shown).then_some(end),
-    })
+    let window = Window {
+        findings: ordered
+            .iter()
+            .skip(query.offset)
+            .take(limit)
+            .copied()
+            .collect(),
+        shown,
+        listed: listed.len(),
+        rules: distinct(&listed, FINDING_CODE),
+        severities: distinct(&listed, FINDING_SEVERITY),
+        offset: query.offset,
+        next_offset: (end < shown).then_some(end),
+    };
+    serde_json::to_value(window).unwrap_or(Value::Null)
+}
+
+/// What `findings_window` answers.
+#[derive(Serialize)]
+struct Window<'a> {
+    findings: Vec<&'a Value>,
+    shown: usize,
+    listed: usize,
+    rules: Vec<String>,
+    severities: Vec<String>,
+    offset: usize,
+    next_offset: Option<usize>,
 }
 
 /// Takes the findings out of the answer of a check and leaves an empty list in their place: the
