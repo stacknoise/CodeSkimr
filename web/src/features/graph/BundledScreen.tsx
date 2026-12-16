@@ -1,4 +1,4 @@
-import { byWeight } from "./weight";
+import { byWeightViolationsLast } from "./weight";
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 import { LegendKey } from "../../shared/legend/LegendKey";
 import type { HiddenLines } from "../../shared/legend/hiddenLines";
@@ -27,6 +27,7 @@ import {
   type BundleKind,
   BUNDLE_DOT,
   BUNDLE_FADED_OPACITY,
+  BUNDLE_VIOLATION_FADED_OPACITY,
   BUNDLE_STRENGTH,
   BUNDLE_STRONGEST,
   BUNDLE_WIDTH,
@@ -42,17 +43,9 @@ import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
-/** Whether a strand against the layering is drawn as one: only while it touches the chosen module, or when
- * only violations are shown; with nothing chosen it steps back like the others. */
-function isHot(cell: MatrixCell, chosen: string | null, only: boolean): boolean {
-  return (
-    cell.violation && (only || (chosen !== null && (cell.from === chosen || cell.to === chosen)))
-  );
-}
-
 /** The colour of the strand of one dependency, by what the chosen module has to do with it. */
-function colorOf(cell: MatrixCell, chosen: string | null, only: boolean): string {
-  if (isHot(cell, chosen, only)) return BUNDLE_COLOR.violation;
+function colorOf(cell: MatrixCell, chosen: string | null): string {
+  if (cell.violation) return BUNDLE_COLOR.violation;
   if (cell.from === chosen) return BUNDLE_COLOR.out;
   return cell.to === chosen ? BUNDLE_COLOR.in : BUNDLE_COLOR.quiet;
 }
@@ -64,9 +57,14 @@ function kindOf(cell: MatrixCell, chosen: string | null): BundleKind {
   return cell.to === chosen ? BUNDLE_KIND.in : BUNDLE_KIND.other;
 }
 
-/** Whether a strand stands out: one that touches the chosen module, or all while nothing is chosen. */
-function standsOut(cell: MatrixCell, chosen: string | null, only: boolean): boolean {
-  return isHot(cell, chosen, only) || chosen === null || cell.from === chosen || cell.to === chosen;
+/** How strongly a strand is drawn. A strand of the chosen module is always full. With "all connections weak" the
+ * others step back: a violation only to a middle value, so that it is never lost (also while nothing is chosen
+ * or only violations are shown), the rest to the faint value once a module is chosen. */
+export function strandOpacity(cell: MatrixCell, chosen: string | null, weak: boolean): number {
+  const touches = chosen !== null && (cell.from === chosen || cell.to === chosen);
+  if (!weak || touches) return 1;
+  if (cell.violation) return BUNDLE_VIOLATION_FADED_OPACITY;
+  return chosen === null ? 1 : BUNDLE_FADED_OPACITY;
 }
 
 /** One strand. */
@@ -75,19 +73,18 @@ function Strand(props: {
   circle: Circle;
   strength: number;
   chosen: string | null;
-  only: boolean;
+  weak: boolean;
 }) {
   const path = () => strandPath(props.cell, props.circle, props.strength);
-  const lit = () => standsOut(props.cell, props.chosen, props.only);
   return (
     <Show when={path()}>
       {(d) => (
         <path
           d={d()}
           fill="none"
-          stroke={colorOf(props.cell, props.chosen, props.only)}
+          stroke={colorOf(props.cell, props.chosen)}
           stroke-width={BUNDLE_WIDTH.base + props.cell.step * BUNDLE_WIDTH.perStep}
-          opacity={lit() ? 1 : BUNDLE_FADED_OPACITY}
+          opacity={strandOpacity(props.cell, props.chosen, props.weak)}
         />
       )}
     </Show>
@@ -141,17 +138,17 @@ function Strands(props: {
   circle: Circle;
   strength: number;
   chosen: string | null;
-  only: boolean;
+  weak: boolean;
 }) {
   return (
-    <For each={byWeight(props.cells)}>
+    <For each={byWeightViolationsLast(props.cells)}>
       {(cell) => (
         <Strand
           cell={cell}
           circle={props.circle}
           strength={props.strength}
           chosen={props.chosen}
-          only={props.only}
+          weak={props.weak}
         />
       )}
     </For>
@@ -165,7 +162,7 @@ function Picture(props: {
   strength: number;
   chosen: string | null;
   hover: string | null;
-  only: boolean;
+  weak: boolean;
   onChoose: (name: string | null) => void;
   onHover: (name: string | null) => void;
 }) {
@@ -181,7 +178,7 @@ function Picture(props: {
         circle={props.circle}
         strength={props.strength}
         chosen={props.hover ?? props.chosen}
-        only={props.only}
+        weak={props.weak}
       />
       <For each={props.circle.leaves}>
         {(leaf) => (
@@ -326,8 +323,29 @@ function ModuleList(props: {
   );
 }
 
+/** The slider of the strength of the bundles. */
+function StrengthSlider(props: { strength: number; onStrength: (value: number) => void }) {
+  return (
+    <label class={styles.check}>
+      {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
+      <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>
+      <input
+        type="range"
+        min={BUNDLE_STRENGTH.min}
+        max={BUNDLE_STRENGTH.max}
+        step={BUNDLE_STRENGTH.step}
+        value={props.strength}
+        onInput={(event) => props.onStrength(Number(event.currentTarget.value))}
+      />
+      <span>{t(I18N_KEYS.GRAPH_BUNDLED_TIGHT)}</span>
+    </label>
+  );
+}
+
 /** The row above the picture: the view, the filter and the strength of the bundles. */
 function Bar(props: {
+  weak: boolean;
+  onWeak: (on: boolean) => void;
   only: boolean;
   onOnly: (on: boolean) => void;
   strength: number;
@@ -341,6 +359,12 @@ function Bar(props: {
       <DisplayMenu
         items={[
           {
+            id: DISPLAY_ID.weak,
+            label: t(I18N_KEYS.GRAPH_TOGGLE_WEAK),
+            checked: props.weak,
+            onChange: props.onWeak,
+          },
+          {
             id: DISPLAY_ID.violations,
             label: t(I18N_KEYS.GRAPH_BUNDLED_ONLY_VIOLATIONS),
             checked: props.only,
@@ -348,19 +372,7 @@ function Bar(props: {
           },
         ]}
       />
-      <label class={styles.check}>
-        {t(I18N_KEYS.GRAPH_BUNDLED_STRENGTH)}
-        <span>{t(I18N_KEYS.GRAPH_BUNDLED_LOOSE)}</span>
-        <input
-          type="range"
-          min={BUNDLE_STRENGTH.min}
-          max={BUNDLE_STRENGTH.max}
-          step={BUNDLE_STRENGTH.step}
-          value={props.strength}
-          onInput={(event) => props.onStrength(Number(event.currentTarget.value))}
-        />
-        <span>{t(I18N_KEYS.GRAPH_BUNDLED_TIGHT)}</span>
-      </label>
+      <StrengthSlider strength={props.strength} onStrength={props.onStrength} />
     </div>
   );
 }
@@ -504,7 +516,10 @@ function useBundledState(model: () => MatrixModel) {
   const [view, setView] = createSignal<View>(back?.view ?? { scale: 1, x: 0, y: 0 });
   const [strength, setStrength] = createSignal<number>(look.strength);
   const [onlyViolations, setOnlyViolations] = createSignal(look.onlyViolations);
-  createEffect(() => writeBundledLook({ strength: strength(), onlyViolations: onlyViolations() }));
+  const [weak, setWeak] = createSignal(look.weak);
+  createEffect(() =>
+    writeBundledLook({ strength: strength(), onlyViolations: onlyViolations(), weak: weak() }),
+  );
   keepView<BundledView>(BUNDLED_VIEW_NAME, activeProject, () => ({
     chosen: chosen(),
     view: view(),
@@ -518,6 +533,8 @@ function useBundledState(model: () => MatrixModel) {
     setStrength,
     onlyViolations,
     setOnlyViolations,
+    weak,
+    setWeak,
   };
 }
 
@@ -534,6 +551,8 @@ export function BundledScreen() {
     <>
       <div class={styles.pane}>
         <Bar
+          weak={state.weak()}
+          onWeak={state.setWeak}
           only={onlyViolations()}
           onOnly={state.setOnlyViolations}
           strength={strength()}
@@ -547,7 +566,7 @@ export function BundledScreen() {
             strength={strength()}
             chosen={chosen()}
             hover={hover()}
-            only={onlyViolations()}
+            weak={state.weak()}
             onChoose={setChosen}
             onHover={setHover}
           />
