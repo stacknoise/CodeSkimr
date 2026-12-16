@@ -62,8 +62,21 @@ export const RENAME_COLUMN = {
   kind: "kind",
 } as const;
 
-/** The names under which the column widths of the two lists are kept. */
-export const RENAME_TABLE_KEY = { sites: "rename.sites", texts: "rename.texts" } as const;
+/** The name under which the columns (widths, shown, order) of the two lists are kept: one set for
+ * both, so that the two lists always have the same columns. */
+export const RENAME_TABLE_KEY = "rename.lists";
+
+/** The head cells of the first head row of a list, whose columns have to stand below each other. */
+export const RENAME_HEAD_CELLS = "thead tr:first-child th";
+
+/** The width a list takes while its natural column widths are measured. */
+export const RENAME_MEASURE_WIDTH = "max-content";
+
+/** The lists in the box. */
+export const RENAME_TABLE_SELECTOR = "table";
+
+/** The unit of the widths set on the head cells. */
+export const RENAME_PIXEL = "px";
 
 /** The two lists of the dialog. */
 export const RENAME_SIDE = { sites: "sites", texts: "texts" } as const;
