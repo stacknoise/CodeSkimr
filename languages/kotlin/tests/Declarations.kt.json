@@ -273,11 +273,11 @@
   "loc": 59,
   "references": [
     {
-      "at": "2:24",
+      "at": "2:7",
       "from": "com.example.shapes",
       "kind": "import",
       "receiver": null,
-      "target": "Base"
+      "target": "com.example.base.Base"
     },
     {
       "at": "3:24",
@@ -787,7 +787,7 @@
       "parent": "com.example.shapes.Shape",
       "signature": null,
       "span": "54:4-56:5",
-      "static": false,
+      "static": true,
       "visibility": "public"
     },
     {

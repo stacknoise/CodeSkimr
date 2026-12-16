@@ -103,6 +103,8 @@ shape = "single_instance"
 base_kinds = ["class", "struct"]
 min_variants = 1
 type_hints = ["*Singleton", "*Registry"]
+# A hidden constructor is not the only sign: a language without one (Python) keeps the instance in a
+# field next to a class-level accessor, and a Kotlin `object` is one instance by itself (ADR 0227, amendment 2026-12-16).
 member_hints = ["*instance", "shared"]
 # Not measured yet (issue 1131): only probable places, marked experimental (ADR 0152).
 measured = false

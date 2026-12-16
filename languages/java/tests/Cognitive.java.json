@@ -220,11 +220,11 @@
   "loc": 113,
   "references": [
     {
-      "at": "4:17",
+      "at": "4:7",
       "from": "demo",
       "kind": "import",
       "receiver": null,
-      "target": "List"
+      "target": "java.util.List"
     },
     {
       "at": "7:28",

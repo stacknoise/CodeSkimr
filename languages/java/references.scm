@@ -26,7 +26,7 @@
   name: (identifier) @name) @reference.override
 
 ; Imports: the imported type or member (not a wildcard import, whose last child is the asterisk)
-(import_declaration (scoped_identifier name: (identifier) @name) .) @reference.import
+(import_declaration (scoped_identifier) @name .) @reference.import
 (import_declaration (identifier) @name .) @reference.import
 
 ; Type uses

@@ -58,6 +58,8 @@ literal_nodes = [
     "boolean_literal",
     "null_literal",
 ]
+# A Kotlin `object` is one instance of its own: the pattern rules read it as a static type (ADR 0227).
+static_keywords = ["object"]
 
 # KDoc: the description above the first block tag (`@param`, `@return` ...) is the documentation;
 # `[Name]` links and Markdown stay in the text.
