@@ -16,6 +16,7 @@ mod observe;
 mod prompts;
 mod resources;
 mod server;
+mod shape;
 mod tools;
 
 pub use args::{

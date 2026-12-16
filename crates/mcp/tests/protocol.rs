@@ -1002,3 +1002,44 @@ async fn a_stale_answer_carries_a_hint_and_a_fresh_one_does_not() {
         .unwrap_or_default();
     assert!(hints.iter().all(|hint| hint["kind"] != "stale"));
 }
+
+#[tokio::test]
+async fn compact_leaves_out_what_a_hit_needs_no_more_and_the_size_is_in_the_answer() {
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            Arc::new(FakeFreshness::default()),
+        ),
+    )
+    .await;
+    let normal = search_with(&mut client, json!({})).await["result"]["structuredContent"].clone();
+    let compact =
+        search_with(&mut client, json!({"detail": "compact"})).await["result"]["structuredContent"]
+            .clone();
+    assert!(normal["hits"][0].get("name").is_some());
+    assert!(compact["hits"][0].get("name").is_none());
+    assert_eq!(
+        compact["hits"][0]["qualified_name"],
+        normal["hits"][0]["qualified_name"]
+    );
+    assert!(compact["approx_tokens"].as_u64() < normal["approx_tokens"].as_u64());
+    let named = search_with(&mut client, json!({"fields": ["id"]})).await["result"]
+        ["structuredContent"]["hits"][0]
+        .clone();
+    assert_eq!(named.as_object().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_detail_that_does_not_exist_is_an_invalid_argument() {
+    let mut client = connected_fresh(
+        Principal::local_owner(),
+        (
+            Arc::new(FakeScanner::default()),
+            Arc::new(FakeFreshness::default()),
+        ),
+    )
+    .await;
+    let answer = search_with(&mut client, json!({"detail": "tiny"})).await;
+    assert_eq!(answer["result"]["isError"], true);
+}

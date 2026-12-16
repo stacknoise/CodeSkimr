@@ -2394,6 +2394,8 @@ export const I18N_KEYS = {
   MCP_RESOURCE_CONVENTIONS: "mcp-resource-conventions",
   MCP_RESOURCE_ERRORS: "mcp-resource-errors",
   MCP_ARG_REFRESH: "mcp-arg-refresh",
+  MCP_ARG_DETAIL: "mcp-arg-detail",
+  MCP_ARG_FIELDS: "mcp-arg-fields",
   MCP_RELIABILITY_EMPTY: "mcp-reliability-empty",
   MCP_PROMPT_BEFORE_CHANGE_DESCRIPTION: "mcp-prompt-before-change-description",
   MCP_PROMPT_BEFORE_CHANGE: "mcp-prompt-before-change",
