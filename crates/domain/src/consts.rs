@@ -750,3 +750,13 @@ pub(crate) const LEADING_ZERO: char = '0';
 /// The marks (punctuation and symbols) in the order of the collation of the browser; white space
 /// comes before them and every other mark after them.
 pub(crate) const MARK_ORDER: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
+/// The byte of the first mark in a text key (white space); the marks of `MARK_ORDER` follow it.
+pub(crate) const MARK_FIRST_RANK: u8 = 1;
+/// The byte that opens a mark outside `MARK_ORDER` in a text key; its code point follows.
+pub(crate) const MARK_OTHER_CLASS: u8 = 0x3E;
+/// The byte that opens a run of digits in a text key: after every mark, before every letter.
+pub(crate) const NUMBER_CLASS: u8 = 0x40;
+/// Most bytes of a character in UTF-8.
+pub(crate) const UTF8_MAX_BYTES: usize = 4;
+/// The sign bit of the bits of an `f64`, turned over to make the bits compare like the figure.
+pub(crate) const FIGURE_SIGN_BIT: u64 = 1 << 63;

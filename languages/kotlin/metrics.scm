@@ -88,3 +88,45 @@
  (check_expression . (simple_identifier) @operand)
  (as_expression . (simple_identifier) @operand)
  (for_statement "in" . (simple_identifier) @operand)]
+
+; Cognitive complexity (ADR 0048). A structure adds one and one more for every nesting level it
+; stands in; `else` and a run of the same boolean operator add one at any depth. `else if` is an
+; `if_expression` that is the whole body after `else`: only its `else` counts, and its body is no
+; deeper than the first `if`. A lambda nests what is in it but adds nothing. `break` and `continue`
+; with a label add one at any depth. Not counted: `try`, `finally`, the entries of a `when` (the
+; `when` counts once), `?:`, `?.`, `!!`, a `return` with a label, recursion.
+(if_expression) @cognitive
+(if_expression) @nesting
+(if_expression "else" . (control_structure_body (if_expression) @continuation))
+(if_expression "else" @cognitive_flat)
+(when_expression) @cognitive
+(when_expression) @nesting
+(for_statement) @cognitive
+(for_statement) @nesting
+(while_statement) @cognitive
+(while_statement) @nesting
+(do_while_statement) @cognitive
+(do_while_statement) @nesting
+(catch_block) @cognitive
+(catch_block) @nesting
+(jump_expression ["break@" "continue@"] (label)) @cognitive_flat
+(conjunction_expression "&&" @cognitive_sequence)
+(disjunction_expression "||" @cognitive_sequence)
+(lambda_literal) @nesting
+
+; Parameters of a function or a secondary constructor, with a default value or `vararg`; the
+; receiver of an extension function and the lambda parameters are none
+(function_value_parameters (parameter) @parameter)
+
+; Literals the rule of no literals reports (ADR 0058, R-06): numbers, strings and characters in a
+; function, a constructor or a lambda, also a default value of a parameter. `true`, `false` and
+; `null` are no literals here. A number with the suffix `L` is one literal (its digits). Exceptions:
+; the numbers 0 and 1 (also with the suffix `L`, `f` or `u`, and as `0.0` or `1.0`), the empty
+; string, and a literal that is the value of an annotation (`@Suppress("unchecked")`, also the
+; operands of one binary expression such as `60 * 1000`). A constant outside any function counts
+; for nobody.
+[(integer_literal) (hex_literal) (bin_literal) (real_literal) (string_literal) (character_literal)] @literal
+([(integer_literal) (real_literal)] @literal_exempt (#match? @literal_exempt "^[01](\\.0+)?[fFuU]?$"))
+((string_literal) @literal_exempt (#eq? @literal_exempt "\"\""))
+(annotation (constructor_invocation (value_arguments (value_argument (_) @literal_exempt))))
+(annotation (constructor_invocation (value_arguments (value_argument (_ (_) @literal_exempt)))))

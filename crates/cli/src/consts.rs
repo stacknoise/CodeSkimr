@@ -143,6 +143,8 @@ pub const FORMAT_SARIF: &str = "sarif";
 pub const ARG_WATCH: &str = "watch";
 /// Argument id and long flag of the project folder of `mcp`.
 pub const ARG_PROJECT: &str = "project";
+/// Sub-command that prints the texts that set an agent up (ADR 0248).
+pub const COMMAND_AGENT_SETUP: &str = "agent-setup";
 /// Argument id and long flag of the tool profile of `codeskimr mcp` (ADR 0241).
 pub const ARG_TOOLS: &str = "tools";
 /// Value name of [`ARG_TOOLS`] in the help.

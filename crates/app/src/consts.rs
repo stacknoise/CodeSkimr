@@ -588,6 +588,8 @@ const _: () = assert!(TRAY_ICON_RGBA.len() == (TRAY_ICON_SIZE * TRAY_ICON_SIZE *
 
 /// Separates the lines of the output of `annotations` and `alerts`.
 pub const CLI_LINE_BREAK: &str = "\n";
+/// An empty line between two blocks of the output of the console.
+pub const CLI_BLANK_LINE: &str = "\n\n";
 /// The control characters that stay in the text output of `annotations` and `alerts`.
 pub const CLI_KEPT_CONTROLS: [char; 2] = ['\t', '\n'];
 /// Separates the parts of the summary of an annotation or of the detail of an alert.
@@ -657,6 +659,12 @@ pub const CLI_SCOPE_UNCOUNTED: &str = "?";
 pub const CLI_SCOPE_COVERED: &str = "covered";
 /// Value of the select key that marks a language or folder that scans leave out.
 pub const CLI_SCOPE_LEFT_OUT: &str = "left_out";
+
+/// Names of the arguments of the messages of `codeskimr agent-setup`.
+pub mod agent_setup_arg {
+    /// `{ $file }`: the file a text belongs into.
+    pub const FILE: &str = "file";
+}
 
 /// Names of the arguments of the messages of `codeskimr mcp-stats`.
 pub mod stats_arg {

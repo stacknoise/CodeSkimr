@@ -194,6 +194,16 @@
   (interface_declaration) (query_expression)] @scope)
 
 ; ---------------------------------------------------------------------------------------------
+; Type parameters: `where T : IFoo` makes a receiver of type `T` count as an `IFoo` (ADR 0243).
+; `class`, `struct`, `new()` and `notnull` name no type and are not matched.
+(type_parameter_constraints_clause
+  (identifier) @type_param
+  (type_parameter_constraint
+    type: [(identifier) @type_bound
+           (generic_name . (identifier) @type_bound)
+           (qualified_name name: (identifier) @type_bound)]))
+
+; ---------------------------------------------------------------------------------------------
 ; Locals and parameters hide members of the same name (step 1). A declared type, or the type of
 ; `new Foo()` behind `var`, tells the type of a receiver. A type outside the project is a type
 ; too; its members are not project symbols. Positional record parameters are properties and are

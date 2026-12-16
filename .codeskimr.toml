@@ -47,3 +47,8 @@ may_use = ["codes"]
 name = "codes"
 namespaces = ["crates::codes"]
 may_use = []
+
+# Modules that main.rs declares with `#[cfg(test)]`: the attribute stands in another file, so the
+# check does not see that these files are test code (ADR 0249).
+[conventions]
+test_patterns = ["crates/app/src/e2e.rs", "crates/app/src/oauth_stub.rs"]

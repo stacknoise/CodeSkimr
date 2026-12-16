@@ -1,0 +1,461 @@
+{
+  "counts": [
+    {
+      "decisions": null,
+      "loc": 39,
+      "operands": null,
+      "operators": null,
+      "symbol": "Literals.kt"
+    },
+    {
+      "decisions": null,
+      "loc": 39,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo"
+    },
+    {
+      "decisions": null,
+      "loc": 37,
+      "operands": null,
+      "operators": null,
+      "symbol": "demo.Literals"
+    },
+    {
+      "decisions": 1,
+      "loc": 7,
+      "operands": [
+        7,
+        11
+      ],
+      "operators": [
+        5,
+        7
+      ],
+      "symbol": "demo.Literals.clean"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        3,
+        3
+      ],
+      "operators": [
+        1,
+        2
+      ],
+      "symbol": "demo.Literals.floats"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        7,
+        7
+      ],
+      "operators": [
+        1,
+        5
+      ],
+      "symbol": "demo.Literals.numbers"
+    },
+    {
+      "decisions": 0,
+      "loc": 7,
+      "operands": [
+        8,
+        10
+      ],
+      "operators": [
+        2,
+        6
+      ],
+      "symbol": "demo.Literals.strings"
+    },
+    {
+      "decisions": 0,
+      "loc": 4,
+      "operands": [
+        2,
+        4
+      ],
+      "operators": [
+        2,
+        2
+      ],
+      "symbol": "demo.Literals.blank"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        6,
+        8
+      ],
+      "operators": [
+        3,
+        4
+      ],
+      "symbol": "demo.Literals.local"
+    },
+    {
+      "decisions": 3,
+      "loc": 3,
+      "operands": [
+        8,
+        8
+      ],
+      "operators": [
+        4,
+        6
+      ],
+      "symbol": "demo.Literals.flags"
+    },
+    {
+      "decisions": 0,
+      "loc": 5,
+      "operands": [
+        6,
+        7
+      ],
+      "operators": [
+        2,
+        3
+      ],
+      "symbol": "demo.Literals.annotated"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "demo.Literals.viaField"
+    },
+    {
+      "decisions": 0,
+      "loc": 1,
+      "operands": [
+        1,
+        1
+      ],
+      "operators": [
+        0,
+        0
+      ],
+      "symbol": "demo.Literals.templated"
+    }
+  ],
+  "loc": 39,
+  "references": [
+    {
+      "at": "7:21",
+      "from": "demo.Literals.clean",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "IntArray"
+    },
+    {
+      "at": "7:32",
+      "from": "demo.Literals.clean",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "15:18",
+      "from": "demo.Literals.floats",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Double"
+    },
+    {
+      "at": "17:19",
+      "from": "demo.Literals.numbers",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "19:22",
+      "from": "demo.Literals.strings",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "19:37",
+      "from": "demo.Literals.strings",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "19:43",
+      "from": "demo.Literals.strings",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "27:17",
+      "from": "demo.Literals.blank",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "32:17",
+      "from": "demo.Literals.local",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "38:5",
+      "from": "demo.Literals.flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Suppress"
+    },
+    {
+      "at": "39:21",
+      "from": "demo.Literals.flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Any"
+    },
+    {
+      "at": "39:34",
+      "from": "demo.Literals.flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "List"
+    },
+    {
+      "at": "39:39",
+      "from": "demo.Literals.flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "39:49",
+      "from": "demo.Literals.flags",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Boolean"
+    },
+    {
+      "at": "40:48",
+      "from": "demo.Literals.flags",
+      "kind": "call",
+      "receiver": "typed List",
+      "target": "contains"
+    },
+    {
+      "at": "42:5",
+      "from": "demo.Literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Deprecated"
+    },
+    {
+      "at": "43:19",
+      "from": "demo.Literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Suppress"
+    },
+    {
+      "at": "43:43",
+      "from": "demo.Literals.annotated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "44:21",
+      "from": "demo.Literals.annotated",
+      "kind": "call",
+      "receiver": null,
+      "target": "println"
+    },
+    {
+      "at": "48:20",
+      "from": "demo.Literals.viaField",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "Int"
+    },
+    {
+      "at": "48:26",
+      "from": "demo.Literals.viaField",
+      "kind": "read",
+      "receiver": null,
+      "target": "FIELD"
+    },
+    {
+      "at": "50:24",
+      "from": "demo.Literals.templated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    },
+    {
+      "at": "50:33",
+      "from": "demo.Literals.templated",
+      "kind": "type_use",
+      "receiver": null,
+      "target": "String"
+    }
+  ],
+  "symbols": [
+    {
+      "doc": null,
+      "kind": "module",
+      "name": "Literals.kt",
+      "parent": null,
+      "signature": null,
+      "span": "0:0-52:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "namespace",
+      "name": "demo",
+      "parent": "Literals.kt",
+      "signature": null,
+      "span": "2:0-52:0",
+      "static": false,
+      "visibility": null
+    },
+    {
+      "doc": null,
+      "kind": "constant",
+      "name": "demo.FIELD",
+      "parent": "demo",
+      "signature": "const val FIELD = 42",
+      "span": "4:0-4:20",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "class",
+      "name": "demo.Literals",
+      "parent": "demo",
+      "signature": null,
+      "span": "6:0-51:1",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.clean",
+      "parent": "demo.Literals",
+      "signature": "fun clean(items: IntArray): Int",
+      "span": "7:4-13:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.floats",
+      "parent": "demo.Literals",
+      "signature": "fun floats(): Double",
+      "span": "15:4-15:43",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.numbers",
+      "parent": "demo.Literals",
+      "signature": "fun numbers(): Int",
+      "span": "17:4-17:54",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.strings",
+      "parent": "demo.Literals",
+      "signature": "fun strings(name: String, count: Int): String",
+      "span": "19:4-25:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.blank",
+      "parent": "demo.Literals",
+      "signature": "fun blank(): String",
+      "span": "27:4-30:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.local",
+      "parent": "demo.Literals",
+      "signature": "fun local(): Int",
+      "span": "32:4-36:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.flags",
+      "parent": "demo.Literals",
+      "signature": "@Suppress(\"unchecked\") fun flags(value: Any?, names: List<String>): Boolean",
+      "span": "38:4-40:61",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.annotated",
+      "parent": "demo.Literals",
+      "signature": "@Deprecated(\"old\") fun annotated(@Suppress(\"unused\") arg: String)",
+      "span": "42:4-46:5",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.viaField",
+      "parent": "demo.Literals",
+      "signature": "fun viaField(): Int",
+      "span": "48:4-48:31",
+      "static": false,
+      "visibility": "public"
+    },
+    {
+      "doc": null,
+      "kind": "method",
+      "name": "demo.Literals.templated",
+      "parent": "demo.Literals",
+      "signature": "fun templated(name: String): String",
+      "span": "50:4-50:55",
+      "static": false,
+      "visibility": "public"
+    }
+  ]
+}
