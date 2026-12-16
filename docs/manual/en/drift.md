@@ -30,12 +30,12 @@ Three charts stand side by side (on a narrow window they wrap into rows): layer 
 
 ### What you can read
 
-| Question                                            | Answer                                                                                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Does the architecture erode?                        | The column "Development": "better", "worse" or "the same" compared with 30 days ago, or with 6 months ago if the project is younger. |
-| Is a jump caused by my code?                        | Look for a dashed line at the jump. A new program version or changed rules can move a figure without a change in the code.           |
-| Are the known violations shrinking or only the new? | Switch on "Show known violations apart".                                                                                             |
-| Which figures were not measured?                    | A gap in the line and "–" in the table.                                                                                              |
+| Question                                       | Answer                                                                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Does the architecture erode?                   | The column "Development": "better", "worse" or "the same" compared with 30 days ago, or with 6 months ago if the project is younger. |
+| Is a jump caused by my code?                   | Look for a dashed line at the jump. A new program version or changed rules can move a figure without a change in the code.           |
+| Are the known violations shrinking or only the new? | Switch on "Show known violations apart".                                                                                                  |
+| Which figures were not measured?               | A gap in the line and "–" in the table.                                                                                              |
 
 ### Example
 

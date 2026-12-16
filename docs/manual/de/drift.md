@@ -30,12 +30,12 @@ Drei Diagramme stehen nebeneinander (in einem schmalen Fenster brechen sie in Ze
 
 ### Was Sie ablesen können
 
-| Frage                                                | Antwort                                                                                                                                       |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Erodiert die Architektur?                            | Die Spalte „Verlauf“: „besser“, „schlechter“ oder „gleich“ gegenüber vor 30 Tagen, oder vor 6 Monaten, wenn das Projekt jünger ist.           |
-| Kommt ein Sprung von meinem Code?                    | Suchen Sie eine gestrichelte Linie am Sprung. Eine neue Programmversion oder geänderte Regeln können eine Kennzahl ohne Codeänderung bewegen. |
-| Schrumpfen die bekannten Verstöße oder nur das Neue? | Schalten Sie „Bekannte getrennt zeigen“ ein.                                                                                                  |
-| Welche Kennzahlen wurden nicht gemessen?             | Eine Lücke in der Linie und „–“ in der Tabelle.                                                                                               |
+| Frage                                    | Antwort                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Erodiert die Architektur?                | Die Spalte „Verlauf“: „besser“, „schlechter“ oder „gleich“ gegenüber vor 30 Tagen, oder vor 6 Monaten, wenn das Projekt jünger ist.           |
+| Kommt ein Sprung von meinem Code?        | Suchen Sie eine gestrichelte Linie am Sprung. Eine neue Programmversion oder geänderte Regeln können eine Kennzahl ohne Codeänderung bewegen. |
+| Schrumpfen die bekannten Verstöße oder nur das Neue? | Schalten Sie „Bekannte getrennt zeigen“ ein.                                                                                                   |
+| Welche Kennzahlen wurden nicht gemessen? | Eine Lücke in der Linie und „–“ in der Tabelle.                                                                                               |
 
 ### Beispiel
 
