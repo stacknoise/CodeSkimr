@@ -256,6 +256,18 @@ Recall is back at the level before PR #133 (Python 80.6 %, TypeScript 60.5 %); p
 
 No tool of the language answers where a symbol is used, so `tools/accuracy/abap_coverage.py` counts from the source text: the coverage of class and interface names and the receivers of `obj->m( )` on abap2xlsx. Before and after the work of ADR 0178 the figures are in `docs/acceptance/abapgit.md` (type uses 0 % to 100 %, `certain` calls on a known receiver 98 to 820).
 
+Repeated on `main` after ADR 0206 step 3 (method result types, PR #1826, 2026-12-16), abap2xlsx at the pinned commit, level 1 only, same script without options:
+
+| Measure | Result |
+| --- | --- |
+| Class or interface names written as `TYPE REF TO`, `TYPE`, `INHERITING FROM`, `RAISING`, `class=>` with a stored reference | 2,042 of 2,042 (100 %; the lines `type ref to` 633, `type` 74, `inherit` 26, `raising` 96, `class=>` 812) |
+| Method or constant after `=>` or `~` with a stored reference | `iface~` 321 of 333 (96 %), `=>name(` 432 of 460 (94 %), `=>name` 362 of 364 (99 %) |
+| Calls `obj->m( )` of an object with one declared project class: the right method among the targets | 932 of 936 (3 point to other methods as well, 1 has no reference) |
+| ... of them `certain` / `probable` | 820 / 115 |
+| References in the snapshot: `certain` / `probable` | 9,552 / 2,200 (0 verified by level 2) |
+
+The receiver figures are the same as after ADR 0178: this script judges `obj->m( )` by the declared type of `obj` and does not look at chained calls (`obj->get( )->m( )`), so the gain of the result type is **not** visible in it. The missing words of the lines `iface~` and `=>name(` were not looked at one by one.
+
 
 ## C and C++: symbols against clang (ADR 0174, 2026-12-04)
 
