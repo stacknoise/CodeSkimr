@@ -287,12 +287,14 @@ fn compare_lists_the_symbols_but_not_the_usages() {
     let answer = world.json(&compare(true));
     assert_eq!(answer["impact"], Value::Null);
     assert_eq!(
-        answer["removed"]["items"][0]["qualified_name"],
+        answer["changed"]["items"][1]["base"]["qualified_name"],
         "Demo.Target.Do"
     );
-    assert_eq!(answer["added"]["total"], 1);
+    assert_eq!(answer["changed"]["items"][1]["reasons"][0], "signature");
+    assert_eq!(answer["added"]["total"], 0);
+    assert_eq!(answer["removed"]["total"], 0);
     let text = world.text(&compare(false));
-    assert!(text.contains("1 added, 1 removed"), "{text}");
+    assert!(text.contains("0 added, 0 removed, 2 changed"), "{text}");
     assert!(text.contains("Demo.Target.Do"), "{text}");
 }
 

@@ -32,12 +32,14 @@ fn the_comparison_lists_the_symbols_without_the_usages() {
     let answer = ask(&fixture, "scans.compare", json!({ "project": id })).unwrap();
     assert_eq!(answer["schema"], 1);
     assert!(answer["base"]["snapshot"].as_u64() < answer["target"]["snapshot"].as_u64());
-    assert_eq!(answer["added"]["total"], 1);
-    assert_eq!(answer["removed"]["total"], 1);
+    assert_eq!(answer["added"]["total"], 0);
+    assert_eq!(answer["removed"]["total"], 0);
+    assert_eq!(answer["changed"]["total"], 2);
     assert_eq!(
-        answer["removed"]["items"][0]["qualified_name"],
+        answer["changed"]["items"][1]["base"]["qualified_name"],
         "Demo.Calculator.Add"
     );
+    assert_eq!(answer["changed"]["items"][1]["reasons"][0], "signature");
     assert_eq!(answer["impact"], Value::Null);
     assert_eq!(answer["direct_usages_only"], true);
     assert_eq!(answer["note_key"], "compare-direct-only-note");
@@ -49,7 +51,7 @@ fn the_impact_names_the_usage_that_was_not_touched() {
     let id = two_scans(&fixture);
     let answer = ask(&fixture, "scans.impact", json!({ "project": id })).unwrap();
     let symbol = &answer["impact"]["items"][0];
-    assert_eq!(symbol["cause"], "removed");
+    assert_eq!(symbol["cause"], "changed");
     assert_eq!(symbol["symbol"]["qualified_name"], "Demo.Calculator.Add");
     let usage = &symbol["usages"]["items"][0];
     assert_eq!(usage["from"]["qualified_name"], "Demo.Caller.Run");
