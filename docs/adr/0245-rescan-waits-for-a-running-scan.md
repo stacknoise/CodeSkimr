@@ -1,4 +1,4 @@
-# 0242 – `rescan` waits for a running scan
+# 0245 – `rescan` waits for a running scan
 
 Status: accepted (concept `agenten-optimum-konzept.md`, idea 13, wave D; the product owner asked on 2026-12-16 to continue with wave D). Label `blueprint-change` (changed behaviour of a tool).
 

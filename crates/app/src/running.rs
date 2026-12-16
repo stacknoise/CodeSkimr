@@ -312,7 +312,7 @@ impl RunningScans {
 
 /// A scanner that lets one scan per project run at a time, sharing the lock and the queue with
 /// the UI: a `rescan` of a project that is being scanned waits for its turn and then scans, as a
-/// scan of the UI does (ADR 0242). It shows as a waiting job until then.
+/// scan of the UI does (ADR 0245). It shows as a waiting job until then.
 pub struct ExclusiveScans {
     inner: Box<dyn ProjectScanner>,
     running: RunningScans,
