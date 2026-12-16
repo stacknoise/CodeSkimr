@@ -173,6 +173,13 @@
     background: var(--critical-bg);
 }
 
+.path {
+    margin: 2px 0 0;
+    font: 11px var(--font-mono);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
 .sentence,
 .reason {
     margin: 3px 0;
