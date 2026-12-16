@@ -437,3 +437,69 @@ pub const PROMPT_KIND_COUNT: usize = 3;
 pub const PROMPT_SYMBOL_MAX_CHARS: usize = 200;
 /// Between the label and the symbol in the line that names the symbol.
 pub const PROMPT_SYMBOL_SEPARATOR: &str = " ";
+
+/// The argument that asks a list tool for shorter items (ADR 0240).
+pub const ARG_DETAIL: &str = "detail";
+/// The argument that names the fields the items of the lists keep (ADR 0240).
+pub const ARG_FIELDS: &str = "fields";
+/// The value of `detail` that leaves the answer as the tool made it (the default).
+pub const DETAIL_NORMAL: &str = "normal";
+/// The value of `detail` that keeps in each list item what an agent needs to open and judge it.
+pub const DETAIL_COMPACT: &str = "compact";
+/// The values of `detail`, for the schema.
+pub const DETAIL_MODES: [&str; 2] = [DETAIL_NORMAL, DETAIL_COMPACT];
+/// The field of an answer that counts the size of the answer in tokens, roughly (ADR 0240).
+pub const ANSWER_APPROX_TOKENS: &str = "approx_tokens";
+/// Bytes of JSON that count as one token in `approx_tokens`; a guide, never a bill.
+pub const SHAPE_BYTES_PER_TOKEN: usize = 4;
+/// The type name of the schema of `fields`.
+pub const SCHEMA_ARRAY: &str = "array";
+/// The key of the schema that describes the items of an array.
+pub const SCHEMA_ITEMS: &str = "items";
+/// What `detail: "compact"` keeps per list: the tool, the key of the list in the answer and the
+/// fields of an item that stay (ADR 0240). Everything else of the answer stays as it is: counts,
+/// `preliminary`, `reliability`, notices and hints are never cut.
+pub const COMPACT_LISTS: [(&str, &str, &[&str]); 7] = [
+    (
+        TOOL_SEARCH_SYMBOLS,
+        "hits",
+        &["id", "qualified_name", "kind", "path"],
+    ),
+    (
+        TOOL_FIND_USAGES,
+        "usages",
+        &["path", "line", "kind", "confidence", "verified", "from"],
+    ),
+    (
+        TOOL_IMPACT_OF_CHANGE,
+        "symbols",
+        &["id", "qualified_name", "depth", "path", "verified"],
+    ),
+    (
+        TOOL_FIND_UNUSED,
+        "unused",
+        &[
+            "id",
+            "qualified_name",
+            "kind",
+            "path",
+            "assessment",
+            "reason",
+        ],
+    ),
+    (
+        TOOL_FIND_TESTS,
+        "tests",
+        &["id", "qualified_name", "path", "checked"],
+    ),
+    (
+        TOOL_FIND_TESTS,
+        "symbols",
+        &["id", "qualified_name", "path", "reach", "checked"],
+    ),
+    (
+        TOOL_CHECK_CONVENTIONS,
+        "findings",
+        &["code", "severity", "path", "symbol", "line"],
+    ),
+];

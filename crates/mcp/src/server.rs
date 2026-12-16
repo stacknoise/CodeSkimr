@@ -8,17 +8,17 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{McpObserver, McpTransport};
 use codeskimr_codes::i18n::{
-    MCP_ARG_REFRESH, MCP_SERVER_INSTRUCTIONS, MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES,
-    MCP_TOOL_EDIT_ARCHITECTURE, MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_COUPLING,
-    MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS, MCP_TOOL_FIND_REACHABLE,
-    MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS, MCP_TOOL_FIND_TESTS,
-    MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS, MCP_TOOL_GET_ARCHITECTURE,
-    MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT, MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT,
-    MCP_TOOL_GET_HOTSPOTS, MCP_TOOL_GET_INSTRUCTION, MCP_TOOL_GET_INSTRUCTIONS,
-    MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL, MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF,
-    MCP_TOOL_LIST_ANNOTATIONS, MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS,
-    MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN, MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_VERIFY_CHANGE,
-    MCP_TOOL_WRITE_INSTRUCTION,
+    MCP_ARG_DETAIL, MCP_ARG_FIELDS, MCP_ARG_REFRESH, MCP_SERVER_INSTRUCTIONS,
+    MCP_TOOL_CHECK_CONVENTIONS, MCP_TOOL_CHECK_RULES, MCP_TOOL_EDIT_ARCHITECTURE,
+    MCP_TOOL_FIND_CONSTANTS, MCP_TOOL_FIND_COUPLING, MCP_TOOL_FIND_PATH, MCP_TOOL_FIND_PATTERNS,
+    MCP_TOOL_FIND_REACHABLE, MCP_TOOL_FIND_SIMILAR_CODE, MCP_TOOL_FIND_SYNTAX_ERRORS,
+    MCP_TOOL_FIND_TESTS, MCP_TOOL_FIND_UNUSED, MCP_TOOL_FIND_USAGES, MCP_TOOL_GET_ALERTS,
+    MCP_TOOL_GET_ARCHITECTURE, MCP_TOOL_GET_BRIDGES, MCP_TOOL_GET_CONTEXT,
+    MCP_TOOL_GET_DEPENDENCIES, MCP_TOOL_GET_DRIFT, MCP_TOOL_GET_HOTSPOTS, MCP_TOOL_GET_INSTRUCTION,
+    MCP_TOOL_GET_INSTRUCTIONS, MCP_TOOL_GET_PROJECT, MCP_TOOL_GET_SYMBOL,
+    MCP_TOOL_IMPACT_OF_CHANGE, MCP_TOOL_IMPACT_OF_DIFF, MCP_TOOL_LIST_ANNOTATIONS,
+    MCP_TOOL_LIST_INSTRUCTIONS, MCP_TOOL_LIST_SNAPSHOTS, MCP_TOOL_PREVIEW_RENAME, MCP_TOOL_RESCAN,
+    MCP_TOOL_SEARCH_SYMBOLS, MCP_TOOL_VERIFY_CHANGE, MCP_TOOL_WRITE_INSTRUCTION,
 };
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{Permission, Principal};
@@ -63,6 +63,7 @@ use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
 use crate::prompts::{PromptEntry, prompt_entries};
 use crate::resources::{self, ResourceKind};
+use crate::shape;
 use crate::tools::{RefreshMode, RefreshReport, Tools};
 
 /// The MCP server: the tools plus the texts it announces to clients. Cloning is cheap: the tools
@@ -104,6 +105,15 @@ fn definition_with<A: JsonSchema + 'static>(
             .format(TEXT_LANGUAGE, MCP_ARG_REFRESH, None)
             .map_err(CodedError::caused_by)?;
         add_refresh_property(&mut tool, &text);
+    }
+    if shape::takes_shape(name) {
+        let detail = messages
+            .format(TEXT_LANGUAGE, MCP_ARG_DETAIL, None)
+            .map_err(CodedError::caused_by)?;
+        let fields = messages
+            .format(TEXT_LANGUAGE, MCP_ARG_FIELDS, None)
+            .map_err(CodedError::caused_by)?;
+        shape::add_properties(&mut tool, (&detail, &fields));
     }
     Ok(tool)
 }
@@ -415,6 +425,10 @@ impl McpServer {
             Ok(taken) => taken,
             Err(error) => return failure(&error),
         };
+        let (arguments, shaped) = match shape::take(name, arguments) {
+            Ok(taken) => taken,
+            Err(error) => return failure(&error),
+        };
         let project = arguments
             .as_ref()
             .and_then(|given| given.get(PARAM_PROJECT))
@@ -427,11 +441,12 @@ impl McpServer {
         let input = Input { arguments, refresh };
         let outcome = Self::invoke(tools, (principal, client), name, input);
         let outcome = outcome.map(|answer| {
-            if takes_refresh(name) {
+            let answer = if takes_refresh(name) {
                 tools.with_hints(answer)
             } else {
                 answer
-            }
+            };
+            shape::apply(name, answer, &shaped)
         });
         outcome.map_or_else(|error| failure(&error), CallToolResult::structured)
     }
