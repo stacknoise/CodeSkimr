@@ -83,7 +83,7 @@ pub struct ProjectDb {
     /// process blocked storing them (issue 936), with the test folders they were counted for. Kept
     /// only as long as that lock lasts: dropped when the numbers can be stored, when this store
     /// writes, and when another connection has committed (the `data_version` changes).
-    pub(crate) counted: Kept<(String, Arc<crate::symbol_statistics::Counted>)>,
+    pub(crate) counted: Kept<(String, Arc<crate::counted_statistics::Counted>)>,
     /// One lock per snapshot and kind of build: a second caller for the same build waits for the
     /// first and finds its result; callers for other snapshots do not wait.
     pub(crate) builds: Mutex<HashMap<(i64, Build), BuildGate>>,

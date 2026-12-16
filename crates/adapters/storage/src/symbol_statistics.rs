@@ -26,6 +26,7 @@ use crate::consts::{
     STATE_CERTAIN_COLUMN, STATE_PROBABLE_COLUMN, STATE_TEST_CERTAIN_COLUMN,
     STATE_TEST_PROBABLE_COLUMN, TESTS_MAX_DEPTH, TESTS_MAX_REFERENCES,
 };
+use crate::counted_statistics::Counted;
 use crate::error::StorageResult;
 use crate::ranking_rows::{Filter, facts_of, filter_of};
 use crate::references::load_references;
@@ -184,15 +185,6 @@ fn count(conn: &Connection, snapshot: i64, names: &[String]) -> StorageResult<Co
         reach,
         reach_failed,
     })
-}
-
-/// What a count of a snapshot finds: its symbols with their numbers, and what the tests reach.
-#[derive(Debug)]
-pub(crate) struct Counted {
-    facts: Vec<SymbolFacts>,
-    reach: Vec<TestReach>,
-    /// Whether the count of the reach failed (it is not the same as a count that finds nothing).
-    reach_failed: bool,
 }
 
 /// Whether the snapshot has more references than the count of the reach walks, so that the reach
