@@ -13,7 +13,18 @@ import {
   TRIGGER_TEXT,
   UNIT,
 } from "./consts";
+import { NAME_SEPARATORS } from "../sequence/consts";
+import { shortName } from "../sequence/layout";
 import type { Alert } from "./types";
+
+const TRAILING_SEPARATOR = new RegExp(`(${NAME_SEPARATORS.source})$`);
+
+/** A symbol split into its name and the path (the qualified name without the name). */
+export function splitSymbol(qualified: string): { name: string; path: string } {
+  const name = shortName(qualified);
+  const path = qualified.slice(0, qualified.length - name.length).replace(TRAILING_SEPARATOR, "");
+  return { name, path };
+}
 
 /** The sentence under the name of an alert, from the fields the server gives. */
 export function sentenceOf(alert: Alert): string {

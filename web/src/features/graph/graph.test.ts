@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL } from "./consts";
+import { EDGE_STYLE, LEVEL } from "./consts";
 import { graphLevel, resetGraph, setGraphFocus, setGraphLevel } from "./graph";
 import {
   arrowInset,
   bandPlace,
   edgeKind,
+  edgeOpacity,
   lookKind,
   edgeLabelAt,
   edgePath,
@@ -51,6 +52,16 @@ describe("edges", () => {
     expect(lookKind(broken, "db", false)).toBe("weak");
     expect(lookKind(broken, "ui", false)).toBe("violation");
     expect(lookKind(broken, null, true)).toBe("violation");
+  });
+
+  it("steps a violation back with all connections weak, also while only violations are shown", () => {
+    const broken = link("core", "ui", 1, true);
+    expect(edgeOpacity(broken, null, true, true)).toBe(EDGE_STYLE.weak.opacity);
+    expect(edgeOpacity(broken, "db", true, true)).toBe(EDGE_STYLE.weak.opacity);
+    expect(edgeOpacity(broken, "ui", true, true)).toBe(1);
+    expect(edgeOpacity(broken, null, true, false)).toBe(1);
+    expect(edgeOpacity(link("ui", "core"), null, false, false)).toBe(1);
+    expect(edgeOpacity(link("ui", "core"), null, false, true)).toBe(EDGE_STYLE.weak.opacity);
   });
 
   it("draws a cycle edge red only when it touches the selection, never without one", () => {

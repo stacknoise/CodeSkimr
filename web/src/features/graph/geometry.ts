@@ -94,6 +94,25 @@ export function probableOpacity(
   return apart && weak ? EDGE_STYLE.weak.opacity : 1;
 }
 
+/** The opacity of a drawn edge. "All connections weak" steps every edge back that does not touch the selection, also a
+ * red violation that "violations only" keeps visible (nothing selected: all of them). */
+export function edgeOpacity(
+  link: LayerLink,
+  selected: string | null,
+  violationsOnly: boolean,
+  weak: boolean,
+): number {
+  const kind = lookKind(link, selected, violationsOnly);
+  if (kind === EDGE.weak) {
+    return weak ? EDGE_STYLE.weak.opacity : 1;
+  }
+  const touches = selected !== null && (link.from === selected || link.to === selected);
+  if (kind === EDGE.violation && violationsOnly && weak && !touches) {
+    return EDGE_STYLE.weak.opacity;
+  }
+  return styleOf(kind).opacity;
+}
+
 /** Whether an edge is drawn: with "violations only" every other edge is hidden. */
 export function shown(link: LayerLink, violationsOnly: boolean): boolean {
   return link.from !== link.to && (!violationsOnly || link.violates_layering);

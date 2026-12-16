@@ -10,7 +10,7 @@ import { CLOSE_MARK, KIND, KIND_TEXT, MS_PER_SECOND, STATE } from "./consts";
 import { whileScanning } from "../projects/busy";
 import { BareButton, LinkButton } from "../../shared/ui/Button";
 import { changeMark, dismiss, hideDrawer } from "./store";
-import { metaOf, sentenceOf, whenText } from "./text";
+import { metaOf, sentenceOf, splitSymbol, whenText } from "./text";
 import type { Alert } from "./types";
 import styles from "./Drawer.module.css";
 
@@ -65,7 +65,7 @@ function Name(props: { project: number; alert: Alert }) {
       >
         {t(KIND_TEXT[props.alert.kind])}
       </span>
-      <b class={styles.symbol}>{props.alert.target.name}</b>
+      <b class={styles.symbol}>{splitSymbol(props.alert.target.name).name}</b>
     </BareButton>
   );
 }
@@ -96,6 +96,9 @@ export function AlertItem(props: { project: number; alert: Alert }) {
       </span>
       <div class={styles.text}>
         <Name project={props.project} alert={props.alert} />
+        <Show when={splitSymbol(props.alert.target.name).path}>
+          {(path) => <p class={styles.path}>{path()}</p>}
+        </Show>
         <p class={styles.sentence}>{sentenceOf(props.alert)}</p>
         <Show when={props.alert.reason}>
           {(reason) => (

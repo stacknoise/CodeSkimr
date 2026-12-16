@@ -3,3 +3,11 @@
 export function byWeight<T extends { count: number }>(links: readonly T[]): T[] {
   return [...links].sort((a, b) => a.count - b.count);
 }
+
+/** Like `byWeight`, but the breaks of the layering come last, so that a violation is never hidden under a heavier
+ * strand. */
+export function byWeightViolationsLast<T extends { count: number; violation: boolean }>(
+  links: readonly T[],
+): T[] {
+  return [...links].sort((a, b) => Number(a.violation) - Number(b.violation) || a.count - b.count);
+}
