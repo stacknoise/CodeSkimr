@@ -2,7 +2,9 @@
 
 use std::collections::HashSet;
 
-use codeskimr_domain::{CallForm, Confidence, FileId, ReferenceKind, Symbol, SymbolId, SymbolKind};
+use codeskimr_domain::{
+    CallForm, Confidence, FileId, QualifiedName, ReferenceKind, Symbol, SymbolId, SymbolKind,
+};
 
 use super::consts::NAME_JOINER;
 use super::context::Context;
@@ -209,7 +211,9 @@ impl<'a> Context<'a> {
     fn has_unknown_receiver(&self, occurrence: &PendingReference) -> bool {
         match &occurrence.receiver {
             Some(Receiver::Unknown) => true,
-            Some(Receiver::Call(_)) => self.receiver_types(occurrence).is_none(),
+            Some(Receiver::Call(_) | Receiver::Chain(_)) => {
+                self.receiver_types(occurrence).is_none()
+            }
             Some(Receiver::Named(name)) => !Self::has_qualifier(self.table.named(name.as_str())),
             _ => false,
         }
@@ -236,6 +240,7 @@ impl<'a> Context<'a> {
                 self.named_receiver_types(occurrence, name.as_str())
             }
             (Some(Receiver::Call(name)), _) => self.call_result_types(occurrence, name.as_str()),
+            (Some(Receiver::Chain(calls)), _) => self.chain_result_types(occurrence, calls),
             (Some(Receiver::Unknown | Receiver::Free | Receiver::Root(_)) | None, _) => None,
         }
     }
@@ -249,6 +254,36 @@ impl<'a> Context<'a> {
         callee: &str,
     ) -> Option<Vec<SymbolId>> {
         let callables = self.named_of(occurrence.file, callee, CALLABLES);
+        self.result_types(occurrence, &callables)
+    }
+
+    /// The type that a chain of calls ends in (ADR 0240): the first call is looked up by its name
+    /// as a single call is; each later one among the members of the type of the call before it.
+    /// A type outside the project ends the chain: what its members return is not known.
+    fn chain_result_types(
+        &self,
+        occurrence: &PendingReference,
+        calls: &[QualifiedName],
+    ) -> Option<Vec<SymbolId>> {
+        let (first, later) = calls.split_first()?;
+        let mut types = self.call_result_types(occurrence, first.as_str())?;
+        for call in later {
+            if types.is_empty() {
+                return None;
+            }
+            let named = self.named_of(occurrence.file, call.as_str(), CALLABLES);
+            let members = self.in_types(&types, &named).symbols;
+            types = self.result_types(occurrence, &members)?;
+        }
+        Some(types)
+    }
+
+    /// The type that all of these callables return, if they agree.
+    fn result_types(
+        &self,
+        occurrence: &PendingReference,
+        callables: &[&Symbol],
+    ) -> Option<Vec<SymbolId>> {
         let first = callables.first()?.return_type.as_deref()?;
         if callables
             .iter()

@@ -36,3 +36,11 @@ func Use(c *Cmd) {
 	y, _ := Make()
 	y.Flags()
 }
+
+// Parent returns the command that owns the flags.
+func (f *Flags) Parent() *Cmd { return nil }
+
+// UseChain calls through a chain of results (ADR 0240).
+func UseChain(c *Cmd) {
+	c.Flags().Parent().Flags()
+}
