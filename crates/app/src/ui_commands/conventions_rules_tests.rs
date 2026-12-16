@@ -293,8 +293,8 @@ fn writing_needs_the_right_to_manage_and_previewing_the_right_to_read_source() {
     );
 }
 
-/// Whether the check reports the long method of `Long.cs`.
-fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
+/// How many findings of the rule `code` a fresh check of the project reports.
+fn findings_of(fixture: &Fixture, id: u64, code: &str) -> usize {
     fixture
         .call("conventions.check", json!({ "project": id }))
         .unwrap();
@@ -304,11 +304,16 @@ fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
             json!({ "project": id, "limit": 1000 }),
         )
         .unwrap();
-    answer["findings"]
-        .as_array()
-        .unwrap()
+    let findings = answer["findings"].as_array().unwrap();
+    findings
         .iter()
-        .any(|finding| finding["code"] == "CHK-104")
+        .filter(|finding| finding["code"] == code)
+        .count()
+}
+
+/// Whether the check reports the long method of `Long.cs`.
+fn reports_long_method(fixture: &Fixture, id: u64) -> bool {
+    findings_of(fixture, id, "CHK-104") > 0
 }
 
 /// The preview of the limit `value` for the rule `CHK-104`.
@@ -426,21 +431,7 @@ fn a_switched_off_rule_is_named_in_the_report() {
 }
 
 fn literal_findings(fixture: &Fixture, id: u64) -> usize {
-    fixture
-        .call("conventions.check", json!({ "project": id }))
-        .unwrap();
-    let answer = fixture
-        .call(
-            "conventions.findings",
-            json!({ "project": id, "limit": 1000 }),
-        )
-        .unwrap();
-    answer["findings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|finding| finding["code"] == "CHK-101")
-        .count()
+    findings_of(fixture, id, "CHK-101")
 }
 
 #[test]
