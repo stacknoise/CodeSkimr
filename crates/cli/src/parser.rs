@@ -11,8 +11,8 @@ use codeskimr_codes::i18n::{
     CLI_ARG_CONSOLE, CLI_ARG_DATA_DIR, CLI_ARG_EXPORT_PROJECT, CLI_ARG_HTML, CLI_ARG_INCLUDE_KNOWN,
     CLI_ARG_JSON, CLI_ARG_LANGUAGES, CLI_ARG_NO_BROWSER, CLI_ARG_PATHS, CLI_ARG_PRINT_URL,
     CLI_ARG_PROJECT, CLI_ARG_SCAN_CREDENTIAL, CLI_ARG_SCAN_NAME, CLI_ARG_SET, CLI_ARG_SOURCE,
-    CLI_ARG_STRICT, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK, CLI_CMD_EXPORT,
-    CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
+    CLI_ARG_STRICT, CLI_ARG_TOOLS, CLI_ARG_UPDATE_BASELINE, CLI_ARG_WATCH, CLI_CMD_CHECK,
+    CLI_CMD_EXPORT, CLI_CMD_MCP, CLI_CMD_OPEN, CLI_CMD_SCAN, CLI_CMD_SERVE,
 };
 use codeskimr_i18n::Messages;
 
@@ -26,12 +26,13 @@ use crate::consts::{
     ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR, ARG_EXPORT_PROJECT,
     ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_MARKDOWN, ARG_NAME,
     ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_STRICT,
-    ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_ALERTS,
+    ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_ALERTS,
     COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL, COMMAND_EXPORT,
     COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_MCP_STATS, COMMAND_OPEN,
     COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF,
-    OVERRIDE_SEPARATOR, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT, VALUE_FILE, VALUE_FORMAT,
-    VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE, VERSION,
+    OVERRIDE_SEPARATOR, TOOLS_ALL, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT,
+    VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE,
+    VALUE_TOOLS, VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -92,7 +93,15 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
         .subcommand(
             Command::new(COMMAND_MCP)
                 .about(say(CLI_CMD_MCP)?)
-                .arg(path_arg(ARG_PROJECT, VALUE_DIR, say(CLI_ARG_PROJECT)?)),
+                .arg(path_arg(ARG_PROJECT, VALUE_DIR, say(CLI_ARG_PROJECT)?))
+                .arg(
+                    Arg::new(ARG_TOOLS)
+                        .long(ARG_TOOLS)
+                        .value_name(VALUE_TOOLS)
+                        .value_parser([TOOLS_ALL, TOOLS_CORE])
+                        .default_value(TOOLS_ALL)
+                        .help(say(CLI_ARG_TOOLS)?),
+                ),
         )
         .subcommand(Command::new(COMMAND_SERVE).about(say(CLI_CMD_SERVE)?))
         .subcommand(open_command(messages, language)?))
@@ -260,6 +269,13 @@ fn path_arg(id: &'static str, value_name: &'static str, help: String) -> Arg {
         .help(help)
 }
 
+fn mcp_args(mcp: &ArgMatches) -> McpArgs {
+    McpArgs {
+        project: mcp.get_one::<PathBuf>(ARG_PROJECT).cloned(),
+        core_tools: mcp.get_one::<String>(ARG_TOOLS).map(String::as_str) == Some(TOOLS_CORE),
+    }
+}
+
 fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
     let action = match matches.subcommand() {
         Some((COMMAND_SCAN, scan)) => Action::Scan(scan_args(scan)),
@@ -274,9 +290,7 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
         Some((COMMAND_INSTRUCTIONS, notes)) => {
             Action::Instructions(Box::new(notes::instructions_action(notes)?))
         }
-        Some((COMMAND_MCP, mcp)) => Action::Mcp(McpArgs {
-            project: mcp.get_one::<PathBuf>(ARG_PROJECT).cloned(),
-        }),
+        Some((COMMAND_MCP, mcp)) => Action::Mcp(mcp_args(mcp)),
         Some((COMMAND_SERVE, _)) => Action::Serve(ServeArgs),
         Some((COMMAND_CHECK, check)) => Action::Check(check_args(check)),
         Some((COMMAND_CODES, codes)) => Action::Codes(codes::args(codes)),

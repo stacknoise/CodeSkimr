@@ -17,6 +17,7 @@ mod codec;
 mod compare;
 mod consent;
 mod consts;
+mod counted_statistics;
 mod crate_roots;
 mod cycles;
 mod detail;

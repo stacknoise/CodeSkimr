@@ -519,6 +519,7 @@ export const I18N_KEYS = {
   CLI_ARG_SOURCE: "cli-arg-source",
   CLI_ARG_BRANCH: "cli-arg-branch",
   CLI_ARG_JSON: "cli-arg-json",
+  CLI_ARG_TOOLS: "cli-arg-tools",
   CLI_ARG_PROJECT: "cli-arg-project",
   CLI_ARG_DATA_DIR: "cli-arg-data-dir",
   CLI_ARG_CONFIG: "cli-arg-config",

@@ -25,10 +25,8 @@ const HEADS: readonly { id: string; label: MessageKey; number?: boolean }[] = [
 
 const IDS = HEADS.map((head) => head.id);
 
-const COLUMNS = {
-  sites: createTableColumns(RENAME_TABLE_KEY.sites, IDS),
-  texts: createTableColumns(RENAME_TABLE_KEY.texts, IDS),
-};
+/** The columns of both lists: one set, so that widths, shown columns and order are the same. */
+const COLUMNS = createTableColumns(RENAME_TABLE_KEY, IDS);
 
 /** A row of a list with the badge it shows in the column "Kind". */
 export interface ShownRow extends ListRow {
@@ -80,12 +78,12 @@ function TableRow(props: { row: ShownRow }) {
 /** One of the two lists of the dialog as a table: sortable by every head, with a handle for the
  * width of every column, and the code of every row in the syntax colours of its file. */
 export function RenameTable(props: {
-  side: keyof typeof COLUMNS;
+  side: keyof typeof RENAME_ORDER;
   label: string;
   rows: ShownRow[];
 }) {
   const [order, sortBy] = RENAME_ORDER[props.side];
-  const grid = COLUMNS[props.side];
+  const grid = COLUMNS;
   const sorted = createMemo(() => sortedBy(props.rows, order(), listValue, currentLanguage()));
   return (
     <div class={styles.tableScroll}>

@@ -9,7 +9,7 @@ use codeskimr_application::ports::{McpCall, McpObserver, McpState, McpTransport}
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Permission, PermissionSet, Principal};
 use codeskimr_i18n::Messages;
-use codeskimr_mcp::McpServer;
+use codeskimr_mcp::{McpServer, ToolProfile};
 use common::{FakeFreshness, FakeScanner, tools, tools_fresh};
 use rmcp::ServiceExt;
 use serde_json::{Value, json};
@@ -1042,4 +1042,32 @@ async fn a_detail_that_does_not_exist_is_an_invalid_argument() {
     .await;
     let answer = search_with(&mut client, json!({"detail": "tiny"})).await;
     assert_eq!(answer["result"]["isError"], true);
+}
+
+#[tokio::test]
+async fn the_core_profile_lists_only_the_core_tools_and_refuses_the_others() {
+    let messages = Messages::load().unwrap();
+    let server = McpServer::new(tools(), &messages, Principal::local_owner())
+        .unwrap()
+        .with_profile(ToolProfile::Core);
+    let mut client = serve(server).await;
+    let names = client.tool_names(2).await;
+    assert!(names.len() > 1);
+    assert!(names.len() < TOOL_NAMES.len());
+    assert!(names.iter().any(|name| name == "search_symbols"));
+    assert!(names.iter().all(|name| name != "edit_architecture"));
+    let refused = client
+        .call(
+            3,
+            "tools/call",
+            json!({"name": "edit_architecture", "arguments": {}}),
+        )
+        .await;
+    assert_eq!(refused["result"]["isError"], true);
+}
+
+#[tokio::test]
+async fn the_all_profile_is_the_default_and_lists_every_tool() {
+    let mut client = connected().await;
+    assert_eq!(client.tool_names(2).await.len(), TOOL_NAMES.len());
 }
