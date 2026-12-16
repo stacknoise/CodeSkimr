@@ -225,6 +225,8 @@ impl<'t> Parts<'t> {
             | Capture::Field
             | Capture::DeclaredType
             | Capture::DeclaredCall
+            | Capture::TypeParam
+            | Capture::TypeBound
             | Capture::Scope
             | Capture::FileBound
             | Capture::NotReference
