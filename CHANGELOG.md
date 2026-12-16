@@ -5,10 +5,6 @@ Each section is generated from the Conventional Commit titles of the squash-merg
 
 ## [Unreleased]
 
-### Fixed
-
-- Kotlin: a call reaches only the overloads that accept its number of arguments, as in Java (#1843)
-
 ## [1.0.0] - 2026-11-25
 
 ### Added
