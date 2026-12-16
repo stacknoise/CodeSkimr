@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, on, Show } from "solid-js";
+import { createEffect, For, on, onCleanup, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { currentLanguage, errorText, t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
@@ -28,6 +28,7 @@ import {
   COMPARE_ICON,
   COLUMNS,
   CONVENTIONS_TABLE_KEY,
+  FINDINGS_SEARCH_PAUSE_MS,
   DEFAULT_SORT,
   NUMBER_COLUMNS,
   OPEN_ICON,
@@ -42,7 +43,6 @@ import {
   conventionsCheckedAt,
   conventionsFailure,
   conventionsRunning,
-  newFindings,
   newTotal,
   runConventionsCheck,
   showKnown,
@@ -54,8 +54,20 @@ import { createCopier } from "../../shared/ui/copier";
 import { COPY } from "../../shared/ui/consts";
 import { Button, LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { measureText, placeText, siteLines } from "./measure";
-import { filterFindings, sortFindings } from "./order";
 import { FindingsFilter, findingFilter, setFindingFilter } from "./FindingsFilter";
+import {
+  findingRows,
+  findingRules,
+  findingSeverities,
+  findingsFailure,
+  findingsListed,
+  findingsLoading,
+  findingsShown,
+  hasMoreFindings,
+  loadFindings,
+  loadMoreFindings,
+  type FindingsQuestion,
+} from "./findingsWindow";
 import { RulesTable } from "./RulesTable";
 import { SEVERITY_LABEL, SEVERITY_TONE, severityCounts } from "./severity";
 import { sortFindingsBy, sortOfFindings, sortOfRules, sortRulesBy } from "./view";
@@ -336,16 +348,85 @@ function Row(props: { project: number; finding: Finding }) {
   );
 }
 
-/** The findings, as a table that can be sorted and whose columns can be widened. */
+/** The question the table asks the server: the filter, the sort and whether known findings count. */
+function questionOf(project: number): FindingsQuestion {
+  return {
+    project,
+    filter: findingFilter(),
+    sort: sortOfFindings(),
+    showKnown: showKnown(),
+  };
+}
+
+/** Keeps the findings of the table in step with the question: a new check, a filter, a sort or the
+ * switch of the known findings asks the server for the first window again, and the text of the
+ * search waits for a short pause first (ADR 0244). */
+function keepFindingsLoaded(props: { project: number; answer: ConventionsOut }): void {
+  createEffect(
+    on(
+      [
+        () => props.answer,
+        () => findingFilter().rule,
+        () => findingFilter().severity,
+        sortOfFindings,
+        showKnown,
+      ],
+      () => void loadFindings(questionOf(props.project)),
+    ),
+  );
+  createEffect(
+    on(
+      () => findingFilter().text,
+      () => {
+        const pause = setTimeout(
+          () => void loadFindings(questionOf(props.project)),
+          FINDINGS_SEARCH_PAUSE_MS,
+        );
+        onCleanup(() => clearTimeout(pause));
+      },
+      { defer: true },
+    ),
+  );
+}
+
+/** The button that loads the next window of findings, and how many of them are listed. */
+function MoreFindings(props: { project: number }) {
+  return (
+    <Show when={hasMoreFindings()}>
+      <p class={styles.note} role="status">
+        {t(I18N_KEYS.CONVENTIONS_MORE, { loaded: findingRows().length, shown: findingsShown() })}
+        {CHIP_GAP}
+        <Button
+          disabled={findingsLoading()}
+          onClick={() => void loadMoreFindings(questionOf(props.project))}
+        >
+          {t(I18N_KEYS.CONVENTIONS_LOAD_MORE)}
+        </Button>
+      </p>
+    </Show>
+  );
+}
+
+/** The findings, as a table that can be sorted and whose columns can be widened. The server
+ * filters, sorts and cuts them, so the table holds only the windows asked for. */
 function Findings(props: { project: number; answer: ConventionsOut }) {
-  const listed = () => (showKnown() ? props.answer.findings : newFindings(props.answer));
-  const passing = () => filterFindings(listed(), findingFilter());
+  keepFindingsLoaded(props);
   return (
     <>
-      <FindingsFilter findings={listed()} shown={passing().length} />
+      <FindingsFilter
+        rules={findingRules()}
+        severities={findingSeverities()}
+        shown={findingsShown()}
+        listed={findingsListed()}
+      />
+      <LoadFailure failure={findingsFailure()} fallback={I18N_KEYS.CONVENTIONS_FAILED} />
       <Show
-        when={passing().length > 0}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>}
+        when={findingRows().length > 0}
+        fallback={
+          <Show when={!findingsLoading() && findingsFailure() === null}>
+            <p class={styles.note}>{t(I18N_KEYS.CONVENTIONS_FILTER_NONE)}</p>
+          </Show>
+        }
       >
         <div class={styles.wrap}>
           <table
@@ -356,12 +437,13 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
             <ColumnWidths columns={columns} />
             <Heads />
             <tbody>
-              <For each={sortFindings(passing(), currentLanguage(), sortOfFindings())}>
+              <For each={findingRows()}>
                 {(finding) => <Row project={props.project} finding={finding} />}
               </For>
             </tbody>
           </table>
         </div>
+        <MoreFindings project={props.project} />
       </Show>
     </>
   );
@@ -455,14 +537,6 @@ function Result(props: { project: number; answer: ConventionsOut }) {
         }
       >
         <Findings project={props.project} answer={props.answer} />
-        <Show when={props.answer.total > props.answer.findings.length}>
-          <p class={styles.note} role="status">
-            {t(I18N_KEYS.CONVENTIONS_MORE, {
-              hidden: props.answer.total - props.answer.findings.length,
-              shown: props.answer.findings.length,
-            })}
-          </p>
-        </Show>
       </Show>
       <Gaps answer={props.answer} />
     </>

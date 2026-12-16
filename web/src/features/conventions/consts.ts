@@ -3,6 +3,7 @@ import type { SortState } from "../../shared/table/sort";
 /** Id of the command of the tab (crates/app/src/ui_commands/consts.rs). */
 export const COMMAND = {
   check: "conventions.check",
+  findings: "conventions.findings",
   rules: "conventions.rules",
   set: "conventions.set",
   preview: "conventions.preview",
@@ -190,3 +191,9 @@ export const HELD_COLUMNS: readonly HeldColumn[] = [
   HELD_COLUMN.to,
   HELD_COLUMN.state,
 ];
+
+/** How long the search text rests before the screen asks the server for another window, in
+ * milliseconds: a search is not sent for every letter (ADR 0244). */
+export const FINDINGS_SEARCH_PAUSE_MS = 250;
+/** How many findings one window holds. */
+export const FINDINGS_WINDOW_SIZE = 100;

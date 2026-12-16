@@ -294,3 +294,5 @@ command-tests-untested-title = Show code no test reaches
 command-tests-untested-description = Lists the callables of the newest snapshot by how near the tests reach them: not at all, only indirectly, or directly. It is reachability in the call graph, not line coverage.
 command-tests-for-symbol-title = Show the tests of a symbol
 command-tests-for-symbol-description = Lists the tests that reach one symbol, nearest first, with the steps and the first symbol on the way.
+command-conventions-findings-title = List the findings of the convention check
+command-conventions-findings-description = Lists a window of the findings of the last convention check of a folder project. The filter (text, rule, severity, known findings) and the sort run on the server over all findings before the window is cut. Needs the right to read source.

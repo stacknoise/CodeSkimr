@@ -3,6 +3,7 @@ import { t, type MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import type { TableColumns } from "../../shared/table/columns";
 import type { SortState } from "../../shared/table/sort";
+import { createSorting } from "../../shared/table/createSorting";
 import { Button, LinkButton } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { Pill } from "../../shared/ui/Pill";
@@ -105,6 +106,43 @@ export function EntriesShell<T>(props: {
     >
       <For each={props.sorting.sorted()}>{props.row}</For>
     </ListTable>
+  );
+}
+
+/** What makes one table of entries differ from another: its columns, its sort values and its row. */
+export interface EntriesSpec<T, Edit> {
+  columns: Columns;
+  heads: readonly { id: string; label: MessageKey }[];
+  label: MessageKey;
+  tableKey: string;
+  valueOf: (entry: T, column: string) => string;
+  Row: (props: { project: number; edit: Edit; entry: T; saving: boolean }) => JSX.Element;
+}
+
+/** The table of the entries that pass the filters: sortable, with columns that can be widened. */
+export function EntriesTable<T, Edit>(props: {
+  spec: EntriesSpec<T, Edit>;
+  project: number;
+  edit: Edit;
+  rows: readonly T[];
+  saving: boolean;
+}) {
+  const sorting = createSorting<T>(() => props.rows, props.spec.valueOf, props.spec.tableKey);
+  return (
+    <EntriesShell
+      columns={props.spec.columns}
+      heads={props.spec.heads}
+      label={t(props.spec.label)}
+      sorting={sorting}
+      row={(entry) => (
+        <props.spec.Row
+          project={props.project}
+          edit={props.edit}
+          entry={entry}
+          saving={props.saving}
+        />
+      )}
+    />
   );
 }
 

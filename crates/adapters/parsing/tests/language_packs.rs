@@ -37,6 +37,14 @@ mod tests {
             Receiver::Unknown => "unknown".to_owned(),
             Receiver::Root(name) => format!("root {name}"),
             Receiver::Call(name) => format!("call {name}"),
+            Receiver::Chain(names) => format!(
+                "chain {}",
+                names
+                    .iter()
+                    .map(codeskimr_domain::QualifiedName::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
             Receiver::Free => "free".to_owned(),
         }
     }

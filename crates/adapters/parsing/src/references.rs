@@ -39,7 +39,7 @@ enum Seen {
     /// The first segment of the path of an import.
     Root(String),
     /// The result of a call of the callable of this name (ADR 0231).
-    Call(String),
+    Call(String, Range<usize>),
     /// Anything else.
     Other,
 }
@@ -257,7 +257,7 @@ impl<'t> Facts<'t> {
             ReceiverRole::Own => Seen::Own,
             ReceiverRole::Base => Seen::Base,
             ReceiverRole::Root => Seen::Root(text),
-            ReceiverRole::Call => Seen::Call(text),
+            ReceiverRole::Call => Seen::Call(text, node.byte_range()),
             ReceiverRole::Other => Seen::Other,
         };
         let entry = self.receivers.entry(name).or_insert(Seen::Other);
@@ -524,7 +524,7 @@ fn pending_reference(
         kind: occurrence.kind,
         target,
         receiver: match seen {
-            Some(seen) => receiver_of(seen, scopes),
+            Some(seen) => receiver_of(seen, scopes, &facts.receivers),
             None => free_receiver(ctx, from.kind, occurrence.kind),
         },
         arguments: occurrence.arguments.as_ref().map(|(_, count)| *count),
@@ -606,15 +606,36 @@ fn declared_receiver(
 }
 
 /// The receiver as the resolver gets it: a variable counts through its declared type.
-fn receiver_of(seen: &Seen, scopes: &Scopes) -> Option<Receiver> {
+fn receiver_of(
+    seen: &Seen,
+    scopes: &Scopes,
+    receivers: &HashMap<Range<usize>, Seen>,
+) -> Option<Receiver> {
     match seen {
         Seen::Own => Some(Receiver::Own),
         Seen::Base => Some(Receiver::Base),
         Seen::Root(name) => QualifiedName::new(name).ok().map(Receiver::Root),
-        Seen::Call(name) => QualifiedName::new(name).ok().map(Receiver::Call),
+        Seen::Call(..) => call_receiver(seen, receivers),
         Seen::Other => Some(Receiver::Unknown),
         Seen::Type(name) => QualifiedName::new(name).ok().map(Receiver::Typed),
         Seen::Member(name, at) => declared_receiver(name, scopes.find_member(name, *at), scopes),
         Seen::Name(name, at) => declared_receiver(name, scopes.find(name, *at), scopes),
+    }
+}
+
+/// The receiver that a call result is: one call, or a chain of them (ADR 0242). The call in front
+/// of a call is the receiver that the query saw for the name of the inner call.
+fn call_receiver(seen: &Seen, receivers: &HashMap<Range<usize>, Seen>) -> Option<Receiver> {
+    let mut names = Vec::new();
+    let mut current = Some(seen);
+    while let Some(Seen::Call(name, range)) = current {
+        names.push(QualifiedName::new(name).ok()?);
+        current = receivers.get(range);
+    }
+    names.reverse();
+    match names.len() {
+        0 => None,
+        1 => names.pop().map(Receiver::Call),
+        _ => Some(Receiver::Chain(names)),
     }
 }

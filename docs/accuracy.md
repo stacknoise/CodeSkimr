@@ -329,6 +329,8 @@ The same measurement (`python3 tools/accuracy/measure.py go --samples 1000 --see
 
 The wrong calls fell from 40 to 17; the wrong reads (15) and writes (2) did not change. The remaining wrong uses were not analysed one by one; the example of the issue (`c.Flags().HasFlags()`, `Flags` returns `*pflag.FlagSet`, a type that no symbol of the project bears) is among those that are gone.
 
+**Chains of calls (ADR 0242, issue #1806, 2026-12-16).** The same measurement after chains are resolved link by link gives the same numbers as above (370 of 381 exact, precision 97.8 %, recall 100 %, 17 wrong calls): `cobra` holds no chain whose links the name alone could not tell apart, so the step is not visible there. It is pinned by the golden file `languages/go/tests/results.go` and the resolver tests; a corpus with such chains would show it.
+
 ### Type parameter constraints (ADR 0243, issue #1805, 2026-12-16)
 
 A receiver whose declared type is a constrained type parameter is searched in the constraint (`where T : IShape`, `<T extends Shape>`, `T: Shape`, `T extends Shape`). Java, `measure.py java --samples 300 --seed 1` on the pinned gson, before and after the pack change (same binary, `--languages` of `origin/main` against the changed packs): 177 of 300 exact, precision 53.1 %, recall 87.4 %, 1826 uses, in both runs and for every one of the 293 symbols that the reference tool answers for. gson holds no call on a receiver of a constrained type parameter, so the corpus shows no loss of recall and no gain; the gain is shown by the tests (`tests/type_parameter_bounds.rs`, `generics.cs` of the C# pack). Not measured: C# (no .NET SDK in the container), Rust and TypeScript (their reference tools need the network and a long run).
