@@ -4,7 +4,7 @@
 
 use crate::consts::{
     ACCENT_FOLDS, LEADING_ZERO, LETTER_PAIR_FOLDS, MARK_FIRST_RANK, MARK_ORDER, MARK_OTHER_CLASS,
-    NUMBER_CLASS, UTF8_MAX_BYTES,
+    NUL, NUMBER_CLASS, UTF8_MAX_BYTES,
 };
 
 /// The key of a text in a sorted list; keys compare in the order the browser sorts the texts.
@@ -61,7 +61,7 @@ fn push_mark(bytes: &mut Vec<u8>, mark: char) {
 
 /// Writes a character as its UTF-8 bytes, which compare like the code points.
 fn push_char(bytes: &mut Vec<u8>, letter: char) {
-    let mut buffer = [0_u8; UTF8_MAX_BYTES];
+    let mut buffer = [NUL; UTF8_MAX_BYTES];
     bytes.extend_from_slice(letter.encode_utf8(&mut buffer).as_bytes());
 }
 
