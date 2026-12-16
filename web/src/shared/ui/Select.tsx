@@ -1,4 +1,4 @@
-import { type JSX, splitProps } from "solid-js";
+import { createEffect, type JSX, splitProps } from "solid-js";
 import { SELECT_OWN_PROPS } from "./consts";
 import { cx } from "./cx";
 import styles from "./Controls.module.css";
@@ -14,10 +14,23 @@ export type SelectProps = Omit<JSX.SelectHTMLAttributes<HTMLSelectElement>, "ref
  * `sortedOptions()` (values are sorted alphabetically). */
 export function Select(props: SelectProps) {
   const [own, rest] = splitProps(props, SELECT_OWN_PROPS);
+  let element: HTMLSelectElement | undefined;
+  // The value is set before the options exist when they are made by `<For>`; the browser then
+  // shows the first option. Setting it again once the options are there (and whenever it changes)
+  // makes the dropdown show what the state says.
+  createEffect(() => {
+    const wanted = props.value;
+    if (element && wanted !== undefined) {
+      element.value = String(wanted);
+    }
+  });
   return (
     <select
       {...rest}
-      ref={own.ref}
+      ref={(node) => {
+        element = node;
+        own.ref?.(node);
+      }}
       class={cx(styles.select, own.small === true && styles.small, own.class)}
     >
       {props.children}
