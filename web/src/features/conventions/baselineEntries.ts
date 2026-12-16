@@ -4,7 +4,7 @@ import { failed, type Failure } from "../explorer/failure";
 import { COMMAND, ENTRY_KEY_SEPARATOR, ENTRY_STATE, type EntryState } from "./consts";
 import { runConventionsCheck } from "./conventions";
 import { createEntryList } from "./entryList";
-import type { BaselineEdited, BaselineEntry, ConventionsOut, Finding } from "./types";
+import type { BaselineEdited, BaselineEntry } from "./types";
 
 /** What names an entry: its rule, path and symbol. */
 export const entryKey = (entry: { rule: string; path: string; symbol: string }): string =>
@@ -14,19 +14,9 @@ export const entryKey = (entry: { rule: string; path: string; symbol: string }):
 type Named = { rule: string; path: string; symbol: string };
 const named = ({ rule, path, symbol }: Named): Named => ({ rule, path, symbol });
 
-/** Whether a finding of the last check matches the entry: then the finding is still there. */
-export function findingOf(answer: ConventionsOut, entry: BaselineEntry): Finding | undefined {
-  const key = entryKey(entry);
-  return answer.findings.find(
-    (finding) =>
-      finding.known === true &&
-      entryKey({ rule: finding.code, path: finding.path, symbol: finding.symbol }) === key,
-  );
-}
-
-/** The state of an entry from the last check. */
-export const stateOf = (answer: ConventionsOut, entry: BaselineEntry): EntryState =>
-  findingOf(answer, entry) === undefined ? ENTRY_STATE.done : ENTRY_STATE.open;
+/** The state of an entry from the last check, as the server read it when it listed the entries. */
+export const stateOf = (entry: BaselineEntry): EntryState =>
+  entry.done ? ENTRY_STATE.done : ENTRY_STATE.open;
 
 /** The entries of the baseline of one project as the server lists them. */
 const createBaselineList = (project: number) =>

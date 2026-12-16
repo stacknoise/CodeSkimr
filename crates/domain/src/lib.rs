@@ -52,6 +52,7 @@ mod statistics;
 mod symbol;
 mod test_reach;
 mod text;
+mod text_order;
 mod tool;
 mod type_neighbours;
 mod vocabulary;
@@ -72,8 +73,8 @@ pub use compare::{
 };
 pub use compare_filter::{ChangeCause, ChangeFilter};
 pub use compare_sort::{
-    ChangeColumn, ChangeSort, MetricColumn, MetricSort, SortKey, compare_metric_changes,
-    sort_keyed, sorted_subjects,
+    ChangeColumn, ChangeSort, MetricColumn, MetricSort, SortKey, compare_metric_changes, owner_of,
+    short_of, sort_keyed, sorted_subjects,
 };
 pub use consts::{
     COLUMN_OFFSET, LINE_OFFSET, MODULE_NAME_SEPARATOR, NAME_SEPARATOR, TESTS_DIRECT_MAX_DEPTH,
@@ -148,6 +149,7 @@ pub use statistics::{
 pub use symbol::{CallForm, Symbol, SymbolId, SymbolKind, SymbolName, SymbolOrigin, Visibility};
 pub use test_reach::{ReachState, TestReach, reach_from_tests};
 pub use text::{DecodedText, TextEncoding, decode_source};
+pub use text_order::{TextKey, text_key};
 pub use tool::{
     Ceiling, PrereleaseSpec, RequirementFormat, RequirementSpec, RollForwardSpec, ToolEntry,
     ToolFinding, ToolReport, ToolRole, ToolState,

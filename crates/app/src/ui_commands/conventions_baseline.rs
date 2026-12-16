@@ -66,6 +66,7 @@ impl Command for ConventionsBaseline {
             .check_project(*request.principal, request.input.project)?;
         let report = run.checked.report;
         let written = write_baseline(&run.root, &report)?;
+        self.ports.found.forget(request.input.project);
         Ok(Rewritten {
             written,
             added: report.findings.len(),

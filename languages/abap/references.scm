@@ -105,6 +105,10 @@
 ; method, and the object in front of the interface is not.
 (_ (identifier) @receiver . (operator) @_tilde . (identifier) @name . (parenthesized_group)
   (#eq? @_tilde "~"))
+; A call on the result of a call (`zcl_y=>get( )->m( )`, `get( )->m( )`): the result type of the
+; callable `get` tells the type of the receiver (ADR 0206, ADR 0231).
+(_ (identifier) @receiver.call . (parenthesized_group) . (operator) @_arrow . (identifier) @name . (parenthesized_group)
+  (#eq? @_arrow "->"))
 ; `CALL METHOD obj->name`, `CALL METHOD cls=>name`
 (statement . (identifier) @_call . (identifier) @_method . (identifier) @receiver . (operator) @_op . (identifier) @name
   (#match? @_call "^(?i)call$")
@@ -148,6 +152,13 @@
 (inline_data_statement "(" . (identifier) @field ")" . (operator) @_assign . (identifier) @_new . (identifier) @declared_type
   (#eq? @_assign "=")
   (#match? @_new "^(?i)(new|cast)$"))
+; A variable that holds a call result (`DATA(lo) = zcl_y=>get( )`, `DATA(lo) = get( )`,
+; `DATA(lo) = lo_a->get( )`): the result type of the callable gives its type (ADR 0206, ADR 0231).
+(inline_data_statement "(" . (identifier) @field ")" . (operator) @_assign . (identifier) @declared_call . (parenthesized_group) .
+  (#eq? @_assign "="))
+(inline_data_statement "(" . (identifier) @field ")" . (operator) @_assign . (identifier) . (operator) @_access . (identifier) @declared_call . (parenthesized_group) .
+  (#eq? @_assign "=")
+  (#match? @_access "^(=>|->)$"))
 (statement (identifier) @_data . (text_symbol_key) @field
   (#match? @_data "^(?i)(data|final)$"))
 

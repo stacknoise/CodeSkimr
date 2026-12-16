@@ -658,6 +658,12 @@ pub const CLI_SCOPE_COVERED: &str = "covered";
 /// Value of the select key that marks a language or folder that scans leave out.
 pub const CLI_SCOPE_LEFT_OUT: &str = "left_out";
 
+/// Names of the arguments of the messages of `codeskimr agent-setup`.
+pub mod agent_setup_arg {
+    /// `{ $file }`: the file a text belongs into.
+    pub const FILE: &str = "file";
+}
+
 /// Names of the arguments of the messages of `codeskimr mcp-stats`.
 pub mod stats_arg {
     /// `{ $calls }`: number of calls.

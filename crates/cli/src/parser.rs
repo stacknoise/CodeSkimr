@@ -16,6 +16,7 @@ use codeskimr_codes::i18n::{
 };
 use codeskimr_i18n::Messages;
 
+use crate::agent_setup;
 use crate::args::{
     Action, CheckArgs, CheckFormat, ExportArgs, GlobalOptions, Invocation, McpArgs, OpenArgs,
     Parsed, ScanArgs, ServeArgs, StartArgs,
@@ -26,13 +27,13 @@ use crate::consts::{
     ARG_BRANCH, ARG_CONFIG, ARG_CONSOLE, ARG_CREDENTIAL, ARG_DATA_DIR, ARG_EXPORT_PROJECT,
     ARG_FORMAT, ARG_HTML, ARG_INCLUDE_KNOWN, ARG_JSON, ARG_LANGUAGES, ARG_MARKDOWN, ARG_NAME,
     ARG_NO_BROWSER, ARG_PATHS, ARG_PRINT_URL, ARG_PROJECT, ARG_SET, ARG_SOURCE, ARG_STRICT,
-    ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_ALERTS,
-    COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL, COMMAND_EXPORT,
-    COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_MCP_STATS, COMMAND_OPEN,
-    COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN, FORMAT_SARIF,
-    OVERRIDE_SEPARATOR, TOOLS_ALL, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT,
+    ARG_TOOLS, ARG_UPDATE_BASELINE, ARG_WATCH, BINARY_NAME, CHECK_FORMATS, COMMAND_AGENT_SETUP,
+    COMMAND_ALERTS, COMMAND_ANNOTATIONS, COMMAND_CHECK, COMMAND_CODES, COMMAND_CREDENTIAL,
+    COMMAND_EXPORT, COMMAND_INSTRUCTIONS, COMMAND_LEVEL2, COMMAND_MCP, COMMAND_MCP_STATS,
+    COMMAND_OPEN, COMMAND_SCAN, COMMAND_SCOPE, COMMAND_SERVE, FORMAT_JSON, FORMAT_MARKDOWN,
+    FORMAT_SARIF, OVERRIDE_SEPARATOR, TOOLS_CORE, VALUE_BRANCH, VALUE_DIR, VALUE_EXPORT_PROJECT,
     VALUE_FILE, VALUE_FORMAT, VALUE_ID, VALUE_NAME, VALUE_OVERRIDE, VALUE_PATH, VALUE_SOURCE,
-    VALUE_TOOLS, VERSION,
+    VERSION,
 };
 use crate::credential;
 use crate::error::CliError;
@@ -84,6 +85,7 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
         .subcommand(export_command(messages, language)?)
         .subcommand(scope::command(&say)?)
         .subcommand(mcp_stats::command(&say)?)
+        .subcommand(agent_setup::command(&say)?)
         .subcommand(credential::command(&say)?)
         .subcommand(consent::command(&say)?)
         .subcommand(notes::annotations_command(&say)?)
@@ -94,14 +96,7 @@ fn definition(messages: &Messages, language: &str) -> Result<Command, CliError> 
             Command::new(COMMAND_MCP)
                 .about(say(CLI_CMD_MCP)?)
                 .arg(path_arg(ARG_PROJECT, VALUE_DIR, say(CLI_ARG_PROJECT)?))
-                .arg(
-                    Arg::new(ARG_TOOLS)
-                        .long(ARG_TOOLS)
-                        .value_name(VALUE_TOOLS)
-                        .value_parser([TOOLS_ALL, TOOLS_CORE])
-                        .default_value(TOOLS_ALL)
-                        .help(say(CLI_ARG_TOOLS)?),
-                ),
+                .arg(agent_setup::tools_arg(say(CLI_ARG_TOOLS)?)),
         )
         .subcommand(Command::new(COMMAND_SERVE).about(say(CLI_CMD_SERVE)?))
         .subcommand(open_command(messages, language)?))
@@ -301,6 +296,7 @@ fn invocation(matches: &ArgMatches) -> Result<Invocation, CliError> {
         Some((COMMAND_EXPORT, export)) => Action::Export(export_args(export)),
         Some((COMMAND_SCOPE, scope)) => Action::Scope(scope::args(scope)),
         Some((COMMAND_MCP_STATS, stats)) => Action::McpStats(mcp_stats::args(stats)),
+        Some((COMMAND_AGENT_SETUP, setup)) => Action::AgentSetup(agent_setup::args(setup)),
         Some((name, matches)) if query::is_query(name) => {
             Action::Query(Box::new(query::action(name, matches)))
         }

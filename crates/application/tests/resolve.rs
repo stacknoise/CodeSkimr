@@ -959,6 +959,62 @@ mod tests {
         assert!(found[0].confidence == Confidence::Probable && !found[0].verified);
     }
 
+    /// Two classes `Shop.Cmd` and `Shop.Tool`, both with a method `Next`; `Cmd.Next` returns
+    /// `Cmd`, `Tool.Next` returns `Tool`, and `Cmd.Make` returns `Cmd`. `Run` is a method of both.
+    fn chain_table() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let cmd = table.add(SymbolKind::Class, "Shop.Cmd", None, 1);
+        let tool = table.add(SymbolKind::Class, "Shop.Tool", None, 1);
+        let make = table.add(SymbolKind::Method, "Shop.Cmd.Make", Some(cmd), 1);
+        let next = table.add(SymbolKind::Method, "Shop.Cmd.Next", Some(cmd), 1);
+        let tool_next = table.add(SymbolKind::Method, "Shop.Tool.Next", Some(tool), 1);
+        let run = table.add(SymbolKind::Method, "Shop.Cmd.Run", Some(cmd), 1);
+        table.add(SymbolKind::Method, "Shop.Tool.Run", Some(tool), 1);
+        for (id, returns) in [(make, "Cmd"), (next, "Cmd"), (tool_next, "Tool")] {
+            if let Some(symbol) = table.symbols.iter_mut().find(|s| s.id == id) {
+                symbol.return_type = Some(returns.to_owned());
+            }
+        }
+        let caller = table.add(SymbolKind::Method, "Shop.Cmd.Use", Some(cmd), 2);
+        (table, caller, run, next)
+    }
+
+    fn chained(mut pending: PendingReference, calls: &[&str]) -> PendingReference {
+        pending.receiver = Some(Receiver::Chain(
+            calls
+                .iter()
+                .map(|call| QualifiedName::new(*call).expect("call"))
+                .collect(),
+        ));
+        pending
+    }
+
+    #[test]
+    fn a_chain_looks_each_call_up_among_the_members_of_the_type_before_it() {
+        let (table, caller, run, _) = chain_table();
+        // `Make().Next().Run()`: `Next` alone is ambiguous (Cmd and Tool disagree), but `Make`
+        // returns `Cmd`, so `Next` is `Cmd.Next`, which returns `Cmd`, so `Run` is `Cmd.Run`.
+        let call = chained(
+            occurrence(caller, 2, ReferenceKind::Call, "Run"),
+            &["Make", "Next"],
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [run]);
+    }
+
+    #[test]
+    fn a_chain_whose_link_is_unknown_leaves_the_receiver_unknown() {
+        let (table, caller, _, _) = chain_table();
+        // `Missing` is no callable: nothing is known, so both `Run` methods are candidates.
+        let call = chained(
+            occurrence(caller, 2, ReferenceKind::Call, "Run"),
+            &["Make", "Missing"],
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|r| r.confidence == Confidence::Probable));
+    }
+
     #[test]
     fn a_call_through_a_module_qualifier_resolves_by_scope_as_before() {
         let mut table = Table::default();
@@ -1088,5 +1144,38 @@ mod tests {
         let found = resolve(&shop.table, &[seed, call]);
         let calls = of_kind(&found, ReferenceKind::Call);
         assert_eq!(calls, [shop.interface_print, shop.printer_print]);
+    }
+
+    #[test]
+    fn the_result_does_not_depend_on_the_number_of_workers() {
+        let shop = shop();
+        let pending: Vec<PendingReference> = (0..6000_u32)
+            .flat_map(|line| {
+                let mut one = occurrence(shop.save, 2, ReferenceKind::TypeUse, "Printer");
+                let at = Position { line, column: 1 };
+                one.span = Span::new(at, at).expect("span");
+                let call = typed(
+                    occurrence(shop.save, 2, ReferenceKind::Call, "Print"),
+                    "IPrinter",
+                );
+                [one.clone(), one, call]
+            })
+            .collect();
+        let run = |workers: usize| {
+            ScopedResolver::default()
+                .with_workers(workers)
+                .resolve(
+                    &shop.table.symbols,
+                    &pending,
+                    &Reach::default(),
+                    (&IdSequence::starting_at(1), &CancelToken::new()),
+                )
+                .expect("resolves")
+        };
+        let single = run(1);
+        assert!(single.references.len() > 6000);
+        for workers in [2, 4, 8] {
+            assert_eq!(run(workers), single, "{workers} workers");
+        }
     }
 }

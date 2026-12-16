@@ -5,8 +5,7 @@
 //! MCP tool `check_conventions` (ADR 0035). It stores nothing and takes no path from the caller:
 //! the folder is the one the project was registered with.
 
-use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use codeskimr_application::{
     access,
@@ -18,6 +17,8 @@ use codeskimr_cli::GlobalOptions;
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{FolderPath, Permission, Principal, ProjectId, ProjectSource, SnapshotId};
 use codeskimr_mcp::conventions_answer;
+use codeskimr_screens::conventions_findings::{Found, KeptFindings, split_findings};
+use codeskimr_screens::conventions_runs::{RunGuard, Runs};
 use codeskimr_screens::symbol_refs::attach_symbol_refs;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -48,50 +49,8 @@ pub struct ConventionsPorts {
     pub(super) locations: Locations,
     /// The projects being checked right now: a project is checked by one run at a time.
     pub(super) running: Runs,
-}
-
-/// The projects with a running check; a second check of the same project is refused (`PRJ-304`),
-/// so a double click or a second tab cannot start several full analyses of one folder.
-#[derive(Debug, Default)]
-pub struct Runs {
-    projects: Arc<Mutex<BTreeSet<u64>>>,
-}
-
-/// Marks a project as being checked until it is dropped.
-#[derive(Debug)]
-pub struct RunGuard {
-    projects: Arc<Mutex<BTreeSet<u64>>>,
-    project: u64,
-}
-
-impl Runs {
-    /// Marks `project` as being checked.
-    ///
-    /// # Errors
-    /// `PRJ-304` if a check of the project is running already.
-    pub fn begin(&self, project: u64) -> Result<RunGuard, CodedError> {
-        let fresh = self
-            .projects
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(project);
-        if !fresh {
-            return Err(CodedError::new(ErrorCode::CheckInProgress));
-        }
-        Ok(RunGuard {
-            projects: Arc::clone(&self.projects),
-            project,
-        })
-    }
-}
-
-impl Drop for RunGuard {
-    fn drop(&mut self) {
-        self.projects
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&self.project);
-    }
+    /// The findings of the last check of each project, which the windows of the screen are cut from.
+    pub(super) found: Found,
 }
 
 /// A folder project that is being checked: its folder and what the check found. The project stays
@@ -169,23 +128,44 @@ impl Command for ConventionsCheck {
     /// - The coded failure of the configuration, the language packs or the file discovery.
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;
-        let run = self
-            .ports
-            .check_project(*request.principal, request.input.project)?;
-        let project = run.id;
-        // The screen filters and sorts the whole list, so it gets every finding: the cap
-        // `mcp.max_limit` is for agents over MCP, not for the screen.
+        self.ports
+            .check_and_keep(*request.principal, request.input.project)
+    }
+}
+
+impl KeptFindings for ConventionsPorts {
+    fn findings(&self, principal: Principal, project: u64) -> Result<Arc<Vec<Value>>, CodedError> {
+        if self.found.of(project).is_none() {
+            self.check_and_keep(principal, project)?;
+        }
+        Ok(self.found.of(project).unwrap_or_default())
+    }
+}
+
+impl ConventionsPorts {
+    /// Checks the project and keeps its findings for `conventions.findings` (ADR 0244); the answer
+    /// holds the figures and the gaps, not the findings.
+    ///
+    /// # Errors
+    /// The failures of `check_project`.
+    pub(super) fn check_and_keep(
+        &self,
+        principal: Principal,
+        project: u64,
+    ) -> Result<Value, CodedError> {
+        let run = self.check_project(principal, project)?;
+        // The whole list is kept: the cap `mcp.max_limit` is for agents over MCP, not for the screen.
         let mut answer = conventions_answer(run.checked.report, u32::MAX, true)
             .map_err(CodedError::caused_by)?;
         let snapshot = self
-            .ports
             .index
-            .latest_snapshot(project)
+            .latest_snapshot(run.id)
             .inspect_err(|error| tracing::warn!(code = error.code().id()))
             .ok()
             .flatten()
             .map(|snapshot| snapshot.id);
-        attach_symbols(self.ports.index.as_ref(), snapshot, &mut answer);
+        attach_symbols(self.index.as_ref(), snapshot, &mut answer);
+        self.found.store(project, split_findings(&mut answer));
         Ok(answer)
     }
 }

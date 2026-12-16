@@ -66,6 +66,16 @@ describe("the drawer", () => {
     expect(within(alert).getByRole("button", { name: "Copy details" })).toBeTruthy();
   });
 
+  it("titles an alert with the symbol name and shows the path greyed below it", async () => {
+    serveAlerts([REMOVED]);
+    await renderDrawer();
+    fireEvent.click(await screen.findByRole("button", { name: "Alerts, 1 open" }));
+    const name = await screen.findByText("Save");
+    expect(name.tagName).toBe("B");
+    expect(screen.getByText("Shop.Orders.IOrderRepository")).toBeTruthy();
+    expect(screen.queryByText("Shop.Orders.IOrderRepository.Save")).toBeNull();
+  });
+
   it("opens from the bell with the tabs and their counters, and shows the alerts as text", async () => {
     serveAlerts();
     await renderDrawer();

@@ -184,3 +184,73 @@ pub const MCP_LOG_STATS_DESCRIPTION: &str = i18n::COMMAND_MCP_LOG_STATS_DESCRIPT
 pub const MCP_STATS_SESSIONS_MAX: usize = 50;
 /// The version of the answer of `mcp_log.stats`.
 pub const MCP_STATS_SCHEMA: u32 = 2;
+
+/// Id of the command that lists a window of the findings of the last convention check (ADR 0244).
+pub const CONVENTIONS_FINDINGS_COMMAND: &str = "conventions.findings";
+/// Title key of `conventions.findings`.
+pub const CONVENTIONS_FINDINGS_TITLE: &str = i18n::COMMAND_CONVENTIONS_FINDINGS_TITLE;
+/// Description key of `conventions.findings`.
+pub const CONVENTIONS_FINDINGS_DESCRIPTION: &str = i18n::COMMAND_CONVENTIONS_FINDINGS_DESCRIPTION;
+/// How many findings a window holds when the caller names no limit.
+pub const FINDINGS_WINDOW_DEFAULT: usize = 100;
+/// The most findings one window may hold.
+pub const FINDINGS_WINDOW_MAX: usize = 1000;
+/// Member of a finding that holds the code of its rule.
+pub const FINDING_CODE: &str = "code";
+/// Member of a finding that holds its severity word.
+pub const FINDING_SEVERITY: &str = "severity";
+/// Member of a finding that holds its path below the project.
+pub const FINDING_PATH: &str = "path";
+/// Member of a finding that holds its first line.
+pub const FINDING_LINE: &str = "line";
+/// Member of a finding that is `true` for a finding of the baseline.
+pub const FINDING_KNOWN: &str = "known";
+/// The members of a finding that hold what the rule measures, in the order the first one set wins.
+pub const FINDING_MEASURES: [&str; 4] = ["lines", "value", "literals", "similarity_percent"];
+
+/// Id of the command that builds the texts of the setup help for agents (ADR 0248).
+pub const AGENT_SETUP_GET: &str = "agent_setup.get";
+/// Title key of `agent_setup.get`.
+pub const AGENT_SETUP_GET_TITLE: &str = i18n::COMMAND_AGENT_SETUP_GET_TITLE;
+/// Description key of `agent_setup.get`.
+pub const AGENT_SETUP_GET_DESCRIPTION: &str = i18n::COMMAND_AGENT_SETUP_GET_DESCRIPTION;
+/// The longest folder path the setup help accepts, in bytes. Fixed limit (ADR 0248).
+pub const AGENT_SETUP_FOLDER_MAX: usize = 4096;
+/// The text of the section for `CLAUDE.md` that the setup help shows (ADR 0248).
+pub const AGENT_SETUP_INSTRUCTIONS: &str = include_str!("../templates/agent-setup/claude-md.md");
+/// The example of hooks for the settings of an agent that the setup help shows (ADR 0248).
+pub const AGENT_SETUP_HOOKS: &str = include_str!("../templates/agent-setup/hooks.json");
+/// Id of the part with the entry for `.mcp.json`.
+pub const AGENT_SETUP_PART_MCP: &str = "mcp";
+/// Id of the part with the section for `CLAUDE.md`.
+pub const AGENT_SETUP_PART_INSTRUCTIONS: &str = "instructions";
+/// Id of the part with the example hooks.
+pub const AGENT_SETUP_PART_HOOKS: &str = "hooks";
+/// The file the entry of the MCP server goes into.
+pub const AGENT_SETUP_FILE_MCP: &str = ".mcp.json";
+/// The file the section of instructions goes into.
+pub const AGENT_SETUP_FILE_INSTRUCTIONS: &str = "CLAUDE.md";
+/// The file the example hooks go into.
+pub const AGENT_SETUP_FILE_HOOKS: &str = ".claude/settings.json";
+/// The format of a part that is JSON.
+pub const AGENT_SETUP_FORMAT_JSON: &str = "json";
+/// The format of a part that is Markdown.
+pub const AGENT_SETUP_FORMAT_MARKDOWN: &str = "markdown";
+/// Key of the servers in the file `.mcp.json`.
+pub const AGENT_SETUP_KEY_SERVERS: &str = "mcpServers";
+/// Name under which the server is entered.
+pub const AGENT_SETUP_SERVER_NAME: &str = "codeskimr";
+/// Key of the program of a server.
+pub const AGENT_SETUP_KEY_COMMAND: &str = "command";
+/// Key of the arguments of a server.
+pub const AGENT_SETUP_KEY_ARGS: &str = "args";
+/// The program an agent starts.
+pub const AGENT_SETUP_PROGRAM: &str = "codeskimr";
+/// The sub-command of the program that serves MCP.
+pub const AGENT_SETUP_ARG_MCP: &str = "mcp";
+/// The option that names the project folder.
+pub const AGENT_SETUP_ARG_PROJECT: &str = "--project";
+/// The option that chooses the tool profile.
+pub const AGENT_SETUP_ARG_TOOLS: &str = "--tools";
+/// The value of `--tools` for the short tool list.
+pub const AGENT_SETUP_TOOLS_CORE: &str = "core";

@@ -152,6 +152,7 @@ export function writeMapLook(now: MapLook): void {
 export interface BundledLook {
   strength: number;
   onlyViolations: boolean;
+  weak: boolean;
 }
 
 /** The look of the bundled view as the address holds it; a missing or odd part is the default. */
@@ -164,6 +165,7 @@ export function readBundledLook(query: URLSearchParams = readQuery()): BundledLo
   return {
     strength: known ? strength : BUNDLE_STRENGTH.initial,
     onlyViolations: query.get(VIEW_ADDRESS.bundledViolations) === ADDRESS_ON,
+    weak: query.get(VIEW_ADDRESS.bundledWeak) !== ADDRESS_OFF,
   };
 }
 
@@ -172,6 +174,7 @@ export function writeBundledLook(now: BundledLook): void {
   writeQuery({
     [VIEW_ADDRESS.strength]: now.strength === BUNDLE_STRENGTH.initial ? null : String(now.strength),
     [VIEW_ADDRESS.bundledViolations]: now.onlyViolations ? ADDRESS_ON : null,
+    [VIEW_ADDRESS.bundledWeak]: now.weak ? null : ADDRESS_OFF,
   });
 }
 
@@ -189,7 +192,7 @@ export function writePictureShow(show: ShowChoice): void {
 const VIEW_PARTS: Record<string, readonly string[]> = {
   [VIEW.map]: [VIEW_ADDRESS.weak, VIEW_ADDRESS.mapViolations],
   [VIEW.matrix]: Object.values(MATRIX_ADDRESS),
-  [VIEW.bundled]: [VIEW_ADDRESS.strength, VIEW_ADDRESS.bundledViolations],
+  [VIEW.bundled]: [VIEW_ADDRESS.strength, VIEW_ADDRESS.bundledViolations, VIEW_ADDRESS.bundledWeak],
   [VIEW.picture]: [VIEW_ADDRESS.show],
 };
 

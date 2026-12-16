@@ -11,9 +11,11 @@ use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
+use crate::agent_setup::AgentSetupGet;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
+use crate::conventions_findings::{ConventionsFindings, KeptFindings};
 use crate::drift::StatsDrift;
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
@@ -21,6 +23,20 @@ use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
+
+/// Registers the command that lists a window of the convention findings (ADR 0244).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_conventions_findings(
+    registry: &mut Registry,
+    source: Arc<dyn KeptFindings>,
+) -> Result<(), CodedError> {
+    registry
+        .register(ConventionsFindings { source })
+        .map_err(CodedError::caused_by)
+}
 
 /// Registers the commands of the hotspots, the series of a file and the code map.
 ///
@@ -237,4 +253,13 @@ pub fn register_mcp_usage(
     registry
         .register(McpLogStats { log, overview })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the setup help for agents (ADR 0248).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
+    add(registry, AgentSetupGet)
 }

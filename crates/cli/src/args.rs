@@ -121,6 +121,17 @@ pub struct McpArgs {
     pub core_tools: bool,
 }
 
+/// Arguments of `codeskimr agent-setup` (ADR 0248): the texts that set an agent up for a project.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AgentSetupArgs {
+    /// The project folder; the current folder if absent.
+    pub project: Option<PathBuf>,
+    /// Offer the agent only the short tool list (`--tools core`, ADR 0241).
+    pub core_tools: bool,
+    /// Print the answer as JSON.
+    pub json: bool,
+}
+
 /// Arguments of `codeskimr serve`: none yet; the port comes from the setting `server.port`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ServeArgs;
@@ -993,6 +1004,8 @@ pub enum Action {
     Scope(ScopeArgs),
     /// `codeskimr mcp-stats`.
     McpStats(McpStatsArgs),
+    /// `codeskimr agent-setup`.
+    AgentSetup(AgentSetupArgs),
 }
 
 /// A parsed command line.
