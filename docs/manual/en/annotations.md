@@ -70,7 +70,7 @@ The drawer has the tabs Open, Changed, Removed (orphaned targets are listed here
 
 ### Controls
 
-- A click on an alert jumps to the symbol in the explorer.
+- The title of an alert is the symbol name, the path stands greyed below it. A click on the symbol name jumps to the symbol in the explorer.
 - The cross dismisses one alert, "Dismiss all open alerts" dismisses all of a tab after one question.
 - For an orphaned alert, "Reassign" moves the annotation to the closest symbol, "Remove mark" drops the mark.
 - `Esc` closes the drawer.
