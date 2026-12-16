@@ -426,8 +426,14 @@ fn a_switched_off_rule_is_named_in_the_report() {
 }
 
 fn literal_findings(fixture: &Fixture, id: u64) -> usize {
-    let answer = fixture
+    fixture
         .call("conventions.check", json!({ "project": id }))
+        .unwrap();
+    let answer = fixture
+        .call(
+            "conventions.findings",
+            json!({ "project": id, "limit": 1000 }),
+        )
         .unwrap();
     answer["findings"]
         .as_array()

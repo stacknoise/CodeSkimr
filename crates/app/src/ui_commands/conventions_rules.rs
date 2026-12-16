@@ -11,7 +11,7 @@ use codeskimr_application::config::{
     Config, ConfigLayer, ConventionChange, ConventionValue, Conventions, PROJECT_CONFIG_FILE,
     with_conventions,
 };
-use codeskimr_application::conventions::{Detail, Finding, RuleSeverities};
+use codeskimr_application::conventions::RuleSeverities;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::{ErrorCode, Severity};
@@ -19,12 +19,11 @@ use codeskimr_domain::{FolderPath, Permission, ProjectId, ProjectSource};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    CONVENTIONS_DISABLED_KEY, CONVENTIONS_INFO_KEY, CONVENTIONS_MAX_ALLOWED,
-    CONVENTIONS_MAX_ALLOWED_CHARS, CONVENTIONS_MAX_RULES_PER_CALL, CONVENTIONS_MIN_LIMIT,
-    CONVENTIONS_NUMBERS_KEY, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
+    CONVENTIONS_DISABLED_KEY, CONVENTIONS_INFO_KEY, CONVENTIONS_MAX_RULES_PER_CALL,
+    CONVENTIONS_MIN_LIMIT, CONVENTIONS_PREVIEW, CONVENTIONS_PREVIEW_DESCRIPTION,
     CONVENTIONS_PREVIEW_TITLE, CONVENTIONS_RULES, CONVENTIONS_RULES_DESCRIPTION,
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
-    CONVENTIONS_STRINGS_KEY, CONVENTIONS_WARNING_KEY,
+    CONVENTIONS_WARNING_KEY,
 };
 use codeskimr_screens::conventions_limits::{allowed_changes, count_at};
 
