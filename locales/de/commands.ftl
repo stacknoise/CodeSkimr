@@ -294,3 +294,5 @@ command-tests-untested-title = Code ohne Test anzeigen
 command-tests-untested-description = Listet die Aufrufbaren des neuesten Snapshots danach, wie nah Tests sie erreichen: gar nicht, nur indirekt oder direkt. Das ist Erreichbarkeit im Aufrufgraphen, keine Zeilenabdeckung.
 command-tests-for-symbol-title = Tests eines Symbols anzeigen
 command-tests-for-symbol-description = Listet die Tests, die ein Symbol erreichen, nächster zuerst, mit den Schritten und dem ersten Symbol auf dem Weg.
+command-conventions-findings-title = Funde der Konventionsprüfung anzeigen
+command-conventions-findings-description = Listet ein Fenster der Funde der letzten Konventionsprüfung eines Ordnerprojekts. Filter (Text, Regel, Schwere, bekannte Funde) und Sortierung laufen auf dem Server über alle Funde, bevor das Fenster geschnitten wird. Braucht das Recht, Quelltext zu lesen.

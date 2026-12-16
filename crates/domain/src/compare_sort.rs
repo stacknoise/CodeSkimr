@@ -96,11 +96,16 @@ fn cut_of(name: &str) -> Option<(usize, usize)> {
         .max_by_key(|(at, _)| *at)
 }
 
-fn short_of(name: &str) -> &str {
+/// The name of the symbol itself: the part of a qualified name after its last separator.
+#[must_use]
+pub fn short_of(name: &str) -> &str {
     cut_of(name).map_or(name, |(at, length)| &name[at + length..])
 }
 
-fn owner_of(name: &str) -> &str {
+/// Where the symbol lives: the qualified name without the name of the symbol itself; empty for a
+/// name without a separator.
+#[must_use]
+pub fn owner_of(name: &str) -> &str {
     cut_of(name).map(|(at, _)| &name[..at]).unwrap_or_default()
 }
 

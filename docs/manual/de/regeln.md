@@ -76,7 +76,7 @@ Die Seite liest die Dateien so, wie sie jetzt sind, und sieht darum auch Änderu
 
 **Jetzt prüfen** startet die Prüfung für den ganzen Ordner des Projekts. Ein großes Projekt braucht etwa so lange wie die Analyse eines Scans. Der Streifen zeigt, wie viele Dateien geprüft wurden, wie viele Funde es gibt und wie viele Dateien sich nicht analysieren ließen.
 
-Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Pro Fund gibt es diese Knöpfe:
+Über der Tabelle filtern Sie die Funde nach Text, nach Regel und nach Schwere (Fehler, Hinweis, Warnung; angeboten werden nur Schweren, die unter den Funden vorkommen). Der Filter steht in der Adresse der Seite und bleibt beim Zurückgehen erhalten. Die Funde stehen in einer Tabelle, die Sie nach jeder Spalte sortieren und deren Spalten Sie verbreitern können. Das Programm filtert und sortiert alle Funde, egal wie viele es sind, und zeigt sie zu je 100; „Mehr anzeigen“ unter der Tabelle lädt die nächsten. Pro Fund gibt es diese Knöpfe:
 
 | Knopf           | Wirkung                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

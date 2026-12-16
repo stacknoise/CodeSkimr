@@ -247,6 +247,8 @@ pub const RECEIVER_UNKNOWN: &str = "unknown";
 pub const RECEIVER_ROOT: &str = "root";
 /// Stored label of `Receiver::Call`.
 pub const RECEIVER_CALL: &str = "call";
+/// Stored label of `Receiver::Chain`; the names are joined by `NAME_SEPARATOR`.
+pub const RECEIVER_CHAIN: &str = "chain";
 /// Stored label of `Receiver::Free`.
 pub const RECEIVER_FREE: &str = "free";
 

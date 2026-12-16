@@ -241,14 +241,17 @@ use codeskimr_screens::code_map::StatsCodeMap;
 use codeskimr_screens::explain_cache::AiCache;
 
 use crate::scan_lock::FileScanLocks;
+use codeskimr_screens::conventions_findings::{ConventionsFindings, Found};
+use codeskimr_screens::conventions_runs::Runs;
 use codeskimr_screens::drift::StatsDrift;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
+use codeskimr_screens::register::register_conventions_findings;
 use codeskimr_screens::search::{SearchPorts, SearchQuery};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
 pub(crate) use consts::PREFERENCES_FILE;
-use conventions::{ConventionsCheck, ConventionsPorts, Runs};
+use conventions::{ConventionsCheck, ConventionsPorts};
 use conventions_baseline::ConventionsBaseline;
 use conventions_baseline_edit::{ConventionsBaselineEdit, ConventionsBaselineEntries};
 use conventions_export::{ConventionsMarkdown, ConventionsSarif, ExportPorts};
@@ -662,8 +665,10 @@ fn register_conventions(
         global: global.clone(),
         locations: locations.clone(),
         running: Runs::default(),
+        found: Found::default(),
     });
     add_shared!(registry, ports: ports, [ConventionsCheck]);
+    register_conventions_findings(registry, ports.clone())?;
     register_exports(registry, &ports, locations)?;
     add_shared!(registry, ports: ports, [ConventionsRules, ConventionsSet]);
     add_shared!(registry, ports: ports, [ConventionsBaseline, ConventionsBaselineEntries, ConventionsBaselineEdit]);
@@ -958,6 +963,7 @@ fn expose_project_file(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ConventionsSarif>()?;
     api.expose::<ConventionsRules>()?;
     api.expose::<ConventionsSet>()?;
+    api.expose::<ConventionsFindings>()?;
     api.expose::<ConventionsBaseline>()?;
     api.expose::<ConventionsBaselineEntries>()?;
     api.expose::<ConventionsBaselineEdit>()?;

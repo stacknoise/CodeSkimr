@@ -194,6 +194,7 @@ fn the_log_needs_the_token(url: &str, token: &str) {
             "log.clear",
             "conventions.baseline",
             "conventions.check",
+            "conventions.findings",
             "conventions.preview",
             "conventions.set",
             "ui_settings.set_value",

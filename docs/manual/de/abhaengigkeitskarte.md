@@ -189,7 +189,7 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 
 - Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht.
 - Eine Linie ist eine Abhängigkeit zwischen zwei Modulen.
-- Rote Linien sind Verstöße gegen die Schichten. Sie sind nur rot, solange ein Modul gewählt ist, das sie berühren, oder bei „Nur Verstöße“; sonst bleiben sie blass wie die übrigen Linien.
+- Rote Linien sind Verstöße gegen die Schichten. Sie sind immer rot und liegen über den übrigen Linien, schwerere Linien verdecken sie also nie. Ist „Alle Verbindungen schwach“ an (Standard), treten Verstöße, die das gewählte Modul nicht berühren, etwas zurück, bleiben aber gut sichtbar.
 - Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
 
 ### Bedienung
@@ -197,6 +197,7 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 - Wählen Sie ein Modul, im Bild oder in der Liste rechts: Dann treten die Linien hervor, was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten, der es berührt (rot). Der Rest wird abgeblendet.
 - Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen. Ein Druck auf eine davon wählt das Modul auf der anderen Seite.
 - „Nur Verstöße“ zeigt nur die roten Linien.
+- „Alle Verbindungen schwach“ lässt alle Linien zurücktreten, die das gewählte Modul nicht berühren; ohne den Schalter bleiben alle Linien voll sichtbar.
 
 ### Was Sie ablesen können
 
@@ -204,7 +205,7 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Gibt es Stränge, die quer durch das Projekt laufen? | Ein dicker Strang zwischen zwei Gruppen von Modulen zeigt eine starke Kopplung.                             |
 | Welches Modul ist ein Dreh- und Angelpunkt?         | Ein Modul, von dem viele Linien in alle Richtungen gehen. Wählen Sie es, um zu sehen, ob die Kante rot ist. |
-| Gibt es Verstöße gegen die Schichten?               | Rote Linien, sobald Sie ein Modul wählen, das sie berühren; „Nur Verstöße“ zeigt nur sie, in Rot.           |
+| Gibt es Verstöße gegen die Schichten?               | Rote Linien, immer sichtbar und über den anderen; „Nur Verstöße“ zeigt nur sie.           |
 | Wo finde ich genaue Zahlen?                         | Das Bild taugt für die Gesamtform; genaue Zahlen und die Stellen im Code gibt es in der [Matrix](#matrix).  |
 
 ### Beispiel
