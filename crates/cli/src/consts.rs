@@ -862,6 +862,10 @@ pub mod key {
     pub const IN_CYCLE: &str = "in_cycle";
     /// Field of the answer about modules: the rings.
     pub const CYCLES: &str = "cycles";
+    /// Field of the answer about modules: the rings that only probable references close.
+    pub const POSSIBLE_CYCLES: &str = "possible_cycles";
+    /// Field of a possible ring: the dependencies that no certain reference shows.
+    pub const UNSURE: &str = "unsure";
     /// Field of the answer about modules: the modules that stand out.
     pub const RISKS: &str = "risks";
     /// Field of a ring: the dependencies to remove to end it.

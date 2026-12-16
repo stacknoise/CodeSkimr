@@ -8,9 +8,10 @@ use codeskimr_codes::i18n::{
     CLI_QUERY_MODULES_CYCLE, CLI_QUERY_MODULES_CYCLES, CLI_QUERY_MODULES_FLAG_CYCLE,
     CLI_QUERY_MODULES_FLAG_VIOLATIONS, CLI_QUERY_MODULES_HEAD, CLI_QUERY_MODULES_LAYER,
     CLI_QUERY_MODULES_LINE, CLI_QUERY_MODULES_NONE, CLI_QUERY_MODULES_PLACE,
-    CLI_QUERY_MODULES_PLACES_HEAD, CLI_QUERY_MODULES_PLACES_NONE, CLI_QUERY_MODULES_RESOLVE,
-    CLI_QUERY_MODULES_RISK, CLI_QUERY_MODULES_RISKS, CLI_QUERY_MODULES_STABILITY,
-    CLI_QUERY_MODULES_STABILITY_NONE, CLI_QUERY_MODULES_VIOLATION, CLI_QUERY_MODULES_VIOLATIONS,
+    CLI_QUERY_MODULES_PLACES_HEAD, CLI_QUERY_MODULES_PLACES_NONE, CLI_QUERY_MODULES_POSSIBLE_CYCLE,
+    CLI_QUERY_MODULES_POSSIBLE_CYCLES, CLI_QUERY_MODULES_RESOLVE, CLI_QUERY_MODULES_RISK,
+    CLI_QUERY_MODULES_RISKS, CLI_QUERY_MODULES_STABILITY, CLI_QUERY_MODULES_STABILITY_NONE,
+    CLI_QUERY_MODULES_UNSURE, CLI_QUERY_MODULES_VIOLATION, CLI_QUERY_MODULES_VIOLATIONS,
 };
 use codeskimr_i18n::{FluentValue, I18nError};
 use serde_json::Value;
@@ -115,8 +116,13 @@ fn places_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18n
     Ok(lines)
 }
 
-/// A ring: the way round it and the dependencies to remove to end it.
-fn cycle_lines(speak: &Speaker<'_>, ring: &Value) -> Result<Vec<String>, I18nError> {
+/// A ring: the way round it, then the dependencies named by `edges` (to take away to end it, or
+/// the ones only probable references show).
+fn ring_lines(
+    speak: &Speaker<'_>,
+    ring: &Value,
+    (head, edges, item): (&str, &str, &str),
+) -> Result<Vec<String>, I18nError> {
     let chain: Vec<String> = entries(ring, key::MODULES)
         .iter()
         .filter_map(Value::as_str)
@@ -126,9 +132,9 @@ fn cycle_lines(speak: &Speaker<'_>, ring: &Value) -> Result<Vec<String>, I18nErr
         (arg::MODULES, FluentValue::from(chain.len())),
         (arg::CHAIN, text(chain.join(CHAIN_JOIN))),
     ];
-    let mut lines = vec![speak.say(CLI_QUERY_MODULES_CYCLE, &numbers)?];
-    for edge in entries(ring, key::RESOLUTION) {
-        let said = speak.say(CLI_QUERY_MODULES_RESOLVE, &edge_arguments(edge))?;
+    let mut lines = vec![speak.say(head, &numbers)?];
+    for edge in entries(ring, edges) {
+        let said = speak.say(item, &edge_arguments(edge))?;
         lines.push([LIST_INDENT, said.as_str()].concat());
     }
     Ok(lines)
@@ -159,6 +165,50 @@ fn risk_line(speak: &Speaker<'_>, found: &Value) -> Result<String, I18nError> {
     speak.say(CLI_QUERY_MODULES_RISK, &numbers)
 }
 
+/// The lines of the rings of one list of the answer with their heading: the heading, the list of
+/// the answer, and for each ring its line, the field of its dependencies and their line.
+fn ring_section(
+    speak: &Speaker<'_>,
+    (answer, name): (&Value, &str),
+    (head, ring): (&str, (&str, &str, &str)),
+) -> Result<Vec<String>, I18nError> {
+    let rings = entries(answer, name);
+    if rings.is_empty() {
+        return Ok(Vec::new());
+    }
+    let shown = [(arg::SHOWN, FluentValue::from(rings.len()))];
+    let mut lines = vec![speak.say(head, &shown)?];
+    for found in rings {
+        lines.extend(ring_lines(speak, found, ring)?);
+    }
+    Ok(lines)
+}
+
+/// The certain rings and then the possible ones, each with its heading.
+fn ring_sections(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
+    let certain = (
+        CLI_QUERY_MODULES_CYCLE,
+        key::RESOLUTION,
+        CLI_QUERY_MODULES_RESOLVE,
+    );
+    let mut lines = ring_section(
+        speak,
+        (answer, key::CYCLES),
+        (CLI_QUERY_MODULES_CYCLES, certain),
+    )?;
+    let possible = (
+        CLI_QUERY_MODULES_POSSIBLE_CYCLE,
+        key::UNSURE,
+        CLI_QUERY_MODULES_UNSURE,
+    );
+    lines.extend(ring_section(
+        speak,
+        (answer, key::POSSIBLE_CYCLES),
+        (CLI_QUERY_MODULES_POSSIBLE_CYCLES, possible),
+    )?);
+    Ok(lines)
+}
+
 /// The modules of the answer, then the rings, the dependencies against the layering and the
 /// modules that stand out, each only if there are any.
 pub(crate) fn modules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<String>, I18nError> {
@@ -177,14 +227,7 @@ pub(crate) fn modules_lines(speak: &Speaker<'_>, answer: &Value) -> Result<Vec<S
     for found in modules {
         lines.push([LIST_INDENT, module_line(speak, found)?.as_str()].concat());
     }
-    let rings = entries(answer, key::CYCLES);
-    if !rings.is_empty() {
-        let shown = [(arg::SHOWN, FluentValue::from(rings.len()))];
-        lines.push(speak.say(CLI_QUERY_MODULES_CYCLES, &shown)?);
-        for ring in rings {
-            lines.extend(cycle_lines(speak, ring)?);
-        }
-    }
+    lines.extend(ring_sections(speak, answer)?);
     let violations = json_list(answer, key::VIOLATIONS);
     lines.extend(section(
         speak,

@@ -21,6 +21,7 @@ use crate::answers;
 use crate::codec::{Cols, column_int, label_from, small_from};
 use crate::consts::{KEPT_WALKS, PRAGMA_DATA_VERSION};
 use crate::error::{StorageError, StorageResult};
+use crate::possible_graph;
 use crate::sql;
 use crate::store::{Build, Kept, ProjectDb};
 
@@ -224,6 +225,23 @@ impl ProjectDb {
     pub fn namespace_graph(&self, snapshot: SnapshotId) -> Result<NamespaceGraph, CodedError> {
         self.built((&self.graphs, Build::Graph), snapshot, answers::namespaces)
             .map_err(CodedError::from)
+    }
+
+    /// The namespace graph of a snapshot with the dependencies that only probable references
+    /// show, besides the certain ones (issue #1844). Kept like [`Self::namespace_graph`].
+    ///
+    /// # Errors
+    /// A coded `STO` failure.
+    pub fn possible_namespace_graph(
+        &self,
+        snapshot: SnapshotId,
+    ) -> Result<NamespaceGraph, CodedError> {
+        self.built(
+            (&self.possible_graphs, Build::PossibleGraph),
+            snapshot,
+            possible_graph::possible_namespaces,
+        )
+        .map_err(CodedError::from)
     }
 
     /// The types around one type of a snapshot; `None` if the symbol is not a type of it. The

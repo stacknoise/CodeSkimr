@@ -405,6 +405,12 @@ cli-query-modules-resolve = Ending it takes away { $from } -> { $to } ({ $count 
     [one] 1 place
    *[other] { $count } places
 })
+cli-query-modules-possible-cycles = Possible cycles (only through probable references): { $shown }
+cli-query-modules-possible-cycle = { $modules } modules in a possible ring: { $chain }
+cli-query-modules-unsure = Only probable: { $from } -> { $to } ({ $count ->
+    [one] 1 place
+   *[other] { $count } places
+})
 cli-query-modules-violations = Against the layering: { $shown }
 cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_layer }): { $count ->
     [one] 1 place

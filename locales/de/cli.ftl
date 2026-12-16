@@ -405,6 +405,12 @@ cli-query-modules-resolve = Beenden lässt er sich mit dem Wegnehmen von { $from
     [one] 1 Stelle
    *[other] { $count } Stellen
 })
+cli-query-modules-possible-cycles = Mögliche Zyklen (nur über wahrscheinliche Verweise): { $shown }
+cli-query-modules-possible-cycle = { $modules } Module im möglichen Ring: { $chain }
+cli-query-modules-unsure = Nur wahrscheinlich: { $from } -> { $to } ({ $count ->
+    [one] 1 Stelle
+   *[other] { $count } Stellen
+})
 cli-query-modules-violations = Gegen die Schichtung: { $shown }
 cli-query-modules-violation = { $from } ({ $from_layer }) -> { $to } ({ $to_layer }): { $count ->
     [one] 1 Stelle
