@@ -329,10 +329,15 @@ impl HtmlExport {
             .iter()
             .map(|(id, symbol)| (symbol.qualified_name.as_str(), *id))
             .collect();
-        let explanations =
-            self.parts
-                .explanations
-                .collect(principal, ProjectId::new(project), &by_name)?;
+        let explanations = self.parts.explanations.collect(
+            (principal, ProjectId::new(project)),
+            &by_name,
+            &|done, total| {
+                tracked.check()?;
+                tracked.step(done, total);
+                Ok(())
+            },
+        )?;
         Ok(Data {
             format: EXPORT_FORMAT,
             snapshot: snapshot.id.get(),
