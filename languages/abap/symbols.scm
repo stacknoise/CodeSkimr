@@ -17,6 +17,30 @@
 ; The methods of an interface have no implementation, so the declaration is the symbol.
 (interface_definition (methods_declaration (method_entry name: (identifier) @name) @symbol.method))
 
+; The result type of a method (ADR 0206): `RETURNING VALUE(r) TYPE REF TO zcl_y` names the type
+; `zcl_y`. A method of an interface is a symbol where it is declared, so the result type is captured
+; with the symbol. A method of a class is a symbol at its implementation, which does not repeat the
+; result; the pattern has no `@symbol` but the class (`@owner`) and the method (`@name`), so the
+; adapter gives the implementation of that method of that class the type.
+(interface_definition (methods_declaration (method_entry
+  name: (identifier) @name
+  (identifier) @_returning . (identifier) @_value . [(text_symbol_key) (parenthesized_group)]
+  . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @return_type
+  (#match? @_returning "^(?i)returning$")
+  (#match? @_value "^(?i)value$")
+  (#match? @_type "^(?i)type$")
+  (#match? @_ref "^(?i)ref$")
+  (#match? @_to "^(?i)to$")) @symbol.method))
+(class_definition name: (identifier) @owner (methods_declaration (method_entry
+  name: (identifier) @name
+  (identifier) @_returning . (identifier) @_value . [(text_symbol_key) (parenthesized_group)]
+  . (identifier) @_type . (identifier) @_ref . (identifier) @_to . (identifier) @return_type
+  (#match? @_returning "^(?i)returning$")
+  (#match? @_value "^(?i)value$")
+  (#match? @_type "^(?i)type$")
+  (#match? @_ref "^(?i)ref$")
+  (#match? @_to "^(?i)to$"))))
+
 ; `CONSTANTS` is a data declaration with the keyword first; a chain (`CONSTANTS: a ..., b ...`) has
 ; one entry per constant, and the entry (name, type, value) is the signature `find_constants` shows.
 ; The grammar is flat, so `BEGIN OF s` and `END OF s` of a structure are entries too (ADR 0129):
