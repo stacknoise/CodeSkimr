@@ -15,7 +15,7 @@ use codeskimr_cli::{GlobalOptions, McpArgs};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::ProjectId;
 use codeskimr_i18n::Messages;
-use codeskimr_mcp::{HttpService, McpServer, Ports, Tools, serve_stdio};
+use codeskimr_mcp::{HttpService, McpServer, Ports, ToolProfile, Tools, serve_stdio};
 use codeskimr_parsing::PackPatternLanguages;
 use codeskimr_source::{FolderKeys, FolderMentions, FolderText};
 use codeskimr_storage::SqliteStore;
@@ -78,6 +78,7 @@ pub fn run(
     let recorder = McpRecorder::start(store.clone());
     let tools = project_tools(store, &config, (locations, &messages), project.id)?;
     let server = McpServer::new(tools, &messages, principal::remote_client())?
+        .with_profile(profile_of(args))
         .with_observer(recorder.clone(), McpTransport::Stdio);
     let outcome = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -87,6 +88,15 @@ pub fn run(
     // The process ends now: the last calls must reach the log first (ADR 0131).
     recorder.close();
     outcome
+}
+
+/// The tool profile the arguments ask for (ADR 0241).
+fn profile_of(args: &McpArgs) -> ToolProfile {
+    if args.core_tools {
+        ToolProfile::Core
+    } else {
+        ToolProfile::All
+    }
 }
 
 /// The MCP tools for one project over `store`, as `codeskimr mcp` serves them. The commands that

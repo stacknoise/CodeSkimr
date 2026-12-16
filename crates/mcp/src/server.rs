@@ -61,6 +61,7 @@ use crate::consts::{
 };
 use crate::error::McpError;
 use crate::observe::{Observed, Outcome, Pending, client_name, code_of};
+use crate::profile::ToolProfile;
 use crate::prompts::{PromptEntry, prompt_entries};
 use crate::resources::{self, ResourceKind};
 use crate::shape;
@@ -77,6 +78,7 @@ pub struct McpServer {
     prompts: Vec<PromptEntry>,
     principal: Principal,
     observed: Option<Observed>,
+    profile: ToolProfile,
 }
 
 fn definition<A: JsonSchema + 'static>(
@@ -375,6 +377,7 @@ impl McpServer {
         Ok(Self {
             principal,
             observed: None,
+            profile: ToolProfile::All,
             tools: Arc::new(tools),
             definitions: definitions(messages)?,
             resource_texts: resource_texts(messages)?,
@@ -397,6 +400,15 @@ impl McpServer {
             observer,
             transport,
         });
+        self
+    }
+
+    /// Offers only the tools of `profile` (ADR 0241): the others are neither listed nor callable;
+    /// a call of one answers as an unknown tool.
+    #[must_use]
+    pub fn with_profile(mut self, profile: ToolProfile) -> Self {
+        self.definitions.retain(|tool| profile.offers(&tool.name));
+        self.profile = profile;
         self
     }
 
@@ -646,6 +658,12 @@ impl McpServer {
         request: CallToolRequestParams,
         client: String,
     ) -> Result<Outcome, ErrorData> {
+        if !self.profile.offers(&request.name) {
+            return Ok(Outcome {
+                result: failure(&unknown_tool()),
+                code: Some(ErrorCode::CommandNotFound),
+            });
+        }
         let tools = Arc::clone(&self.tools);
         let principal = self.principal;
         let result = tokio::task::spawn_blocking(move || {

@@ -93,6 +93,16 @@ fn mcp_takes_an_optional_project_folder() {
 }
 
 #[test]
+fn mcp_offers_all_tools_unless_the_core_profile_is_asked_for() {
+    let all = invocation(&["codeskimr", "mcp"]);
+    let core = invocation(&["codeskimr", "mcp", "--tools", "core"]);
+    assert!(matches!(all.action, Action::Mcp(args) if !args.core_tools));
+    assert!(matches!(core.action, Action::Mcp(args) if args.core_tools));
+    let error = run(&["codeskimr", "mcp", "--tools", "few"]).unwrap_err();
+    assert_eq!(error.code(), ErrorCode::CliArgumentsInvalid);
+}
+
+#[test]
 fn serve_takes_no_argument_of_its_own() {
     let parsed = invocation(&["codeskimr", "serve", "--set", "server.port=9000"]);
     assert_eq!(parsed.action, Action::Serve(ServeArgs));

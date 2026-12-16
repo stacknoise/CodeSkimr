@@ -13,6 +13,7 @@ mod args;
 mod consts;
 mod error;
 mod observe;
+mod profile;
 mod prompts;
 mod resources;
 mod server;
@@ -29,6 +30,7 @@ pub use args::{
 };
 pub use consts::{LEVEL_MODULE, LOG_CHARS_KEY, LOG_PARAMS_TEXT_MAX};
 pub use error::{CodeReport, McpError};
+pub use profile::ToolProfile;
 pub use resources::ResourceKind;
 pub use server::{McpServer, tool_overview, tool_overview_standard};
 pub use tools::{Ports, ResourceProject, SnapshotInfo, Tools, conventions_answer};
