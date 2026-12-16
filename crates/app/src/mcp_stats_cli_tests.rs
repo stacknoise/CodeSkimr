@@ -27,6 +27,8 @@ fn call(tool: &str, at_ms: i64, code: Option<ErrorCode>) -> McpCall {
         response_bytes: 400,
         result_count: None,
         snapshot: None,
+        preliminary: false,
+        stale: false,
         code,
     }
 }
