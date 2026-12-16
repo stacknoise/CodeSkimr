@@ -26,6 +26,8 @@ use super::consts::{
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
     CONVENTIONS_STRINGS_KEY, CONVENTIONS_WARNING_KEY,
 };
+use codeskimr_screens::conventions_limits::{allowed_changes, count_at};
+
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
 use super::layers::update_project_file;
@@ -276,7 +278,14 @@ fn table_changes(
             severity_asked = true;
         }
         changes.extend(limit_change(spec, change)?);
-        changes.extend(allowed_changes(spec, change)?);
+        if spec.code == ErrorCode::LiteralFound {
+            changes.extend(allowed_changes(
+                &change.allowed_numbers,
+                &change.allowed_strings,
+            )?);
+        } else if change.allowed_numbers.is_some() || change.allowed_strings.is_some() {
+            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        }
     }
     changes.push(RuleLists::change(CONVENTIONS_DISABLED_KEY, lists.disabled));
     if severity_asked {
@@ -317,32 +326,6 @@ fn limit_change(spec: &Spec, change: &ChangeInput) -> Result<Option<ConventionCh
         key: limit.key.to_owned(),
         value: value.map(ConventionValue::Number),
     }))
-}
-
-/// The changes of the lists of allowed numbers and texts that `change` asks for.
-///
-/// # Errors
-/// `CFG-101` for a list of a rule that has none, a list that is too long or an entry that is too
-/// long.
-fn allowed_changes(spec: &Spec, change: &ChangeInput) -> Result<Vec<ConventionChange>, CodedError> {
-    let lists = [
-        (CONVENTIONS_NUMBERS_KEY, &change.allowed_numbers),
-        (CONVENTIONS_STRINGS_KEY, &change.allowed_strings),
-    ];
-    let mut changes = Vec::new();
-    for (key, list) in lists {
-        let Some(list) = list else { continue };
-        let too_long = list.len() > CONVENTIONS_MAX_ALLOWED
-            || list
-                .iter()
-                .any(|entry| entry.chars().count() > CONVENTIONS_MAX_ALLOWED_CHARS);
-        if spec.code != ErrorCode::LiteralFound || too_long {
-            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
-        }
-        let kept = list.iter().filter(|entry| !entry.is_empty()).cloned();
-        changes.push(RuleLists::change(key, kept.collect()));
-    }
-    Ok(changes)
 }
 
 /// Whether `value` is a limit the screen offers: 1 up to the maximum of the rule.
@@ -425,36 +408,6 @@ pub struct Preview {
     pub now: usize,
     /// Findings it would give with the limit asked for.
     pub then: usize,
-}
-
-/// The measure a finding of a limit rule is about, `None` for the other findings.
-fn measure(finding: &Finding) -> Option<u32> {
-    match finding.detail {
-        Detail::TooLong { lines, .. } => Some(lines),
-        Detail::Over { value, .. } => Some(value),
-        Detail::Duplicate {
-            similarity_percent, ..
-        } => Some(similarity_percent),
-        _ => None,
-    }
-}
-
-/// How many findings of `code` a limit of `limit` leaves; a copy counts from the limit on, the
-/// other measures above it.
-fn count_at(findings: &[Finding], code: ErrorCode, limit: u32) -> usize {
-    let duplicate = code == ErrorCode::DuplicateBlock;
-    findings
-        .iter()
-        .filter(|finding| finding.code == code)
-        .filter_map(measure)
-        .filter(|value| {
-            if duplicate {
-                *value >= limit
-            } else {
-                *value > limit
-            }
-        })
-        .count()
 }
 
 /// Counts the findings a changed limit would give.
