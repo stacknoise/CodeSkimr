@@ -142,6 +142,17 @@ impl SymbolTable {
     }
 }
 
+/// The result type of a method that is declared in one place and implemented in another, as the
+/// pack gives it (`@owner`, `@name`, `@return_type` without `@symbol`, ADR 0206).
+struct DeclaredResult<'t> {
+    /// The name of the type the method belongs to.
+    owner: Node<'t>,
+    /// The name of the method.
+    name: Node<'t>,
+    /// The node that names the result type.
+    result: Node<'t>,
+}
+
 struct Declaration<'t> {
     node: Node<'t>,
     kind: SymbolKind,
@@ -227,6 +238,20 @@ impl<'t> Parts<'t> {
         }
     }
 
+    /// The result type that a method of `owner` declares away from its implementation (ADR 0206):
+    /// a match with `@owner`, `@name` and `@return_type` and no `@symbol`.
+    fn declared_result(&self) -> Option<DeclaredResult<'t>> {
+        let free = self.declaration.is_none() && self.container.is_none();
+        match (free, self.owner, self.name, self.return_type) {
+            (true, Some(owner), Some(name), Some(result)) => Some(DeclaredResult {
+                owner,
+                name,
+                result,
+            }),
+            _ => None,
+        }
+    }
+
     fn finish(self) -> Option<Declaration<'t>> {
         let container = self.declaration.is_none() && self.container.is_some();
         let (node, kind) = self
@@ -251,11 +276,15 @@ impl<'t> Parts<'t> {
     }
 }
 
-fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> {
+fn collect<'t>(
+    ctx: &SymbolContext<'_>,
+    root: Node<'t>,
+) -> (Vec<Declaration<'t>>, Vec<DeclaredResult<'t>>) {
     let vocabulary = &ctx.pack.queries.symbols;
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&vocabulary.query, root, ctx.source.as_bytes());
     let mut found = Vec::new();
+    let mut results = Vec::new();
     while let Some(found_match) = matches.next() {
         let mut parts = Parts::default();
         for QueryCapture { node, index } in found_match.captures() {
@@ -263,6 +292,7 @@ fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> 
                 parts.add(capture, *node);
             }
         }
+        results.extend(parts.declared_result());
         found.extend(parts.finish());
     }
     found.sort_by_key(|d| (d.node.start_byte(), Reverse(d.node.end_byte()), d.node.id()));
@@ -283,7 +313,7 @@ fn collect<'t>(ctx: &SymbolContext<'_>, root: Node<'t>) -> Vec<Declaration<'t>> 
             declaration.docs = comments_before(ctx.pack, declaration.node, skipped);
         }
     }
-    found
+    (found, results)
 }
 
 /// A group that a declaration opened and nothing has closed yet.
@@ -452,6 +482,8 @@ fn merge_nodes<'t>(nodes: &mut Vec<Node<'t>>, more: &mut Vec<Node<'t>>) {
 }
 
 struct Frame {
+    /// The name of the symbol or, for a block without a symbol, of the type it belongs to.
+    name: String,
     kind: SymbolKind,
     is_test: bool,
     end: usize,
@@ -497,6 +529,8 @@ struct Builder<'a, 'c> {
     with_body: HashSet<SymbolId>,
     containers: Vec<(Range<usize>, usize)>,
     stack: Vec<Frame>,
+    /// Result types that a type declares for its methods, by type and method name (ADR 0206).
+    results: HashMap<(String, String), String>,
 }
 
 /// Extracts the symbols of the file: one module symbol and every declaration the pack finds.
@@ -513,10 +547,13 @@ pub fn extract(ctx: &SymbolContext<'_>, root: Node<'_>) -> Result<SymbolTable, P
         with_body: HashSet::new(),
         containers: Vec::new(),
         stack: Vec::new(),
+        results: HashMap::new(),
     };
     builder.add_module(root)?;
     builder.add_file_symbol(root)?;
-    for declaration in collect(ctx, root) {
+    let (declarations, results) = collect(ctx, root);
+    builder.results = declared_results(ctx, &results);
+    for declaration in declarations {
         builder.add_declaration(&declaration)?;
     }
     Ok(SymbolTable {
@@ -666,8 +703,18 @@ impl Builder<'_, '_> {
             [prefix, ctx.pack.separator.as_str(), name.as_str()].concat()
         };
         let parent = self.stack.last().map(|frame| frame.kind);
-        let new = new_symbol(ctx, declaration, name, parent)?;
+        let mut new = new_symbol(ctx, declaration, name, parent)?;
+        if new.return_type.is_none() && CALLABLE_KINDS.contains(&new.kind) {
+            new.return_type = self.declared_result_of(&new.name);
+        }
         self.push((qualified.clone(), qualified), new)
+    }
+
+    /// The result type that the type around the method declares for it, if the pack says so away
+    /// from the implementation (ADR 0206).
+    fn declared_result_of(&self, method: &str) -> Option<String> {
+        let owner = self.stack.last()?.name.clone();
+        self.results.get(&(owner, method.to_owned())).cloned()
     }
 
     /// A block without a symbol (`@container`): its members belong to the type it names. A type
@@ -707,22 +754,13 @@ impl Builder<'_, '_> {
             only.filter(|_| anywhere)
         });
         let known = found.and_then(|index| Some((index, self.symbols.get(index)?)));
-        let qualified = known.map_or_else(
-            || {
-                [
-                    top.qualified.as_str(),
-                    self.ctx.pack.separator.as_str(),
-                    name,
-                ]
-                .concat()
-            },
-            |(_, symbol)| symbol.qualified_name.to_string(),
-        );
+        let qualified = self.owner_qualified(top, name, known.map(|(_, symbol)| symbol));
         let (index, id) = known.map_or((top.index, top.id), |(index, symbol)| (index, symbol.id));
         let is_test = known.map_or(top.is_test, |(index, _)| {
             self.symbols.get(index).is_some_and(|symbol| symbol.is_test)
         });
         self.stack.push(Frame {
+            name: name.to_owned(),
             kind: SymbolKind::Namespace,
             is_test,
             end,
@@ -731,6 +769,32 @@ impl Builder<'_, '_> {
             qualified,
         });
         found
+    }
+
+    /// Opens the frame of a new symbol and records where it sits in the file.
+    fn open(&mut self, frame: Frame, (has_body, range, name_start): (bool, Range<usize>, usize)) {
+        if has_body {
+            self.with_body.insert(frame.id);
+        }
+        self.ranges.push(range);
+        self.name_starts.push(name_start);
+        self.stack.push(frame);
+    }
+
+    /// The prefix of the members of the type `name`: its own qualified name if a symbol of the
+    /// file is that type, else the name below the frame `top`.
+    fn owner_qualified(&self, top: &Frame, name: &str, known: Option<&Symbol>) -> String {
+        known.map_or_else(
+            || {
+                [
+                    top.qualified.as_str(),
+                    self.ctx.pack.separator.as_str(),
+                    name,
+                ]
+                .concat()
+            },
+            |symbol| symbol.qualified_name.to_string(),
+        )
     }
 
     /// Whether the new symbol is test code and whether it is an entry point of its pack.
@@ -753,6 +817,15 @@ impl Builder<'_, '_> {
         let id = self.ctx.ids.symbol();
         let index = self.symbols.len();
         let (is_test, is_entry) = self.marks_of(&new);
+        let frame = Frame {
+            name: new.name.clone(),
+            kind: new.kind,
+            is_test,
+            end: new.range.end,
+            index,
+            id,
+            qualified: prefix,
+        };
         let (min_arguments, max_arguments, form) = callable_facts(self.ctx, &new);
         self.parents
             .push(self.stack.last().map(|frame| frame.index));
@@ -776,19 +849,8 @@ impl Builder<'_, '_> {
             doc: new.doc,
             origin: SymbolOrigin::Syntax,
         });
-        if new.has_body {
-            self.with_body.insert(id);
-        }
-        self.stack.push(Frame {
-            kind: new.kind,
-            is_test,
-            end: new.range.end,
-            index,
-            id,
-            qualified: prefix,
-        });
-        self.ranges.push(new.range);
-        self.name_starts.push(new.name_start);
+        let (has_body, range, name_start) = (new.has_body, new.range, new.name_start);
+        self.open(frame, (has_body, range, name_start));
         Ok(())
     }
 }
@@ -925,6 +987,29 @@ fn written_of(
         is_test: is_test_declaration(ctx, declaration, kind, name),
         is_entry: by_modifier,
     }
+}
+
+/// The result types that declarations away from their methods give, by type and method name
+/// (folded as the names of the symbols are). The first declaration of a method wins.
+fn declared_results(
+    ctx: &SymbolContext<'_>,
+    results: &[DeclaredResult<'_>],
+) -> HashMap<(String, String), String> {
+    let mut named = HashMap::new();
+    for found in results {
+        let key = (
+            ctx.pack
+                .fold_name(name_text(found.owner, ctx.source))
+                .into_owned(),
+            ctx.pack
+                .fold_name(name_text(found.name, ctx.source))
+                .into_owned(),
+        );
+        if let Some(simple) = simple_type_name(ctx, text_of(found.result, ctx.original)) {
+            named.entry(key).or_insert(simple);
+        }
+    }
+    named
 }
 
 /// The simple name of the type a callable returns: the text of the `@return_type` capture without

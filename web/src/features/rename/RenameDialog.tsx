@@ -1,5 +1,5 @@
 import { ESCAPE_KEY } from "../../shared/keys/consts";
-import { createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { errorText, type MessageKey, t } from "../../shared/i18n/i18n";
@@ -38,6 +38,7 @@ import {
   renamePreview,
   type RenameTarget,
 } from "./rename";
+import { keepColumnsAligned } from "./alignColumns";
 import { RenameTable, type ShownRow } from "./RenameTable";
 import type { Conflict, Preview, Site, TextHit } from "./types";
 import styles from "./RenameDialog.module.css";
@@ -256,8 +257,10 @@ function Result(props: { preview: Preview | null }) {
           <>
             <Summary preview={preview()} />
             <Banners preview={preview()} />
-            <Sites preview={preview()} />
-            <Texts preview={preview()} />
+            <div ref={(box) => onCleanup(keepColumnsAligned(box))}>
+              <Sites preview={preview()} />
+              <Texts preview={preview()} />
+            </div>
           </>
         )}
       </Show>

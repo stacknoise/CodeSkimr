@@ -14,6 +14,7 @@ use crate::consts::{
 };
 use crate::metric::MetricKind;
 use crate::metric_change::{MetricChange, MetricMove, MoveDirection};
+use crate::text_order::{TextKey, text_key};
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -58,10 +59,10 @@ pub struct ChangeSort {
 /// What a row holds in a column; a row without a value comes last in either direction.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SortKey {
-    /// A text, compared without regard to the case.
-    Text(String),
+    /// A text, compared like the browser does (case, marks, digits by value).
+    Text(TextKey),
     /// A name: the symbol itself first, then the whole name.
-    Name(String, String),
+    Name(TextKey, TextKey),
     /// A figure or a rank.
     Number(usize),
 }
@@ -102,19 +103,16 @@ fn key_of(column: ChangeColumn, fact: &SymbolFact, change: usize) -> Option<Sort
     let name = fact.qualified_name.as_str();
     match column {
         ChangeColumn::Change => Some(SortKey::Number(change)),
-        ChangeColumn::Symbol => Some(SortKey::Name(
-            short_of(name).to_lowercase(),
-            name.to_lowercase(),
-        )),
-        ChangeColumn::Owner => Some(SortKey::Text(owner_of(name).to_lowercase())),
+        ChangeColumn::Symbol => Some(SortKey::Name(text_key(short_of(name)), text_key(name))),
+        ChangeColumn::Owner => Some(SortKey::Text(text_key(owner_of(name)))),
         ChangeColumn::Code => fact
             .signature
             .as_ref()
-            .map(|text| SortKey::Text(text.to_lowercase())),
-        ChangeColumn::Path => Some(SortKey::Text(fact.path.as_str().to_lowercase())),
+            .map(|text| SortKey::Text(text_key(text))),
+        ChangeColumn::Path => Some(SortKey::Text(text_key(fact.path.as_str()))),
         ChangeColumn::Visibility => fact
             .visibility
-            .map(|one| SortKey::Text(one.label().to_owned())),
+            .map(|one| SortKey::Text(text_key(one.label()))),
         ChangeColumn::Usages | ChangeColumn::State => None,
     }
 }
@@ -260,12 +258,13 @@ pub fn compare_metric_changes(
 }
 
 /// What an object holds in a column that belongs to the object and not to a move.
-fn object_key(column: MetricColumn, change: &MetricChange) -> (String, String) {
-    let name = change.target.qualified_name.as_str().to_lowercase();
+fn object_key(column: MetricColumn, change: &MetricChange) -> (TextKey, TextKey) {
+    let name = change.target.qualified_name.as_str();
+    let whole = text_key(name);
     match column {
-        MetricColumn::Object => (short_of(&name).to_owned(), name),
-        MetricColumn::Owner => (owner_of(&name).to_owned(), name),
-        _ => (change.target.path.as_str().to_lowercase(), name),
+        MetricColumn::Object => (text_key(short_of(name)), whole),
+        MetricColumn::Owner => (text_key(owner_of(name)), whole),
+        _ => (text_key(change.target.path.as_str()), whole),
     }
 }
 

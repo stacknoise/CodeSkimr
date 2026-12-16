@@ -16,10 +16,11 @@ mod tests {
     use codeskimr_domain::{Confidence, FolderPath, LanguageId, ReferenceKind};
     use codeskimr_parsing::{LanguagePacks, TreeSitterAnalyzer};
 
-    const FILES: [&str; 8] = [
+    const FILES: [&str; 9] = [
         "zcl_base.clas.abap",
         "zcl_child.clas.abap",
         "zcl_other.clas.abap",
+        "zcl_user.clas.abap",
         "zcx_failure.clas.abap",
         "zif_shape.intf.abap",
         "zsend.prog.abap",
@@ -216,5 +217,26 @@ mod tests {
         // `INCLUDE TYPE zs_row.` and an include that is no file of the project find nothing.
         assert!(at(&found, "zsend.prog.abap", 17, ReferenceKind::Call).is_empty());
         assert!(at(&found, "zsend.prog.abap", 18, ReferenceKind::Call).is_empty());
+    }
+
+    #[test]
+    fn the_result_type_of_a_method_types_a_variable_and_a_chained_call() {
+        let found = resolved();
+        // `make_child` returns `zcl_child`, so `lo_child->get_title( )` is the redefinition of it
+        // although three classes have a method of this name.
+        let variable = at(&found, "zcl_user.clas.abap", 9, ReferenceKind::Call);
+        assert_eq!(variable, set(&["zcl_child=>get_title:Certain"]));
+        // The same for a call on the result of the call.
+        let chained = at(&found, "zcl_user.clas.abap", 10, ReferenceKind::Call);
+        assert_eq!(
+            chained,
+            set(&[
+                "zcl_base=>make_child:Certain",
+                "zcl_child=>get_title:Certain"
+            ])
+        );
+        // A callable that no symbol of the project bears gives no type: the guess by name stays.
+        let unknown = at(&found, "zcl_user.clas.abap", 12, ReferenceKind::Call);
+        assert!(unknown.len() > 1, "{unknown:?}");
     }
 }

@@ -7,6 +7,7 @@ use crate::consts::{
 };
 use crate::pattern_find::{PatternPlace, PatternsFound, TypeFacts, all_places, cut_at_limit};
 use crate::pattern_rule::PatternRule;
+use crate::text_order::{TextKey, text_key};
 use crate::vocabulary::labeled_enum;
 
 labeled_enum!(
@@ -39,20 +40,20 @@ pub struct PlaceSort {
 
 impl PlaceSort {
     /// What a place holds in the column: a rank (only for the pattern) and a text that is
-    /// compared without regard to the case.
-    fn key(&self, place: &PatternPlace) -> (usize, String) {
+    /// compared like the browser does.
+    fn key(&self, place: &PatternPlace) -> (usize, TextKey) {
         match self.column {
             PlaceColumn::Pattern => (
                 self.patterns
                     .iter()
                     .position(|id| id == place.pattern)
                     .unwrap_or(self.patterns.len()),
-                place.pattern.to_lowercase(),
+                text_key(place.pattern),
             ),
-            PlaceColumn::Symbol => (0, place.qualified_name.to_lowercase()),
-            PlaceColumn::Path => (0, place.path.to_lowercase()),
-            PlaceColumn::Role => (0, place.role.label().to_owned()),
-            PlaceColumn::Certainty => (0, place.certainty.label().to_owned()),
+            PlaceColumn::Symbol => (0, text_key(&place.qualified_name)),
+            PlaceColumn::Path => (0, text_key(&place.path)),
+            PlaceColumn::Role => (0, text_key(place.role.label())),
+            PlaceColumn::Certainty => (0, text_key(place.certainty.label())),
         }
     }
 

@@ -727,3 +727,26 @@ pub const NO_TAIL: &str = "";
 /// Most classes an interface may match by the names of its methods before it counts as too
 /// common to tell any of them from the others (ADR 0226).
 pub(crate) const MAX_STRUCTURAL_IMPLEMENTORS: usize = 64;
+/// Letters without a mark, each followed by the marked letters that sort like it in a list of
+/// texts (ADR 0205): `ä` sorts like `a`, as the browser does with the collation strength `base`.
+pub(crate) const ACCENT_FOLDS: [(char, &str); 12] = [
+    ('a', "àáâãäåāăą"),
+    ('c', "çćĉċč"),
+    ('d', "ďđ"),
+    ('e', "èéêëēĕėęě"),
+    ('g', "ĝğġģ"),
+    ('i', "ìíîïĩīĭįı"),
+    ('l', "ĺļľŀł"),
+    ('n', "ñńņňŉ"),
+    ('o', "òóôõöøōŏő"),
+    ('s', "śŝşš"),
+    ('u', "ùúûüũūŭůűų"),
+    ('z', "źżž"),
+];
+/// Letters that sort like two letters (`ß` like `ss`).
+pub(crate) const LETTER_PAIR_FOLDS: [(char, &str); 3] = [('ß', "ss"), ('æ', "ae"), ('œ', "oe")];
+/// The digit that a number does not start with when it is compared by its value.
+pub(crate) const LEADING_ZERO: char = '0';
+/// The marks (punctuation and symbols) in the order of the collation of the browser; white space
+/// comes before them and every other mark after them.
+pub(crate) const MARK_ORDER: &str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
