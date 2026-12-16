@@ -14,6 +14,8 @@ import { RailLink } from "../../app/Frame";
 import { GRAPH_ROUTE } from "../../app/consts";
 import { moveUsages, showUsages } from "../../shared/navigation/navigation";
 import { clearUsages, focusSymbol } from "./usages";
+import { hitLayout } from "./columns";
+import { HIT_COLUMN_ID } from "./consts";
 
 vi.mock("../../shared/settings/ui-config", () => ({
   uiConfig: () => ({ approximate_languages: ["python"] }),
@@ -251,6 +253,33 @@ describe("UsagesScreen", () => {
       fireEvent.keyDown(handle, { key: "ArrowRight" });
       expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
     }
+  });
+
+  it("hides and moves the columns of the hit list with the gear and keeps the symbol first", async () => {
+    shown();
+    await screen.findByText("Hits 3");
+    const heads = () =>
+      Array.from(document.querySelectorAll("[data-hit-list] button"))
+        .map((button) => button.textContent?.trim() ?? "")
+        .filter((text) => ["Kind", "Used in", "Code", "Place", "Certainty"].includes(text));
+    expect(heads()).toEqual(["Used in", "Kind", "Code", "Place", "Certainty"]);
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+    expect(screen.getByRole("switch", { name: "Used in" }).getAttribute("aria-disabled")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "Code" }));
+    expect(heads()).toEqual(["Used in", "Kind", "Place", "Certainty"]);
+    expect(document.querySelectorAll("[data-hit-row]")[0]?.children.length).toBe(4);
+    expect(screen.getByText("1 column hidden")).toBeTruthy();
+    const grip = screen.getByRole("button", { name: /Move column Kind/ });
+    fireEvent.keyDown(grip, { key: "ArrowDown" });
+    fireEvent.keyDown(grip, { key: "ArrowDown" });
+    expect(heads()).toEqual(["Used in", "Place", "Kind", "Certainty"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show all" })[0] as HTMLElement);
+    expect(heads()).toEqual(["Used in", "Code", "Place", "Kind", "Certainty"]);
+    hitLayout.place(HIT_COLUMN_ID.kind, HIT_COLUMN_ID.code);
+    hitLayout.place(HIT_COLUMN_ID.place, HIT_COLUMN_ID.state);
+    expect(heads()).toEqual(["Used in", "Kind", "Code", "Place", "Certainty"]);
   });
 
   it("lights the path of a hit in the graph when its row is clicked", async () => {

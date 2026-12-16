@@ -77,6 +77,7 @@ Die Trefferliste steht unter dem Graphen auf dem Bildschirm „Verwendungen“.
 ### Bedienung
 
 - Ein Klick auf den Kopf einer Spalte sortiert die Liste danach (aufsteigend, beim zweiten Klick absteigend, beim dritten wieder in der Reihenfolge der Antwort). Die Pfeile auf der Tastatur folgen der Sortierung.
+- Das Zahnrad rechts im Kopf der Liste blendet Spalten ein und aus und ändert ihre Reihenfolge. Das Symbol („Verwendet in“) steht immer vorn und bleibt sichtbar. Ein Band über der Liste sagt, wie viele Spalten fehlen, und zeigt sie mit „Alle zeigen“ wieder. Der Browser merkt sich die Wahl.
 - Jede Spalte hat rechts einen Griff: Ziehen ändert die Breite, ein Doppelklick (oder die Eingabetaste auf dem Griff) passt die Spalte an ihre längste Zelle an (eine lange Codezeile wird dann ganz gezeigt, bis zur größten Breite). `Pos1` auf einem Griff stellt die Ausgangsbreiten wieder her.
 - Ein Klick auf eine Zeile hebt im Diagramm den Pfad dieses Treffers hervor; alles andere tritt zurück.
 - `F8` und `Umschalt+F8` springen durch die Treffer.

@@ -97,6 +97,29 @@
     font-size: 11.5px;
     font-weight: 500;
 }
+/* The gear stands at the right end of the head and takes no track of the grid, so that the tracks
+   of the columns (and the widths a handle moves) stay as they are. */
+.gear {
+    position: absolute;
+    top: 50%;
+    right: var(--space-4);
+    transform: translateY(-50%);
+}
+/* The band of the hidden columns: it says how many there are and shows them again. */
+.hiddenBand {
+    padding: var(--space-6) var(--space-12);
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: var(--font-size-small);
+    position: sticky;
+    left: 0;
+}
+.hiddenBand > * + * {
+    margin-left: var(--space-8);
+}
+.hiddenBand:empty {
+    display: none;
+}
 .cell {
     position: relative;
     overflow: hidden;
