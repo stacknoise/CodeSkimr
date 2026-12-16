@@ -14,6 +14,7 @@ fn kind_type(id: u64, name: &str, kind: SymbolKind) -> TypeFacts {
         qualified_name: format!("demo.{name}"),
         kind,
         path: format!("src/{name}.x"),
+        is_static: false,
         bases: Vec::new(),
         held: Vec::new(),
         kept: Vec::new(),
@@ -567,4 +568,64 @@ fn the_places_are_sorted_by_the_column_before_the_cut() {
         (up.len(), up == expected, down == expected),
         (4, true, true)
     );
+}
+
+/// A base without a method and two variants, nothing keeps the base (ADR 0227, amendment 2026-12-16).
+fn bare_family(base_name: &str, base_kind: SymbolKind) -> Vec<TypeFacts> {
+    let mut variants: Vec<TypeFacts> = ["Draft", "Paid"]
+        .iter()
+        .zip(2_u64..)
+        .map(|(name, id)| {
+            let mut found = kind_type(id, name, SymbolKind::Class);
+            found.bases = vec![SymbolId::new(1)];
+            found
+        })
+        .collect();
+    variants.insert(0, kind_type(1, base_name, base_kind));
+    variants
+}
+
+#[test]
+fn a_named_strategy_needs_no_holder() {
+    let mut base = kind_type(1, "RoutingStrategy", SymbolKind::Trait);
+    base.members = vec![member(10, "order", SymbolKind::Method)];
+    let variant = |id: u64, name: &str| {
+        let mut found = kind_type(id, name, SymbolKind::Struct);
+        found.bases = vec![SymbolId::new(1)];
+        found.members = vec![member(id * 10, "order", SymbolKind::Method)];
+        found
+    };
+    let types = vec![base, variant(2, "ByZone"), variant(3, "CheapestFirst")];
+    assert_eq!(strategy_places(&types), 3);
+    let mut unnamed = types;
+    unnamed[0].name = "Router".to_string();
+    assert_eq!(strategy_places(&unnamed), 0);
+}
+
+#[test]
+fn a_named_sealed_hierarchy_without_methods_is_a_state() {
+    let named = bare_family("OrderStatus", SymbolKind::Class);
+    assert_eq!(places_of(&named, "state"), 3);
+    let unnamed = bare_family("Shape", SymbolKind::Class);
+    assert_eq!(places_of(&unnamed, "state"), 0);
+}
+
+#[test]
+fn an_accessor_next_to_the_field_that_keeps_the_instance_is_a_singleton() {
+    let mut config = kind_type(1, "Config", SymbolKind::Class);
+    let mut accessor = member(11, "instance", SymbolKind::Method);
+    accessor.is_static = true;
+    config.members = vec![member(10, "_instance", SymbolKind::Field), accessor.clone()];
+    assert_eq!(places_of(std::slice::from_ref(&config), "singleton"), 1);
+    config.members = vec![accessor];
+    assert_eq!(places_of(&[config], "singleton"), 0);
+}
+
+#[test]
+fn a_static_type_is_a_singleton_only_with_the_name() {
+    let mut registry = kind_type(1, "ProductRegistry", SymbolKind::Class);
+    registry.is_static = true;
+    assert_eq!(places_of(std::slice::from_ref(&registry), "singleton"), 1);
+    registry.name = "ShopDefaults".to_string();
+    assert_eq!(places_of(&[registry], "singleton"), 0);
 }

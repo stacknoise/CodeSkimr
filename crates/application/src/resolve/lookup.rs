@@ -519,6 +519,16 @@ impl<'a> Context<'a> {
     }
 
     fn is_imported(&self, file: FileId, symbol: &Symbol) -> bool {
+        // A type that the file imports by its own qualified name (`import a.b.Store;`) is reached
+        // by its bare name.
+        if is_type(symbol.kind)
+            && self
+                .imports
+                .get(&file)
+                .is_some_and(|names| names.contains(symbol.qualified_name.as_str()))
+        {
+            return true;
+        }
         let Some(parent) = symbol.parent.and_then(|id| self.table.get(id)) else {
             return false;
         };

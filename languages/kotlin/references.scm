@@ -27,7 +27,7 @@
   (simple_identifier) @name) @reference.override
 
 ; Imports: the imported name, not a wildcard import; an alias import reports the original name
-(import_header (identifier (simple_identifier) @name .) .) @reference.import
+(import_header (identifier) @name .) @reference.import
 (import_header (identifier (simple_identifier) @name .) (import_alias)) @reference.import
 
 ; Type uses

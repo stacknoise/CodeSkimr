@@ -551,7 +551,7 @@
       "parent": "declarations.Shape",
       "signature": "def from_text(cls, text):",
       "span": "42:4-43:29",
-      "static": false,
+      "static": true,
       "visibility": "public"
     },
     {
