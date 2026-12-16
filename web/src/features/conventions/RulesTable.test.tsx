@@ -57,6 +57,13 @@ beforeEach(() => {
   rows.mockReturnValue([{ id: 7, name: "app", kind: "folder", location: "/work/app" }]);
 });
 
+/** Presses Save in the dialog and expects `conventions.set` to carry these changes. */
+async function saveAndExpect(dialog: HTMLElement, changes: object[]) {
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
+  expect(bodyOf("conventions.set")).toMatchObject({ changes });
+}
+
 describe("the table of convention rules", () => {
   it("changes the limit of constructors in a row of its own, with its own name", async () => {
     serveRules();
@@ -67,11 +74,7 @@ describe("the table of convention rules", () => {
     const dialog = await screen.findByRole("dialog", { name: "CHK-106 (constructors): limit" });
     expect(within(dialog).getByText(/A constructor may have at most/)).toBeInTheDocument();
     fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "8" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
-    expect(bodyOf("conventions.set")).toMatchObject({
-      changes: [{ id: "CHK-106.constructor", enabled: false, value: 8 }],
-    });
+    await saveAndExpect(dialog, [{ id: "CHK-106.constructor", enabled: false, value: 8 }]);
   });
 
   it("sends the id of the constructor row when its switch is pressed", async () => {
@@ -160,18 +163,14 @@ describe("the table of convention rules", () => {
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\n100" } });
     fireEvent.input(strings as HTMLElement, { target: { value: "/\n\n/" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
-    expect(bodyOf("conventions.set")).toMatchObject({
-      changes: [
-        {
-          id: "CHK-101",
-          enabled: true,
-          allowed_numbers: ["2", "-1", "100"],
-          allowed_strings: ["/"],
-        },
-      ],
-    });
+    await saveAndExpect(dialog, [
+      {
+        id: "CHK-101",
+        enabled: true,
+        allowed_numbers: ["2", "-1", "100"],
+        allowed_strings: ["/"],
+      },
+    ]);
   });
 
   it("locks the layer rule and a rule without a limit, and says why", async () => {
