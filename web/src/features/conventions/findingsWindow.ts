@@ -7,7 +7,7 @@ import { COMMAND, FINDINGS_WINDOW_SIZE, RULE_ALL, SEVERITY_ALL } from "./consts"
 import type { FindingFilter } from "./order";
 import type { Finding, FindingsWindow, Severity } from "./types";
 
-/** What the table of findings asks the server for (ADR 0242). */
+/** What the table of findings asks the server for (ADR 0244). */
 export interface FindingsQuestion {
   project: number;
   filter: FindingFilter;

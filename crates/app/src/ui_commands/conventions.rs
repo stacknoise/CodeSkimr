@@ -143,7 +143,7 @@ impl KeptFindings for ConventionsPorts {
 }
 
 impl ConventionsPorts {
-    /// Checks the project and keeps its findings for `conventions.findings` (ADR 0242); the answer
+    /// Checks the project and keeps its findings for `conventions.findings` (ADR 0244); the answer
     /// holds the figures and the gaps, not the findings.
     ///
     /// # Errors

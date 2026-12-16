@@ -185,7 +185,7 @@ pub const MCP_STATS_SESSIONS_MAX: usize = 50;
 /// The version of the answer of `mcp_log.stats`.
 pub const MCP_STATS_SCHEMA: u32 = 2;
 
-/// Id of the command that lists a window of the findings of the last convention check (ADR 0242).
+/// Id of the command that lists a window of the findings of the last convention check (ADR 0244).
 pub const CONVENTIONS_FINDINGS_COMMAND: &str = "conventions.findings";
 /// Title key of `conventions.findings`.
 pub const CONVENTIONS_FINDINGS_TITLE: &str = i18n::COMMAND_CONVENTIONS_FINDINGS_TITLE;

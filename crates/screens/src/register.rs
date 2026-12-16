@@ -23,7 +23,7 @@ use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
 
-/// Registers the command that lists a window of the convention findings (ADR 0242).
+/// Registers the command that lists a window of the convention findings (ADR 0244).
 ///
 /// # Errors
 ///

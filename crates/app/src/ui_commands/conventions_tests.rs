@@ -52,7 +52,7 @@ fn refused_for(fixture: &Fixture, project: u64, command: &str) {
 }
 
 /// The check of the project with all its findings, the known ones too: the answer of the check
-/// has none (ADR 0242), they come from the command that lists them.
+/// has none (ADR 0244), they come from the command that lists them.
 fn check(fixture: &Fixture, project: u64) -> Value {
     let mut answer = checked_only(fixture, project);
     let window = fixture

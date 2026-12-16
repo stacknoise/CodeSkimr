@@ -67,7 +67,7 @@ export interface ConventionsOut {
 }
 
 /** What `conventions.findings` answers: one window of the findings, cut on the server after the
- * filter and the sort (ADR 0242). */
+ * filter and the sort (ADR 0244). */
 export interface FindingsWindow {
   findings: Finding[];
   /** How many findings pass the filter, in all windows. */

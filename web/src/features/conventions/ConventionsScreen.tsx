@@ -360,7 +360,7 @@ function questionOf(project: number): FindingsQuestion {
 
 /** Keeps the findings of the table in step with the question: a new check, a filter, a sort or the
  * switch of the known findings asks the server for the first window again, and the text of the
- * search waits for a short pause first (ADR 0242). */
+ * search waits for a short pause first (ADR 0244). */
 function keepFindingsLoaded(props: { project: number; answer: ConventionsOut }): void {
   createEffect(
     on(

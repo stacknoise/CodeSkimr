@@ -1,4 +1,4 @@
-# 0242 – Filter and sort the convention findings on the server
+# 0244 – Filter and sort the convention findings on the server
 
 Status: accepted (package of the coordinator, 2026-12-16; issue #1537; follow-up of ADR 0116, ADR 0117 and ADR 0205)
 

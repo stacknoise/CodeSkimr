@@ -1,4 +1,4 @@
-//! A window of the findings of a convention check (ADR 0242): the filter, the sort and the cut run
+//! A window of the findings of a convention check (ADR 0244): the filter, the sort and the cut run
 //! here, on all findings, and the screen asks for one window at a time. The browser never holds
 //! more than the windows it has asked for, however many findings a very large project has.
 
@@ -179,7 +179,7 @@ pub fn findings_window(findings: &[Value], query: &FindingQuery) -> Value {
 }
 
 /// Takes the findings out of the answer of a check and leaves an empty list in their place: the
-/// answer holds the figures, the findings are asked for in windows (ADR 0242).
+/// answer holds the figures, the findings are asked for in windows (ADR 0244).
 pub fn split_findings(answer: &mut Value) -> Vec<Value> {
     let taken = answer.get_mut(CONVENTIONS_FINDINGS).map(Value::take);
     answer[CONVENTIONS_FINDINGS] = json!([]);
@@ -207,7 +207,7 @@ pub fn entry_state(findings: &[Value], rule: &str, path: &str, symbol: &str) -> 
     (found.is_none(), symbol_ref)
 }
 
-/// The findings of the last check of each project (ADR 0242): the screen asks for windows of them,
+/// The findings of the last check of each project (ADR 0244): the screen asks for windows of them,
 /// so the filter and the sort run on all findings without a second check.
 #[derive(Debug, Default)]
 pub struct Found {

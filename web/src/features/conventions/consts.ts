@@ -193,7 +193,7 @@ export const HELD_COLUMNS: readonly HeldColumn[] = [
 ];
 
 /** How long the search text rests before the screen asks the server for another window, in
- * milliseconds: a search is not sent for every letter (ADR 0242). */
+ * milliseconds: a search is not sent for every letter (ADR 0244). */
 export const FINDINGS_SEARCH_PAUSE_MS = 250;
 /** How many findings one window holds. */
 export const FINDINGS_WINDOW_SIZE = 100;
