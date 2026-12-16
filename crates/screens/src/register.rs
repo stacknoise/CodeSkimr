@@ -11,6 +11,7 @@ use codeskimr_application::ports::{FileHistory, McpLog, ProjectRepository};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
+use crate::agent_setup::AgentSetupGet;
 use crate::architecture::{ArchitecturePorts, ArchitectureSettingsGet, ArchitectureSettingsSet};
 use crate::change_coupling::{CouplingPorts, StatsChangeCoupling};
 use crate::code_map::StatsCodeMap;
@@ -252,4 +253,13 @@ pub fn register_mcp_usage(
     registry
         .register(McpLogStats { log, overview })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the command of the setup help for agents (ADR 0248).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_agent_setup(registry: &mut Registry) -> Result<(), CodedError> {
+    add(registry, AgentSetupGet)
 }
