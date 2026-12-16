@@ -5,11 +5,11 @@ use std::cmp::Ordering;
 
 use crate::compare::{ChangeReason, Comparison, ImpactCause, ImpactSubject, Matched, SymbolFact};
 use crate::consts::{
-    CAUSE_RANK_MOVED, MEMBER_ARROW_SEPARATOR, METRIC_COLUMN_CHANGE, METRIC_COLUMN_FILE,
-    METRIC_COLUMN_METRIC, METRIC_COLUMN_OBJECT, METRIC_COLUMN_OWNER, METRIC_COLUMN_VALUES,
-    MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT, REASON_RANK_VALUE,
-    REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE, SORT_COLUMN_OWNER,
-    SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
+    CAUSE_RANK_MOVED, FIGURE_SIGN_BIT, MEMBER_ARROW_SEPARATOR, METRIC_COLUMN_CHANGE,
+    METRIC_COLUMN_FILE, METRIC_COLUMN_METRIC, METRIC_COLUMN_OBJECT, METRIC_COLUMN_OWNER,
+    METRIC_COLUMN_VALUES, MODULE_NAME_SEPARATOR, NAME_SEPARATOR_TEXT, REASON_RANK_CONTENT,
+    REASON_RANK_VALUE, REASON_RANK_VISIBILITY, SORT_COLUMN_CHANGE, SORT_COLUMN_CODE,
+    SORT_COLUMN_OWNER, SORT_COLUMN_PATH, SORT_COLUMN_STATE, SORT_COLUMN_SYMBOL, SORT_COLUMN_USAGES,
     SORT_COLUMN_VISIBILITY,
 };
 use crate::metric::MetricKind;
@@ -65,6 +65,22 @@ pub enum SortKey {
     Name(TextKey, TextKey),
     /// A figure or a rank.
     Number(usize),
+    /// A figure with a fraction, as bits that compare like the figure (see `SortKey::figure`).
+    Figure(u64),
+}
+
+impl SortKey {
+    /// The key of a figure with a fraction: the bits of the figure, turned so that they compare
+    /// like the figure does (the total order of `f64::total_cmp`).
+    #[must_use]
+    pub fn figure(value: f64) -> Self {
+        let bits = value.to_bits();
+        Self::Figure(if bits & FIGURE_SIGN_BIT == 0 {
+            bits | FIGURE_SIGN_BIT
+        } else {
+            !bits
+        })
+    }
 }
 
 /// Where a qualified name is cut: the part after the last separator is the symbol itself.
@@ -273,5 +289,18 @@ fn move_key(column: MetricColumn, x: &MetricMove, y: &MetricMove) -> Ordering {
         MetricColumn::Metric => x.kind.label().cmp(y.kind.label()),
         MetricColumn::Values => x.to.total_cmp(&y.to),
         _ => (x.to - x.from).abs().total_cmp(&(y.to - y.from).abs()),
+    }
+}
+
+#[cfg(test)]
+mod figure_tests {
+    use super::SortKey;
+
+    #[test]
+    fn a_figure_key_compares_like_the_figure() {
+        let figures = [-3.5, -0.5, 0.0, 0.25, 2.0, 10.0];
+        for pair in figures.windows(2) {
+            assert!(SortKey::figure(pair[0]) < SortKey::figure(pair[1]));
+        }
     }
 }

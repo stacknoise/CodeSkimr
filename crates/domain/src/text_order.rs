@@ -2,23 +2,19 @@
 //! with the collation strength `base` and numeric digits. The case and the marks of a letter
 //! have no weight, and a run of digits counts by its value (`item2` before `item10`).
 
-use crate::consts::{ACCENT_FOLDS, LEADING_ZERO, LETTER_PAIR_FOLDS, MARK_ORDER};
-
-/// One piece of a text: a run of digits compares by its value and comes before any letter.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum Piece {
-    /// A space, a punctuation or a symbol: before every digit and letter, in the order of the
-    /// collation of the browser, then by its code point.
-    Mark(usize, char),
-    /// A run of digits without leading zeros: the longer run is the larger number.
-    Number(usize, String),
-    /// Any other character, in its lower case and without its mark.
-    Letter(char),
-}
+use crate::consts::{
+    ACCENT_FOLDS, LEADING_ZERO, LETTER_PAIR_FOLDS, MARK_FIRST_RANK, MARK_ORDER, MARK_OTHER_CLASS,
+    NUMBER_CLASS, UTF8_MAX_BYTES,
+};
 
 /// The key of a text in a sorted list; keys compare in the order the browser sorts the texts.
+///
+/// The key is a byte string that compares as bytes (`memcmp`), so a key is built once for each
+/// row and the sort compares plain bytes. A mark takes one byte below `NUMBER_CLASS`, a run of
+/// digits takes `NUMBER_CLASS`, its length and its digits, and a letter takes its UTF-8 bytes,
+/// which are above `NUMBER_CLASS`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub struct TextKey(Vec<Piece>);
+pub struct TextKey(Vec<u8>);
 
 /// The letter a marked letter sorts like, if it is one.
 fn base_of(letter: char) -> Option<char> {
@@ -40,25 +36,49 @@ fn folded(letter: char) -> Vec<char> {
         .collect()
 }
 
-/// Where a mark stands among the marks: white space first, then the marks of `MARK_ORDER`, then
-/// every other mark (by its code point).
-fn mark_rank(mark: char) -> usize {
+/// Where a mark stands among the marks: white space first, then the marks of `MARK_ORDER`.
+/// `None` for every other mark, which follows them by its code point.
+fn mark_rank(mark: char) -> Option<u8> {
     if mark.is_whitespace() {
-        return 0;
+        return Some(MARK_FIRST_RANK);
     }
     MARK_ORDER
         .chars()
         .position(|one| one == mark)
-        .map_or(MARK_ORDER.len() + 1, |at| at + 1)
+        .and_then(|at| u8::try_from(at).ok())
+        .map(|at| at + MARK_FIRST_RANK + 1)
 }
 
-/// Closes the run of digits that is open.
-fn close_run(pieces: &mut Vec<Piece>, run: &mut String) {
+/// Writes a mark.
+fn push_mark(bytes: &mut Vec<u8>, mark: char) {
+    if let Some(rank) = mark_rank(mark) {
+        bytes.push(rank);
+        return;
+    }
+    bytes.push(MARK_OTHER_CLASS);
+    push_char(bytes, mark);
+}
+
+/// Writes a character as its UTF-8 bytes, which compare like the code points.
+fn push_char(bytes: &mut Vec<u8>, letter: char) {
+    let mut buffer = [0_u8; UTF8_MAX_BYTES];
+    bytes.extend_from_slice(letter.encode_utf8(&mut buffer).as_bytes());
+}
+
+/// Writes the run of digits that is open (without its leading zeros: the longer run is the
+/// larger number) and closes it.
+fn close_run(bytes: &mut Vec<u8>, run: &mut String) {
     if run.is_empty() {
         return;
     }
-    let digits = run.trim_start_matches(LEADING_ZERO).to_owned();
-    pieces.push(Piece::Number(digits.len(), digits));
+    let digits = run.trim_start_matches(LEADING_ZERO);
+    bytes.push(NUMBER_CLASS);
+    bytes.extend_from_slice(
+        &u32::try_from(digits.len())
+            .unwrap_or(u32::MAX)
+            .to_be_bytes(),
+    );
+    bytes.extend_from_slice(digits.as_bytes());
     run.clear();
 }
 
@@ -66,22 +86,26 @@ fn close_run(pieces: &mut Vec<Piece>, run: &mut String) {
 /// with the digits by their value.
 #[must_use]
 pub fn text_key(text: &str) -> TextKey {
-    let mut pieces = Vec::new();
+    let mut bytes = Vec::with_capacity(text.len());
     let mut run = String::new();
     for letter in text.chars() {
         if letter.is_ascii_digit() {
             run.push(letter);
             continue;
         }
-        close_run(&mut pieces, &mut run);
-        if letter.is_alphanumeric() {
-            pieces.extend(folded(letter).into_iter().map(Piece::Letter));
+        close_run(&mut bytes, &mut run);
+        if letter.is_ascii_alphabetic() {
+            bytes.push(letter.to_ascii_lowercase() as u8);
+        } else if letter.is_alphanumeric() {
+            for one in folded(letter) {
+                push_char(&mut bytes, one);
+            }
         } else {
-            pieces.push(Piece::Mark(mark_rank(letter), letter));
+            push_mark(&mut bytes, letter);
         }
     }
-    close_run(&mut pieces, &mut run);
-    TextKey(pieces)
+    close_run(&mut bytes, &mut run);
+    TextKey(bytes)
 }
 
 #[cfg(test)]
