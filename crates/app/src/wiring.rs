@@ -18,7 +18,7 @@ use codeskimr_application::events::EventBus;
 use codeskimr_application::ids::ProjectIds;
 use codeskimr_application::level2::{Level2Pass, LimitSource};
 use codeskimr_application::metrics::StandardMetrics;
-use codeskimr_application::pipeline::ReportStep;
+use codeskimr_application::pipeline::{ReportStep, analyze_workers};
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
 use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
 use codeskimr_application::ports::{
@@ -142,9 +142,10 @@ pub fn scanner_over(
         source: Arc::new(scan_source(locations, secrets)),
         discovery,
         analyzer,
-        resolver: Arc::new(ScopedResolver::new(
-            usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX),
-        )),
+        resolver: Arc::new(
+            ScopedResolver::new(usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX))
+                .with_workers(analyze_workers(config.scan.max_workers)),
+        ),
         metrics: Arc::new(StandardMetrics),
         projects: store.clone(),
         store: store.clone(),
