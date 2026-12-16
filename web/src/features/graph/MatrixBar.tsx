@@ -77,6 +77,7 @@ function Switches(props: { state: MatrixState }) {
           label: t(I18N_KEYS.GRAPH_MATRIX_FOLD),
           checked: state.folding.folded(),
           onChange: state.folding.setFold,
+          off: state.focus() === null ? undefined : t(I18N_KEYS.GRAPH_MATRIX_FOLD_OFF),
         },
         {
           id: DISPLAY_ID.onlyUsed,

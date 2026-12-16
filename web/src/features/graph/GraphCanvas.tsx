@@ -111,8 +111,7 @@ function Edge(props: {
   const kind = () => edgeKind(props.link, props.selected);
   const lookOf = () => lookKind(props.link, props.selected, props.violationsOnly);
   const look = () => styleOf(lookOf());
-  const opacity = () =>
-    edgeOpacity(props.link, props.selected, props.violationsOnly, props.weak);
+  const opacity = () => edgeOpacity(props.link, props.selected, props.violationsOnly, props.weak);
   const shift = () => pairShift(props.link, props.data.links);
   const ends = () => {
     return shown(props.link, props.violationsOnly) && !props.isHidden(kind())

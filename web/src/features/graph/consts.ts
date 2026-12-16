@@ -309,6 +309,8 @@ export const BUNDLE_DOT = 3.5;
 export const BUNDLE_WIDTH = { base: 1, perStep: 0.4 } as const;
 /** How much of a strand stays visible when another module is chosen. */
 export const BUNDLE_FADED_OPACITY = 0.12;
+/** How much of a violation stays visible while "all connections weak" is on and it is not the chosen module's. */
+export const BUNDLE_VIOLATION_FADED_OPACITY = 0.55;
 /** The text anchors of a name on the right and on the left half of the circle. */
 export const BUNDLE_ANCHOR = { start: "start", end: "end" } as const;
 /** The look of the strands; the colours are variables of the theme. */
@@ -470,6 +472,7 @@ export const VIEW_ADDRESS = {
   mapViolations: "violations",
   strength: "strength",
   bundledViolations: "bundle_violations",
+  bundledWeak: "bundle_weak",
   show: "show",
 } as const;
 /** The names under which these views keep their state in the entry of the history. */
