@@ -122,6 +122,14 @@ conventions-dialog-promise = Geschrieben wird nur die Tabelle `[conventions]` de
 conventions-dialog-cancel = Abbrechen
 conventions-dialog-save = Speichern
 conventions-dialog-saving = Wird gespeichert
+conventions-rules-edit-literals = Erlaubte Zahlen und Texte von { $code } ändern
+conventions-rules-allowed = { $count } erlaubt
+conventions-literals-title = { $rule }: erlaubte Zahlen und Texte
+conventions-literals-numbers = Erlaubte Zahlen
+conventions-literals-numbers-hint = Eine Zahl pro Zeile, so wie im Code geschrieben (2, -1, 0.5). Die Ausnahmen der Sprachpakete (0 und 1) bleiben bestehen. Ein Eintrag mit Minus gilt nur für die Zahl mit Minuszeichen davor.
+conventions-literals-numbers-bad = Das sind keine Zahlen: { $entries }.
+conventions-literals-strings = Erlaubte Texte
+conventions-literals-strings-hint = Ein Text pro Zeile, ohne Anführungszeichen (/ oder utf-8). Die Ausnahmen der Sprachpakete (zum Beispiel der leere Text) bleiben bestehen.
 
 conventions-figure-known = Bekannt (Baseline)
 conventions-baseline-known = { $count ->

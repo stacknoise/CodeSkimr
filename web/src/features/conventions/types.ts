@@ -111,6 +111,10 @@ export interface RuleSetting {
 /** What `conventions.rules` answers. */
 export interface RuleSettingsOut {
   rules: RuleSetting[];
+  /** The numbers `CHK-101` allows besides the exceptions of the language packs (ADR 0246). */
+  allowed_numbers: string[];
+  /** The texts `CHK-101` allows besides the exceptions of the language packs (ADR 0246). */
+  allowed_strings: string[];
   file_version: string;
 }
 
@@ -122,6 +126,10 @@ export interface RuleChange {
   reset?: boolean;
   /** The new severity of the rule; left out, it stays. */
   severity?: Severity;
+  /** The numbers `CHK-101` allows; an empty list is the default. Only for that rule. */
+  allowed_numbers?: string[];
+  /** The texts `CHK-101` allows; an empty list is the default. Only for that rule. */
+  allowed_strings?: string[];
 }
 
 /** What `conventions.preview` answers: the findings of the rule now and with the other limit. */

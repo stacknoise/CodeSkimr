@@ -222,6 +222,8 @@ mod tests {
             test_folders: vec!["spec".to_owned()],
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
+            allowed_numbers: Vec::new(),
+            allowed_strings: Vec::new(),
             disabled_rules: Vec::new(),
             warning_rules: Vec::new(),
             info_rules: Vec::new(),
@@ -889,6 +891,8 @@ mod tests {
             test_folders: vec!["src".to_owned()],
             test_patterns: Vec::new(),
             exempt_calls: Vec::new(),
+            allowed_numbers: Vec::new(),
+            allowed_strings: Vec::new(),
             disabled_rules: Vec::new(),
             warning_rules: Vec::new(),
             info_rules: Vec::new(),
@@ -909,6 +913,8 @@ mod tests {
         let limits = |pattern: &str| Conventions {
             test_patterns: vec![pattern.to_owned()],
             exempt_calls: Vec::new(),
+            allowed_numbers: Vec::new(),
+            allowed_strings: Vec::new(),
             ..limits()
         };
         let checked = |pattern: &str| {

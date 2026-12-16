@@ -11,6 +11,12 @@ pub const KEY_SEPARATOR: char = '.';
 
 /// The mark at the end of an entry of `conventions.exempt_calls` that makes it a prefix.
 pub const PREFIX_MARK: char = '*';
+/// The minus sign in front of an entry of `conventions.allowed_numbers`.
+pub const NEGATIVE_MARK: char = '-';
+/// The point inside a decimal entry of `conventions.allowed_numbers`.
+pub const DECIMAL_POINT: char = '.';
+/// The fraction of a whole number, which has no point.
+pub const NO_FRACTION: &str = "0";
 /// The characters besides letters and digits that a call name may hold.
 pub const CALL_NAME_EXTRA: char = '_';
 
@@ -232,6 +238,8 @@ pub mod keys {
     pub const CONVENTIONS: &str = "conventions";
     /// `conventions.exempt_calls`
     pub const EXEMPT_CALLS: &str = "conventions.exempt_calls";
+    /// `conventions.allowed_numbers`
+    pub const ALLOWED_NUMBERS: &str = "conventions.allowed_numbers";
     /// `conventions.test_patterns`
     pub const TEST_PATTERNS: &str = "conventions.test_patterns";
     /// `conventions.disabled_rules`

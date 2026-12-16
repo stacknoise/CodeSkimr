@@ -121,6 +121,16 @@ export const LIMIT_MIN = 1;
 export const LIMIT_STEP = 1;
 /** The id of the title of the dialog, which names it for screen readers. */
 export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
+/** Id of the title of the dialog of the allowed numbers and texts (ADR 0246). */
+export const LITERALS_DIALOG_TITLE_ID = "conventions-literals-title";
+/** An entry of the list of allowed numbers: digits with an optional point, and an optional minus. */
+export const NUMBER_ENTRY = /^-?\d+(\.\d+)?$/;
+/** The separator of the entries in the fields of that dialog. */
+export const ENTRY_SEPARATOR = "\n";
+/** Joins the wrong entries in the message about them. */
+export const LIST_JOIN = ", ";
+/** Rows of the fields of that dialog. */
+export const LITERAL_FIELD_ROWS = 6;
 /** Id of the title of the dialog "Update baseline", which names it for screen readers. */
 export const BASELINE_DIALOG_TITLE_ID = "conventions-baseline-title";
 /** The pattern of a whole number in the field of the limit. */

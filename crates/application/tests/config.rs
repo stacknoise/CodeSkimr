@@ -718,6 +718,25 @@ fn the_calls_with_a_describing_argument_are_names_with_an_optional_prefix_mark()
 }
 
 #[test]
+fn the_allowed_numbers_are_numbers_as_the_code_writes_them() {
+    for entry in ["", "-", "two", "1e3", "1.", ".5", "--1", "1,5", "0x10"] {
+        assert_rejected(&[(
+            &format!("[conventions]\nallowed_numbers = [{entry:?}]\n"),
+            "conventions.allowed_numbers",
+            Violation::MustBeNumber,
+        )]);
+    }
+    let config = Config::resolve(&[user(
+        "[conventions]\nallowed_numbers = [\"2\", \"-1\", \"0.5\"]\nallowed_strings = [\"/\", \"\"]\n",
+    )])
+    .expect("valid");
+    assert_eq!(config.conventions.allowed_numbers, ["2", "-1", "0.5"]);
+    assert_eq!(config.conventions.allowed_strings, ["/", ""]);
+    let defaults = Config::defaults().expect("defaults").conventions;
+    assert!(defaults.allowed_numbers.is_empty() && defaults.allowed_strings.is_empty());
+}
+
+#[test]
 fn every_error_maps_to_a_registered_code() {
     let error = Config::resolve(&[user("[watcher]\ndebounce_ms = 0\n")]).expect_err("range");
     assert_eq!(error.code().id(), "CFG-101");

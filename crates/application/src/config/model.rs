@@ -392,6 +392,13 @@ pub struct Conventions {
     /// (ADR 0149): the last name of the call (`t` for `t(...)` and `i18n.t(...)`), or a prefix
     /// that ends in `*` (`ensure*`). Keyword and further arguments still count.
     pub exempt_calls: Vec<String>,
+    /// Numbers that are no literals of `CHK-101` besides the exceptions of the language packs
+    /// (ADR 0246), written as in the code without separators and type suffix (`2`, `-1`, `0.5`).
+    /// A negative entry matches the number with a minus sign directly before it.
+    pub allowed_numbers: Vec<String>,
+    /// Texts that are no literals of `CHK-101` besides the exceptions of the language packs
+    /// (ADR 0246): the text between the quotes, such as `/` or `utf-8`.
+    pub allowed_strings: Vec<String>,
     /// Codes of the convention rules that are switched off (ADR 0134); their findings are left out.
     pub disabled_rules: Vec<String>,
     /// Codes of the convention rules whose findings are warnings (ADR 0161); they do not fail a

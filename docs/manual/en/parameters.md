@@ -96,6 +96,8 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
 | --- | --- | --- | --- | --- |
+| `conventions.allowed_numbers` | Numbers that are no literals for the convention check, in addition to 0 and 1. An entry is written as in the code, without underscore and type suffix (2, -1, 0.5); an entry with a minus applies only to the number with a minus sign directly before it. | list of texts | empty | app: from the next scan |
+| `conventions.allowed_strings` | Texts that are no literals for the convention check, in addition to the empty text. An entry is the text between the quotes (/ or utf-8). | list of texts | empty | app: from the next scan |
 | `conventions.disabled_rules` | Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106). Their findings are not reported. CHK-103 follows the layers. | list of texts | empty | not in the app: configuration file |
 | `conventions.duplicate_max_owners` | If more functions than this share the same code pattern (getters, constructors), the pattern is ignored when looking for duplicates. A lower value makes the check faster on large projects. | whole number | `50` | app: from the next scan |
 | `conventions.duplicate_min_lines` | Functions with fewer code lines than this are not compared for duplicates. | whole number | `8` | app: from the next scan |

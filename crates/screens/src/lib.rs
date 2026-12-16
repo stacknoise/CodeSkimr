@@ -11,6 +11,7 @@ pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
 pub mod conventions_findings;
+pub mod conventions_limits;
 pub mod conventions_runs;
 mod descriptor;
 pub mod explain_cache;

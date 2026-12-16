@@ -20,6 +20,7 @@
 //! `doc_summary` tags to keep only the summary of a documentation comment and
 //! `visibility.parent_defaults` for the visibility of declarations without a keyword.
 
+mod allowed_literals;
 mod analyzer;
 mod annotation_macro;
 mod argument_range;

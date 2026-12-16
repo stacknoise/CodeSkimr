@@ -746,7 +746,9 @@ pub const UI_KEY_SEPARATOR: char = '.';
 pub const UI_EDIT_SCAN_TABLES: [&str; 4] = ["scan", "conventions", "similarity", "export"];
 /// The settings that hold a list of texts and that the UI may save (mock 67, issue 1071). Only
 /// lists that are no security matter and that no other screen edits.
-pub const UI_EDIT_LIST_KEYS: [&str; 3] = [
+pub const UI_EDIT_LIST_KEYS: [&str; 5] = [
+    "conventions.allowed_numbers",
+    "conventions.allowed_strings",
     "conventions.exempt_calls",
     "conventions.test_folders",
     "conventions.test_patterns",

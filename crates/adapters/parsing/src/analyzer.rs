@@ -19,12 +19,13 @@ use codeskimr_domain::{
 };
 use tree_sitter::{ParseOptions, ParseState, Parser, Point, Tree};
 
+use crate::allowed_literals::AllowedLiterals;
 use crate::annotation_macro;
 use crate::conditional_directives;
 use crate::content_hash;
 use crate::encoding::decode;
 use crate::error::ParsingError;
-use crate::exempt_calls::ExemptCalls;
+use crate::exempt_calls::{ExemptCalls, Exemptions};
 use crate::export_macro;
 use crate::fingerprints::{self, FingerprintSettings};
 use crate::function_export_macro;
@@ -51,7 +52,7 @@ pub struct TreeSitterAnalyzer {
     parse_timeout: Duration,
     fingerprinting: Option<FingerprintSettings>,
     signature_limit: usize,
-    exempt_calls: ExemptCalls,
+    exemptions: Exemptions,
     modules: ModuleResolver,
     excluded_folders: Vec<String>,
 }
@@ -66,7 +67,7 @@ impl TreeSitterAnalyzer {
             parse_timeout,
             fingerprinting: None,
             signature_limit: usize::MAX,
-            exempt_calls: ExemptCalls::default(),
+            exemptions: Exemptions::default(),
             modules: ModuleResolver::default(),
             excluded_folders: Vec::new(),
         }
@@ -84,7 +85,15 @@ impl TreeSitterAnalyzer {
     /// ADR 0149). Only a language pack that marks first arguments (`@literal_first_arg`) uses it.
     #[must_use]
     pub fn with_exempt_calls(mut self, entries: &[String]) -> Self {
-        self.exempt_calls = ExemptCalls::new(entries);
+        self.exemptions.calls = ExemptCalls::new(entries);
+        self
+    }
+
+    /// Names the numbers and texts that are no literals (`conventions.allowed_numbers` and
+    /// `conventions.allowed_strings`, ADR 0246) besides the exceptions of the language packs.
+    #[must_use]
+    pub fn with_allowed_literals(mut self, numbers: &[String], strings: &[String]) -> Self {
+        self.exemptions.literals = AllowedLiterals::new(numbers, strings);
         self
     }
 
@@ -138,7 +147,7 @@ impl TreeSitterAnalyzer {
         table: &SymbolTable,
         lines: &[LineKind],
     ) -> Counted {
-        let query = (pack.queries.metrics.as_ref(), &self.exempt_calls);
+        let query = (pack.queries.metrics.as_ref(), &self.exemptions);
         metrics::counts_of(query, root, original, table, lines)
     }
 
