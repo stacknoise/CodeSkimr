@@ -1,19 +1,17 @@
 //! The explanation texts of the export when several symbols share one name (#1811).
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
+use crate::export_explanations::ExplanationParts;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
     AiAnswer, AiOutput, AnswerHit, AnswerLanguage, AnswerQuery, AnswerToKeep, DetailLevel,
     ExplainAnswerStore, KeptAnswers, KeptExplanation,
 };
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Principal, ProjectId};
-use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
-use codeskimr_screens::export_explanations::ExplanationParts;
-
-use crate::principal;
 
 const NAME: &str = "Shop.Calculator.Add";
 const DIGEST: &str = "digest-of-the-text";
@@ -83,12 +81,12 @@ fn collected(resolved: u64) -> (usize, Vec<(usize, usize)>) {
         answers: Arc::new(Kept(vec![kept("first"), kept("second")])),
         fresh: Arc::new(Resolves { id: resolved }),
     };
-    let by_name = BTreeMap::from([(NAME, 7_u64)]);
+    let names = [(NAME, 7_u64)];
     let steps = RefCell::new(Vec::new());
     let found = parts
         .collect(
-            (principal::resolve(), ProjectId::new(1)),
-            &by_name,
+            (Principal::local_owner(), ProjectId::new(1)),
+            names,
             &|done, total| {
                 steps.borrow_mut().push((done, total));
                 Ok(())
@@ -119,11 +117,11 @@ fn a_stop_from_the_progress_ends_the_collection() {
         answers: Arc::new(Kept(vec![kept("first")])),
         fresh: Arc::new(Resolves { id: 7 }),
     };
-    let by_name = BTreeMap::from([(NAME, 7_u64)]);
+    let names = [(NAME, 7_u64)];
     let result = parts.collect(
-        (principal::resolve(), ProjectId::new(1)),
-        &by_name,
-        &|_, _| Err(CodedError::new(codeskimr_codes::ErrorCode::JobCancelled)),
+        (Principal::local_owner(), ProjectId::new(1)),
+        names,
+        &|_, _| Err(CodedError::new(ErrorCode::JobCancelled)),
     );
     assert!(result.is_err());
 }

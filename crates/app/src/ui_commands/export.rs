@@ -325,18 +325,13 @@ impl HtmlExport {
             tracked.step(done, symbols.len());
             usages.insert(*id, self.usages_of(principal, project, *id, &mut places)?);
         }
-        let by_name = symbols
+        let names = symbols
             .iter()
-            .map(|(id, symbol)| (symbol.qualified_name.as_str(), *id))
-            .collect();
+            .map(|(id, symbol)| (symbol.qualified_name.as_str(), *id));
         let explanations = self.parts.explanations.collect(
             (principal, ProjectId::new(project)),
-            &by_name,
-            &|done, total| {
-                tracked.check()?;
-                tracked.step(done, total);
-                Ok(())
-            },
+            names,
+            &|done, total| tracked.check().map(|()| tracked.step(done, total)),
         )?;
         Ok(Data {
             format: EXPORT_FORMAT,

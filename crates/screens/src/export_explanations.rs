@@ -79,18 +79,19 @@ impl ExplanationParts {
             })
     }
 
-    /// The current explanation texts by the id of the symbol in the page; `by_name` gives the id
-    /// of a symbol by its qualified name. `progress` is told how many of the kept answers are
+    /// The current explanation texts by the id of the symbol in the page; `names` gives the qualified
+    /// name and the id of every symbol of the page. `progress` is told how many of the kept answers are
     /// checked (each check reads the source of the symbol) and may stop the export.
     ///
     /// # Errors
     /// A coded failure of the store, or the one `progress` returns.
-    pub fn collect(
+    pub fn collect<'a>(
         &self,
         (principal, project): (Principal, ProjectId),
-        by_name: &BTreeMap<&str, u64>,
+        names: impl IntoIterator<Item = (&'a str, u64)>,
         progress: &dyn Fn(usize, usize) -> Result<(), CodedError>,
     ) -> Result<BTreeMap<u64, Vec<ExportedExplanation>>, CodedError> {
+        let by_name: BTreeMap<&str, u64> = names.into_iter().collect();
         let mut found: BTreeMap<u64, Vec<ExportedExplanation>> = BTreeMap::new();
         if !principal.holds(Permission::ExplainAi) {
             return Ok(found);
@@ -113,3 +114,6 @@ impl ExplanationParts {
         Ok(found)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -53,8 +53,6 @@ mod explorer;
 mod explorer_tests;
 mod export;
 #[cfg(test)]
-mod export_explanations_tests;
-#[cfg(test)]
 mod export_tests;
 mod graph;
 mod graph_files;
