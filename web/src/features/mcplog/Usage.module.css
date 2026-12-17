@@ -1,24 +1,14 @@
 .wrap {
-    /* Every table scrolls on its own: the gear row, the head and 5 rows are visible, the rest
+    /* Every table scrolls on its own: the head and 5 rows are visible, the rest
        scrolls under them. */
     --usage-row: 31px;
-    --usage-gear: 34px;
     --usage-visible-rows: 5;
     width: fit-content;
     max-width: calc(100% - var(--space-32));
     min-width: 0;
-    max-height: calc(var(--usage-gear) + var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
+    max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
     margin: 0 var(--space-16) var(--space-16);
     overflow: auto;
-}
-
-.table caption {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    box-sizing: border-box;
-    height: var(--usage-gear);
-    background: var(--surface);
 }
 
 .table tr {
@@ -28,7 +18,7 @@
 
 .table thead th {
     position: sticky;
-    top: var(--usage-gear);
+    top: 0;
     z-index: 1;
     background: var(--surface);
 }
