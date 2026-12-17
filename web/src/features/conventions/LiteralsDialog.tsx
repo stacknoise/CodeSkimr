@@ -191,17 +191,27 @@ function Frame(props: { onClose: () => void; children: JSX.Element }) {
   );
 }
 
-/** The dialog that changes the numbers and texts `CHK-101` allows (ADR 0246): one entry per line,
- * saved into the table `[conventions]` of the project file like the limits. */
-export function LiteralsDialog(props: {
-  project: number;
-  rule: RuleSetting;
+/** What the dialog shows: the lists of the project and the standard ones. */
+interface Lists {
   numbers: readonly string[];
   strings: readonly string[];
   defaultNumbers: readonly string[];
   defaultStrings: readonly string[];
-  onClose: () => void;
-}) {
+}
+
+/** Whether the project keeps the standard lists. */
+function isStandard(lists: Lists): boolean {
+  return (
+    sameEntries(lists.numbers, lists.defaultNumbers) &&
+    sameEntries(lists.strings, lists.defaultStrings)
+  );
+}
+
+/** The dialog that changes the numbers and texts `CHK-101` allows (ADR 0246): one entry per line,
+ * saved into the table `[conventions]` of the project file like the limits. */
+export function LiteralsDialog(
+  props: Lists & { project: number; rule: RuleSetting; onClose: () => void },
+) {
   const [numbers, setNumbers] = createSignal(props.numbers.join(ENTRY_SEPARATOR));
   const [strings, setStrings] = createSignal(fieldTexts(props.strings));
   const [busy, setBusy] = createSignal(false);
@@ -222,10 +232,7 @@ export function LiteralsDialog(props: {
         />
       </div>
       <Foot
-        isDefault={
-          sameEntries(props.numbers, props.defaultNumbers) &&
-          sameEntries(props.strings, props.defaultStrings)
-        }
+        isDefault={isStandard(props)}
         busy={busy()}
         invalid={bad().length > 0}
         onClose={props.onClose}
