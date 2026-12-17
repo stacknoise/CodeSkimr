@@ -213,3 +213,16 @@
     margin: 0;
     font: 12px var(--font-mono);
 }
+
+.scrollSample {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 320px;
+    max-height: 96px;
+    overflow: auto;
+    padding: var(--space-8);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+}

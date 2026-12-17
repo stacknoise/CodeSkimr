@@ -75,3 +75,15 @@ input[type="checkbox"],
 input[type="radio"] {
     accent-color: var(--accent);
 }
+
+/* Scroll bars draw in the colours of the theme (design.md section 8): a thin bar whose thumb is
+ * `--faint` on a track that shows the surface behind it. The standard properties are used because
+ * they are inherited by every box that scrolls, in WebView2 and in the browser, and the bar keeps
+ * its system behaviour (arrows, page steps, overlay on touch screens). */
+:root {
+    scrollbar-color: var(--faint) transparent;
+}
+
+* {
+    scrollbar-width: thin;
+}
