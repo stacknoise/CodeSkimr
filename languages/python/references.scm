@@ -29,6 +29,7 @@
 (type (binary_operator left: (identifier) @name)) @reference.type_use
 (type (binary_operator right: (identifier) @name)) @reference.type_use
 (type (subscript value: (identifier) @name)) @reference.type_use
+(type (string (string_content) @name) (#match? @name "^[A-Za-z_][A-Za-z0-9_]*$")) @reference.type_use
 
 ; Writes
 (assignment left: (identifier) @name) @reference.write
@@ -95,6 +96,19 @@
     name: (identifier) @local
     type: (type [(identifier) @declared_type (generic_type (identifier) @declared_type)
                  (attribute attribute: (identifier) @declared_type)])))
+
+; A type written as a string (a forward reference, `service: "StockService"`) is the type it names
+; when it is a plain name: it tells the type of a receiver and is a use of the type.
+(parameters
+  (typed_parameter
+    (identifier) @local
+    type: (type (string (string_content) @declared_type)))
+  (#match? @declared_type "^[A-Za-z_][A-Za-z0-9_]*$"))
+(parameters
+  (typed_default_parameter
+    name: (identifier) @local
+    type: (type (string (string_content) @declared_type)))
+  (#match? @declared_type "^[A-Za-z_][A-Za-z0-9_]*$"))
 
 ; Assignments in the body of a function. Names assigned in nested blocks are rarer than the
 ; direct ones; the loop variables and `with ... as` names are listed below.

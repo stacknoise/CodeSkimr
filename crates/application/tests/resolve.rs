@@ -1178,4 +1178,74 @@ mod tests {
             assert_eq!(run(workers), single, "{workers} workers");
         }
     }
+
+    /// Two modules `cost` and `strategy`, each with a function `round` (a name two modules share)
+    /// and `strategy` with a function `round_to_ten` that no other module has.
+    fn qualified_modules() -> (Table, SymbolId, SymbolId, SymbolId) {
+        let mut table = Table::default();
+        let cost = table.add(SymbolKind::Module, "cost", None, 1);
+        let price = table.add(SymbolKind::Function, "cost.price", Some(cost), 1);
+        table.add(SymbolKind::Function, "cost.round", Some(cost), 1);
+        let strategy = table.add(SymbolKind::Module, "strategy", None, 2);
+        let ten = table.add(
+            SymbolKind::Function,
+            "strategy.round_to_ten",
+            Some(strategy),
+            2,
+        );
+        let round = table.add(SymbolKind::Function, "strategy.round", Some(strategy), 2);
+        (table, price, ten, round)
+    }
+
+    #[test]
+    fn a_name_behind_a_module_is_certain_if_the_module_declares_it() {
+        let (table, price, ten, _) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round_to_ten"),
+            "strategy",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [ten]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_name_behind_a_module_picks_the_module_among_equal_names() {
+        let (table, price, _, round) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round"),
+            "strategy",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(targets(&found), [round]);
+        assert_eq!(found[0].confidence, Confidence::Certain);
+    }
+
+    #[test]
+    fn a_name_that_the_module_does_not_declare_stays_with_the_scopes() {
+        let (table, price, _, _) = qualified_modules();
+        let call = named(
+            occurrence(price, 1, ReferenceKind::Call, "round_to_ten"),
+            "cost",
+        );
+        let found = resolve(&table, &[call]);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
+
+    #[test]
+    fn two_modules_with_one_name_in_different_folders_stay_uncertain() {
+        let (mut table, price, _, _) = qualified_modules();
+        let first = table.add(SymbolKind::Module, "util", None, 3);
+        let one = table.add(SymbolKind::Function, "util.run", Some(first), 3);
+        let second = table.add(SymbolKind::Module, "util", None, 4);
+        let two = table.add(SymbolKind::Function, "util.run", Some(second), 4);
+        let call = named(occurrence(price, 1, ReferenceKind::Call, "run"), "util");
+        let found = resolve(&table, &[call]);
+        let mut hit = targets(&found);
+        hit.sort();
+        let mut want = [one, two];
+        want.sort();
+        assert_eq!(hit, want);
+        assert_eq!(found[0].confidence, Confidence::Probable);
+    }
 }
