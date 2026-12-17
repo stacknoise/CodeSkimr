@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it } from "vitest";
+import { COLUMN_MIN_PX } from "./consts";
 import { createTableColumns, parseWidths } from "./columns";
 import { ColumnWidths, ResizableTh } from "./ResizableHead";
 
@@ -111,7 +112,7 @@ describe("resizable table", () => {
     for (let press = 0; press < 20; press += 1) {
       fireEvent.keyDown(grip("two"), { key: "ArrowLeft" });
     }
-    expect(Number(grip("two").getAttribute("aria-valuenow"))).toBe(48);
+    expect(Number(grip("two").getAttribute("aria-valuenow"))).toBe(COLUMN_MIN_PX);
     first.unmount();
     render(() => <Sample name="third" />);
     expect(screen.getByTestId("table").style.tableLayout).toBe("fixed");
@@ -123,6 +124,7 @@ describe("resizable table", () => {
     expect(parseWidths('{"one":120,"two":"x","four":9}', IDS)).toEqual({ one: 120 });
     expect(parseWidths("not json", IDS)).toEqual({});
     expect(parseWidths(null, IDS)).toEqual({});
+    expect(parseWidths(`{"one":20}`, IDS)).toEqual({ one: COLUMN_MIN_PX });
   });
 
   it("reports the width on focus while the table sizes itself, and keeps sizing itself", () => {
