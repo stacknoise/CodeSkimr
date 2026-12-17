@@ -1,0 +1,23 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Mock: Platzhalter für leere Tabellen</title><style>
+.hell{--bg:#F6F7F9;--surface:#fff;--line:#E3E6EB;--soft:#EEF0F3;--ink:#14171C;--muted:#5B6370;--accent:#2457D6}
+.petrol{--bg:#F4F6F8;--surface:#fff;--line:#DDE3EA;--soft:#E8EDF2;--ink:#1B2430;--muted:#5D6B7C;--accent:#0C727B}
+.dunkel{--bg:#12171D;--surface:#1A212A;--line:#2C3643;--soft:#232C37;--ink:#E6EBF1;--muted:#97A4B4;--accent:#3BB6C1}
+*{box-sizing:border-box}body{margin:0;background:#888;font:13px Inter,system-ui,sans-serif}
+.board{width:1100px;padding:20px;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:16px}
+h1{grid-column:1/-1;margin:0;font:600 18px Inter}h2{margin:0 0 8px;font:600 13px Inter}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0}
+table{border-collapse:collapse;width:100%}th,td{padding:6px 10px;text-align:left}
+th{font-size:12px;font-weight:500;color:var(--muted)}thead th{border-bottom:1px solid var(--line)}td{border-bottom:1px solid var(--soft)}
+.empty{caption-side:bottom;display:table-caption;padding:10px;color:var(--muted);font-size:13px;text-align:left}
+</style></head><body>
+<script>
+const T={de:{h:"Platzhalter für leere Tabellen",a:"Tabelle ohne Zeilen",b:"Filter ohne Treffer (eigener Text bleibt)",c:"Tabelle mit Daten",e:"Keine Daten verfügbar",f:"Kein Treffer für diesen Filter.",cols:["Symbol","Pfad","Zeilen"],n:"Der Platzhalter steht unter dem Spaltenkopf, linksbündig, in der Farbe „gedämpft“."},
+en:{h:"Placeholder for empty tables",a:"Table without rows",b:"Filter without hits (own text stays)",c:"Table with data",e:"No data available",f:"No hit for this filter.",cols:["Symbol","Path","Lines"],n:"The placeholder sits below the column head, left aligned, in the muted colour."}};
+const head=c=>`<thead><tr>${c.map(x=>`<th>${x}</th>`).join("")}</tr></thead>`;
+for(const th of["hell","petrol","dunkel"])for(const l of["de","en"]){const t=T[l];
+document.body.insertAdjacentHTML("beforeend",`<div class="board ${th}"><h1>${t.h} · ${th} · ${l}</h1>
+<div class="card"><h2>${t.a}</h2><table>${head(t.cols)}<tbody></tbody><caption class="empty">${t.e}</caption></table><p class="note">${t.n}</p></div>
+<div class="card"><h2>${t.b}</h2><table>${head(t.cols)}<tbody><tr><td colspan="3" style="color:var(--muted)">${t.f}</td></tr></tbody></table></div>
+<div class="card" style="grid-column:1/-1"><h2>${t.c}</h2><table>${head(t.cols)}<tbody><tr><td>scan_project</td><td style="color:var(--muted)">core::scan</td><td>120</td></tr><tr><td>load_config</td><td style="color:var(--muted)">core::config</td><td>48</td></tr></tbody></table></div></div>`)}
+</script></body></html>

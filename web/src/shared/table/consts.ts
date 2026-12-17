@@ -83,3 +83,5 @@ export const BAND_TAG = "caption";
 export const NOTICE_TAG = "span";
 /** The two fields of a stored layout. */
 export const LAYOUT_FIELD = { order: "order", hidden: "hidden" } as const;
+/** The custom property that holds the text "No data available" for the placeholder of an empty table. */
+export const EMPTY_TEXT_PROPERTY = "--table-empty-text";

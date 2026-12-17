@@ -201,7 +201,7 @@ function Table(props: { shown: ErrorCodeInfo[] }) {
   const openedCode = () => props.shown.find((code) => code.id === opened());
   return (
     <div class={styles.card}>
-      <table class={styles.table} {...columns.attrs()}>
+      <table class={styles.table} data-no-empty="" {...columns.attrs()}>
         <SortedHead columns={columns} heads={CODES_COLUMNS} order={order} />
         <tbody>
           <For each={order.sorted()}>

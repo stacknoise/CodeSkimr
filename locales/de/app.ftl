@@ -56,3 +56,4 @@ table-columns-hidden = { $count ->
    *[other] { $count } Spalten ausgeblendet
 }
 table-columns-saved = Gespeichert je Tabelle
+table-empty = Keine Daten verfügbar

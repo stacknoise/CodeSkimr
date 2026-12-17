@@ -168,6 +168,7 @@ export const I18N_KEYS = {
   TABLE_COLUMNS_SHOW_ALL: "table-columns-show-all",
   TABLE_COLUMNS_HIDDEN: "table-columns-hidden",
   TABLE_COLUMNS_SAVED: "table-columns-saved",
+  TABLE_EMPTY: "table-empty",
   NAV_BRIDGES: "nav-bridges",
   BRIDGES_TITLE: "bridges-title",
   BRIDGES_SUBTITLE: "bridges-subtitle",

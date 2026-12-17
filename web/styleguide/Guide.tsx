@@ -1,3 +1,4 @@
+import { useEmptyText } from "../src/shared/table/emptyText";
 import { createSignal, For } from "solid-js";
 import { Button, PrimaryButton } from "../src/shared/ui/Button";
 import { Colors } from "./Colors";
@@ -76,6 +77,7 @@ function Closing() {
 
 /** The style guide page: the shared components, as the app draws them. */
 export function Guide() {
+  useEmptyText();
   const [theme, setTheme] = createSignal(THEME_START);
   const choose = (name: string) => {
     document.documentElement.setAttribute(THEME_ATTRIBUTE, name);

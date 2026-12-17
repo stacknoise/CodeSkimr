@@ -37,6 +37,7 @@ import { StatusBar } from "../features/status/StatusBar";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { t } from "../shared/i18n/i18n";
 import { I18N_KEYS } from "../shared/i18n/keys";
+import { useEmptyText } from "../shared/table/emptyText";
 import { activeProject } from "../shared/project/active";
 import { KIND } from "../shared/session/consts";
 import { sessionState } from "../shared/session/session";
@@ -194,6 +195,7 @@ function MainArea() {
 /** The frame of every screen: top bar, rail, main area and status bar (blueprint 15.2). */
 export function App() {
   useSearchShortcut(focusSearch, openAdvancedSearch);
+  useEmptyText();
   redirectLegacyScan();
   sendBackWithoutProject();
   listenWhileConnected();

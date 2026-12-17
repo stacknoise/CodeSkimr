@@ -309,6 +309,10 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
         "the gear at the top right above the table (a caption row, kept in view when the table scrolls sideways) opens the column menu: a switch and a grip for every column (the first column stays first and shown), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
       ],
       ["Alignment", "left for heads and values, numbers too"],
+      [
+        "Empty",
+        'no rows: "No data available" under the head (CSS, from the table style); own text in a row keeps it',
+      ],
       ["Width", "first from the longest content, a cell at most 28 rem, then wrap or ellipsis"],
       [
         "Symbol",
@@ -469,6 +473,8 @@ export const ROWS: readonly Row[] = [
   { name: "Cart", path: "Shop.Cart", lines: 311, state: "good" },
 ];
 export const TABLE_KEY = "styleguide";
+/** Key of the sample table without rows. */
+export const EMPTY_TABLE_KEY = "styleguide-empty";
 export const OPEN_IN_EDITOR = "Open in editor";
 export const PILL_TEXT = ["neutral", "accent", "good", "warn", "bad"] as const;
 export const COMPACT_TEXT = "compact";
