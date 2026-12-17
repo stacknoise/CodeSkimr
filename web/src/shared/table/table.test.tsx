@@ -124,6 +124,7 @@ describe("resizable table", () => {
     expect(parseWidths('{"one":120,"two":"x","four":9}', IDS)).toEqual({ one: 120 });
     expect(parseWidths("not json", IDS)).toEqual({});
     expect(parseWidths(null, IDS)).toEqual({});
+    expect(parseWidths(`{"one":20}`, IDS)).toEqual({ one: COLUMN_MIN_PX });
   });
 
   it("reports the width on focus while the table sizes itself, and keeps sizing itself", () => {

@@ -86,8 +86,8 @@ export const BAND_TAG = "caption";
 export const MENU_HOST_ATTRIBUTE = "data-columns-menu-host";
 export const HEAD_CELL_SELECTOR = "thead tr:last-child th";
 /** The room the gear needs at the right end of its column, in pixels (button, gap and the handle
- * of the column, which the gear stands left of). A column
- * is never narrower than this, so the gear is never cut off. */
+ * of the column, which the gear stands left of). A column is never narrower than this, so the gear
+ * is never cut off. */
 export const GEAR_ROOM_PX = 52;
 /** The two fields of a stored layout. */
 export const LAYOUT_FIELD = { order: "order", hidden: "hidden" } as const;
