@@ -1,4 +1,5 @@
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { COLUMN_MIN_PX } from "../../shared/table/consts";
 
 /** Id of the command of the screen (crates/app/src/ui_commands/consts.rs). */
 export const USAGES_COMMAND = "usages.query";
@@ -165,7 +166,7 @@ export const HIT_COLUMNS = [
   {
     id: HIT_COLUMN_ID.kind,
     label: I18N_KEYS.USAGES_COL_KIND,
-    bounds: { initial: 84, min: 50, max: 240 },
+    bounds: { initial: 84, min: COLUMN_MIN_PX, max: 240 },
   },
   {
     id: HIT_COLUMN_ID.code,
@@ -180,7 +181,7 @@ export const HIT_COLUMNS = [
   {
     id: HIT_COLUMN_ID.state,
     label: I18N_KEYS.USAGES_COL_STATE,
-    bounds: { initial: 84, min: 50, max: 240 },
+    bounds: { initial: 84, min: COLUMN_MIN_PX, max: 240 },
   },
 ] as const;
 /** The name of the hit list among the tables whose columns the user arranges. */

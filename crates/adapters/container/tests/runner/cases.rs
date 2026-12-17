@@ -863,6 +863,19 @@ fn a_run_without_hosts_has_no_network_and_no_proxy() {
 }
 
 #[test]
+fn a_pack_with_network_off_has_no_network_even_if_hosts_are_named() {
+    let mut off = spec();
+    off.network_off = true;
+    off.container.as_mut().unwrap().allowed_hosts = vec!["repo.example.org".to_owned()];
+    let engine = succeeds_with(&off);
+    let calls = engine.calls();
+    assert!(!calls.iter().any(|c| c.starts_with("create_network")));
+    assert!(!calls.iter().any(|c| c.starts_with("start_background")));
+    let args = engine.created.lock().unwrap().join(" ");
+    assert!(args.contains("--network=none"), "{args}");
+}
+
+#[test]
 fn a_missing_proxy_image_starts_nothing_and_names_the_image() {
     let fixture = Fixture::new();
     let mut engine = FakeEngine::new();

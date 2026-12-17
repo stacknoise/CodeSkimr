@@ -1,32 +1,27 @@
-/* The row above the head: the band of hidden columns on the left, the gear at the right end. The
-   gear keeps to the right edge of the box the table scrolls in. */
-.caption {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-8);
-    padding: var(--space-4) 0;
-    caption-side: top;
-    text-align: left;
-}
-
+/* The holder of the gear: it stands at the right end of the last shown head cell, left of the handle of the column. */
 .holder {
-    position: sticky;
-    right: 0;
-    margin-left: auto;
+    position: absolute;
+    top: 50%;
+    right: calc(var(--space-16) + var(--space-4));
+    transform: translateY(-50%);
 }
 
-/* The band of hidden columns: it says how many there are and shows them again. */
-.caption > span:not(:empty) {
-    padding: var(--space-4) var(--space-12);
-    border-radius: var(--radius-badge);
+/* The band above a table that says how many columns are hidden. */
+.band {
+    padding: var(--space-6) var(--space-12);
     background: var(--warn-bg);
     color: var(--warn);
     font-size: var(--font-size-small);
+    text-align: left;
+    caption-side: top;
 }
 
-.caption > span > * + * {
+.band > * + * {
     margin-left: var(--space-8);
+}
+
+.band:empty {
+    display: none;
 }
 
 .link {
