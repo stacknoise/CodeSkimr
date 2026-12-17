@@ -76,14 +76,35 @@ input[type="radio"] {
     accent-color: var(--accent);
 }
 
-/* Scroll bars draw in the colours of the theme (design.md section 8): a thin bar whose thumb is
- * `--faint` on a track that shows the surface behind it. The standard properties are used because
- * they are inherited by every box that scrolls, in WebView2 and in the browser, and the bar keeps
- * its system behaviour (arrows, page steps, overlay on touch screens). */
-:root {
-    scrollbar-color: var(--faint) transparent;
+/* Scroll bars draw in the colours of the theme (design.md section 8): a thin bar without arrow
+ * buttons, a rounded thumb in `--faint` (`--muted` under the pointer) on a track that shows the
+ * surface behind it. The WebKit rules are used on purpose: `scrollbar-color` and `scrollbar-width`
+ * switch them off in Chromium (WebView2) and bring back the system bar with its arrows on
+ * Windows, so neither property may be set anywhere. */
+::-webkit-scrollbar {
+    width: var(--space-10);
+    height: var(--space-10);
 }
 
-* {
-    scrollbar-width: thin;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--faint);
+    border: 2px solid transparent;
+    border-radius: var(--radius-card);
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
 }
