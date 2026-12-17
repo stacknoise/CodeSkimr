@@ -40,7 +40,7 @@
 }
 
 .mono {
-    font: 12px var(--font-mono);
+    font: var(--font-size-body) var(--font-mono);
 }
 
 .never {
@@ -75,7 +75,7 @@
 }
 
 .cardDetail {
-    font-size: 12px;
+    font-size: var(--font-size-body);
     color: var(--muted);
 }
 
