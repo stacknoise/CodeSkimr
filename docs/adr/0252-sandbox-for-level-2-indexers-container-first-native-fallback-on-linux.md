@@ -1,6 +1,6 @@
 # 0252 – Sandbox for level 2 indexers: container first, native fallback on Linux and Windows
 
-Status: proposed (issue #290; follows up ADR 0057 and ADR 0138). The product owner chose AppContainer for Windows on 2026-12-17 (decision card); the Linux order is still open on a card. Label `blueprint-change`, `security-sensitive`.
+Status: proposed (issue #290; follows up ADR 0057 and ADR 0138). The product owner chose AppContainer for Windows on 2026-12-17 (decision card); the product owner chose `bwrap` first, Landlock as the fallback for Linux on the same day. No question is open. Label `blueprint-change`, `security-sensitive`.
 
 ## Context
 
@@ -36,7 +36,7 @@ Result of the comparison:
 ## Decision (proposed)
 
 1. **The container is the sandbox.** Level 2 with `level2.runtime = container` is the way that meets all four goals on all systems; the confirmation text and the scan report say so, per goal, as in ADR 0138 point 9. No native sandbox is built for macOS. For Windows without an engine see point 2a.
-2. **A native sandbox only on Linux, only as a fallback**, built in this order: `bwrap` if it is installed and a probe run works (the probe is part of the tool check, not assumed); otherwise Landlock for files, with the report saying "network: not restricted". The order of 0057 stays. (Open question 2 below.)
+2. **A native sandbox only on Linux, only as a fallback**, built in this order: `bwrap` if it is installed and a probe run works (the probe is part of the tool check, not assumed); otherwise Landlock for files, with the report saying "network: not restricted". The order of 0057 stays.
 2a. **Windows without an engine: AppContainer** (B2 of 0057, chosen by the product owner on 2026-12-17). The restricted token (B1) is dropped: it does not restrict the network and removes rights only in part. Rules for the work package, because the costs named in the comparison are accepted but must be contained:
     - The Win32 calls (`CreateAppContainerProfile`, security capabilities in the process attribute list, `CreateProcess`) live only in `codeskimr_sandbox`; this is the second place for `unsafe`, so blueprint 3 R-08 is amended to name that crate. `windows-sys` is already a workspace dependency (new use, not a new dependency).
     - No capability is granted (no `internetClient`): network off, loopback of the host out of reach. Where an indexer needs the network, the Windows step does not apply to it and the report says "not restricted" (the container with the filter proxy is the way for those).
@@ -54,13 +54,13 @@ Result of the comparison:
 
 - **A. As 0057 says, native sandbox on all three systems, container as an add-on.** Rejected: it builds Windows platform code with `unsafe` for a case that the container already covers better, and the owner has chosen the container as the direction on 2026-11-30.
 - **B. Container only, no native sandbox at all.** Simplest. Rejected as the proposal because Linux users without an engine and the network switch of abaplint (a Node program that needs no restore and no image) would stay without any enforced limit; the cost on Linux is small (a helper program and one crate, no `unsafe`).
-- **C. This ADR: container first, Linux native fallback, nothing new for Windows and macOS.**
+- **C. Container first, Linux native fallback, nothing new for Windows and macOS.** Replaced by D for Windows.
 - **D. C and AppContainer on Windows.** Chosen by the product owner on 2026-12-17; the proposal of this ADR (point 2a).
 
-## Open (decision cards to the product owner)
+## Decided by the product owner (2026-12-17, decision cards)
 
-1. ~~Windows without an engine~~: decided, AppContainer (point 2a).
-2. **Linux order:** `bwrap` first, Landlock as the fallback (proposed, as 0057), or Landlock first so that nothing has to be installed, with `bwrap` only for `network = "off"`.
+1. Windows without an engine: AppContainer (point 2a).
+2. Linux without an engine: `bwrap` first, Landlock as the fallback (point 2).
 
 macOS (`sandbox-exec`, C1 of 0057) is not part of this decision: it stays as written in 0057, and no work package is planned before a Mac user needs it; the container covers it.
 
