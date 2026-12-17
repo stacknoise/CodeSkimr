@@ -673,3 +673,5 @@ pub const FLOW_SCOPE_BODY_CAPTURE: &str = "scope_body";
 /// (`scan.max_source_mb`), so reading it would only cost time.
 /// Fixed limit (ADR 0221): a larger file is not read for the import filter.
 pub const IMPORT_FILTER_MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// The digit zero, which ends the fraction of `1.0` (ADR 0246).
+pub const ZERO_DIGIT: char = '0';

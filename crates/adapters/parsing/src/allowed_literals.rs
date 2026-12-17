@@ -4,7 +4,7 @@ use tree_sitter::Node;
 
 use crate::consts::{
     DECIMAL_POINT, EXTRA_QUOTES, FIELD_KIND_PART, NEGATIVE_BYTE, NEGATIVE_MARK, NUMBER_SEPARATOR,
-    PACK_DEFAULT_NUMBERS, QUOTE_MARKS, STRING_KIND_PART,
+    PACK_DEFAULT_NUMBERS, QUOTE_MARKS, STRING_KIND_PART, ZERO_DIGIT,
 };
 use crate::location::text_of;
 
@@ -113,7 +113,7 @@ fn plain_number(text: &str) -> String {
     let digits = digits_of(text);
     if digits.contains(DECIMAL_POINT) {
         digits
-            .trim_end_matches('0')
+            .trim_end_matches(ZERO_DIGIT)
             .trim_end_matches(DECIMAL_POINT)
             .to_owned()
     } else {
