@@ -29,3 +29,7 @@ An agent uses CodeSkimr well only if it is told how: start the MCP server for th
 ## Addendum: the page in the user interface
 
 The tab "Set up an agent" (de: "Agent einrichten") on the page "MCP log" calls the same command `agent_setup.get`. It shows the three texts with a copy button each and writes nothing. The project list offers only projects that lie in a folder. The page needs no new right and no new command.
+
+## Addendum 2: the page moves into the MCP settings (17 December 2026)
+
+Anton chose Mock 105 variant C. The tab "Set up an agent" leaves the page "MCP log" and becomes the second tab of the tab "MCP" in the settings; the first tab is called "Set up MCP" (de: "MCP einrichten") and holds the former list of switches. On the left the person chooses the project or folder and the short tool list, on the right each text has its own tab with its copy button. The command `agent_setup.get`, the rights and the rule that nothing is written stay as decided above. The page "MCP log" keeps the tabs "Calls" and "Usage".
