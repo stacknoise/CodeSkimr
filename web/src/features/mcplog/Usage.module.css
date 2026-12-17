@@ -1,7 +1,18 @@
 .wrap {
+    /* Every table scrolls on its own: the head and 5 rows are visible, the rest scrolls. */
+    --usage-row: 31px;
+    --usage-visible-rows: 5;
     min-width: 0;
+    max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
     margin-bottom: var(--space-16);
     overflow: auto;
+}
+
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
 }
 
 .table {
