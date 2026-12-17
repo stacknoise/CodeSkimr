@@ -70,11 +70,12 @@ export function parseWidths(text: string | null, ids: readonly string[]): Widths
   }
 }
 
-/** The widths of the cells of the head row that `from` lies in, as the browser shows them now. */
+/** The widths of the cells of the head row that `from` lies in (not the column of buttons, whose width is its own), as the browser shows them now. */
 function measured(from: Element): Widths {
   const row = from.closest(ROW_SELECTOR);
   const cells = Array.from(row?.querySelectorAll<HTMLElement>(COLUMN_SELECTOR) ?? []).filter(
-    (cell) => !cell.hasAttribute(HIDDEN_ATTRIBUTE),
+    (cell) =>
+      !cell.hasAttribute(HIDDEN_ATTRIBUTE) && cell.getAttribute(COLUMN_ATTRIBUTE) !== ACTION_ID,
   );
   return Object.fromEntries(
     cells.map((cell) => [

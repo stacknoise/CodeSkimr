@@ -90,6 +90,13 @@ describe("column menu", () => {
     expect(screen.getByText("1 column hidden")).toBeTruthy();
   });
 
+  it("does not keep a width for the column of buttons when the widths are fixed", () => {
+    render(() => <Sample name="menu-widths" />);
+    fireEvent.keyDown(screen.getAllByRole("separator")[1] as HTMLElement, { key: "ArrowRight" });
+    const stored = JSON.parse(localStorage.getItem("codeskimr.table.menu-widths") ?? "{}");
+    expect(Object.keys(stored).sort()).toEqual(["kind", "name", "path"]);
+  });
+
   it("remembers the layout of a table", async () => {
     localStorage.setItem(
       "codeskimr.table.menu-saved.layout",
