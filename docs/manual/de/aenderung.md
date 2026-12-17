@@ -114,7 +114,7 @@ Wählen Sie in der Ansicht „Änderung“ den Reiter **Vergleich** und dort die
 
 ### Aufbau
 
-Die beiden Auswahlfelder wählen die Snapshots; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
+Die beiden Auswahlfelder wählen die Snapshots; „Vergleichen“ liest den Vergleich neu. Die vier Zahlen zählen die neuen, geänderten, entfernten und verschobenen Symbole. Die Liste zeigt jedes Symbol mit dem Grund (Signatur, Sichtbarkeit, Wert oder Inhalt; eine geänderte Parameterliste zählt als geänderte Signatur; ein verschobenes Symbol zeigt seine alte und neue Datei). Zwei Symbole sind dasselbe Symbol, wenn Art, qualifizierter Name und Parametertypen gleich sind. Was danach übrig bleibt, wird noch einmal gepaart: Ein Typ oder eine Funktion mit gleicher Art, gleichem Namen und gleicher Signatur, die genau einmal entfernt und genau einmal neu ist, gilt als verschoben (Chip „Nach Name und Form“), samt ihren Mitgliedern. Das ist eine begründete Annahme, keine Gewissheit. Ein umbenanntes Symbol erscheint weiter als entfernt und neu.
 
 ### Bedienung
 
