@@ -56,3 +56,4 @@ table-columns-hidden = { $count ->
    *[other] { $count } columns hidden
 }
 table-columns-saved = Saved for each table
+table-empty = No data available
