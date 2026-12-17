@@ -54,10 +54,15 @@ export async function loadSetup(): Promise<void> {
 
 /** Forgets what was read and chosen (the tests of the screen). */
 export function resetSetup(): void {
-  latestRead += 1;
   setFolder("");
   setCoreTools(false);
-  setParts([]);
+  forgetTexts();
+}
+
+/** Drops the texts, the tab that was chosen and the failure; an answer still on its way is dropped. */
+function forgetTexts(): void {
+  latestRead += 1;
   setChosenPart("");
+  setParts([]);
   setFailure(null);
 }

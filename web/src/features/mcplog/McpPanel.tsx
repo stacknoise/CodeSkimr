@@ -1,4 +1,4 @@
-import { createSignal, For, type JSX, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, Match, onMount, Show, Switch } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -244,12 +244,14 @@ export function McpPanel() {
         label={t(I18N_KEYS.MCP_SETTINGS_TABS_LABEL)}
         onSelect={setTab}
       />
-      <Show when={tab() === MCP_TAB.mcp}>
-        <Settings />
-      </Show>
-      <Show when={tab() === MCP_TAB.agent}>
-        <Setup />
-      </Show>
+      <Switch>
+        <Match when={tab() === MCP_TAB.agent}>
+          <Setup />
+        </Match>
+        <Match when={true}>
+          <Settings />
+        </Match>
+      </Switch>
     </>
   );
 }
