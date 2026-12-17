@@ -114,7 +114,7 @@ In the screen "Change" choose the tab **Comparison** and there the two snapshots
 
 ### Layout
 
-The two selectors choose the snapshots; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
+The two selectors choose the snapshots; "Compare" reads the comparison again. The four figures count the new, changed, removed and moved symbols. The list shows each symbol with the reason (signature, visibility, value or content; a changed list of parameters counts as a changed signature; a moved symbol shows its old and new file). A symbol is the same symbol when kind, qualified name and parameter types are equal. What is left over is paired once more: a type or function with the same kind, name and signature that is removed exactly once and new exactly once counts as moved (chip "By name and shape"), together with its members. That is a well-founded guess, not a certainty. A renamed symbol still shows as removed and new.
 
 ### Controls
 
