@@ -177,6 +177,8 @@ export const SHADOW_VAR = "var(--shadow-";
 export const FOUNDATION_TEXT = {
   sans: "Inter 13 px: text, labels, buttons",
   mono: "JetBrains Mono 12 px: Namespace.Module.Class.method",
+  scroll: "Scroll bar: thin, thumb in --faint on a track without colour",
+  scrollLines: 12,
 } as const;
 
 export const SECTIONS = {
@@ -195,10 +197,11 @@ export const SECTIONS = {
         "4, 6, 8, 10, 12, 16, 24, 32 only. Between cards 16, inside a card 12, label to control 6, groups of a card 24 apart, parts of a group 8",
       ],
       ["Radius", "badge 4, button 6, card 8, panel 10, dialog 14"],
+      ["Scroll bar", "thin, in the colours of the theme (global.css); a box that scrolls only sets overflow"],
     ],
     dos: [],
     donts: [
-      "Use a space off the scale (5, 14, 20 px), a radius of your own, or a shadow with its own value (tests spacing.test.ts, shadows.test.ts).",
+      "Use a space off the scale (5, 14, 20 px), a radius of your own, or a shadow with its own value (tests spacing.test.ts, shadows.test.ts), or colours and ::-webkit-scrollbar rules for a scroll bar.",
     ],
   },
   button: {
