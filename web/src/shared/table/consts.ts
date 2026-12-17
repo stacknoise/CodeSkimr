@@ -1,7 +1,7 @@
 /** Prefix of the keys under which the column widths of a table are kept in `localStorage`. */
 export const TABLE_STORAGE_PREFIX = "codeskimr.table.";
 /** The limits of a column, in pixels: narrower hides its head, wider is never needed. */
-export const COLUMN_MIN_PX = 48;
+export const COLUMN_MIN_PX = 56;
 export const COLUMN_MAX_PX = 1600;
 /** Pixels a column grows or shrinks with one press of an arrow key, and with Shift held. */
 export const COLUMN_KEY_STEP_PX = 12;
@@ -82,7 +82,13 @@ export const MENU_ICON_SIZE = 14;
 /** The elements the menu adds to a table: the holder of the gear, the band of hidden columns. */
 export const HOLDER_TAG = "div";
 export const BAND_TAG = "caption";
-export const NOTICE_TAG = "span";
+/** The mark of the head cell that holds the gear of the column menu, and the cells it may stand in. */
+export const MENU_HOST_ATTRIBUTE = "data-columns-menu-host";
+export const HEAD_CELL_SELECTOR = "thead tr:last-child th";
+/** The room the gear needs at the right end of its column, in pixels (button, gap and the handle
+ * of the column, which the gear stands left of). A column
+ * is never narrower than this, so the gear is never cut off. */
+export const GEAR_ROOM_PX = 52;
 /** The two fields of a stored layout. */
 export const LAYOUT_FIELD = { order: "order", hidden: "hidden" } as const;
 /** The custom property that holds the text "No data available" for the placeholder of an empty table. */
