@@ -135,7 +135,11 @@ fn note_exemption<'t>(
     match role {
         Role::Nesting => drop(found.nesting.insert(id)),
         Role::Continuation => drop(found.continuations.insert(id)),
-        Role::LiteralExempt => drop(found.exempt.insert(id)),
+        Role::LiteralExempt => {
+            if !exemptions.literals.withdraws(node, source) {
+                found.exempt.insert(id);
+            }
+        }
         Role::Literal if exemptions.literals.allows(node, source) => {
             found.exempt.insert(id);
         }

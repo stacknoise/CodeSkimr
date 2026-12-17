@@ -38,20 +38,29 @@ pub fn count_at(findings: &[Finding], code: ErrorCode, limit: u32) -> usize {
         .count()
 }
 
+/// The standard lists of allowed numbers and texts, as `config/default.toml` has them.
+pub struct AllowedDefaults<'a> {
+    /// The standard numbers.
+    pub numbers: &'a [String],
+    /// The standard texts.
+    pub strings: &'a [String],
+}
+
 /// The changes of the lists of allowed numbers and texts that a change of the literal rule asks
-/// for; a list that is left out stays, an empty one takes its key out and empty entries and
-/// repeats are dropped.
+/// for; a list that is left out stays. A list replaces the standard one (ADR 0246), so an empty
+/// list is written as it is, and a list equal to the standard one takes its key out. Empty
+/// numbers and repeats are dropped; the empty text is a valid entry of the texts.
 ///
 /// # Errors
 /// `CFG-101` for a list that is too long or an entry that is too long.
 pub fn allowed_changes(
-    numbers: &Option<Vec<String>>,
-    strings: &Option<Vec<String>>,
+    (numbers, strings): (&Option<Vec<String>>, &Option<Vec<String>>),
+    defaults: &AllowedDefaults<'_>,
 ) -> Result<Vec<ConventionChange>, CodedError> {
     let mut changes = Vec::new();
-    for (key, list) in [
-        (ALLOWED_NUMBERS_KEY, numbers),
-        (ALLOWED_STRINGS_KEY, strings),
+    for (key, list, standard, keeps_empty) in [
+        (ALLOWED_NUMBERS_KEY, numbers, defaults.numbers, false),
+        (ALLOWED_STRINGS_KEY, strings, defaults.strings, true),
     ] {
         let Some(list) = list else { continue };
         let too_long = list.len() > MAX_ALLOWED
@@ -63,14 +72,16 @@ pub fn allowed_changes(
         }
         let mut kept: Vec<String> = list
             .iter()
-            .filter(|entry| !entry.is_empty())
+            .filter(|entry| keeps_empty || !entry.is_empty())
             .cloned()
             .collect();
         kept.sort();
         kept.dedup();
+        let mut standard = standard.to_vec();
+        standard.sort();
         changes.push(ConventionChange {
             key: key.to_owned(),
-            value: (!kept.is_empty()).then_some(ConventionValue::List(kept)),
+            value: (kept != standard).then_some(ConventionValue::List(kept)),
         });
     }
     Ok(changes)

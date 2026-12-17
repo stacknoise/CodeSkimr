@@ -20,3 +20,16 @@ Status: proposed (product owner, request of 2026-12-16: "Können wir die Regel i
 - A project can accept the numbers and texts that it considers self-explaining; the file shows exactly which. A list can also hide a real magic value, which is the decision of the project and is visible in its file.
 - The result of `check` changes with the lists, so a project with lists has other findings than the default. The baseline of this repository is unaffected (the lists are empty).
 - New codes: none; a wrong number is `CFG-101`.
+
+## Addendum (2026-12-17): the standard values can be taken out
+
+Status: proposed (product owner, 2026-12-17: the standard values should appear in the dialog and be removable).
+
+Decision 2 is replaced. The lists are no longer only additions; they hold the standard values and replace them:
+
+1. `config/default.toml` has `allowed_numbers = ["0", "1"]` and `allowed_strings = [""]`. A list in a project file replaces the default list as every list does, so `["2"]` allows only 2, and `[]` allows nothing.
+2. The parsing adapter takes only these plain values out of the exceptions of the packs when the lists do not name them: a number whose value is 0 or 1 (`1.0`, `0u8` too; an entry `1` also covers `-1`) and a text without content. Every other exception of a pack (docstrings, describing texts of ADR 0135 and ADR 0149, format texts, field numbers such as `.0`) stays, because it is no value the project could list. An analysis without lists (unit tests of the adapter) keeps the packs as they are.
+3. In the dialog and in the screen "Parameter" the empty text is written as two quotes (`""`), since an empty line is no entry; the two quotes as a text of their own cannot be listed there. `conventions.set` writes a list that differs from the standard as it is (an empty list as `[]`) and takes the key out when the list equals the standard (the button "Back to the default").
+4. `conventions.rules` also answers `default_allowed_numbers` and `default_allowed_strings`. The column "Limit" counts the listed values only while the lists differ from the standard.
+
+Consequences: a project file that has been written since ADR 0246 with a list such as `["2"]` stops allowing 0 and 1 and gets findings for them until it names them again. The feature is one day old; the change is mentioned in the pull request.

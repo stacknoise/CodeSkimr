@@ -25,7 +25,7 @@ use super::consts::{
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
     CONVENTIONS_WARNING_KEY,
 };
-use codeskimr_screens::conventions_limits::{allowed_changes, count_at};
+use codeskimr_screens::conventions_limits::{AllowedDefaults, allowed_changes, count_at};
 
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
@@ -89,11 +89,15 @@ pub struct RuleOut {
 pub struct RulesOut {
     /// The rules, in the order of their codes.
     pub rules: Vec<RuleOut>,
-    /// The numbers that `CHK-101` allows besides the exceptions of the language packs
-    /// (ADR 0246), as in effect.
+    /// The numbers that `CHK-101` allows (ADR 0246), as in effect; the list
+    /// replaces the standard one.
     pub allowed_numbers: Vec<String>,
     /// The texts that `CHK-101` allows besides the exceptions of the language packs (ADR 0246).
     pub allowed_strings: Vec<String>,
+    /// The standard numbers (0 and 1), which the list replaces when the project changes it.
+    pub default_allowed_numbers: Vec<String>,
+    /// The standard texts (the empty text), which the list replaces when the project changes it.
+    pub default_allowed_strings: Vec<String>,
     /// The version of the project file as the rules were read; `conventions.set` refuses a file
     /// that changed since.
     pub file_version: String,
@@ -156,6 +160,8 @@ impl Command for ConventionsRules {
             rules: rules_of(&effective.conventions, &default.conventions),
             allowed_numbers: effective.conventions.allowed_numbers,
             allowed_strings: effective.conventions.allowed_strings,
+            default_allowed_numbers: default.conventions.allowed_numbers,
+            default_allowed_strings: default.conventions.allowed_strings,
             file_version: version_of(&text),
         })
     }
@@ -278,9 +284,13 @@ fn table_changes(
         }
         changes.extend(limit_change(spec, change)?);
         if spec.code == ErrorCode::LiteralFound {
+            let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
             changes.extend(allowed_changes(
-                &change.allowed_numbers,
-                &change.allowed_strings,
+                (&change.allowed_numbers, &change.allowed_strings),
+                &AllowedDefaults {
+                    numbers: &default.conventions.allowed_numbers,
+                    strings: &default.conventions.allowed_strings,
+                },
             )?);
         } else if change.allowed_numbers.is_some() || change.allowed_strings.is_some() {
             return Err(CodedError::new(ErrorCode::ConfigInvalidValue));

@@ -27,8 +27,10 @@ const rule = (id: string, over: object) => ({
 
 const RULES = {
   file_version: "7",
-  allowed_numbers: [],
-  allowed_strings: [],
+  allowed_numbers: ["0", "1"],
+  allowed_strings: [""],
+  default_allowed_numbers: ["0", "1"],
+  default_allowed_strings: [""],
   rules: [
     rule("CHK-101", {}),
     rule("CHK-103", { fixed: true }),
@@ -58,8 +60,8 @@ beforeEach(() => {
 });
 
 /** Presses Save in the dialog and expects `conventions.set` to carry these changes. */
-async function saveAndExpect(dialog: HTMLElement, changes: object[]) {
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+async function saveAndExpect(dialog: HTMLElement, changes: object[], button = "Save") {
+  fireEvent.click(within(dialog).getByRole("button", { name: button }));
   await waitFor(() => expect(bodyOf("conventions.set")).toBeTruthy());
   expect(bodyOf("conventions.set")).toMatchObject({ changes });
 }
@@ -143,10 +145,10 @@ describe("the table of convention rules", () => {
   it("writes the allowed numbers and texts of the literal rule and refuses a wrong number", async () => {
     serveRules({
       "conventions.rules": () =>
-        answer({ ...RULES, allowed_numbers: ["2"], allowed_strings: ["utf-8"] }),
+        answer({ ...RULES, allowed_numbers: ["0", "1", "2"], allowed_strings: ["", "utf-8"] }),
     });
     render(() => <RulesTable project={7} />);
-    expect(await screen.findByText("2 allowed")).toBeInTheDocument();
+    expect(await screen.findByText("5 allowed")).toBeInTheDocument();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Change the allowed numbers and texts of CHK-101",
@@ -156,21 +158,49 @@ describe("the table of convention rules", () => {
       name: "CHK-101: allowed numbers and texts",
     });
     const [numbers, strings] = within(dialog).getAllByRole("textbox") as HTMLTextAreaElement[];
-    expect(numbers?.value).toBe("2");
-    expect(strings?.value).toBe("utf-8");
+    // the standard values are in the fields and can be taken out
+    expect(numbers?.value).toBe("0\n1\n2");
+    expect(strings?.value).toBe('""\nutf-8');
     fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\nabc" } });
     expect(within(dialog).getByRole("alert")).toHaveTextContent("These are no numbers: abc.");
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
     fireEvent.input(numbers as HTMLElement, { target: { value: "2\n-1\n2\n100" } });
-    fireEvent.input(strings as HTMLElement, { target: { value: "/\n\n/" } });
+    fireEvent.input(strings as HTMLElement, { target: { value: '/\n\n/\n""' } });
     await saveAndExpect(dialog, [
       {
         id: "CHK-101",
         enabled: true,
         allowed_numbers: ["2", "-1", "100"],
-        allowed_strings: ["/"],
+        allowed_strings: ["/", ""],
       },
     ]);
+  });
+
+  it("puts the standard values back with the button Back to the default", async () => {
+    serveRules({
+      "conventions.rules": () => answer({ ...RULES, allowed_numbers: ["2"], allowed_strings: [] }),
+    });
+    render(() => <RulesTable project={7} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Change the allowed numbers and texts of CHK-101",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "CHK-101: allowed numbers and texts",
+    });
+    await saveAndExpect(
+      dialog,
+      [
+        {
+          id: "CHK-101",
+          enabled: true,
+          allowed_numbers: ["0", "1"],
+          allowed_strings: [""],
+        },
+      ],
+      "Back to the default",
+    );
   });
 
   it("locks the layer rule and a rule without a limit, and says why", async () => {

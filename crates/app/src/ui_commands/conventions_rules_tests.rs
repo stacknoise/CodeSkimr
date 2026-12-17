@@ -456,10 +456,20 @@ fn the_allowed_numbers_and_texts_are_written_shown_and_used_by_the_check() {
         .unwrap();
     assert_eq!(shown["allowed_numbers"], json!(["-1", "2"]));
     assert_eq!(shown["allowed_strings"], json!(["/"]));
+    assert_eq!(shown["default_allowed_numbers"], json!(["0", "1"]));
+    assert_eq!(shown["default_allowed_strings"], json!([""]));
     assert_eq!(literal_findings(&fixture, id), 0);
-    // empty lists are the default again: the keys leave the file
-    let back = json!([{
+    // an empty list is written as it is: it takes the standard 0, 1 and empty text away
+    let none = json!([{
         "id": "CHK-101", "enabled": true, "allowed_numbers": [], "allowed_strings": [],
+    }]);
+    set(&fixture, id, &none).unwrap();
+    let text = fs::read_to_string(file(&fixture)).unwrap();
+    assert!(text.contains("allowed_numbers = []"), "{text}");
+    assert!(text.contains("allowed_strings = []"), "{text}");
+    // the standard lists are the default again: the keys leave the file
+    let back = json!([{
+        "id": "CHK-101", "enabled": true, "allowed_numbers": ["1", "0"], "allowed_strings": [""],
     }]);
     set(&fixture, id, &back).unwrap();
     let text = fs::read_to_string(file(&fixture)).unwrap();

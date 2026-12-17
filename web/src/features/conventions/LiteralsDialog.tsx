@@ -5,6 +5,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { useDialog } from "../../shared/ui/dialogFocus";
 import { Button, PrimaryButton } from "../../shared/ui/Button";
 import {
+  EMPTY_TEXT_MARK,
   ENTRY_SEPARATOR,
   LIST_JOIN,
   LITERAL_FIELD_ROWS,
@@ -23,6 +24,23 @@ export function entriesOf(text: string): string[] {
     .map((line) => line.replace(/\r$/, ""))
     .filter((line) => line.trim() !== "");
   return [...new Set(lines)];
+}
+
+/** The texts as the field shows them: the empty text as two quotes. */
+export function fieldTexts(strings: readonly string[]): string {
+  return strings.map((text) => (text === "" ? EMPTY_TEXT_MARK : text)).join(ENTRY_SEPARATOR);
+}
+
+/** The texts of the field: two quotes alone are the empty text. */
+export function textsOfField(text: string): string[] {
+  return entriesOf(text).map((entry) => (entry === EMPTY_TEXT_MARK ? "" : entry));
+}
+
+/** Whether two lists hold the same entries, whatever the order. */
+export function sameEntries(first: readonly string[], second: readonly string[]): boolean {
+  const left = new Set(first);
+  const right = new Set(second);
+  return left.size === right.size && [...left].every((entry) => right.has(entry));
 }
 
 /** The entries of the field of numbers that are no number; trimmed, as they are written. */
@@ -180,10 +198,12 @@ export function LiteralsDialog(props: {
   rule: RuleSetting;
   numbers: readonly string[];
   strings: readonly string[];
+  defaultNumbers: readonly string[];
+  defaultStrings: readonly string[];
   onClose: () => void;
 }) {
   const [numbers, setNumbers] = createSignal(props.numbers.join(ENTRY_SEPARATOR));
-  const [strings, setStrings] = createSignal(props.strings.join(ENTRY_SEPARATOR));
+  const [strings, setStrings] = createSignal(fieldTexts(props.strings));
   const [busy, setBusy] = createSignal(false);
   const numberEntries = () => entriesOf(numbers()).map((entry) => entry.trim());
   const bad = () => badNumbers(numberEntries());
@@ -202,12 +222,17 @@ export function LiteralsDialog(props: {
         />
       </div>
       <Foot
-        isDefault={props.numbers.length === 0 && props.strings.length === 0}
+        isDefault={
+          sameEntries(props.numbers, props.defaultNumbers) &&
+          sameEntries(props.strings, props.defaultStrings)
+        }
         busy={busy()}
         invalid={bad().length > 0}
         onClose={props.onClose}
-        onReset={() => void writeLists(props, setBusy, [], [])}
-        onWrite={() => void writeLists(props, setBusy, numberEntries(), entriesOf(strings()))}
+        onReset={() =>
+          void writeLists(props, setBusy, [...props.defaultNumbers], [...props.defaultStrings])
+        }
+        onWrite={() => void writeLists(props, setBusy, numberEntries(), textsOfField(strings()))}
       />
     </Frame>
   );

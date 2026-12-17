@@ -133,6 +133,8 @@ export const LIST_FIELD_ROWS = 8;
 export const LIST_OPEN = "[";
 /** The entries of a list in the field: one per line. */
 export const LIST_LINE_BREAK = "\n";
+/** How the empty text stands in the field of a list, since an empty line is no entry (ADR 0246). */
+export const EMPTY_TEXT_LINE = '""';
 /** The command that says which files the entries of a list match (mock 67). */
 export const LIST_PREVIEW_COMMAND = "settings.list_preview";
 /** The lists the dialog can preview: their entries match files of a scan. */

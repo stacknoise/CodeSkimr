@@ -125,6 +125,8 @@ export const LIMIT_DIALOG_TITLE_ID = "conventions-limit-title";
 export const LITERALS_DIALOG_TITLE_ID = "conventions-literals-title";
 /** An entry of the list of allowed numbers: digits with an optional point, and an optional minus. */
 export const NUMBER_ENTRY = /^-?\d+(\.\d+)?$/;
+/** How the empty text is written in the field of the texts, since an empty line is no entry. */
+export const EMPTY_TEXT_MARK = '""';
 /** The separator of the entries in the fields of that dialog. */
 export const ENTRY_SEPARATOR = "\n";
 /** Joins the wrong entries in the message about them. */

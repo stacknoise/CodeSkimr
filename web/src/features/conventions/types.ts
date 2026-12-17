@@ -111,10 +111,14 @@ export interface RuleSetting {
 /** What `conventions.rules` answers. */
 export interface RuleSettingsOut {
   rules: RuleSetting[];
-  /** The numbers `CHK-101` allows besides the exceptions of the language packs (ADR 0246). */
+  /** The numbers `CHK-101` allows (ADR 0246); the list replaces the standard one. */
   allowed_numbers: string[];
-  /** The texts `CHK-101` allows besides the exceptions of the language packs (ADR 0246). */
+  /** The texts `CHK-101` allows (ADR 0246); the list replaces the standard one. */
   allowed_strings: string[];
+  /** The standard numbers (0 and 1) that the list replaces when a project changes it. */
+  default_allowed_numbers: string[];
+  /** The standard texts (the empty text) that the list replaces when a project changes it. */
+  default_allowed_strings: string[];
   file_version: string;
 }
 

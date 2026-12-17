@@ -100,8 +100,10 @@ const ANSWER: Served = {
 
 const RULES = {
   file_version: "1",
-  allowed_numbers: [],
-  allowed_strings: [],
+  allowed_numbers: ["0", "1"],
+  default_allowed_numbers: ["0", "1"],
+  default_allowed_strings: [""],
+  allowed_strings: [""],
   rules: [
     {
       id: "CHK-101",

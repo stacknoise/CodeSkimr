@@ -3,8 +3,8 @@
 use tree_sitter::Node;
 
 use crate::consts::{
-    DECIMAL_POINT, EXTRA_QUOTES, NEGATIVE_BYTE, NEGATIVE_MARK, NUMBER_SEPARATOR, QUOTE_MARKS,
-    STRING_KIND_PART,
+    DECIMAL_POINT, EXTRA_QUOTES, FIELD_KIND_PART, NEGATIVE_BYTE, NEGATIVE_MARK, NUMBER_SEPARATOR,
+    PACK_DEFAULT_NUMBERS, QUOTE_MARKS, STRING_KIND_PART,
 };
 use crate::location::text_of;
 
@@ -13,6 +13,9 @@ use crate::location::text_of;
 pub(crate) struct AllowedLiterals {
     numbers: Vec<String>,
     strings: Vec<String>,
+    /// Whether the lists come from a project (and so replace the standard values 0, 1 and the
+    /// empty text, ADR 0246); without lists the pack exceptions stand as they are.
+    listed: bool,
 }
 
 impl AllowedLiterals {
@@ -22,7 +25,35 @@ impl AllowedLiterals {
         Self {
             numbers: numbers.to_vec(),
             strings: strings.to_vec(),
+            listed: true,
         }
+    }
+
+    /// Whether the project took the literal `node` out of the standard exceptions of the packs:
+    /// it is a plain 0, a plain 1 or the empty text (not a field number such as `.0`) and the
+    /// lists do not name it.
+    #[must_use]
+    pub(crate) fn withdraws(&self, node: Node<'_>, source: &str) -> bool {
+        if !self.listed
+            || node
+                .parent()
+                .is_some_and(|p| p.kind().contains(FIELD_KIND_PART))
+        {
+            return false;
+        }
+        let text = text_of(node, source);
+        if node.kind().contains(STRING_KIND_PART) {
+            return string_content(text).is_empty() && !self.strings.iter().any(String::is_empty);
+        }
+        let plain = plain_number(text);
+        PACK_DEFAULT_NUMBERS.contains(&plain.as_str())
+            && ![
+                plain.clone(),
+                number_of(node, source, text),
+                text.to_owned(),
+            ]
+            .iter()
+            .any(|key| self.numbers.contains(key))
     }
 
     /// Whether the project allows the literal `node`: a string whose text is listed, or a number
@@ -63,11 +94,7 @@ fn string_content(text: &str) -> &str {
 /// A number as the lists write it: digits and point, with `-` if a minus sign stands directly
 /// before it.
 fn number_of(node: Node<'_>, source: &str, text: &str) -> String {
-    let digits: String = text
-        .chars()
-        .filter(|ch| *ch != NUMBER_SEPARATOR)
-        .take_while(|ch| ch.is_ascii_digit() || *ch == DECIMAL_POINT)
-        .collect();
+    let digits = digits_of(text);
     let negative = node.start_byte() > 0
         && source.as_bytes().get(node.start_byte() - 1) == Some(&NEGATIVE_BYTE)
         && node
@@ -78,4 +105,26 @@ fn number_of(node: Node<'_>, source: &str, text: &str) -> String {
     } else {
         digits
     }
+}
+
+/// A number without separators, type suffix, minus sign and trailing zeros of the fraction: `1.0`
+/// and `1u32` are `1`.
+fn plain_number(text: &str) -> String {
+    let digits = digits_of(text);
+    if digits.contains(DECIMAL_POINT) {
+        digits
+            .trim_end_matches('0')
+            .trim_end_matches(DECIMAL_POINT)
+            .to_owned()
+    } else {
+        digits
+    }
+}
+
+/// The digits and the point at the start of a number, without separators.
+fn digits_of(text: &str) -> String {
+    text.chars()
+        .filter(|ch| *ch != NUMBER_SEPARATOR)
+        .take_while(|ch| ch.is_ascii_digit() || *ch == DECIMAL_POINT)
+        .collect()
 }
