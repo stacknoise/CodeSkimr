@@ -1,7 +1,7 @@
 //! Pure parts of the table "Rules and limits" (ADR 0134, ADR 0246): counting the findings that a
 //! limit leaves, and the changes of the lists of allowed numbers and texts.
 
-use codeskimr_application::config::{ConventionChange, ConventionValue};
+use codeskimr_application::config::{Config, ConventionChange, ConventionValue, Conventions};
 use codeskimr_application::conventions::{Detail, Finding};
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
@@ -38,12 +38,30 @@ pub fn count_at(findings: &[Finding], code: ErrorCode, limit: u32) -> usize {
         .count()
 }
 
-/// The standard lists of allowed numbers and texts, as `config/default.toml` has them.
-pub struct AllowedDefaults<'a> {
-    /// The standard numbers.
-    pub numbers: &'a [String],
-    /// The standard texts.
-    pub strings: &'a [String],
+/// The lists of allowed numbers and texts as in effect, next to the standard ones (ADR 0246).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AllowedOut {
+    /// The numbers `CHK-101` allows.
+    pub allowed_numbers: Vec<String>,
+    /// The texts `CHK-101` allows.
+    pub allowed_strings: Vec<String>,
+    /// The standard numbers, which a project list replaces.
+    pub default_allowed_numbers: Vec<String>,
+    /// The standard texts, which a project list replaces.
+    pub default_allowed_strings: Vec<String>,
+}
+
+impl AllowedOut {
+    /// The lists of `effective` next to those of `default`.
+    #[must_use]
+    pub fn of(effective: &Conventions, default: &Conventions) -> Self {
+        Self {
+            allowed_numbers: effective.allowed_numbers.clone(),
+            allowed_strings: effective.allowed_strings.clone(),
+            default_allowed_numbers: default.allowed_numbers.clone(),
+            default_allowed_strings: default.allowed_strings.clone(),
+        }
+    }
 }
 
 /// The changes of the lists of allowed numbers and texts that a change of the literal rule asks
@@ -54,13 +72,26 @@ pub struct AllowedDefaults<'a> {
 /// # Errors
 /// `CFG-101` for a list that is too long or an entry that is too long.
 pub fn allowed_changes(
-    (numbers, strings): (&Option<Vec<String>>, &Option<Vec<String>>),
-    defaults: &AllowedDefaults<'_>,
+    numbers: &Option<Vec<String>>,
+    strings: &Option<Vec<String>>,
 ) -> Result<Vec<ConventionChange>, CodedError> {
+    let defaults = Config::resolve(&[])
+        .map_err(CodedError::caused_by)?
+        .conventions;
     let mut changes = Vec::new();
     for (key, list, standard, keeps_empty) in [
-        (ALLOWED_NUMBERS_KEY, numbers, defaults.numbers, false),
-        (ALLOWED_STRINGS_KEY, strings, defaults.strings, true),
+        (
+            ALLOWED_NUMBERS_KEY,
+            numbers,
+            &defaults.allowed_numbers,
+            false,
+        ),
+        (
+            ALLOWED_STRINGS_KEY,
+            strings,
+            &defaults.allowed_strings,
+            true,
+        ),
     ] {
         let Some(list) = list else { continue };
         let too_long = list.len() > MAX_ALLOWED
