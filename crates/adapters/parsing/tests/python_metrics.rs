@@ -48,10 +48,16 @@ mod tests {
     #[test]
     fn the_numbers_and_texts_of_the_project_are_not_counted() {
         let literals = |allowed: (&[&str], &[&str]), name: &str| {
-            let found = by_name(&facts_with_allowed("python", "literals.py", allowed));
+            let numbers = [&["0", "1"][..], allowed.0].concat();
+            let strings = [&[""][..], allowed.1].concat();
+            let found = by_name(&facts_with_allowed(
+                "python",
+                "literals.py",
+                (&numbers, &strings),
+            ));
             body(&found, name).literals
         };
-        // 42 and 2.5 count; 0 and 1 are exceptions of the pack
+        // 42 and 2.5 count; 0 and 1 are in the standard list
         assert_eq!(literals((&[], &[]), "numbers"), Some(2));
         assert_eq!(literals((&["42"], &[]), "numbers"), Some(1));
         assert_eq!(literals((&["42", "2.5"], &[]), "numbers"), Some(0));
@@ -63,6 +69,23 @@ mod tests {
         assert_eq!(literals((&["-2"], &[]), "negative"), Some(2));
         assert_eq!(literals((&["2"], &[]), "negative"), Some(2));
         assert_eq!(literals((&["2", "-2"], &[]), "negative"), Some(1));
+    }
+
+    #[test]
+    fn the_standard_values_can_be_taken_out_of_the_list() {
+        let literals = |allowed: (&[&str], &[&str]), name: &str| {
+            let found = by_name(&facts_with_allowed("python", "literals.py", allowed));
+            body(&found, name).literals
+        };
+        // the lists as the default writes them: 0 and 1 and the empty text stay exceptions
+        assert_eq!(literals((&["0", "1"], &[""]), "numbers"), Some(2));
+        assert_eq!(literals((&["0", "1"], &[""]), "describing"), Some(0));
+        // without them 0 and 1 count (`1.0`, `0.0` as well), the other exceptions stay
+        assert_eq!(literals((&["1"], &[""]), "numbers"), Some(3));
+        assert_eq!(literals((&[], &[""]), "numbers"), Some(4));
+        assert_eq!(literals((&["0"], &[""]), "weights"), Some(2));
+        assert_eq!(literals((&["0", "1"], &[]), "describing"), Some(1));
+        assert_eq!(literals((&[], &[]), "clean"), Some(2));
     }
 
     #[test]

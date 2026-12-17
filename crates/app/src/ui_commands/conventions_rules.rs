@@ -25,7 +25,7 @@ use super::consts::{
     CONVENTIONS_RULES_TITLE, CONVENTIONS_SET, CONVENTIONS_SET_DESCRIPTION, CONVENTIONS_SET_TITLE,
     CONVENTIONS_WARNING_KEY,
 };
-use codeskimr_screens::conventions_limits::{allowed_changes, count_at};
+use codeskimr_screens::conventions_limits::{AllowedOut, allowed_changes, count_at};
 
 use super::conventions::ConventionsPorts;
 use super::conventions_specs::{Limit, SPECS, Spec};
@@ -89,11 +89,9 @@ pub struct RuleOut {
 pub struct RulesOut {
     /// The rules, in the order of their codes.
     pub rules: Vec<RuleOut>,
-    /// The numbers that `CHK-101` allows besides the exceptions of the language packs
-    /// (ADR 0246), as in effect.
-    pub allowed_numbers: Vec<String>,
-    /// The texts that `CHK-101` allows besides the exceptions of the language packs (ADR 0246).
-    pub allowed_strings: Vec<String>,
+    /// The numbers and texts that `CHK-101` allows, with the standard ones (ADR 0246).
+    #[serde(flatten)]
+    pub allowed: AllowedOut,
     /// The version of the project file as the rules were read; `conventions.set` refuses a file
     /// that changed since.
     pub file_version: String,
@@ -154,8 +152,7 @@ impl Command for ConventionsRules {
         let default = Config::resolve(&[]).map_err(CodedError::caused_by)?;
         Ok(RulesOut {
             rules: rules_of(&effective.conventions, &default.conventions),
-            allowed_numbers: effective.conventions.allowed_numbers,
-            allowed_strings: effective.conventions.allowed_strings,
+            allowed: AllowedOut::of(&effective.conventions, &default.conventions),
             file_version: version_of(&text),
         })
     }

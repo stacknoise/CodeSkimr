@@ -24,7 +24,7 @@ import {
   RULES_TABLE_KEY,
   type RuleColumn,
 } from "./consts";
-import { LiteralsDialog } from "./LiteralsDialog";
+import { LiteralsDialog, sameEntries } from "./LiteralsDialog";
 import { RuleLimitDialog } from "./RuleLimitDialog";
 import { limitText, meaningOf, nameOf } from "./ruleTexts";
 import {
@@ -102,6 +102,14 @@ function Heads() {
 function lockedReason(rule: RuleSetting, git: boolean): MessageKey | null {
   if (git) return I18N_KEYS.CONVENTIONS_RULES_GIT;
   return rule.fixed ? I18N_KEYS.CONVENTIONS_RULES_FIXED : null;
+}
+
+/** How many numbers and texts the project lists; none while the lists are the standard ones. */
+function changedEntries(settings: RuleSettingsOut): number {
+  const standard =
+    sameEntries(settings.allowed_numbers, settings.default_allowed_numbers) &&
+    sameEntries(settings.allowed_strings, settings.default_allowed_strings);
+  return standard ? 0 : settings.allowed_numbers.length + settings.allowed_strings.length;
 }
 
 /** The limit of a rule; one that is not the default is marked, with the default in its tooltip. */
@@ -278,9 +286,7 @@ function Table(props: {
               <Row
                 project={props.project}
                 rule={rule}
-                allowed={
-                  props.settings.allowed_numbers.length + props.settings.allowed_strings.length
-                }
+                allowed={changedEntries(props.settings)}
                 git={props.git}
                 onEdit={props.onEdit}
               />
@@ -316,6 +322,8 @@ function EditDialog(props: { project: number; rule: RuleSetting; onClose: () => 
         rule={props.rule}
         numbers={ruleSettingsOf(props.project)?.allowed_numbers ?? []}
         strings={ruleSettingsOf(props.project)?.allowed_strings ?? []}
+        defaultNumbers={ruleSettingsOf(props.project)?.default_allowed_numbers ?? []}
+        defaultStrings={ruleSettingsOf(props.project)?.default_allowed_strings ?? []}
         onClose={props.onClose}
       />
     </Show>

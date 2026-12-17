@@ -170,10 +170,10 @@ test_folders = ["tests", "benches"]
 test_patterns = []
 # Calls whose first string argument only describes (a translation key, a field name) and is no literal of CHK-101 (ADR 0149). An entry is the last name of the call (`t` matches `t(...)` and `i18n.t(...)`); a trailing `*` matches a prefix (`ensure*`). Keyword and further arguments still count. A language pack reads the list only when it marks first arguments (Python, TypeScript, TSX, JavaScript).
 exempt_calls = ["t", "tr", "translate", "gettext", "ngettext", "_", "ensure*"]
-# Numbers that are no literals of CHK-101 besides the exceptions of the language packs (0 and 1, ADR 0246). An entry is written as in the code, without `_` and type suffix: `2`, `-1`, `0.5`; a negative entry matches only the number with a minus sign directly before it. The default is empty, so the rule is as strict as before.
-allowed_numbers = []
-# Texts that are no literals of CHK-101 besides the exceptions of the language packs (the empty text, ADR 0246). An entry is the text between the quotes (`/`, `utf-8`), without escapes resolved.
-allowed_strings = []
+# Numbers that are no literals of CHK-101 (ADR 0246). The list replaces the standard one: leave 0 or 1 out and they are reported. An entry is written as in the code, without `_` and type suffix: `2`, `-1`, `0.5`; a negative entry matches only the number with a minus sign directly before it. The other exceptions of the language packs (docstrings, format texts, field numbers) stay.
+allowed_numbers = ["0", "1"]
+# Texts that are no literals of CHK-101 (ADR 0246). The list replaces the standard one: leave the empty text (the entry "") out and it is reported. An entry is the text between the quotes (`/`, `utf-8`), without escapes resolved.
+allowed_strings = [""]
 # Convention rules that are switched off, by code (CHK-101, CHK-102, CHK-104, CHK-105, CHK-106); their findings are not reported. CHK-103 follows the layers.
 disabled_rules = []
 # Convention rules whose findings are warnings or notes instead of errors (ADR 0161), by code (CHK-101 to CHK-106). They are reported, and they do not make `codeskimr check` fail unless it runs with `--strict`. A code in neither list is an error; a code is in one list only.

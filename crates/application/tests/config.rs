@@ -733,7 +733,8 @@ fn the_allowed_numbers_are_numbers_as_the_code_writes_them() {
     assert_eq!(config.conventions.allowed_numbers, ["2", "-1", "0.5"]);
     assert_eq!(config.conventions.allowed_strings, ["/", ""]);
     let defaults = Config::defaults().expect("defaults").conventions;
-    assert!(defaults.allowed_numbers.is_empty() && defaults.allowed_strings.is_empty());
+    assert_eq!(defaults.allowed_numbers, ["0", "1"]);
+    assert_eq!(defaults.allowed_strings, [""]);
 }
 
 #[test]

@@ -753,6 +753,8 @@ pub const UI_EDIT_LIST_KEYS: [&str; 5] = [
     "conventions.test_folders",
     "conventions.test_patterns",
 ];
+/// The list of `UI_EDIT_LIST_KEYS` whose empty text is a valid entry (ADR 0246).
+pub const UI_TEXT_LIST_KEY: &str = "conventions.allowed_strings";
 /// The settings that hold one word out of a fixed set and that the UI may save (issue 1299). The
 /// words of each are named next to it, see `crate::ui_settings::choices_of`.
 pub const UI_EDIT_CHOICE_KEYS: [&str; 1] = ["scan.header_language"];
