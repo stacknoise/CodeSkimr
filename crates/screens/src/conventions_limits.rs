@@ -83,37 +83,43 @@ pub fn allowed_changes(
         (
             ALLOWED_NUMBERS_KEY,
             numbers,
-            &defaults.allowed_numbers,
+            defaults.allowed_numbers,
             false,
         ),
-        (
-            ALLOWED_STRINGS_KEY,
-            strings,
-            &defaults.allowed_strings,
-            true,
-        ),
+        (ALLOWED_STRINGS_KEY, strings, defaults.allowed_strings, true),
     ] {
-        let Some(list) = list else { continue };
-        let too_long = list.len() > MAX_ALLOWED
-            || list
-                .iter()
-                .any(|entry| entry.chars().count() > MAX_ALLOWED_CHARS);
-        if too_long {
-            return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+        if let Some(list) = list {
+            changes.push(list_change(key, list, standard, keeps_empty)?);
         }
-        let mut kept: Vec<String> = list
-            .iter()
-            .filter(|entry| keeps_empty || !entry.is_empty())
-            .cloned()
-            .collect();
-        kept.sort();
-        kept.dedup();
-        let mut standard = standard.to_vec();
-        standard.sort();
-        changes.push(ConventionChange {
-            key: key.to_owned(),
-            value: (kept != standard).then_some(ConventionValue::List(kept)),
-        });
     }
     Ok(changes)
+}
+
+/// The change of one list: its entries sorted and without repeats, or the removal of the key if
+/// they equal the `standard` list.
+fn list_change(
+    key: &str,
+    list: &[String],
+    mut standard: Vec<String>,
+    keeps_empty: bool,
+) -> Result<ConventionChange, CodedError> {
+    let too_long = list.len() > MAX_ALLOWED
+        || list
+            .iter()
+            .any(|entry| entry.chars().count() > MAX_ALLOWED_CHARS);
+    if too_long {
+        return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
+    }
+    let mut kept: Vec<String> = list
+        .iter()
+        .filter(|entry| keeps_empty || !entry.is_empty())
+        .cloned()
+        .collect();
+    kept.sort();
+    kept.dedup();
+    standard.sort();
+    Ok(ConventionChange {
+        key: key.to_owned(),
+        value: (kept != standard).then_some(ConventionValue::List(kept)),
+    })
 }
