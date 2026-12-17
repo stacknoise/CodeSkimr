@@ -9,6 +9,11 @@
     overflow: auto;
 }
 
+.table tr {
+    /* The rows have exactly this height, so the box always shows the head and 5 rows. */
+    height: var(--usage-row);
+}
+
 .table thead th {
     position: sticky;
     top: 0;
