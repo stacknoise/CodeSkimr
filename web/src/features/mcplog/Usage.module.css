@@ -1,7 +1,24 @@
 .wrap {
+    /* Every table scrolls on its own: the head and 5 rows are visible, the rest scrolls. */
+    --usage-row: 31px;
+    --usage-visible-rows: 5;
+    width: fit-content;
+    max-width: 100%;
     min-width: 0;
-    margin-bottom: var(--space-16);
+    max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
     overflow: auto;
+}
+
+.table tr {
+    /* The rows have exactly this height, so the box always shows the head and 5 rows. */
+    height: var(--usage-row);
+}
+
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
 }
 
 .table {
@@ -25,10 +42,28 @@
 }
 
 .never {
-    margin: 0 0 var(--space-16);
+    margin: 0;
     overflow-wrap: anywhere;
 }
 
-.facts {
-    margin-bottom: var(--space-16);
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+    padding: var(--space-12);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.card h2,
+.card p {
+    margin: 0;
 }
