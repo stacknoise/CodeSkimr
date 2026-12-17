@@ -60,37 +60,41 @@ function factsOf(stats: McpStats, language: string): FactItem[] {
 /** The tools of the server that no call used. */
 function NeverCalled(props: { names: readonly string[] }) {
   return (
-    <>
+    <section class={usage.card}>
       <h2>{t(I18N_KEYS.MCP_USAGE_NEVER_TITLE)}</h2>
       <p class={usage.never}>
         {props.names.length === 0
           ? t(I18N_KEYS.MCP_USAGE_NEVER_NONE)
           : props.names.join(NAME_SEPARATOR)}
       </p>
-    </>
+    </section>
   );
 }
 
-/** The figures, the tools, the tools nobody called and the newest sessions. */
+/** The figures, the tools, the tools nobody called and the newest sessions, each in a box. */
 function Report(props: { stats: McpStats }) {
   const language = () => currentLanguage();
   return (
-    <>
-      <div class={usage.facts}>
+    <div class={usage.cards}>
+      <section class={usage.card}>
         <Facts items={factsOf(props.stats, language())} />
-      </div>
-      <h2>{t(I18N_KEYS.MCP_USAGE_TOOLS_TITLE)}</h2>
-      <UsageTable spec={TOOLS_TABLE} rows={props.stats.tools} />
+      </section>
+      <section class={usage.card}>
+        <h2>{t(I18N_KEYS.MCP_USAGE_TOOLS_TITLE)}</h2>
+        <UsageTable spec={TOOLS_TABLE} rows={props.stats.tools} />
+      </section>
       <NeverCalled names={props.stats.never_called} />
-      <h2>{t(I18N_KEYS.MCP_USAGE_SESSIONS_TITLE)}</h2>
-      <p class={styles.note}>
-        {t(I18N_KEYS.MCP_USAGE_SESSIONS_NOTE, {
-          shown: props.stats.sessions.length,
-          total: props.stats.sessions_total,
-        })}
-      </p>
-      <UsageTable spec={SESSIONS_TABLE} rows={props.stats.sessions} />
-    </>
+      <section class={usage.card}>
+        <h2>{t(I18N_KEYS.MCP_USAGE_SESSIONS_TITLE)}</h2>
+        <p class={styles.note}>
+          {t(I18N_KEYS.MCP_USAGE_SESSIONS_NOTE, {
+            shown: props.stats.sessions.length,
+            total: props.stats.sessions_total,
+          })}
+        </p>
+        <UsageTable spec={SESSIONS_TABLE} rows={props.stats.sessions} />
+      </section>
+    </div>
   );
 }
 

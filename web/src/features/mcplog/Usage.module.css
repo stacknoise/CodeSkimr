@@ -6,7 +6,6 @@
     max-width: 100%;
     min-width: 0;
     max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
-    margin-bottom: var(--space-16);
     overflow: auto;
 }
 
@@ -38,10 +37,28 @@
 }
 
 .never {
-    margin: 0 0 var(--space-16);
+    margin: 0;
     overflow-wrap: anywhere;
 }
 
-.facts {
-    margin-bottom: var(--space-16);
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+    padding: var(--space-12);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.card h2,
+.card p {
+    margin: 0;
 }
