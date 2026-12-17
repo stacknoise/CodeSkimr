@@ -7,6 +7,7 @@ import type { AgentSetup, SetupPart } from "./types";
 const [folder, setFolder] = createSignal("");
 const [coreTools, setCoreTools] = createSignal(false);
 const [parts, setParts] = createSignal<readonly SetupPart[]>([]);
+const [chosenPart, setChosenPart] = createSignal("");
 const [failure, setFailure] = createSignal<Failure | null>(null);
 
 /** The project folder the texts are built for; empty until the person names one. */
@@ -17,6 +18,9 @@ export const setupCoreTools = coreTools;
 export const setSetupCoreTools = setCoreTools;
 /** The texts of the last read; empty before the first answer and without a folder. */
 export const setupParts = parts;
+/** The id of the text whose tab is shown; empty means the first one. */
+export const setupChosenPart = chosenPart;
+export const setSetupChosenPart = setChosenPart;
 /** The failure of the last read, `null` if it worked. */
 export const setupFailure = failure;
 
@@ -54,5 +58,6 @@ export function resetSetup(): void {
   setFolder("");
   setCoreTools(false);
   setParts([]);
+  setChosenPart("");
   setFailure(null);
 }
