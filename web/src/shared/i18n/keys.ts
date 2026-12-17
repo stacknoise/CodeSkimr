@@ -2530,6 +2530,7 @@ export const I18N_KEYS = {
   MCP_USAGE_ERRORS_VALUE: "mcp-usage-errors-value",
   MCP_USAGE_ANSWERS_VALUE: "mcp-usage-answers-value",
   MCP_USAGE_LIST_VALUE: "mcp-usage-list-value",
+  MCP_USAGE_FACTS_TITLE: "mcp-usage-facts-title",
   MCP_USAGE_TOOLS_TITLE: "mcp-usage-tools-title",
   MCP_USAGE_NEVER_TITLE: "mcp-usage-never-title",
   MCP_USAGE_NEVER_NONE: "mcp-usage-never-none",

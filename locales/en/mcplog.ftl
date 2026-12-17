@@ -99,6 +99,7 @@ mcp-usage-fact-list = Tool list
 mcp-usage-errors-value = { $errors } ({ $percent } %)
 mcp-usage-answers-value = { $size }, about { $tokens } tokens
 mcp-usage-list-value = { $offered } tools, { $size }, about { $tokens } tokens per session
+mcp-usage-facts-title = Overview
 mcp-usage-tools-title = Tools
 mcp-usage-never-title = Tools that were never called
 mcp-usage-never-none = Every tool of the server was called at least once.
