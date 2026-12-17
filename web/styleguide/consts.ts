@@ -197,7 +197,10 @@ export const SECTIONS = {
         "4, 6, 8, 10, 12, 16, 24, 32 only. Between cards 16, inside a card 12, label to control 6, groups of a card 24 apart, parts of a group 8",
       ],
       ["Radius", "badge 4, button 6, card 8, panel 10, dialog 14"],
-      ["Scroll bar", "thin, in the colours of the theme (global.css); a box that scrolls only sets overflow"],
+      [
+        "Scroll bar",
+        "thin, in the colours of the theme (global.css); a box that scrolls only sets overflow",
+      ],
     ],
     dos: [],
     donts: [
