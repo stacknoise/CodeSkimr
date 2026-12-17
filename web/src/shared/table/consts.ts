@@ -42,6 +42,8 @@ export const TEXT_COLLATION: Intl.CollatorOptions = { sensitivity: "base", numer
 /** Width of the last column of a table that holds only buttons: wide enough for its head text
  * "Actions" and for an icon button of 26 px with the padding of its cell. */
 export const ACTION_COLUMN_PX = 88;
+/** The id of the column of buttons in the layout of a table (it is no column of the screen's own list, so it cannot clash with one). */
+export const ACTION_ID = "action-column";
 
 /** Separates the column from the direction in the sort of an address (ADR 0157). */
 export const SORT_ADDRESS_SEPARATOR = ".";

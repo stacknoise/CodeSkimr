@@ -306,7 +306,7 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
       ],
       [
         "Columns",
-        "the gear at the top right above the table (a caption row, kept in view when the table scrolls sideways) opens the column menu: a switch and a grip for every column (the first column stays first and shown), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
+        "the gear at the top right above the table (a caption row, kept in view when the table scrolls sideways) opens the column menu: a switch and a grip for every column (the first column stays first and shown; the column of buttons is one of them), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
       ],
       ["Alignment", "left for heads and values, numbers too"],
       ["Width", "first from the longest content, a cell at most 28 rem, then wrap or ellipsis"],

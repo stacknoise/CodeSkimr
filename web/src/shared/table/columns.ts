@@ -15,6 +15,7 @@ import {
 import { applyLayout, watchTable } from "./layoutDom";
 import {
   ACTION_COLUMN_PX,
+  ACTION_ID,
   COLUMN_ATTRIBUTE,
   COLUMN_MAX_PX,
   COLUMN_MIN_PX,
@@ -108,6 +109,28 @@ function tableStyle(fixed: boolean, total: number, filled: boolean): JSX.CSSProp
     : { "table-layout": FIXED_LAYOUT, width: exact };
 }
 
+/** The columns of the layout of a table: its own ones and, if it has one, the column of buttons. */
+function layoutIds(ids: readonly string[], actionColumn: boolean | number): readonly string[] {
+  return actionColumn === false ? ids : [...ids, ACTION_ID];
+}
+
+/** What the shown columns make of the widths: whether the column of buttons is shown, whether every
+ * shown column has a width, and how wide the table is as the least (the buttons have their own). */
+function shownSizes(
+  widths: () => Widths,
+  control: LayoutControl,
+  actionColumn: boolean | number,
+  actionPx: number,
+) {
+  const shown = () => shownIds(control.layout());
+  return {
+    actionShown: () => actionColumn !== false && shown().includes(ACTION_ID),
+    fixed: () => shown().every((id) => id === ACTION_ID || widths()[id] !== undefined),
+    total: () =>
+      shown().reduce((sum, id) => sum + (id === ACTION_ID ? actionPx : (widths()[id] ?? 0)), 0),
+  };
+}
+
 /** The widths of one table, kept in the browser. */
 function createWidthStore(key: string, ids: readonly string[]) {
   const [widths, setWidths] = createSignal<Widths>(parseWidths(readSetting(key), ids));
@@ -183,13 +206,13 @@ export function createTableColumns(
   const actionPx = actionWidth(actionColumn);
   const key = TABLE_STORAGE_PREFIX + name;
   const { widths, keep } = createWidthStore(key, ids);
-  const control = createColumnLayout(key + LAYOUT_STORAGE_SUFFIX, ids);
+  const control = createColumnLayout(key + LAYOUT_STORAGE_SUFFIX, layoutIds(ids, actionColumn));
   const register = createTableRegistry(control);
-  const shown = () => shownIds(control.layout());
-  const fixed = () => shown().every((id) => widths()[id] !== undefined);
-  const total = () => shown().reduce((sum, id) => sum + (widths()[id] ?? 0), actionPx);
+  const { actionShown, fixed, total } = shownSizes(widths, control, actionColumn, actionPx);
   return {
     ids,
+    /** Whether the column of buttons is shown (the user can hide it). */
+    actionShown,
     /** The layout (shown columns, their order) and how to change it. */
     control,
     /** Whether a narrow column after the resizable ones holds buttons only. */
@@ -218,7 +241,7 @@ export function createTableColumns(
      * and adds the column menu. Spread them on the `table`. */
     attrs: () => ({
       ref: register,
-      style: tableStyle(fixed(), total(), actionColumn !== false),
+      style: tableStyle(fixed(), total(), actionShown()),
       ...(fixed() ? { [FIXED_ATTRIBUTE]: "" } : {}),
     }),
   };

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTableColumns } from "./columns";
 import { HIDDEN_ATTRIBUTE } from "./consts";
+import { ActionHead } from "./ActionHead";
 import { ColumnWidths, ResizableTh } from "./ResizableHead";
 
 const IDS = ["name", "path", "kind"] as const;
@@ -19,7 +20,7 @@ function Sample(props: { name: string }) {
               {LABEL[id]}
             </ResizableTh>
           ))}
-          <th>Actions</th>
+          <ActionHead />
         </tr>
       </thead>
       <tbody>
@@ -73,7 +74,20 @@ describe("column menu", () => {
     expect(texts(1).slice(0, 3)).toEqual(["n1", "k1", "p1"]);
     expect(
       JSON.parse(localStorage.getItem("codeskimr.table.menu-order.layout") ?? "{}").order,
-    ).toEqual(["name", "kind", "path"]);
+    ).toEqual(["name", "kind", "path", "action-column"]);
+  });
+
+  it("lets the column of buttons be moved and hidden like the others", async () => {
+    render(() => <Sample name="menu-actions" />);
+    await open();
+    const grip = screen.getByRole("button", { name: /Move column Actions/ });
+    fireEvent.keyDown(grip, { key: "ArrowUp" });
+    expect(texts(0).slice(0, 4)).toEqual(["Name", "Path", "Actions", "Kind"]);
+    expect(texts(1).slice(0, 4)).toEqual(["n1", "p1", "go", "k1"]);
+    fireEvent.click(screen.getByRole("switch", { name: "Actions" }));
+    expect(texts(0).slice(0, 3)).toEqual(["Name", "Path", "Kind"]);
+    expect(texts(1).slice(0, 3)).toEqual(["n1", "p1", "k1"]);
+    expect(screen.getByText("1 column hidden")).toBeTruthy();
   });
 
   it("remembers the layout of a table", async () => {
