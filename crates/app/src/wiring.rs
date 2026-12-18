@@ -22,8 +22,8 @@ use codeskimr_application::pipeline::{ReportStep, analyze_workers};
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
 use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
 use codeskimr_application::ports::{
-    FileAnalyzer, FileDiscovery, FolderLister, IndexRunner, IndexerSpec, SnippetFingerprinter,
-    SourceProvider,
+    FileAnalyzer, FileDiscovery, FolderBrowser, FolderLister, IndexRunner, IndexerSpec,
+    SnippetFingerprinter, SourceProvider,
 };
 use codeskimr_application::resolve::ScopedResolver;
 use codeskimr_application::tools::{IndexerCheck, IndexerOverview, ToolCheckPorts, ToolChecker};
@@ -36,14 +36,14 @@ use codeskimr_scip::ScipImporter;
 use codeskimr_secrets::{KeystoreCredentials, OsKeystore};
 use codeskimr_source::{
     DiscoveryConfig, FolderText, GitCache, LanguageMap, ProjectRequirements, SourceFetcher,
-    WalkDiscovery, WalkLister,
+    WalkBrowser, WalkDiscovery, WalkLister,
 };
 use codeskimr_storage::{SqliteStore, StoreOptions};
 
 use crate::clock::SystemClock;
 use crate::consts::{
     BYTES_PER_MB, HEADER_EXTENSION, HEADER_LANGUAGE_AUTO, LOG_HEADER_LANGUAGE_IGNORED,
-    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, is_reserved_credential,
+    PATH_VARIABLE, REQUIREMENT_MAX_BYTES, SUB_PROJECT_MARKERS, is_reserved_credential,
 };
 use crate::locations::Locations;
 use crate::redact::redact;
@@ -355,6 +355,24 @@ pub fn scope_tools(config: &Config, locations: &Locations) -> Result<ScopeTools,
         lister: Arc::new(lister),
         project_files,
     })
+}
+
+/// Reads the language packs and builds the browse of a folder for the choice of sub projects
+/// (ADR 0256). It parses no source code.
+///
+/// # Errors
+/// `PRS` failures if the language packs cannot be loaded.
+pub fn folder_browser(
+    config: &Config,
+    locations: &Locations,
+) -> Result<Arc<dyn FolderBrowser>, CodedError> {
+    let packs = LanguagePacks::load(&locations.languages_dir).map_err(CodedError::caused_by)?;
+    let markers = SUB_PROJECT_MARKERS.iter().map(|name| (*name).to_owned());
+    Ok(Arc::new(WalkBrowser::new(
+        discovery_config(config),
+        language_map(&packs, config),
+        markers.collect(),
+    )))
 }
 
 /// The settings of a walk through a project folder.

@@ -104,6 +104,9 @@ mod project_file_open;
 #[cfg(test)]
 mod project_file_open_tests;
 mod projects;
+mod projects_browse;
+#[cfg(test)]
+mod projects_browse_tests;
 mod projects_compact;
 mod projects_pick;
 #[cfg(test)]
@@ -219,7 +222,7 @@ use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
 use crate::ui_settings::UiSettingsFile;
-use crate::wiring::{Secrets, index_runner, indexer_check, tool_checker};
+use crate::wiring::{Secrets, folder_browser, index_runner, indexer_check, tool_checker};
 pub(crate) use alerts::{
     AlertListInput, AlertListOut, AlertsDismiss, AlertsDismissAll, AlertsList, DismissAllInput,
     DismissInput, Dismissed,
@@ -300,6 +303,7 @@ use patterns::PatternsFind;
 use preferences::{GetPreferences, PreferencesFile, SetPreferences};
 use project_file_open::ProjectFileOpen;
 use projects::{AddProject, CancelScan, CheckTools, ListProjects, RescanProject};
+use projects_browse::BrowseProject;
 use projects_compact::ProjectsCompact;
 pub(crate) use projects_compact::{CompactOut, compact_answer};
 use projects_pick::{FolderDialogInfo, PickFolder};
@@ -1039,6 +1043,7 @@ fn expose_all(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<ScopeGet>()?;
     api.expose::<SettingsListPreview>()?;
     api.expose::<ScopeInspect>()?;
+    api.expose::<BrowseProject>()?;
     api.expose::<ScopeSet>()?;
     api.expose::<FolderDialogInfo>()?;
     api.expose::<PickFolder>()?;
@@ -1283,6 +1288,13 @@ pub(crate) fn register_scope(
         ScopeInspect {
             config: config.clone(),
             locations: locations.clone(),
+        },
+    )?;
+    add(
+        registry,
+        BrowseProject {
+            browser: folder_browser(config, locations)?,
+            max_entries: config.scan.max_scope_entries,
         },
     )?;
     add(

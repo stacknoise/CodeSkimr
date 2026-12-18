@@ -1272,6 +1272,8 @@ export const I18N_KEYS = {
   COMMAND_TESTS_FOR_SYMBOL_DESCRIPTION: "command-tests-for-symbol-description",
   COMMAND_CONVENTIONS_FINDINGS_TITLE: "command-conventions-findings-title",
   COMMAND_CONVENTIONS_FINDINGS_DESCRIPTION: "command-conventions-findings-description",
+  COMMAND_PROJECTS_BROWSE_TITLE: "command-projects-browse-title",
+  COMMAND_PROJECTS_BROWSE_DESCRIPTION: "command-projects-browse-description",
   COMPARE_DIRECT_ONLY_NOTE: "compare-direct-only-note",
   COMPARE_SCANS_HEAD: "compare-scans-head",
   COMPARE_SCANS_NONE: "compare-scans-none",

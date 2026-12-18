@@ -298,3 +298,5 @@ command-tests-for-symbol-title = Show the tests of a symbol
 command-tests-for-symbol-description = Lists the tests that reach one symbol, nearest first, with the steps and the first symbol on the way.
 command-conventions-findings-title = List the findings of the convention check
 command-conventions-findings-description = Lists a window of the findings of the last convention check of a folder project. The filter (text, rule, severity, known findings) and the sort run on the server over all findings before the window is cut. Needs the right to read source.
+command-projects-browse-title = Look into folder for sub projects
+command-projects-browse-description = Walks a folder like a scan, without parsing anything or saving anything, and tells for each folder how many files and lines of code it holds, in which languages, and which marker files (such as Cargo.toml or a .csproj file) lie in it. Folders that an existing sub project blocks are marked.

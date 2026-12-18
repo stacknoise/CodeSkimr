@@ -115,6 +115,27 @@ pub const MAX_PROJECT_NAME_CHARS: usize = 80;
 /// Folder names that tell little on their own; a project in such a folder is named after the
 /// folder above it as well (`webshop/src`).
 pub const GENERIC_FOLDER_NAMES: &[&str] = &["src", "source", "sources", "lib", "www"];
+/// File names that mark a folder as a suggestion for a sub project (ADR 0256): a name, or `*` and
+/// the ending of a name. A folder with one of them is shown as a suggestion and never chosen by
+/// itself.
+pub const SUB_PROJECT_MARKERS: &[&str] = &[
+    "*.sln",
+    "*.csproj",
+    "package.json",
+    "tsconfig.json",
+    "Cargo.toml",
+    "go.mod",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "pyproject.toml",
+    "setup.py",
+    "composer.json",
+    "Gemfile",
+    "Package.swift",
+    "pubspec.yaml",
+    "CMakeLists.txt",
+];
 /// Joins the parent folder name and a generic folder name in the default project name.
 pub const NAME_PART_SEPARATOR: char = '/';
 /// A Git address or branch name that starts with this could be read as an option by `git` or `ssh`.
