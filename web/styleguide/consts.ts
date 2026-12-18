@@ -177,7 +177,7 @@ export const SHADOW_VAR = "var(--shadow-";
 export const FOUNDATION_TEXT = {
   sans: "Inter 13 px: text, labels, buttons",
   mono: "JetBrains Mono 12 px: Namespace.Module.Class.method",
-  scroll: "Scroll bar: thin, no arrows, thumb in --faint on a track without colour",
+  scroll: "Scroll bar: thin, no arrows, thumb in --faint (--accent on the dark theme) on a track without colour",
   scrollLines: 12,
 } as const;
 
