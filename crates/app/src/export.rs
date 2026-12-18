@@ -157,11 +157,11 @@ mod sub_project_name_tests {
         ProjectSource::Folder(FolderPath::new(path).unwrap())
     }
 
-    fn request(name: &str, at: &str) -> SubProjectRequest {
+    fn request(main: &str, name: &str, at: &str) -> SubProjectRequest {
         SubProjectRequest {
             name: ProjectName::new(name).unwrap(),
             path: RelativePath::new(at).unwrap(),
-            source: folder(&format!("/{at}")),
+            source: folder(&format!("/{main}/{at}")),
         }
     }
 
@@ -170,7 +170,7 @@ mod sub_project_name_tests {
         for (main, subs) in mains {
             let requests: Vec<SubProjectRequest> = subs
                 .iter()
-                .map(|(name, at)| request(name, &format!("{main}/{at}")))
+                .map(|(name, at)| request(main, name, at))
                 .collect();
             store
                 .add_group(
