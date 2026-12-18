@@ -47,6 +47,7 @@
     background: var(--surface);
     box-shadow: var(--shadow-drawer);
     white-space: nowrap;
+    overflow-y: auto;
 }
 
 .title {
