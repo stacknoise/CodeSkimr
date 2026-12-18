@@ -161,7 +161,7 @@ fn the_overview_can_be_cut_to_one_language() {
         .unwrap();
     assert_eq!(other["ranked"], 0);
     assert_eq!(other["references"]["certain"], 0);
-    assert!(other["top"]["complexity"].as_array().unwrap().is_empty());
+    assert_eq!(other["top"]["complexity"].as_array().unwrap().len(), 0);
 }
 
 #[test]
