@@ -23,7 +23,7 @@ import { certainPercent, type Judged, totalOf } from "../../shared/certainty/jud
 import { ShareBar } from "../../shared/certainty/ShareBar";
 import { ruleShares } from "./coverage";
 import { DisclosureButton } from "../../shared/ui/DisclosureButton";
-import { BareButton, Button, LinkButton } from "../../shared/ui/Button";
+import { BareButton, LinkButton } from "../../shared/ui/Button";
 import type { PlaceOut, RingOut, RuleOut, SymbolRef, ViolationOut } from "./types";
 import styles from "./RulesScreen.module.css";
 
@@ -80,25 +80,24 @@ function GoneName(props: { name: string }) {
   );
 }
 
-/** The button of a ring that shows the end of its weakest edge in the explorer. Without a symbol
- * of the last scan it is off, with the reason. */
-function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
-  const project = () => activeProject();
-  const ready = () => (props.symbol !== null && project() !== null ? props.symbol : null);
+/** The way round a ring: every module is a link that opens it in the explorer, a module the last
+ * scan does not know is a name that is off, with the reason. */
+function Chain(props: { ring: RingOut }) {
   return (
-    <Button
-      disabled={ready() === null}
-      title={ready() === null ? t(I18N_KEYS.RULES_SYMBOL_GONE) : undefined}
-      onClick={() => {
-        const symbol = ready();
-        const id = project();
-        if (symbol !== null && id !== null) {
-          void showInExplorer(id, props.name, symbol);
-        }
-      }}
-    >
-      {t(I18N_KEYS.RULES_RING_EXPLORER)}
-    </Button>
+    <span class={styles.chain}>
+      <For each={props.ring.chain}>
+        {(name, at) => (
+          <>
+            <Show when={at() > 0}>
+              <span class={styles.arrow} aria-hidden="true">
+                {ARROW}
+              </span>
+            </Show>
+            <SymbolLink name={name} symbol={props.ring.chain_symbols[at()] ?? null} />
+          </>
+        )}
+      </For>
+    </span>
   );
 }
 
@@ -106,17 +105,16 @@ function ExplorerButton(props: { name: string; symbol: SymbolRef | null }) {
 function CycleRow(props: { violation: ViolationOut; ring: RingOut }) {
   return (
     <li class={styles.violation}>
-      <span class={styles.symbol}>{props.ring.chain.join(` ${ARROW} `)}</span>
-      <ExplorerButton name={props.violation.from} symbol={props.violation.from_symbol} />
+      <Chain ring={props.ring} />
       <span class={styles.advice}>
         {t(I18N_KEYS.RULES_RING_ADVICE, {
           edges: props.ring.resolution_edges,
           places: props.violation.places.length,
         })}
       </span>
-      <Button onClick={() => showModuleInGraph(props.violation.from)}>
+      <LinkButton class={styles.link} onClick={() => showModuleInGraph(props.violation.from)}>
         {t(I18N_KEYS.RULES_RING_SHOW)}
-      </Button>
+      </LinkButton>
       <Age old={props.violation.old} />
     </li>
   );

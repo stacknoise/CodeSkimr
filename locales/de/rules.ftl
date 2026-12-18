@@ -70,7 +70,6 @@ rules-ring-advice = Auflösbar über { $edges ->
    *[other] { $places } Stellen
 }
 rules-ring-show = Im Graphen zeigen
-rules-ring-explorer = Im Explorer zeigen
 rules-symbol-explorer = { $name } im Explorer zeigen
 rules-explain-show = Diesen Verstoß erklären
 rules-explain-hide = Die Erklärung zuklappen

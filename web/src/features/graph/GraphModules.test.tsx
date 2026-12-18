@@ -121,6 +121,16 @@ describe("the level Modules", () => {
     expect(within(panel).queryByRole("button", { name: "Shop.Orders" })).toBeNull();
   });
 
+  it("writes the layer of each module in its own column", async () => {
+    serve({ "projects.list": () => answer([ROW]), "graph.modules": () => answer(MODULES) });
+    render(() => <GraphScreen />);
+    const panel = await screen.findByRole("complementary", { name: "Modules" });
+    expect(within(panel).getByRole("columnheader", { name: /Layer/ })).toBeInTheDocument();
+    const row = within(panel).getByRole("button", { name: "Orders" }).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText("app")).toBeInTheDocument();
+  });
+
   it("switches from the modules to the layers without a crash", async () => {
     const { modules: _m, modules_more: _more, ...layers } = MODULES as Record<string, unknown>;
     serve({
