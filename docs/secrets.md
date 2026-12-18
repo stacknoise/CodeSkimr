@@ -21,7 +21,7 @@ The token that protects state-changing requests to the local server (`csk_` plus
 
 `DeviceFlow` (RFC 8628) signs in to GitHub or GitLab without a password: it asks the platform for a code, hands the page and the short code to the caller, polls the token endpoint (honouring `interval` and `slow_down`) and returns the token as a `Credential` for the store. `Provider` knows the endpoints and the minimal scope (GitHub `repo`, GitLab `read_repository`); `--host` replaces the public host for a self-managed installation. Rules: only HTTPS (plain HTTP only for `127.0.0.1`, for the tests), redirects are not followed (the device code would follow), the answers are limited to 64 KiB, nothing of the flow is logged and every failure is `NET-601` without a reason. The HTTP client is `reqwest` with the same TLS backend that `gix` already uses; the answers and the request body are wiped on our side, `reqwest` keeps its own copy for the duration of the request (residual risk, blueprint 15).
 
-The use of the system's Git credential helper (point 1 of the preference order) is the default of a source without a credential; the only thing that changed is that a terminal prompt is switched off.
+A source without a credential has no login: the system's Git credential helper is never asked (ADR 0253, it was the default before). A terminal prompt is always off.
 
 ## Token refresh (WP-76, #161)
 

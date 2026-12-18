@@ -43,16 +43,22 @@ import { splitName } from "./matrixNames";
 import { ambiguousShorts, PathLine, QualifiedName, shortLabel } from "./QualifiedName";
 import styles from "./Bundled.module.css";
 
-/** The colour of the strand of one dependency, by what the chosen module has to do with it. */
+/** Whether a strand is a violation that belongs to the chosen module: only then it is shown as one. */
+function isChosenViolation(cell: MatrixCell, chosen: string | null): boolean {
+  return cell.violation && chosen !== null && (cell.from === chosen || cell.to === chosen);
+}
+
+/** The colour of the strand of one dependency, by what the chosen module has to do with it. A violation is
+ * coloured only once its module is chosen; with nothing chosen all strands are quiet. */
 function colorOf(cell: MatrixCell, chosen: string | null): string {
-  if (cell.violation) return BUNDLE_COLOR.violation;
+  if (isChosenViolation(cell, chosen)) return BUNDLE_COLOR.violation;
   if (cell.from === chosen) return BUNDLE_COLOR.out;
   return cell.to === chosen ? BUNDLE_COLOR.in : BUNDLE_COLOR.quiet;
 }
 
 /** The type of a strand in the legend: what it has to do with the chosen module. */
 function kindOf(cell: MatrixCell, chosen: string | null): BundleKind {
-  if (cell.violation) return BUNDLE_KIND.violation;
+  if (isChosenViolation(cell, chosen)) return BUNDLE_KIND.violation;
   if (cell.from === chosen) return BUNDLE_KIND.out;
   return cell.to === chosen ? BUNDLE_KIND.in : BUNDLE_KIND.other;
 }

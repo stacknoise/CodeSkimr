@@ -28,7 +28,6 @@ import {
   type View,
 } from "./consts";
 import { Detail } from "./Detail";
-import { Setup } from "./Setup";
 import { Usage } from "./Usage";
 import { Filters } from "./Filters";
 import {
@@ -274,7 +273,6 @@ function Body() {
   const tabs = () => [
     { id: VIEW.calls, label: t(I18N_KEYS.MCP_LOG_TAB_CALLS) },
     { id: VIEW.usage, label: t(I18N_KEYS.MCP_LOG_TAB_USAGE) },
-    { id: VIEW.setup, label: t(I18N_KEYS.MCP_LOG_TAB_SETUP) },
   ];
   return (
     <>
@@ -290,9 +288,6 @@ function Body() {
       </Show>
       <Show when={view() === VIEW.usage}>
         <Usage />
-      </Show>
-      <Show when={view() === VIEW.setup}>
-        <Setup />
       </Show>
     </>
   );

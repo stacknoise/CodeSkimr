@@ -185,3 +185,23 @@ fn an_index_with_too_few_uses_of_project_symbols_is_too_little_material_not_a_lo
         "0 asks for no minimum: the low share fails as before"
     );
 }
+
+#[test]
+fn a_tiny_index_that_covers_no_file_is_too_little_material() {
+    let (files, symbols) = service_world();
+    let decoded =
+        decode_index(&index("", &[document("elsewhere/x.cs", &[])]), LIMIT).expect("decodes");
+    let view = SnapshotView {
+        files: &files,
+        symbols: &symbols,
+        references: &[],
+    };
+    let creation = |min_uses| Creation {
+        min_uses,
+        ..Creation::off()
+    };
+    let tiny = import_with_sites(&decoded, &view, (0.5, &creation(10)), &[]);
+    assert!(matches!(tiny, Err(ScipError::TooLittleMaterial { .. })));
+    let off = import_with_sites(&decoded, &view, (0.5, &creation(0)), &[]);
+    assert!(matches!(off, Err(ScipError::MappingTooLow { .. })));
+}

@@ -23,7 +23,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{AuthError, Credential, FetchedSource};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl};
+use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl, ProjectSource};
 use gix::credentials::helper::Action;
 use gix::credentials::protocol::Outcome;
 use gix::sec::identity::Credentials;
@@ -95,9 +95,22 @@ impl GitCache {
         }
     }
 
+    /// Deletes the clone of a project and carries on when it stays: the folder that is still
+    /// there (the failure is logged), or `None` when the clone is gone or `source` has none.
+    #[must_use]
+    pub fn remove_or_report(&self, source: &ProjectSource) -> Option<String> {
+        let ProjectSource::Git { url, branch, .. } = source else {
+            return None;
+        };
+        let error = self.remove_checkout(url, branch).err()?;
+        let folder = self.checkout_dir(url, branch);
+        tracing::warn!(kind = ?error.kind(), clone = ?folder.file_name());
+        Some(folder.to_string_lossy().into_owned())
+    }
+
     /// Makes the newest commit of `branch` available and returns where it lies.
     ///
-    /// Without `login` the system's Git credential helper decides how to log in.
+    /// Without `login` there is no login; the system's Git credential helper is never asked (ADR 0253).
     ///
     /// # Errors
     /// [`SourceError::BranchNotFound`], [`SourceError::AuthRequired`],
@@ -292,16 +305,13 @@ fn clone_branch(
         .with_ref_name(Some(&format!("{BRANCH_REF_PREFIX}{branch}")))
         .map_err(|error| SourceError::git_failed(&error))?;
     let refusal = LoginRefusal::default();
-    if let Some(login) = attempt.login {
-        let (login, refusal) = (login.clone(), refusal.clone());
-        let origin = attempt.url.origin().to_owned();
-        // Every request of the connection asks the secret store again; nothing is kept in between.
-        prepare = prepare.configure_connection(move |connection| {
-            let (login, refusal, origin) = (login.clone(), refusal.clone(), origin.clone());
-            connection.set_credentials(move |action| answer(&login, &refusal, &origin, action));
-            Ok(())
-        });
-    }
+    let (login, origin) = (attempt.login.cloned(), attempt.url.origin().to_owned());
+    let shared = refusal.clone();
+    // Every request of the connection asks the secret store again; nothing is kept in between.
+    prepare = prepare.configure_connection(move |connection| {
+        connection.set_credentials(responder(login.clone(), shared.clone(), origin.clone()));
+        Ok(())
+    });
     let outcome = prepare.fetch_then_checkout(gix::progress::Discard, interrupt);
     let (mut checkout, _) = match outcome {
         Ok(done) => done,
@@ -330,6 +340,20 @@ impl LoginRefusal {
 
     fn take(&self) -> Option<AuthError> {
         self.0.lock().ok().and_then(|mut slot| slot.take())
+    }
+}
+
+/// The answer of a connection to every request for a login. Without a login nobody answers: the
+/// system's credential helper is never asked (ADR 0253), so a source without a credential gets
+/// in only if the remote lets everybody in.
+fn responder(
+    login: Option<Login>,
+    refusal: LoginRefusal,
+    origin: String,
+) -> impl FnMut(Action) -> gix::Result<Option<Outcome>> + Send + 'static {
+    move |action| match &login {
+        Some(login) => answer(login, &refusal, &origin, action),
+        None => Ok(None),
     }
 }
 

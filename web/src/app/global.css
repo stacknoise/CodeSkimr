@@ -39,6 +39,12 @@ a:hover {
     display: none;
 }
 
+/* The head cell that holds the gear of the column menu keeps room for it. */
+[data-columns-menu-host] {
+    position: relative;
+    padding-right: calc(var(--space-32) + var(--space-24));
+}
+
 /* A table with fixed column widths (`data-fixed`, see shared/table/columns.ts) cuts the content of a
  * cell at the edge of its column, so that chips and long values never run into the next column. */
 table[data-fixed] td {
@@ -76,14 +82,47 @@ input[type="radio"] {
     accent-color: var(--accent);
 }
 
-/* Scroll bars draw in the colours of the theme (design.md section 8): a thin bar whose thumb is
- * `--faint` on a track that shows the surface behind it. The standard properties are used because
- * they are inherited by every box that scrolls, in WebView2 and in the browser, and the bar keeps
- * its system behaviour (arrows, page steps, overlay on touch screens). */
-:root {
-    scrollbar-color: var(--faint) transparent;
+/* Scroll bars draw in the colours of the theme (design.md section 8): a thin bar without arrow
+ * buttons, a rounded thumb in `--faint` (`--muted` under the pointer) on a track that shows the
+ * surface behind it. The WebKit rules are used on purpose: `scrollbar-color` and `scrollbar-width`
+ * switch them off in Chromium (WebView2) and bring back the system bar with its arrows on
+ * Windows, so neither property may be set anywhere. */
+::-webkit-scrollbar {
+    width: var(--space-10);
+    height: var(--space-10);
 }
 
-* {
-    scrollbar-width: thin;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* The thumb colour is a variable so that a theme can change it: the dark theme draws it in the
+ * accent colour (Anton, 2026-12-18), the others keep `--faint`. */
+:root {
+    --scroll-thumb: var(--faint);
+    --scroll-thumb-hover: var(--muted);
+}
+
+[data-theme="dunkel"] {
+    --scroll-thumb: var(--accent);
+    --scroll-thumb-hover: var(--accent-hover);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 2px solid transparent;
+    border-radius: var(--radius-card);
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
 }

@@ -13,7 +13,7 @@ use gix::progress::Discard;
 use gix::remote::Direction;
 use gix::remote::fetch::{Shallow, Tags};
 
-use super::{Attempt, LoginRefusal, answer};
+use super::{Attempt, LoginRefusal, responder};
 use crate::consts::{
     BRANCH_REF_PREFIX, CLONE_CONFIG_OVERRIDES, GIT_DIR_NAME, HEAD_MISMATCH_DETAIL,
     MAX_PACKS_BEFORE_RECLONE, NO_WORKTREE_DETAIL, OBJECTS_DIR_NAME, PACK_DIR_NAME, PACK_EXTENSION,
@@ -106,11 +106,8 @@ fn fetch_tip(
     let mut connection = remote
         .connect(Direction::Fetch)
         .map_err(|error| failed(&error))?;
-    if let Some(login) = attempt.login {
-        let (login, refusal) = (login.clone(), LoginRefusal::default());
-        let origin = attempt.url.origin().to_owned();
-        connection.set_credentials(move |action| answer(&login, &refusal, &origin, action));
-    }
+    let (login, origin) = (attempt.login.cloned(), attempt.url.origin().to_owned());
+    connection.set_credentials(responder(login, LoginRefusal::default(), origin));
     let depth = NonZeroU32::new(SHALLOW_CLONE_DEPTH).unwrap_or(NonZeroU32::MIN);
     connection
         .prepare_fetch(Discard, gix::remote::ref_map::Options::default())

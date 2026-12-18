@@ -1,4 +1,4 @@
-import { createEffect, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, type JSX, on, onCleanup, onMount, Show } from "solid-js";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
 import { pollUnanswered } from "../../shared/api/poll";
 import { currentLanguage, errorText, t } from "../../shared/i18n/i18n";
@@ -57,17 +57,32 @@ function factsOf(stats: McpStats, language: string): FactItem[] {
   ];
 }
 
+/** A box of the tab: the title (and a grey detail beside it) over what the box holds, as the cards
+ * of the statistics are built. */
+function Card(props: { title: string; detail?: string; children: JSX.Element }) {
+  return (
+    <section class={usage.card}>
+      <div class={usage.cardHead}>
+        <h2>{props.title}</h2>
+        <Show when={props.detail}>
+          <span class={usage.cardDetail}>{props.detail}</span>
+        </Show>
+      </div>
+      {props.children}
+    </section>
+  );
+}
+
 /** The tools of the server that no call used. */
 function NeverCalled(props: { names: readonly string[] }) {
   return (
-    <section class={usage.card}>
-      <h2>{t(I18N_KEYS.MCP_USAGE_NEVER_TITLE)}</h2>
+    <Card title={t(I18N_KEYS.MCP_USAGE_NEVER_TITLE)}>
       <p class={usage.never}>
         {props.names.length === 0
           ? t(I18N_KEYS.MCP_USAGE_NEVER_NONE)
           : props.names.join(NAME_SEPARATOR)}
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -76,24 +91,22 @@ function Report(props: { stats: McpStats }) {
   const language = () => currentLanguage();
   return (
     <div class={usage.cards}>
-      <section class={usage.card}>
+      <Card title={t(I18N_KEYS.MCP_USAGE_FACTS_TITLE)}>
         <Facts items={factsOf(props.stats, language())} />
-      </section>
-      <section class={usage.card}>
-        <h2>{t(I18N_KEYS.MCP_USAGE_TOOLS_TITLE)}</h2>
+      </Card>
+      <Card title={t(I18N_KEYS.MCP_USAGE_TOOLS_TITLE)}>
         <UsageTable spec={TOOLS_TABLE} rows={props.stats.tools} />
-      </section>
+      </Card>
       <NeverCalled names={props.stats.never_called} />
-      <section class={usage.card}>
-        <h2>{t(I18N_KEYS.MCP_USAGE_SESSIONS_TITLE)}</h2>
-        <p class={styles.note}>
-          {t(I18N_KEYS.MCP_USAGE_SESSIONS_NOTE, {
-            shown: props.stats.sessions.length,
-            total: props.stats.sessions_total,
-          })}
-        </p>
+      <Card
+        title={t(I18N_KEYS.MCP_USAGE_SESSIONS_TITLE)}
+        detail={t(I18N_KEYS.MCP_USAGE_SESSIONS_NOTE, {
+          shown: props.stats.sessions.length,
+          total: props.stats.sessions_total,
+        })}
+      >
         <UsageTable spec={SESSIONS_TABLE} rows={props.stats.sessions} />
-      </section>
+      </Card>
     </div>
   );
 }

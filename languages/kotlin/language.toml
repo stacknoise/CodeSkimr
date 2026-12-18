@@ -104,7 +104,7 @@ private = "private"
 # installs anything: the user installs the indexer and its toolchain.
 [indexer]
 name = "scip-java"
-install_hint = "install scip-java with Coursier: cs install scip-java (needs a JDK and the Gradle or Maven build of the project)"
+install_hint = "install Coursier (cs), then: cs bootstrap --standalone --bat=true -o scip-java org.scip-code:scip-java:0.14.2 --main org.scip_code.scip_java.ScipJava (needs JDK 17 or newer and the Gradle or Maven build of the project)"
 args = ["index", "--output", "{output}"]
 env_allow = ["JAVA_HOME", "GRADLE_USER_HOME", "GRADLE_HOME", "MAVEN_HOME", "M2_HOME", "COURSIER_CACHE"]
 home_dirs = { GRADLE_USER_HOME = ".gradle", COURSIER_CACHE = ".cache/coursier" }

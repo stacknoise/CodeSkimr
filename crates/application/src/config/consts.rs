@@ -292,6 +292,8 @@ pub mod keys {
     pub const LEVEL2_MAX_OUTPUT_BYTES: &str = "level2.max_output_bytes";
     /// `level2.min_mapped`
     pub const LEVEL2_MIN_MAPPED: &str = "level2.min_mapped";
+    /// `level2.min_language_share`
+    pub const LEVEL2_MIN_LANGUAGE_SHARE: &str = "level2.min_language_share";
     /// `level2.max_created_symbols`
     pub const LEVEL2_MAX_CREATED_SYMBOLS: &str = "level2.max_created_symbols";
     /// `level2.confirm_window_cooldown_seconds`

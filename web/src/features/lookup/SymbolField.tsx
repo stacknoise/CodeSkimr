@@ -10,7 +10,14 @@ import { KEY, NONE, ROLE, TRUE } from "../search/consts";
 import { moveChoice } from "../search/keys";
 import type { Hit } from "../search/types";
 import { ICON_SEARCH, SYMBOL_LIST_ID, SYMBOL_OPTION_PREFIX } from "./consts";
-import { findSimilar, pickFunction, runningTab, setSymbolText, symbolText } from "./lookup";
+import {
+  choosingFunction,
+  pickFunction,
+  runningTab,
+  setSymbolText,
+  symbolText,
+  takeFunction,
+} from "./lookup";
 import {
   chooseSuggestion,
   chosenSuggestion,
@@ -50,13 +57,6 @@ function Suggestions(props: { onPick: (hit: Hit) => void }) {
   );
 }
 
-/** Puts the full name of the chosen function into the field and runs the question. */
-function takeFunction(hit: Hit, project: number): void {
-  setSymbolText(hit.qualified_name);
-  clearSuggestions();
-  void findSimilar(project);
-}
-
 /** The keys of the field: arrows choose a function of the list, `Enter` takes the chosen one,
  * `Esc` closes the list. */
 function suggestKeys(shown: () => boolean, take: (hit: Hit) => void) {
@@ -85,7 +85,7 @@ function suggestKeys(shown: () => boolean, take: (hit: Hit) => void) {
  * field opens the full search of the symbols. */
 export function SymbolField(props: { project: number }) {
   const [focused, setFocused] = createSignal(false);
-  const shown = () => focused() && suggestedFunctions().length > 0;
+  const shown = () => (focused() || choosingFunction()) && suggestedFunctions().length > 0;
   const take = (hit: Hit) => takeFunction(hit, props.project);
   return (
     <div class={styles.symbolWrap}>
@@ -114,6 +114,9 @@ export function SymbolField(props: { project: number }) {
           onClick: () => pickFunction(props.project),
         }}
       />
+      <Show when={choosingFunction()}>
+        <p class={styles.note}>{t(I18N_KEYS.LOOKUP_SYMBOL_CHOOSE)}</p>
+      </Show>
       <Show when={shown()}>
         <Suggestions onPick={take} />
       </Show>

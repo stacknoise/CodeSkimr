@@ -404,7 +404,7 @@ impl Level2Pass {
                     detail = %cause.source().map_or_else(|| cause.to_string(), ToString::to_string)
                 );
             })
-            .map_err(Skipped::from)
+            .map_err(|cause| demoted(cause, (&scan.files, files), limits.min_language_share))
     }
 
     /// Where level 1 read the names of the imports of `files`. A snapshot that does not hold its
@@ -565,6 +565,35 @@ fn renumber(imported: &Imported, ids: &IdSequence) -> (Vec<Symbol>, Vec<Referenc
         first_symbol,
         first_reference,
     )
+}
+
+/// The reason to skip for a failed import: a failure of the mapping (`RES-302`) of a language
+/// that holds less than `min_share` of the lines of code of the project is the hint "too little
+/// material" (ADR 0254); every other failure stays what it is.
+fn demoted(
+    cause: CodedError,
+    (all, files): (&[SourceFile], &[SourceFile]),
+    min_share: f64,
+) -> Skipped {
+    if cause.code() == ErrorCode::ScipMappingTooLow && is_small_language(all, files, min_share) {
+        Skipped::TooLittleMaterial
+    } else {
+        Skipped::from(cause)
+    }
+}
+
+/// Whether the languages of `files` hold less than `min_share` (from 0 to 1) of the lines of code
+/// of `all`, the files of the project. A project without lines has no share to speak of.
+fn is_small_language(all: &[SourceFile], files: &[SourceFile], min_share: f64) -> bool {
+    let languages: HashSet<&LanguageId> = files.iter().map(|file| &file.language).collect();
+    let lines = |file: &SourceFile| f64::from(file.loc.0);
+    let total: f64 = all.iter().map(lines).sum();
+    let own: f64 = all
+        .iter()
+        .filter(|file| languages.contains(&file.language))
+        .map(lines)
+        .sum();
+    total > f64::default() && own < total * min_share
 }
 
 impl From<CodedError> for Skipped {

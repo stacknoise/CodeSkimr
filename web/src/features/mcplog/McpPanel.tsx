@@ -1,4 +1,4 @@
-import { createSignal, For, type JSX, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, Match, onMount, Show, Switch } from "solid-js";
 import { MCP_LOG_ROUTE } from "../../app/consts";
 import { navigate } from "../../app/router";
 import type { ErrorCode } from "../../shared/api/error-codes.generated";
@@ -14,6 +14,9 @@ import { Select } from "../../shared/ui/Select";
 import { Pill } from "../../shared/ui/Pill";
 import { TONE } from "../../shared/ui/consts";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { TabBar } from "../../shared/ui/TabBar";
+import { MCP_TAB, MCP_TAB_PREFIX, type McpTab } from "./consts";
+import { Setup } from "./Setup";
 
 /** A change that asks first: switching MCP off and keeping full parameters. */
 const CONFIRM = { off: "off", full: "full" } as const;
@@ -192,10 +195,8 @@ function LogRow(props: { settings: McpSettings }) {
   );
 }
 
-/** The tab "MCP": the master switch, the switches of the two ways, and what the log keeps
- * (ADR 0131). A change reaches a running client within a second. */
-export function McpPanel() {
-  onMount(() => void loadMcpSettings());
+/** The list of the switches and of what the log keeps. */
+function Settings() {
   return (
     <section class={`${styles.panel} ${styles.listPanel}`}>
       <h2>{t(I18N_KEYS.MCP_SETTINGS_TITLE)}</h2>
@@ -221,5 +222,36 @@ export function McpPanel() {
         )}
       </Show>
     </section>
+  );
+}
+
+/** The tab "MCP" of the settings (ADR 0131) with its two tabs: "Set up MCP", the master switch,
+ * the switches of the two ways and what the log keeps, and "Set up an agent" (ADR 0248), the
+ * texts for the files of an agent. A change reaches a running client within a second. */
+export function McpPanel() {
+  onMount(() => void loadMcpSettings());
+  const [tab, setTab] = createSignal<McpTab>(MCP_TAB.mcp);
+  const tabs = () => [
+    { id: MCP_TAB.mcp, label: t(I18N_KEYS.MCP_SETTINGS_TAB_MCP) },
+    { id: MCP_TAB.agent, label: t(I18N_KEYS.MCP_SETTINGS_TAB_AGENT) },
+  ];
+  return (
+    <>
+      <TabBar
+        tabs={tabs()}
+        current={tab()}
+        idPrefix={MCP_TAB_PREFIX}
+        label={t(I18N_KEYS.MCP_SETTINGS_TABS_LABEL)}
+        onSelect={setTab}
+      />
+      <Switch>
+        <Match when={tab() === MCP_TAB.agent}>
+          <Setup />
+        </Match>
+        <Match when={true}>
+          <Settings />
+        </Match>
+      </Switch>
+    </>
   );
 }

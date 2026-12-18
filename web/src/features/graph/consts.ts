@@ -203,12 +203,15 @@ export const MODULES_PANE_BOUNDS = { initial: 540, min: 360, max: 900 } as const
 
 /** What the stability column shows for a module without any dependency. */
 export const NO_STABILITY = "–";
+/** Shown in the layer column of a module that belongs to no layer. */
+export const NO_LAYER = "–";
 /** The ARIA role of a hint in the panel of the modules. */
 export const NOTE_ROLE = "note";
 
 /** The columns of the table of modules, by the id that the sort and the width handles use. */
 export const MODULE_COLUMN = {
   name: "name",
+  layer: "layer",
   incoming: "in",
   outgoing: "out",
   stability: "stability",

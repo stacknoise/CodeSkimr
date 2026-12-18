@@ -20,6 +20,7 @@ import {
   MODULE_NUMBER_COLUMNS,
   MODULES_TABLE_KEY,
   NOTE_ROLE,
+  NO_LAYER,
   NO_STABILITY,
   PERCENT,
   STABILITY_DIGITS,
@@ -101,6 +102,7 @@ function Row(props: {
           <Badges row={props.row} />
         </div>
       </td>
+      <td>{props.row.layer ?? NO_LAYER}</td>
       <td class={cx(styles.num, styles.mono)}>{count(props.row.incoming, language())}</td>
       <td class={cx(styles.num, styles.mono)}>{count(props.row.outgoing, language())}</td>
       <td>
@@ -137,6 +139,7 @@ function Heads() {
     <thead>
       <tr>
         <Head column={MODULE_COLUMN.name} label={I18N_KEYS.GRAPH_MODULES_COL_MODULE} />
+        <Head column={MODULE_COLUMN.layer} label={I18N_KEYS.GRAPH_MODULES_COL_LAYER} />
         <Head
           column={MODULE_COLUMN.incoming}
           label={I18N_KEYS.GRAPH_MODULES_COL_IN}
