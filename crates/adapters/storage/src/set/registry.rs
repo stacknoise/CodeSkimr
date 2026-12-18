@@ -178,15 +178,7 @@ impl Registry {
     /// The source the catalog holds for `project`, without a credential (the catalog keeps none);
     /// it is the index copy, the project file holds the one that counts (ADR 0095).
     pub(crate) fn source_of(&self, project: ProjectId) -> StorageResult<ProjectSource> {
-        let (kind, location, branch): (String, String, String) = self
-            .conn()
-            .query_row(PROJECT_SOURCE, params![column_int(project.get())?], |row| {
-                let cols = Cols::new(row);
-                Ok((cols.take()?, cols.take()?, cols.take()?))
-            })
-            .optional()?
-            .ok_or(StorageError::ProjectNotFound)?;
-        SourceColumns::source(&kind, location, branch, NO_CREDENTIAL.to_owned())
+        source_in(&self.conn(), project)
     }
 
     /// Marks `project` as being removed.
@@ -245,6 +237,18 @@ impl Registry {
             .query_row(QUICK_CHECK, [], |row| row.get::<_, String>(0))
             .is_ok_and(|answer| answer == CHECK_OK)
     }
+}
+
+/// The source the catalog holds for `project`, read on `conn` (also inside a transaction).
+pub(super) fn source_in(conn: &Connection, project: ProjectId) -> StorageResult<ProjectSource> {
+    let (kind, location, branch): (String, String, String) = conn
+        .query_row(PROJECT_SOURCE, params![column_int(project.get())?], |row| {
+            let cols = Cols::new(row);
+            Ok((cols.take()?, cols.take()?, cols.take()?))
+        })
+        .optional()?
+        .ok_or(StorageError::ProjectNotFound)?;
+    SourceColumns::source(&kind, location, branch, NO_CREDENTIAL.to_owned())
 }
 
 fn entry(number: i64, removing: i64) -> StorageResult<Entry> {

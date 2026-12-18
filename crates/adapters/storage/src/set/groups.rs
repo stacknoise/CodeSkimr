@@ -15,8 +15,8 @@ use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 
 use super::SqliteStore;
 use super::consts::{PROJECT_CHILDREN, PROJECT_INSERT_SUB, PROJECT_PLACEMENT};
-use super::registry::Registry;
-use crate::codec::{Cols, column_int, id_from};
+use super::registry::{Registry, source_in};
+use crate::codec::{column_int, id_from};
 use crate::error::{StorageError, StorageResult};
 use crate::projects::SourceColumns;
 
@@ -179,27 +179,6 @@ fn main_of(tx: &Transaction<'_>, main: &Main<'_>) -> StorageResult<(ProjectId, b
             Ok((number_of(tx.last_insert_rowid())?, true))
         }
     }
-}
-
-/// The source the catalog holds for a project (without credential).
-fn source_in(conn: &rusqlite::Connection, project: ProjectId) -> StorageResult<ProjectSource> {
-    let (kind, location, branch): (String, String, String) = conn
-        .query_row(
-            super::consts::PROJECT_SOURCE,
-            params![column_int(project.get())?],
-            |row| {
-                let cols = Cols::new(row);
-                Ok((cols.take()?, cols.take()?, cols.take()?))
-            },
-        )
-        .optional()?
-        .ok_or(StorageError::ProjectNotFound)?;
-    SourceColumns::source(
-        &kind,
-        location,
-        branch,
-        crate::consts::NO_CREDENTIAL.to_owned(),
-    )
 }
 
 fn number_of(raw: i64) -> StorageResult<ProjectId> {
