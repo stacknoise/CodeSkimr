@@ -12,6 +12,7 @@ use codeskimr_application::rules::{
     BASELINE_FILE, Baseline, RulesChecks, RulesReport, report_covered,
 };
 use codeskimr_domain::{Layer, Project, ProjectSource, SnapshotId};
+use codeskimr_source::GitCache;
 
 use crate::project_file::{read_project_file, version_of};
 
@@ -31,7 +32,7 @@ pub(crate) fn files_of(source: &ProjectSource) -> Result<(Rules, Option<Baseline
 pub(crate) struct ProjectFiles {
     /// The rules of the project file.
     pub(crate) rules: Rules,
-    /// The layers of the project file; `None` for a Git project, which has none.
+    /// The layers of the project file; `None` for a Git project, whose file is in its clone.
     pub(crate) layers: Option<Vec<Layer>>,
     /// The held state, if there is one.
     pub(crate) baseline: Option<Baseline>,
@@ -60,6 +61,27 @@ pub(crate) fn project_file_state(source: &ProjectSource) -> Result<ProjectFiles,
         baseline: None,
         version: version_of(&text),
     })
+}
+
+/// The layers of the `.codeskimr.toml` in the clone a Git source was last fetched into; `None` for
+/// a folder, for a source without a clone and for a clone without the file. The file of a clone is
+/// shown, never written: the next fetch replaces it.
+///
+/// # Errors
+/// `CFG-101` if the file is a link, too large or does not parse.
+pub(crate) fn clone_layers(
+    source: &ProjectSource,
+    git_cache: &Path,
+) -> Result<Option<Vec<Layer>>, CodedError> {
+    let ProjectSource::Git { url, branch, .. } = source else {
+        return Ok(None);
+    };
+    let clone = GitCache::new(git_cache.to_path_buf()).checkout_dir(url, branch);
+    let text = read_project_file(&clone.join(PROJECT_CONFIG_FILE))?;
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(config_of(&text)?.project_layers()))
 }
 
 /// [`project_file_state`] and the held state; both empty for a Git project.

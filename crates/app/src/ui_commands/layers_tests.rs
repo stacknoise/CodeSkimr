@@ -4,7 +4,8 @@ use std::fs;
 use std::num::NonZeroU32;
 
 use codeskimr_codes::Coded;
-use codeskimr_domain::{Project, ProjectId};
+use codeskimr_domain::{Project, ProjectId, ProjectSource};
+use codeskimr_source::GitCache;
 use codeskimr_storage::SqliteStore;
 use serde_json::{Value, json};
 
@@ -107,6 +108,35 @@ fn a_git_project_has_no_file_to_write() {
     assert_eq!(shown["scanned"], false);
     let input = json!({ "project": 1, "layers": demo_layer() });
     assert_eq!(fixture.call("layers.set", input), Err("PRJ-101"));
+}
+
+#[test]
+fn a_git_project_shows_the_layers_of_the_file_in_its_clone() {
+    let fixture = Fixture::installed(None);
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let spec = classify("https://example.org/team/repo.git", None).unwrap();
+    let project = Project {
+        id: ProjectId::new(1),
+        name: spec.name,
+        source: spec.source,
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+    let shown = fixture.call("layers.get", json!({ "project": 1 })).unwrap();
+    assert_eq!(shown["layers"], json!([]));
+    let ProjectSource::Git { url, branch, .. } = &project.source else {
+        unreachable!("classified as a Git source");
+    };
+    let clone = GitCache::new(fixture.locations.git_cache()).checkout_dir(url, branch);
+    fs::create_dir_all(&clone).unwrap();
+    fs::write(
+        clone.join(PROJECT_FILE),
+        "[[layers]]\nname = \"calculation\"\nnamespaces = [\"Demo\"]\n",
+    )
+    .unwrap();
+    let shown = fixture.call("layers.get", json!({ "project": 1 })).unwrap();
+    assert_eq!(shown["layers"], demo_layer());
+    assert_eq!(shown["editable"], false);
 }
 
 #[test]

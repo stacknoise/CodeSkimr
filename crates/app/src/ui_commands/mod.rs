@@ -1682,6 +1682,7 @@ fn explorer_ports(
         bridges: Arc::new(StoredBridges::new(store.clone())),
         folder_languages: folder_languages(&locations.languages_dir),
         excluded_folders,
+        git_cache: locations.git_cache(),
     })
 }
 

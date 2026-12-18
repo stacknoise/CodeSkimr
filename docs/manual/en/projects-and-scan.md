@@ -256,7 +256,7 @@ You do not have to write the file by hand. The screen **Layers** (left bar; also
 What happens, and what you should know:
 
 - Only the `[[layers]]` blocks are replaced. Everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old blocks are lost.
-- A Git project has no project folder; add the layers in the repository there.
+- For a Git project the screen shows the layers of the `.codeskimr.toml` in the clone of the last fetch, read-only. Change the file in the repository; it applies from the scan after the next fetch.
 - What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
 - If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note). Another project, a changed file or reloading the page drops it.
 - If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`. Write them as `[[layers]]` blocks then.

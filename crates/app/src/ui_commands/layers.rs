@@ -27,7 +27,7 @@ use codeskimr_screens::outline_names::namespace_of;
 use super::explorer::ExplorerPorts;
 use crate::project_file::require_version;
 pub(super) use crate::project_file::{update_project_file, write_project_file, write_temp};
-use crate::rules_check::project_files;
+use crate::rules_check::{clone_layers, project_files};
 
 /// The input of `layers.get`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -141,10 +141,16 @@ impl Command for LayersGet {
             None => Vec::new(),
         };
         let files = project_files(&project.source)?;
+        let shown = match files.layers {
+            Some(layers) => layers,
+            None => {
+                clone_layers(&project.source, &ports.git_cache)?.unwrap_or(project.layers.clone())
+            }
+        };
         Ok(LayersOut {
             editable: matches!(project.source, ProjectSource::Folder(_)),
             scanned: snapshot.is_some(),
-            layers: layer_entries(files.layers.as_deref().unwrap_or(&project.layers)),
+            layers: layer_entries(&shown),
             namespaces,
             file_version: files.version,
         })

@@ -44,6 +44,8 @@ pub struct ExplorerPorts {
     pub(super) folder_languages: Vec<codeskimr_domain::LanguageId>,
     /// The folder names that a scan does not enter (`scan.excluded_folders`).
     pub(super) excluded_folders: Vec<String>,
+    /// The folder of the Git clones, for the project file a clone holds.
+    pub(super) git_cache: std::path::PathBuf,
 }
 
 impl ExplorerPorts {
