@@ -106,7 +106,7 @@ impl FolderBrowser for WalkBrowser {
         let base = Path::new(root.as_str());
         let walk = builder(base, &Scope::default(), &self.config.excluded_folders).build();
         let mut direct: BTreeMap<String, Direct> = BTreeMap::new();
-        let mut bytes = 0_u64;
+        let mut bytes = u64::default();
         for entry in walk.take_while(|_| !cancel.is_cancelled()) {
             let entry = entry.map_err(|_| SourceError::PathNotFound { path: root.clone() })?;
             if !entry.file_type().is_some_and(|kind| kind.is_file()) {
@@ -140,7 +140,7 @@ fn count_lines(path: &Path, size: u64) -> std::io::Result<u64> {
     // Reads no more than the size that was counted against the limit, even if the file grows.
     let file = open_regular(path)?.take(size);
     let mut reader = BufReader::with_capacity(BROWSE_BUFFER_BYTES, file);
-    let (mut lines, mut last) = (0_u64, None);
+    let (mut lines, mut last) = (u64::default(), None);
     loop {
         let chunk = reader.fill_buf()?;
         let Some(&end) = chunk.last() else {
