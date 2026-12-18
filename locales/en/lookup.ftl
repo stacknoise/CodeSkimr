@@ -54,6 +54,7 @@ lookup-symbol-placeholder = Name of the function, for example formatMoney; a par
 lookup-symbol-list-label = Functions found
 lookup-symbol-pick = Choose function
 lookup-symbol-pick-title = Choose the function to search similar code for
+lookup-symbol-choose = Several functions match this name. Choose the function in the list that you want similar code for.
 lookup-need-snippet = Paste some code first.
 lookup-need-language = Choose the language of the code first.
 lookup-need-symbol = Enter the name of a function first.
