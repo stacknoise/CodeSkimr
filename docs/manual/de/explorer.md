@@ -91,6 +91,7 @@ Wie es gezeichnet wird:
 - Die Linien laufen gerade und rechtwinklig: senkrecht aus dem Kasten, Sprünge zur Seite nur in der Lücke zwischen zwei Zeilen, die Rückwege von Schleifen außen um die rechte Seite.
 - Hinweise über dem Diagramm erscheinen, wenn sie zutreffen: Die Datei hat sich seit dem letzten Scan geändert, die Zeilen passen also womöglich nicht zum Diagramm (neu scannen). Die Funktion hat mehr Knoten, als die Einstellung `explain.flow.max_nodes` erlaubt: Dann sind die inneren Zweige zu gestrichelten Kästen eingeklappt („3 Schritte eingeklappt“), die sich per Klick öffnen. Oder der Code ist länger als die gezeigten Zeilen.
 - Eine Sprache ohne Ablaufbeschreibung hat kein Ablaufdiagramm: der Eintrag ist im Dialog „Darstellung wählen“ ausgegraut. Ist die KI-Erklärung eingerichtet, öffnet sie sich sofort und arbeitet mit dem Quelltext der Methode; sonst stehen ein Hinweis und der Quelltext da.
+- In Kotlin zeigt eine `for`- oder `while`-Schleife, deren Körper keine Klammern hat und in der nächsten Zeile beginnt, im Diagramm keinen Körper (die Kotlin-Grammatik liest ihn als nächste Anweisung); mit Klammern wird die Schleife vollständig gezeichnet. `forEach`, `repeat` und andere Aufrufe mit Lambda sind ein Schritt.
 
 ### Bedienung
 
