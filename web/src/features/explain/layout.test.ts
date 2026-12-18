@@ -245,4 +245,36 @@ describe("the words of the ways back", () => {
       .map((arrow) => arrow.labelY);
     expect(Math.abs((words[0] ?? 0) - (words[1] ?? 0))).toBeGreaterThanOrEqual(GEOMETRY.labelStep);
   });
+
+  it("leads the way back of a loop next to the loop, not along the widest row of the picture", () => {
+    // A wide row (a decision with three ways) stands above a small loop.
+    const nodes = [
+      node("start"),
+      node("decision"),
+      node("step"),
+      node("step"),
+      node("step"),
+      node("loop"),
+      node("step"),
+      node("end"),
+    ];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "case"),
+      edge(1, 3, "case"),
+      edge(1, 4, "case"),
+      edge(2, 5),
+      edge(3, 5),
+      edge(4, 5),
+      edge(5, 6, "yes"),
+      edge(6, 5, "back"),
+      edge(5, 7, "no"),
+    ];
+    const { boxes, arrows } = layoutFlow(nodes, edges);
+    const wide = Math.max(...boxes.map((box) => box.x + box.width));
+    const loopRight = Math.max(...[5, 6].map((i) => (boxes[i]?.x ?? 0) + (boxes[i]?.width ?? 0)));
+    const back = arrows.find((arrow) => arrow.kind === "back");
+    expect(wide).toBeGreaterThan(loopRight + 2 * GEOMETRY.loopLane);
+    expect(back?.labelX).toBeLessThan(wide);
+  });
 });
