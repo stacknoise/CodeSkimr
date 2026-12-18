@@ -184,6 +184,12 @@ pub mod keys {
     pub const EXPLAIN_AI_MAX_OUTPUT_TOKENS: &str = "explain.ai.max_output_tokens";
     /// `explain.ai.timeout_seconds`
     pub const EXPLAIN_AI_TIMEOUT_SECONDS: &str = "explain.ai.timeout_seconds";
+    /// `explain.ai.review_max_chars`
+    pub const EXPLAIN_AI_REVIEW_MAX_CHARS: &str = "explain.ai.review_max_chars";
+    /// `explain.ai.review_max_output_tokens`
+    pub const EXPLAIN_AI_REVIEW_MAX_OUTPUT_TOKENS: &str = "explain.ai.review_max_output_tokens";
+    /// `explain.ai.review_timeout_seconds`
+    pub const EXPLAIN_AI_REVIEW_TIMEOUT_SECONDS: &str = "explain.ai.review_timeout_seconds";
     /// `compare.max_symbols`
     pub const COMPARE_MAX_SYMBOLS: &str = "compare.max_symbols";
     /// `compare.max_usages`

@@ -207,7 +207,7 @@ impl Command for SymbolExplain {
 }
 
 /// The folder of the project; a Git source has none to read from.
-fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
+pub(super) fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
     match source {
         ProjectSource::Folder(root) => Ok(root),
         ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SymbolHasNoBody)),
@@ -321,7 +321,7 @@ impl SymbolExplain {
     }
 
     /// The symbol that the input names.
-    fn find(
+    pub(super) fn find(
         &self,
         snapshot: codeskimr_domain::SnapshotId,
         input: &ExplainInput,

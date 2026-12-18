@@ -194,8 +194,25 @@ impl Command for SymbolExplainAi {
     }
 }
 
+/// The settings that count now, after the right, the switch and the provider are checked. The
+/// AI explanation and the AI code review (ADR 0257) share this gate.
+pub(super) fn settings_in_use(
+    principal: Principal,
+    current: &(dyn Fn() -> ExplainAi + Send + Sync),
+) -> Result<ExplainAi, CodedError> {
+    access::require(&principal, Permission::ExplainAi)?;
+    let settings = current();
+    if !settings.enabled {
+        return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
+    }
+    if settings.provider == AiProvider::None {
+        return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
+    }
+    Ok(settings)
+}
+
 /// The word that names the provider in the answer.
-const fn provider_label(provider: AiProvider) -> &'static str {
+pub(super) const fn provider_label(provider: AiProvider) -> &'static str {
     match provider {
         AiProvider::Anthropic => PROVIDER_ANTHROPIC,
         AiProvider::Local => PROVIDER_LOCAL,
@@ -236,15 +253,7 @@ impl SymbolExplainAi {
 
     /// The settings that count now, after the right, the switch and the provider are checked.
     fn settings_in_use(&self, principal: Principal) -> Result<ExplainAi, CodedError> {
-        access::require(&principal, Permission::ExplainAi)?;
-        let settings = (self.ports.settings)();
-        if !settings.enabled {
-            return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
-        }
-        if settings.provider == AiProvider::None {
-            return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
-        }
-        Ok(settings)
+        settings_in_use(principal, self.ports.settings.as_ref())
     }
 
     /// The answer that says what would be sent, and the text, once the symbol is read and the text
@@ -420,6 +429,7 @@ impl SymbolExplainAi {
             subject: text.subject,
             level: input.level,
             answer_language: input.answer_language,
+            review: None,
         };
         tracing::info!(
             event = LOG_AI_EXPLAIN_SENT,

@@ -85,6 +85,75 @@ pub const SYMBOLS_EXPLAIN_AI: &str = "symbols.explain_ai";
 pub const SYMBOLS_EXPLAIN_AI_TITLE: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_TITLE;
 /// Description key of `symbols.explain_ai`.
 pub const SYMBOLS_EXPLAIN_AI_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_EXPLAIN_AI_DESCRIPTION;
+/// Id of the command that tells what an AI code review would send (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_PREVIEW: &str = "symbols.review_ai_preview";
+/// Title key of `symbols.review_ai_preview`.
+pub const SYMBOLS_REVIEW_AI_PREVIEW_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_PREVIEW_TITLE;
+/// Description key of `symbols.review_ai_preview`.
+pub const SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION;
+/// Id of the command that starts an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_START: &str = "symbols.review_ai_start";
+/// Title key of `symbols.review_ai_start`.
+pub const SYMBOLS_REVIEW_AI_START_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_START_TITLE;
+/// Description key of `symbols.review_ai_start`.
+pub const SYMBOLS_REVIEW_AI_START_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_START_DESCRIPTION;
+/// Id of the command that reads the state and the result of an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_GET: &str = "symbols.review_ai_get";
+/// Title key of `symbols.review_ai_get`.
+pub const SYMBOLS_REVIEW_AI_GET_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_GET_TITLE;
+/// Description key of `symbols.review_ai_get`.
+pub const SYMBOLS_REVIEW_AI_GET_DESCRIPTION: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_GET_DESCRIPTION;
+/// Id of the command that stops an AI code review (ADR 0257).
+pub const SYMBOLS_REVIEW_AI_CANCEL: &str = "symbols.review_ai_cancel";
+/// Title key of `symbols.review_ai_cancel`.
+pub const SYMBOLS_REVIEW_AI_CANCEL_TITLE: &str = i18n::COMMAND_SYMBOLS_REVIEW_AI_CANCEL_TITLE;
+/// Description key of `symbols.review_ai_cancel`.
+pub const SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION: &str =
+    i18n::COMMAND_SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION;
+/// Name of the log event that tells a text was sent to an AI provider for a review (ADR 0257).
+pub const LOG_AI_REVIEW_SENT: &str = "ai_review_sent";
+/// Most results of reviews that the memory of the program holds (ADR 0257 point 7). Fixed limit
+/// (ADR 0221): bounds what is held in memory.
+pub const REVIEW_STORE_MAX: usize = 20;
+/// Most previews of reviews whose digest can still be used to start one. Fixed limit (ADR 0221):
+/// bounds what is held in memory.
+pub const REVIEW_TICKETS_MAX: usize = 64;
+/// Most members of a module or namespace that are visited to find its files. Fixed limit (ADR
+/// 0221): bounds the work of the preview.
+pub const REVIEW_UNIT_MAX_MEMBERS: usize = 50_000;
+/// Most files of a module or namespace that a review offers. Fixed limit (ADR 0221): bounds the
+/// work of the preview.
+pub const REVIEW_UNIT_MAX_FILES: usize = 2_000;
+/// Most bytes of one file that a review reads; a larger file is left out. Fixed limit (ADR 0221):
+/// bounds the file that is read whole.
+pub const REVIEW_FILE_MAX_BYTES: u64 = 4_194_304;
+/// How long the worker of a review waits for the answer at a time before it looks whether the
+/// review was stopped, in milliseconds. Fixed limit (ADR 0221): the pace of the check for a stop.
+pub const REVIEW_POLL_MS: u64 = 200;
+/// The word of the answer that says the text holds nothing the masking of the log would change.
+pub const KEY_CHECK_CLEAN: &str = "clean";
+/// The word of a review that runs.
+pub const REVIEW_STATE_RUNNING: &str = "running";
+/// The word of a review that is done.
+pub const REVIEW_STATE_DONE: &str = "done";
+/// The word of a review that failed.
+pub const REVIEW_STATE_FAILED: &str = "failed";
+/// The word of a review that was stopped.
+pub const REVIEW_STATE_CANCELLED: &str = "cancelled";
+/// The word of a file that a review sends by default.
+pub const FILE_STATUS_INCLUDED: &str = "included";
+/// The word of a file that looks generated and is not sent unless it is ticked.
+pub const FILE_STATUS_GENERATED: &str = "generated";
+/// The word of a file that is never sent.
+pub const FILE_STATUS_LEFT_OUT: &str = "left_out";
+/// The reason of a file that is left out for its name.
+pub const REASON_NAME: &str = "name";
+/// The reason of a file that is left out for its content.
+pub const REASON_CONTENT: &str = "content";
+/// The reason of a file that is left out because it cannot be read.
+pub const REASON_UNREADABLE: &str = "unreadable";
 /// Name of the log event that tells a text was sent to an AI provider (ADR 0187).
 pub const LOG_AI_EXPLAIN_SENT: &str = "ai_explain_sent";
 /// The word the answer names the AI view by.

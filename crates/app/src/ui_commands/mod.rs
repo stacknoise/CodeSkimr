@@ -121,6 +121,10 @@ mod rename_preview;
 mod retention;
 #[cfg(test)]
 mod retention_tests;
+mod review_ai;
+mod review_ai_files;
+mod review_ai_run;
+mod review_ai_store;
 mod rules;
 mod rules_baseline;
 #[cfg(test)]
@@ -193,7 +197,9 @@ use codeskimr_application::config::{Config, Graph, MetricThresholds};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::events::EventBus;
 use codeskimr_application::level2::ConfirmationDesk;
-use codeskimr_application::ports::{ExplainAnswerStore, IndexRunner, ProjectToolCheck};
+use codeskimr_application::ports::{
+    AiExplainer, ExplainAi, ExplainAnswerStore, IndexRunner, ProjectToolCheck,
+};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{Author, LanguageId, Principal};
@@ -308,6 +314,11 @@ use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
 use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
+use review_ai::{
+    ReviewAiPorts, SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview,
+    SymbolReviewAiStart,
+};
+use review_ai_store::ReviewStore;
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
@@ -1115,6 +1126,10 @@ fn expose_index_views(api: &mut CommandApi) -> Result<(), CodedError> {
     api.expose::<SymbolCompare>()?;
     api.expose::<SymbolExplain>()?;
     api.expose::<SymbolExplainAi>()?;
+    api.expose::<SymbolReviewAiPreview>()?;
+    api.expose::<SymbolReviewAiStart>()?;
+    api.expose::<SymbolReviewAiGet>()?;
+    api.expose::<SymbolReviewAiCancel>()?;
     api.expose::<ExplainAiStatus>()?;
     api.expose::<ExplainAiSave>()?;
     api.expose::<ExplainAiKeySet>()?;
@@ -1560,8 +1575,10 @@ fn register_symbol_explain(
     )
 }
 
-/// The command that explains a symbol with an AI provider (ADR 0187).
-// codeskimr: allow CHK-102 registers the one command of its area, as the sibling for another command does
+/// The command that explains a symbol with an AI provider (ADR 0187) and the four that review the
+/// code of a symbol or a module (ADR 0257). They share the provider, the settings and the list of
+/// the requests that run.
+// codeskimr: allow CHK-102 registers the commands of its area, as the sibling for another command does
 fn register_symbol_explain_ai(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
@@ -1571,24 +1588,36 @@ fn register_symbol_explain_ai(
     let answers: Arc<dyn ExplainAnswerStore> = store.clone();
     crate::explain_legacy::remove_old_cache_file(&locations.data_dir);
     let cache = Arc::new(AiCache::new(answers));
+    let provider: Arc<dyn AiExplainer> = Arc::new(AiProviders::new(Arc::clone(secrets)));
+    let settings: Arc<dyn Fn() -> ExplainAi + Send + Sync> = {
+        let file = AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone());
+        Arc::new(move || file.current())
+    };
+    let inflight = Arc::new(AiInflight::default());
     add(
         registry,
         SymbolExplainAi {
             ports: Arc::new(SymbolExplainAiPorts {
                 cache: Arc::clone(&cache),
-                inflight: Arc::new(AiInflight::default()),
+                inflight: Arc::clone(&inflight),
                 activity: Some(activity.clone()),
                 explain: symbol_explain_ports(store, config, locations),
-                provider: Arc::new(AiProviders::new(Arc::clone(secrets))),
-                settings: {
-                    let file =
-                        AiSettingsFile::in_dir(&locations.data_dir, config.explain.ai.clone());
-                    Arc::new(move || file.current())
-                },
+                provider: Arc::clone(&provider),
+                settings: Arc::clone(&settings),
                 digest: Arc::new(Blake3Digest),
             }),
         },
     )?;
+    let review = Arc::new(ReviewAiPorts {
+        explain: symbol_explain_ports(store, config, locations),
+        provider,
+        settings,
+        digest: Arc::new(Blake3Digest),
+        inflight,
+        activity: Some(activity.clone()),
+        store: Arc::new(ReviewStore::default()),
+    });
+    add_shared!(registry, ports: review, [SymbolReviewAiPreview, SymbolReviewAiStart, SymbolReviewAiGet, SymbolReviewAiCancel]);
     register_explain_ai_settings(registry, (config, locations), (secrets, cache))
 }
 

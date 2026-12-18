@@ -136,6 +136,43 @@ pub const PSEUDOCODE_MAX_ENTRIES: usize = 2000;
 /// Most characters one sentence of a pseudocode answer may have.
 /// Fixed limit (ADR 0221): protects against a runaway answer of the model.
 pub const PSEUDOCODE_MAX_TEXT_CHARS: usize = 1000;
+/// Most findings an answer of a code review may have; more is not an answer to take.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_FINDINGS: usize = 500;
+/// Most characters the title of a finding may have.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_TITLE_CHARS: usize = 300;
+/// Most characters the text of a finding may have.
+/// Fixed limit (ADR 0221): protects against a runaway answer of the model.
+pub const REVIEW_MAX_TEXT_CHARS: usize = 5000;
+/// The patterns of the file names that a review never sends (ADR 0257 point 3); built in.
+pub const REVIEW_SENSITIVE_NAMES: &str = include_str!("../../../config/review-sensitive-names.txt");
+/// Starts a comment line of that list.
+pub const COMMENT_MARK: char = '#';
+/// The wildcard of a file name pattern.
+pub const GLOB_ANY: char = '*';
+/// The separator of the parts of a relative path.
+pub const PATH_SEPARATOR: char = '/';
+/// The line that introduces a file in the text of a review; the path follows.
+pub const REVIEW_FILE_HEADER: &str = "File: ";
+/// How many lines at the start of a file are searched for a marker of generated code (ADR 0257).
+/// Fixed limit (ADR 0221): bounds the part of a file that is searched.
+pub const REVIEW_GENERATED_HEAD_LINES: usize = 20;
+/// Characters of text that count as one token for the estimate shown before a review.
+/// Fixed limit (ADR 0221): the rule of thumb of the estimate.
+pub const CHARS_PER_TOKEN: u32 = 4;
+/// What ends a line in the text that is sent.
+pub const TEXT_LINE_END: char = '\n';
+/// The tab, which stays in the text of a finding.
+pub const TEXT_TAB: char = '\t';
+/// The severity word for the most serious finding.
+pub const SEVERITY_HIGH: &str = "high";
+/// The severity word for a finding of middle weight.
+pub const SEVERITY_MEDIUM: &str = "medium";
+/// The severity word for a minor finding.
+pub const SEVERITY_LOW: &str = "low";
+/// The severity word for a remark that is no fault.
+pub const SEVERITY_NOTE: &str = "note";
 /// A line end.
 pub const LINE_JOIN: &str = "\n";
 

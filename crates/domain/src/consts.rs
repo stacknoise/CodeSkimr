@@ -552,6 +552,8 @@ pub const JOB_KIND_COMPACT: &str = "compact";
 pub const JOB_KIND_SWEEP: &str = "sweep";
 /// Label of `JobKind::AiExplain`.
 pub const JOB_KIND_AI_EXPLAIN: &str = "ai_explain";
+/// Label of a request that reviews the code of a symbol or a module (ADR 0257).
+pub const JOB_KIND_AI_REVIEW: &str = "ai_review";
 /// The prefix of the id of a job of the job register (ADR 0123).
 pub const JOB_REF_REGISTER: char = 'r';
 /// The prefix of the id of a job of the server process (ADR 0123).

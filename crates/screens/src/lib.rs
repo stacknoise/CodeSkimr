@@ -17,6 +17,8 @@ mod descriptor;
 pub mod explain_cache;
 pub mod explain_outline;
 pub mod explain_pseudocode;
+pub mod explain_review;
+pub mod explain_review_text;
 
 pub mod drift;
 pub mod explain_search;
