@@ -1,4 +1,4 @@
-# 0252 – A Git source without a credential has no login
+# 0253 – A Git source without a credential has no login
 
 Status: accepted (by the product owner, 2026-12-18, with the card "Systemanmeldung ganz entfernen"). Changes blueprint 12.2 point 1.
 

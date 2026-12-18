@@ -97,7 +97,7 @@ impl GitCache {
 
     /// Makes the newest commit of `branch` available and returns where it lies.
     ///
-    /// Without `login` there is no login; the system's Git credential helper is never asked (ADR 0252).
+    /// Without `login` there is no login; the system's Git credential helper is never asked (ADR 0253).
     ///
     /// # Errors
     /// [`SourceError::BranchNotFound`], [`SourceError::AuthRequired`],
@@ -331,7 +331,7 @@ impl LoginRefusal {
 }
 
 /// The answer of a connection to every request for a login. Without a login nobody answers: the
-/// system's credential helper is never asked (ADR 0252), so a source without a credential gets
+/// system's credential helper is never asked (ADR 0253), so a source without a credential gets
 /// in only if the remote lets everybody in.
 fn responder(
     login: Option<Login>,

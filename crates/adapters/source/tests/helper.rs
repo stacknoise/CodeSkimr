@@ -1,5 +1,5 @@
 //! The system's credential helper is never asked, with or without a configured credential
-//! (issue #58, ADR 0252).
+//! (issue #58, ADR 0253).
 //!
 //! Git reads its global configuration from the environment, which a test must not change for
 //! its own process. The test therefore starts itself as a child process with a `.gitconfig` whose
