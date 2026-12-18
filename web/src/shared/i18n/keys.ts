@@ -2699,6 +2699,7 @@ export const I18N_KEYS = {
   PARAMETER_LEVEL2_MAX_OUTPUT_BYTES: "parameter-level2-max-output-bytes",
   PARAMETER_LEVEL2_MAX_INDEX_BYTES: "parameter-level2-max-index-bytes",
   PARAMETER_LEVEL2_MIN_MAPPED: "parameter-level2-min-mapped",
+  PARAMETER_LEVEL2_MIN_LANGUAGE_SHARE: "parameter-level2-min-language-share",
   PARAMETER_LEVEL2_MIN_PROJECT_USES: "parameter-level2-min-project-uses",
   PARAMETER_LEVEL2_MAX_CREATED_SYMBOLS: "parameter-level2-max-created-symbols",
   PARAMETER_LEVEL2_MAX_PARALLEL_RUNS: "parameter-level2-max-parallel-runs",

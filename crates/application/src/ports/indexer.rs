@@ -153,6 +153,10 @@ pub struct ImportLimits {
     /// Fewest uses of project symbols an index must hold for a verdict; fewer is the hint
     /// `RES-305` (ADR 0170). 0 asks for none.
     pub min_project_uses: u32,
+    /// Smallest share of the lines of code of the project that a language must hold for a failed
+    /// import (`RES-302`) to count; below it the hint `RES-305` is given (ADR 0254). 0 asks for
+    /// none.
+    pub min_language_share: f64,
     /// Most symbols the import may create.
     pub max_created_symbols: u32,
 }
