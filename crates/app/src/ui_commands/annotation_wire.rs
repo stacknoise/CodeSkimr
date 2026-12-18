@@ -128,6 +128,9 @@ pub struct AnnotationOut {
     pub assignee: Option<String>,
     /// Who wrote it.
     pub author: String,
+    /// `user` or `ai_review`: a task made from a finding of the AI code review is not confirmed
+    /// text of a person (ADR 0257).
+    pub origin: &'static str,
     /// Creation time, in seconds since the Unix epoch.
     pub created: i64,
     /// Time of the last change, in seconds since the Unix epoch.
@@ -150,6 +153,7 @@ impl From<&Annotation> for AnnotationOut {
             due: texts.due,
             assignee: texts.assignee,
             author: annotation.author.to_string(),
+            origin: annotation.origin.label(),
             created: annotation.created.0,
             updated: annotation.updated.0,
             without_target: annotation.without_target,

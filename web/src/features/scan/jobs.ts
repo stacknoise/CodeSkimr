@@ -40,6 +40,13 @@ export interface JobInfo {
   cancelable: boolean;
   /** Why a stage 2 run did not start (`paused`, `busy`, `not_confirmed` …). */
   skip?: string | null;
+  /** Only for an `ai_review` job (ADR 0257): the id of the review, which `symbols.review_ai_get`
+   * takes, the symbol it is about (qualified name and kind label) and, once it is done, how many
+   * findings it has. */
+  review?: number | null;
+  symbol?: string | null;
+  symbol_kind?: string | null;
+  findings?: number | null;
 }
 
 interface JobsAnswer {
