@@ -188,21 +188,27 @@ describe("the description of a package", () => {
   });
 });
 
+/** The first type of the sample outline, and the namespace that has it. */
+function sampleParts() {
+  const space = OUTLINE.layers[0]?.namespaces[0];
+  const type = space?.types[0];
+  if (!space || !type) {
+    throw new Error("the sample outline has no type");
+  }
+  return { space, type };
+}
+
 describe("the languages below a row", () => {
   it("are listed, sorted and without repeats, on the layer and on every namespace above them", () => {
-    const first = OUTLINE.layers[0]?.namespaces[0];
-    const type = first?.types[0];
-    if (!first || !type) {
-      throw new Error("the sample outline has no type");
-    }
+    const { space, type } = sampleParts();
     const mixed: Outline = {
       ...OUTLINE,
       layers: [
         {
           name: "Domain",
           namespaces: [
-            { ...first, name: "App.Core", types: [type, { ...type, id: 90, language: "python" }] },
-            { ...first, name: "App.Web", types: [{ ...type, id: 91, language: "typescript" }] },
+            { ...space, name: "App.Core", types: [type, { ...type, id: 90, language: "python" }] },
+            { ...space, name: "App.Web", types: [{ ...type, id: 91, language: "typescript" }] },
           ],
         },
       ],
@@ -222,20 +228,17 @@ describe("the languages below a row", () => {
     expect(deeper.find((row) => row.label === "Core")?.languages).toEqual(["csharp", "python"]);
     expect(deeper.find((row) => row.label === "Web")?.languages).toEqual(["typescript"]);
   });
-});
 
-describe("the language of a namespace that is only a file module", () => {
-  it("shows on its row as on the layer", () => {
-    const first = OUTLINE.layers[0]?.namespaces[0];
-    const type = first?.types[0];
-    if (!first || !type) {
-      throw new Error("the sample outline has no type");
-    }
+  it("include the language of a namespace that is only a file module", () => {
+    const { space, type } = sampleParts();
     const module = { ...type, id: 95, language: "python" };
     const file: Outline = {
       ...OUTLINE,
       layers: [
-        { name: "", namespaces: [{ ...first, name: "pkg/mod.py", file: true, types: [], module }] },
+        {
+          name: "",
+          namespaces: [{ ...space, name: "pkg/mod.py", file: true, types: [], module }],
+        },
       ],
     };
     const rows = buildRows(file, new Set(), new Map(), "", LABELS);
