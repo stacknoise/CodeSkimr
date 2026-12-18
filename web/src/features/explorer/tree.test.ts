@@ -224,6 +224,25 @@ describe("the languages below a row", () => {
   });
 });
 
+describe("the language of a namespace that is only a file module", () => {
+  it("shows on its row as on the layer", () => {
+    const first = OUTLINE.layers[0]?.namespaces[0];
+    const type = first?.types[0];
+    if (!first || !type) {
+      throw new Error("the sample outline has no type");
+    }
+    const module = { ...type, id: 95, language: "python" };
+    const file: Outline = {
+      ...OUTLINE,
+      layers: [
+        { name: "", namespaces: [{ ...first, name: "pkg/mod.py", file: true, types: [], module }] },
+      ],
+    };
+    const rows = buildRows(file, new Set(), new Map(), "", LABELS);
+    expect(rows.find((row) => row.label === "mod.py")?.languages).toEqual(["python"]);
+  });
+});
+
 describe("buildRows", () => {
   it("shows only the layers while everything is closed", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "", LABELS);
