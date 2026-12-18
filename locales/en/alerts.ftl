@@ -65,3 +65,20 @@ board-loading = Reading tasks ...
 board-failed = The tasks could not be read.
 board-open-symbol = Show in the explorer: { $name }
 board-done-on = done { $date }
+
+review-entry-section = AI code review
+review-entry-done = AI code review finished
+review-entry-running = AI code review running
+review-entry-failed = AI code review failed
+review-entry-cancelled = AI code review cancelled
+review-entry-done-line = { $symbol } · { $count ->
+    [one] 1 finding
+   *[other] { $count } findings
+} · not saved
+review-entry-running-line = { $symbol } · for { $time }
+review-entry-ended-line = { $symbol }
+review-entry-view = View
+review-entry-cancel = Cancel
+review-entry-close = Close
+review-entry-close-label = Close the message about { $symbol }
+review-entry-copy = Copy details

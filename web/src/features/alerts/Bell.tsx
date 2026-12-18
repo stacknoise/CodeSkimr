@@ -7,6 +7,7 @@ import { ICON_BELL, ICON_SIZE_MEDIUM } from "../../shared/ui/consts";
 import { Icon } from "../../shared/ui/Icon";
 import { BareButton } from "../../shared/ui/Button";
 import { BELL_ID, BELL_MAX, BELL_OVER, DRAWER_ID } from "./consts";
+import { reviewEntryCount } from "./review";
 import { drawerShown, hideDrawer, openAlertCount, showDrawer } from "./store";
 import styles from "./Bell.module.css";
 
@@ -23,7 +24,7 @@ function toggle(): void {
 /** The bell of the top bar (mock 15): the number of open alerts, and the button that opens the
  * drawer. Without the commands on the server, or without a project, it is not drawn. */
 export function Bell() {
-  const count = () => openAlertCount() ?? 0;
+  const count = () => (openAlertCount() ?? 0) + reviewEntryCount();
   return (
     <Show when={openAlertCount() !== null}>
       <BareButton

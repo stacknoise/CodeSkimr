@@ -8,6 +8,9 @@ export const COMMAND = {
   dismissAll: "alerts.dismiss_all",
 } as const;
 
+/** The kind of the jobs of an AI code review in the job register (ADR 0257). */
+export const REVIEW_JOB_KIND = "ai_review";
+
 /** The type of the event that tells the number of open alerts changed. */
 export const ALERTS_EVENT = "alerts_changed";
 

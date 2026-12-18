@@ -911,13 +911,13 @@ pub const ANNOTATION_TARGET_EXISTS: &str = "SELECT COUNT(*) FROM symbols WHERE s
 pub const ANNOTATION_KIND_COUNT: &str = "SELECT COUNT(*) FROM annotation WHERE project_id = ?1 \
     AND target_kind = ?2 AND target_name = ?3 AND target_params = ?4 AND kind = ?5 AND id <> ?6";
 /// Adds an annotation: project, target kind, name, parameters, kind, title, text, status, due,
-/// assignee, author, created, updated.
+/// assignee, author, created, updated, origin.
 pub const ANNOTATION_INSERT: &str = "INSERT INTO annotation (project_id, target_kind, target_name, \
-    target_params, kind, title, text, status, due, assignee, author, created, updated) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+    target_params, kind, title, text, status, due, assignee, author, created, updated, origin) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
 /// One annotation: id.
 pub const ANNOTATION_BY_ID: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE id = ?1";
 /// Replaces target and content of an annotation: id, target kind, name, parameters, title, text,
 /// status, due, assignee, updated, without target.
@@ -950,12 +950,12 @@ pub const ANNOTATION_ACCEPTED_LOSSES: &str = "SELECT id, accepted_loss, accepted
 pub const ANNOTATION_DELETE: &str = "DELETE FROM annotation WHERE id = ?1";
 /// The annotations of a project, optionally of one kind: project, kind or null.
 pub const ANNOTATIONS_OF_PROJECT: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) ORDER BY id";
 /// The annotations of one symbol, optionally of one kind: project, kind or null, target kind, name,
 /// parameters.
 pub const ANNOTATIONS_OF_TARGET: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) AND target_name = ?4 \
      AND target_kind = ?3 AND target_params = ?5 ORDER BY id";
 /// The kind of an annotation: id.
