@@ -13,7 +13,7 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 
 A violation is a symbol that reaches a symbol it must not reach, with every place.
 
-- Both names are buttons that show the symbol in the explorer; a ring has the button **Show in the explorer**. A name that the last snapshot does not know is off, with the hint to scan again.
+- Both names are links that show the symbol in the explorer; for a ring every module of the ring is such a link, and the link **Show in the graph** comes with it. A name that the last snapshot does not know is off, with the hint to scan again.
 - The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
 - **Update baseline** writes all current violations as known into the baseline (`.codeskimr-baseline.toml`). The CI (`codeskimr rules`) then fails only for new ones. The card at the top shows how many violations the baseline knows, and every known violation carries the mark “known”.
 - **View entries** opens the dialog of the baseline with the tab “Rules” preselected (the same dialog as on the screen “Conventions”, see below). The button is off while the baseline has no entries and for a Git project.

@@ -56,9 +56,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
         ring: {
-          modules: ["Shop.Api", "Shop.Data"],
           chain: ["Shop.Data", "Shop.Api", "Shop.Data"],
-          weakest_count: 1,
+          chain_symbols: [symbol, { id: 8, kind: "namespace" }, symbol],
           resolution_edges: 1,
         },
         from_symbol: symbol,
@@ -198,19 +197,20 @@ describe("RulesScreen", () => {
     expect(gone).toHaveAttribute("title", expect.stringContaining("Scan again"));
   });
 
-  it("shows the explorer button of a ring, off without a symbol of the scan", async () => {
+  it("shows every module of a ring as a link to the explorer, off without a symbol of the scan", async () => {
     const ring = (symbol: { id: number; kind: string } | null) =>
       serve({ rules: [cycleRule(symbol)] });
     ring({ id: 7, kind: "namespace" });
     const first = render(() => <RulesScreen />);
-    const on = await screen.findByRole("button", { name: "Show in the explorer" });
+    const on = (await screen.findAllByRole("button", { name: "Shop.Data" }))[0] as HTMLElement;
     expect(on).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Shop.Api" })).toBeEnabled();
     fireEvent.click(on);
     expect(pendingFocus()).toEqual({ namespace: "Shop.Data" });
     first.unmount();
     ring(null);
     render(() => <RulesScreen />);
-    const off = await screen.findByRole("button", { name: "Show in the explorer" });
+    const off = (await screen.findAllByRole("button", { name: "Shop.Data" }))[0] as HTMLElement;
     expect(off).toBeDisabled();
     expect(off).toHaveAttribute("title", expect.stringContaining("Scan again"));
   });
@@ -410,7 +410,8 @@ describe("RulesScreen", () => {
     });
     render(() => <RulesScreen />);
     expect(await screen.findByText("No cycles between modules")).toBeInTheDocument();
-    expect(screen.getByText("Shop.Data → Shop.Api → Shop.Data")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Shop.Data" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Shop.Api" })).toBeInTheDocument();
     expect(screen.getByText("Resolvable over 1 edge with 1 place")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show in the graph" }));
     expect(graphLevel()).toBe("modules");

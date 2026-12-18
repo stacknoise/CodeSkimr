@@ -188,6 +188,15 @@
     color: var(--muted);
 }
 
+.chain {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-4) var(--space-8);
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+
 .advice {
     margin-left: auto;
     color: var(--muted);

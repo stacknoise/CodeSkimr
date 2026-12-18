@@ -7,9 +7,9 @@ export interface PlaceOut {
 
 /** The ring of modules behind a cycle violation. */
 export interface RingOut {
-  modules: string[];
   chain: string[];
-  weakest_count: number;
+  /** The symbol of each module of `chain` in the newest scan, `null` where the scan has none. */
+  chain_symbols: (SymbolRef | null)[];
   resolution_edges: number;
 }
 
