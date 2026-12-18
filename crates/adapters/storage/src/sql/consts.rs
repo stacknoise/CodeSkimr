@@ -1255,6 +1255,11 @@ pub const UNUSED_GROUPS_WITH_TESTS: &str = "SELECT visibility, language, test, S
 /// The callables with a complexity and how many have each, test code only if `:tests` is 1.
 pub const COMPLEXITY_GROUPS: &str = "SELECT complexity, SUM(n) FROM statistics_complexity \
     WHERE snapshot_id = :snapshot AND (:tests = 1 OR test = 0) GROUP BY complexity";
+/// The same for the callables of one language, read from the rows of the symbols: the table of the
+/// groups holds no language.
+pub const COMPLEXITY_GROUPS_IN_LANGUAGE: &str = "SELECT complexity, COUNT(*) FROM symbol_statistics \
+    WHERE snapshot_id = :snapshot AND language = :language AND is_type = 0 \
+    AND complexity IS NOT NULL AND (:tests = 1 OR test = 0) GROUP BY complexity";
 /// The rows of the symbols in a JSON list of ids (`:ids`) of a snapshot: id, name, qualified
 /// name, parent, path, and the columns of `symbol_statistics` the facts need (kind, language,
 /// visibility, test, overrides, certain, total, complexity, loc, maintainability, efferent,

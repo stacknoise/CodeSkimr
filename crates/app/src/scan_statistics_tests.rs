@@ -73,7 +73,7 @@ impl CodeStatistics for Counting {
     fn summary(
         &self,
         _: SnapshotId,
-        _: bool,
+        _: &RankingQuery,
         _: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError> {
         Err(unused())

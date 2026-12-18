@@ -12,14 +12,15 @@ use codeskimr_application::access;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{MetricThresholds, UnusedIgnore};
 use codeskimr_application::error::CodedError;
+use codeskimr_application::language_input::language_of;
 use codeskimr_application::ports::{
     CodeIndex, CodeStatistics, LanguageReferences, ProjectRepository, RankedRows, RankingRequest,
     StatisticsSetup, UnusedCounts,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{
-    Assessment, JobKind, KindGroup, LanguageId, Permission, ProjectId, Ranking, RankingQuery,
-    Snapshot, SymbolFacts, SymbolId, UnusedReason, UsageOrder, Visibility,
+    Assessment, JobKind, KindGroup, Permission, ProjectId, Ranking, RankingQuery, Snapshot,
+    SymbolFacts, SymbolId, UnusedReason, UsageOrder, Visibility,
 };
 use serde::{Deserialize, Serialize};
 
@@ -153,13 +154,16 @@ impl From<ReasonName> for UnusedReason {
 }
 
 /// The input of `stats.overview`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct OverviewInput {
     /// Id of the project.
     pub project: u64,
     /// Whether test code counts; it does not if left out.
     #[serde(default)]
     pub include_tests: bool,
+    /// Only symbols of this language (id of the language pack); all if left out.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// The input of `stats.ranking`.
@@ -564,12 +568,7 @@ fn unused_out(counts: UnusedCounts) -> UnusedOut {
 }
 
 fn query_of(input: &RankingInput) -> Result<RankingQuery, CodedError> {
-    let language = input
-        .language
-        .as_deref()
-        .map(LanguageId::new)
-        .transpose()
-        .map_err(CodedError::caused_by)?;
+    let language = language_of(input.language.as_deref())?;
     Ok(RankingQuery {
         ranking: input.ranking.into(),
         kinds: input.kinds.into(),
@@ -709,17 +708,21 @@ impl StatsOverview {
             return Ok(OverviewOut::default());
         };
         let ports = &self.ports;
-        let all = query(Ranking::Unused, KindGroup::All, tests);
+        let all = RankingQuery {
+            ranking: Ranking::Unused,
+            kinds: KindGroup::All,
+            language: language_of(input.language.as_deref())?,
+            include_tests: tests,
+            order: UsageOrder::Certain,
+        };
         tracked.check()?;
         let (unused, unused_top) = self.unused_out(&snapshot, &all, input.project)?;
         tracked.step(OVERVIEW_UNUSED_DONE, OVERVIEW_STEPS);
         tracked.check()?;
-        let sums = ports
-            .statistics
-            .summary(snapshot.id, tests, ports.setup())?;
+        let sums = ports.statistics.summary(snapshot.id, &all, ports.setup())?;
         tracked.step(OVERVIEW_SUMMARY_DONE, OVERVIEW_STEPS);
         tracked.check()?;
-        let top = self.top_out(&snapshot, tests)?;
+        let top = self.top_out(&snapshot, &all)?;
         tracked.step(OVERVIEW_TOP_DONE, OVERVIEW_STEPS);
         Ok(OverviewOut {
             snapshot: Some(snapshot.id.get()),
@@ -785,12 +788,17 @@ impl StatsOverview {
         Ok((ports.counts_of(&judged), rows.collect()))
     }
 
-    fn top_out(&self, snapshot: &Snapshot, tests: bool) -> Result<TopOut, CodedError> {
+    fn top_out(&self, snapshot: &Snapshot, scope: &RankingQuery) -> Result<TopOut, CodedError> {
         let ports = &self.ports;
         let top = usize::try_from(STATS_TOP).unwrap_or(usize::MAX);
         let first = |ranking: Ranking, kinds: KindGroup| -> Result<Vec<RowOut>, CodedError> {
-            let found = ports.ranked(snapshot, &query(ranking, kinds, tests), None, top)?;
-            Ok(ports.rows(&found.rows, tests))
+            let asked = RankingQuery {
+                ranking,
+                kinds,
+                ..scope.clone()
+            };
+            let found = ports.ranked(snapshot, &asked, None, top)?;
+            Ok(ports.rows(&found.rows, scope.include_tests))
         };
         Ok(TopOut {
             most_used: first(Ranking::MostUsed, KindGroup::Types)?,
@@ -798,17 +806,6 @@ impl StatsOverview {
             complexity: first(Ranking::Complexity, KindGroup::Functions)?,
             coupling: first(Ranking::Coupling, KindGroup::Types)?,
         })
-    }
-}
-
-/// The query of one card of the overview.
-const fn query(ranking: Ranking, kinds: KindGroup, include_tests: bool) -> RankingQuery {
-    RankingQuery {
-        ranking,
-        kinds,
-        language: None,
-        include_tests,
-        order: UsageOrder::Certain,
     }
 }
 

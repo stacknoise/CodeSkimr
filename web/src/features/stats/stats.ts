@@ -169,7 +169,7 @@ function rankingInput(project: number, name: RankingName) {
 async function fetchOverview(project: number, mine: number, signal: AbortSignal): Promise<void> {
   const answer = await runCommand<Overview>(
     COMMAND.overview,
-    { project, include_tests: tests() },
+    { project, include_tests: tests(), language: language() },
     signal,
   );
   if (mine === latest) {
