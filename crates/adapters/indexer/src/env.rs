@@ -286,6 +286,25 @@ mod home_dir_tests {
     }
 
     #[test]
+    fn the_os_variable_of_windows_reaches_the_indexer_for_batch_launchers() {
+        let real = std::env::temp_dir().join("codeskimr-env-os");
+        std::fs::create_dir_all(&real).unwrap();
+        let source = [(OsString::from("OS"), OsString::from("Windows_NT"))];
+        let folders = Folders {
+            scratch: &real,
+            home: &real,
+            project_root: &real,
+        };
+        let built = build(source, &spec(&[]), &folders);
+        assert!(
+            built
+                .iter()
+                .any(|(name, value)| name == "OS" && value == "Windows_NT"),
+            "{built:?}"
+        );
+    }
+
+    #[test]
     fn a_home_folder_that_leaves_the_home_or_has_a_bad_name_is_not_set() {
         let real = std::env::temp_dir().join("codeskimr-env-home-dirs");
         std::fs::create_dir_all(real.join("good")).unwrap();
