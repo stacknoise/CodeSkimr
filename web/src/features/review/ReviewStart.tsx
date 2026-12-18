@@ -52,7 +52,9 @@ function factsOf(preview: ReviewPreview): FactItem[] {
     { label: t(I18N_KEYS.REVIEW_FACT_SIZE), value: t(I18N_KEYS.REVIEW_FACT_SIZE_VALUE, size) },
     {
       label: t(I18N_KEYS.REVIEW_FACT_PATH),
-      value: t(preview.unit === true ? I18N_KEYS.REVIEW_UNIT_PATH_VALUE : I18N_KEYS.REVIEW_FACT_PATH_VALUE),
+      value: t(
+        preview.unit === true ? I18N_KEYS.REVIEW_UNIT_PATH_VALUE : I18N_KEYS.REVIEW_FACT_PATH_VALUE,
+      ),
     },
     {
       label: t(I18N_KEYS.REVIEW_FACT_PROVIDER),
@@ -165,7 +167,9 @@ export function ReviewStart(props: {
               provider={preview().provider}
               unit={preview().unit === true}
               disabled={
-                props.starting || reviewPreviewing() || (preview().unit === true && reviewUnitBlocked())
+                props.starting ||
+                reviewPreviewing() ||
+                (preview().unit === true && reviewUnitBlocked())
               }
               hasResult={props.hasResult}
               onStart={props.onStart}

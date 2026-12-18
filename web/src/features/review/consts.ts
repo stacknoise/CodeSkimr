@@ -72,3 +72,6 @@ export const COPY_GAP = "\n\n";
 /** Seconds in a minute and the digits of the seconds in the clock "m:ss". */
 export const SECONDS_PER_MINUTE = 60;
 export const SECOND_DIGITS = 2;
+
+/** Percent, for the bar of the size of a unit. */
+export const PERCENT = 100;

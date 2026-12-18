@@ -151,9 +151,10 @@ export async function startReview(project: number, symbol: number): Promise<void
   if (shown === null || shown.symbol !== symbol) {
     return;
   }
+  // Read before the page changes to the running view, which drops the choice of files.
+  const unit = reviewUnitChoice();
   update(key, { failure: null, running: true, since: Date.now() });
   try {
-    const unit = reviewUnitChoice();
     const started = await runCommand<{ id: number }>(REVIEW_COMMAND.start, {
       project,
       symbol,

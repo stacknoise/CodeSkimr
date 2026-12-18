@@ -35,8 +35,3 @@ export const UNIT_SORT: SortState | null = {
   column: UNIT_COLUMN.file,
   direction: SORT_DIRECTION.ascending,
 };
-
-/** Percent, for the bar of the size. */
-export const PERCENT = 100;
-/** The bar does not grow past the full width. */
-export const BAR_FULL = 100;
