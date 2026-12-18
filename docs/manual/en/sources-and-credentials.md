@@ -39,6 +39,8 @@ There is deliberately **no option for the secret**, so it never lands in your sh
 
 ### Sign in with GitHub or GitLab (no password)
 
+For GitHub the full guide, including how to create the OAuth app, is the chapter [Connect GitHub](github-connection.md).
+
 ```
 codeskimr credential login work-github --provider github --client-id <id>
 codeskimr credential login work-gitlab --provider gitlab --client-id <id> --host https://gitlab.example.com
@@ -68,7 +70,7 @@ codeskimr scan https://github.com/org/private-repo --credential work-github
 
 ![Signing in with GitHub or GitLab](../../screenshots/credential-login/ui-form-petrol.png)
 
-On the project screen, the window "New project" has a field **Login**. "Store a new login" opens three fields (name, user name, token or password); the secret is a password field, goes to the keystore of the computer that runs the server and is emptied from the page at once. The new name is selected for the project you add next. Only names that a project already uses, or that you stored in this tab, are offered; the browser never reads a stored secret back. Logins from `credential login` (OAuth) are done on the command line.
+On the project screen, the window "New project" has a field **Login**. "Store a new login" opens three fields (name, user name, token or password); the secret is a password field, goes to the keystore of the computer that runs the server and is emptied from the page at once. The new name is selected for the project you add next. Only names that a project already uses, or that you stored in this tab, are offered; the browser never reads a stored secret back. The OAuth sign-in is also in the interface: Settings, tab "Access", button "Sign in with GitHub or GitLab". The chapter [Connect GitHub](github-connection.md) describes it step by step.
 
 ### What CodeSkimr does with the secret
 

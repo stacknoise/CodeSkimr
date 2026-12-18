@@ -39,6 +39,8 @@ Es gibt absichtlich **keine Option für das Geheimnis**, damit es nie in Ihrem S
 
 ### Mit GitHub oder GitLab anmelden (ohne Passwort)
 
+Für GitHub steht die ganze Anleitung, auch das Anlegen der OAuth-App, im Kapitel [GitHub anbinden](github-anbindung.md).
+
 ```
 codeskimr credential login work-github --provider github --client-id <id>
 codeskimr credential login work-gitlab --provider gitlab --client-id <id> --host https://gitlab.example.com
@@ -68,7 +70,7 @@ codeskimr scan https://github.com/org/private-repo --credential work-github
 
 ![Anmelden mit GitHub oder GitLab](../../screenshots/credential-login/ui-form-petrol.png)
 
-Auf der Projektseite hat das Fenster „Neues Projekt“ ein Feld **Zugangsdaten**. „Neue Zugangsdaten speichern“ öffnet drei Felder (Name, Benutzername, Token oder Passwort); das Geheimnis ist ein Passwortfeld, geht in den Schlüsselspeicher des Rechners, auf dem der Server läuft, und wird sofort aus der Seite entfernt. Der neue Name ist für das nächste Projekt vorgewählt. Angeboten werden nur Namen, die ein Projekt schon benutzt oder die Sie in diesem Tab gespeichert haben; der Browser liest nie ein gespeichertes Geheimnis zurück. Anmeldungen mit `credential login` (OAuth) machen Sie auf der Kommandozeile.
+Auf der Projektseite hat das Fenster „Neues Projekt“ ein Feld **Zugangsdaten**. „Neue Zugangsdaten speichern“ öffnet drei Felder (Name, Benutzername, Token oder Passwort); das Geheimnis ist ein Passwortfeld, geht in den Schlüsselspeicher des Rechners, auf dem der Server läuft, und wird sofort aus der Seite entfernt. Der neue Name ist für das nächste Projekt vorgewählt. Angeboten werden nur Namen, die ein Projekt schon benutzt oder die Sie in diesem Tab gespeichert haben; der Browser liest nie ein gespeichertes Geheimnis zurück. Die Anmeldung per OAuth gibt es ebenfalls in der Oberfläche: Einstellungen, Reiter „Zugänge“, Knopf „Mit GitHub oder GitLab anmelden“. Schritt für Schritt steht sie im Kapitel [GitHub anbinden](github-anbindung.md).
 
 ### Was CodeSkimr mit dem Geheimnis tut
 
