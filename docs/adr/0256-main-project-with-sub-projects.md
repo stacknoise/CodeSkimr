@@ -1,6 +1,6 @@
 # 0256 – A main project with sub projects
 
-Status: proposed (idea and choices of the product owner, 2026-12-18: mocks 106 B, 107 B, 108 B, 109 A+B+C chosen by decision cards; shared clone for Git and "a chosen folder blocks the folders below it" confirmed in the thread). Label `blueprint-change`, `security-sensitive`. Mocks: `codeskimr/unterprojekte/` in the project files (numbers 106 to 109). Follows up ADR 0126 (bridges) and ADR 0255 (Git projects read their clone, local project file).
+Status: proposed (idea and choices of the product owner, 2026-12-18: mocks 106 B, 107 B, 108 B, 109 A+B+C chosen by decision cards; shared clone for Git and "a chosen folder blocks the folders below it" confirmed in the thread). Label `blueprint-change`, `security-sensitive`. Mocks: `codeskimr/unterprojekte/` in the project files (numbers 106 to 109). Follows up ADR 0126 (bridges). It builds on the work of the Git thread, planned as ADR 0255 (Git projects read their clone, local project file); that ADR is not on main yet, so the points that depend on it (3, 5) are to be checked against it when it lands.
 
 ## Context
 
@@ -16,7 +16,7 @@ The idea: a project may be a **main project** that only holds together other pro
 - A sub project has its own database file, scans, snapshots, layers, rules, baseline, notes, instructions and settings, exactly like a project without a parent. Nothing of this is shared or summed up by the main project.
 - A main project has **no symbols and no scan of its own**. It has a name, the source (folder or Git repository), the list of its sub projects and the bridge rules (point 5). Search, explorer, statistics, conventions and every other analysis work on one sub project at a time.
 - A sub project stores a **sub path**: a relative path below the main source (`src/backend`). Its source is the main source plus this path. Source and credential are the main project's; a sub project cannot have its own.
-- The files outside every sub project (`docs`, `tools`, the root) are **not scanned** by default. The dialog may offer them as one more sub project, named `<main> (rest)`, which excludes the other sub paths. This is a normal sub project and nothing special in the model.
+- The files outside every sub project (`docs`, `tools`, the root) are **not scanned** by default. The dialog may offer them as one more sub project, named `<main> (rest)`, which excludes the other sub paths. Its sub path is the root with an exclusion list (the sub paths of the other sub projects). It is the **only exception** to the rule of point 2 (it lies above the others); the core knows this case explicitly and accepts it only as the sub project with the root as sub path, and only once per main project.
 
 ### 2. Adding: browse first, scan later
 
@@ -30,7 +30,7 @@ The idea: a project may be a **main project** that only holds together other pro
 ### 3. Git: one shared clone
 
 - For Git, the browse uses a **probe clone**: `git clone --depth 1 --filter=blob:none --no-checkout` into a temporary folder of CodeSkimr. It brings the tree of the newest commit and no file content. The probe clone is **deleted as soon as the dialog ends**, whether by "create", "cancel", an error or a closed window. A probe clone that is left over (crash) is removed at the next start. Credentials are those of the dialog, never the system's helper (ADR 0253).
-- A main project with a Git source owns **one clone** in the data folder (ADR 0255: it is kept and read like a folder). The clone is a **sparse checkout** in cone mode. Its set of folders is the union of the sub paths of the sub projects that exist. Content outside the set is never loaded.
+- A main project with a Git source owns **one clone** in the data folder (ADR 0255, planned: it is kept and read like a folder). The clone is a **sparse checkout** in cone mode. Its set of folders is the union of the sub paths of the sub projects that exist. Content outside the set is never loaded.
 - A sub project scans its sub path inside that clone. One update (fetch) serves all sub projects; the commit of each scan is stored with the sub project, so `web` may stand on a newer commit than `backend` (the freshness hint of point 6).
 - Adding a sub project later adds its folder to the sparse set and loads it. Removing a sub project takes its folder out of the set when no other sub project uses it. Removing the last one, or the main project, deletes the clone.
 - The sub path is a relative path of plain names. It is checked like the import path of instructions (S-07): no `..`, no root, no link followed, and it must lie inside the clone or folder after resolving.
@@ -72,8 +72,3 @@ Every sub project has its own scan time and commit. Where data of several sub pr
 5. Bridges: `project` on rule sides, bridge pass over several snapshots, freshness hint, page 109 A, `get_bridges`.
 6. Bridges in the explorer (109 C) and the diagram (109 B).
 7. Manual, changelog, tests on a demo repository with three sub projects.
-
-## Open points
-
-- Whether the "rest" sub project is built in the first package or later (default: later).
-- Whether the main project may carry its own layers over the sub projects (not in this ADR).
