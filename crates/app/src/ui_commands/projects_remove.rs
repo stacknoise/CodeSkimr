@@ -68,7 +68,7 @@ impl Command for RemoveProject {
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
         let left_behind =
-            GitCache::new(self.context.locations.git_cache()).left_behind(&project.source);
+            GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source);
         Ok(Removed {
             project: id.get(),
             left_behind,
