@@ -68,7 +68,7 @@ const PREVIEW: ReviewPreview = {
 };
 
 const RESULT: ReviewResult = {
-  id: "r1",
+  id: 1,
   symbol: 4,
   state: "done",
   started_ms: 1000,
@@ -109,7 +109,7 @@ async function openReview(status: AiStatus = STATUS, get: () => Response = () =>
   serve({
     [AI_COMMAND.status]: () => answer(status),
     [REVIEW_COMMAND.preview]: () => answer(PREVIEW),
-    [REVIEW_COMMAND.start]: () => answer({ id: "r1" }),
+    [REVIEW_COMMAND.start]: () => answer({ id: 1 }),
     [REVIEW_COMMAND.get]: get,
     [REVIEW_COMMAND.cancel]: () => answer({}),
     [EXPLAIN_COMMAND.explain]: () => answer({}, 500),
@@ -193,7 +193,7 @@ describe("the tab AI code review", () => {
     await waitFor(() => expect(cancel).toBeEnabled());
     fireEvent.click(cancel);
     await waitFor(() =>
-      expect(calls(REVIEW_COMMAND.cancel)[0]).toMatchObject({ project: 1, id: "r1" }),
+      expect(calls(REVIEW_COMMAND.cancel)[0]).toMatchObject({ project: 1, id: 1 }),
     );
     expect(await screen.findByRole("button", { name: "Start review" })).toBeVisible();
   });
@@ -202,7 +202,7 @@ describe("the tab AI code review", () => {
     openProject(1);
     serve({
       [AI_COMMAND.status]: () => answer(STATUS),
-      [REVIEW_COMMAND.preview]: () => answer({ ...PREVIEW, running_id: "r1" }),
+      [REVIEW_COMMAND.preview]: () => answer({ ...PREVIEW, running_id: 1 }),
       [REVIEW_COMMAND.get]: () => answer({ ...RESULT, state: "running" }),
     });
     render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
@@ -245,8 +245,8 @@ describe("the tab AI code review", () => {
     });
     render(() => <CodeParts symbol={4} kind="method" source={<p>the source</p>} />);
     await waitFor(() => expect(calls(AI_COMMAND.status).length).toBeGreaterThan(0));
-    openReviewTab(1, "r1");
+    openReviewTab(1, 1);
     expect(await screen.findByText("Clamped silently")).toBeVisible();
-    expect(calls(REVIEW_COMMAND.get)[0]).toMatchObject({ project: 1, id: "r1" });
+    expect(calls(REVIEW_COMMAND.get)[0]).toMatchObject({ project: 1, id: 1 });
   });
 });
