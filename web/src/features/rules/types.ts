@@ -9,6 +9,8 @@ export interface PlaceOut {
 export interface RingOut {
   modules: string[];
   chain: string[];
+  /** The symbol of each module of `chain` in the newest scan, `null` where the scan has none. */
+  chain_symbols: (SymbolRef | null)[];
   weakest_count: number;
   resolution_edges: number;
 }

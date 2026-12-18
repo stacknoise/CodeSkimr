@@ -97,6 +97,9 @@ pub struct RingOut {
     pub modules: Vec<String>,
     /// A way round the ring, starting with the weakest edge and ending where it starts.
     pub chain: Vec<String>,
+    /// The symbol of each module of `chain` in the newest scan, `None` where the scan has none of
+    /// that name. Filled after the outcomes are turned into answers.
+    pub chain_symbols: Vec<Option<SymbolRef>>,
     /// How many references the weakest edge has.
     pub weakest_count: u32,
     /// Over how many edges the ring is resolved.
@@ -164,6 +167,7 @@ fn ring_out(ring: &Ring) -> RingOut {
     RingOut {
         modules: names(&ring.modules),
         chain: names(&ring.chain),
+        chain_symbols: Vec::new(),
         weakest_count: ring.weakest_count,
         resolution_edges: ring.resolution_edges,
     }

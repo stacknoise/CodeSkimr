@@ -3728,7 +3728,6 @@ export const I18N_KEYS = {
   RULES_CYCLES_SPEC: "rules-cycles-spec",
   RULES_RING_ADVICE: "rules-ring-advice",
   RULES_RING_SHOW: "rules-ring-show",
-  RULES_RING_EXPLORER: "rules-ring-explorer",
   RULES_SYMBOL_EXPLORER: "rules-symbol-explorer",
   RULES_EXPLAIN_SHOW: "rules-explain-show",
   RULES_EXPLAIN_HIDE: "rules-explain-hide",
