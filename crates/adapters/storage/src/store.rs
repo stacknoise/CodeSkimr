@@ -748,6 +748,16 @@ mod tests {
         }
     }
 
+    /// The member count of every node of the outline goes through the index on the parent. Through
+    /// the view `symbols` it walked the files of the snapshot for each node: 86 seconds for the
+    /// 7,651 nodes of a large project, against 0.03 seconds through the index.
+    #[test]
+    fn the_members_of_the_outline_are_counted_through_the_index_on_the_parent() {
+        let store = ProjectDb::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+        let plan = plan(&store, sql::OUTLINE_OF_KINDS);
+        assert!(plan.contains("symbols_by_parent"), "{plan}");
+    }
+
     fn probe_count(conn: &rusqlite::Connection) -> crate::error::StorageResult<i64> {
         Ok(conn.query_row("SELECT COUNT(*) FROM probe", [], |row| row.get(0))?)
     }

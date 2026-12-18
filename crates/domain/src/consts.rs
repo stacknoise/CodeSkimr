@@ -381,6 +381,10 @@ pub const TASK_OPEN: &str = "open";
 pub const TASK_IN_PROGRESS: &str = "in_progress";
 /// Label of `TaskStatus::Done`.
 pub const TASK_DONE: &str = "done";
+/// Origin label of an annotation a person wrote (ADR 0257).
+pub const ORIGIN_USER: &str = "user";
+/// Origin label of a task that was made from a finding of the AI code review (ADR 0257).
+pub const ORIGIN_AI_REVIEW: &str = "ai_review";
 
 /// Label of `AlertKind::Changed`.
 pub const ALERT_CHANGED: &str = "changed";

@@ -71,6 +71,7 @@ fn two_scanned(store: &SqliteStore) -> (Project, Project) {
 fn note(project: ProjectId, text: &str) -> AnnotationCreation {
     AnnotationCreation {
         annotation: NewAnnotation {
+            origin: codeskimr_domain::AnnotationOrigin::User,
             project,
             target: AnnotationTarget {
                 kind: SymbolKind::Class,

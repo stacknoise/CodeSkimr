@@ -50,6 +50,7 @@ fn content(kind: AnnotationKind, text: &str) -> AnnotationContent {
 #[cfg(test)]
 fn annotation(id: u64, on: AnnotationTarget, content: AnnotationContent) -> Annotation {
     Annotation {
+        origin: codeskimr_domain::AnnotationOrigin::User,
         id: AnnotationId::new(id),
         project: PROJECT,
         target: on,
@@ -289,4 +290,20 @@ fn reading_needs_read_and_nothing_else_and_a_denial_gives_nothing_away() {
         assert_eq!(error.code(), ErrorCode::PermissionDenied);
         assert!(error.report().params.is_empty());
     }
+}
+
+#[test]
+fn a_task_from_the_ai_review_says_so_and_other_annotations_do_not() {
+    let mut annotations = fixture();
+    annotations.annotations[2].origin = codeskimr_domain::AnnotationOrigin::AiReview;
+    let tools = tools_annotated(annotations);
+    let mut tasks = annotations_args();
+    tasks.kind = Some("task".to_owned());
+    let found = tools.list_annotations(&owner(), &tasks).unwrap();
+    assert_eq!(found["annotations"][0]["origin"], "ai_review");
+    let mut notes = annotations_args();
+    notes.kind = Some("note".to_owned());
+    let found = tools.list_annotations(&owner(), &notes).unwrap();
+    assert_eq!(found["total"], 1);
+    assert!(found["annotations"][0].get("origin").is_none());
 }

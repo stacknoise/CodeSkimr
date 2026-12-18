@@ -43,6 +43,7 @@ Drei Tasten wirken auf die Auswahl und sind auch Einträge der Schnellsuche (`St
 | Welche Symbole sind kritisch?                                       | Ein Streifen und die Beschriftung „Kritisch“ in der Member-Tabelle, ein Schild im Baum und in den Details.          |
 | Wie viele kritische Symbole liegen unter einer zugeklappten Gruppe? | Die Zahl an der Gruppe im Baum.                                                                                     |
 | Was steht zu einem Symbol?                                          | Die Reiter **Notizen** und **Aufgaben** des Seitenfelds; „Anmerkungen einblenden“ zeigt die Texte unter den Zeilen. |
+| Welche Aufgaben hat eine KI geschrieben?                            | Der Hinweis „Aus KI Codereview“ an der Aufgabe; ihre Worte stehen als reiner Text da, niemand hat sie bestätigt.    |
 
 ### Beispiel
 
@@ -73,6 +74,7 @@ Die Schublade hat die Reiter Offen, Geändert, Entfernt (verwaiste Ziele stehen 
 - Der Titel einer Meldung ist der Symbolname, der Pfad steht grau darunter. Ein Klick auf den Symbolnamen springt zum Symbol im Explorer.
 - Das Kreuz entfernt eine Meldung, „Alle offenen Meldungen entfernen“ entfernt nach einer Rückfrage alle eines Reiters.
 - Bei einer verwaisten Meldung verschiebt „Neu zuordnen“ die Anmerkung zum nächstliegenden Symbol, „Markierung entfernen“ nimmt die Markierung weg.
+- Über den Reitern hat die Schublade einen Abschnitt **KI Codereview**, sobald ein KI-Codereview eines Symbols läuft, fertig ist, fehlschlug oder abgebrochen wurde. Ein laufender Review hat „Abbrechen“. Ein fertiger nennt die Zahl seiner Befunde und hat „Ansehen“: das springt zum Symbol und öffnet sein Ergebnis. Ein fehlgeschlagener zeigt seinen Code mit „Details kopieren“. Ein Kreuz schließt einen beendeten Eintrag. Die Glocke zählt diese Einträge mit. Sie sind weg, wenn Sie das Programm schließen, wie das Ergebnis selbst. Ein Review, der fertig wird, während Sie den Reiter seines Symbols ansehen, bekommt keinen Eintrag.
 - `Esc` schließt die Schublade.
 
 ### Was Sie ablesen können

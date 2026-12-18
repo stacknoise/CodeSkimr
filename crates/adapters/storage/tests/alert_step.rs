@@ -147,6 +147,7 @@ fn mark(store: &ProjectDb, kind: AnnotationKind, target: AnnotationTarget) -> An
     store
         .create_annotation(&AnnotationCreation {
             annotation: NewAnnotation {
+                origin: codeskimr_domain::AnnotationOrigin::User,
                 project: PROJECT,
                 target,
                 author: Author::new("anton").unwrap(),

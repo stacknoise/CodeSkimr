@@ -666,9 +666,15 @@ pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_i
 /// JSON list. The `+` keeps the index on the kind out of it: that index holds the symbols of
 /// every project, so a small project next to a large one would read all of the large one's
 /// symbols of those kinds. Without it the rows are read through the files of the snapshot, in
-/// one pass for all kinds.
+/// one pass for all kinds. The members are counted on the rows themselves through the index on
+/// the parent, plus the links of members written apart from their type (migration 0046): through
+/// the view `symbols` the count walks the files of the snapshot for every node, which took
+/// minutes for a project of thousands of types (the explorer opened slowly).
 pub const OUTLINE_OF_KINDS: &str = "SELECT s.kind, s.id, s.name, s.qualified_name, s.parent_id, \
-    (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = s.snapshot_id AND m.parent_id = s.id), \
+    (SELECT COUNT(*) FROM symbol_rows m WHERE m.parent_id = s.id AND m.id NOT IN \
+        (SELECT l.symbol_id FROM member_links l WHERE l.snapshot_id = s.snapshot_id)) + \
+    (SELECT COUNT(*) FROM member_links l WHERE l.snapshot_id = s.snapshot_id \
+        AND l.parent_id = s.id), \
     (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
     (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id) \
     FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
@@ -905,13 +911,13 @@ pub const ANNOTATION_TARGET_EXISTS: &str = "SELECT COUNT(*) FROM symbols WHERE s
 pub const ANNOTATION_KIND_COUNT: &str = "SELECT COUNT(*) FROM annotation WHERE project_id = ?1 \
     AND target_kind = ?2 AND target_name = ?3 AND target_params = ?4 AND kind = ?5 AND id <> ?6";
 /// Adds an annotation: project, target kind, name, parameters, kind, title, text, status, due,
-/// assignee, author, created, updated.
+/// assignee, author, created, updated, origin.
 pub const ANNOTATION_INSERT: &str = "INSERT INTO annotation (project_id, target_kind, target_name, \
-    target_params, kind, title, text, status, due, assignee, author, created, updated) \
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)";
+    target_params, kind, title, text, status, due, assignee, author, created, updated, origin) \
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)";
 /// One annotation: id.
 pub const ANNOTATION_BY_ID: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE id = ?1";
 /// Replaces target and content of an annotation: id, target kind, name, parameters, title, text,
 /// status, due, assignee, updated, without target.
@@ -944,12 +950,12 @@ pub const ANNOTATION_ACCEPTED_LOSSES: &str = "SELECT id, accepted_loss, accepted
 pub const ANNOTATION_DELETE: &str = "DELETE FROM annotation WHERE id = ?1";
 /// The annotations of a project, optionally of one kind: project, kind or null.
 pub const ANNOTATIONS_OF_PROJECT: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) ORDER BY id";
 /// The annotations of one symbol, optionally of one kind: project, kind or null, target kind, name,
 /// parameters.
 pub const ANNOTATIONS_OF_TARGET: &str = "SELECT id, project_id, target_kind, target_name, target_params, kind, title, text, status, \
-    due, assignee, author, created, updated, without_target \
+    due, assignee, author, created, updated, without_target, origin \
     FROM annotation WHERE project_id = ?1 AND (?2 IS NULL OR kind = ?2) AND target_name = ?4 \
      AND target_kind = ?3 AND target_params = ?5 ORDER BY id";
 /// The kind of an annotation: id.
