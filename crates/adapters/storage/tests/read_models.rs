@@ -40,6 +40,7 @@ fn search_with_a_double_colon_path_finds_rust_symbols() {
     let symbols = vec![
         symbol(21, 11, SymbolKind::Function, "cli::run", None),
         symbol(22, 11, SymbolKind::Function, "server::run", None),
+        symbol(23, 11, SymbolKind::Method, "a::b.c", None),
     ];
     let store = scanned(&[], symbols, vec![], vec![]);
     let qualified = |query: &str| {
@@ -53,6 +54,7 @@ fn search_with_a_double_colon_path_finds_rust_symbols() {
     assert_eq!(qualified("cli::run"), ["cli::run"]);
     assert_eq!(qualified("server::"), ["server::run"]);
     assert_eq!(qualified("run").len(), 2);
+    assert_eq!(qualified("a::b.c"), ["a::b.c"]);
 }
 
 #[test]
