@@ -45,6 +45,8 @@ import {
 import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
 import { ReviewView, reviewTabOff } from "../review/ReviewView";
+import { ReviewUnit } from "../review/ReviewUnit";
+import { UNIT_KINDS } from "../review/unitConsts";
 import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -238,13 +240,21 @@ function loadStatusForReview(): void {
 
 /** The content of the part that is chosen; `fallback` is the source or the overview. */
 function PartBody(props: { part: Part; symbol: number; kind: string; fallback: JSX.Element }) {
+  const project = activeProject;
   return (
     <Switch fallback={props.fallback}>
       <Match when={props.part === PART.explain}>
         <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Match>
       <Match when={props.part === PART.review}>
-        <ReviewView symbol={props.symbol} />
+        <ReviewView
+          symbol={props.symbol}
+          unit={
+            UNIT_KINDS.includes(props.kind) && project() !== null ? (
+              <ReviewUnit project={project() ?? 0} symbol={props.symbol} />
+            ) : undefined
+          }
+        />
       </Match>
       <Match when={props.part === PART.sequence}>
         <SequenceView symbol={props.symbol} />
@@ -306,9 +316,11 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
 export function TypeParts(props: { symbol: number; kind: string; overview: JSX.Element }) {
   onMount(loadStatusForReview);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
+  const reviewable = () => explainable() || UNIT_KINDS.includes(props.kind);
   const part = (): Part => {
     const chosen = shownPart();
-    const fits = (chosen === PART.explain || chosen === PART.review) && explainable();
+    const fits =
+      (chosen === PART.explain && explainable()) || (chosen === PART.review && reviewable());
     return fits && (chosen === PART.explain || reviewTabOff() === undefined) ? chosen : PART.source;
   };
   const tabs = (): TabItem<Part>[] => [
@@ -322,7 +334,7 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
           },
         ]
       : []),
-    ...(reviewOffered() ? [reviewTab(explainable())] : []),
+    ...(reviewOffered() ? [reviewTab(reviewable())] : []),
   ];
   return (
     <>

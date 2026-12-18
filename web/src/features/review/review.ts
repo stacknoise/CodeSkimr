@@ -6,7 +6,7 @@ import type { ExplainAnswer } from "../explain/types";
 import { failed, type Failure } from "../explorer/failure";
 import { FOCUS, REVIEW_COMMAND, REVIEW_POLL_MS, type ReviewFocus, STATE } from "./consts";
 import type { ReviewPreview, ReviewResult } from "./types";
-import { reviewUnitChoice } from "./unit";
+import { resetReviewUnit, reviewUnitChoice, reviewUnitSelection } from "./unit";
 
 /** What this page knows of the review of one symbol. It lives in memory of the page only (ADR 0257
  * point 7): the result is held by the program, this is the shown copy of it. */
@@ -83,6 +83,7 @@ export function resetReview(): void {
   setPreviewFailure(null);
   setCode(null);
   setFocus(FOCUS.general);
+  resetReviewUnit();
 }
 
 /** Reads what would be sent for a symbol; nothing is sent. A review of the symbol that runs from
@@ -93,11 +94,13 @@ export async function loadReviewPreview(project: number, symbol: number): Promis
   setPreviewing(true);
   setPreviewFailure(null);
   try {
+    const files = reviewUnitSelection(symbol);
     const read = await runCommand<ReviewPreview>(REVIEW_COMMAND.preview, {
       project,
       symbol,
       focus: focus(),
       answer_language: currentLanguage(),
+      ...(files === null ? {} : { files }),
     });
     if (mine === previewSequence) {
       setPreview(read);
