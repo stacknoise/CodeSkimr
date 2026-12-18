@@ -1,6 +1,6 @@
 # 0252 – Sandbox for level 2 indexers: container first, native fallback on Linux and Windows
 
-Status: proposed (issue #290; follows up ADR 0057 and ADR 0138). The product owner chose AppContainer for Windows on 2026-12-17 (decision card); the product owner chose `bwrap` first, Landlock as the fallback for Linux on the same day. No question is open. Label `blueprint-change`, `security-sensitive`.
+Status: accepted (Anton, 2026-12-18, with the answer "Ja bitte" to the question whether to accept and merge it; AppContainer for Windows and `bwrap` first for Linux chosen on 2026-12-17 by decision cards). Issue #290; follows up ADR 0057 and ADR 0138. Label `blueprint-change`, `security-sensitive`.
 
 ## Context
 
