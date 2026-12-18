@@ -492,3 +492,7 @@ pub const LIST_COLUMN_LANGUAGE: usize = 3;
 pub const LIST_COLUMN_DIGEST: usize = 4;
 /// Column of the answer text in the list of explanation texts.
 pub const LIST_COLUMN_TEXT: usize = 5;
+
+/// The character other than letters and digits that a name may contain: what is left of a name
+/// after the separator before its last part is cut off.
+pub const NAME_UNDERSCORE: char = '_';
