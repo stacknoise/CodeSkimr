@@ -214,6 +214,14 @@ describe("the tab Constants and keys", () => {
 describe("the tab Similar code", () => {
   const open = () => fireEvent.click(screen.getByRole("tab", { name: "Similar code" }));
 
+  /** Shows the tab, switches to a function of the project and opens the dialog to choose one. */
+  const openChooser = () => {
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+  };
+
   it("needs code and a language first, and lists the languages alphabetically", () => {
     render(() => <LookupScreen />);
     open();
@@ -268,10 +276,7 @@ describe("the tab Similar code", () => {
 
   it("lets a function be chosen in the search and starts the question with its full name", async () => {
     serve(SIMILAR);
-    render(() => <LookupScreen />);
-    open();
-    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
-    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+    openChooser();
     const request = searchPick();
     expect(request).not.toBeNull();
     request?.onPick({
@@ -372,10 +377,7 @@ describe("the tab Similar code", () => {
           : answer({ hits: [found], files: [], snapshot: SNAPSHOT }),
       ),
     );
-    render(() => <LookupScreen />);
-    open();
-    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
-    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+    openChooser();
     searchPick()?.onPick(found);
     await screen.findByRole("alert");
     const asked = (pattern: RegExp) =>
