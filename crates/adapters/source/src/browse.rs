@@ -14,10 +14,9 @@ use ignore::DirEntry;
 
 use crate::consts::{BROWSE_BUFFER_BYTES, LINE_BREAK, MARKER_SUFFIX_STAR, RELATIVE_PATH_SEPARATOR};
 use crate::discovery::{DiscoveryConfig, builder};
-use crate::error::SourceError;
-use crate::folder::open_folder;
-use crate::languages::LanguageMap;
-use crate::paths::relative_path;
+use crate::{
+    error::SourceError, folder::open_folder, languages::LanguageMap, paths::relative_path,
+};
 
 /// Counts the folders of a folder source.
 ///
