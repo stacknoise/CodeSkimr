@@ -21,7 +21,7 @@ codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential
 
 `--name <name>` gives the project a display name (at most 80 characters, no control or invisible characters such as a direction override; `PRJ-102` otherwise). It is only a label: the id and the source stay. If the source is registered already, the name replaces the old one; without `--name` the name stays. A new project is named after its folder, or after the folder and its parent (`shop/src`) if the folder is called `src`, `source`, `sources`, `lib` or `www` (`GENERIC_FOLDER_NAMES`).
 
-`--credential <id>` names a stored credential (see below) that logs in to a Git source; for a folder it fails with `PRJ-101`. Without it the system's Git credential helper decides, and there is never a prompt on the terminal (the clone runs with `gitoxide.credentials.terminalPrompt=false`), so a server or an MCP session cannot hang on a login.
+`--credential <id>` names a stored credential (see below) that logs in to a Git source; for a folder it fails with `PRJ-101`. Without it there is no login: the system's Git credential helper is not asked (ADR 0252), and there is never a prompt on the terminal (the clone runs with `gitoxide.credentials.terminalPrompt=false`), so a server or an MCP session cannot hang on a login.
 
 ## `codeskimr mcp`
 

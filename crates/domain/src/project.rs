@@ -94,7 +94,7 @@ pub enum ProjectSource {
         url: GitUrl,
         /// Branch that is scanned.
         branch: BranchName,
-        /// Credential to log in with; `None` leaves the login to the system's Git credential helper.
+        /// Credential to log in with; `None` means no login; the system's Git credential helper is not asked (ADR 0252).
         credential: Option<CredentialId>,
     },
 }

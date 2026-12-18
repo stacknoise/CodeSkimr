@@ -97,7 +97,7 @@ impl GitCache {
 
     /// Makes the newest commit of `branch` available and returns where it lies.
     ///
-    /// Without `login` the system's Git credential helper decides how to log in.
+    /// Without `login` there is no login; the system's Git credential helper is never asked (ADR 0252).
     ///
     /// # Errors
     /// [`SourceError::BranchNotFound`], [`SourceError::AuthRequired`],
@@ -292,16 +292,13 @@ fn clone_branch(
         .with_ref_name(Some(&format!("{BRANCH_REF_PREFIX}{branch}")))
         .map_err(|error| SourceError::git_failed(&error))?;
     let refusal = LoginRefusal::default();
-    if let Some(login) = attempt.login {
-        let (login, refusal) = (login.clone(), refusal.clone());
-        let origin = attempt.url.origin().to_owned();
-        // Every request of the connection asks the secret store again; nothing is kept in between.
-        prepare = prepare.configure_connection(move |connection| {
-            let (login, refusal, origin) = (login.clone(), refusal.clone(), origin.clone());
-            connection.set_credentials(move |action| answer(&login, &refusal, &origin, action));
-            Ok(())
-        });
-    }
+    let (login, origin) = (attempt.login.cloned(), attempt.url.origin().to_owned());
+    let shared = refusal.clone();
+    // Every request of the connection asks the secret store again; nothing is kept in between.
+    prepare = prepare.configure_connection(move |connection| {
+        connection.set_credentials(responder(login.clone(), shared.clone(), origin.clone()));
+        Ok(())
+    });
     let outcome = prepare.fetch_then_checkout(gix::progress::Discard, interrupt);
     let (mut checkout, _) = match outcome {
         Ok(done) => done,
@@ -330,6 +327,20 @@ impl LoginRefusal {
 
     fn take(&self) -> Option<AuthError> {
         self.0.lock().ok().and_then(|mut slot| slot.take())
+    }
+}
+
+/// The answer of a connection to every request for a login. Without a login nobody answers: the
+/// system's credential helper is never asked (ADR 0252), so a source without a credential gets
+/// in only if the remote lets everybody in.
+fn responder(
+    login: Option<Login>,
+    refusal: LoginRefusal,
+    origin: String,
+) -> impl FnMut(Action) -> gix::Result<Option<Outcome>> + Send + 'static {
+    move |action| match &login {
+        Some(login) => answer(login, &refusal, &origin, action),
+        None => Ok(None),
     }
 }
 

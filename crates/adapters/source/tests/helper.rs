@@ -1,4 +1,5 @@
-//! A configured credential never asks the system's credential helper (issue #58, point 1).
+//! The system's credential helper is never asked, with or without a configured credential
+//! (issue #58, ADR 0252).
 //!
 //! Git reads its global configuration from the environment, which a test must not change for
 //! its own process. The test therefore starts itself as a child process with a `.gitconfig` whose
@@ -87,9 +88,8 @@ fn helper_was_asked(with_credential: bool) -> TestResult<bool> {
 }
 
 #[test]
-fn without_a_credential_the_helper_decides_and_a_configured_one_skips_it() -> TestResult {
-    // The control: without a credential the helper is asked, so the setup does reach it.
-    assert!(helper_was_asked(false)?);
+fn the_helper_is_asked_neither_with_nor_without_a_credential() -> TestResult {
+    assert!(!helper_was_asked(false)?);
     assert!(!helper_was_asked(true)?);
     Ok(())
 }

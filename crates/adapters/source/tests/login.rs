@@ -144,6 +144,21 @@ fn a_rejected_credential_is_an_authentication_failure_without_the_secret() -> Te
 }
 
 #[test]
+fn a_source_without_a_credential_never_logs_in_by_itself() -> TestResult {
+    let Remote { root, cache } = remote()?;
+    let server = GitHttpServer::start(root.path(), Some((USER, CANARY)))?;
+    let url = format!("http://127.0.0.1:{}/repo.git", server.port);
+
+    let store = Arc::new(TestStore::with("work", USER, CANARY));
+    let error = fetcher(cache.path(), store)
+        .fetch(&source(&url, None)?, &CancelToken::new())
+        .unwrap_err();
+
+    assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
+    Ok(())
+}
+
+#[test]
 fn a_password_or_token_in_the_url_is_dropped_before_git_writes_the_url_down() -> TestResult {
     for userinfo in [format!("{USER}:{CANARY}"), CANARY.to_owned()] {
         let Remote { root, cache } = remote()?;

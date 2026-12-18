@@ -34,7 +34,7 @@ impl<S: CredentialStore + 'static> SourceFetcher<S> {
         Self { git, credentials }
     }
 
-    /// The login for a source, or `None` to leave it to the system's Git credential helper.
+    /// The login for a source, or `None`: no login at all, the system's Git credential helper is not asked (ADR 0252).
     fn login(&self, id: Option<&CredentialId>) -> Option<Login> {
         let id = id?.clone();
         let store = Arc::clone(&self.credentials);
