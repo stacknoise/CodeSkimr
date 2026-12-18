@@ -20,12 +20,16 @@ describe("the bundled edges view", () => {
     expect(within(panel).getAllByRole("button")).toHaveLength(3);
   });
 
-  it("always draws a strand against the layering red", async () => {
+  it("draws a strand against the layering red only once its module is chosen", async () => {
     start();
-    await screen.findByRole("complementary", { name: "Module" });
+    const panel = await screen.findByRole("complementary", { name: "Module" });
     const svg = screen.getByLabelText("Bundled dependencies of the modules");
     const red = () => svg.querySelectorAll('path[stroke="var(--bad)"]').length;
+    expect(red()).toBe(0);
+    fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
     expect(red()).toBeGreaterThan(0);
+    fireEvent.click(within(panel).getByRole("button", { name: "Db" }));
+    expect(red()).toBe(0);
   });
 
   it("names what the chosen module uses and what uses it", async () => {
