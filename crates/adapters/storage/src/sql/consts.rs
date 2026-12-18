@@ -666,9 +666,15 @@ pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_i
 /// JSON list. The `+` keeps the index on the kind out of it: that index holds the symbols of
 /// every project, so a small project next to a large one would read all of the large one's
 /// symbols of those kinds. Without it the rows are read through the files of the snapshot, in
-/// one pass for all kinds.
+/// one pass for all kinds. The members are counted on the rows themselves through the index on
+/// the parent, plus the links of members written apart from their type (migration 0046): through
+/// the view `symbols` the count walks the files of the snapshot for every node, which took
+/// minutes for a project of thousands of types (the explorer opened slowly).
 pub const OUTLINE_OF_KINDS: &str = "SELECT s.kind, s.id, s.name, s.qualified_name, s.parent_id, \
-    (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = s.snapshot_id AND m.parent_id = s.id), \
+    (SELECT COUNT(*) FROM symbol_rows m WHERE m.parent_id = s.id AND m.id NOT IN \
+        (SELECT l.symbol_id FROM member_links l WHERE l.snapshot_id = s.snapshot_id)) + \
+    (SELECT COUNT(*) FROM member_links l WHERE l.snapshot_id = s.snapshot_id \
+        AND l.parent_id = s.id), \
     (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
     (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
     (SELECT m.qualified_name FROM symbols m WHERE s.kind = 'module' \
