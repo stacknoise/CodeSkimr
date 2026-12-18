@@ -189,14 +189,14 @@ The third entry of the switch "View" shows the **bundled edges**. They are avail
 
 - The modules stand on a circle, grouped by layer with an arc for each layer.
 - A line is a dependency between two modules.
-- Red lines are violations of the layers. They are always red and lie on top of the other lines, so heavier lines never hide them. With "All connections weak" on (the default), violations that do not touch the chosen module step back a little but stay clearly visible.
+- Red lines are violations of the layers. They turn red only once you choose (or hover over) the module they touch; with nothing chosen all lines are quietly coloured. Red lines lie on top of the others, so heavier lines never hide them.
 - The slider "Smoothing of the bundles" goes from loose lines to tight strands.
 
 ### Controls
 
 - Choose a module, in the picture or in the list at the right, and the lines stand out: what it uses, what uses it, and every violation of the layers that touches it (red). The rest is faded.
 - The panel names whom the module uses, who uses it, the number of violations, a cycle, and its strongest relations; a press on one of them chooses the module on the other side.
-- "Only violations" shows just the red lines.
+- "Only violations" shows just the lines that break the layers (they are red once their module is chosen).
 - "All connections weak" makes every line that does not touch the chosen module step back; without the switch all lines stay fully visible.
 
 ### What you can read
@@ -205,7 +205,7 @@ The third entry of the switch "View" shows the **bundled edges**. They are avail
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Are there strands running across the whole project? | A thick strand between two groups of modules shows strong coupling.                                                |
 | Which module is a hub?                              | A module with many lines in all directions. Select it to see whether its edges are red.                            |
-| Are there violations of the layers?                 | Red lines, always visible and on top of the others; "Only violations" shows just them.                         |
+| Are there violations of the layers?                 | Select a module: its violations are red and on top of the others; "Only violations" shows just the lines that break the layers. |
 | Where do I find exact numbers?                      | The picture is good for the overall shape; for exact numbers and the places in the code use the [matrix](#matrix). |
 
 ### Example
