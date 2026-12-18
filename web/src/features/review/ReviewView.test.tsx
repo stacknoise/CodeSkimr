@@ -7,6 +7,7 @@ import { showPart } from "../explain/explain";
 import { CodeParts } from "../explain/ExplainView";
 import { useExplainSession } from "../explain/explainSession";
 import type { AiStatus } from "../explain/aiSetup";
+import { STATUS } from "../../tests/aiStatus";
 import { REVIEW_COMMAND } from "./consts";
 import { openReviewTab } from "./open";
 import { resetReview } from "./review";
@@ -27,20 +28,6 @@ afterEach(() => {
   resetReview();
   cleanup();
 });
-
-const STATUS: AiStatus = {
-  enabled: true,
-  provider: "anthropic",
-  anthropic_model: "claude-sonnet-5-5",
-  local_endpoint: "http://127.0.0.1:11434",
-  local_model: "llama3.2",
-  key_stored: true,
-  ready: true,
-  max_chars: 20000,
-  cached_answers: 0,
-  timeout_seconds: 60,
-  max_output_tokens: 4096,
-};
 
 const CODE = [
   { line: 10, text: "decimal Total()" },
