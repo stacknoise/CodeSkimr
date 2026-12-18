@@ -110,6 +110,7 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_roots;
 mod query_cli;
 #[cfg(test)]
 mod query_cli_compare_tests;

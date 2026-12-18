@@ -1,0 +1,109 @@
+//! Where the files of a project can be read: its folder, or for a Git source the clone of the last
+//! fetch (ADR 0255). Every function that reads source text, and not only the scan, asks here, so
+//! a Git project works like a folder that the user had added.
+
+use std::path::{Path, PathBuf};
+
+use codeskimr_domain::{FolderPath, ProjectSource};
+use codeskimr_source::GitCache;
+
+use crate::locations::Locations;
+
+/// Finds the folder in which the files of a project lie.
+#[derive(Debug, Clone)]
+pub(crate) struct ProjectRoots {
+    clones: GitCache,
+}
+
+impl ProjectRoots {
+    /// Roots that look for clones in the Git cache of `locations`.
+    pub(crate) fn new(locations: &Locations) -> Self {
+        Self {
+            clones: GitCache::new(locations.git_cache()),
+        }
+    }
+
+    /// The folder of `source`, `None` for a Git source that was not fetched yet or whose clone
+    /// was deleted by hand.
+    pub(crate) fn path_of(&self, source: &ProjectSource) -> Option<PathBuf> {
+        match source {
+            ProjectSource::Folder(folder) => Some(PathBuf::from(folder.as_str())),
+            ProjectSource::Git { url, branch, .. } => {
+                let clone = self.clones.checkout_dir(url, branch);
+                clone.is_dir().then_some(clone)
+            }
+        }
+    }
+
+    /// The same as [`Self::path_of`], as the text type that the readers of source take.
+    pub(crate) fn of(&self, source: &ProjectSource) -> Option<FolderPath> {
+        let path = self.path_of(source)?;
+        FolderPath::new(path_text(&path)).ok()
+    }
+}
+
+fn path_text(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use codeskimr_domain::{BranchName, GitUrl};
+
+    const REPOSITORY: &str = "https://example.org/shop.git";
+    const BRANCH: &str = "main";
+
+    fn locations(root: &Path) -> Locations {
+        Locations {
+            bases: Vec::new(),
+            program_dir: None,
+            user_config: None,
+            languages_dir: root.join("languages"),
+            data_dir: root.join("data"),
+        }
+    }
+
+    fn git() -> (ProjectSource, GitUrl, BranchName) {
+        let (url, branch) = (
+            GitUrl::new(REPOSITORY).unwrap(),
+            BranchName::new(BRANCH).unwrap(),
+        );
+        let source = ProjectSource::Git {
+            url: url.clone(),
+            branch: branch.clone(),
+            credential: None,
+        };
+        (source, url, branch)
+    }
+
+    #[test]
+    fn a_folder_project_reads_its_own_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let text = root.path().to_str().unwrap();
+        let source = ProjectSource::Folder(FolderPath::new(text).unwrap());
+        let roots = ProjectRoots::new(&locations(root.path()));
+        assert_eq!(roots.of(&source).unwrap().as_str(), text);
+    }
+
+    #[test]
+    fn a_git_project_has_no_root_before_its_first_clone() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, _, _) = git();
+        assert!(
+            ProjectRoots::new(&locations(root.path()))
+                .of(&source)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_git_project_reads_its_clone() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, url, branch) = git();
+        let places = locations(root.path());
+        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        std::fs::create_dir_all(&clone).unwrap();
+        assert_eq!(ProjectRoots::new(&places).path_of(&source), Some(clone));
+    }
+}

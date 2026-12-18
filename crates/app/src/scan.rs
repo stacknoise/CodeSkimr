@@ -29,7 +29,7 @@ use codeskimr_domain::{
     FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource, ScanMode,
     ScanOrigin, SkipReason, Snapshot,
 };
-use codeskimr_source::GitCache;
+use crate::project_roots::ProjectRoots;
 use codeskimr_storage::SqliteStore;
 
 use crate::config_files;
@@ -757,13 +757,7 @@ pub(crate) fn config_folder(
     source: &ProjectSource,
     locations: &Locations,
 ) -> Option<std::path::PathBuf> {
-    match source {
-        ProjectSource::Folder(folder) => Some(std::path::PathBuf::from(folder.as_str())),
-        ProjectSource::Git { url, branch, .. } => {
-            let clone = GitCache::new(locations.git_cache()).checkout_dir(url, branch);
-            clone.is_dir().then_some(clone)
-        }
-    }
+    ProjectRoots::new(locations).path_of(source)
 }
 
 /// What a session is built on.
