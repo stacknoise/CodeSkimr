@@ -53,6 +53,13 @@ describe("column menu", () => {
     document.body.replaceChildren();
   });
 
+  it("limits the menu to the room below the button, so a long menu scrolls", async () => {
+    render(() => <Sample name="menu-room" />);
+    await open();
+    const menu = screen.getByRole("group", { name: "Columns of this table" });
+    expect(menu.style.maxHeight).toMatch(/^\d+(\.\d+)?px$/);
+  });
+
   it("hides a column in the head and in every row, and shows it again", async () => {
     render(() => <Sample name="menu-hide" />);
     await open();

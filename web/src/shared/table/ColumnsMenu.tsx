@@ -38,7 +38,8 @@ function columnNames(table: HTMLElement): Map<string, string> {
   );
 }
 
-/** Where the menu stands: under the button, ending at its right edge. */
+/** Where the menu stands: under the button, ending at its right edge, and no taller than the room
+ * left below it, so a long menu scrolls instead of being cut off. */
 function placeUnder(button: HTMLElement | undefined): Record<string, string> {
   const box = button?.getBoundingClientRect();
   return box === undefined
@@ -46,6 +47,7 @@ function placeUnder(button: HTMLElement | undefined): Record<string, string> {
     : {
         top: `${box.bottom + MENU_GAP_PX}${PIXEL_UNIT}`,
         right: `${window.innerWidth - box.right}${PIXEL_UNIT}`,
+        "max-height": `${window.innerHeight - box.bottom - MENU_GAP_PX * 2}${PIXEL_UNIT}`,
       };
 }
 
