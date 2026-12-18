@@ -188,6 +188,42 @@ describe("the description of a package", () => {
   });
 });
 
+describe("the languages below a row", () => {
+  it("are listed, sorted and without repeats, on the layer and on every namespace above them", () => {
+    const first = OUTLINE.layers[0]?.namespaces[0];
+    const type = first?.types[0];
+    if (!first || !type) {
+      throw new Error("the sample outline has no type");
+    }
+    const mixed: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "Domain",
+          namespaces: [
+            { ...first, name: "App.Core", types: [type, { ...type, id: 90, language: "python" }] },
+            { ...first, name: "App.Web", types: [{ ...type, id: 91, language: "typescript" }] },
+          ],
+        },
+      ],
+    };
+    const open = new Set([layerKey("Domain")]);
+    const rows = buildRows(mixed, open, new Map(), "", LABELS);
+    const of = (label: string) => rows.find((row) => row.label === label)?.languages;
+    expect(of("Domain")).toEqual(["csharp", "python", "typescript"]);
+    expect(of("App")).toEqual(["csharp", "python", "typescript"]);
+    const deeper = buildRows(
+      mixed,
+      new Set([...open, namespaceKey("Domain", "App")]),
+      new Map(),
+      "",
+      LABELS,
+    );
+    expect(deeper.find((row) => row.label === "Core")?.languages).toEqual(["csharp", "python"]);
+    expect(deeper.find((row) => row.label === "Web")?.languages).toEqual(["typescript"]);
+  });
+});
+
 describe("buildRows", () => {
   it("shows only the layers while everything is closed", () => {
     const rows = buildRows(OUTLINE, new Set(), new Map(), "", LABELS);
