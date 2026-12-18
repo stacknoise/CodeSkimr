@@ -1,8 +1,13 @@
 import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
-import { answer, fetchMock } from "../../tests/commands";
-import { openStatsTab, useStatsSession } from "../../tests/statsKit";
+import {
+  answer,
+  fetchMock,
+  lastAskedLanguage,
+  openStatsTab,
+  useStatsSession,
+} from "../../tests/statsKit";
 import { bubbles, changeMarks, hotScale, hotTicks, seriesDots, seriesPoints } from "./hotGeometry";
 import type { HotFile, HotspotsAnswer } from "./types";
 
@@ -80,12 +85,7 @@ describe("the tab Hotspots (ADR 0194)", () => {
   it("cuts the files to one language", async () => {
     await openHotspots();
     fireEvent.change(await screen.findByLabelText("Language"), { target: { value: "csharp" } });
-    await waitFor(() => {
-      const languages = fetchMock.mock.calls
-        .filter(([path]) => path === "/api/v1/commands/stats.hotspots")
-        .map(([, init]) => JSON.parse((init as RequestInit).body as string).language);
-      expect(languages.at(-1)).toBe("csharp");
-    });
+    await waitFor(() => expect(lastAskedLanguage("stats.hotspots")).toBe("csharp"));
   });
 
   it("shows a table whose file name opens the explorer", async () => {

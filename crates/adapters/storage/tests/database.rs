@@ -362,7 +362,7 @@ fn the_hotspots_and_scan_changes_can_be_cut_to_one_language() {
         cut.changed, 1,
         "the language does not change what a scan counts"
     );
-    assert!(cut.paths.is_empty());
+    assert_eq!(cut.paths.len(), 0);
 }
 
 #[test]

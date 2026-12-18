@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { beforeEach } from "vitest";
 import { setLanguage } from "../shared/i18n/i18n";
 import { openProject } from "../shared/project/active";
-import { answer, serve, useServerSession } from "./commands";
+import { answer, fetchMock, serve, useServerSession } from "./commands";
 import { PROJECT_ROW } from "./project-row";
 import { resetStats } from "../features/stats/stats";
 import { StatsScreen } from "../features/stats/StatsScreen";
@@ -49,3 +49,12 @@ export async function openStatsTab(
   render(() => <StatsScreen />);
   fireEvent.click(await screen.findByRole("tab", { name: tab }));
 }
+
+/** The language the last call of the command `command` asked for. */
+export function lastAskedLanguage(command: string): unknown {
+  return fetchMock.mock.calls
+    .filter(([path]) => path === `/api/v1/commands/${command}`)
+    .map(([, init]) => JSON.parse((init as RequestInit).body as string).language)
+    .at(-1);
+}
+export { answer, fetchMock } from "./commands";
