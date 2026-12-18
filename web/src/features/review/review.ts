@@ -12,7 +12,7 @@ import { resetReviewUnit, reviewUnitChoice, reviewUnitSelection } from "./unit";
  * point 7): the result is held by the program, this is the shown copy of it. */
 export interface ReviewEntry {
   /** The id of the review that runs or ran last, `null` before the first start. */
-  id: string | null;
+  id: number | null;
   /** Whether a review of this symbol runs. */
   running: boolean;
   /** Since when the review runs (milliseconds since 1970), `null` if none does. */
@@ -119,7 +119,7 @@ export async function loadReviewPreview(project: number, symbol: number): Promis
 }
 
 /** Takes up a review that the server runs and this page does not know. */
-function adoptRunning(project: number, symbol: number, id: string | null): void {
+function adoptRunning(project: number, symbol: number, id: number | null): void {
   const key = keyOf(project, symbol);
   if (id !== null && !reviewEntry(project, symbol).running) {
     update(key, { id, running: true, since: Date.now(), failure: null });
@@ -154,7 +154,7 @@ export async function startReview(project: number, symbol: number): Promise<void
   update(key, { failure: null, running: true, since: Date.now() });
   try {
     const unit = reviewUnitChoice();
-    const started = await runCommand<{ id: string }>(REVIEW_COMMAND.start, {
+    const started = await runCommand<{ id: number }>(REVIEW_COMMAND.start, {
       project,
       symbol,
       focus: focus(),
@@ -166,11 +166,12 @@ export async function startReview(project: number, symbol: number): Promise<void
     watch(project, symbol, started.id);
   } catch (error) {
     update(key, { running: false, failure: failed(error) });
+    void loadReviewPreview(project, symbol);
   }
 }
 
 /** Looks again in a moment at a review that runs. */
-function watch(project: number, symbol: number, id: string): void {
+function watch(project: number, symbol: number, id: number): void {
   const key = keyOf(project, symbol);
   clearTimeout(timers.get(key));
   timers.set(
@@ -180,7 +181,7 @@ function watch(project: number, symbol: number, id: string): void {
 }
 
 /** One look at a running review; it is shown when it ended. */
-async function look(project: number, symbol: number, id: string): Promise<void> {
+async function look(project: number, symbol: number, id: number): Promise<void> {
   const key = keyOf(project, symbol);
   try {
     const read = await runCommand<ReviewResult>(REVIEW_COMMAND.get, { project, id });
@@ -221,6 +222,8 @@ export async function cancelReview(project: number, symbol: number): Promise<voi
 /** "Run again": back to the preview; the last result stays in memory until a new one is there. */
 export function reviewAgain(project: number, symbol: number): void {
   update(keyOf(project, symbol), { again: true, failure: null });
+  // The digest of a preview is good for one start only, so the page needs a new one.
+  void loadReviewPreview(project, symbol);
 }
 
 /** Back from the preview of a new run to the result that is still there. */
@@ -230,7 +233,7 @@ export function reviewBack(project: number, symbol: number): void {
 
 /** Shows the review with this id, which the program holds: a finished one as the result of its
  * symbol, a running one as running. A failure is shown on the symbol's tab by its next look. */
-export async function adoptReview(project: number, id: string): Promise<void> {
+export async function adoptReview(project: number, id: number): Promise<void> {
   try {
     const read = await runCommand<ReviewResult>(REVIEW_COMMAND.get, { project, id });
     const key = keyOf(project, read.symbol);

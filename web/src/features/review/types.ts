@@ -39,7 +39,7 @@ export interface ReviewPreview {
   /** Hash of what would be sent; the start names it (ADR 0257 point 5). */
   digest: string;
   /** The id of a review of this symbol that runs now, or `null`. */
-  running_id?: string | null;
+  running_id?: number | null;
   /** `true` for a module or a namespace: the files below are what is sent. */
   unit?: boolean;
   files?: ReviewFile[];
@@ -60,7 +60,7 @@ export interface Finding {
 
 /** The answer of `symbols.review_ai_get`. */
 export interface ReviewResult {
-  id: string;
+  id: number;
   symbol: number;
   state: ReviewState;
   started_ms: number;
