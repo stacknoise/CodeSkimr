@@ -16,7 +16,7 @@ The idea: a project may be a **main project** that only holds together other pro
 - A sub project has its own database file, scans, snapshots, layers, rules, baseline, notes, instructions and settings, exactly like a project without a parent. Nothing of this is shared or summed up by the main project.
 - A main project has **no symbols and no scan of its own**. It has a name, the source (folder or Git repository), the list of its sub projects and the bridge rules (point 5). Search, explorer, statistics, conventions and every other analysis work on one sub project at a time.
 - A sub project stores a **sub path**: a relative path below the main source (`src/backend`). Its source is the main source plus this path. Source and credential are the main project's; a sub project cannot have its own.
-- The files outside every sub project (`docs`, `tools`, the root) are **not scanned** by default. The dialog may offer them as one more sub project, named `<main> (rest)`, which excludes the other sub paths. Its sub path is the root with an exclusion list (the sub paths of the other sub projects). It is the **only exception** to the rule of point 2 (it lies above the others); the core knows this case explicitly and accepts it only as the sub project with the root as sub path, and only once per main project.
+- The files outside every sub project (`docs`, `tools`, the root) are **not scanned** by default. The dialog may offer them as one more sub project, named `<main> (rest)`, which excludes the other sub paths. Its sub path is the root with an exclusion list (the sub paths of the other sub projects). It exists **only for folder sources**: a cone-mode sparse set cannot express exclusions, and a Git clone must not load content outside the union of the sub paths. It is the **only exception** to the rule of point 2 (it lies above the others); the core knows this case explicitly and accepts it only as the sub project with the root as sub path, and only once per main project. Browse and scan apply the same exclusion list, so "rest" never scans a file of another sub project.
 
 ### 2. Adding: browse first, scan later
 
@@ -32,7 +32,7 @@ The idea: a project may be a **main project** that only holds together other pro
 - For Git, the browse uses a **probe clone**: `git clone --depth 1 --filter=blob:none --no-checkout` into a temporary folder of CodeSkimr. It brings the tree of the newest commit and no file content. The probe clone is **deleted as soon as the dialog ends**, whether by "create", "cancel", an error or a closed window. A probe clone that is left over (crash) is removed at the next start. Credentials are those of the dialog, never the system's helper (ADR 0253).
 - A main project with a Git source owns **one clone** in the data folder (ADR 0255, planned: it is kept and read like a folder). The clone is a **sparse checkout** in cone mode. Its set of folders is the union of the sub paths of the sub projects that exist. Content outside the set is never loaded.
 - A sub project scans its sub path inside that clone. One update (fetch) serves all sub projects; the commit of each scan is stored with the sub project, so `web` may stand on a newer commit than `backend` (the freshness hint of point 6).
-- Adding a sub project later adds its folder to the sparse set and loads it. Removing a sub project takes its folder out of the set when no other sub project uses it. Removing the last one, or the main project, deletes the clone.
+- Adding a sub project later adds its folder to the sparse set and loads it. Removing a sub project takes its folder out of the set when no other sub project uses it. The clone has an owner count (the sub projects that use it, with or without a parent); it is deleted when the count reaches 0, never earlier. Removing the main project with "remove all" brings the count to 0; keeping the sub projects without a parent (point 4) keeps the clone for them.
 - The sub path is a relative path of plain names. It is checked like the import path of instructions (S-07): no `..`, no root, no link followed, and it must lie inside the clone or folder after resolving.
 
 ### 4. The project list and pages (mock 108 B)
@@ -55,12 +55,39 @@ The idea: a project may be a **main project** that only holds together other pro
 
 Every sub project has its own scan time and commit. Where data of several sub projects is shown together (the main page, bridges), each row carries its own time, and a warning appears when the sub projects differ by more than the setting `projects.stale_hint` (default 1 day, in `config/default.toml`).
 
+### 7. Security rules (from the security review of this ADR)
+
+**Bridges (B1).**
+- A `project` in a bridge rule is resolved **only through `parent`**, never through the global list of project names. A name that is not a sub project of this main project is refused with a new code; it is never skipped silently. `*` means all sub projects of this main project.
+- The bridge pass opens the databases only by the path in the project table, never by a path or number from a rule or a client. It opens them read-only (SQLite `mode=ro` and `query_only`), also when a database is in a migration or in a scan, and reads a fixed snapshot id per side, so no half state appears.
+- Where the rules live: for a Git source the local project file (ADR 0255, planned) applies and a `.codeskimr.toml` in the repository is ignored (decision of the product owner, 2026-12-18). For a folder source the file in the folder is foreign input, because it may come from a cloned repository, and is handled by the rules above.
+
+**Sub paths (B2).**
+- The sub path is checked at **every scan and every read**, not only when the project is created: each component with `lstat` and no following of links; the scan itself follows no link out of the clone or folder. A sub path that became a link after a fetch is refused.
+- Refused: a component that starts with `-`, a component `.git` in any spelling (trailing dots or spaces, 8.3 names, `:` streams and drive letters on Windows), backslash, NUL, control characters, reserved Windows names, and paths over a maximum length.
+- Every Git call puts `--` before path lists and is a fixed call without a shell (as rule 2b of ADR 0252).
+- A project name contains no `/`, so `main/sub` is never ambiguous in MCP and CLI.
+
+**Git clones (B3).** The probe clone and the shared clone use the same hardened Git loader as the existing load, which enforces at least:
+- only https (ssh only where the load allows it today), `GIT_ALLOW_PROTOCOL` set, no `ext::`, no `file://`, no local path as source;
+- no user configuration: `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` empty, `GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0`, an empty environment besides what is needed; commands in `.git/config` and hooks of the user do not apply;
+- no submodules (`--no-recurse-submodules`), no LFS filter (a `.lfsconfig` of the repository would name a foreign URL), no `filter`, `textconv` or `fsmonitor` entry;
+- credentials never on the command line and never in the remote URL stored in `.git/config`; error texts and "copy details" are redacted;
+- limits for the probe clone: a time limit, a maximum number of trees and bytes (`--filter=blob:none` still fetches all trees), and an abort when the window is closed;
+- folders: an own sub folder of the CodeSkimr temp folder with rights 0700 and a random name; the clean-up at start deletes **only** entries with the fixed prefix in that folder and follows no link; deleting a clone first checks that its path lies below the data folder and is no link; the path comes from the project table, never from a client.
+
+**Access (B4).** In 1.1 there are no rights per project (the team stage, #289, comes later). Access therefore counts **per main project as a whole**: every read path (server, MCP, CLI, export) checks a sub project against the caller exactly as it checks a single project. A call that names a main project returns only the sub projects that this access may see, should access be limited per project one day. Keeping a sub project "without a parent" (point 4) changes no right.
+
+**Browse (H4).** `projects.browse` follows the same path checks and limits as "add a folder project" (no links out of the folder, no system folders, a maximum number of entries and depth, a time limit), is reachable only through the local server with the token, and its error texts name no path beyond what the user typed.
+
+**Concurrency (H3).** Each shared clone has a lock (write against read): a fetch or a change of the sparse set waits for running scans of that clone and blocks new ones until it is done, so no scan sees a half-changed working tree.
+
 ## Consequences
 
 - Storage: a column `parent` and `sub_path` in the project table (migration), no new database. Main projects have no database file content beyond what a project has today.
 - Blueprint: the project model, B.1 (project list), the bridge section (rule sides with `project`), the MCP tool list and the CLI (`projects add --sub-projects`, `projects scan <main>`) change. They are adjusted in the implementation packages, each with a label `blueprint-change`.
-- Security review (label `security-sensitive`): sub path validation, the probe clone (temp folder permissions, deletion on every end, no helper credentials), the sparse set, and reading the snapshot of another project database for bridges (permission: a user who may not read a sub project does not see links that name it).
-- New error codes are registered in `errors/error-codes.toml` (overlap, unknown sub path, nesting, probe clone failed).
+- Security review (label `security-sensitive`): sub path validation, the probe clone (temp folder permissions, deletion on every end, no helper credentials), the sparse set, and reading the snapshot of another project database for bridges (rules in point 7).
+- New error codes are registered in `errors/error-codes.toml` (overlap, unknown sub path, nesting, probe clone failed, a bridge rule that names a project outside the main project).
 - Texts in German and English in `locales/`.
 
 ## Work packages
