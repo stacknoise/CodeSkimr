@@ -262,3 +262,15 @@ pub const AGENT_SETUP_ARG_PROJECT: &str = "--project";
 pub const AGENT_SETUP_ARG_TOOLS: &str = "--tools";
 /// The value of `--tools` for the short tool list.
 pub const AGENT_SETUP_TOOLS_CORE: &str = "core";
+/// Id of the command that looks into a folder for sub projects (ADR 0256).
+pub const PROJECTS_BROWSE: &str = "projects.browse";
+/// Title key of `projects.browse`.
+pub const PROJECTS_BROWSE_TITLE: &str = i18n::COMMAND_PROJECTS_BROWSE_TITLE;
+/// Description key of `projects.browse`.
+pub const PROJECTS_BROWSE_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_BROWSE_DESCRIPTION;
+/// Reason of a blocked folder that is the taken folder itself.
+pub const BLOCK_SAME: &str = "same";
+/// Reason of a blocked folder that lies below a taken folder.
+pub const BLOCK_INSIDE: &str = "inside";
+/// Reason of a blocked folder that holds a taken folder.
+pub const BLOCK_CONTAINS: &str = "contains";

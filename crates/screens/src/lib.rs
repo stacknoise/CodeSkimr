@@ -7,6 +7,7 @@
 
 pub mod agent_setup;
 pub mod architecture;
+pub mod browse;
 pub mod change_coupling;
 pub mod code_map;
 pub mod consts;
@@ -36,7 +37,7 @@ pub mod test_reach;
 
 pub use descriptor::diff_descriptor;
 pub use register::{
-    register_agent_setup, register_architecture, register_change_coupling, register_drift,
-    register_hotspots, register_mcp_usage, register_pages, register_symbol_path,
+    register_agent_setup, register_architecture, register_browse, register_change_coupling,
+    register_drift, register_hotspots, register_mcp_usage, register_pages, register_symbol_path,
     register_test_reach,
 };

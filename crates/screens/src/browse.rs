@@ -11,13 +11,23 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BrowsedFolder, FolderBrowser};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_application::scope::checked_scope;
-use codeskimr_domain::{Permission, ProjectSource, RelativePath};
+use codeskimr_domain::{FolderPath, Permission, RelativePath};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
-    BLOCK_CONTAINS, BLOCK_INSIDE, BLOCK_SAME, BROWSE_DESCRIPTION, BROWSE_TITLE, PROJECTS_BROWSE,
+use crate::consts::{
+    BLOCK_CONTAINS, BLOCK_INSIDE, BLOCK_SAME, PROJECTS_BROWSE, PROJECTS_BROWSE_DESCRIPTION,
+    PROJECTS_BROWSE_TITLE,
 };
-use crate::source_arg::classify;
+
+/// Turns the text of the dialog into the folder to browse (the composition root knows how a source
+/// is classified and made canonical).
+pub trait BrowseSource: Send + Sync {
+    /// The folder that `text` names; `None` if it is a Git address.
+    ///
+    /// # Errors
+    /// `PRJ-101` if the text is neither an existing folder nor a Git address.
+    fn folder(&self, text: &str) -> Result<Option<FolderPath>, CodedError>;
+}
 
 /// The input of `projects.browse`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -82,6 +92,7 @@ pub struct Browsed {
 /// Looks into a folder for the tree of sub projects.
 pub struct BrowseProject {
     pub(super) browser: Arc<dyn FolderBrowser>,
+    pub(super) source: Arc<dyn BrowseSource>,
     pub(super) max_entries: u32,
 }
 
@@ -91,8 +102,8 @@ impl Command for BrowseProject {
 
     const DESCRIPTOR: CommandDescriptor = CommandDescriptor {
         id: CommandId::new(PROJECTS_BROWSE),
-        title_key: BROWSE_TITLE,
-        description_key: BROWSE_DESCRIPTION,
+        title_key: PROJECTS_BROWSE_TITLE,
+        description_key: PROJECTS_BROWSE_DESCRIPTION,
         shortcut: None,
         // Not "read only": it walks a folder on disk, like `projects.suggest_name`.
         read_only: false,
@@ -105,20 +116,20 @@ impl Command for BrowseProject {
     /// read, `SRC-501` if its files are larger than a scan allows.
     fn execute(&self, request: Request<'_, Self>) -> Result<Browsed, CodedError> {
         access::require(request.principal, Permission::RegisterProject)?;
-        let spec = classify(request.input.source.trim(), None)?;
+        let folder = self.source.folder(request.input.source.trim())?;
         let taken: Vec<RelativePath> = checked_scope(&[], &request.input.taken, self.max_entries)?
             .folders()
             .iter()
             .cloned()
             .collect();
-        let ProjectSource::Folder(root) = &spec.source else {
+        let Some(root) = folder else {
             return Ok(Browsed {
                 supported: false,
                 root: None,
                 folders: Vec::new(),
             });
         };
-        let found = self.browser.browse(root, &CancelToken::new())?;
+        let found = self.browser.browse(&root, &CancelToken::new())?;
         Ok(Browsed {
             supported: true,
             root: Some(root.to_string()),
@@ -159,3 +170,7 @@ fn folder_out(folder: BrowsedFolder, taken: &[RelativePath]) -> FolderOut {
         blocked,
     }
 }
+
+#[cfg(test)]
+#[path = "browse_tests.rs"]
+mod tests;

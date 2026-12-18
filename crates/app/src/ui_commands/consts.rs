@@ -17,18 +17,6 @@ pub const PROJECTS_RENAME: &str = "projects.rename";
 pub const RENAME_TITLE: &str = i18n::COMMAND_PROJECTS_RENAME_TITLE;
 /// Description key of `projects.rename`.
 pub const RENAME_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_RENAME_DESCRIPTION;
-/// Id of the command that looks into a folder for sub projects (ADR 0256).
-pub const PROJECTS_BROWSE: &str = "projects.browse";
-/// Title key of `projects.browse`.
-pub const BROWSE_TITLE: &str = i18n::COMMAND_PROJECTS_BROWSE_TITLE;
-/// Description key of `projects.browse`.
-pub const BROWSE_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_BROWSE_DESCRIPTION;
-/// Reason of a blocked folder that is the taken folder itself.
-pub const BLOCK_SAME: &str = "same";
-/// Reason of a blocked folder that lies below a taken folder.
-pub const BLOCK_INSIDE: &str = "inside";
-/// Reason of a blocked folder that holds a taken folder.
-pub const BLOCK_CONTAINS: &str = "contains";
 /// Id of the command that tells the name a source would get.
 pub const PROJECTS_SUGGEST_NAME: &str = "projects.suggest_name";
 /// Title key of `projects.suggest_name`.
