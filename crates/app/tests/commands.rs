@@ -269,7 +269,7 @@ fn a_git_url_with_credentials_is_refused_and_never_printed() {
         String::from_utf8_lossy(&output.stdout)
     );
     assert!(all.contains("PRJ-101"));
-    assert!(all.contains("credential helper"));
+    assert!(all.contains("codeskimr credential"));
     assert!(!all.contains("secret-token"));
 }
 

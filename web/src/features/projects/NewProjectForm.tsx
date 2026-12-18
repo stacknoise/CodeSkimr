@@ -43,6 +43,7 @@ import {
   projectAdding,
   projects,
   projectsFailure,
+  projectsLeftBehind,
   suggestNameRetrying,
   type Failure,
 } from "./projects";
@@ -162,17 +163,36 @@ function CredentialSelect(props: { value: string; onChange: (id: string) => void
   );
 }
 
-/** The failure of the last call, in words; the screen shows it also while the form is closed. */
-export function FailureNotice() {
+/** The warning that a removed Git project left its clone behind: it names the folder, so the user
+ * can delete it by hand. */
+function LeftBehindNotice() {
   return (
-    <Show when={projectsFailure()}>
-      {(failure) => (
-        <div class={cx(styles.message, styles.error)} role="alert">
-          {failureText(failure())}
-          <FailureDetails failure={failure()} />
+    <Show when={projectsLeftBehind()}>
+      {(folder) => (
+        <div class={cx(styles.message, styles.warning)} role="alert">
+          <p>{t(I18N_KEYS.PROJECTS_LEFT_BEHIND)}</p>
+          <code class={styles.folder}>{folder()}</code>
         </div>
       )}
     </Show>
+  );
+}
+
+/** The failure of the last call, in words, and the clone a removal left behind; the screen shows
+ * them also while the form is closed. */
+export function FailureNotice() {
+  return (
+    <>
+      <Show when={projectsFailure()}>
+        {(failure) => (
+          <div class={cx(styles.message, styles.error)} role="alert">
+            {failureText(failure())}
+            <FailureDetails failure={failure()} />
+          </div>
+        )}
+      </Show>
+      <LeftBehindNotice />
+    </>
   );
 }
 

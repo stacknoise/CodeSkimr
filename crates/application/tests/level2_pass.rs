@@ -1066,6 +1066,37 @@ mod cases {
         assert!(text.contains("RES-302"), "{text}");
     }
 
+    fn with_loc(mut file: SourceFile, lines: u32) -> SourceFile {
+        file.loc = Loc(lines);
+        file
+    }
+
+    #[test]
+    fn a_failed_mapping_of_a_tiny_language_is_a_hint() {
+        let outcome = run(Setup {
+            files: vec![
+                file(1, "a/a.cs", "csharp"),
+                with_loc(file(2, "b/b.rs", "rust"), 1000),
+            ],
+            import_fails: Some(ErrorCode::ScipMappingTooLow),
+            ..Setup::default()
+        });
+        assert_level_one_stays(&outcome, &Skipped::TooLittleMaterial);
+    }
+
+    #[test]
+    fn a_failed_mapping_of_a_big_language_stays_an_error() {
+        let outcome = run(Setup {
+            files: vec![
+                with_loc(file(1, "a/a.cs", "csharp"), 1000),
+                file(2, "b/b.rs", "rust"),
+            ],
+            import_fails: Some(ErrorCode::ScipMappingTooLow),
+            ..Setup::default()
+        });
+        assert_level_one_stays(&outcome, &Skipped::Failed(ErrorCode::ScipMappingTooLow));
+    }
+
     #[test]
     fn too_little_material_is_a_hint_and_no_failure() {
         let outcome = run(Setup {

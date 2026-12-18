@@ -177,7 +177,8 @@ export const SHADOW_VAR = "var(--shadow-";
 export const FOUNDATION_TEXT = {
   sans: "Inter 13 px: text, labels, buttons",
   mono: "JetBrains Mono 12 px: Namespace.Module.Class.method",
-  scroll: "Scroll bar: thin, thumb in --faint on a track without colour",
+  scroll:
+    "Scroll bar: thin, no arrows, thumb in --faint (--accent on the dark theme) on a track without colour",
   scrollLines: 12,
 } as const;
 
@@ -199,12 +200,12 @@ export const SECTIONS = {
       ["Radius", "badge 4, button 6, card 8, panel 10, dialog 14"],
       [
         "Scroll bar",
-        "thin, in the colours of the theme (global.css); a box that scrolls only sets overflow",
+        "thin, no arrows, in the colours of the theme (global.css, ::-webkit-scrollbar); a box that scrolls only sets overflow",
       ],
     ],
     dos: [],
     donts: [
-      "Use a space off the scale (5, 14, 20 px), a radius of your own, or a shadow with its own value (tests spacing.test.ts, shadows.test.ts), or colours and ::-webkit-scrollbar rules for a scroll bar.",
+      "Use a space off the scale (5, 14, 20 px), a radius of your own, or a shadow with its own value (tests spacing.test.ts, shadows.test.ts), or scrollbar-color / scrollbar-width anywhere (they bring back the system bar with arrows).",
     ],
   },
   button: {
@@ -312,7 +313,7 @@ const order = createSorting(rows, valueOf, "sort");              // remembered i
       ],
       [
         "Columns",
-        "the gear at the top right above the table (a caption row, kept in view when the table scrolls sideways) opens the column menu: a switch and a grip for every column (the first column stays first and shown; the column of buttons is one of them), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
+        "the gear at the right end of the head of the last shown column (it moves to the new last column when columns are moved or hidden; no column gets narrower than the gear) opens the column menu: a switch and a grip for every column (the first column stays first and shown; the column of buttons is one of them), the band above the table counts hidden columns; kept per table in the browser, nothing to build per screen",
       ],
       ["Alignment", "left for heads and values, numbers too"],
       [

@@ -21,7 +21,7 @@ codeskimr scan <path|git-url> [--branch <name>] [--json] [--watch] [--credential
 
 `--name <name>` gives the project a display name (at most 80 characters, no control or invisible characters such as a direction override; `PRJ-102` otherwise). It is only a label: the id and the source stay. If the source is registered already, the name replaces the old one; without `--name` the name stays. A new project is named after its folder, or after the folder and its parent (`shop/src`) if the folder is called `src`, `source`, `sources`, `lib` or `www` (`GENERIC_FOLDER_NAMES`).
 
-`--credential <id>` names a stored credential (see below) that logs in to a Git source; for a folder it fails with `PRJ-101`. Without it the system's Git credential helper decides, and there is never a prompt on the terminal (the clone runs with `gitoxide.credentials.terminalPrompt=false`), so a server or an MCP session cannot hang on a login.
+`--credential <id>` names a stored credential (see below) that logs in to a Git source; for a folder it fails with `PRJ-101`. Without it there is no login: the system's Git credential helper is not asked (ADR 0253), and there is never a prompt on the terminal (the clone runs with `gitoxide.credentials.terminalPrompt=false`), so a server or an MCP session cannot hang on a login.
 
 ## `codeskimr mcp`
 
@@ -292,7 +292,7 @@ The data folder holds `codeskimr.db` and the Git cache `git/`. A config file nam
 
 ## Configuration chain
 
-Blueprint section 14, in this order, later wins: the defaults of `config/default.toml`, the user config file, `.codeskimr.toml` in the scanned folder (folders only; a Git source is read after the fetch, which is not wired yet), then `--set key=value` flags (`--set scan.excluded_folders=["a","b"]`; the value is TOML). Unknown keys and invalid values fail with `CFG-103` and `CFG-101`. The architecture layers of a project are set with `[[layers]]` tables (`name`, `namespaces` = qualified-name prefixes, `.` or `::` as separator; the first layer that owns a name wins; optional `may_use` = names of the layers it may depend on, missing means no limit, an empty list means none, an unknown name is `CFG-101`) in the project's `.codeskimr.toml`; they apply at the next scan (ADR 0031, this repository's own file is an example).
+Blueprint section 14, in this order, later wins: the defaults of `config/default.toml`, the user config file, `.codeskimr.toml` in the scanned folder (a Git source reads the file of the clone that an earlier scan left, so the first scan of a Git project runs without it), then `--set key=value` flags (`--set scan.excluded_folders=["a","b"]`; the value is TOML). Unknown keys and invalid values fail with `CFG-103` and `CFG-101`. The architecture layers of a project are set with `[[layers]]` tables (`name`, `namespaces` = qualified-name prefixes, `.` or `::` as separator; the first layer that owns a name wins; optional `may_use` = names of the layers it may depend on, missing means no limit, an empty list means none, an unknown name is `CFG-101`) in the project's `.codeskimr.toml`; they apply at the next scan (ADR 0031, this repository's own file is an example).
 
 The package added two keys: `scan.parse_timeout_ms` (default 5000, `PRS-501` on expiry) and `scan.max_source_mb` (default 2048, `SRC-501` above it).
 

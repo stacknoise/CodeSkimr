@@ -141,6 +141,23 @@
     color: var(--bad);
 }
 
+.warning {
+    color: var(--ink);
+    padding: var(--space-12);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-button);
+}
+
+.warning p {
+    margin: 0 0 var(--space-8);
+}
+
+.folder {
+    font-family: var(--font-mono);
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+
 .link {
     align-self: flex-start;
 }

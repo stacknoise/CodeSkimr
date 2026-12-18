@@ -418,6 +418,63 @@ function hasNeighbour(boxes: readonly Box[], box: Box): boolean {
   return boxes.some((other) => other.y === box.y && other.x > box.x);
 }
 
+/** The rows a loop covers, as the top and the bottom of the way back. */
+interface Span {
+  top: number;
+  bottom: number;
+}
+
+/** The place of a way back: its lane, and how many lanes of loops it shares rows with lie inside it. */
+interface BackWay {
+  lane: number;
+  order: number;
+  span: Span;
+}
+
+/** Whether two spans share a row. */
+function overlaps(a: Span, b: Span): boolean {
+  return a.top <= b.bottom && b.top <= a.bottom;
+}
+
+/** The rightmost point of the boxes and of the lanes of forward edges inside `span`, so the way back
+ * of a loop runs next to the loop and not at the right edge of the whole picture. */
+function extentOf(span: Span, boxes: readonly Box[], vias: ReadonlyMap<number, Point[]>): number {
+  const lanes = [...vias.values()].flat().filter((p) => p.y >= span.top && p.y <= span.bottom);
+  return Math.max(
+    0,
+    ...boxes.filter((b) => b.y >= span.top && b.y <= span.bottom).map((b) => b.x + b.width),
+    ...lanes.map((point) => point.x + GEOMETRY.laneWidth),
+  );
+}
+
+/** The lane of every `back` edge (by the index of the edge): the inner loops first, each lane right
+ * of everything that stands in its rows, and right of the lanes of the loops that lie inside it. */
+function backWays(
+  edges: readonly FlowEdge[],
+  boxes: readonly Box[],
+  vias: ReadonlyMap<number, Point[]>,
+): Map<number, BackWay> {
+  const spans = edges.flatMap((edge, index) => {
+    const from = boxes[edge.from];
+    const to = boxes[edge.to];
+    if (edge.kind !== WAY.back || from === undefined || to === undefined) {
+      return [];
+    }
+    return [{ index, span: { top: to.y, bottom: from.y + from.height } }];
+  });
+  spans.sort(
+    (a, b) => a.span.bottom - a.span.top - (b.span.bottom - b.span.top) || a.index - b.index,
+  );
+  const ways = new Map<number, BackWay>();
+  for (const { index, span } of spans) {
+    const shared = [...ways.values()].filter((way) => overlaps(way.span, span));
+    const lane =
+      Math.max(extentOf(span, boxes, vias), ...shared.map((way) => way.lane)) + GEOMETRY.loopLane;
+    ways.set(index, { lane, order: shared.length, span });
+  }
+  return ways;
+}
+
 /** Lays the graph out top-down (ADR 0158): rows by the longest way from the start, the boxes of a
  * row side by side, edges as curves that go round the boxes of the rows they pass, `back` edges
  * round the right side. */
@@ -431,7 +488,7 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     ...[...vias.values()].flat().map((point) => point.x + GEOMETRY.laneWidth),
   );
   const shifts = arrivalShifts(edges, boxes, vias);
-  let lanes = 0;
+  const ways = backWays(edges, boxes, vias);
   const arrows: Arrow[] = [];
   edges.forEach((edge, index) => {
     const from = boxes[edge.from];
@@ -439,17 +496,18 @@ export function layoutFlow(nodes: readonly FlowNode[], edges: readonly FlowEdge[
     if (from === undefined || to === undefined) {
       return;
     }
-    lanes += edge.kind === WAY.back ? 1 : 0;
+    const way = ways.get(index);
     const drawn =
-      edge.kind === WAY.back
-        ? backPath(from, to, { lane: right + GEOMETRY.loopLane * lanes, order: lanes - 1 }, boxes)
-        : forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0);
+      way === undefined
+        ? forwardPath(from, to, vias.get(index) ?? [], shifts.get(index) ?? 0)
+        : backPath(from, to, way, boxes);
     arrows.push(arrowOf(edge, drawn));
   });
+  const outer = Math.max(right, ...[...ways.values()].map((way) => way.lane));
   return {
     boxes,
     arrows,
-    width: right + GEOMETRY.loopLane * lanes + GEOMETRY.margin,
+    width: outer + GEOMETRY.margin,
     height: Math.max(0, ...boxes.map((box) => box.y + box.height)) + GEOMETRY.margin,
   };
 }

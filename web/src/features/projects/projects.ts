@@ -26,6 +26,14 @@ const [loaded, setLoaded] = createSignal(false);
 const [reads, setReads] = createSignal(0);
 const [listFailure, setListFailure] = createSignal<Failure | null>(null);
 const [actionFailure, setActionFailure] = createSignal<Failure | null>(null);
+/** The folder of a removed Git project's clone that could not be deleted; the screen asks the
+ * user to delete it by hand. Cleared with the failure of the next action. */
+const [leftBehind, setLeftBehind] = createSignal<string | null>(null);
+/** Forgets the outcome of the last action, a failure or a clone left behind. */
+function resetAction(): void {
+  setActionFailure(null);
+  setLeftBehind(null);
+}
 const [scanning, setScanning] = createSignal<ReadonlySet<number>>(new Set());
 const [requested, setRequested] = createSignal<ReadonlyMap<number, number>>(new Map());
 const [adding, setAdding] = createSignal(false);
@@ -69,7 +77,7 @@ export async function saveRename(): Promise<boolean> {
   if (open === null || savingName()) {
     return false;
   }
-  setActionFailure(null);
+  resetAction();
   setSavingName(true);
   try {
     await runCommand(COMMAND.rename, { project: open.id, name: open.text });
@@ -128,6 +136,8 @@ export const projectsLoaded = loaded;
 export function runningProjects(): Set<number> {
   return new Set(rows.filter((row) => row.running).map((row) => row.id));
 }
+/** The folder of a clone that the last removal could not delete, else `null`. */
+export const projectsLeftBehind = leftBehind;
 /** The failure of the last action, else the one of the last read; `null` if both worked. */
 export const projectsFailure = () => actionFailure() ?? listFailure();
 /** Whether a new project is being added and scanned. */
@@ -221,7 +231,7 @@ export async function addProject(
   name?: string,
 ): Promise<boolean> {
   setAdding(true);
-  setActionFailure(null);
+  resetAction();
   knownAtAdd = new Set(rows.map((row) => row.id));
   const input = {
     source,
@@ -285,7 +295,7 @@ export async function rescanProject(
   }
   mark(project, true);
   setRequested((previous) => new Map(previous).set(project, Date.now()));
-  setActionFailure(null);
+  resetAction();
   showScanOf(project);
   try {
     remember(
@@ -326,9 +336,10 @@ function forget(project: number): void {
 /** Removes a project from the app: its scans and stored results go, its files do not. Returns
  * whether it worked; a failure is kept for the screen. */
 export async function removeProject(project: number): Promise<boolean> {
-  setActionFailure(null);
+  resetAction();
   try {
-    await runCommand(COMMAND.remove, { project });
+    const removed = await runCommand<{ left_behind?: string }>(COMMAND.remove, { project });
+    setLeftBehind(removed.left_behind ?? null);
     forget(project);
     return true;
   } catch (error) {

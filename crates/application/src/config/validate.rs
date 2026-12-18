@@ -564,7 +564,8 @@ fn check_level2(level2: &Level2) -> Result<(), ConfigError> {
             Violation::MustReach(UI_COOLDOWN_MIN_SECONDS),
         );
     }
-    share(keys::LEVEL2_MIN_MAPPED, level2.min_mapped)
+    share(keys::LEVEL2_MIN_MAPPED, level2.min_mapped)?;
+    share(keys::LEVEL2_MIN_LANGUAGE_SHARE, level2.min_language_share)
 }
 
 fn check_scan(scan: &Scan) -> Result<(), ConfigError> {

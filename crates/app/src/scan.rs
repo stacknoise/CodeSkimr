@@ -29,6 +29,7 @@ use codeskimr_domain::{
     FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource, ScanMode,
     ScanOrigin, SkipReason, Snapshot,
 };
+use codeskimr_source::GitCache;
 use codeskimr_storage::SqliteStore;
 
 use crate::config_files;
@@ -695,7 +696,11 @@ pub fn open_on(
 ) -> Result<Session, CodedError> {
     access::require(&principal, Permission::RegisterProject)?;
     access::require(&principal, Permission::Scan)?;
-    let config = config_files::load(locations, global, folder_of(&spec.source))?;
+    let config = config_files::load(
+        locations,
+        global,
+        config_folder(&spec.source, locations).as_deref(),
+    )?;
     let store = open_store(locations, &config)?;
     let project = with_layers(&store, register(&store, spec)?, &config)?;
     session(
@@ -725,7 +730,11 @@ pub fn reopen(
     let defaults = config_files::load(locations, global, None)?;
     let store = open_store(locations, &defaults)?;
     let project = store.project(project)?;
-    let config = config_files::load(locations, global, folder_of(&project.source))?;
+    let config = config_files::load(
+        locations,
+        global,
+        config_folder(&project.source, locations).as_deref(),
+    )?;
     let project = with_layers(&store, project, &config)?;
     session(
         principal,
@@ -740,10 +749,20 @@ pub fn reopen(
     )
 }
 
-fn folder_of(source: &ProjectSource) -> Option<&std::path::Path> {
+/// The folder whose `.codeskimr.toml` a scan of the source reads: the project folder, or for a
+/// Git source the clone of an earlier scan (blueprint section 14). The first scan of a Git source
+/// has no clone yet and runs without the file; the next one reads the file as the last fetch
+/// left it.
+pub(crate) fn config_folder(
+    source: &ProjectSource,
+    locations: &Locations,
+) -> Option<std::path::PathBuf> {
     match source {
-        ProjectSource::Folder(folder) => Some(std::path::Path::new(folder.as_str())),
-        ProjectSource::Git { .. } => None,
+        ProjectSource::Folder(folder) => Some(std::path::PathBuf::from(folder.as_str())),
+        ProjectSource::Git { url, branch, .. } => {
+            let clone = GitCache::new(locations.git_cache()).checkout_dir(url, branch);
+            clone.is_dir().then_some(clone)
+        }
     }
 }
 
@@ -917,6 +936,10 @@ mod load_time_tests {
 #[cfg(test)]
 #[path = "scan_statistics_tests.rs"]
 mod statistics_tests;
+
+#[cfg(test)]
+#[path = "scan_config_folder_tests.rs"]
+mod config_folder_tests;
 
 #[cfg(test)]
 mod build_folder_tests {

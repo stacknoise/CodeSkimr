@@ -1058,8 +1058,8 @@ fn to_f64(count: u64) -> f64 {
 /// occurrences do not count: most occurrences of a real project point into libraries. An index
 /// whose covered documents hold uses but not one of them mapped is unusable too (an indexer
 /// that never marks definitions leaves nothing to map onto), whatever the share says. An index that
-/// covers files but holds fewer than `min_uses` uses of project symbols has too little material
-/// for any of this: that is [`ScipError::TooLittleMaterial`], no failure of the index (ADR 0170).
+/// holds fewer than `min_uses` uses of project symbols (all its uses, if it covers no file) has
+/// too little material for any of this: that is [`ScipError::TooLittleMaterial`], no failure of the index (ADR 0170).
 fn check_threshold(
     stats: &ImportStats,
     (min_mapped, min_uses): (f64, u64),
@@ -1070,8 +1070,12 @@ fn check_threshold(
         .saturating_add(stats.outside_scan)
         .saturating_add(stats.ignored);
     let uncovered = stats.files_replaced == 0;
-    if !uncovered && total < min_uses {
-        return Err(ScipError::TooLittleMaterial { total });
+    // An index that covers no file has mapped nothing, so only all its uses tell its size: with
+    // fewer than `min_uses` there is no material for a verdict either (ADR 0254); a bigger one
+    // with no matching path stays a real fault.
+    let size = if uncovered { uses } else { total };
+    if size < min_uses {
+        return Err(ScipError::TooLittleMaterial { total: size });
     }
     let nothing_mapped = stats.mapped == 0 && uses > 0;
     let too_low = total > 0 && to_f64(stats.mapped) < to_f64(total) * min_mapped;

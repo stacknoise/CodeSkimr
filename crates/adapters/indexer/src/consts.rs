@@ -5,7 +5,12 @@ use std::time::Duration;
 /// Environment variables every indexer gets (compared without regard to case, because Windows
 /// does not distinguish). Everything else of the application's environment is dropped; the
 /// language pack adds what its indexer needs (`env_allow`).
+///
+/// `OS` (always `Windows_NT` there) is on the list because the batch launchers of Coursier (such as
+/// `scip-java.bat`) test it: without it they take the Windows 9x branch, whose `shift` loop also
+/// shifts `%0`, so the jar path is built from the first argument instead of the script.
 pub const BASE_ENV_ALLOW: &[&str] = &[
+    "OS",
     "PATH",
     "PATHEXT",
     "SYSTEMROOT",

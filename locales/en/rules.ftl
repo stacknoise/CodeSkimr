@@ -70,7 +70,6 @@ rules-ring-advice = Resolvable over { $edges ->
    *[other] { $places } places
 }
 rules-ring-show = Show in the graph
-rules-ring-explorer = Show in the explorer
 rules-symbol-explorer = Show { $name } in the explorer
 rules-explain-show = Explain this violation
 rules-explain-hide = Hide the explanation

@@ -9,7 +9,7 @@ tool-dotnet-install = Install the .NET SDK from dotnet.microsoft.com/download, i
 tool-scip-typescript-purpose = scip-typescript reads the exact usages of TypeScript and JavaScript code from the compiler (level 2). Without it, usages are shown as unchecked.
 tool-scip-typescript-install = Install it with "npm install -g @sourcegraph/scip-typescript".
 tool-node-purpose = Node.js runs the indexer and the project's own tooling, in the version the project asks for (.nvmrc).
-tool-node-install = Install Node.js from nodejs.org or with a version manager, in the version .nvmrc names.
+tool-node-install = Install Node.js, on Windows with "winget install OpenJS.NodeJS.LTS" (otherwise from nodejs.org or with a version manager), in the version .nvmrc names.
 
 tool-abaplint-purpose = abaplint resolves ABAP code exactly: which class, method or form a name belongs to (level 2). Without it, usages are shown as unchecked.
 tool-abaplint-install = Install it with "npm install --global --ignore-scripts @abaplint/core@2.120.132" (needs Node.js 22.13 or newer). Other versions are untested; the version found is shown in the tool list.
@@ -20,17 +20,17 @@ tool-scip-python-install = Install it with "npm install -g @sourcegraph/scip-pyt
 tool-rust-analyzer-purpose = rust-analyzer reads the exact usages of Rust code (level 2). Without it, usages are shown as unchecked.
 tool-rust-analyzer-install = Install it with "rustup component add rust-analyzer".
 tool-cargo-purpose = Cargo and the Rust toolchain load the dependencies of the project, in the version the project asks for (rust-toolchain.toml).
-tool-cargo-install = Install the Rust toolchain with rustup (rustup.rs), in the version rust-toolchain.toml names.
+tool-cargo-install = Install the Rust toolchain with rustup, on Windows with "winget install Rustlang.Rustup" (otherwise from rustup.rs), in the version rust-toolchain.toml names.
 
 tool-scip-java-purpose = scip-java reads the exact usages of Java and Kotlin code from the compiler (level 2). Without it, usages are shown as unchecked.
-tool-scip-java-install = Install with Coursier: "cs install scip-java" (Coursier itself: "winget install Coursier.Coursier" or get-coursier.io). The Coursier folder must be on the search path, on Windows usually %LOCALAPPDATA%\Coursier\data\bin.
+tool-scip-java-install = Install Coursier first (there is no winget package for it; on Windows download cs-x86_64-pc-win32.zip from github.com/coursier/launchers, unpack it, rename the file to cs.exe and run "cs setup"; other systems: get-coursier.io). Then install scip-java with "cs bootstrap --standalone --bat=true -o scip-java org.scip-code:scip-java:0.14.2 --main org.scip_code.scip_java.ScipJava" (needs JDK 17 or newer). The folder you give with -o must be on the search path; "cs setup" adds %LOCALAPPDATA%\Coursier\data\bin on Windows.
 tool-java-purpose = A JDK builds the Java or Kotlin project, which the indexer needs.
-tool-java-install = Install a JDK, for example from adoptium.net, and make sure "java" is on the search path.
+tool-java-install = Install a JDK 17 or newer, on Windows with "winget install EclipseAdoptium.Temurin.21.JDK" (otherwise from adoptium.net), and make sure "java" is on the search path.
 
 tool-scip-go-purpose = scip-go reads the exact usages of Go code from the compiler (level 2). Without it, usages are shown as unchecked.
-tool-scip-go-install = Install it with "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10" and make sure the Go bin folder is on the search path. Run "go mod download" in the project first, because the indexer does not fetch modules.
+tool-scip-go-install = Needs an installed Go (see "go"). Install it with "go install github.com/scip-code/scip-go/cmd/scip-go@v0.2.10" and make sure the Go bin folder is on the search path. Run "go mod download" in the project first, because the indexer does not fetch modules.
 tool-go-purpose = The Go toolchain compiles the packages of the project, which the indexer needs, in version 1.24 or newer.
-tool-go-install = Install Go from go.dev/dl and make sure "go" is on the search path.
+tool-go-install = Install Go, on Windows with "winget install GoLang.Go" (otherwise from go.dev/dl), and make sure "go" is on the search path.
 
 # A tool that is found but crashes on start: what to do instead of installing it again.
 tool-not-runnable-install = It crashes on start, usually because its version and the runtime do not fit (scip-python and scip-typescript need a Node.js version they support; for rust-analyzer run rustup component add rust-analyzer). Use another version of the runtime or update the tool; the error line that was found names the cause.

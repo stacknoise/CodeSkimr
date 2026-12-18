@@ -1,11 +1,13 @@
 .wrap {
-    /* Every table scrolls on its own: the head and 5 rows are visible, the rest scrolls. */
+    /* Every table scrolls on its own: the head and 5 rows are visible, the rest
+       scrolls under them. */
     --usage-row: 31px;
     --usage-visible-rows: 5;
     width: fit-content;
-    max-width: 100%;
+    max-width: calc(100% - var(--space-32));
     min-width: 0;
     max-height: calc(var(--usage-row) * (var(--usage-visible-rows) + 1) + 1px);
+    margin: 0 var(--space-16) var(--space-16);
     overflow: auto;
 }
 
@@ -18,7 +20,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--bg);
+    background: var(--surface);
 }
 
 .table {
@@ -38,11 +40,12 @@
 }
 
 .mono {
-    font: 12px var(--font-mono);
+    font: var(--font-size-body) var(--font-mono);
 }
 
 .never {
     margin: 0;
+    padding: 0 var(--space-16) var(--space-16);
     overflow-wrap: anywhere;
 }
 
@@ -53,17 +56,29 @@
 }
 
 .card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
     min-width: 0;
-    padding: var(--space-12);
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
 }
 
-.card h2,
-.card p {
+.cardHead {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-16) var(--space-8);
+}
+
+.cardHead h2 {
     margin: 0;
+    font-size: 14px;
+}
+
+.cardDetail {
+    font-size: var(--font-size-body);
+    color: var(--muted);
+}
+
+.card > dl {
+    padding-top: var(--space-4);
 }

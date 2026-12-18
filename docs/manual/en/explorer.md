@@ -91,6 +91,7 @@ How it is drawn:
 - The lines run straight and at right angles: vertically out of the box, sideways only in the gap between two rows, and the way back of a loop around the right side.
 - Notes appear above the diagram when they apply: the file changed since the last scan, so the lines may not fit the diagram (scan again). The function has more nodes than the setting `explain.flow.max_nodes` allows: then the inner branches are folded into dashed boxes ("3 steps folded") that open on a click. Or the code is longer than the lines shown.
 - A language without a flow description has no flow diagram: the entry is greyed out in the dialog "Choose view". If the AI explanation is set up, it opens at once and works from the source of the method; otherwise a note and the source stand there.
+- In Kotlin a `for` or `while` whose body has no braces and starts on the next line shows no body in the diagram (the Kotlin grammar reads the body as the next statement); with braces the loop is drawn in full. `forEach`, `repeat` and other calls with a lambda are one step.
 
 ### Controls
 

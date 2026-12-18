@@ -13,11 +13,15 @@ import {
   COLUMN_NAME_ATTRIBUTE,
   COLUMN_SELECTOR,
   HOLDER_TAG,
-  NOTICE_TAG,
+  HEAD_CELL_SELECTOR,
+  HIDDEN_ATTRIBUTE,
+  MENU_HOST_ATTRIBUTE,
   MENU_ICON,
   MENU_ICON_SIZE,
+  MENU_EDGE_PX,
   MENU_GAP_PX,
   MENU_MIN_COLUMNS,
+  MENU_MIN_HEIGHT_PX,
   PIXEL_UNIT,
   ROW_DRAG_TYPE,
   ROW_KEY_DELTA,
@@ -36,7 +40,8 @@ function columnNames(table: HTMLElement): Map<string, string> {
   );
 }
 
-/** Where the menu stands: under the button, ending at its right edge. */
+/** Where the menu stands: under the button, ending at its right edge, and no taller than the room
+ * left below it (but not below a least height), so a long menu scrolls instead of being cut off. */
 function placeUnder(button: HTMLElement | undefined): Record<string, string> {
   const box = button?.getBoundingClientRect();
   return box === undefined
@@ -44,6 +49,7 @@ function placeUnder(button: HTMLElement | undefined): Record<string, string> {
     : {
         top: `${box.bottom + MENU_GAP_PX}${PIXEL_UNIT}`,
         right: `${window.innerWidth - box.right}${PIXEL_UNIT}`,
+        "max-height": `${Math.max(window.innerHeight - box.bottom - MENU_EDGE_PX, MENU_MIN_HEIGHT_PX)}${PIXEL_UNIT}`,
       };
 }
 
@@ -258,26 +264,46 @@ export function HiddenBand(props: { control: LayoutControl }) {
   );
 }
 
-/** What was added to a table: the caption with a row that holds the band of hidden columns and the gear. */
-const mounted = new WeakSet<HTMLElement>();
+/** The holder of the gear of every table that has the menu. */
+const mounted = new WeakMap<HTMLElement, HTMLElement>();
 
-/** Adds the column menu to a table that has at least two columns: a row above the head (a
- * `caption`) with the band of hidden columns on the left and the gear at the right end, where it
- * stays in view when the table scrolls sideways. Safe to call again and again. */
-export function mountColumnsMenu(table: HTMLElement, control: LayoutControl): void {
-  if (control.ids.length < MENU_MIN_COLUMNS || mounted.has(table)) {
+/** The head cell the gear stands in: the last one that is shown, so it moves with the layout. */
+function hostCell(table: HTMLElement): HTMLElement | null {
+  const cells = table.querySelectorAll<HTMLElement>(HEAD_CELL_SELECTOR);
+  const shown = Array.from(cells).filter((cell) => !cell.hasAttribute(HIDDEN_ATTRIBUTE));
+  return shown[shown.length - 1] ?? null;
+}
+
+/** Puts the gear into the last shown head cell (and takes the mark off the cell it left). */
+function moveGear(table: HTMLElement, gear: HTMLElement): void {
+  const host = hostCell(table);
+  if (host === null || gear.parentElement === host) {
     return;
   }
-  mounted.add(table);
-  const caption = document.createElement(BAND_TAG);
-  const row = document.createElement(HOLDER_TAG);
-  const notice = document.createElement(NOTICE_TAG);
-  const gear = document.createElement(HOLDER_TAG);
-  row.className = styles.caption ?? "";
-  gear.className = styles.holder ?? "";
-  row.append(notice, gear);
-  caption.append(row);
-  table.insertBefore(caption, table.firstChild);
-  render(() => <HiddenBand control={control} />, notice);
-  render(() => <ColumnsMenu control={control} table={table} />, gear);
+  gear.parentElement?.removeAttribute(MENU_HOST_ATTRIBUTE);
+  host.append(gear);
+  host.setAttribute(MENU_HOST_ATTRIBUTE, "");
+}
+
+/** Adds the column menu to a table that has at least two columns: the gear at the right end of the
+ * last shown head cell and the band of hidden columns above the table. Safe to call again and
+ * again; the gear follows when the last shown column changes. */
+export function mountColumnsMenu(table: HTMLElement, control: LayoutControl): void {
+  if (control.ids.length < MENU_MIN_COLUMNS) {
+    return;
+  }
+  if (!mounted.has(table)) {
+    const gear = document.createElement(HOLDER_TAG);
+    const band = document.createElement(BAND_TAG);
+    gear.className = styles.holder ?? "";
+    band.className = styles.band ?? "";
+    table.insertBefore(band, table.firstChild);
+    render(() => <HiddenBand control={control} />, band);
+    render(() => <ColumnsMenu control={control} table={table} />, gear);
+    mounted.set(table, gear);
+  }
+  const gear = mounted.get(table);
+  if (gear !== undefined) {
+    moveGear(table, gear);
+  }
 }

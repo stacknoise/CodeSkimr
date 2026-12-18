@@ -77,6 +77,7 @@ The bin icon on the page of the project removes it, but not while a scan of the 
 
 - **Deleted** are the project, all its scans and results, the level 2 confirmation, the tool check and your notes and marks.
 - **Your files stay untouched.** For a folder project nothing in the folder is deleted, for a Git project only the copy that CodeSkimr made in its own data folder.
+- If the copy of a Git project cannot be deleted because another program holds a file in it open, the project is removed anyway. A warning then names the folder (below `%LOCALAPPDATA%\codeskimr\git`). Close that program and delete the folder by hand.
 - Stored credentials stay, because other projects may use them ([Sources and credentials](sources-and-credentials.md)).
 - If it was the active project, none is active afterwards.
 - You can add the same source again later; it is then scanned in full.

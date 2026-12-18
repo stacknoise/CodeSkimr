@@ -60,6 +60,23 @@ async function typeIntoNewWindow(path: string) {
   return field;
 }
 
+/** Opens the project "shop", removes it after the confirmation and lets the server answer with
+ * `reply`; the list then holds the project "other" only. */
+async function removeShopAnswering(reply: object): Promise<void> {
+  let removed = false;
+  serve({
+    "projects.list": () => answer(removed ? [{ ...ROW, id: 2, name: "other" }] : [ROW]),
+    "projects.remove": () => {
+      removed = true;
+      return answer(reply);
+    },
+  });
+  openProject(1);
+  render(() => <ProjectsScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
+}
+
 describe("ProjectsScreen", () => {
   it("keeps the element of a row when the list is read again, so it keeps its focus", async () => {
     let types = 433;
@@ -89,7 +106,7 @@ describe("ProjectsScreen", () => {
     expect(screen.getByRole("button", { name: "Open shop" })).toHaveTextContent(/^shopC# · /);
     expect(screen.getByText("433")).toBeInTheDocument();
     expect(screen.getByText("41,208")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "92 %" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "92.2 %" })).toBeInTheDocument();
     expect(screen.getByText("current")).toBeInTheDocument();
     expect(screen.getByText(/^1 project · 433 types/)).toBeInTheDocument();
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
@@ -595,23 +612,19 @@ describe("ProjectsScreen", () => {
   });
 
   it("removes a project after the confirmation, reads the list again and closes it", async () => {
-    let removed = false;
-    serve({
-      "projects.list": () => answer(removed ? [{ ...ROW, id: 2, name: "other" }] : [ROW]),
-      "projects.remove": () => {
-        removed = true;
-        return answer({ project: 1 });
-      },
-    });
-    openProject(1);
-    render(() => <ProjectsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
+    await removeShopAnswering({ project: 1 });
     await waitFor(() => expect(screen.queryByText("shop")).not.toBeInTheDocument());
     expect(screen.getByText("other")).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([path]) => String(path).endsWith("projects.remove"));
     expect(JSON.parse(call?.[1].body)).toEqual({ project: 1 });
     expect(activeProject()).toBeNull();
+  });
+
+  it("names the folder of a clone that could not be deleted, so the user can delete it", async () => {
+    const folder = "C:\\data\\git\\abc123";
+    await removeShopAnswering({ project: 1, left_behind: folder });
+    expect(await screen.findByText(folder)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be deleted");
   });
 
   it("keeps the active project when another one is removed", async () => {
