@@ -1,6 +1,6 @@
 # 0256 – A main project with sub projects
 
-Status: proposed (idea and choices of the product owner, 2026-12-18: mocks 106 B, 107 B, 108 B, 109 A+B+C chosen by decision cards; shared clone for Git and "a chosen folder blocks the folders below it" confirmed in the thread). Label `blueprint-change`, `security-sensitive`. Mocks: `codeskimr/unterprojekte/` in the project files (numbers 106 to 109). Follows up ADR 0126 (bridges). It builds on the work of the Git thread, planned as ADR 0255 (Git projects read their clone, local project file); that ADR is not on main yet, so the points that depend on it (3, 5) are to be checked against it when it lands.
+Status: accepted (by the product owner, 2026-12-18, with the card "Ja, annehmen und mergen"; idea and choices of the product owner, 2026-12-18: mocks 106 B, 107 B, 108 B, 109 A+B+C chosen by decision cards; shared clone for Git and "a chosen folder blocks the folders below it" confirmed in the thread). Label `blueprint-change`, `security-sensitive`. Mocks: `codeskimr/unterprojekte/` in the project files (numbers 106 to 109). Follows up ADR 0126 (bridges). It builds on the work of the Git thread, planned as ADR 0255 (Git projects read their clone, local project file); that ADR is not on main yet, so the points that depend on it (3, 5) are to be checked against it when it lands.
 
 ## Context
 
