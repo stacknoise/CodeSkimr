@@ -23,7 +23,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::ports::{AuthError, Credential, FetchedSource};
 use codeskimr_codes::Coded;
-use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl};
+use codeskimr_domain::{BranchName, CommitHash, FolderPath, GitUrl, ProjectSource};
 use gix::credentials::helper::Action;
 use gix::credentials::protocol::Outcome;
 use gix::sec::identity::Credentials;
@@ -93,6 +93,19 @@ impl GitCache {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(error),
         }
+    }
+
+    /// Deletes the clone of a project and carries on when it stays: the folder that is still
+    /// there (the failure is logged), or `None` when the clone is gone or `source` has none.
+    #[must_use]
+    pub fn remove_or_report(&self, source: &ProjectSource) -> Option<String> {
+        let ProjectSource::Git { url, branch, .. } = source else {
+            return None;
+        };
+        let error = self.remove_checkout(url, branch).err()?;
+        let folder = self.checkout_dir(url, branch);
+        tracing::warn!(kind = ?error.kind(), clone = ?folder.file_name());
+        Some(folder.to_string_lossy().into_owned())
     }
 
     /// Makes the newest commit of `branch` available and returns where it lies.

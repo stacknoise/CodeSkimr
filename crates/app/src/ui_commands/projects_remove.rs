@@ -10,7 +10,7 @@ use std::sync::Arc;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectRemoval, ProjectRepository, ScanLocks};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, ProjectSource};
+use codeskimr_domain::{Permission, ProjectId};
 use codeskimr_source::GitCache;
 use serde::{Deserialize, Serialize};
 
@@ -25,10 +25,13 @@ pub struct RemoveInput {
 }
 
 /// What `projects.remove` reports back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Removed {
     /// Id of the project that is gone.
     pub project: u64,
+    /// The clone of a Git project that could not be deleted; left out when none stays.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left_behind: Option<String>,
 }
 
 /// Removes a project and everything stored about it.
@@ -64,21 +67,11 @@ impl Command for RemoveProject {
         let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
-        self.forget_clone(id, &project.source);
-        Ok(Removed { project: id.get() })
-    }
-}
-
-impl RemoveProject {
-    /// Deletes the clone of a Git project. The project is gone already, so a clone that cannot
-    /// be deleted is logged and left behind, not reported as a failure of the removal.
-    fn forget_clone(&self, id: ProjectId, source: &ProjectSource) {
-        let ProjectSource::Git { url, branch, .. } = source else {
-            return;
-        };
-        let cache = GitCache::new(self.context.locations.git_cache());
-        if let Err(error) = cache.remove_checkout(url, branch) {
-            tracing::warn!(project = id.get(), kind = ?error.kind());
-        }
+        let left_behind =
+            GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source);
+        Ok(Removed {
+            project: id.get(),
+            left_behind,
+        })
     }
 }
