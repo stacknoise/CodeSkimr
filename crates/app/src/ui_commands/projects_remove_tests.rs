@@ -49,10 +49,9 @@ fn a_project_can_be_added_again_after_its_removal() {
     assert_eq!(list[0]["id"], second);
 }
 
-#[test]
-fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
-    let fixture = Fixture::installed(None);
-    let url = GitUrl::new("https://example.org/demo.git").unwrap();
+/// Saves a Git project 1 in the store of `fixture`; returns where its clone lies.
+fn saved_git_project(fixture: &Fixture, address: &str) -> std::path::PathBuf {
+    let url = GitUrl::new(address).unwrap();
     let branch = BranchName::new("main").unwrap();
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
     let project = Project {
@@ -66,8 +65,13 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
         layers: Vec::new(),
     };
     store.save_project(&project).unwrap();
-    let cache = GitCache::new(fixture.locations.git_cache());
-    let clone = cache.checkout_dir(&url, &branch);
+    GitCache::new(fixture.locations.git_cache()).checkout_dir(&url, &branch)
+}
+
+#[test]
+fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
+    let fixture = Fixture::installed(None);
+    let clone = saved_git_project(&fixture, "https://example.org/demo.git");
     fs::create_dir_all(&clone).unwrap();
     fs::write(clone.join("lib.rs"), "fn one() {}").unwrap();
     fixture
@@ -79,25 +83,11 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
 #[test]
 fn a_clone_that_cannot_be_deleted_is_named_in_the_answer_and_the_removal_stands() {
     let fixture = Fixture::installed(None);
-    let url = GitUrl::new("https://example.org/held.git").unwrap();
-    let branch = BranchName::new("main").unwrap();
-    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
-    let project = Project {
-        id: ProjectId::new(1),
-        name: ProjectName::new("held").unwrap(),
-        source: ProjectSource::Git {
-            url: url.clone(),
-            branch: branch.clone(),
-            credential: None,
-        },
-        layers: Vec::new(),
-    };
-    store.save_project(&project).unwrap();
+    let expected = saved_git_project(&fixture, "https://example.org/held.git");
     // A file where the cache folder should be: the clone can be neither found nor deleted.
     let cache_root = fixture.locations.git_cache();
     fs::create_dir_all(cache_root.parent().unwrap()).unwrap();
     fs::write(&cache_root, "in the way").unwrap();
-    let expected = GitCache::new(cache_root).checkout_dir(&url, &branch);
     let removed = fixture
         .call("projects.remove", json!({ "project": 1 }))
         .unwrap();
