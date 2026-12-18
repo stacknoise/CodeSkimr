@@ -142,6 +142,13 @@ mod tests {
             "web/appsettings.Production.json",
             "kubeconfig",
             "Credentials.xml",
+            "home/.ssh/id_ed25519",
+            "home/.ssh/id_ecdsa.pub",
+            "keys/Signing.JKS",
+            "ci/AuthKey_ABC.p8",
+            "home/.netrc",
+            "home/.git-credentials",
+            "web/.htpasswd",
         ] {
             assert!(name_matches(path, &list), "{path}");
         }

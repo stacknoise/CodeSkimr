@@ -8,6 +8,16 @@
 *.p12
 *.pfx
 id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+*.ppk
+*.jks
+*.keystore
+*.p8
+.netrc
+.git-credentials
+.htpasswd
 *.kdbx
 .npmrc
 .pypirc
