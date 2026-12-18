@@ -36,6 +36,26 @@ fn search_ranks_exact_then_prefix_then_substring_then_fuzzy() {
 }
 
 #[test]
+fn search_with_a_double_colon_path_finds_rust_symbols() {
+    let symbols = vec![
+        symbol(21, 11, SymbolKind::Function, "cli::run", None),
+        symbol(22, 11, SymbolKind::Function, "server::run", None),
+    ];
+    let store = scanned(&[], symbols, vec![], vec![]);
+    let qualified = |query: &str| {
+        store
+            .search(SNAPSHOT, query, 10)
+            .unwrap()
+            .iter()
+            .map(|hit| hit.qualified_name.as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(qualified("cli::run"), ["cli::run"]);
+    assert_eq!(qualified("server::"), ["server::run"]);
+    assert_eq!(qualified("run").len(), 2);
+}
+
+#[test]
 fn a_hit_names_its_enclosing_symbol() {
     let hits = searchable().search(SNAPSHOT, "reorder", 10).unwrap();
     assert_eq!(hits[0].parent, Some(SymbolId::new(22)));
