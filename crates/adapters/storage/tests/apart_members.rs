@@ -24,13 +24,19 @@ fn members_of(store: &codeskimr_storage::ProjectDb, owner: u64) -> Vec<String> {
     members_in(store, SNAPSHOT.get(), owner)
 }
 
-#[test]
-fn a_method_whose_qualified_name_names_a_type_becomes_its_member() {
+/// A module with a type, a method of the type written apart from it and one written inside it.
+#[cfg(test)]
+fn shop_with_a_method_apart() -> codeskimr_storage::ProjectDb {
     let module = symbol(40, 11, SymbolKind::Module, "Shop", None);
     let cart = symbol(41, 11, SymbolKind::Class, "Shop.Cart", Some(40));
     let apart = symbol(42, 11, SymbolKind::Method, "Shop.Cart.Add", Some(40));
     let own = symbol(43, 11, SymbolKind::Method, "Shop.Cart.Remove", Some(41));
-    let store = scanned(&[], vec![module, cart, apart, own], vec![], vec![]);
+    scanned(&[], vec![module, cart, apart, own], vec![], vec![])
+}
+
+#[test]
+fn a_method_whose_qualified_name_names_a_type_becomes_its_member() {
+    let store = shop_with_a_method_apart();
     assert_eq!(members_of(&store, 41), ["Add", "Remove"]);
     let summary = store
         .type_summary(SNAPSHOT, SymbolId::new(41))
@@ -76,11 +82,7 @@ fn another_snapshot_without_the_type_file_is_not_affected() {
 /// from its type counts for the type and no longer for the module that its row names as parent.
 #[test]
 fn the_outline_counts_a_linked_member_for_its_type_and_not_for_its_module() {
-    let module = symbol(40, 11, SymbolKind::Module, "Shop", None);
-    let cart = symbol(41, 11, SymbolKind::Class, "Shop.Cart", Some(40));
-    let apart = symbol(42, 11, SymbolKind::Method, "Shop.Cart.Add", Some(40));
-    let own = symbol(43, 11, SymbolKind::Method, "Shop.Cart.Remove", Some(41));
-    let store = scanned(&[], vec![module, cart, apart, own], vec![], vec![]);
+    let store = shop_with_a_method_apart();
     let nodes = store.outline(SNAPSHOT).unwrap();
     let count = |name: &str| {
         nodes
