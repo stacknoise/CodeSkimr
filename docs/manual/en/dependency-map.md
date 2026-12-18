@@ -72,7 +72,7 @@ Choose the level **Modules** in the toolbar.
 
 The panel at the right has a table and three lists:
 
-- **Table.** For every module: how many places in other modules use it (`in`), how many places in it use other modules (`out`), its **stability** `out / (in + out)` and its number of types. The unit is places in the code, not distinct modules or types.
+- **Table.** For every module: the **layer** it belongs to (`–` for none), how many places in other modules use it (`in`), how many places in it use other modules (`out`), its **stability** `out / (in + out)` and its number of types. The unit is places in the code, not distinct modules or types.
 - **Cycles.** Modules that depend on each other in a ring. Each cycle names the dependencies to take away to end it, the one with the fewest places first; this is a suggestion by the number of places to change, not a statement about which direction is right.
 - **Against the layering** and **Stands out.** Dependencies between modules that the layers do not allow, and modules that many places use and that depend on a clearly less stable module.
 

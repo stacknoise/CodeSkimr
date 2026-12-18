@@ -61,6 +61,8 @@ export function sortEdges(edges: readonly ModuleEdge[], language: string): Modul
 /** The value of a row in a column, `null` where the row has none. */
 function valueOf(row: ModuleRow, column: string): string | number | null {
   switch (column) {
+    case MODULE_COLUMN.layer:
+      return row.layer;
     case MODULE_COLUMN.incoming:
       return row.incoming;
     case MODULE_COLUMN.outgoing:

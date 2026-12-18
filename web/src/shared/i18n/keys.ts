@@ -1829,6 +1829,7 @@ export const I18N_KEYS = {
   GRAPH_MODULES_MORE: "graph-modules-more",
   GRAPH_MODULES_TABLE_TITLE: "graph-modules-table-title",
   GRAPH_MODULES_COL_MODULE: "graph-modules-col-module",
+  GRAPH_MODULES_COL_LAYER: "graph-modules-col-layer",
   GRAPH_MODULES_COL_IN: "graph-modules-col-in",
   GRAPH_MODULES_COL_OUT: "graph-modules-col-out",
   GRAPH_MODULES_COL_STABILITY: "graph-modules-col-stability",

@@ -72,7 +72,7 @@ Wählen Sie in der Werkzeugleiste die Ebene **Module**.
 
 Das Feld rechts hat eine Tabelle und drei Listen:
 
-- **Tabelle.** Je Modul: an wie vielen Stellen in anderen Modulen es genutzt wird (`ein`), wie viele Stellen darin andere Module nutzen (`aus`), seine **Stabilität** `aus / (ein + aus)` und die Zahl seiner Typen. Gezählt werden Stellen im Code, nicht verschiedene Module oder Typen.
+- **Tabelle.** Je Modul: die **Schicht**, zu der es gehört (`–` ohne Schicht), an wie vielen Stellen in anderen Modulen es genutzt wird (`ein`), wie viele Stellen darin andere Module nutzen (`aus`), seine **Stabilität** `aus / (ein + aus)` und die Zahl seiner Typen. Gezählt werden Stellen im Code, nicht verschiedene Module oder Typen.
 - **Zyklen.** Module, die sich im Ring voneinander abhängen. Zu jedem Zyklus steht, welche Abhängigkeiten man wegnimmt, um ihn zu beenden, die mit den wenigsten Stellen zuerst. Das ist ein Vorschlag nach der Zahl der zu ändernden Stellen, keine Aussage darüber, welche Richtung richtig ist.
 - **Gegen die Schichtung** und **Auffällig.** Abhängigkeiten zwischen Modulen, die die Schichten nicht erlauben, und Module, die an vielen Stellen genutzt werden und von einem deutlich weniger stabilen Modul abhängen.
 
