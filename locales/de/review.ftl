@@ -56,3 +56,5 @@ review-severity-high = hoch
 review-severity-medium = mittel
 review-severity-low = niedrig
 review-severity-note = Hinweis
+review-copy-head = [{ $severity }] { $title }
+review-copy-head-lines = [{ $severity }] { $title } (Zeilen { $lines })

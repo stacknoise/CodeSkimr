@@ -5,6 +5,8 @@ import { Button } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { ReviewCode } from "./ReviewCode";
 import {
+  CLOCK_PAD,
+  CLOCK_SEPARATOR,
   MS_PER_SECOND,
   PROVIDER_KEY,
   REVIEW_TICK_MS,
@@ -17,8 +19,8 @@ import styles from "./Review.module.css";
 /** The seconds of the running time as "m:ss" (mock 112). */
 export function clock(seconds: number): string {
   const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-  const rest = String(seconds % SECONDS_PER_MINUTE).padStart(SECOND_DIGITS, "0");
-  return `${minutes}:${rest}`;
+  const rest = String(seconds % SECONDS_PER_MINUTE).padStart(SECOND_DIGITS, CLOCK_PAD);
+  return [minutes, rest].join(CLOCK_SEPARATOR);
 }
 
 /** The state of a step of the progress list. The server tells only that the review runs, so the

@@ -72,3 +72,7 @@ export const COPY_GAP = "\n\n";
 /** Seconds in a minute and the digits of the seconds in the clock "m:ss". */
 export const SECONDS_PER_MINUTE = 60;
 export const SECOND_DIGITS = 2;
+/** A line break, the pad of the seconds and the separator of the clock "m:ss". */
+export const LINE_BREAK = "\n";
+export const CLOCK_PAD = "0";
+export const CLOCK_SEPARATOR = ":";

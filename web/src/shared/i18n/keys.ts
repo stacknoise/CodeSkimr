@@ -3731,6 +3731,8 @@ export const I18N_KEYS = {
   REVIEW_SEVERITY_MEDIUM: "review-severity-medium",
   REVIEW_SEVERITY_LOW: "review-severity-low",
   REVIEW_SEVERITY_NOTE: "review-severity-note",
+  REVIEW_COPY_HEAD: "review-copy-head",
+  REVIEW_COPY_HEAD_LINES: "review-copy-head-lines",
   NAV_RULES: "nav-rules",
   RULES_TITLE: "rules-title",
   RULES_SUBTITLE: "rules-subtitle",

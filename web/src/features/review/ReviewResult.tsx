@@ -9,6 +9,7 @@ import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { smallest } from "../explain/link";
 import {
   COPY_GAP,
+  LINE_BREAK,
   FACT_JOINER,
   MS_PER_SECOND,
   PROVIDER_KEY,
@@ -52,9 +53,16 @@ export function resultText(result: Result): string {
   return result.findings
     .map((finding) => {
       const range = rangeOf(finding, result);
-      const lines =
-        range === null ? "" : ` (${t(I18N_KEYS.REVIEW_LINES, { lines: rangeText(range) })})`;
-      return `[${t(SEVERITY_KEY[finding.severity])}] ${finding.title}${lines}\n${finding.text}`;
+      const head = {
+        severity: t(SEVERITY_KEY[finding.severity]),
+        title: finding.title,
+        lines: range === null ? "" : rangeText(range),
+      };
+      const title = t(
+        range === null ? I18N_KEYS.REVIEW_COPY_HEAD : I18N_KEYS.REVIEW_COPY_HEAD_LINES,
+        head,
+      );
+      return [title, finding.text].join(LINE_BREAK);
     })
     .join(COPY_GAP);
 }
