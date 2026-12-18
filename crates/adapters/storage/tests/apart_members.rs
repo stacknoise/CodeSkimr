@@ -71,3 +71,26 @@ fn another_snapshot_without_the_type_file_is_not_affected() {
     assert_eq!(members_in(&store, 10, 41), ["Add"]);
     assert!(members_in(&store, 20, 40).contains(&"Add".to_owned()));
 }
+
+/// The member count of the outline is the count of the view `symbols`: a member written apart
+/// from its type counts for the type and no longer for the module that its row names as parent.
+#[test]
+fn the_outline_counts_a_linked_member_for_its_type_and_not_for_its_module() {
+    let module = symbol(40, 11, SymbolKind::Module, "Shop", None);
+    let cart = symbol(41, 11, SymbolKind::Class, "Shop.Cart", Some(40));
+    let apart = symbol(42, 11, SymbolKind::Method, "Shop.Cart.Add", Some(40));
+    let own = symbol(43, 11, SymbolKind::Method, "Shop.Cart.Remove", Some(41));
+    let store = scanned(&[], vec![module, cart, apart, own], vec![], vec![]);
+    let nodes = store.outline(SNAPSHOT).unwrap();
+    let count = |name: &str| {
+        nodes
+            .iter()
+            .find(|n| n.name.as_str() == name)
+            .unwrap()
+            .members
+    };
+    assert_eq!(count("Cart"), 2);
+    assert_eq!(count("Shop"), 1);
+    assert_eq!(count("Cart") as usize, members_of(&store, 41).len());
+    assert_eq!(count("Shop") as usize, members_of(&store, 40).len());
+}
