@@ -62,7 +62,7 @@ A name that does not exist is not an error. The name `installation-token` belong
 codeskimr scan https://github.com/org/private-repo --credential work-github
 ```
 
-`--credential` only applies to Git sources; naming one for a folder is `PRJ-101`. Without `--credential` the credential helper of your system decides, as it does for `git` itself. **There is never a prompt on the terminal**, so a server or an MCP session cannot hang on a login question; if no login is available the scan fails with `SRC-401`.
+`--credential` only applies to Git sources; naming one for a folder is `PRJ-101`. Without `--credential` there is no login: the credential helper of your system is not asked so only public repositories work. **There is never a prompt on the terminal**, so a server or an MCP session cannot hang on a login question; if no login is available the scan fails with `SRC-401`.
 
 ### In the browser
 
@@ -84,7 +84,7 @@ A second secret exists: the **installation token** (`csk_` and 64 hex digits). I
 
 | Code      | What happened                                                                                              | What to do                                                                                                                                                                                    |
 | --------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SRC-401` | the remote wants a login and none is available                                                             | create a credential ([see above](#credentials)) and pass `--credential`, or check the system's Git credential helper                                                                          |
+| `SRC-401` | the remote wants a login and none is available                                                             | create a credential ([see above](#credentials)) and pass `--credential`, or check that the repository is public                                                                          |
 | `SEC-201` | the named credential is not in the keystore                                                                | create it with `credential set` or `credential login`                                                                                                                                         |
 | `SEC-202` | the keystore entry is damaged                                                                              | `credential delete` it and create it again                                                                                                                                                    |
 | `NET-601` | the browser sign-in did not finish                                                                         | run `credential login` again and approve in time                                                                                                                                              |

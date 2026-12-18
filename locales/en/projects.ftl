@@ -97,7 +97,7 @@ projects-tools-checking = Checking
 projects-tools-checked = Last checked: { $when }
 
 projects-credential-label = Login
-projects-credential-none = None (the system's Git login)
+projects-credential-none = None (public repository only)
 projects-credential-new = Store a new login
 projects-credential-name = Name
 projects-credential-user = User name

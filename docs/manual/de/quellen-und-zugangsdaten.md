@@ -62,7 +62,7 @@ Ein Name, den es nicht gibt, ist kein Fehler. Der Name `installation-token` geh�
 codeskimr scan https://github.com/org/private-repo --credential work-github
 ```
 
-`--credential` gilt nur für Git-Quellen; für einen Ordner ergibt es `PRJ-101`. Ohne `--credential` entscheidet der Credential-Helper Ihres Systems, wie bei `git` selbst. **Es gibt nie eine Eingabeaufforderung im Terminal**, ein Server oder eine MCP-Sitzung kann also nicht an einer Anmeldefrage hängen bleiben; ist keine Anmeldung verfügbar, scheitert der Scan mit `SRC-401`.
+`--credential` gilt nur für Git-Quellen; für einen Ordner ergibt es `PRJ-101`. Ohne `--credential` gibt es keine Anmeldung: der Credential-Helper Ihres Systems wird nicht gefragt, es funktionieren also nur öffentliche Repositories. **Es gibt nie eine Eingabeaufforderung im Terminal**, ein Server oder eine MCP-Sitzung kann also nicht an einer Anmeldefrage hängen bleiben; ist keine Anmeldung verfügbar, scheitert der Scan mit `SRC-401`.
 
 ### Im Browser
 
@@ -84,7 +84,7 @@ Ein zweites Geheimnis gibt es: das **Installations-Token** (`csk_` und 64 Hexzif
 
 | Code      | Was geschah                                                                                                                    | Was tun                                                                                                                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar                                                               | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder den Credential-Helper des Systems prüfen                                                                 |
+| `SRC-401` | die Gegenstelle verlangt eine Anmeldung, und keine ist verfügbar                                                               | Zugangsangabe anlegen ([siehe oben](#zugangsdaten)) und mit `--credential` angeben, oder prüfen, ob das Repository öffentlich ist                                                                 |
 | `SEC-201` | die genannte Zugangsangabe ist nicht im Schlüsselspeicher                                                                      | mit `credential set` oder `credential login` anlegen                                                                                                                                              |
 | `SEC-202` | der Schlüsselspeicher-Eintrag ist beschädigt                                                                                   | mit `credential delete` löschen und neu anlegen                                                                                                                                                   |
 | `NET-601` | die Anmeldung im Browser wurde nicht abgeschlossen                                                                             | `credential login` wiederholen und rechtzeitig bestätigen                                                                                                                                         |

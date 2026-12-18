@@ -97,7 +97,7 @@ projects-tools-checking = Prüfe
 projects-tools-checked = Zuletzt geprüft: { $when }
 
 projects-credential-label = Zugangsdaten
-projects-credential-none = Keine (Git-Anmeldung des Systems)
+projects-credential-none = Keine (nur öffentliches Repository)
 projects-credential-new = Neue Zugangsdaten speichern
 projects-credential-name = Name
 projects-credential-user = Benutzername
