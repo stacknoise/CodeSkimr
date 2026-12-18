@@ -168,6 +168,26 @@ describe("the board of the tasks", () => {
     expect(await screen.findByText("Add a rounding test")).toBeTruthy();
   });
 
+  it("lists the critical symbols with their reason, and says so when there are none", async () => {
+    serveBoard();
+    render(() => <BoardScreen />);
+    await screen.findByText("Add a rounding test");
+    fireEvent.click(screen.getByRole("button", { name: /^Critical 1/ }));
+    expect(await screen.findByText("Money moves here.")).toBeTruthy();
+    expect(screen.queryByText("Add a rounding test")).toBeNull();
+  });
+
+  it("shows a hint in the critical view when nothing is marked", async () => {
+    serveBodies({
+      "annotations.list": () => answer(page([], null)),
+      "annotations.summary": () => answer(page([])),
+      "auth.me": () => answer({ name: "Mara" }),
+    });
+    render(() => <BoardScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Critical 0/ }));
+    expect(await screen.findByText(/Nothing is marked as critical yet/)).toBeTruthy();
+  });
+
   it("reads the notes page by page: the number is known up front, more follow on a click", async () => {
     const second = { ...NOTE, id: 99, text: "Second page note" };
     serveBodies({

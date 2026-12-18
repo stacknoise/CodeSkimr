@@ -208,6 +208,14 @@ function groupRows(
   });
 }
 
+/** The names that the symbols inside a type or module start with: its own, and for a module the
+ * shortened one its members carry. */
+function namesInside(node: TypeNode): string[] {
+  return node.member_scope === undefined
+    ? [node.qualified_name]
+    : [node.qualified_name, node.member_scope];
+}
+
 function typeRows(node: TypeNode, depth: number, ctx: Context, nested = false): TreeRow[] {
   const key = typeKey(node.id);
   const open = ctx.expanded.has(key);
@@ -220,7 +228,7 @@ function typeRows(node: TypeNode, depth: number, ctx: Context, nested = false): 
     open,
     type: node.id,
     target: { kind: node.kind, name: node.qualified_name },
-    scope: node.qualified_name,
+    scope: node.member_scope ?? node.qualified_name,
   };
   const info = ctx.details.get(node.id);
   return open && info ? [row, ...groupRows([info], depth + 1, ctx)] : [row];
@@ -384,8 +392,8 @@ function segmentRows(layer: string, node: Segment, depth: number, ctx: Context):
     open,
     target: node.path === "" ? null : { kind: NAMESPACE_KIND, name: node.path },
     within: [node, ...descendants(node)].flatMap((part) => [
-      ...holdersOf(part).map((one) => one.qualified_name),
-      ...part.types.map((type) => type.qualified_name),
+      ...holdersOf(part).flatMap(namesInside),
+      ...part.types.flatMap(namesInside),
     ]),
   };
   if (!open) {
@@ -431,6 +439,11 @@ function layerRows(layer: LayerNode, index: number, ctx: Context, flat: boolean)
     layerIndex: index,
     expandable: true,
     open,
+    within: layer.namespaces.flatMap((space) =>
+      [...(space.module ? [space.module] : []), ...(space.holders ?? []), ...space.types].flatMap(
+        namesInside,
+      ),
+    ),
   };
   return open ? [row, ...children] : [row];
 }

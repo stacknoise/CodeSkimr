@@ -100,7 +100,7 @@ Open the screen **Annotations**.
 
 ### Layout
 
-- One column per status; a second view lists the notes.
+- One column per status; a second view lists the notes, a third the symbols marked as critical, with their reason.
 - The filters are "Mine", "Only critical" and "Due".
 - "Mine" shows the tasks assigned to your name, the name of the user of the computer, which is also the author of what you write.
 
@@ -120,6 +120,7 @@ Open the screen **Annotations**.
 | What is assigned to me?               | The filter "Mine".          |
 | What is due?                          | The filter "Due".           |
 | Which tasks concern critical symbols? | The filter "Only critical". |
+| Which symbols are marked as critical? | The view "Critical".        |
 
 ### Example
 

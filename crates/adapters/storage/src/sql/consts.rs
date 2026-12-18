@@ -670,7 +670,11 @@ pub const TYPE_COUNT: &str = "SELECT COUNT(*) FROM type_summary WHERE snapshot_i
 pub const OUTLINE_OF_KINDS: &str = "SELECT s.kind, s.id, s.name, s.qualified_name, s.parent_id, \
     (SELECT COUNT(*) FROM symbols m WHERE m.snapshot_id = s.snapshot_id AND m.parent_id = s.id), \
     (SELECT f.language FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
-    (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id) \
+    (SELECT f.path FROM files f WHERE f.snapshot_id = s.snapshot_id AND f.id = s.file_id), \
+    (SELECT m.qualified_name FROM symbols m WHERE s.kind = 'module' \
+        AND m.snapshot_id = s.snapshot_id AND m.parent_id = s.id LIMIT 1), \
+    (SELECT m.name FROM symbols m WHERE s.kind = 'module' \
+        AND m.snapshot_id = s.snapshot_id AND m.parent_id = s.id LIMIT 1) \
     FROM symbols s WHERE s.snapshot_id = ?1 AND +s.kind IN (SELECT value FROM json_each(?2))";
 /// The facts of every symbol of a snapshot that a bridge rule matches on (ADR 0126): id, language,
 /// path, qualified name. The symbols of all projects share one table, so the file is read for each

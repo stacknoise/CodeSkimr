@@ -93,6 +93,10 @@ pub struct TypeNode {
     /// list of its namespace that has the language of the namespace (#651).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// What the qualified names of the symbols inside a module start with, if that is not its own
+    /// qualified name (ADR 0052): the tree counts the critical symbols below a closed row by it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub member_scope: Option<String>,
 }
 
 /// A namespace with its types.
@@ -202,6 +206,7 @@ fn type_node(node: &OutlineNode) -> TypeNode {
         kind: node.kind.label(),
         members: node.members,
         language: Some(node.language.to_string()),
+        member_scope: node.member_scope.clone(),
     }
 }
 

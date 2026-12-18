@@ -95,4 +95,18 @@ test.describe("annotations", () => {
     await expect(page.getByText("Check the ledger")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Open (1)" })).toBeVisible();
   });
+
+  test("the board lists a symbol that was marked as critical in the explorer", async ({
+    page,
+    harness,
+  }) => {
+    const row = await addScannedProject(page, harness, "annotationscritical", SOURCE);
+    await openLedger(page, row);
+    await page.keyboard.press("k");
+    await expect(page.getByText("Marked as system critical.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Annotations", exact: true }).click();
+    await page.getByRole("button", { name: /^Critical 1/ }).click();
+    await expect(page.getByRole("button", { name: /Ledger/ })).toBeVisible();
+  });
 });
