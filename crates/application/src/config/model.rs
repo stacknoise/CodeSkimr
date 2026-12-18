@@ -484,6 +484,10 @@ pub struct Level2 {
     /// Fewest uses of project symbols an index must hold for a verdict; fewer gives the hint
     /// `RES-305` instead of an error (ADR 0170). 0 turns this off.
     pub min_project_uses: u32,
+    /// Smallest share of the lines of code of the project that a language must hold for a failed
+    /// import (`RES-302`) to count; below it the hint `RES-305` is given instead (ADR 0254). From
+    /// 0 to 1; 0 turns this off.
+    pub min_language_share: f64,
     /// Pause in seconds after the console window of the confirmation was opened, during which no
     /// other window is opened for any project (ADR 0071, decision 4a).
     pub confirm_window_cooldown_seconds: u32,
@@ -736,6 +740,7 @@ impl Level2 {
             max_index_bytes: self.max_index_bytes,
             min_mapped: self.min_mapped,
             min_project_uses: self.min_project_uses,
+            min_language_share: self.min_language_share,
             max_created_symbols: self.max_created_symbols,
         }
     }

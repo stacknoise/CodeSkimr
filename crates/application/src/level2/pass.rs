@@ -404,7 +404,15 @@ impl Level2Pass {
                     detail = %cause.source().map_or_else(|| cause.to_string(), ToString::to_string)
                 );
             })
-            .map_err(Skipped::from)
+            .map_err(|cause| {
+                if cause.code() == ErrorCode::ScipMappingTooLow
+                    && is_small_language(&scan.files, files, limits.min_language_share)
+                {
+                    Skipped::TooLittleMaterial
+                } else {
+                    Skipped::from(cause)
+                }
+            })
     }
 
     /// Where level 1 read the names of the imports of `files`. A snapshot that does not hold its
@@ -565,6 +573,21 @@ fn renumber(imported: &Imported, ids: &IdSequence) -> (Vec<Symbol>, Vec<Referenc
         first_symbol,
         first_reference,
     )
+}
+
+/// Whether the languages of `files` hold less than `min_share` (from 0 to 1) of the lines of code
+/// of `all`, the files of the project (ADR 0254). A share of 0 never asks for it; a project
+/// without lines has no share to speak of.
+fn is_small_language(all: &[SourceFile], files: &[SourceFile], min_share: f64) -> bool {
+    let languages: HashSet<&LanguageId> = files.iter().map(|file| &file.language).collect();
+    let loc_of = |keep: &dyn Fn(&SourceFile) -> bool| -> f64 {
+        all.iter()
+            .filter(|file| keep(file))
+            .map(|file| f64::from(file.loc.0))
+            .sum()
+    };
+    let total = loc_of(&|_| true);
+    total > 0.0 && loc_of(&|file| languages.contains(&file.language)) < total * min_share
 }
 
 impl From<CodedError> for Skipped {

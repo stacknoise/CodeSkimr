@@ -107,6 +107,7 @@ fn level2_defaults_are_256_mib_and_half() {
     assert_eq!(config.level2.max_index_bytes, 256 * 1024 * 1024);
     assert!((config.level2.min_mapped - 0.5).abs() < f64::EPSILON);
     assert_eq!(config.level2.max_created_symbols, 100_000);
+    assert!((config.level2.min_language_share - 0.05).abs() < f64::EPSILON);
 }
 
 /// Indexers run as programs of the user unless the owner chooses the container runtime, and a
@@ -470,6 +471,11 @@ fn level2_limits_are_checked() {
         (
             "[level2]\nmin_mapped = 1.5\n",
             "level2.min_mapped",
+            Violation::MustBeShare,
+        ),
+        (
+            "[level2]\nmin_language_share = 1.5\n",
+            "level2.min_language_share",
             Violation::MustBeShare,
         ),
     ]);
