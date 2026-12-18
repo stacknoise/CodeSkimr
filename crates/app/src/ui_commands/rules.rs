@@ -93,15 +93,11 @@ impl From<Located> for SymbolRef {
 /// The ring of modules behind a cycle violation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RingOut {
-    /// Every module of the ring, sorted.
-    pub modules: Vec<String>,
     /// A way round the ring, starting with the weakest edge and ending where it starts.
     pub chain: Vec<String>,
     /// The symbol of each module of `chain` in the newest scan, `None` where the scan has none of
     /// that name. Filled after the outcomes are turned into answers.
     pub chain_symbols: Vec<Option<SymbolRef>>,
-    /// How many references the weakest edge has.
-    pub weakest_count: u32,
     /// Over how many edges the ring is resolved.
     pub resolution_edges: usize,
 }
@@ -163,12 +159,9 @@ pub struct RulesOut {
 }
 
 fn ring_out(ring: &Ring) -> RingOut {
-    let names = |list: &[QualifiedName]| list.iter().map(ToString::to_string).collect();
     RingOut {
-        modules: names(&ring.modules),
-        chain: names(&ring.chain),
+        chain: ring.chain.iter().map(ToString::to_string).collect(),
         chain_symbols: Vec::new(),
-        weakest_count: ring.weakest_count,
         resolution_edges: ring.resolution_edges,
     }
 }

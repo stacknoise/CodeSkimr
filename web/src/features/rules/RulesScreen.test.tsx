@@ -56,10 +56,8 @@ function cycleRule(symbol: SymbolRef | null): RuleOut {
         old: false,
         places: [{ path: "Data/R.cs", line: 6, column: 5 }],
         ring: {
-          modules: ["Shop.Api", "Shop.Data"],
           chain: ["Shop.Data", "Shop.Api", "Shop.Data"],
           chain_symbols: [symbol, { id: 8, kind: "namespace" }, symbol],
-          weakest_count: 1,
           resolution_edges: 1,
         },
         from_symbol: symbol,
