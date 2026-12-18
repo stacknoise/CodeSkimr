@@ -39,14 +39,14 @@ Die Anmeldung speichert ein Token unter einem Namen Ihrer Wahl, zum Beispiel `wo
 
 ### Was Sie ablesen können
 
-| Frage                                       | Antwort                                                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Wartet CodeSkimr noch auf mich?             | Der Zustand „wartet auf Freigabe“ mit Code, Seite und Restzeit. Danach „Angemeldet“, „Anmeldung fehlgeschlagen“ oder „abgebrochen“. |
-| Ist der Zugang gespeichert?                 | „Angemeldet“ nennt den Namen. Projekte wählen ihn im Feld „Zugangsdaten“.                                                            |
-| Warum ist die Anmeldung fehlgeschlagen?     | Der Anbieter war nicht erreichbar, hat abgelehnt, oder der Code ist abgelaufen (`NET-601`).                                          |
-| Wo liegen die Dateien des Repositorys?      | Als flacher Klon (nur ein Branch, nur der neueste Stand) in `%LOCALAPPDATA%\codeskimr\git\`, in einem Ordner mit einem Hash als Namen je Adresse und Branch. Mit `--data-dir` oder `CODESKIMR_DATA_DIR` verlegen Sie den Datenordner. Ein neuer Scan aktualisiert den Klon. |
-| Welche Rechte hat das Token?                | Den Bereich `repo`. GitHub kennt für private Repositories keinen kleineren Lesebereich.                                              |
-| Läuft das Token ab?                         | Nein, wenn „Expire user access tokens“ aus ist. Es gilt, bis Sie es bei GitHub widerrufen oder die App löschen.                      |
+| Frage                                   | Antwort                                                                                                                                                                                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wartet CodeSkimr noch auf mich?         | Der Zustand „wartet auf Freigabe“ mit Code, Seite und Restzeit. Danach „Angemeldet“, „Anmeldung fehlgeschlagen“ oder „abgebrochen“.                                                                                                                                         |
+| Ist der Zugang gespeichert?             | „Angemeldet“ nennt den Namen. Projekte wählen ihn im Feld „Zugangsdaten“.                                                                                                                                                                                                   |
+| Warum ist die Anmeldung fehlgeschlagen? | Der Anbieter war nicht erreichbar, hat abgelehnt, oder der Code ist abgelaufen (`NET-601`).                                                                                                                                                                                 |
+| Wo liegen die Dateien des Repositorys?  | Als flacher Klon (nur ein Branch, nur der neueste Stand) in `%LOCALAPPDATA%\codeskimr\git\`, in einem Ordner mit einem Hash als Namen je Adresse und Branch. Mit `--data-dir` oder `CODESKIMR_DATA_DIR` verlegen Sie den Datenordner. Ein neuer Scan aktualisiert den Klon. |
+| Welche Rechte hat das Token?            | Den Bereich `repo`. GitHub kennt für private Repositories keinen kleineren Lesebereich.                                                                                                                                                                                     |
+| Läuft das Token ab?                     | Nein, wenn „Expire user access tokens“ aus ist. Es gilt, bis Sie es bei GitHub widerrufen oder die App löschen.                                                                                                                                                             |
 
 ### Beispiel
 
@@ -63,12 +63,12 @@ Sie wollen `https://github.com/firma/shop` scannen, ein privates Repository. Sie
 
 ## Probleme
 
-| Meldung       | Was geschah                                                          | Was tun                                                                                                |
-| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `NET-601`     | die Anmeldung wurde nicht rechtzeitig bei GitHub bestätigt           | Anmeldung wiederholen und den Code gleich eingeben                                                     |
-| Fehlermeldung von GitHub beim Start | der Device Flow ist für die App nicht eingeschaltet      | in den Einstellungen der OAuth-App „Enable Device Flow“ ankreuzen                                      |
-| `SEC-401` nach einiger Zeit | „Expire user access tokens“ war an und das Token ist abgelaufen | Haken in den Einstellungen der App entfernen und neu anmelden                                    |
-| `SEC-401`     | GitHub hat das Token abgelehnt                                       | Organisation um Freigabe der App bitten, oder neu anmelden, wenn die App oder das Token entfernt wurde |
-| `SEC-601`     | kein Schlüsselspeicher verfügbar                                     | unter Linux einen Secret Service starten, zum Beispiel GNOME Keyring                                   |
+| Meldung                             | Was geschah                                                     | Was tun                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `NET-601`                           | die Anmeldung wurde nicht rechtzeitig bei GitHub bestätigt      | Anmeldung wiederholen und den Code gleich eingeben                                                     |
+| Fehlermeldung von GitHub beim Start | der Device Flow ist für die App nicht eingeschaltet             | in den Einstellungen der OAuth-App „Enable Device Flow“ ankreuzen                                      |
+| `SEC-401` nach einiger Zeit         | „Expire user access tokens“ war an und das Token ist abgelaufen | Haken in den Einstellungen der App entfernen und neu anmelden                                          |
+| `SEC-401`                           | GitHub hat das Token abgelehnt                                  | Organisation um Freigabe der App bitten, oder neu anmelden, wenn die App oder das Token entfernt wurde |
+| `SEC-601`                           | kein Schlüsselspeicher verfügbar                                | unter Linux einen Secret Service starten, zum Beispiel GNOME Keyring                                   |
 
 Weitere Codes stehen unter [Fehlercodes](fehler.md). Zugangsdaten für andere Server und das Ablegen eines Tokens ohne OAuth beschreibt [Quellen und Zugangsdaten](quellen-und-zugangsdaten.md).

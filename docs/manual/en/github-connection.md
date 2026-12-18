@@ -39,14 +39,14 @@ The sign-in stores a token under a name of your choice, for example `work-github
 
 ### What you can read
 
-| Question                                | Answer                                                                                                                     |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Is CodeSkimr still waiting for me?      | The state "waiting for approval" with code, page and time left. Then "Signed in", "Sign-in failed" or "Sign-in cancelled". |
-| Is the login stored?                    | "Signed in" names it. Projects pick it in the field "Login".                                                               |
-| Why did the sign-in fail?               | The platform was not reachable, refused, or the code expired (`NET-601`).                                                  |
+| Question                                  | Answer                                                                                                                                                                                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is CodeSkimr still waiting for me?        | The state "waiting for approval" with code, page and time left. Then "Signed in", "Sign-in failed" or "Sign-in cancelled".                                                                                                                |
+| Is the login stored?                      | "Signed in" names it. Projects pick it in the field "Login".                                                                                                                                                                              |
+| Why did the sign-in fail?                 | The platform was not reachable, refused, or the code expired (`NET-601`).                                                                                                                                                                 |
 | Where do the files of the repository lie? | As a shallow clone (one branch, newest state only) in `%LOCALAPPDATA%\codeskimr\git\`, in a folder named by a hash for each address and branch. `--data-dir` or `CODESKIMR_DATA_DIR` moves the data folder. A new scan updates the clone. |
-| Which rights does the token have?       | The scope `repo`. GitHub has no smaller read scope for private repositories.                                               |
-| Does the token expire?                  | No, if "Expire user access tokens" is off. It lasts until you revoke it at GitHub or delete the app.                      |
+| Which rights does the token have?         | The scope `repo`. GitHub has no smaller read scope for private repositories.                                                                                                                                                              |
+| Does the token expire?                    | No, if "Expire user access tokens" is off. It lasts until you revoke it at GitHub or delete the app.                                                                                                                                      |
 
 ### Example
 
@@ -63,12 +63,12 @@ You want to scan `https://github.com/company/shop`, a private repository. At Git
 
 ## Problems
 
-| Message                       | What happened                                       | What to do                                                                                  |
-| ----------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `NET-601`                     | the sign-in was not approved at GitHub in time      | repeat the sign-in and enter the code at once                                               |
-| error from GitHub at the start | the device flow is not switched on for the app     | tick "Enable Device Flow" in the settings of the OAuth app                                  |
-| `SEC-401` after some time     | "Expire user access tokens" was on and the token expired | clear the tick in the settings of the app and sign in again                                 |
-| `SEC-401`                     | GitHub refused the token                            | ask the organization to approve the app, or sign in again if the app or token was removed   |
-| `SEC-601`                     | no keystore available                               | on Linux start a Secret Service, for example GNOME Keyring                                  |
+| Message                        | What happened                                            | What to do                                                                                |
+| ------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `NET-601`                      | the sign-in was not approved at GitHub in time           | repeat the sign-in and enter the code at once                                             |
+| error from GitHub at the start | the device flow is not switched on for the app           | tick "Enable Device Flow" in the settings of the OAuth app                                |
+| `SEC-401` after some time      | "Expire user access tokens" was on and the token expired | clear the tick in the settings of the app and sign in again                               |
+| `SEC-401`                      | GitHub refused the token                                 | ask the organization to approve the app, or sign in again if the app or token was removed |
+| `SEC-601`                      | no keystore available                                    | on Linux start a Secret Service, for example GNOME Keyring                                |
 
 More codes are listed under [Error codes](errors.md). Logins for other servers and storing a token without OAuth are described in [Sources and credentials](sources-and-credentials.md).
