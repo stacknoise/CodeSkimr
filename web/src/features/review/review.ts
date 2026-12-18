@@ -163,6 +163,7 @@ export async function startReview(project: number, symbol: number): Promise<void
     watch(project, symbol, started.id);
   } catch (error) {
     update(key, { running: false, failure: failed(error) });
+    void loadReviewPreview(project, symbol);
   }
 }
 
@@ -218,6 +219,8 @@ export async function cancelReview(project: number, symbol: number): Promise<voi
 /** "Run again": back to the preview; the last result stays in memory until a new one is there. */
 export function reviewAgain(project: number, symbol: number): void {
   update(keyOf(project, symbol), { again: true, failure: null });
+  // The digest of a preview is good for one start only, so the page needs a new one.
+  void loadReviewPreview(project, symbol);
 }
 
 /** Back from the preview of a new run to the result that is still there. */
