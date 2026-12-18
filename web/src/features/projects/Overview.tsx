@@ -8,7 +8,7 @@ import { OUTCOME } from "../../shared/project/report";
 import { TONE } from "../../shared/ui/consts";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
 import { LinkButton } from "../../shared/ui/Button";
-import { ago, clock, count, languageName, languageShares } from "./format";
+import { ago, clock, count, languageName, languageShares, sharePercent } from "./format";
 import { DatabaseCard } from "./DatabaseCard";
 import { LanguageBar } from "./LanguageBar";
 import {
@@ -117,7 +117,9 @@ function LanguageRow(props: { row: ProjectRow; language: LanguageInfo }) {
     <tr>
       <th scope="row">{languageName(props.language.language)}</th>
       <td class={styles.number}>
-        {t(I18N_KEYS.PROJECTS_LANGUAGE_PERCENT, { percent: share()?.percent ?? 0 })}
+        {t(I18N_KEYS.PROJECTS_LANGUAGE_PERCENT, {
+          percent: sharePercent(share()?.percent ?? 0, currentLanguage()),
+        })}
       </td>
       <td>
         <Pill tone={look().tone}>{look().text}</Pill>
