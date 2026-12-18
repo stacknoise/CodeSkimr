@@ -32,6 +32,11 @@ export type ErrorCode =
   | "PRJ-104"
   | "PRJ-105"
   | "PRJ-106"
+  | "PRJ-107"
+  | "PRJ-108"
+  | "PRJ-109"
+  | "PRJ-110"
+  | "PRJ-111"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -207,6 +212,11 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-104": { id: "PRJ-104", name: "project_retention_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of snapshots a project keeps is 0 or above the limit (the larger of snapshots.retention_max and snapshots.retention_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-104" },
   "PRJ-105": { id: "PRJ-105", name: "project_recent_scans_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The number of last scans a project lists is 0 or above the limit (the larger of scans.recent_max and scans.recent_count).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-105" },
   "PRJ-106": { id: "PRJ-106", name: "project_name_ambiguous", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The display name belongs to several registered projects; give the id of one from the project list (issue 1333).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-106" },
+  "PRJ-107": { id: "PRJ-107", name: "sub_path_invalid", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path of a sub project is empty, absolute, names a drive, has a .. part or a control character, or is no folder inside the source of its main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-107" },
+  "PRJ-108": { id: "PRJ-108", name: "sub_path_overlaps", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The sub path equals the sub path of another sub project of the same main project, or lies above or below it; sub paths never overlap (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-108" },
+  "PRJ-109": { id: "PRJ-109", name: "sub_project_nesting", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-109" },
+  "PRJ-110": { id: "PRJ-110", name: "sub_project_source_unsupported", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects needs a folder as its source; sub projects of a Git source come with the shared clone (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-110" },
+  "PRJ-111": { id: "PRJ-111", name: "sub_project_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-111" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },

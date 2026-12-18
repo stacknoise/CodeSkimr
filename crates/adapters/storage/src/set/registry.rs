@@ -18,9 +18,11 @@ use super::consts::{
     CHECK_OK, HIGHEST_NUMBER_EVER, INSTALLATION_ID, INSTALLATION_INSERT, INSTALLATION_SEPARATOR,
     JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, MCP_ADD_PRELIMINARY,
     MCP_ADD_STALE, MCP_CALLS_TABLE, MCP_COLUMN_PRELIMINARY, MCP_COLUMN_STALE,
-    PRAGMA_APPLICATION_ID, PROJECT_BY_SOURCE, PROJECT_DELETE, PROJECT_INSERT, PROJECT_INSERT_AS,
-    PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE,
-    QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
+    PRAGMA_APPLICATION_ID, PROJECT_ADD_PARENT, PROJECT_ADD_SUB_PATH, PROJECT_BY_SOURCE,
+    PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_DELETE, PROJECT_DETACH_CHILDREN,
+    PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING,
+    PROJECT_SET_SOURCE, PROJECT_SOURCE, PROJECTS_TABLE, QUICK_CHECK, REGISTRY_SCHEMA,
+    TABLE_HAS_COLUMN,
 };
 use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
@@ -64,6 +66,7 @@ impl Registry {
         conn.pragma_update(None, PRAGMA_APPLICATION_ID, APPLICATION_ID)?;
         conn.execute_batch(REGISTRY_SCHEMA)?;
         add_missing_job_columns(&conn)?;
+        add_missing_placement_columns(&conn)?;
         let known: Option<String> = conn
             .query_row(INSTALLATION_ID, [], |row| row.get(0))
             .optional()?;
@@ -214,8 +217,13 @@ impl Registry {
 
     /// Removes the row of `project`.
     pub(crate) fn delete(&self, project: ProjectId) -> StorageResult<()> {
-        self.conn()
-            .execute(PROJECT_DELETE, params![column_int(project.get())?])?;
+        let number = column_int(project.get())?;
+        let conn = self.conn();
+        // The sub projects of a main project stand alone when it goes (ADR 0256); removing them
+        // too is a call of its own.
+        conn.execute(PROJECT_DETACH_CHILDREN, params![number])?;
+        conn.execute(PROJECT_DELETE, params![number])?;
+        drop(conn);
         self.job_forget(project)?;
         self.instruction_forget(project)
     }
@@ -251,6 +259,17 @@ fn new_installation_id() -> String {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     format!("{nanos:x}{INSTALLATION_SEPARATOR}{:x}", std::process::id())
+}
+
+/// A catalog from before ADR 0256 has no columns for the main project and the sub path.
+fn add_missing_placement_columns(conn: &Connection) -> StorageResult<()> {
+    for (column, statement) in [
+        (PROJECT_COLUMN_PARENT, PROJECT_ADD_PARENT),
+        (PROJECT_COLUMN_SUB_PATH, PROJECT_ADD_SUB_PATH),
+    ] {
+        add_column_if_missing(conn, (PROJECTS_TABLE, column), statement)?;
+    }
+    Ok(())
 }
 
 /// A catalog of the first version of the register has no column `cancel_requested`, and one from

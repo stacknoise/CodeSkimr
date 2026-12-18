@@ -50,6 +50,7 @@ pub const REGISTRY_SCHEMA: &str = "\
         number INTEGER PRIMARY KEY AUTOINCREMENT, \
         kind TEXT NOT NULL, location TEXT NOT NULL, branch TEXT NOT NULL, \
         removing INTEGER NOT NULL DEFAULT 0, \
+        parent INTEGER, sub_path TEXT NOT NULL DEFAULT '', \
         UNIQUE (kind, location, branch)) STRICT; \
     CREATE TABLE IF NOT EXISTS installation (id TEXT NOT NULL) STRICT; \
     CREATE TABLE IF NOT EXISTS jobs ( \
@@ -288,3 +289,27 @@ pub const SWEEP_THREAD_NAME: &str = "codeskimr-sweep";
 pub const SWEEP_WATCH_NAME: &str = "SweepWatch";
 /// Log event of a sweep that failed; the next one finishes the work.
 pub const LOG_SWEEP_FAILED: &str = "sweep_failed";
+
+/// The column of the main project of a sub project (ADR 0256); a catalog from before it lacks it.
+pub const PROJECT_COLUMN_PARENT: &str = "parent";
+/// The column of the folder of a sub project below the source of its main project.
+pub const PROJECT_COLUMN_SUB_PATH: &str = "sub_path";
+/// The table of the projects.
+pub const PROJECTS_TABLE: &str = "projects";
+/// Adds the column `parent` to an older table `projects`.
+pub const PROJECT_ADD_PARENT: &str = "ALTER TABLE projects ADD COLUMN parent INTEGER";
+/// Adds the column `sub_path` to an older table `projects`.
+pub const PROJECT_ADD_SUB_PATH: &str =
+    "ALTER TABLE projects ADD COLUMN sub_path TEXT NOT NULL DEFAULT ''";
+/// Registers a sub project: kind, location, branch, number of the main project, sub path.
+pub const PROJECT_INSERT_SUB: &str =
+    "INSERT INTO projects (kind, location, branch, parent, sub_path) VALUES (?1, ?2, ?3, ?4, ?5)";
+/// The main project and the sub path of a project: its number; no row for an unknown project.
+pub const PROJECT_PLACEMENT: &str = "SELECT parent, sub_path FROM projects WHERE number = ?1";
+/// The sub projects of a main project with their sub paths, in the order of registration: the
+/// number of the main project. A sub project whose removal has begun still holds its folder.
+pub const PROJECT_CHILDREN: &str =
+    "SELECT number, sub_path FROM projects WHERE parent = ?1 ORDER BY number";
+/// Lets the sub projects of a main project stand alone: its number.
+pub const PROJECT_DETACH_CHILDREN: &str =
+    "UPDATE projects SET parent = NULL, sub_path = '' WHERE parent = ?1";

@@ -33,3 +33,57 @@ pub(crate) fn inside(root: &Path, path: &RelativePath) -> Option<PathBuf> {
     let real = fs::canonicalize(base.join(joined)).ok()?;
     (real.starts_with(&base) && real.is_file()).then_some(real)
 }
+
+/// The real path of the folder `path` below `root` for a sub project (ADR 0256), `None` if it is
+/// no folder, or if `root` or any part of the path is a link. A link is never followed, so a
+/// sub project cannot lead out of the source of its main project, and the sub folder that is
+/// registered is the one that is scanned.
+#[must_use]
+pub fn sub_folder(root: &Path, path: &RelativePath) -> Option<PathBuf> {
+    let base = fs::canonicalize(root).ok()?;
+    let mut walked = base.clone();
+    for part in path.as_str().split(RELATIVE_PATH_SEPARATOR) {
+        walked.push(part);
+        let kind = fs::symlink_metadata(&walked).ok()?.file_type();
+        if kind.is_symlink() || !kind.is_dir() {
+            return None;
+        }
+    }
+    let real = fs::canonicalize(&walked).ok()?;
+    (real.starts_with(&base) && real != base).then_some(real)
+}
+
+#[cfg(test)]
+mod sub_folder_tests {
+    use super::*;
+
+    fn path(text: &str) -> RelativePath {
+        RelativePath::new(text).unwrap()
+    }
+
+    #[test]
+    fn a_folder_inside_the_root_is_found_and_a_file_or_a_missing_folder_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("src/backend")).unwrap();
+        fs::write(dir.path().join("src/file.txt"), "x").unwrap();
+        let found = sub_folder(dir.path(), &path("src/backend")).unwrap();
+        assert!(found.ends_with("backend"));
+        assert!(sub_folder(dir.path(), &path("src/file.txt")).is_none());
+        assert!(sub_folder(dir.path(), &path("src/missing")).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_the_path_is_never_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        fs::create_dir_all(outside.path().join("deep")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        fs::create_dir_all(dir.path().join("real")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("real"), dir.path().join("alias")).unwrap();
+        assert!(sub_folder(dir.path(), &path("link")).is_none());
+        assert!(sub_folder(dir.path(), &path("link/deep")).is_none());
+        assert!(sub_folder(dir.path(), &path("alias")).is_none());
+        assert!(sub_folder(dir.path(), &path("real")).is_some());
+    }
+}
