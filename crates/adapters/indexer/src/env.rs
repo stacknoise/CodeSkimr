@@ -256,6 +256,15 @@ mod home_dir_tests {
         }
     }
 
+    /// All three folders of a run in one place.
+    fn folders_in(dir: &std::path::Path) -> Folders<'_> {
+        Folders {
+            scratch: dir,
+            home: dir,
+            project_root: dir,
+        }
+    }
+
     #[test]
     fn the_token_of_the_installation_and_other_secrets_of_the_server_do_not_reach_the_indexer() {
         let real = std::env::temp_dir().join("codeskimr-env-secrets");
@@ -271,16 +280,27 @@ mod home_dir_tests {
             (OsString::from("DB_PASSWORD"), OsString::from(secret)),
             (OsString::from("HOME"), real.clone().into_os_string()),
         ];
-        let folders = Folders {
-            scratch: &real,
-            home: &real,
-            project_root: &real,
-        };
+        let folders = folders_in(&real);
         let built = build(source, &spec(&[]), &folders);
         assert!(
             built
                 .iter()
                 .all(|(name, value)| value != secret && !name.to_string_lossy().contains("TOKEN")),
+            "{built:?}"
+        );
+    }
+
+    #[test]
+    fn the_os_variable_of_windows_reaches_the_indexer_for_batch_launchers() {
+        let real = std::env::temp_dir().join("codeskimr-env-os");
+        std::fs::create_dir_all(&real).unwrap();
+        let source = [(OsString::from("OS"), OsString::from("Windows_NT"))];
+        let folders = folders_in(&real);
+        let built = build(source, &spec(&[]), &folders);
+        assert!(
+            built
+                .iter()
+                .any(|(name, value)| name == "OS" && value == "Windows_NT"),
             "{built:?}"
         );
     }
@@ -299,11 +319,7 @@ mod home_dir_tests {
             ("", "good"),
         ]);
         let source = [(OsString::from("HOME"), real.clone().into_os_string())];
-        let folders = Folders {
-            scratch: &real,
-            home: &real,
-            project_root: &real,
-        };
+        let folders = folders_in(&real);
         let names: Vec<String> = build(source, &spec, &folders)
             .into_iter()
             .map(|(name, _)| name.to_string_lossy().into_owned())

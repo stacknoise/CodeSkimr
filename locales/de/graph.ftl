@@ -72,6 +72,7 @@ graph-selected-module = Modul
 graph-modules-more = { $count } weitere Module werden hier nicht gezeigt; Zyklen und Auffälligkeiten zählen trotzdem alle Module.
 graph-modules-table-title = Module
 graph-modules-col-module = Modul
+graph-modules-col-layer = Schicht
 graph-modules-col-in = ein
 graph-modules-col-out = aus
 graph-modules-col-stability = Stabilität

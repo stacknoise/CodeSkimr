@@ -153,8 +153,10 @@ pub const LIKE_ESCAPE: char = '\\';
 pub const LIKE_ANY: char = '%';
 /// `LIKE` wildcard for exactly one character.
 pub const LIKE_ONE: char = '_';
-/// Separates the parts of a qualified name: a search text with it also looks at the owner.
-pub const QUALIFIED_SEPARATOR: char = '.';
+/// Every separator that may stand between the parts of a qualified name in a search text: the dot
+/// of most languages and the `::` of Rust and C++.
+/// A search text with one of them also looks at the owner.
+pub const QUALIFIED_SEPARATORS: [&str; 2] = [".", "::"];
 
 /// The first id of an empty database.
 pub const FIRST_ID: u64 = 1;
