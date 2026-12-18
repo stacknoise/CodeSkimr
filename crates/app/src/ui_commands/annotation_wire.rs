@@ -3,11 +3,11 @@
 
 use std::str::FromStr;
 
-use codeskimr_application::annotations::{AlertEntry, ContentTexts, Field, Page, TargetSummary};
+use codeskimr_application::annotations::{AlertEntry, ContentTexts, Page, TargetSummary};
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Alert, Annotation, AnnotationTarget, QualifiedName, SymbolKind};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 /// The error of an input that does not fit: `API-101`.
 pub(super) fn invalid() -> CodedError {
@@ -24,38 +24,7 @@ pub(super) fn optional_label<T: FromStr>(text: Option<&str>) -> Result<Option<T>
     text.map(label).transpose()
 }
 
-/// A field that may be left out (keep), `null` (clear) or given (set).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Nullable<T> {
-    /// The key is missing: the stored value stays.
-    #[default]
-    Keep,
-    /// The value is `null`: the stored value is removed.
-    Clear,
-    /// A new value.
-    Set(T),
-}
-
-impl<T> Nullable<T> {
-    /// The change of the application layer this asks for, with the value converted.
-    pub(super) fn into_field<U>(self, convert: impl FnOnce(T) -> U) -> Field<U> {
-        match self {
-            Self::Keep => Field::Keep,
-            Self::Clear => Field::Clear,
-            Self::Set(value) => Field::Set(convert(value)),
-        }
-    }
-}
-
-/// Reads a key that is present as `Clear` for `null` and `Set` for a value; a key that is missing
-/// takes the default, `Keep`.
-pub(super) fn nullable<'de, D, T>(deserializer: D) -> Result<Nullable<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Ok(Option::<T>::deserialize(deserializer)?.map_or(Nullable::Clear, Nullable::Set))
-}
+pub(crate) use codeskimr_screens::nullable::{Nullable, nullable};
 
 /// A symbol as a caller names it: its kind, its qualified name and, to tell overloads apart, the
 /// types of its parameters as written in the signature.

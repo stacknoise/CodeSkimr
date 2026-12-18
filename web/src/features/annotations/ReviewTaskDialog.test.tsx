@@ -48,17 +48,23 @@ describe("the words of a finding", () => {
   });
 });
 
+/** Serves `add_task` with `reply`, shows the dialog and returns its `onClose`. */
+function openDialog(reply: () => Response) {
+  serveBodies({
+    "annotations.add_task": reply,
+    "annotations.summary": () => answer(page([])),
+    "annotations.list": () => answer(page([])),
+  });
+  const onClose = vi.fn();
+  render(() => (
+    <ReviewTaskDialog project={1} target={TARGET} finding={FINDING} onClose={onClose} />
+  ));
+  return onClose;
+}
+
 describe("the dialog that makes a task of a finding", () => {
   it("fills title and description and saves a task with the origin ai_review, nothing else", async () => {
-    serveBodies({
-      "annotations.add_task": () => answer({ ...TASK, origin: "ai_review" }),
-      "annotations.summary": () => answer(page([])),
-      "annotations.list": () => answer(page([])),
-    });
-    const onClose = vi.fn();
-    render(() => (
-      <ReviewTaskDialog project={1} target={TARGET} finding={FINDING} onClose={onClose} />
-    ));
+    const onClose = openDialog(() => answer({ ...TASK, origin: "ai_review" }));
     const title = screen.getByLabelText("Title") as HTMLInputElement;
     expect(title.value).toBe(FINDING.title);
     fireEvent.input(title, { target: { value: "  Clamp is silent  " } });
@@ -82,15 +88,7 @@ describe("the dialog that makes a task of a finding", () => {
   });
 
   it("stays open and shows the code when the server refuses", async () => {
-    serveBodies({
-      "annotations.add_task": () => answer({ code: "ANN-102" }, 400),
-      "annotations.summary": () => answer(page([])),
-      "annotations.list": () => answer(page([])),
-    });
-    const onClose = vi.fn();
-    render(() => (
-      <ReviewTaskDialog project={1} target={TARGET} finding={FINDING} onClose={onClose} />
-    ));
+    const onClose = openDialog(() => answer({ code: "ANN-102" }, 400));
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     expect(await screen.findByText("ANN-102")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();

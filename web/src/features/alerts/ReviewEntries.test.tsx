@@ -113,6 +113,16 @@ describe("the entries of the AI code reviews", () => {
   });
 });
 
+/** Shows the drawer with the finished review, presses "View" and returns the spy of the opener. */
+async function pressView() {
+  const opened = vi.fn();
+  setReviewOpener(opened);
+  await serveJobs([DONE]);
+  await renderDrawer();
+  fireEvent.click(await screen.findByRole("button", { name: "View" }));
+  return opened;
+}
+
 describe("the section of the message panel", () => {
   it("shows the three states with their words and the bell counts them", async () => {
     await serveJobs([DONE, BASE, FAILED]);
@@ -145,11 +155,7 @@ describe("the section of the message panel", () => {
   });
 
   it("jumps to the symbol, opens the result and closes the entry on View", async () => {
-    const opened = vi.fn();
-    setReviewOpener(opened);
-    await serveJobs([DONE]);
-    await renderDrawer();
-    fireEvent.click(await screen.findByRole("button", { name: "View" }));
+    const opened = await pressView();
     await waitFor(() => expect(opened).toHaveBeenCalledWith(1, 2));
     expect(jump).toHaveBeenCalledWith(1, { kind: "method", name: "Shop.Domain.Order.Total" });
     await waitFor(() => expect(screen.queryByText("AI code review finished")).toBeNull());
@@ -157,11 +163,7 @@ describe("the section of the message panel", () => {
 
   it("keeps the entry when the symbol is not in the newest scan", async () => {
     jump.mockResolvedValue(false);
-    const opened = vi.fn();
-    setReviewOpener(opened);
-    await serveJobs([DONE]);
-    await renderDrawer();
-    fireEvent.click(await screen.findByRole("button", { name: "View" }));
+    const opened = await pressView();
     await waitFor(() => expect(jump).toHaveBeenCalled());
     expect(opened).not.toHaveBeenCalled();
     expect(screen.getByText("AI code review finished")).toBeTruthy();
