@@ -42,7 +42,8 @@ pub trait ProjectGroups: Send + Sync {
     fn sub_projects(&self, main: ProjectId) -> Result<Vec<(ProjectId, RelativePath)>, CodedError>;
 
     /// Creates a main project, or takes the registered project of this source, together with its
-    /// sub projects in one step.
+    /// sub projects in one step. A registered project of that source becomes the main project with
+    /// the data it has; it is never scanned itself from then on (a later package enforces that).
     ///
     /// # Errors
     /// `PRJ-107` for a sub path that is no folder path, `PRJ-108` if sub paths overlap, `PRJ-109` if

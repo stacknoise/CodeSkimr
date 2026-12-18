@@ -8,7 +8,7 @@
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectGroup, ProjectGroups, SubProjectRequest};
-use codeskimr_application::sub_projects::check_requests;
+use codeskimr_application::sub_projects::{check_requests, check_source};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Placement, Project, ProjectId, ProjectName, ProjectSource, RelativePath};
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
@@ -74,6 +74,14 @@ impl Registry {
             .into_iter()
             .map(|(_, path)| path)
             .collect();
+        let main_source = match main {
+            Main::Known(id) => source_in(&tx, *id)?,
+            Main::Source(source) => (*source).clone(),
+        };
+        for request in subs {
+            check_source(&main_source, request)
+                .map_err(|error| StorageError::GroupRule(code_of(&error)))?;
+        }
         check_requests(&taken, &[], subs)
             .map_err(|error| StorageError::GroupRule(code_of(&error)))?;
         let mut numbers = Vec::new();
@@ -171,6 +179,24 @@ fn main_of(tx: &Transaction<'_>, main: &Main<'_>) -> StorageResult<(ProjectId, b
             Ok((number_of(tx.last_insert_rowid())?, true))
         }
     }
+}
+
+/// The source the catalog holds for a project (without credential).
+fn source_in(conn: &rusqlite::Connection, project: ProjectId) -> StorageResult<ProjectSource> {
+    let (kind, location, branch): (String, String, String) = conn
+        .query_row(
+            super::consts::PROJECT_SOURCE,
+            params![column_int(project.get())?],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?
+        .ok_or(StorageError::ProjectNotFound)?;
+    SourceColumns::source(
+        &kind,
+        location,
+        branch,
+        crate::consts::NO_CREDENTIAL.to_owned(),
+    )
 }
 
 fn number_of(raw: i64) -> StorageResult<ProjectId> {
@@ -319,7 +345,9 @@ impl SqliteStore {
     }
 
     /// The checks that need no lock: sources are folders, names are free. The folders are checked
-    /// again inside the transaction that writes them.
+    /// again inside the transaction that writes them. The names are not: two programs that add the
+    /// same name at the same moment may both pass, which is a known limit (the ambiguity is then
+    /// reported by `PRJ-106` when a command names the project).
     fn check_new_subs(
         &self,
         main_name: Option<&ProjectName>,

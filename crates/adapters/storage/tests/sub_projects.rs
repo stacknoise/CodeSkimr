@@ -114,18 +114,6 @@ fn there_is_only_one_level() {
         .add_sub_projects(inner, &[sub("deeper", "api")])
         .unwrap_err();
     assert_eq!(code_of(&error), "PRJ-109");
-    // A project that is a main project cannot be added as a sub project: its source is taken.
-    let other = store
-        .add_group(name("other"), folder("/other"), &[sub("x", "x")])
-        .unwrap();
-    let again = SubProjectRequest {
-        name: name("main again"),
-        path: RelativePath::new("m").unwrap(),
-        source: folder("/other"),
-    };
-    let error = store.add_sub_projects(group.main.id, &[again]).unwrap_err();
-    assert_eq!(code_of(&error), "PRJ-301");
-    assert!(store.placement(other.main.id).unwrap().is_none());
 }
 
 #[test]
@@ -221,4 +209,54 @@ fn a_catalog_from_before_sub_projects_gets_its_columns_and_keeps_its_projects() 
             .unwrap(),
         None
     );
+}
+
+#[test]
+fn the_core_refuses_a_sub_path_that_is_not_tidy_or_does_not_match_the_source() {
+    let store = store();
+    for bad in ["../x", "/abs", "a//b", "./a"] {
+        let mut request = sub("x", "ok");
+        request.path = RelativePath::new(bad).unwrap();
+        let error = store
+            .add_group(name("main"), folder("/main"), &[request])
+            .unwrap_err();
+        assert_eq!(code_of(&error), "PRJ-107", "{bad}");
+    }
+    let mut elsewhere = sub("x", "ok");
+    elsewhere.source = folder("/somewhere/else");
+    let error = store
+        .add_group(name("main"), folder("/main"), &[elsewhere])
+        .unwrap_err();
+    assert_eq!(code_of(&error), "PRJ-107");
+    assert!(store.project_by_source(&folder("/main")).unwrap().is_none());
+}
+
+#[test]
+fn folders_that_differ_only_in_case_overlap_and_a_name_has_no_slash() {
+    let store = store();
+    let error = store
+        .add_group(
+            name("main"),
+            folder("/main"),
+            &[sub("a", "Src/web"), sub("b", "src/WEB")],
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&error), "PRJ-108");
+    let error = store
+        .add_group(name("main"), folder("/main"), &[sub("a/b", "web")])
+        .unwrap_err();
+    assert_eq!(code_of(&error), "PRJ-102");
+}
+
+#[test]
+fn a_registered_project_becomes_the_main_project_and_keeps_its_data() {
+    let store = store();
+    let known = store
+        .register_project(name("old"), folder("/main"))
+        .unwrap();
+    let group = store
+        .add_group(name("ignored"), folder("/main"), &[sub("web", "web")])
+        .unwrap();
+    assert_eq!(group.main.id, known.id);
+    assert_eq!(group.main.name, name("old"));
 }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use codeskimr_domain::RelativePath;
 
-use crate::consts::RELATIVE_PATH_SEPARATOR;
+use crate::consts::{CURRENT_PART, PARENT_PART, RELATIVE_PATH_SEPARATOR};
 
 /// The path below `root` with forward slashes, `None` if `full` is not below `root` or is not
 /// valid UTF-8.
@@ -43,6 +43,9 @@ pub fn sub_folder(root: &Path, path: &RelativePath) -> Option<PathBuf> {
     let base = fs::canonicalize(root).ok()?;
     let mut walked = base.clone();
     for part in path.as_str().split(RELATIVE_PATH_SEPARATOR) {
+        if part.is_empty() || part == CURRENT_PART || part == PARENT_PART {
+            return None;
+        }
         walked.push(part);
         let kind = fs::symlink_metadata(&walked).ok()?.file_type();
         if kind.is_symlink() || !kind.is_dir() {
@@ -70,6 +73,7 @@ mod sub_folder_tests {
         assert!(found.ends_with("backend"));
         assert!(sub_folder(dir.path(), &path("src/file.txt")).is_none());
         assert!(sub_folder(dir.path(), &path("src/missing")).is_none());
+        assert!(sub_folder(dir.path(), &path("src/../src")).is_none());
     }
 
     #[cfg(unix)]

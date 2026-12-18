@@ -3,8 +3,9 @@
 //! that skips these rules in its tree gets an error and nothing is created.
 
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Placement, ProjectName, RelativePath};
+use codeskimr_domain::{Placement, ProjectName, ProjectSource, RelativePath};
 
+use crate::consts::{PATH_SEPARATOR, SUB_PROJECT_NAME_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::SubProjectRequest;
 use crate::scope::folder;
@@ -22,6 +23,35 @@ pub fn checked_sub_path(text: &str) -> Result<RelativePath, CodedError> {
         .first()
         .and_then(|path| folder(path))
         .ok_or_else(|| CodedError::new(ErrorCode::SubPathInvalid))
+}
+
+/// Whether the path is a sub path in the tidy form that [`checked_sub_path`] gives; a client that
+/// skips the check cannot slip `../x`, `/abs` or `a//b` past the core.
+fn is_tidy(path: &RelativePath) -> bool {
+    checked_sub_path(path.as_str()).is_ok_and(|tidy| tidy == *path)
+}
+
+/// Whether the source of a sub project is the folder of its main project plus the sub path. The
+/// caller composed it; the core does not trust that.
+///
+/// # Errors
+/// `PRJ-107` if it is not.
+pub fn check_source(main: &ProjectSource, request: &SubProjectRequest) -> Result<(), CodedError> {
+    let (ProjectSource::Folder(main), ProjectSource::Folder(sub)) = (main, &request.source) else {
+        return Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported));
+    };
+    let expected = std::path::Path::new(main.as_str()).join(
+        request
+            .path
+            .as_str()
+            .split(PATH_SEPARATOR)
+            .collect::<std::path::PathBuf>(),
+    );
+    if std::path::Path::new(sub.as_str()) == expected {
+        Ok(())
+    } else {
+        Err(CodedError::new(ErrorCode::SubPathInvalid))
+    }
 }
 
 /// The first of `taken` that `path` overlaps: the same folder, or one above or below it. This is
@@ -45,6 +75,12 @@ pub fn check_requests(
     let mut paths: Vec<RelativePath> = taken_paths.to_vec();
     let mut names: Vec<&ProjectName> = taken_names.iter().collect();
     for request in requests {
+        if !is_tidy(&request.path) {
+            return Err(CodedError::new(ErrorCode::SubPathInvalid));
+        }
+        if request.name.as_str().contains(SUB_PROJECT_NAME_SEPARATOR) {
+            return Err(CodedError::new(ErrorCode::ProjectNameInvalid));
+        }
         if blocked_by(&paths, &request.path).is_some() {
             return Err(CodedError::new(ErrorCode::SubPathOverlaps));
         }

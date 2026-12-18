@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use codeskimr_application::ids::is_project_number;
 use codeskimr_domain::ProjectId;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use super::consts::APPLICATION_ID;
 use super::consts::{
@@ -220,9 +220,11 @@ impl Registry {
         let number = column_int(project.get())?;
         let conn = self.conn();
         // The sub projects of a main project stand alone when it goes (ADR 0256); removing them
-        // too is a call of its own.
-        conn.execute(PROJECT_DETACH_CHILDREN, params![number])?;
-        conn.execute(PROJECT_DELETE, params![number])?;
+        // too is a call of its own. Both statements are one step.
+        let tx = rusqlite::Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
+        tx.execute(PROJECT_DETACH_CHILDREN, params![number])?;
+        tx.execute(PROJECT_DELETE, params![number])?;
+        tx.commit()?;
         drop(conn);
         self.job_forget(project)?;
         self.instruction_forget(project)

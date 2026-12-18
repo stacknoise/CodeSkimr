@@ -19,6 +19,13 @@ impl Placement {
     /// main project never overlap: a chosen folder blocks every folder above and below it.
     #[must_use]
     pub fn overlaps(path: &RelativePath, other: &RelativePath) -> bool {
-        path == other || path.is_below(other) || other.is_below(path)
+        // Windows and macOS see folders that differ only in case as one, so the rule does too.
+        let fold = |text: &RelativePath| RelativePath::new(text.as_str().to_lowercase());
+        match (fold(path), fold(other)) {
+            (Ok(path), Ok(other)) => {
+                path == other || path.is_below(&other) || other.is_below(&path)
+            }
+            _ => path == other,
+        }
     }
 }
