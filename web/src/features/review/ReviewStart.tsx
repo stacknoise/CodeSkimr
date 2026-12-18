@@ -24,6 +24,7 @@ import {
   setReviewFocus,
 } from "./review";
 import type { ReviewPreview } from "./types";
+import { reviewUnitBlocked } from "./unit";
 import styles from "./Review.module.css";
 
 /** The name of the provider as the user knows it. */
@@ -49,7 +50,12 @@ function factsOf(preview: ReviewPreview): FactItem[] {
   return [
     { label: t(I18N_KEYS.REVIEW_FACT_SYMBOL), value: `${preview.name} (${preview.kind})` },
     { label: t(I18N_KEYS.REVIEW_FACT_SIZE), value: t(I18N_KEYS.REVIEW_FACT_SIZE_VALUE, size) },
-    { label: t(I18N_KEYS.REVIEW_FACT_PATH), value: t(I18N_KEYS.REVIEW_FACT_PATH_VALUE) },
+    {
+      label: t(I18N_KEYS.REVIEW_FACT_PATH),
+      value: t(
+        preview.unit === true ? I18N_KEYS.REVIEW_UNIT_PATH_VALUE : I18N_KEYS.REVIEW_FACT_PATH_VALUE,
+      ),
+    },
     {
       label: t(I18N_KEYS.REVIEW_FACT_PROVIDER),
       value: [providerName(preview.provider), preview.model].join(FACT_JOINER),
@@ -95,8 +101,10 @@ function Instruction(props: { project: number; symbol: number; preview: ReviewPr
         <Focus project={props.project} symbol={props.symbol} />
       </div>
       <p class={styles.instruction}>{props.preview.instruction}</p>
-      <h4 class={styles.heading}>{t(I18N_KEYS.REVIEW_CODE_HEADING)}</h4>
-      <ReviewCode lines={props.preview.code} />
+      <Show when={props.preview.unit !== true}>
+        <h4 class={styles.heading}>{t(I18N_KEYS.REVIEW_CODE_HEADING)}</h4>
+        <ReviewCode lines={props.preview.code} />
+      </Show>
     </section>
   );
 }
@@ -104,6 +112,7 @@ function Instruction(props: { project: number; symbol: number; preview: ReviewPr
 /** The button that sends, the way back to a result that is still there and the notes. */
 function Send(props: {
   provider: string;
+  unit: boolean;
   disabled: boolean;
   hasResult: boolean;
   onStart: () => void;
@@ -113,7 +122,7 @@ function Send(props: {
     <>
       <div class={styles.row}>
         <PrimaryButton disabled={props.disabled} onClick={() => props.onStart()}>
-          {t(I18N_KEYS.REVIEW_START)}
+          {t(props.unit ? I18N_KEYS.REVIEW_UNIT_START : I18N_KEYS.REVIEW_START)}
         </PrimaryButton>
         <Show when={props.hasResult}>
           <Button onClick={() => props.onBack()}>{t(I18N_KEYS.REVIEW_BACK)}</Button>
@@ -156,7 +165,12 @@ export function ReviewStart(props: {
             </div>
             <Send
               provider={preview().provider}
-              disabled={props.starting || reviewPreviewing()}
+              unit={preview().unit === true}
+              disabled={
+                props.starting ||
+                reviewPreviewing() ||
+                (preview().unit === true && reviewUnitBlocked())
+              }
               hasResult={props.hasResult}
               onStart={props.onStart}
               onBack={props.onBack}
