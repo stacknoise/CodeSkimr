@@ -478,3 +478,4 @@ projects-db-about-fingerprints-by-hash = Finds code with the same fingerprint (d
 projects-db-about-pending-references-by-file = Finds the names of one file and of its symbols.
 projects-db-about-index-of = An index of the table {$table}: it makes searching there fast and takes room of its own.
 projects-db-about-autoindex = Made by SQLite to keep the values of the table {$table} unique.
+projects-left-behind = The project is removed, but the copy of the Git project could not be deleted. Probably another program holds a file in it open. Close that program and delete this folder by hand:

@@ -614,6 +614,24 @@ describe("ProjectsScreen", () => {
     expect(activeProject()).toBeNull();
   });
 
+  it("names the folder of a clone that could not be deleted, so the user can delete it", async () => {
+    let removed = false;
+    const folder = "C:\\data\\git\\abc123";
+    serve({
+      "projects.list": () => answer(removed ? [{ ...ROW, id: 2, name: "other" }] : [ROW]),
+      "projects.remove": () => {
+        removed = true;
+        return answer({ project: 1, left_behind: folder });
+      },
+    });
+    openProject(1);
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove project shop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove for good" }));
+    expect(await screen.findByText(folder)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be deleted");
+  });
+
   it("keeps the active project when another one is removed", async () => {
     serve({
       "projects.list": () => answer([ROW, { ...ROW, id: 2, name: "other" }]),

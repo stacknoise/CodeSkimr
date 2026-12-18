@@ -26,6 +26,7 @@ fn a_removed_project_is_gone_from_the_list_and_its_files_stay() {
         .call("projects.remove", json!({ "project": project }))
         .unwrap();
     assert_eq!(removed["project"], project);
+    assert!(removed.get("left_behind").is_none());
     let list = fixture.call("projects.list", Value::Null).unwrap();
     assert_eq!(list.as_array().unwrap().len(), 0);
     assert!(fs::metadata(fixture.root.path().join("app/Calculator.cs")).is_ok());
@@ -73,6 +74,37 @@ fn removing_a_git_project_deletes_its_clone_in_the_data_folder() {
         .call("projects.remove", json!({ "project": 1 }))
         .unwrap();
     assert!(!clone.exists());
+}
+
+#[test]
+fn a_clone_that_cannot_be_deleted_is_named_in_the_answer_and_the_removal_stands() {
+    let fixture = Fixture::installed(None);
+    let url = GitUrl::new("https://example.org/held.git").unwrap();
+    let branch = BranchName::new("main").unwrap();
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let project = Project {
+        id: ProjectId::new(1),
+        name: ProjectName::new("held").unwrap(),
+        source: ProjectSource::Git {
+            url: url.clone(),
+            branch: branch.clone(),
+            credential: None,
+        },
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+    // A file where the cache folder should be: the clone can be neither found nor deleted.
+    let cache_root = fixture.locations.git_cache();
+    fs::create_dir_all(cache_root.parent().unwrap()).unwrap();
+    fs::write(&cache_root, "in the way").unwrap();
+    let expected = GitCache::new(cache_root).checkout_dir(&url, &branch);
+    let removed = fixture
+        .call("projects.remove", json!({ "project": 1 }))
+        .unwrap();
+    assert_eq!(removed["project"], 1);
+    assert_eq!(removed["left_behind"], expected.to_string_lossy().as_ref());
+    let list = fixture.call("projects.list", Value::Null).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 0);
 }
 
 /// A store with one folder project and the command that removes it; `running` reads the

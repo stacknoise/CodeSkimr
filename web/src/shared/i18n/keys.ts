@@ -3555,6 +3555,7 @@ export const I18N_KEYS = {
   PROJECTS_DB_ABOUT_PENDING_REFERENCES_BY_FILE: "projects-db-about-pending-references-by-file",
   PROJECTS_DB_ABOUT_INDEX_OF: "projects-db-about-index-of",
   PROJECTS_DB_ABOUT_AUTOINDEX: "projects-db-about-autoindex",
+  PROJECTS_LEFT_BEHIND: "projects-left-behind",
   NAV_REACH: "nav-reach",
   REACH_TITLE: "reach-title",
   REACH_SUBTITLE: "reach-subtitle",
