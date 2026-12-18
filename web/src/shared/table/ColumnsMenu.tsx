@@ -21,6 +21,7 @@ import {
   MENU_EDGE_PX,
   MENU_GAP_PX,
   MENU_MIN_COLUMNS,
+  MENU_MIN_HEIGHT_PX,
   PIXEL_UNIT,
   ROW_DRAG_TYPE,
   ROW_KEY_DELTA,
@@ -40,7 +41,7 @@ function columnNames(table: HTMLElement): Map<string, string> {
 }
 
 /** Where the menu stands: under the button, ending at its right edge, and no taller than the room
- * left below it, so a long menu scrolls instead of being cut off. */
+ * left below it (but not below a least height), so a long menu scrolls instead of being cut off. */
 function placeUnder(button: HTMLElement | undefined): Record<string, string> {
   const box = button?.getBoundingClientRect();
   return box === undefined
@@ -48,7 +49,7 @@ function placeUnder(button: HTMLElement | undefined): Record<string, string> {
     : {
         top: `${box.bottom + MENU_GAP_PX}${PIXEL_UNIT}`,
         right: `${window.innerWidth - box.right}${PIXEL_UNIT}`,
-        "max-height": `${window.innerHeight - box.bottom - MENU_EDGE_PX}${PIXEL_UNIT}`,
+        "max-height": `${Math.max(window.innerHeight - box.bottom - MENU_EDGE_PX, MENU_MIN_HEIGHT_PX)}${PIXEL_UNIT}`,
       };
 }
 
