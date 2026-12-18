@@ -199,10 +199,10 @@ async function fetchRanking(
 function fetchOwn(project: number, view: Tab, load: [number, AbortSignal]): Promise<void> {
   const [mine, signal] = load;
   if (view === TAB.hotspots) {
-    return fetchHotspots(project, signal, () => mine === latest);
+    return fetchHotspots(project, signal, () => mine === latest, language());
   }
   if (view === TAB.changeCoupling) {
-    return fetchCoupling(project, signal, () => mine === latest);
+    return fetchCoupling(project, signal, () => mine === latest, language());
   }
   if (view === TAB.codeMap) {
     return fetchCodeMap(project, signal, () => mine === latest);

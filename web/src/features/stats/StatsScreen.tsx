@@ -468,7 +468,7 @@ function Body(props: { project: number; tab: Tab }) {
         {(answer) => <HotspotsView project={props.project} answer={answer()} />}
       </Match>
       <Match when={props.tab === TAB.changeCoupling && coupling()}>
-        {(answer) => <CouplingView answer={answer()} />}
+        {(answer) => <CouplingView project={props.project} answer={answer()} />}
       </Match>
       <Match when={!OWN_TABS.includes(props.tab) && statsRanking()}>
         {(answer) => (

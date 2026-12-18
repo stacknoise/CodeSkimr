@@ -15,6 +15,16 @@ const OVERVIEW = {
   complexity: { limit: 10, over_limit: 0, histogram: [] },
 } as unknown as Overview;
 
+/** The one language of the project the tabs are opened for. */
+const CSHARP = {
+  language: "csharp",
+  files: 1,
+  loc: 10,
+  symbols: 3,
+  parse_micros: null,
+  tier: "full",
+} as const;
+
 /** Starts every test of a file of the statistics with a fresh screen state and the English texts. */
 export function useStatsSession(): void {
   useServerSession();
@@ -32,7 +42,7 @@ export async function openStatsTab(
   commands: Record<string, () => Response>,
 ): Promise<void> {
   serve({
-    "projects.list": () => answer([PROJECT_ROW]),
+    "projects.list": () => answer([{ ...PROJECT_ROW, languages: [CSHARP] }]),
     "stats.overview": () => answer(OVERVIEW),
     ...commands,
   });

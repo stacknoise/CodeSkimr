@@ -355,9 +355,9 @@ impl CodeMapRead for SqliteStore {
 
 impl FileHistory for SqliteStore {
     forward! { FileHistory via of_project:
-        fn hotspots(&self, project: ProjectId, window: u32, limit: u32) -> Result<Hotspots, CodedError>;
+        fn hotspots(&self, project: ProjectId, window: u32, limit: u32, language: Option<&LanguageId>) -> Result<Hotspots, CodedError>;
         fn file_series(&self, project: ProjectId, path: &str, window: u32) -> Result<Vec<FilePoint>, CodedError>;
-        fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError>;
+        fn scan_changes(&self, project: ProjectId, window: u32, language: Option<&LanguageId>) -> Result<Vec<ScanChange>, CodedError>;
         fn first_types(&self, project: ProjectId, paths: &[String]) -> Result<Vec<(String, u64)>, CodedError>;
     }
 }

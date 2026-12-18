@@ -124,7 +124,7 @@ Der Reiter „Hotspots“ zeigt, welche Dateien sich oft ändern und zugleich ko
 
 ### Bedienung
 
-- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl, ebenso die Ansicht „Karte“ oder „Tabelle“, jeweils als Dropdown. Gibt es weniger Scans als gewählt, nennt der Text darüber die tatsächliche Zahl („alle 8 bisherigen Scans“).
+- Als Zeitraum stehen die letzten 10, 30 oder 100 Scans zur Wahl, ebenso die Ansicht „Karte“ oder „Tabelle“, jeweils als Dropdown. Das Dropdown **Sprache** zeigt nur die Dateien einer Programmiersprache des Projekts. Gibt es weniger Scans als gewählt, nennt der Text darüber die tatsächliche Zahl („alle 8 bisherigen Scans“).
 - „Tabelle“ zeigt dieselben Dateien als sortierbare Liste mit den Änderungen, der Komplexität jetzt und zu Beginn des Zeitraums, den Zeilen und dem Trend („wird schwerer“, „wird leichter“, „unverändert“).
 - Die Spalte rechts zeigt die Zahlen der gewählten Datei, ihren Rang und die Komplexität über die Scans als Verlauf mit Achsen: ein Punkt je Scan (Datum im Tooltip, Wert am Punkt), gefüllt, wenn sich die Datei in diesem Scan geändert hat.
 - Der Name einer Datei öffnet ihren ersten Typ im Explorer. Hat die Datei keinen Typ, ist der Name ausgegraut und der Tooltip nennt den Grund.
@@ -160,7 +160,7 @@ Der Reiter „Änderungskopplung“ zeigt, welche Dateien sich in denselben Scan
 
 ### Bedienung
 
-- Als Zeitraum stehen die letzten 30, 100 oder 300 Scans zur Wahl, als Mindestzahl gemeinsamer Scans 3, 5, 10 oder 20.
+- Als Zeitraum stehen die letzten 30, 100 oder 300 Scans zur Wahl, als Mindestzahl gemeinsamer Scans 3, 5, 10 oder 20. Das Dropdown **Sprache** schränkt die Paare auf Dateien einer Programmiersprache des Projekts ein.
 - „Nur ohne Abhängigkeit im Code“ zeigt nur die versteckten Paare. Zwei weitere Schalter schalten das Auslassen großer Scans und von Scans nach einem Update ein und aus.
 - Die Spalten lassen sich sortieren. Der Name einer Datei öffnet ihren ersten Typ im Explorer.
 - Die Spalte rechts zeigt die Zahlen des gewählten Paares und seine letzten gemeinsamen Scans mit der Zahl der Dateien, die sich darin geändert haben.

@@ -77,6 +77,17 @@ describe("the tab Hotspots (ADR 0194)", () => {
     });
   });
 
+  it("cuts the files to one language", async () => {
+    await openHotspots();
+    fireEvent.change(await screen.findByLabelText("Language"), { target: { value: "csharp" } });
+    await waitFor(() => {
+      const languages = fetchMock.mock.calls
+        .filter(([path]) => path === "/api/v1/commands/stats.hotspots")
+        .map(([, init]) => JSON.parse((init as RequestInit).body as string).language);
+      expect(languages.at(-1)).toBe("csharp");
+    });
+  });
+
   it("shows a table whose file name opens the explorer", async () => {
     await openHotspots();
     fireEvent.change(await screen.findByRole("combobox", { name: "View" }), {
