@@ -5,6 +5,7 @@ import {
   languageName,
   languageShares,
   parseShare,
+  sharePercent,
   parseTime,
   seconds,
   duration,
@@ -13,6 +14,13 @@ import {
 
 const NOW = 1_800_000_000_000;
 
+describe("sharePercent", () => {
+  it("writes one decimal in the notation of the language", () => {
+    expect(sharePercent(63.4, "de")).toBe("63,4");
+    expect(sharePercent(3, "en")).toBe("3.0");
+  });
+});
+
 describe("languageShares", () => {
   it("adds up to 100 and gives the rounding error to the largest language", () => {
     const shares = languageShares([
@@ -20,13 +28,13 @@ describe("languageShares", () => {
       { language: "typescript", files: 3, loc: 1, symbols: 10, parse_micros: null, tier: "full" },
       { language: "python", files: 3, loc: 1, symbols: 10, parse_micros: null, tier: "full" },
     ]);
-    expect(shares.map((item) => item.percent)).toEqual([34, 33, 33]);
+    expect(shares.map((item) => item.percent)).toEqual([33.4, 33.3, 33.3]);
     expect(shares.map((item) => item.name)).toEqual(["C#", "TypeScript", "Python"]);
   });
 
-  it("leaves out a language with less than half a percent and has no shares without code", () => {
+  it("leaves out a language with less than 0.05 percent and has no shares without code", () => {
     const shares = languageShares([
-      { language: "csharp", files: 9, loc: 9_999, symbols: 10, parse_micros: null, tier: "full" },
+      { language: "csharp", files: 9, loc: 99_999, symbols: 10, parse_micros: null, tier: "full" },
       { language: "xaml", files: 1, loc: 1, symbols: 10, parse_micros: null, tier: "full" },
     ]);
     expect(shares).toHaveLength(1);

@@ -89,7 +89,7 @@ describe("ProjectsScreen", () => {
     expect(screen.getByRole("button", { name: "Open shop" })).toHaveTextContent(/^shopC# · /);
     expect(screen.getByText("433")).toBeInTheDocument();
     expect(screen.getByText("41,208")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "92 %" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "92.2 %" })).toBeInTheDocument();
     expect(screen.getByText("current")).toBeInTheDocument();
     expect(screen.getByText(/^1 project · 433 types/)).toBeInTheDocument();
     expect(screen.getByText(/Enter opens/)).toBeInTheDocument();
