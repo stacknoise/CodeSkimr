@@ -253,6 +253,27 @@ function PartBody(props: { part: Part; symbol: number; kind: string; fallback: J
   );
 }
 
+/** The tab bar and the part that is chosen; `children` is the source or the overview. */
+function Parts(props: {
+  tabs: TabItem<Part>[];
+  part: Part;
+  symbol: number;
+  kind: string;
+  children: JSX.Element;
+}) {
+  return (
+    <>
+      <PartBar tabs={props.tabs} current={props.part} />
+      <PartBody
+        part={props.part}
+        symbol={props.symbol}
+        kind={props.kind}
+        fallback={props.children}
+      />
+    </>
+  );
+}
+
 /** The tab "AI code review" (ADR 0257): greyed with its reason while no AI is set up or the kind
  * has no code of its own. */
 function reviewTab(reviewable: boolean): TabItem<Part> {
@@ -294,10 +315,9 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
     ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
-    <>
-      <PartBar tabs={tabs()} current={part()} />
-      <PartBody part={part()} symbol={props.symbol} kind={props.kind} fallback={props.source} />
-    </>
+    <Parts tabs={tabs()} part={part()} symbol={props.symbol} kind={props.kind}>
+      {props.source}
+    </Parts>
   );
 }
 
@@ -325,9 +345,8 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
     ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
-    <>
-      <PartBar tabs={tabs()} current={part()} />
-      <PartBody part={part()} symbol={props.symbol} kind={props.kind} fallback={props.overview} />
-    </>
+    <Parts tabs={tabs()} part={part()} symbol={props.symbol} kind={props.kind}>
+      {props.overview}
+    </Parts>
   );
 }
