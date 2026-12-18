@@ -58,20 +58,18 @@ export function sortEdges(edges: readonly ModuleEdge[], language: string): Modul
   );
 }
 
+/** How each column reads its value from a row; a column that is not listed sorts by name. */
+const COLUMN_VALUE: Record<string, (row: ModuleRow) => string | number | null> = {
+  [MODULE_COLUMN.layer]: (row) => row.layer,
+  [MODULE_COLUMN.incoming]: (row) => row.incoming,
+  [MODULE_COLUMN.outgoing]: (row) => row.outgoing,
+  [MODULE_COLUMN.stability]: (row) => row.stability,
+  [MODULE_COLUMN.types]: (row) => row.types,
+};
+
 /** The value of a row in a column, `null` where the row has none. */
 function valueOf(row: ModuleRow, column: string): string | number | null {
-  switch (column) {
-    case MODULE_COLUMN.incoming:
-      return row.incoming;
-    case MODULE_COLUMN.outgoing:
-      return row.outgoing;
-    case MODULE_COLUMN.stability:
-      return row.stability;
-    case MODULE_COLUMN.types:
-      return row.types;
-    default:
-      return row.name;
-  }
+  return (COLUMN_VALUE[column] ?? ((found: ModuleRow) => found.name))(row);
 }
 
 /** The rows of the table of modules by the sort of the table, by name while it has none; rows that

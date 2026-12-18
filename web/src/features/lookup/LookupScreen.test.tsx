@@ -214,6 +214,14 @@ describe("the tab Constants and keys", () => {
 describe("the tab Similar code", () => {
   const open = () => fireEvent.click(screen.getByRole("tab", { name: "Similar code" }));
 
+  /** Shows the tab, switches to a function of the project and opens the dialog to choose one. */
+  const openChooser = () => {
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+  };
+
   it("needs code and a language first, and lists the languages alphabetically", () => {
     render(() => <LookupScreen />);
     open();
@@ -268,10 +276,7 @@ describe("the tab Similar code", () => {
 
   it("lets a function be chosen in the search and starts the question with its full name", async () => {
     serve(SIMILAR);
-    render(() => <LookupScreen />);
-    open();
-    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
-    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+    openChooser();
     const request = searchPick();
     expect(request).not.toBeNull();
     request?.onPick({
@@ -286,6 +291,7 @@ describe("the tab Similar code", () => {
     });
     await screen.findByText("add_up");
     expect(sentSimilar()).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
+    expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("Total");
   });
 
   it("lists the functions for a short name and starts the question with the chosen one", async () => {
@@ -321,8 +327,63 @@ describe("the tab Similar code", () => {
     expect(options[0]).toHaveTextContent("formatMoney");
     fireEvent.keyDown(field, { key: "Enter" });
     await screen.findByText("add_up");
-    expect((field as HTMLInputElement).value).toBe("web.src.util.format.formatMoney");
+    expect((field as HTMLInputElement).value).toBe("formatMoney");
     expect(sentSimilar()).toEqual({ project: 7, symbol: "web.src.util.format.formatMoney" });
+  });
+
+  it("lists the functions when the search is started with a part of a name", async () => {
+    const hit = (id: number, name: string) => ({
+      id,
+      name,
+      qualified_name: `app.${name}`,
+      kind: "function",
+      path: "app.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    });
+    fetchMock.mockImplementation((url: unknown) => {
+      const text = String(url);
+      if (/search\.similar$/.test(text))
+        return Promise.resolve(answer({ code: "MCP-202", message: "x" }, 404));
+      return Promise.resolve(
+        answer({ hits: [hit(1, "lineCount"), hit(2, "Line")], files: [], snapshot: SNAPSHOT }),
+      );
+    });
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.input(screen.getByRole("combobox"), { target: { value: "Line" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    expect(screen.getByText(/Several functions match/)).toBeInTheDocument();
+  });
+
+  it("does not look a chosen function up again when the server does not know its name", async () => {
+    const found = {
+      id: 3,
+      name: "Total",
+      qualified_name: "Shop.Cart.Total",
+      kind: "function",
+      path: "cart.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    };
+    fetchMock.mockImplementation((url: unknown) =>
+      Promise.resolve(
+        /search\.similar$/.test(String(url))
+          ? answer({ code: "MCP-202", message: "x" }, 404)
+          : answer({ hits: [found], files: [], snapshot: SNAPSHOT }),
+      ),
+    );
+    openChooser();
+    searchPick()?.onPick(found);
+    await screen.findByRole("alert");
+    const asked = (pattern: RegExp) =>
+      fetchMock.mock.calls.filter(([url]) => pattern.test(String(url))).length;
+    expect(asked(/search\.similar$/)).toBe(1);
+    expect(asked(/search\.query$/)).toBe(0);
   });
 
   it("drops the language when the project changes to one without it", () => {
