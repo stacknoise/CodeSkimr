@@ -89,9 +89,9 @@ fn finds_markers_by_name_and_by_ending_in_their_own_folder() -> TestResult {
     write(dir.path(), "shop/readme.md", "x")?;
     let folders = browser(u64::MAX)?.browse(&folder(dir.path())?, &CancelToken::new())?;
     assert_eq!(at(&folders, "core")?.markers, ["Cargo.toml"]);
-    assert!(at(&folders, "core/src")?.markers.is_empty());
+    assert_eq!(at(&folders, "core/src")?.markers, Vec::<String>::new());
     assert_eq!(at(&folders, "shop")?.markers, ["Shop.CSPROJ"]);
-    assert!(at(&folders, "")?.markers.is_empty());
+    assert_eq!(at(&folders, "")?.markers, Vec::<String>::new());
     Ok(())
 }
 
