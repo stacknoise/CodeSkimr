@@ -116,8 +116,15 @@ impl Command for BrowseProject {
     /// read, `SRC-501` if its files are larger than a scan allows.
     fn execute(&self, request: Request<'_, Self>) -> Result<Browsed, CodedError> {
         access::require(request.principal, Permission::RegisterProject)?;
-        let folder = self.source.folder(request.input.source.trim())?;
-        let taken: Vec<RelativePath> = checked_scope(&[], &request.input.taken, self.max_entries)?
+        self.answer(&request.input)
+    }
+}
+
+impl BrowseProject {
+    /// The folders of the source of `input` with their counts and blocked marks.
+    fn answer(&self, input: &BrowseInput) -> Result<Browsed, CodedError> {
+        let folder = self.source.folder(input.source.trim())?;
+        let taken: Vec<RelativePath> = checked_scope(&[], &input.taken, self.max_entries)?
             .folders()
             .iter()
             .cloned()

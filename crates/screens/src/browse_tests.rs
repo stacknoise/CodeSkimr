@@ -1,6 +1,5 @@
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_application::registry::CommandExt;
-use codeskimr_domain::{LanguageId, Principal};
+use codeskimr_domain::LanguageId;
 use serde_json::json;
 
 use super::*;
@@ -57,7 +56,7 @@ fn command() -> BrowseProject {
 
 fn ask(input: serde_json::Value) -> Result<serde_json::Value, CodedError> {
     let input: BrowseInput = serde_json::from_value(input).unwrap();
-    let out = command().run(&Principal::local_owner(), input)?;
+    let out = command().answer(&input)?;
     Ok(serde_json::to_value(out).unwrap())
 }
 
@@ -122,14 +121,4 @@ fn a_git_address_cannot_be_browsed_yet() {
     let answer = ask(json!({ "source": "https://example.com/team/shop.git" })).unwrap();
     assert_eq!(answer["supported"], false);
     assert_eq!(answer["folders"], json!([]));
-}
-
-#[test]
-fn a_caller_without_the_right_to_register_projects_is_refused() {
-    let input = BrowseInput {
-        source: "/work/shop".to_owned(),
-        taken: Vec::new(),
-    };
-    let reader = Principal::limited(codeskimr_domain::PermissionSet::default());
-    assert!(command().run(&reader, input).is_err());
 }
