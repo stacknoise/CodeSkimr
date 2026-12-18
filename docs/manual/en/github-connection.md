@@ -37,10 +37,6 @@ The sign-in stores a token under a name of your choice, for example `work-github
 - A counter shows how long the code is still valid. "Continue in the background" closes the window; the sign-in still finishes and stays in the list "Sign-ins", where "Open window" shows it again. "Cancel" stores nothing.
 - Afterwards, choose the name in the field **Login** of the window "New project", or scan on the console with `codeskimr scan https://github.com/org/private --credential work-github`.
 
-![Waiting for approval](../../screenshots/credential-login/ui-waiting-petrol.png)
-
-![Signed in](../../screenshots/credential-login/ui-done-petrol.png)
-
 ### What you can read
 
 | Question                                | Answer                                                                                                                     |

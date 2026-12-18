@@ -37,10 +37,6 @@ Die Anmeldung speichert ein Token unter einem Namen Ihrer Wahl, zum Beispiel `wo
 - Ein Zähler zeigt, wie lange der Code noch gilt. „Im Hintergrund weiter“ schließt das Fenster; die Anmeldung wird trotzdem fertig und steht in der Liste „Anmeldungen“, wo „Fenster öffnen“ sie wieder zeigt. „Abbrechen“ speichert nichts.
 - Danach wählen Sie im Fenster „Neues Projekt“ im Feld **Zugangsdaten** den Namen, oder Sie scannen auf der Konsole mit `codeskimr scan https://github.com/org/privat --credential work-github`.
 
-![Warten auf die Bestätigung](../../screenshots/credential-login/ui-waiting-petrol.png)
-
-![Angemeldet](../../screenshots/credential-login/ui-done-petrol.png)
-
 ### Was Sie ablesen können
 
 | Frage                                       | Antwort                                                                                                                              |
