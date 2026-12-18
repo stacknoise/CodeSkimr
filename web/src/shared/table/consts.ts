@@ -76,6 +76,9 @@ export const ROW_DRAG_TYPE = "text/plain";
 export const ROW_KEY_DELTA: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 /** Pixels between the button of the menu and the menu. */
 export const MENU_GAP_PX = 6;
+
+/** The space kept free between the end of the column menu and the lower edge of the window. */
+export const MENU_EDGE_PX = 12;
 /** The icons of the column menu and their size. */
 export const MENU_ICON = { gear: "gear", grip: "grip" } as const;
 export const MENU_ICON_SIZE = 14;

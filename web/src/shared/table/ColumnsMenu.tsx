@@ -18,6 +18,7 @@ import {
   MENU_HOST_ATTRIBUTE,
   MENU_ICON,
   MENU_ICON_SIZE,
+  MENU_EDGE_PX,
   MENU_GAP_PX,
   MENU_MIN_COLUMNS,
   PIXEL_UNIT,
@@ -47,7 +48,7 @@ function placeUnder(button: HTMLElement | undefined): Record<string, string> {
     : {
         top: `${box.bottom + MENU_GAP_PX}${PIXEL_UNIT}`,
         right: `${window.innerWidth - box.right}${PIXEL_UNIT}`,
-        "max-height": `${window.innerHeight - box.bottom - MENU_GAP_PX * 2}${PIXEL_UNIT}`,
+        "max-height": `${window.innerHeight - box.bottom - MENU_EDGE_PX}${PIXEL_UNIT}`,
       };
 }
 
