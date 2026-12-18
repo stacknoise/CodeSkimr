@@ -20,6 +20,15 @@ const OTHER = {
   target: { kind: "class", name: "Shop.Billing.InvoiceWriter" },
 };
 
+/** Serves the board with the given answer for `annotations.list`, and nothing else of note. */
+function serveLists(list: Parameters<typeof serveBodies>[0]["annotations.list"]) {
+  serveBodies({
+    "annotations.list": list,
+    "annotations.summary": () => answer(page([])),
+    "auth.me": () => answer({ name: "Mara" }),
+  });
+}
+
 function serveBoard() {
   serveBodies({
     "annotations.list": (body) => {
@@ -178,11 +187,7 @@ describe("the board of the tasks", () => {
   });
 
   it("shows a hint in the critical view when nothing is marked", async () => {
-    serveBodies({
-      "annotations.list": () => answer(page([], null)),
-      "annotations.summary": () => answer(page([])),
-      "auth.me": () => answer({ name: "Mara" }),
-    });
+    serveLists(() => answer(page([], null)));
     render(() => <BoardScreen />);
     fireEvent.click(await screen.findByRole("button", { name: /^Critical 0/ }));
     expect(await screen.findByText(/Nothing is marked as critical yet/)).toBeTruthy();
@@ -190,19 +195,15 @@ describe("the board of the tasks", () => {
 
   it("reads the notes page by page: the number is known up front, more follow on a click", async () => {
     const second = { ...NOTE, id: 99, text: "Second page note" };
-    serveBodies({
-      "annotations.list": (body) => {
-        if (body.kind === "note") {
-          return answer(
-            body.offset === 0
-              ? { ...page([NOTE], 1), total: 2 }
-              : { ...page([second]), total: 2, offset: 1 },
-          );
-        }
-        return answer(page(body.kind === "task" ? [TASK] : [], null));
-      },
-      "annotations.summary": () => answer(page([])),
-      "auth.me": () => answer({ name: "Mara" }),
+    serveLists((body) => {
+      if (body.kind === "note") {
+        return answer(
+          body.offset === 0
+            ? { ...page([NOTE], 1), total: 2 }
+            : { ...page([second]), total: 2, offset: 1 },
+        );
+      }
+      return answer(page(body.kind === "task" ? [TASK] : [], null));
     });
     render(() => <BoardScreen />);
     fireEvent.click(await screen.findByRole("button", { name: /^Notes 2/ }));
