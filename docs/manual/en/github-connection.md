@@ -44,6 +44,7 @@ The sign-in stores a token under a name of your choice, for example `work-github
 | Is CodeSkimr still waiting for me?      | The state "waiting for approval" with code, page and time left. Then "Signed in", "Sign-in failed" or "Sign-in cancelled". |
 | Is the login stored?                    | "Signed in" names it. Projects pick it in the field "Login".                                                               |
 | Why did the sign-in fail?               | The platform was not reachable, refused, or the code expired (`NET-601`).                                                  |
+| Where do the files of the repository lie? | As a shallow clone (one branch, newest state only) in `%LOCALAPPDATA%\codeskimr\git\`, in a folder named by a hash for each address and branch. `--data-dir` or `CODESKIMR_DATA_DIR` moves the data folder. A new scan updates the clone. |
 | Which rights does the token have?       | The scope `repo`. GitHub has no smaller read scope for private repositories.                                               |
 | Does the token expire?                  | No, if "Expire user access tokens" is off. It lasts until you revoke it at GitHub or delete the app.                      |
 

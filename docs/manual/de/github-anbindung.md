@@ -44,6 +44,7 @@ Die Anmeldung speichert ein Token unter einem Namen Ihrer Wahl, zum Beispiel `wo
 | Wartet CodeSkimr noch auf mich?             | Der Zustand „wartet auf Freigabe“ mit Code, Seite und Restzeit. Danach „Angemeldet“, „Anmeldung fehlgeschlagen“ oder „abgebrochen“. |
 | Ist der Zugang gespeichert?                 | „Angemeldet“ nennt den Namen. Projekte wählen ihn im Feld „Zugangsdaten“.                                                            |
 | Warum ist die Anmeldung fehlgeschlagen?     | Der Anbieter war nicht erreichbar, hat abgelehnt, oder der Code ist abgelaufen (`NET-601`).                                          |
+| Wo liegen die Dateien des Repositorys?      | Als flacher Klon (nur ein Branch, nur der neueste Stand) in `%LOCALAPPDATA%\codeskimr\git\`, in einem Ordner mit einem Hash als Namen je Adresse und Branch. Mit `--data-dir` oder `CODESKIMR_DATA_DIR` verlegen Sie den Datenordner. Ein neuer Scan aktualisiert den Klon. |
 | Welche Rechte hat das Token?                | Den Bereich `repo`. GitHub kennt für private Repositories keinen kleineren Lesebereich.                                              |
 | Läuft das Token ab?                         | Nein, wenn „Expire user access tokens“ aus ist. Es gilt, bis Sie es bei GitHub widerrufen oder die App löschen.                      |
 
