@@ -308,7 +308,8 @@ Owner: `codeskimr`
 
 | Code | Name | Severity | Retryable | Since | Description |
 |---|---|---|---|---|---|
-| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158). |
+| XPL-201 | `symbol_has_no_body` | error | no | 1.1.0 | The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228). |
+| XPL-203 | `source_not_on_machine` | error | no | 1.1.0 | The project is a Git source, so its code is not a folder on this machine and cannot be read to explain it (ADR 0158). |
 | XPL-202 | `language_not_covered` | error | no | 1.1.0 | The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158). |
 | XPL-501 | `file_too_long_to_explain` | error | no | 1.1.0 | The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158). |
 | XPL-301 | `file_changed_since_scan` | error | yes | 1.1.0 | The file of the symbol changed since the newest scan and its lines no longer fit the symbol, so no flow diagram can be drawn; a new scan makes the symbol match the file again (ADR 0158). |

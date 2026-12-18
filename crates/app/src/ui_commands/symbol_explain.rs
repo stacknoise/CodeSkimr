@@ -210,7 +210,7 @@ impl Command for SymbolExplain {
 fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
     match source {
         ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SymbolHasNoBody)),
+        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SourceNotOnMachine)),
     }
 }
 
