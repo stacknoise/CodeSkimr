@@ -154,31 +154,50 @@ fn a_type_has_a_code_view_but_no_flow() {
 fn a_language_without_a_flow_description_is_not_covered() {
     let fixture = Fixture::new();
     fs::write(
-        fixture.root.path().join("app/Tool.kt"),
-        "fun total(prices: List<Int>): Int {\n    return prices.sum()\n}\n",
+        fixture.root.path().join("app/Tool.swift"),
+        "func total(prices: [Int]) -> Int {\n    return prices.reduce(0, +)\n}\n",
     )
     .unwrap();
     let project = added(&fixture);
     let refused = fixture.call(
         "symbols.explain",
-        json!({ "project": project, "name": "total" }),
+        json!({ "project": project, "name": "Tool.total" }),
     );
     assert_eq!(refused.unwrap_err(), "XPL-202");
 }
 
 #[test]
-fn the_code_alone_is_offered_for_a_language_without_a_flow_description() {
+fn a_kotlin_function_has_a_flow_description() {
     let fixture = Fixture::new();
     fs::write(
         fixture.root.path().join("app/Tool.kt"),
-        "fun total(prices: List<Int>): Int {\n    return prices.sum()\n}\n",
+        "fun total(prices: List<Int>): Int {\n    if (prices.isEmpty()) {\n        return 0\n    }\n    return prices.sum()\n}\n",
     )
     .unwrap();
     let project = added(&fixture);
     let out = fixture
         .call(
             "symbols.explain",
-            json!({ "project": project, "name": "total", "mode": "code" }),
+            json!({ "project": project, "name": "total" }),
+        )
+        .unwrap();
+    assert_eq!(out["mode"], "flow");
+    assert!(!out["flow"]["nodes"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn the_code_alone_is_offered_for_a_language_without_a_flow_description() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.root.path().join("app/Tool.swift"),
+        "func total(prices: [Int]) -> Int {\n    return prices.reduce(0, +)\n}\n",
+    )
+    .unwrap();
+    let project = added(&fixture);
+    let out = fixture
+        .call(
+            "symbols.explain",
+            json!({ "project": project, "name": "Tool.total", "mode": "code" }),
         )
         .unwrap();
     assert_eq!(out["mode"], "code");
