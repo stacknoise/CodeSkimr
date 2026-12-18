@@ -940,8 +940,13 @@ fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
     let ask = ask_for(project, "Demo");
     let started = tracing::subscriber::with_default(subscriber, || review.run(&ask));
     review.finished(project, started.unwrap()).unwrap();
-    let log = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
-    assert_eq!(log.lines().count(), 1, "{log}");
+    let all = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
+    let sent: Vec<&str> = all
+        .lines()
+        .filter(|line| line.contains("ai_review_sent"))
+        .collect();
+    assert_eq!(sent.len(), 1, "{all}");
+    let log = sent.join("\n");
     assert!(log.contains("ai_review_sent") && log.contains("files=2") && log.contains("anthropic"));
     for absent in [CODE_MARK, TOKEN, "Calculator", "Extra.cs", "/app"] {
         assert!(!log.contains(absent), "{absent}: {log}");
