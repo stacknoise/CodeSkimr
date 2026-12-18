@@ -3,16 +3,14 @@
 //! It deletes what the app stored about the project: scans, layers, the level 2 confirmation, tool
 //! reports and annotations. It never touches the files of a folder project and never the stored
 //! logins, which other projects may use. The clone of a Git project lies in the app's own data
-//! folder, named by the app after the address and branch, so it is removed with the project. A
-//! clone that cannot be deleted (a program holds a file in it) does not undo the removal; the
-//! answer names its folder, so the screen can ask the user to delete it by hand.
+//! folder, named by the app after the address and branch, so it is removed with the project.
 
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectRemoval, ProjectRepository, ScanLocks};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, ProjectId, ProjectSource};
+use codeskimr_domain::{Permission, ProjectId};
 use codeskimr_source::GitCache;
 use serde::{Deserialize, Serialize};
 
@@ -31,8 +29,7 @@ pub struct RemoveInput {
 pub struct Removed {
     /// Id of the project that is gone.
     pub project: u64,
-    /// The folder of the clone of a Git project that could not be deleted and is still there;
-    /// left out when nothing is left behind.
+    /// The clone of a Git project that could not be deleted; left out when none stays.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub left_behind: Option<String>,
 }
@@ -70,30 +67,11 @@ impl Command for RemoveProject {
         let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
-        let left_behind = self.forget_clone(id, &project.source);
+        let left_behind =
+            GitCache::new(self.context.locations.git_cache()).left_behind(&project.source);
         Ok(Removed {
             project: id.get(),
             left_behind,
         })
-    }
-}
-
-impl RemoveProject {
-    /// Deletes the clone of a Git project and returns its folder if it is still there. The
-    /// project is gone already, so a clone that cannot be deleted is logged and reported in the
-    /// answer, not turned into a failure of the removal.
-    fn forget_clone(&self, id: ProjectId, source: &ProjectSource) -> Option<String> {
-        let ProjectSource::Git { url, branch, .. } = source else {
-            return None;
-        };
-        let cache = GitCache::new(self.context.locations.git_cache());
-        let error = cache.remove_checkout(url, branch).err()?;
-        tracing::warn!(project = id.get(), kind = ?error.kind());
-        Some(
-            cache
-                .checkout_dir(url, branch)
-                .to_string_lossy()
-                .into_owned(),
-        )
     }
 }
