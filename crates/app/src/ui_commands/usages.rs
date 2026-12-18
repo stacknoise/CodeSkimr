@@ -201,7 +201,6 @@ pub struct UsagesPorts {
     pub(super) reports: Arc<dyn ScanReportStore>,
     pub(super) bridges: Arc<dyn BridgeSource>,
     pub(super) max_depth: u32,
-    /// Where the files of a project are read: its folder, or the clone of a Git project.
     pub(super) roots: ProjectRoots,
 }
 

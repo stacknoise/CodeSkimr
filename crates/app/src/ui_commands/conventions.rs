@@ -67,16 +67,6 @@ pub(super) struct ProjectCheck {
 }
 
 impl ConventionsPorts {
-    /// The folder of a project: its own, or for a Git project the clone of the last fetch.
-    ///
-    /// # Errors
-    /// `PRJ-101` for a Git project that has no clone yet.
-    pub(super) fn root_of(&self, source: &ProjectSource) -> Result<FolderPath, CodedError> {
-        ProjectRoots::new(&self.locations)
-            .of(source)
-            .ok_or_else(|| CodedError::new(ErrorCode::ProjectSourceInvalid))
-    }
-
     /// The folder of a folder project, for the functions that write into it.
     ///
     /// # Errors
@@ -91,7 +81,7 @@ impl ConventionsPorts {
     /// Checks the whole folder of a project, with one run per project at a time.
     ///
     /// # Errors
-    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project without a clone, `PRJ-304` for a second run,
+    /// `PRJ-201` for an unknown project, `PRJ-101` for a Git project with no clone, `PRJ-304` for a second run,
     /// and the coded failures of the check.
     pub(super) fn check_project(
         &self,
@@ -99,7 +89,8 @@ impl ConventionsPorts {
         project: u64,
     ) -> Result<ProjectCheck, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        let root = self.root_of(&project.source)?;
+        let root = ProjectRoots::new(&self.locations)
+            .of_or(&project.source, ErrorCode::ProjectSourceInvalid)?;
         let run = self.running.begin(project.id.get())?;
         let checked = check_folder(&root, &[], principal, (&self.global, &self.locations))?;
         Ok(ProjectCheck {
@@ -132,8 +123,7 @@ impl Command for ConventionsCheck {
     /// # Errors
     /// - `AUTH-401` without the right to read source.
     /// - `PRJ-304` if a check of the project is running already.
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project that was not fetched yet (it
-    ///   is checked in its clone).
+    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project that has no clone yet.
     /// - The coded failure of the configuration, the language packs or the file discovery.
     fn execute(&self, request: Request<'_, Self>) -> Result<Value, CodedError> {
         access::require(request.principal, Permission::ReadSource)?;

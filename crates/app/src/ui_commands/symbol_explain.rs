@@ -12,8 +12,8 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
-    QualifiedName, SymbolId, SymbolKind,
+    FlowEdgeKind, FlowGraph, FlowKind, Permission, Principal, ProjectId, QualifiedName, SymbolId,
+    SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -26,7 +26,6 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
-use crate::project_roots::ProjectRoots;
 
 /// The views of the tab "Explanation" (ADR 0158).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -207,13 +206,6 @@ impl Command for SymbolExplain {
     }
 }
 
-/// The folder of the project: its own, or for a Git source the clone of the last fetch.
-fn folder_of(roots: &ProjectRoots, source: &ProjectSource) -> Result<FolderPath, CodedError> {
-    roots
-        .of(source)
-        .ok_or_else(|| CodedError::new(ErrorCode::SymbolHasNoBody))
-}
-
 /// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
 /// symbol, or the language is not covered.
 fn unreadable(stale: Option<bool>) -> CodedError {
@@ -289,7 +281,9 @@ impl SymbolExplain {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = folder_of(&explorer.roots, &project.source)?;
+        let root = explorer
+            .roots
+            .of_or(&project.source, ErrorCode::SymbolHasNoBody)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {

@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use codeskimr_application::error::CodedError;
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, ProjectSource};
 use codeskimr_source::GitCache;
 
@@ -35,6 +37,18 @@ impl ProjectRoots {
         }
     }
 
+    /// The folder of `source`, or the failure `code` for a Git source without a clone.
+    ///
+    /// # Errors
+    /// `code`, if no folder can be named.
+    pub(crate) fn of_or(
+        &self,
+        source: &ProjectSource,
+        code: ErrorCode,
+    ) -> Result<FolderPath, CodedError> {
+        self.of(source).ok_or_else(|| CodedError::new(code))
+    }
+
     /// The same as [`Self::path_of`], as the text type that the readers of source take.
     pub(crate) fn of(&self, source: &ProjectSource) -> Option<FolderPath> {
         let path = self.path_of(source)?;
@@ -47,14 +61,14 @@ fn path_text(path: &Path) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use codeskimr_domain::{BranchName, GitUrl};
 
     const REPOSITORY: &str = "https://example.org/shop.git";
     const BRANCH: &str = "main";
 
-    fn locations(root: &Path) -> Locations {
+    pub(crate) fn locations(root: &Path) -> Locations {
         Locations {
             bases: Vec::new(),
             program_dir: None,
