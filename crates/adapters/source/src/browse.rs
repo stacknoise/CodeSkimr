@@ -2,7 +2,7 @@
 //! lines per folder and the marker files of each folder. It parses nothing and stores nothing.
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 
 use codeskimr_application::cancel::CancelToken;
@@ -82,13 +82,14 @@ impl WalkBrowser {
         let Some(language) = self.languages.detect(entry.path()) else {
             return Ok(());
         };
-        *bytes = bytes.saturating_add(entry.metadata().map_or(0, |data| data.len()));
+        let size = entry.metadata().map_or(0, |data| data.len());
+        *bytes = bytes.saturating_add(size);
         if *bytes > self.config.max_total_bytes {
             return Err(SourceError::TooLarge {
                 limit_bytes: self.config.max_total_bytes,
             });
         }
-        let lines = count_lines(entry.path())
+        let lines = count_lines(entry.path(), size)
             .map_err(|_| SourceError::PathNotFound { path: root.clone() })?;
         *slot.languages.entry(language.clone()).or_default() += 1;
         slot.lines += lines;
@@ -136,8 +137,10 @@ fn folder_of(base: &Path, file: &Path) -> Option<String> {
 }
 
 /// The number of lines of a file: the line breaks, plus one for a last line without a break.
-fn count_lines(path: &Path) -> std::io::Result<u64> {
-    let mut reader = BufReader::with_capacity(BROWSE_BUFFER_BYTES, open_regular(path)?);
+fn count_lines(path: &Path, size: u64) -> std::io::Result<u64> {
+    // Reads no more than the size that was counted against the limit, even if the file grows.
+    let file = open_regular(path)?.take(size);
+    let mut reader = BufReader::with_capacity(BROWSE_BUFFER_BYTES, file);
     let (mut lines, mut last) = (0_u64, None);
     loop {
         let chunk = reader.fill_buf()?;

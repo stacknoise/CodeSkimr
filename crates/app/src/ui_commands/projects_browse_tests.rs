@@ -96,6 +96,7 @@ fn a_taken_folder_blocks_the_folders_above_and_below_it() {
         json!({ "reason": "contains", "by": "src/backend" })
     );
     assert!(blocked("src/web").is_null());
+    assert!(blocked("").is_null());
 }
 
 #[test]
