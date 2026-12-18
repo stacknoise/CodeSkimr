@@ -21,6 +21,21 @@ fn count_in_window(
     conn.query_row(query, values, |row| row.get(0))
 }
 
+/// One row of `HOTSPOT_FILES`.
+fn hotspot_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<HotspotFile> {
+    let cols = Cols::new(row);
+    Ok(HotspotFile {
+        path: cols.take()?,
+        changes: small(cols.take()?),
+        complexity: small(cols.take()?),
+        complexity_before: cols.take::<Option<i64>>()?.map(small),
+        loc: small(cols.take()?),
+        first_type: cols
+            .take::<Option<i64>>()?
+            .and_then(|id| u64::try_from(id).ok()),
+    })
+}
+
 impl FileHistory for ProjectDb {
     fn hotspots(
         &self,
@@ -40,19 +55,7 @@ impl FileHistory for ProjectDb {
                 .prepare_cached(sql::HOTSPOT_FILES)?
                 .query_map(
                     params![id, i64::from(window), i64::from(limit), language],
-                    |row| {
-                        let cols = Cols::new(row);
-                        Ok(HotspotFile {
-                            path: cols.take()?,
-                            changes: small(cols.take()?),
-                            complexity: small(cols.take()?),
-                            complexity_before: cols.take::<Option<i64>>()?.map(small),
-                            loc: small(cols.take()?),
-                            first_type: cols
-                                .take::<Option<i64>>()?
-                                .and_then(|id| u64::try_from(id).ok()),
-                        })
-                    },
+                    hotspot_file,
                 )?
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(Hotspots {

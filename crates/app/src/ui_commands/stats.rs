@@ -708,13 +708,7 @@ impl StatsOverview {
             return Ok(OverviewOut::default());
         };
         let ports = &self.ports;
-        let all = RankingQuery {
-            ranking: Ranking::Unused,
-            kinds: KindGroup::All,
-            language: language_of(input.language.as_deref())?,
-            include_tests: tests,
-            order: UsageOrder::Certain,
-        };
+        let all = RankingQuery::overview(tests, language_of(input.language.as_deref())?);
         tracked.check()?;
         let (unused, unused_top) = self.unused_out(&snapshot, &all, input.project)?;
         tracked.step(OVERVIEW_UNUSED_DONE, OVERVIEW_STEPS);

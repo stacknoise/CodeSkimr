@@ -552,11 +552,11 @@ impl CodeStatistics for ProjectDb {
         query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError> {
-        Ok(
+        let answer =
             self.answer_statistics(snapshot, setup.test_names, Reader::Shared, |conn| {
                 summary(conn, snapshot, query)
-            })?,
-        )
+            })?;
+        Ok(answer)
     }
 }
 
@@ -698,25 +698,12 @@ fn references_in(languages: &[LanguageReferences], only: &LanguageId) -> (u64, u
         })
 }
 
-fn summary(
+/// The certain and the probable references of the whole project.
+fn project_references(
     conn: &Connection,
-    snapshot: SnapshotId,
-    query: &RankingQuery,
-) -> StorageResult<StatisticsSummary> {
-    let raw = column_int(snapshot.get())?;
-    let include_tests = query.include_tests;
-    let filter = Filter::in_language(raw, include_tests, query.language.as_ref());
-    let languages = language_references(conn, raw, include_tests)?;
-    if let Some(only) = &query.language {
-        let (certain, probable) = references_in(&languages, only);
-        return Ok(StatisticsSummary {
-            ranked: ranked_count(conn, &filter)?,
-            certain_references: certain,
-            probable_references: probable,
-            histogram: complexity_bars(filter.complexity(conn)?),
-            languages,
-        });
-    }
+    raw: i64,
+    include_tests: bool,
+) -> StorageResult<(u64, u64)> {
     let mut state = conn.prepare_cached(sql::STATISTICS_STATE)?;
     let (mut certain, mut probable): (i64, i64) = state.query_row(params![raw], |row| {
         Ok((
@@ -734,10 +721,29 @@ fn summary(
         certain = certain.saturating_add(test_certain);
         probable = probable.saturating_add(test_probable);
     }
+    Ok((
+        u64::try_from(certain).unwrap_or_default(),
+        u64::try_from(probable).unwrap_or_default(),
+    ))
+}
+
+fn summary(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    query: &RankingQuery,
+) -> StorageResult<StatisticsSummary> {
+    let raw = column_int(snapshot.get())?;
+    let include_tests = query.include_tests;
+    let filter = Filter::in_language(raw, include_tests, query.language.as_ref());
+    let languages = language_references(conn, raw, include_tests)?;
+    let (certain, probable) = match &query.language {
+        Some(only) => references_in(&languages, only),
+        None => project_references(conn, raw, include_tests)?,
+    };
     Ok(StatisticsSummary {
         ranked: ranked_count(conn, &filter)?,
-        certain_references: u64::try_from(certain).unwrap_or_default(),
-        probable_references: u64::try_from(probable).unwrap_or_default(),
+        certain_references: certain,
+        probable_references: probable,
         histogram: complexity_bars(filter.complexity(conn)?),
         languages,
     })
