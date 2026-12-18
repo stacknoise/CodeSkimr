@@ -2,6 +2,9 @@
 //! kind each one is, read through the port that the explanation uses.
 
 #[cfg(test)]
+#[path = "common/flow_samples.rs"]
+mod samples;
+#[cfg(test)]
 #[path = "common/flow.rs"]
 mod support;
 
@@ -9,6 +12,7 @@ mod support;
 mod tests {
     use codeskimr_domain::{FlowCase, FlowItem};
 
+    use super::samples::check_samples;
     use super::support::{at, branch_over, else_if_items, loop_over, read_as, step};
 
     const FILE: &str = "Order.kt";
@@ -17,80 +21,41 @@ mod tests {
     fun total(d: Discount?): Int {
         var sum = 0
         for (l in lines) {
-            sum += l.price
-        }
-        if (d != null && sum > d.min) {
+            sum += l.price }
+        if (d != null && sum > d.min)
+        {
             sum -= d.amount
         }
         return maxOf(sum, 0)
     }
 }";
 
-    #[test]
-    fn a_function_reads_as_the_pack_describes_it() {
-        let wanted = vec![
-            step(2),
-            loop_over(3, 5, vec![step(4)]),
-            branch_over(6, 8, vec![step(7)]),
-            FlowItem::Return(at(9, 9)),
-        ];
-        assert_eq!(read_as(FILE, TOTAL, 1, 10), Some(wanted));
-    }
-
-    #[test]
-    fn a_loop_around_a_when_with_else_reads_as_its_kinds() {
-        let text = "class C {
+    const RUN: &str = "class C {
     fun run(x: Int) {
         while (x > 0) {
             when (x) {
                 1 -> {
                     a()
-                    continue
-                }
-                2, 3 -> break
-                else -> return
+                    continue }
+                2 -> {
+                    break }
+                else -> {
+                    return }
             }
         }
-    }
-}";
-        let switch = FlowItem::Switch {
-            head: at(3, 3),
-            span: at(3, 10),
-            cases: vec![
-                FlowCase {
-                    items: vec![step(5), FlowItem::Continue],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Break],
-                },
-                FlowCase {
-                    items: vec![FlowItem::Return(at(9, 9))],
-                },
-            ],
-            has_default: true,
-        };
-        let wanted = vec![loop_over(2, 11, vec![switch])];
-        assert_eq!(read_as(FILE, text, 1, 12), Some(wanted));
-    }
-
-    #[test]
-    fn a_try_with_a_handler_and_a_finally_and_a_throw_read_as_their_kinds() {
-        let text = "class C {
-    fun run() {
         try { go() } catch (e: Exception) { fix() } finally { done() }
         throw IllegalStateException()
     }
 }";
-        let wanted = vec![
-            FlowItem::Try {
-                span: at(2, 2),
-                body: vec![step(2)],
-                handlers: vec![vec![step(2)]],
-                finally: vec![step(2)],
-            },
-            FlowItem::Throw(at(3, 3)),
-        ];
-        assert_eq!(read_as(FILE, text, 1, 4), Some(wanted));
+
+    #[test]
+    fn functions_read_as_the_pack_describes_them() {
+        check_samples(FILE, TOTAL, RUN);
+    }
+
+    #[test]
+    fn no_body_inside_the_lines_gives_nothing() {
+        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
     }
 
     #[test]
@@ -176,20 +141,7 @@ mod tests {
     #[test]
     fn a_secondary_constructor_reads_like_a_function_body() {
         let text = "class C(val x: Int) {\n    constructor() : this(1) {\n        if (x < 0) {\n            throw IllegalArgumentException()\n        }\n        init()\n    }\n}";
-        let wanted = vec![
-            FlowItem::Branch {
-                condition: at(2, 2),
-                span: at(2, 4),
-                then: vec![FlowItem::Throw(at(3, 3))],
-                otherwise: Vec::new(),
-            },
-            step(5),
-        ];
+        let wanted = vec![branch_over(2, 4, vec![FlowItem::Throw(at(3, 3))]), step(5)];
         assert_eq!(read_as(FILE, text, 1, 6), Some(wanted));
-    }
-
-    #[test]
-    fn no_body_inside_the_lines_gives_nothing() {
-        assert_eq!(read_as(FILE, TOTAL, 11, 11), None);
     }
 }
