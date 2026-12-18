@@ -17,23 +17,28 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{AiAnswer, AnswerLanguage, ReviewFocus};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{JobKind, Principal, ProjectId};
-use codeskimr_screens::explain_review::{Finding, SentRange, parse};
 
-use super::consts::{LOG_AI_REVIEW_SENT, REVIEW_POLL_MS};
-use super::explain_ai_inflight::{InflightGuard, Refused};
-use super::review_ai::{
-    CodeLineOut, FindingOut, Prepared, ReviewAi, ReviewAiPorts, ReviewAsk, ReviewCancelOut,
-    ReviewGetOut, ReviewRef, ReviewStartInput, ReviewStartOut, SentFileOut, request_of,
+use crate::consts::{LOG_AI_REVIEW_SENT, REVIEW_POLL_MS};
+use crate::explain_gate::provider_label;
+use crate::explain_inflight::{InflightGuard, Refused};
+use crate::explain_review::{Finding, SentRange, parse};
+use crate::review_ai::{
+    CodeLineOut, FindingOut, Prepared, ReviewAi, ReviewAsk, ReviewCancelOut, ReviewGetOut,
+    ReviewRef, ReviewStartInput, ReviewStartOut, SentFileOut, request_of,
 };
-use super::review_ai_store::{ReviewEntry, ReviewState, SentFile};
-use super::symbol_explain_ai::provider_label;
-use crate::job_mirror::now_ms;
+use crate::review_ai_ports::{ReviewAiPorts, now_ms};
+use crate::review_ai_store::{ReviewEntry, ReviewState, SentFile};
 
 impl ReviewAi {
     /// Starts the review as a background job and returns its number. The text is built again
     /// from the files; it is sent only if it has the digest that a preview handed out, which is
     /// used up by this call.
-    pub(super) fn start(
+    ///
+    /// # Errors
+    /// The errors of `preview`, `XPL-404` if the digest is not the one of a preview that is still
+    /// valid or the confirmation of the files does not match, and `XPL-604` if too many requests
+    /// run.
+    pub fn start(
         &self,
         principal: Principal,
         input: &ReviewStartInput,
@@ -122,11 +127,7 @@ impl ReviewAi {
     ///
     /// # Errors
     /// `XPL-204` if the review is not in memory; the error of a review that failed.
-    pub(super) fn get(
-        &self,
-        principal: Principal,
-        input: &ReviewRef,
-    ) -> Result<ReviewGetOut, CodedError> {
+    pub fn get(&self, principal: Principal, input: &ReviewRef) -> Result<ReviewGetOut, CodedError> {
         codeskimr_application::access::require(
             &principal,
             codeskimr_domain::Permission::ExplainAi,
@@ -142,7 +143,7 @@ impl ReviewAi {
     ///
     /// # Errors
     /// `XPL-204` if the review is not in memory.
-    pub(super) fn cancel(
+    pub fn cancel(
         &self,
         principal: Principal,
         input: &ReviewRef,
@@ -242,7 +243,7 @@ fn finding_out(finding: &Finding) -> FindingOut {
 }
 
 /// What the background thread of a review needs.
-pub(super) struct Worker {
+pub(crate) struct Worker {
     ports: Arc<ReviewAiPorts>,
     id: u64,
     project: u64,

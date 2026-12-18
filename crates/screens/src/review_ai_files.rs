@@ -8,31 +8,31 @@
 
 use std::collections::BTreeMap;
 
+use crate::explain_pseudocode::numbered;
+use crate::explain_review_text::{
+    file_block, looks_generated, name_matches, path_is_plain, sensitive_patterns,
+};
 use codeskimr_application::config::ExplainAi;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{SymbolDetail, SymbolKey};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, RelativePath, SnapshotId, SymbolId, SymbolKind};
-use codeskimr_screens::explain_review_text::{
-    file_block, looks_generated, name_matches, numbered_lines, path_is_plain, sensitive_patterns,
-};
+use codeskimr_domain::{FolderPath, LINE_OFFSET, RelativePath, SnapshotId, SymbolId, SymbolKind};
 
-use super::consts::{
+use crate::consts::{
     EXPLAIN_FILE_MAX_LINES, FILE_STATUS_GENERATED, FILE_STATUS_INCLUDED, FILE_STATUS_LEFT_OUT,
-    LINE_OFFSET, REASON_CONTENT, REASON_NAME, REASON_UNREADABLE, REVIEW_FILE_MAX_BYTES,
+    LINE_JOIN, REASON_CONTENT, REASON_NAME, REASON_UNREADABLE, REVIEW_FILE_MAX_BYTES,
     REVIEW_UNIT_MAX_FILES, REVIEW_UNIT_MAX_MEMBERS,
 };
-use super::explorer::ExplorerPorts;
-use crate::redact::redact;
+use crate::review_ai_ports::{Redactor, ReviewAiPorts};
 
 /// Whether a symbol is a unit that has no text of its own and is reviewed by its files.
-pub(super) const fn is_unit(kind: SymbolKind) -> bool {
+pub(crate) const fn is_unit(kind: SymbolKind) -> bool {
     matches!(kind, SymbolKind::Module | SymbolKind::Namespace)
 }
 
 /// Whether a file is sent by default, and why a file is not sent at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum FileStatus {
+pub(crate) enum FileStatus {
     /// Sent unless the user unticks it.
     Included,
     /// Looks generated: not sent unless the user ticks it.
@@ -43,7 +43,7 @@ pub(super) enum FileStatus {
 
 impl FileStatus {
     /// The word the answer names the status by.
-    pub(super) const fn label(self) -> &'static str {
+    pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::Included => FILE_STATUS_INCLUDED,
             Self::Generated => FILE_STATUS_GENERATED,
@@ -52,7 +52,7 @@ impl FileStatus {
     }
 
     /// Why the file is left out, for a file that is.
-    pub(super) const fn reason(self) -> Option<&'static str> {
+    pub(crate) const fn reason(self) -> Option<&'static str> {
         match self {
             Self::LeftOut(reason) => Some(reason),
             _ => None,
@@ -60,29 +60,29 @@ impl FileStatus {
     }
 
     /// Whether the user may tick the file.
-    pub(super) const fn can_be_sent(self) -> bool {
+    pub(crate) const fn can_be_sent(self) -> bool {
         !matches!(self, Self::LeftOut(_))
     }
 }
 
 /// One file of the set of a unit.
 #[derive(Debug, Clone)]
-pub(super) struct UnitFile {
+pub(crate) struct UnitFile {
     /// The number of the file in the set, counted from 0 in the order of the paths.
-    pub(super) id: u32,
+    pub(crate) id: u32,
     /// The path below the root of the project.
-    pub(super) path: String,
+    pub(crate) path: String,
     /// The language of the file.
-    pub(super) language: String,
+    pub(crate) language: String,
     /// Whether and why it is sent.
-    pub(super) status: FileStatus,
+    pub(crate) status: FileStatus,
     /// The lines, empty for a file that is left out (its text is dropped at once).
-    pub(super) lines: Vec<String>,
+    pub(crate) lines: Vec<String>,
 }
 
 impl UnitFile {
     /// The text that is sent for the file.
-    pub(super) fn block(&self) -> String {
+    pub(crate) fn block(&self) -> String {
         file_block(&self.path, &self.lines)
     }
 }
@@ -90,11 +90,11 @@ impl UnitFile {
 /// The symbols that make up the unit: a namespace is declared in every file that names it, one
 /// symbol each, so the unit is all symbols of the snapshot with its kind and its qualified name.
 fn parts_of(
-    explorer: &ExplorerPorts,
+    ports: &ReviewAiPorts,
     snapshot: SnapshotId,
     unit: &SymbolDetail,
 ) -> Result<Vec<SymbolId>, CodedError> {
-    let mut parts: Vec<SymbolId> = explorer
+    let mut ids: Vec<SymbolId> = ports
         .outline
         .outline(snapshot)?
         .into_iter()
@@ -103,10 +103,10 @@ fn parts_of(
         })
         .map(|node| node.id)
         .collect();
-    if !parts.contains(&unit.symbol.id) {
-        parts.push(unit.symbol.id);
+    if !ids.contains(&unit.symbol.id) {
+        ids.push(unit.symbol.id);
     }
-    Ok(parts)
+    Ok(ids)
 }
 
 /// The files of the members of `unit`: the members of all its parts and those of the modules and
@@ -116,14 +116,14 @@ fn parts_of(
 /// # Errors
 /// `XPL-503` if the unit has more files than a review offers.
 fn member_paths(
-    explorer: &ExplorerPorts,
+    ports: &ReviewAiPorts,
     snapshot: SnapshotId,
     unit: &SymbolDetail,
 ) -> Result<BTreeMap<String, String>, CodedError> {
     let mut found = BTreeMap::new();
     let mut queue: Vec<SymbolId> = Vec::new();
-    for part in parts_of(explorer, snapshot, unit)? {
-        let full = explorer.index.symbol(snapshot, &SymbolKey::Id(part))?;
+    for part in parts_of(ports, snapshot, unit)? {
+        let full = ports.index.symbol(snapshot, &SymbolKey::Id(part))?;
         queue.extend(
             full.iter()
                 .flat_map(|full| full.members.iter().map(|m| m.id)),
@@ -135,14 +135,14 @@ fn member_paths(
         if visited > REVIEW_UNIT_MAX_MEMBERS {
             return Err(CodedError::new(ErrorCode::ReviewTooLongToSend));
         }
-        let Some(card) = explorer.index.symbol_card(snapshot, id)? else {
+        let Some(card) = ports.index.symbol_card(snapshot, id)? else {
             continue;
         };
         found
             .entry(card.path.to_string())
             .or_insert_with(|| card.language.to_string());
         if is_unit(card.symbol.kind) {
-            let full = explorer.index.symbol(snapshot, &SymbolKey::Id(id))?;
+            let full = ports.index.symbol(snapshot, &SymbolKey::Id(id))?;
             queue.extend(
                 full.iter()
                     .flat_map(|full| full.members.iter().map(|m| m.id)),
@@ -159,17 +159,17 @@ fn member_paths(
 ///
 /// # Errors
 /// `XPL-503` if the unit has more files than a review offers; a coded failure of the index.
-pub(super) fn unit_files(
-    explorer: &ExplorerPorts,
+pub(crate) fn unit_files(
+    ports: &ReviewAiPorts,
     (root, snapshot): (&FolderPath, SnapshotId),
     (unit, settings): (&SymbolDetail, &ExplainAi),
 ) -> Result<Vec<UnitFile>, CodedError> {
     let sensitive = sensitive_patterns();
-    member_paths(explorer, snapshot, unit)?
+    member_paths(ports, snapshot, unit)?
         .into_iter()
         .zip(0_u32..)
         .map(|((path, language), id)| {
-            let (status, lines) = judge(explorer, root, &path, (&sensitive, settings));
+            let (status, lines) = judge(ports, root, &path, (&sensitive, settings));
             UnitFile {
                 id,
                 path,
@@ -184,7 +184,7 @@ pub(super) fn unit_files(
 
 /// Reads the file `path` and says whether it is sent. A file that is left out keeps no text.
 fn judge(
-    explorer: &ExplorerPorts,
+    ports: &ReviewAiPorts,
     root: &FolderPath,
     path: &str,
     (sensitive, settings): (&[&str], &ExplainAi),
@@ -198,10 +198,10 @@ fn judge(
     if name_matches(path, sensitive) {
         return (FileStatus::LeftOut(REASON_NAME), Vec::new());
     }
-    let Some(lines) = read_lines(explorer, root, &relative) else {
+    let Some(lines) = read_lines(ports, root, &relative) else {
         return (FileStatus::LeftOut(REASON_UNREADABLE), Vec::new());
     };
-    if holds_secret(path, &lines) {
+    if holds_secret(ports.redact, path, &lines) {
         return (FileStatus::LeftOut(REASON_CONTENT), Vec::new());
     }
     let markers = (
@@ -217,11 +217,11 @@ fn judge(
 /// All lines of the file as it is now, or `None` if it cannot be read (it is gone, it is no
 /// regular file inside the root, or it is too big).
 fn read_lines(
-    explorer: &ExplorerPorts,
+    ports: &ReviewAiPorts,
     root: &FolderPath,
     path: &RelativePath,
 ) -> Option<Vec<String>> {
-    let excerpt = explorer
+    let excerpt = ports
         .text
         .excerpt(
             root,
@@ -234,21 +234,17 @@ fn read_lines(
 }
 
 /// Whether the masking of the log would change `text` (ADR 0187 point 8).
-pub(super) fn holds_secret_text(text: &str) -> bool {
+pub(crate) fn holds_secret_text(redact: Redactor, text: &str) -> bool {
     redact(text) != text
 }
 
 /// Whether the text of the file, as it is sent, is one that the masking of the log would change
 /// (ADR 0187 point 8). The plain lines and the numbered ones are both looked at.
-pub(super) fn holds_secret(path: &str, lines: &[String]) -> bool {
-    let plain = lines.join(super::consts::LINE_JOIN);
-    redact(&plain) != plain
-        || {
-            let sent = file_block(path, lines);
-            redact(&sent) != sent
-        }
-        || {
-            let numbered = numbered_lines(lines, LINE_OFFSET);
-            redact(&numbered) != numbered
-        }
+pub(crate) fn holds_secret(redact: Redactor, path: &str, lines: &[String]) -> bool {
+    let plain = lines.join(LINE_JOIN);
+    let sent = file_block(path, lines);
+    let numbered = numbered(lines, LINE_OFFSET);
+    [plain, sent, numbered]
+        .iter()
+        .any(|text| holds_secret_text(redact, text))
 }

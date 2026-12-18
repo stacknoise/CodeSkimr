@@ -11,9 +11,10 @@ use codeskimr_codes::ErrorCode;
 use serde::{Deserialize, Serialize};
 
 use crate::consts::{
-    FENCE_MARK, LINE_JOIN, REVIEW_MAX_FINDINGS, REVIEW_MAX_TEXT_CHARS, REVIEW_MAX_TITLE_CHARS,
-    SEVERITY_HIGH, SEVERITY_LOW, SEVERITY_MEDIUM, SEVERITY_NOTE, TEXT_LINE_END, TEXT_TAB,
+    REVIEW_MAX_FINDINGS, REVIEW_MAX_TEXT_CHARS, REVIEW_MAX_TITLE_CHARS, SEVERITY_HIGH,
+    SEVERITY_LOW, SEVERITY_MEDIUM, SEVERITY_NOTE, TEXT_LINE_END, TEXT_TAB,
 };
+use crate::explain_pseudocode::strip_fence;
 
 /// How serious a finding is, as the model says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -29,16 +30,17 @@ pub enum Severity {
     Note,
 }
 
+/// The words of the severities, in the order of the variants of `Severity`.
+const SEVERITY_LABELS: &[&str] = &[SEVERITY_HIGH, SEVERITY_MEDIUM, SEVERITY_LOW, SEVERITY_NOTE];
+
 impl Severity {
     /// The word the answer names the severity by.
     #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::High => SEVERITY_HIGH,
-            Self::Medium => SEVERITY_MEDIUM,
-            Self::Low => SEVERITY_LOW,
-            Self::Note => SEVERITY_NOTE,
-        }
+    pub fn label(self) -> &'static str {
+        SEVERITY_LABELS
+            .get(self as usize)
+            .copied()
+            .unwrap_or(SEVERITY_NOTE)
     }
 }
 
@@ -138,16 +140,6 @@ fn plain(text: &str) -> String {
         .to_owned()
 }
 
-/// The text without a code fence around it, which some models add although they are told not to.
-fn strip_fence(text: &str) -> &str {
-    let trimmed = text.trim();
-    let Some(inner) = trimmed.strip_prefix(FENCE_MARK) else {
-        return trimmed;
-    };
-    let body = inner.split_once(LINE_JOIN).map_or(inner, |(_, rest)| rest);
-    body.trim_end().trim_end_matches(FENCE_MARK).trim()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,16 +171,28 @@ mod tests {
     }
 
     #[test]
+    fn every_severity_has_its_own_word() {
+        let severities = [
+            (Severity::High, SEVERITY_HIGH),
+            (Severity::Medium, SEVERITY_MEDIUM),
+            (Severity::Low, SEVERITY_LOW),
+            (Severity::Note, SEVERITY_NOTE),
+        ];
+        for (severity, word) in severities {
+            assert_eq!(severity.label(), word);
+        }
+    }
+
+    #[test]
     fn a_range_inside_the_sent_lines_is_linked_and_any_other_is_not() {
-        let text = r#"[{"severity":"high","title":"A","text":"a","file":null,"first_line":10,"last_line":12},
-            {"severity":"low","title":"B","text":"b","file":null,"first_line":9,"last_line":12},
-            {"severity":"note","title":"C","text":"c","file":null,"first_line":20,"last_line":21},
-            {"severity":"medium","title":"D","text":"d","file":null,"first_line":12,"last_line":11}]"#;
-        let found = parse(text, &symbol()).unwrap();
-        assert_eq!(found[0].first_line, Some(10));
-        assert_eq!(found[0].last_line, Some(12));
-        assert!(found[1..].iter().all(|item| item.first_line.is_none()));
-        assert_eq!(found[3].title, "D");
+        let linked = |first, last| {
+            let found = parse(&entry("null", first, last), &symbol()).unwrap();
+            (found[0].first_line, found[0].last_line)
+        };
+        assert_eq!(linked(10, 12), (Some(10), Some(12)));
+        for outside in [(9, 12), (20, 21), (12, 11)] {
+            assert_eq!(linked(outside.0, outside.1), (None, None), "{outside:?}");
+        }
     }
 
     #[test]
@@ -228,7 +232,7 @@ mod tests {
     fn a_code_fence_around_the_list_is_taken_off_and_an_empty_list_is_an_answer() {
         let fenced = format!("```json\n{}\n```", entry("null", 10, 10));
         assert_eq!(parse(&fenced, &symbol()).unwrap().len(), 1);
-        assert!(parse("[]", &symbol()).unwrap().is_empty());
+        assert_eq!(parse("[]", &symbol()).unwrap(), Vec::new());
     }
 
     #[test]

@@ -19,17 +19,17 @@ use codeskimr_domain::{JobKind, JobStatus, Principal};
 use codeskimr_storage::SqliteStore;
 use serde_json::json;
 
-use super::explain_ai_inflight::AiInflight;
-use super::review_ai::{
-    ReviewAi, ReviewAiPorts, ReviewAsk, ReviewGetOut, ReviewPreviewInput, ReviewPreviewOut,
-    ReviewRef, ReviewStartInput, SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview,
+use codeskimr_screens::explain_inflight::AiInflight;
+use codeskimr_screens::review_ai::{
+    ReviewAi, ReviewAsk, ReviewGetOut, ReviewPreviewInput, ReviewPreviewOut, ReviewRef,
+    ReviewStartInput, SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview,
     SymbolReviewAiStart,
 };
-use super::review_ai_store::ReviewStore;
-use super::symbol_explain_ports;
-use super::tests::{Fixture, added, member_id};
+
 use crate::job_mirror::now_ms;
 use crate::principal;
+use crate::ui_commands::tests::{Fixture, added, member_id};
+use crate::ui_commands::{review_ai_ports, symbol_explain_ports};
 
 /// The token that the secret check must catch.
 const TOKEN: &str = "ghp_0123456789abcdefghijklmnopqrstuvwxyz0123";
@@ -122,6 +122,8 @@ struct Review {
     command: ReviewAi,
     provider: Arc<Provider>,
     activity: Activity,
+    /// The settings as the program holds them now; a test may change them after the preview.
+    settings: Arc<Mutex<ExplainAi>>,
 }
 
 /// More files for the unit `Demo`: a second class, a generated one, one with a sensitive name,
@@ -159,24 +161,24 @@ fn review_with(
     config.explain.ai.enabled = true;
     config.explain.ai.provider = AiProvider::Anthropic;
     edit(&mut config.explain.ai);
-    let settings = config.explain.ai.clone();
+    let settings = Arc::new(Mutex::new(config.explain.ai.clone()));
+    let current = Arc::clone(&settings);
     let activity = Activity::new(EventBus::new(), now_ms);
-    let ports = ReviewAiPorts {
-        explain: symbol_explain_ports(&store, &config, &fixture.locations),
-        provider: Arc::clone(&provider) as Arc<dyn AiExplainer>,
-        settings: Arc::new(move || settings.clone()),
-        digest: Arc::new(codeskimr_parsing::Blake3Digest),
-        inflight: Arc::new(AiInflight::default()),
-        activity: Some(activity.clone()),
-        store: Arc::new(ReviewStore::default()),
-    };
+    let ports = review_ai_ports(
+        symbol_explain_ports(&store, &config, &fixture.locations),
+        (
+            Arc::clone(&provider) as Arc<dyn AiExplainer>,
+            Arc::new(move || current.lock().unwrap().clone()),
+            Arc::new(AiInflight::default()),
+        ),
+        Some(activity.clone()),
+    );
     Review {
         fixture,
-        command: ReviewAi {
-            ports: Arc::new(ports),
-        },
+        command: ReviewAi::new(Arc::new(ports)),
         provider,
         activity,
+        settings,
     }
 }
 
@@ -242,12 +244,16 @@ impl Review {
     }
 }
 
-fn single() -> (Review, u64, u64) {
+/// A review of the function `Add`, with the settings edited by `edit`.
+fn single_with(edit: impl FnOnce(&mut ExplainAi), provider: Arc<Provider>) -> (Review, u64, u64) {
     let fixture = Fixture::new();
     let project = added(&fixture);
     let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(fixture, |_| (), Provider::new(Ok(findings_answer()), true));
-    (review, project, add)
+    (review_with(fixture, edit, provider), project, add)
+}
+
+fn single() -> (Review, u64, u64) {
+    single_with(|_| (), Provider::new(Ok(findings_answer()), true))
 }
 
 fn unit() -> (Review, u64) {
@@ -496,15 +502,10 @@ fn a_text_above_the_limit_is_refused_and_not_cut() {
 }
 
 fn single_with_limit(limit: u32) -> (Review, u64, u64) {
-    let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(
-        fixture,
+    single_with(
         |s| s.review_max_chars = limit,
         Provider::new(Ok("[]".to_owned()), true),
-    );
-    (review, project, add)
+    )
 }
 
 #[test]
@@ -603,33 +604,16 @@ fn a_unit_needs_the_confirmation_of_its_number_of_files() {
 }
 
 #[test]
-fn the_digest_changes_with_the_model() {
-    let digest_with = |model: &str| {
-        let fixture = Fixture::new();
-        let project = added(&fixture);
-        let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-        let model = model.to_owned();
-        let review = review_with(
-            fixture,
-            move |settings| settings.anthropic_model = model,
-            Provider::new(Ok("[]".to_owned()), true),
-        );
-        let ports = Arc::clone(&review.command.ports);
-        let ask = by_symbol(project, add);
-        let prepared = review.command.prepare(who(), &ask).unwrap();
-        let hash = |number: &str| {
-            ReviewAi {
-                ports: Arc::clone(&ports),
-            }
-            .digest_of(&prepared, (&ask, "instruction"), number)
-            .unwrap()
-        };
-        (hash("1"), hash("2"))
-    };
-    let (first, again) = digest_with("model-a");
-    let (second, _) = digest_with("model-b");
-    assert_ne!(first, second);
-    assert_ne!(first, again);
+fn a_digest_is_bound_to_the_model_that_the_preview_named() {
+    let (review, project, add) = single();
+    let ask = by_symbol(project, add);
+    let shown = review.preview(&ask).unwrap();
+    review.settings.lock().unwrap().anthropic_model = "another-model".to_owned();
+    assert_eq!(
+        review.start(&ask, &shown.digest, None).unwrap_err(),
+        ErrorCode::AiPreviewNotConfirmed
+    );
+    assert!(review.provider.asked().is_empty());
 }
 
 #[test]
@@ -747,10 +731,7 @@ fn a_review_that_is_gone_or_belongs_to_another_project_is_not_in_memory() {
 
 #[test]
 fn a_review_that_runs_shows_in_the_job_list_with_its_symbol_and_number() {
-    let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(fixture, |_| (), Provider::new(Ok(findings_answer()), false));
+    let (review, project, add) = single_with(|_| (), Provider::new(Ok(findings_answer()), false));
     let ask = by_symbol(project, add);
     let id = review.run(&ask).unwrap();
     let rows = review.activity.list();
@@ -771,10 +752,7 @@ fn a_review_that_runs_shows_in_the_job_list_with_its_symbol_and_number() {
 
 #[test]
 fn a_review_that_is_stopped_stays_stopped_when_the_answer_comes_late() {
-    let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(fixture, |_| (), Provider::new(Ok(findings_answer()), false));
+    let (review, project, add) = single_with(|_| (), Provider::new(Ok(findings_answer()), false));
     let id = review.run(&by_symbol(project, add)).unwrap();
     let reference = ReviewRef { project, id };
     assert!(review.command.cancel(who(), &reference).unwrap().cancelled);
@@ -790,10 +768,7 @@ fn a_review_that_is_stopped_stays_stopped_when_the_answer_comes_late() {
 
 #[test]
 fn the_stop_of_the_job_list_stops_the_review_too() {
-    let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(fixture, |_| (), Provider::new(Ok("[]".to_owned()), false));
+    let (review, project, add) = single_with(|_| (), Provider::new(Ok("[]".to_owned()), false));
     let id = review.run(&by_symbol(project, add)).unwrap();
     let row = review.activity.list()[0].id;
     assert!(review.activity.cancel(row));
@@ -857,11 +832,7 @@ fn wait_failed(
 
 #[test]
 fn a_provider_that_fails_gives_its_code_and_nothing_else() {
-    let fixture = Fixture::new();
-    let project = added(&fixture);
-    let add = member_id(&fixture, project, "Add").as_u64().unwrap();
-    let review = review_with(
-        fixture,
+    let (review, project, add) = single_with(
         |_| (),
         Provider::new(Err(ErrorCode::AiProviderUnreachable), true),
     );
@@ -952,14 +923,6 @@ impl Write for Sink {
     }
 }
 
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Sink {
-    type Writer = Self;
-
-    fn make_writer(&'a self) -> Self {
-        self.clone()
-    }
-}
-
 #[test]
 fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
     let fixture = Fixture::new();
@@ -968,7 +931,10 @@ fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
     let review = review_with(fixture, |_| (), Provider::new(Ok("[]".to_owned()), true));
     let sink = Sink::default();
     let subscriber = tracing_subscriber::fmt()
-        .with_writer(sink.clone())
+        .with_writer({
+            let sink = sink.clone();
+            move || sink.clone()
+        })
         .with_ansi(false)
         .finish();
     let ask = ask_for(project, "Demo");

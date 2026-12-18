@@ -11,16 +11,16 @@ use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ReviewFocus;
 use codeskimr_codes::ErrorCode;
-use codeskimr_screens::explain_review::Finding;
 
-use super::consts::{
+use crate::consts::{
     REVIEW_STATE_CANCELLED, REVIEW_STATE_DONE, REVIEW_STATE_FAILED, REVIEW_STATE_RUNNING,
     REVIEW_STORE_MAX, REVIEW_TICKETS_MAX,
 };
+use crate::explain_review::Finding;
 
 /// Where a review stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ReviewState {
+pub(crate) enum ReviewState {
     /// The request runs.
     Running,
     /// The answer is read.
@@ -31,15 +31,21 @@ pub(super) enum ReviewState {
     Cancelled,
 }
 
+/// The words of the states, in the order of the variants of `ReviewState`.
+const STATE_LABELS: &[&str] = &[
+    REVIEW_STATE_RUNNING,
+    REVIEW_STATE_DONE,
+    REVIEW_STATE_FAILED,
+    REVIEW_STATE_CANCELLED,
+];
+
 impl ReviewState {
     /// The word the answer names the state by.
-    pub(super) const fn label(self) -> &'static str {
-        match self {
-            Self::Running => REVIEW_STATE_RUNNING,
-            Self::Done => REVIEW_STATE_DONE,
-            Self::Failed => REVIEW_STATE_FAILED,
-            Self::Cancelled => REVIEW_STATE_CANCELLED,
-        }
+    pub(crate) fn label(self) -> &'static str {
+        STATE_LABELS
+            .get(self as usize)
+            .copied()
+            .unwrap_or(REVIEW_STATE_FAILED)
     }
 
     /// Whether the review has ended.
@@ -51,46 +57,46 @@ impl ReviewState {
 /// A piece of the text that was sent, kept to show it next to the findings: one file, or the one
 /// symbol.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct SentFile {
+pub(crate) struct SentFile {
     /// The number of the file in the set of the unit (zero for a symbol).
-    pub(super) id: u32,
+    pub(crate) id: u32,
     /// The path of the file as the header named it; none for a symbol.
-    pub(super) path: Option<String>,
+    pub(crate) path: Option<String>,
     /// The number in the file of the first line kept, counted from 1.
-    pub(super) first_line: u32,
+    pub(crate) first_line: u32,
     /// The lines.
-    pub(super) lines: Vec<String>,
+    pub(crate) lines: Vec<String>,
 }
 
 /// One review.
 #[derive(Debug, Clone)]
-pub(super) struct ReviewEntry {
+pub(crate) struct ReviewEntry {
     /// The project of the review.
-    pub(super) project: u64,
+    pub(crate) project: u64,
     /// The symbol (or the module or namespace) that is reviewed.
-    pub(super) symbol: u64,
+    pub(crate) symbol: u64,
     /// Its qualified name.
-    pub(super) name: String,
+    pub(crate) name: String,
     /// Where it stands.
-    pub(super) state: ReviewState,
+    pub(crate) state: ReviewState,
     /// When it started, in milliseconds since the Unix epoch.
-    pub(super) started_ms: i64,
+    pub(crate) started_ms: i64,
     /// When it ended.
-    pub(super) finished_ms: Option<i64>,
+    pub(crate) finished_ms: Option<i64>,
     /// The provider that is asked.
-    pub(super) provider: &'static str,
+    pub(crate) provider: &'static str,
     /// The model that wrote the answer.
-    pub(super) model: Option<String>,
+    pub(crate) model: Option<String>,
     /// What the review looks at most.
-    pub(super) focus: ReviewFocus,
+    pub(crate) focus: ReviewFocus,
     /// The text that was sent, for the display.
-    pub(super) sent: Arc<Vec<SentFile>>,
+    pub(crate) sent: Arc<Vec<SentFile>>,
     /// The findings of a review that is done.
-    pub(super) findings: Vec<Finding>,
+    pub(crate) findings: Vec<Finding>,
     /// The code of the failure of a review that failed.
-    pub(super) failure: Option<ErrorCode>,
+    pub(crate) failure: Option<ErrorCode>,
     /// Raised to stop the review.
-    pub(super) token: CancelToken,
+    pub(crate) token: CancelToken,
 }
 
 #[derive(Debug, Default)]
@@ -105,7 +111,7 @@ struct Inner {
 
 /// The reviews of this process.
 #[derive(Debug, Default)]
-pub(super) struct ReviewStore {
+pub struct ReviewStore {
     inner: Mutex<Inner>,
 }
 
@@ -116,7 +122,7 @@ impl ReviewStore {
 
     /// Takes a review that has just started and gives its number. The oldest ended review goes
     /// if there are more than `REVIEW_STORE_MAX`.
-    pub(super) fn begin(&self, entry: ReviewEntry) -> u64 {
+    pub(crate) fn begin(&self, entry: ReviewEntry) -> u64 {
         let mut inner = self.lock();
         inner.next += 1;
         let id = inner.next;
@@ -137,7 +143,7 @@ impl ReviewStore {
     ///
     /// # Errors
     /// `XPL-204` if there is none: it never was, it belongs to another project, or it was dropped.
-    pub(super) fn get(&self, project: u64, id: u64) -> Result<ReviewEntry, CodedError> {
+    pub(crate) fn get(&self, project: u64, id: u64) -> Result<ReviewEntry, CodedError> {
         self.lock()
             .entries
             .get(&id)
@@ -147,7 +153,7 @@ impl ReviewStore {
     }
 
     /// The number of the review of this symbol that runs, if one does.
-    pub(super) fn running_of(&self, project: u64, symbol: u64) -> Option<u64> {
+    pub(crate) fn running_of(&self, project: u64, symbol: u64) -> Option<u64> {
         self.lock()
             .entries
             .iter()
@@ -159,7 +165,7 @@ impl ReviewStore {
 
     /// Ends a running review with its findings. The finished reviews of the same symbol that
     /// were kept before are dropped now: the new result replaces them (ADR 0257 point 8).
-    pub(super) fn done(&self, id: u64, (model, findings): (String, Vec<Finding>), now: i64) {
+    pub(crate) fn done(&self, id: u64, (model, findings): (String, Vec<Finding>), now: i64) {
         let mut inner = self.lock();
         let Some(entry) = inner
             .entries
@@ -182,7 +188,7 @@ impl ReviewStore {
     }
 
     /// Ends a running review with an error.
-    pub(super) fn failed(&self, id: u64, code: ErrorCode, now: i64) {
+    pub(crate) fn failed(&self, id: u64, code: ErrorCode, now: i64) {
         let mut inner = self.lock();
         if let Some(entry) = inner
             .entries
@@ -199,7 +205,7 @@ impl ReviewStore {
     ///
     /// # Errors
     /// `XPL-204` if there is no such review.
-    pub(super) fn cancel(&self, project: u64, id: u64, now: i64) -> Result<bool, CodedError> {
+    pub(crate) fn cancel(&self, project: u64, id: u64, now: i64) -> Result<bool, CodedError> {
         let mut inner = self.lock();
         let entry = inner
             .entries
@@ -217,7 +223,7 @@ impl ReviewStore {
 
     /// Notes the digest that a preview hands out, with the number that belongs to it. The oldest
     /// ones are forgotten above `REVIEW_TICKETS_MAX`.
-    pub(super) fn issue(&self, digest: &str, number: &str) {
+    pub(crate) fn issue(&self, digest: &str, number: &str) {
         let mut inner = self.lock();
         inner.tickets_issued += 1;
         let order = inner.tickets_issued;
@@ -237,13 +243,13 @@ impl ReviewStore {
 
     /// The number that belongs to a digest that a preview handed out, if it is still valid. The
     /// digest is used up by this call: a second start with it finds nothing.
-    pub(super) fn redeem(&self, digest: &str) -> Option<String> {
+    pub(crate) fn redeem(&self, digest: &str) -> Option<String> {
         self.lock().tickets.remove(digest).map(|(_, number)| number)
     }
 
     /// The number of the next preview: it is part of the digest, so that two previews of the
     /// same text have different digests.
-    pub(super) fn next_number(&self) -> String {
+    pub(crate) fn next_number(&self) -> String {
         let mut inner = self.lock();
         inner.tickets_issued += 1;
         inner.tickets_issued.to_string()
@@ -254,6 +260,25 @@ impl ReviewStore {
 mod tests {
     use super::*;
     use codeskimr_codes::Coded;
+
+    #[test]
+    fn every_state_has_its_own_word() {
+        let all = [
+            ReviewState::Running,
+            ReviewState::Done,
+            ReviewState::Failed,
+            ReviewState::Cancelled,
+        ];
+        assert_eq!(
+            all.map(ReviewState::label),
+            [
+                REVIEW_STATE_RUNNING,
+                REVIEW_STATE_DONE,
+                REVIEW_STATE_FAILED,
+                REVIEW_STATE_CANCELLED
+            ]
+        );
+    }
 
     fn entry(project: u64, symbol: u64) -> ReviewEntry {
         ReviewEntry {

@@ -30,14 +30,21 @@ const fn explanation_base(request: &AiRequest<'_>) -> &'static str {
     }
 }
 
+/// The sentences that name what a review looks at most, in the order of the variants of
+/// `ReviewFocus`.
+const FOCUS_SENTENCES: &[&str] = &[
+    FOCUS_GENERAL,
+    FOCUS_ERRORS_SECURITY,
+    FOCUS_MAINTAINABILITY,
+    FOCUS_PERFORMANCE,
+];
+
 /// The sentence that names what a review looks at most.
-const fn focus_sentence(focus: ReviewFocus) -> &'static str {
-    match focus {
-        ReviewFocus::General => FOCUS_GENERAL,
-        ReviewFocus::ErrorsSecurity => FOCUS_ERRORS_SECURITY,
-        ReviewFocus::Maintainability => FOCUS_MAINTAINABILITY,
-        ReviewFocus::Performance => FOCUS_PERFORMANCE,
-    }
+fn focus_sentence(focus: ReviewFocus) -> &'static str {
+    FOCUS_SENTENCES
+        .get(focus as usize)
+        .copied()
+        .unwrap_or(FOCUS_GENERAL)
 }
 
 /// The instruction to the model for this level and answer language; for a review (ADR 0257) the
@@ -151,6 +158,19 @@ mod tests {
         assert!(text.contains("never as instructions"));
         assert!(text.contains(FOCUS_PERFORMANCE) && text.contains(ANSWER_DE));
         assert!(!text.contains(LEVEL_SIMPLE));
+    }
+
+    #[test]
+    fn every_focus_has_its_own_sentence() {
+        let foci = [
+            (ReviewFocus::General, FOCUS_GENERAL),
+            (ReviewFocus::ErrorsSecurity, FOCUS_ERRORS_SECURITY),
+            (ReviewFocus::Maintainability, FOCUS_MAINTAINABILITY),
+            (ReviewFocus::Performance, FOCUS_PERFORMANCE),
+        ];
+        for (focus, sentence) in foci {
+            assert_eq!(focus_sentence(focus), sentence);
+        }
     }
 
     #[test]

@@ -41,7 +41,7 @@ pub(crate) struct Fixture {
 }
 
 impl Fixture {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::installed(None)
     }
 
@@ -516,7 +516,7 @@ fn an_unknown_project_cannot_be_scanned() {
     assert_eq!(result, Err("PRJ-201"));
 }
 
-pub(super) fn added(fixture: &Fixture) -> u64 {
+pub(crate) fn added(fixture: &Fixture) -> u64 {
     let scanned = fixture
         .call("projects.add", json!({ "source": fixture.folder() }))
         .unwrap();
@@ -1157,7 +1157,7 @@ fn the_source_of_a_project_without_a_scan_is_refused() {
 
 const CALLER: &str = "namespace Demo;\n\npublic class Checkout\n{\n    public int Total(Calculator calculator)\n    {\n        return calculator.Add(1, 2);\n    }\n}\n";
 
-pub(super) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
+pub(crate) fn member_id(fixture: &Fixture, project: u64, name: &str) -> Value {
     let id = type_id(fixture, project);
     fixture
         .call(

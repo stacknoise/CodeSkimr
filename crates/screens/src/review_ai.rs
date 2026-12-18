@@ -11,53 +11,31 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
-    AiExplainer, AiRequest, AiSubject, AnswerLanguage, ContentDigest, DetailLevel, ReviewFocus,
+    AiOutput, AiRequest, AiSubject, AnswerLanguage, DetailLevel, ReviewFocus, SymbolDetail,
 };
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request, UiProof};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, Principal, ProjectId};
-use codeskimr_screens::explain_review::SentRange;
-use codeskimr_screens::explain_review_text::{estimated_tokens, numbered_lines};
+use codeskimr_domain::{LINE_OFFSET, Permission, Principal, SnapshotId};
 use serde::{Deserialize, Serialize};
 
-use super::consts::{
-    KEY_CHECK_CLEAN, LINE_JOIN, LINE_OFFSET, REVIEW_FILE_GAP, REVIEW_FILE_KEY_JOIN,
+use crate::consts::{
+    KEY_CHECK_CLEAN, LANGUAGE_JOIN, LINE_JOIN, REVIEW_FILE_GAP, REVIEW_FILE_KEY_JOIN,
     SYMBOLS_REVIEW_AI_CANCEL, SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION, SYMBOLS_REVIEW_AI_CANCEL_TITLE,
     SYMBOLS_REVIEW_AI_GET, SYMBOLS_REVIEW_AI_GET_DESCRIPTION, SYMBOLS_REVIEW_AI_GET_TITLE,
     SYMBOLS_REVIEW_AI_PREVIEW, SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION,
     SYMBOLS_REVIEW_AI_PREVIEW_TITLE, SYMBOLS_REVIEW_AI_START, SYMBOLS_REVIEW_AI_START_DESCRIPTION,
     SYMBOLS_REVIEW_AI_START_TITLE,
 };
-use super::explain_ai_inflight::AiInflight;
-use super::review_ai_files::{UnitFile, is_unit, unit_files};
-use super::review_ai_store::{ReviewStore, SentFile};
-use super::symbol_explain::{
-    ExplainInput, ExplainMode, SymbolExplain, SymbolExplainPorts, folder_of,
-};
-use super::symbol_explain_ai::{provider_label, settings_in_use};
-use crate::redact::redact;
-
-/// What the four commands need.
-pub struct ReviewAiPorts {
-    /// Reads the symbol, its members and the files.
-    pub(super) explain: Arc<SymbolExplainPorts>,
-    /// Asks the provider.
-    pub(super) provider: Arc<dyn AiExplainer>,
-    /// The settings `explain.ai` as they count now.
-    pub(super) settings: Arc<dyn Fn() -> ExplainAi + Send + Sync>,
-    /// Hashes what the preview shows.
-    pub(super) digest: Arc<dyn ContentDigest>,
-    /// The requests that run now, shared with the explanation (ADR 0199).
-    pub(super) inflight: Arc<AiInflight>,
-    /// The list of jobs of the server.
-    pub(super) activity: Option<Activity>,
-    /// The reviews of this process.
-    pub(super) store: Arc<ReviewStore>,
-}
+use crate::explain_gate::{provider_label, settings_in_use};
+use crate::explain_pseudocode::numbered;
+use crate::explain_review::SentRange;
+use crate::explain_review_text::estimated_tokens;
+use crate::review_ai_files::{UnitFile, holds_secret_text, is_unit, unit_files};
+use crate::review_ai_ports::{ReviewAiPorts, SymbolAsk};
+use crate::review_ai_store::SentFile;
 
 /// Which review is asked for: the symbol, the focus, the language of the answer and, for a module
 /// or a namespace, the files that are ticked.
@@ -268,32 +246,41 @@ pub struct ReviewCancelOut {
 }
 
 /// What a review would send: the text and where it comes from.
-pub(super) struct Prepared {
-    pub(super) detail: codeskimr_application::ports::SymbolDetail,
-    pub(super) unit: bool,
+pub(crate) struct Prepared {
+    pub(crate) detail: SymbolDetail,
+    pub(crate) unit: bool,
     /// The set of files of a unit; empty for a symbol.
-    pub(super) files: Vec<UnitFile>,
+    pub(crate) files: Vec<UnitFile>,
     /// The numbers of the files that are sent, ascending; empty for a symbol.
-    pub(super) selected: Vec<u32>,
-    pub(super) language: String,
-    pub(super) payload: String,
-    pub(super) sent: Vec<SentFile>,
-    pub(super) ranges: Vec<SentRange>,
-    pub(super) lines: u32,
-    pub(super) chars: u32,
-    pub(super) settings: ExplainAi,
+    pub(crate) selected: Vec<u32>,
+    pub(crate) language: String,
+    pub(crate) payload: String,
+    pub(crate) sent: Vec<SentFile>,
+    pub(crate) ranges: Vec<SentRange>,
+    pub(crate) lines: u32,
+    pub(crate) chars: u32,
+    pub(crate) settings: ExplainAi,
 }
 
 /// The four commands share one set of ports.
 pub struct ReviewAi {
-    pub(super) ports: Arc<ReviewAiPorts>,
+    pub(crate) ports: Arc<ReviewAiPorts>,
+}
+
+impl ReviewAi {
+    /// The review over `ports`.
+    #[must_use]
+    pub const fn new(ports: Arc<ReviewAiPorts>) -> Self {
+        Self { ports }
+    }
 }
 
 macro_rules! review_command {
     ($name:ident, $input:ty, $output:ty, $id:expr, $title:expr, $desc:expr, $method:ident) => {
         /// A command of the AI code review (ADR 0257).
         pub struct $name {
-            pub(super) ports: Arc<ReviewAiPorts>,
+            /// What the command reads and asks.
+            pub ports: Arc<ReviewAiPorts>,
         }
 
         impl Command for $name {
@@ -312,10 +299,7 @@ macro_rules! review_command {
             const UI_PROOF: UiProof = UiProof::Required;
 
             fn execute(&self, request: Request<'_, Self>) -> Result<$output, CodedError> {
-                ReviewAi {
-                    ports: Arc::clone(&self.ports),
-                }
-                .$method(*request.principal, &request.input)
+                ReviewAi::new(Arc::clone(&self.ports)).$method(*request.principal, &request.input)
             }
         }
     };
@@ -358,13 +342,12 @@ review_command!(
     cancel
 );
 
-/// The input of the reading of the symbol.
-fn read_input(ask: &ReviewAsk) -> ExplainInput {
-    ExplainInput {
+/// The symbol that the ask names.
+fn symbol_of(ask: &ReviewAsk) -> SymbolAsk {
+    SymbolAsk {
         project: ask.project,
         symbol: ask.symbol,
         name: ask.name.clone(),
-        mode: ExplainMode::Code,
     }
 }
 
@@ -375,19 +358,16 @@ fn count(value: usize) -> u32 {
 
 impl ReviewAi {
     /// What the review of `ask` would send, built from the files as they are now.
-    pub(super) fn prepare(
+    pub(crate) fn prepare(
         &self,
         principal: Principal,
         ask: &ReviewAsk,
     ) -> Result<Prepared, CodedError> {
         let settings = settings_in_use(principal, self.ports.settings.as_ref())?;
         codeskimr_application::access::require(&principal, Permission::ReadSource)?;
-        let reader = SymbolExplain {
-            ports: Arc::clone(&self.ports.explain),
-        };
-        let explorer = &self.ports.explain.explorer;
-        let snapshot = explorer.newest(ask.project)?.id;
-        let detail = reader.find(snapshot, &read_input(ask))?;
+        let reader = &self.ports.reader;
+        let snapshot = reader.newest(ask.project)?;
+        let detail = reader.find(snapshot, &symbol_of(ask))?;
         if is_unit(detail.symbol.kind) {
             self.prepare_unit(ask, (detail, snapshot), settings)
         } else {
@@ -402,15 +382,14 @@ impl ReviewAi {
         ask: &ReviewAsk,
         settings: ExplainAi,
     ) -> Result<Prepared, CodedError> {
-        let reader = SymbolExplain {
-            ports: Arc::clone(&self.ports.explain),
-        };
-        let code = reader.read_declared(principal, &read_input(ask))?;
-        let first = code.span.0.saturating_add(LINE_OFFSET);
-        let lines = code.lines().to_vec();
-        let payload = numbered_lines(&lines, first);
+        let code = self.ports.reader.declared(principal, &symbol_of(ask))?;
+        let first = code.first_line.saturating_add(LINE_OFFSET);
+        let lines = code.lines;
+        let payload = numbered(&lines, first);
         check_size(&payload, settings.review_max_chars)?;
-        if super::review_ai_files::holds_secret_text(&code.text()) || redact(&payload) != payload {
+        let redact = self.ports.redact;
+        if holds_secret_text(redact, &lines.join(LINE_JOIN)) || holds_secret_text(redact, &payload)
+        {
             return Err(CodedError::new(ErrorCode::CodeHoldsASecret));
         }
         let last = first.saturating_add(count(lines.len()).saturating_sub(1));
@@ -442,16 +421,11 @@ impl ReviewAi {
     fn prepare_unit(
         &self,
         ask: &ReviewAsk,
-        (detail, snapshot): (
-            codeskimr_application::ports::SymbolDetail,
-            codeskimr_domain::SnapshotId,
-        ),
+        (detail, snapshot): (SymbolDetail, SnapshotId),
         settings: ExplainAi,
     ) -> Result<Prepared, CodedError> {
-        let explorer = &self.ports.explain.explorer;
-        let project = explorer.projects.project(ProjectId::new(ask.project))?;
-        let root = folder_of(&project.source)?;
-        let files = unit_files(explorer, (root, snapshot), (&detail, &settings))?;
+        let root = self.ports.reader.root(ask.project)?;
+        let files = unit_files(&self.ports, (&root, snapshot), (&detail, &settings))?;
         let selected = choose(&files, ask.files.as_deref())?;
         let chosen: Vec<&UnitFile> = selected
             .iter()
@@ -488,7 +462,7 @@ fn choose(files: &[UnitFile], asked: Option<&[u32]>) -> Result<Vec<u32>, CodedEr
     let mut chosen: Vec<u32> = match asked {
         None => files
             .iter()
-            .filter(|file| file.status == super::review_ai_files::FileStatus::Included)
+            .filter(|file| file.status == crate::review_ai_files::FileStatus::Included)
             .map(|file| file.id)
             .collect(),
         Some(ids) => ids.to_vec(),
@@ -540,7 +514,7 @@ fn languages_of(files: &[&UnitFile]) -> String {
     let mut names: Vec<&str> = files.iter().map(|file| file.language.as_str()).collect();
     names.sort_unstable();
     names.dedup();
-    names.join(", ")
+    names.join(LANGUAGE_JOIN)
 }
 
 /// The model that is asked for `provider`.
@@ -552,7 +526,7 @@ fn model_of(settings: &ExplainAi) -> &str {
 }
 
 /// The request that the provider gets for a review, for the instruction and the call.
-pub(super) fn request_of<'a>(
+pub(crate) fn request_of<'a>(
     language: &'a str,
     code: &'a str,
     (focus, answer_language): (ReviewFocus, AnswerLanguage),
@@ -560,7 +534,7 @@ pub(super) fn request_of<'a>(
     AiRequest {
         language,
         code,
-        output: codeskimr_application::ports::AiOutput::Explanation,
+        output: AiOutput::Explanation,
         subject: AiSubject::Body,
         level: DetailLevel::Precise,
         answer_language,
@@ -570,7 +544,12 @@ pub(super) fn request_of<'a>(
 
 impl ReviewAi {
     /// What the review would send, with the digest that a start needs.
-    pub(super) fn preview(
+    ///
+    /// # Errors
+    /// `PermissionDenied` without the rights `explain_ai` and `read_source`, `XPL-401` and
+    /// `XPL-402` if the AI is not set up, `XPL-403` for a text that holds a secret, `XPL-503` for
+    /// a text that is too long, and the errors of reading the symbol and its files.
+    pub fn preview(
         &self,
         principal: Principal,
         input: &ReviewPreviewInput,
@@ -607,7 +586,7 @@ impl ReviewAi {
     }
 
     /// The instruction that goes with the code.
-    pub(super) fn instruction_of(&self, prepared: &Prepared, ask: &ReviewAsk) -> String {
+    pub(crate) fn instruction_of(&self, prepared: &Prepared, ask: &ReviewAsk) -> String {
         let request = request_of(
             &prepared.language,
             &prepared.payload,
@@ -634,7 +613,7 @@ impl ReviewAi {
     /// files, the provider with its model and address, the language, the focus, the instruction
     /// and the exact text with the file headers, and over `number`, which makes it valid for one
     /// preview and so for one start.
-    pub(super) fn digest_of(
+    pub(crate) fn digest_of(
         &self,
         prepared: &Prepared,
         (ask, instruction): (&ReviewAsk, &str),

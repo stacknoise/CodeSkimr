@@ -44,7 +44,6 @@ mod credentials_tests;
 mod database_sizes;
 #[cfg(test)]
 mod database_sizes_tests;
-mod explain_ai_inflight;
 mod explain_ai_settings;
 #[cfg(test)]
 mod explain_ai_settings_tests;
@@ -121,12 +120,6 @@ mod rename_preview;
 mod retention;
 #[cfg(test)]
 mod retention_tests;
-mod review_ai;
-mod review_ai_files;
-mod review_ai_run;
-mod review_ai_store;
-#[cfg(test)]
-mod review_ai_tests;
 mod rules;
 mod rules_baseline;
 #[cfg(test)]
@@ -252,9 +245,15 @@ use crate::scan_lock::FileScanLocks;
 use codeskimr_screens::conventions_findings::{ConventionsFindings, Found};
 use codeskimr_screens::conventions_runs::Runs;
 use codeskimr_screens::drift::StatsDrift;
+use codeskimr_screens::explain_inflight::AiInflight;
 use codeskimr_screens::explain_search::ExplanationSearch;
 use codeskimr_screens::hotspots::{StatsHotspotSeries, StatsHotspots};
 use codeskimr_screens::register::register_conventions_findings;
+use codeskimr_screens::review_ai::{
+    SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview, SymbolReviewAiStart,
+};
+use codeskimr_screens::review_ai_ports::{ReviewAiPorts, SettingsFn};
+use codeskimr_screens::review_ai_store::ReviewStore;
 use codeskimr_screens::search::{SearchPorts, SearchQuery};
 use codeskimr_storage::SqliteStore;
 #[cfg(test)]
@@ -268,7 +267,6 @@ use credential_login::{CancelLogin, ListLogins, StartLogin};
 use credentials::{DeleteCredential, ListCredentials, SetCredential};
 use database_sizes::ProjectsDatabaseSizes;
 pub(crate) use database_sizes::database_sizes_answer;
-use explain_ai_inflight::AiInflight;
 use explain_ai_settings::{
     AiSettingsFile, AiSetup, ExplainAiCacheClear, ExplainAiKeyDelete, ExplainAiKeySet,
     ExplainAiSave, ExplainAiStatus,
@@ -316,11 +314,6 @@ use projects_rename::{RenameProject, SuggestName};
 use rename_preview::{RenamePreviewCommand, RenamePreviewPorts};
 use retention::{RetentionGet, RetentionSet, RetentionSetRecent};
 pub(crate) use retention::{RetentionLimits, RetentionPorts, console_retention};
-use review_ai::{
-    ReviewAiPorts, SymbolReviewAiCancel, SymbolReviewAiGet, SymbolReviewAiPreview,
-    SymbolReviewAiStart,
-};
-use review_ai_store::ReviewStore;
 pub(crate) use rules::hold;
 use rules::{RulesHold, RulesShow};
 use rules_baseline::{RulesBaselineEdit, RulesBaselineEntries};
@@ -344,7 +337,7 @@ use symbol::ExplorerSymbol;
 pub(crate) use symbol_compare::{CompareSymbolsInput, SideInput};
 use symbol_compare::{SymbolCompare, SymbolComparePorts};
 pub(crate) use symbol_explain::{ExplainInput, ExplainMode};
-use symbol_explain::{SymbolExplain, SymbolExplainPorts};
+use symbol_explain::{ExplainReader, SymbolExplain, SymbolExplainPorts};
 use symbol_explain_ai::{NowOfSymbols, SymbolExplainAi, SymbolExplainAiPorts};
 use symbol_sequence::SymbolSequence;
 use syntax_errors::ScansSyntaxErrors;
@@ -1528,7 +1521,7 @@ fn register_symbol_compare(
 }
 
 /// What the explanation of a symbol reads (ADR 0158); the command and the console share it.
-fn symbol_explain_ports(
+pub(crate) fn symbol_explain_ports(
     store: &Arc<SqliteStore>,
     config: &Config,
     locations: &Locations,
@@ -1610,17 +1603,35 @@ fn register_symbol_explain_ai(
             }),
         },
     )?;
-    let review = Arc::new(ReviewAiPorts {
-        explain: symbol_explain_ports(store, config, locations),
+    let review = Arc::new(review_ai_ports(
+        symbol_explain_ports(store, config, locations),
+        (provider, settings, inflight),
+        Some(activity.clone()),
+    ));
+    add_shared!(registry, ports: review, [SymbolReviewAiPreview, SymbolReviewAiStart, SymbolReviewAiGet, SymbolReviewAiCancel]);
+    register_explain_ai_settings(registry, (config, locations), (secrets, cache))
+}
+
+/// What the AI code review (ADR 0257) reads and asks: the explorer of the explanation, the provider
+/// and the settings that the explanation uses too.
+pub(crate) fn review_ai_ports(
+    explain: Arc<SymbolExplainPorts>,
+    (provider, settings, inflight): (Arc<dyn AiExplainer>, SettingsFn, Arc<AiInflight>),
+    activity: Option<Activity>,
+) -> ReviewAiPorts {
+    ReviewAiPorts {
+        index: Arc::clone(&explain.explorer.index),
+        outline: Arc::clone(&explain.explorer.outline),
+        text: Arc::clone(&explain.explorer.text),
+        reader: Arc::new(ExplainReader(explain)),
+        redact: crate::redact::redact,
         provider,
         settings,
         digest: Arc::new(Blake3Digest),
         inflight,
-        activity: Some(activity.clone()),
+        activity,
         store: Arc::new(ReviewStore::default()),
-    });
-    add_shared!(registry, ports: review, [SymbolReviewAiPreview, SymbolReviewAiStart, SymbolReviewAiGet, SymbolReviewAiCancel]);
-    register_explain_ai_settings(registry, (config, locations), (secrets, cache))
+    }
 }
 
 /// The commands of the screen that sets up the AI explanation (ADR 0187).

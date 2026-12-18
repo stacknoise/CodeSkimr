@@ -11,7 +11,6 @@
 
 use std::sync::Arc;
 
-use codeskimr_application::access;
 use codeskimr_application::activity::Activity;
 use codeskimr_application::config::{AiProvider, ExplainAi};
 use codeskimr_application::error::CodedError;
@@ -26,10 +25,9 @@ use serde::{Deserialize, Serialize};
 
 use super::consts::{
     FORM_OUTLINE, FORM_WHOLE, LINE_OFFSET, LOG_AI_EXPLAIN_SENT, MODE_AI, OUTPUT_EXPLANATION,
-    OUTPUT_PSEUDOCODE, PROVIDER_ANTHROPIC, PROVIDER_LOCAL, PROVIDER_NONE, SYMBOLS_EXPLAIN_AI,
-    SYMBOLS_EXPLAIN_AI_DESCRIPTION, SYMBOLS_EXPLAIN_AI_TITLE,
+    OUTPUT_PSEUDOCODE, SYMBOLS_EXPLAIN_AI, SYMBOLS_EXPLAIN_AI_DESCRIPTION,
+    SYMBOLS_EXPLAIN_AI_TITLE,
 };
-use super::explain_ai_inflight::{AiInflight, Refused};
 use super::symbol_explain::{
     ExplainInput, ExplainMode, SymbolCode, SymbolExplain, SymbolExplainPorts,
 };
@@ -37,6 +35,8 @@ use super::tracked::Tracked;
 use crate::job_mirror::now_ms;
 use crate::redact::redact;
 use codeskimr_screens::explain_cache::{AiCache, answer_digest};
+use codeskimr_screens::explain_gate::{provider_label, settings_in_use};
+use codeskimr_screens::explain_inflight::{AiInflight, Refused};
 use codeskimr_screens::explain_outline::{member_starts, subject_of, subject_word, type_text};
 use codeskimr_screens::explain_pseudocode::{PseudoLine, Span, numbered, parse};
 use codeskimr_screens::explain_search::{AnswerTarget, SymbolFreshness, SymbolNow};
@@ -191,32 +191,6 @@ impl Command for SymbolExplainAi {
 
     fn execute(&self, request: Request<'_, Self>) -> Result<AiExplainOut, CodedError> {
         self.answer(*request.principal, &request.input)
-    }
-}
-
-/// The settings that count now, after the right, the switch and the provider are checked. The
-/// AI explanation and the AI code review (ADR 0257) share this gate.
-pub(super) fn settings_in_use(
-    principal: Principal,
-    current: &(dyn Fn() -> ExplainAi + Send + Sync),
-) -> Result<ExplainAi, CodedError> {
-    access::require(&principal, Permission::ExplainAi)?;
-    let settings = current();
-    if !settings.enabled {
-        return Err(CodedError::new(ErrorCode::AiExplanationSwitchedOff));
-    }
-    if settings.provider == AiProvider::None {
-        return Err(CodedError::new(ErrorCode::AiProviderNotSetUp));
-    }
-    Ok(settings)
-}
-
-/// The word that names the provider in the answer.
-pub(super) const fn provider_label(provider: AiProvider) -> &'static str {
-    match provider {
-        AiProvider::Anthropic => PROVIDER_ANTHROPIC,
-        AiProvider::Local => PROVIDER_LOCAL,
-        AiProvider::None => PROVIDER_NONE,
     }
 }
 

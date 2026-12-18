@@ -3,9 +3,10 @@
 //! files and the check of the content are the business of the command.
 
 use crate::consts::{
-    CHARS_PER_TOKEN, COMMENT_MARK, GLOB_ANY, LINE_JOIN, NUMBER_SEPARATOR, PATH_SEPARATOR,
-    REVIEW_FILE_HEADER, REVIEW_GENERATED_HEAD_LINES, REVIEW_SENSITIVE_NAMES,
+    CHARS_PER_TOKEN, COMMENT_MARK, GLOB_ANY, LINE_JOIN, PATH_SEPARATOR, REVIEW_FILE_HEADER,
+    REVIEW_GENERATED_HEAD_LINES, REVIEW_SENSITIVE_NAMES,
 };
+use crate::explain_pseudocode::numbered;
 
 /// The patterns of the file names that are never sent.
 #[must_use]
@@ -84,24 +85,13 @@ pub fn path_is_plain(path: &str) -> bool {
     !path.is_empty() && !path.chars().any(char::is_control)
 }
 
-/// The lines with their numbers in the file, counted from `first`.
-#[must_use]
-pub fn numbered_lines(lines: &[String], first: u32) -> String {
-    lines
-        .iter()
-        .zip(first..)
-        .map(|(line, number)| format!("{number}{NUMBER_SEPARATOR}{line}"))
-        .collect::<Vec<_>>()
-        .join(LINE_JOIN)
-}
-
 /// One file as the review sends it: the header line with the path, then every line with its
 /// number.
 #[must_use]
 pub fn file_block(path: &str, lines: &[String]) -> String {
     format!(
         "{REVIEW_FILE_HEADER}{path}{LINE_JOIN}{}",
-        numbered_lines(lines, 1)
+        numbered(lines, 1)
     )
 }
 
@@ -217,7 +207,7 @@ mod tests {
     fn a_file_block_names_the_path_and_numbers_every_line() {
         let block = file_block("src/a.rs", &texts(&["one", "two"]));
         assert_eq!(block, "File: src/a.rs\n1: one\n2: two");
-        assert_eq!(numbered_lines(&texts(&["x"]), 10), "10: x");
+        assert_eq!(numbered(&texts(&["x"]), 10), "10: x");
         assert_eq!(estimated_tokens(9), 3);
     }
 }
