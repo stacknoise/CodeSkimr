@@ -97,15 +97,27 @@ input[type="radio"] {
     background: transparent;
 }
 
+/* The thumb colour is a variable so that a theme can change it: the dark theme draws it in the
+ * accent colour (Anton, 2026-12-18), the others keep `--faint`. */
+:root {
+    --scroll-thumb: var(--faint);
+    --scroll-thumb-hover: var(--muted);
+}
+
+[data-theme="dunkel"] {
+    --scroll-thumb: var(--accent);
+    --scroll-thumb-hover: var(--accent-hover);
+}
+
 ::-webkit-scrollbar-thumb {
-    background: var(--faint);
+    background: var(--scroll-thumb);
     border: 2px solid transparent;
     border-radius: var(--radius-card);
     background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--muted);
+    background: var(--scroll-thumb-hover);
     background-clip: content-box;
 }
 
