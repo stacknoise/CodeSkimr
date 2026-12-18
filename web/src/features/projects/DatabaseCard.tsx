@@ -37,6 +37,7 @@ function BreakdownButton(props: { row: ProjectRow }) {
   return (
     <>
       <LinkButton
+        class={styles.link}
         disabled={reason() !== undefined}
         title={reason() ?? t(I18N_KEYS.PROJECTS_DB_SIZES_OPEN_HINT)}
         onClick={() => setOpen(true)}
@@ -61,7 +62,7 @@ function Details(props: { row: ProjectRow; database: Database }) {
           size: size(props.database.size_bytes, currentLanguage()),
         })}
       </p>
-      <LinkButton onClick={() => copier.copy(props.database.path)}>
+      <LinkButton class={styles.link} onClick={() => copier.copy(props.database.path)}>
         {copier.state() === COPY.copied
           ? t(I18N_KEYS.PROJECTS_DB_COPIED)
           : t(I18N_KEYS.PROJECTS_DB_COPY)}
