@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use crate::project_roots::ProjectRoots;
 use codeskimr_application::access;
 use codeskimr_application::cancel::CancelToken;
 use codeskimr_application::config::Config;
@@ -29,7 +30,6 @@ use codeskimr_domain::{
     FolderPath, LanguageId, Permission, Principal, Project, ProjectId, ProjectSource, ScanMode,
     ScanOrigin, SkipReason, Snapshot,
 };
-use crate::project_roots::ProjectRoots;
 use codeskimr_storage::SqliteStore;
 
 use crate::config_files;

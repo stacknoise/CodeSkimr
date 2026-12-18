@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use super::consts::{EXPLORER_OUTLINE, OUTLINE_DESCRIPTION, OUTLINE_TITLE, QUALIFIED_SEPARATOR};
 use super::scope::read_package_description;
 use crate::consts::ABAPGIT_PACKAGE_FILES_MAX;
+use crate::project_roots::ProjectRoots;
 use crate::starting_folders::starting_folder;
 
 /// What the explorer reads: the project repository for the layers, the index for one symbol, the
@@ -44,6 +45,8 @@ pub struct ExplorerPorts {
     pub(super) folder_languages: Vec<codeskimr_domain::LanguageId>,
     /// The folder names that a scan does not enter (`scan.excluded_folders`).
     pub(super) excluded_folders: Vec<String>,
+    /// Where the files of a project are read: its folder, or the clone of a Git project.
+    pub(super) roots: ProjectRoots,
 }
 
 impl ExplorerPorts {

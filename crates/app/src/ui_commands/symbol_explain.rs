@@ -26,6 +26,7 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::freshness::changed_since_scan;
 use super::source::{TokenOut, token_outs};
+use crate::project_roots::ProjectRoots;
 
 /// The views of the tab "Explanation" (ADR 0158).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -206,12 +207,11 @@ impl Command for SymbolExplain {
     }
 }
 
-/// The folder of the project; a Git source has none to read from.
-fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
-    match source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SymbolHasNoBody)),
-    }
+/// The folder of the project: its own, or for a Git source the clone of the last fetch.
+fn folder_of(roots: &ProjectRoots, source: &ProjectSource) -> Result<FolderPath, CodedError> {
+    roots
+        .of(source)
+        .ok_or_else(|| CodedError::new(ErrorCode::SymbolHasNoBody))
 }
 
 /// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
@@ -289,7 +289,7 @@ impl SymbolExplain {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = folder_of(&project.source)?;
+        let root = folder_of(&explorer.roots, &project.source)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
@@ -298,7 +298,7 @@ impl SymbolExplain {
         let span = &detail.symbol.span;
         let (first, last) = (span.start().line, span.end().line);
         let file = explorer.text.excerpt(
-            root,
+            &root,
             &detail.path,
             (LINE_OFFSET, EXPLAIN_FILE_MAX_LINES),
             (EXPLAIN_FILE_MAX_LINES, SOURCE_MAX_BYTES),
@@ -307,7 +307,7 @@ impl SymbolExplain {
             return Err(CodedError::new(ErrorCode::FileTooLongToExplain));
         }
         let stale = changed_since_scan(
-            root,
+            &root,
             &detail.path,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );

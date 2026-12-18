@@ -11,8 +11,8 @@ use codeskimr_application::ports::{SimilarityIndex, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    DiffRow, FolderPath, Permission, Principal, Project, ProjectId, ProjectSource, QualifiedName,
-    RelativePath, RowKind, SymbolId, diff_lines, similarity_percent,
+    DiffRow, FolderPath, Permission, Principal, Project, ProjectId, QualifiedName, RelativePath,
+    RowKind, SymbolId, diff_lines, similarity_percent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +23,7 @@ use super::consts::{
 use super::explorer::ExplorerPorts;
 use super::source::{TokenOut, token_outs};
 use super::symbol::MetricRow;
+use crate::project_roots::ProjectRoots;
 
 /// One side of the comparison: a symbol of the newest scan, or a place in a file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -191,7 +192,7 @@ impl SymbolCompare {
             .explorer
             .projects
             .project(ProjectId::new(input.project))?;
-        let root = folder_of(&project)?;
+        let root = folder_of(&ports.explorer.roots, &project)?;
         let snapshot = ports.explorer.newest(input.project)?.id;
         let left = self.locate(snapshot, &input.left)?;
         let right = self.locate(snapshot, &input.right)?;
@@ -200,8 +201,8 @@ impl SymbolCompare {
         }
         let similarity = self.similarity_of(snapshot, &left, &right)?;
         let (left, right) = (
-            self.read(root, snapshot, left)?,
-            self.read(root, snapshot, right)?,
+            self.read(&root, snapshot, left)?,
+            self.read(&root, snapshot, right)?,
         );
         Ok(assemble(
             left,
@@ -246,12 +247,11 @@ fn same_side(left: &Located, right: &Located) -> bool {
     left.path == right.path && left.range == right.range
 }
 
-/// The folder of the project; a Git source has none to read from.
-fn folder_of(project: &Project) -> Result<&FolderPath, CodedError> {
-    match &project.source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::NoCodeToCompare)),
-    }
+/// The folder of the project: its own, or for a Git source the clone of the last fetch.
+fn folder_of(roots: &ProjectRoots, project: &Project) -> Result<FolderPath, CodedError> {
+    roots
+        .of(&project.source)
+        .ok_or_else(|| CodedError::new(ErrorCode::NoCodeToCompare))
 }
 
 impl SymbolCompare {
