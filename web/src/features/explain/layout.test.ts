@@ -277,4 +277,33 @@ describe("the words of the ways back", () => {
     expect(wide).toBeGreaterThan(loopRight + 2 * GEOMETRY.loopLane);
     expect(back?.labelX).toBeLessThan(wide);
   });
+
+  it("keeps the way back right of a forward edge that runs past the loop on the right", () => {
+    // 1 -yes-> 5 runs past the rows of the loop 2 .. 3 on its way to 5.
+    const nodes = [
+      node("start"),
+      node("decision"),
+      node("loop"),
+      node("step"),
+      node("step"),
+      node("end"),
+    ];
+    const edges = [
+      edge(0, 1),
+      edge(1, 2, "no"),
+      edge(1, 5, "yes"),
+      edge(2, 3, "yes"),
+      edge(3, 2, "back"),
+      edge(2, 4, "no"),
+      edge(4, 5),
+    ];
+    const { arrows } = layoutFlow(nodes, edges);
+    const back = arrows.find((arrow) => arrow.kind === "back");
+    const past = arrows.find((arrow) => arrow.from === 1 && arrow.to === 5);
+    const xs = [...(past?.path ?? "").matchAll(/[ML](-?[\d.]+) /g)].map((match) =>
+      Number(match[1]),
+    );
+    const passX = Math.max(...xs);
+    expect(back?.labelX).toBeGreaterThan(passX);
+  });
 });
