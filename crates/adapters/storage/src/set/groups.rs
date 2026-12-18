@@ -16,7 +16,7 @@ use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 use super::SqliteStore;
 use super::consts::{PROJECT_CHILDREN, PROJECT_INSERT_SUB, PROJECT_PLACEMENT};
 use super::registry::Registry;
-use crate::codec::{column_int, id_from};
+use crate::codec::{Cols, column_int, id_from};
 use crate::error::{StorageError, StorageResult};
 use crate::projects::SourceColumns;
 
@@ -187,7 +187,10 @@ fn source_in(conn: &rusqlite::Connection, project: ProjectId) -> StorageResult<P
         .query_row(
             super::consts::PROJECT_SOURCE,
             params![column_int(project.get())?],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| {
+                let cols = Cols::new(row);
+                Ok((cols.take()?, cols.take()?, cols.take()?))
+            },
         )
         .optional()?
         .ok_or(StorageError::ProjectNotFound)?;
