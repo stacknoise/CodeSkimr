@@ -205,6 +205,8 @@
 }
 
 .warning {
+    display: flex;
+    gap: var(--space-8);
     margin: 0;
     padding: var(--space-8) var(--space-12);
     border: 1px solid var(--warn);

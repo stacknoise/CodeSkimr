@@ -287,8 +287,8 @@ function UnitHead(props: { provider: string; count: number }) {
   return (
     <>
       <p class={styles.warning}>
-        <strong>{t(I18N_KEYS.REVIEW_UNIT_WARNING_TITLE)}</strong>{" "}
-        {t(I18N_KEYS.REVIEW_UNIT_WARNING, { provider: props.provider })}
+        <strong>{t(I18N_KEYS.REVIEW_UNIT_WARNING_TITLE)}</strong>
+        <span>{t(I18N_KEYS.REVIEW_UNIT_WARNING, { provider: props.provider })}</span>
       </p>
       <h4 class={styles.heading}>{t(I18N_KEYS.REVIEW_UNIT_FILES, { count: props.count })}</h4>
     </>
