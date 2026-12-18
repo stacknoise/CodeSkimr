@@ -1,6 +1,6 @@
 # 0257 – The AI code review in the Explorer
 
-Status: proposed. Labels `blueprint-change` (a new command family, a new tab, a new kind of in-memory result) and `security-sensitive` (it sends more source text out than ADR 0158 allowed: the whole code of a symbol and, for a module or a namespace, the whole code of its files). The product owner asked for it on 2026-12-18, chose the mocks 110 to 116 on decision cards the same day and released the work for 1.1 (not part of rc.33).
+Status: accepted (by the product owner, 2026-12-18, on a decision card; Security and Reviewer OK given). Labels `blueprint-change` (a new command family, a new tab, a new kind of in-memory result) and `security-sensitive` (it sends more source text out than ADR 0158 allowed: the whole code of a symbol and, for a module or a namespace, the whole code of its files). The product owner asked for it on 2026-12-18, chose the mocks 110 to 116 on decision cards the same day and released the work for 1.1 (not part of rc.33).
 
 ## Context
 
