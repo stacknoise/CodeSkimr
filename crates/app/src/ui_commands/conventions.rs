@@ -89,8 +89,8 @@ impl ConventionsPorts {
         project: u64,
     ) -> Result<ProjectCheck, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        let root = ProjectRoots::new(&self.locations)
-            .of_or(&project.source, ErrorCode::ProjectSourceInvalid)?;
+        let root =
+            ProjectRoots::new(&self.locations).of_or(&project, ErrorCode::ProjectSourceInvalid)?;
         let run = self.running.begin(project.id.get())?;
         let checked = check_folder(&root, &[], principal, (&self.global, &self.locations))?;
         Ok(ProjectCheck {

@@ -194,7 +194,7 @@ impl SymbolCompare {
         let root = ports
             .explorer
             .roots
-            .of_or(&project.source, ErrorCode::NoCodeToCompare)?;
+            .of_or(&project, ErrorCode::NoCodeToCompare)?;
         let snapshot = ports.explorer.newest(input.project)?.id;
         let left = self.locate(snapshot, &input.left)?;
         let right = self.locate(snapshot, &input.right)?;

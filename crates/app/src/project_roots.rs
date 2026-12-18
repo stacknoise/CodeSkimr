@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, ProjectSource};
+use codeskimr_domain::{FolderPath, Project, ProjectSource};
 use codeskimr_source::GitCache;
 
 use crate::locations::Locations;
@@ -37,16 +37,17 @@ impl ProjectRoots {
         }
     }
 
-    /// The folder of `source`, or the failure `code` for a Git source without a clone.
+    /// The folder of `project`, or the failure `code` for a Git source without a clone.
     ///
     /// # Errors
     /// `code`, if no folder can be named.
     pub(crate) fn of_or(
         &self,
-        source: &ProjectSource,
+        project: &Project,
         code: ErrorCode,
     ) -> Result<FolderPath, CodedError> {
-        self.of(source).ok_or_else(|| CodedError::new(code))
+        self.of(&project.source)
+            .ok_or_else(|| CodedError::new(code))
     }
 
     /// The same as [`Self::path_of`], as the text type that the readers of source take.
