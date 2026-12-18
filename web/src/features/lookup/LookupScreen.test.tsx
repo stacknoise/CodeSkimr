@@ -354,6 +354,36 @@ describe("the tab Similar code", () => {
     expect(screen.getByText(/Several functions match/)).toBeInTheDocument();
   });
 
+  it("does not look a chosen function up again when the server does not know its name", async () => {
+    const found = {
+      id: 3,
+      name: "Total",
+      qualified_name: "Shop.Cart.Total",
+      kind: "function",
+      path: "cart.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    };
+    fetchMock.mockImplementation((url: unknown) =>
+      Promise.resolve(
+        /search\.similar$/.test(String(url))
+          ? answer({ code: "MCP-202", message: "x" }, 404)
+          : answer({ hits: [found], files: [], snapshot: SNAPSHOT }),
+      ),
+    );
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose function" }));
+    searchPick()?.onPick(found);
+    await screen.findByRole("alert");
+    const asked = (pattern: RegExp) =>
+      fetchMock.mock.calls.filter(([url]) => pattern.test(String(url))).length;
+    expect(asked(/search\.similar$/)).toBe(1);
+    expect(asked(/search\.query$/)).toBe(0);
+  });
+
   it("drops the language when the project changes to one without it", () => {
     render(() => <LookupScreen />);
     open();
