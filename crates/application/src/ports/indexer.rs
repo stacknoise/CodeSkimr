@@ -106,8 +106,8 @@ pub struct IndexerSpec {
     pub container: Option<ContainerPlan>,
     /// The pack says the indexer needs no network (`network = "off"`, ADR 0180). Only a container
     /// run enforces it (no network at all); a native run cannot, and the confirmation text of
-    /// level 2 says that native indexers are not sandboxed. Today no run reads it (ABAP runs
-    /// natively only); the container run will use no network at all for it (issue #1357).
+    /// level 2 says that native indexers are not sandboxed. The container run reads it: no
+    /// network at all, no internal network and no proxy, even if hosts are named (issue #1357).
     pub network_off: bool,
 }
 

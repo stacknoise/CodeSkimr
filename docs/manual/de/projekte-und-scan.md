@@ -77,6 +77,7 @@ Das Papierkorb-Symbol auf der Seite des Projekts entfernt es, nicht aber, solang
 
 - **Gelöscht** werden das Projekt, alle seine Scans und Ergebnisse, die Ebene-2-Freigabe, die Werkzeugprüfung und Ihre Notizen und Markierungen.
 - **Ihre Dateien bleiben unberührt.** Bei einem Ordner-Projekt wird nichts im Ordner gelöscht, bei einem Git-Projekt nur die Kopie, die CodeSkimr in seinem eigenen Datenordner angelegt hat.
+- Lässt sich die Kopie eines Git-Projekts nicht löschen, weil ein anderes Programm eine Datei darin offen hält, ist das Projekt trotzdem entfernt. Eine Warnung nennt dann den Ordner (unter `%LOCALAPPDATA%\codeskimr\git`). Schließen Sie das Programm und löschen Sie den Ordner von Hand.
 - Gespeicherte Zugangsdaten bleiben erhalten, weil andere Projekte sie nutzen können ([Quellen und Zugangsdaten](quellen-und-zugangsdaten.md)).
 - War es das aktive Projekt, ist danach keines aktiv.
 - Dieselbe Quelle können Sie später wieder hinzufügen; sie wird dann vollständig neu gescannt.

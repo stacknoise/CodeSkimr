@@ -97,7 +97,7 @@ projects-tools-checking = Prüfe
 projects-tools-checked = Zuletzt geprüft: { $when }
 
 projects-credential-label = Zugangsdaten
-projects-credential-none = Keine (Git-Anmeldung des Systems)
+projects-credential-none = Keine (nur öffentliches Repository)
 projects-credential-new = Neue Zugangsdaten speichern
 projects-credential-name = Name
 projects-credential-user = Benutzername
@@ -478,3 +478,4 @@ projects-db-about-fingerprints-by-hash = Findet Code mit gleichem Fingerabdruck 
 projects-db-about-pending-references-by-file = Findet die Namen einer Datei und ihrer Symbole.
 projects-db-about-index-of = Ein Index der Tabelle {$table}: Er macht das Suchen dort schnell und braucht eigenen Platz.
 projects-db-about-autoindex = Von SQLite angelegt, damit die Werte der Tabelle {$table} eindeutig bleiben.
+projects-left-behind = Das Projekt ist entfernt, aber die Kopie des Git-Projekts konnte nicht gelöscht werden. Vermutlich hält ein anderes Programm eine Datei darin offen. Schließen Sie das Programm und löschen Sie diesen Ordner von Hand:

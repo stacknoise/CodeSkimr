@@ -141,7 +141,7 @@ impl ContainerIndexRunner {
             run_id: &run_id,
         };
         let prefix = format!("{NETWORK_NAME_PREFIX}{run_id}{NAME_JOIN}");
-        let egress = start_egress(engine, plan, &run_id, &prefix, cancel)?;
+        let egress = start_egress(engine, (job, plan), &run_id, &prefix, cancel)?;
         let spec = container_spec(job, plan, &run_id, egress.as_ref())?;
         let result = self.run_container(engine, job, &spec, cancel);
         if let Some(egress) = &egress {
@@ -363,16 +363,17 @@ fn sweep_dead_runs(engine: &dyn ContainerEngine, data_dir: &std::path::Path, own
     }
 }
 
-/// Starts the internal network and the proxy if the pack names hosts; without hosts the container
-/// has no network at all.
+/// Starts the internal network and the proxy if the pack names hosts; without hosts, and for a
+/// pack that says `network = "off"` (ADR 0180, issue #1357), the container has no network at all:
+/// no internal network and no proxy, whatever hosts the plan names.
 fn start_egress(
     engine: &dyn ContainerEngine,
-    plan: &ContainerPlan,
+    (job, plan): (&IndexJob<'_>, &ContainerPlan),
     run_id: &str,
     prefix: &str,
     cancel: &CancelToken,
 ) -> Result<Option<Egress>, ContainerRunError> {
-    if plan.allowed_hosts.is_empty() {
+    if job.spec.network_off || plan.allowed_hosts.is_empty() {
         return Ok(None);
     }
     egress::start(engine, run_id, prefix, &plan.allowed_hosts, cancel).map(Some)

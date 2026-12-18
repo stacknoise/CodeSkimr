@@ -31,7 +31,7 @@ Notes on the entry:
 
 ## Other agents
 
-- **Texts to copy:** The tab "Set up an agent" on the page "MCP log" shows the same texts. Choose a project or enter a folder, switch on "Short tool list" if you want it, and copy each text with its button. `codeskimr agent-setup --project /path/to/your/project` prints the entry for `.mcp.json`, a section for `CLAUDE.md` and example hooks. Nothing is written; you copy the texts into your own files. With `--tools core` the entry already asks for the short tool list.
+- **Texts to copy:** The tab "Set up an agent" in the settings under "MCP" shows the same texts. On the left, choose a project or enter a folder and switch on "Short tool list" if you want it; on the right, copy each text with its button, one tab for each file. `codeskimr agent-setup --project /path/to/your/project` prints the entry for `.mcp.json`, a section for `CLAUDE.md` and example hooks. Nothing is written; you copy the texts into your own files. With `--tools core` the entry already asks for the short tool list.
 - **Shorter tool list:** add `--tools core` to the start command (`codeskimr mcp --project /path --tools core`). The agent then sees only the twelve tools that most conversations use, which saves context; the other tools (for example writing the architecture rules) are neither listed nor callable. Without the option the agent sees all tools.
 - **Claude Code:** `claude mcp add codeskimr -- codeskimr mcp --project /path/to/your/project`. With `--scope project` the entry is written to the file `.mcp.json` of the project folder and applies to everyone who works in it; the default is only for you in this folder. `claude mcp list` shows whether the entry is there and starts.
 - **Code sessions of the Claude desktop app:** use the user file instead of `claude mcp add` or a project file `.mcp.json`: put the entry from above under `mcpServers` in the file `.claude.json` in the user folder (Windows: `%USERPROFILE%\.claude.json`).
@@ -237,7 +237,7 @@ The tab "Usage" on the same page adds the calls up. It shows how many calls and 
 | How much does the tool list cost per session? | "Tool list"                                           |
 | Do some answers get too big?                  | "Answer (median)" and "Answer (95 %)"                 |
 
-The tab "MCP" in the settings switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
+The tab "MCP" in the settings has two tabs, "Set up MCP" and "Set up an agent" (see above). "Set up MCP" switches MCP off and on (all of it, or standard input and output and HTTP apart) and chooses what the log keeps: nothing, metadata only, short parameters (the default) or full parameters. A change reaches a running agent within a second; while MCP is off, agents see no tools and every call answers `MCP-204`. The log keeps 7 days, 10,000 calls and 64 MB at most. Secrets in parameters are removed before anything is stored.
 
 The status bar shows a chip "MCP on" or "MCP off" at all times. While MCP is off the chip is red, so that nobody wonders why an agent gets no tools; a click opens the MCP log.
 

@@ -42,7 +42,7 @@ export async function refreshCredentials(): Promise<void> {
   try {
     setListed(await runCommand<CredentialRow[]>(CREDENTIAL_COMMAND.list));
   } catch {
-    // The login of the system's Git still works without a name.
+    // Public repositories still work without a name.
   }
 }
 

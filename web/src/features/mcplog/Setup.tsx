@@ -5,6 +5,7 @@ import { errorText, t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
+import { TabBar } from "../../shared/ui/TabBar";
 import { TextInput } from "../../shared/ui/TextInput";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
 import { createCopier } from "../../shared/ui/copier";
@@ -19,11 +20,15 @@ import {
   setupCoreTools,
   setupFailure,
   setupFolder,
+  setSetupChosenPart,
+  setupChosenPart,
   setupParts,
 } from "./setupStore";
 import type { SetupPart } from "./types";
-import styles from "./McpLogScreen.module.css";
 import setup from "./Setup.module.css";
+
+/** The prefix of the ids of the tab buttons of the texts. */
+const PART_TAB_PREFIX = "mcp-setup-part-";
 
 /** The value of the choice that names no project. */
 const NO_PROJECT = "";
@@ -38,7 +43,7 @@ const folderProjects = () =>
 function FolderChoice() {
   return (
     <>
-      <label class={styles.choice}>
+      <label class={setup.choice}>
         <span>{t(I18N_KEYS.MCP_SETUP_PROJECT)}</span>
         <Select
           value={NO_PROJECT}
@@ -81,12 +86,12 @@ function Part(props: { part: SetupPart }) {
   return (
     <section class={setup.part}>
       <div class={setup.head}>
-        <h2>{t(I18N_KEYS.MCP_SETUP_FILE, { file: props.part.file })}</h2>
+        <h3>{t(I18N_KEYS.MCP_SETUP_FILE, { file: props.part.file })}</h3>
         <Button small onClick={() => copier.copy(props.part.content)}>
           {label()}
         </Button>
       </div>
-      <pre class={styles.json}>
+      <pre class={setup.json}>
         <Code path={props.part.file} text={props.part.content} />
       </pre>
     </section>
@@ -99,27 +104,51 @@ function useSetupReading() {
   onMount(() => void loadSetup());
 }
 
-/** The tab "Set up an agent" of the MCP log (ADR 0248): the texts a person copies into the files
- * of an agent. The page writes no file; it only shows the answer of `agent_setup.get`. */
-export function Setup() {
-  useSetupReading();
+/** The texts as tabs, one file each, and the text of the chosen tab. */
+function Parts() {
+  const current = () =>
+    setupParts().find((part) => part.id === setupChosenPart()) ?? (setupParts()[0] as SetupPart);
   return (
     <>
-      <p class={styles.note}>{t(I18N_KEYS.MCP_SETUP_INTRO)}</p>
-      <div class={styles.filters}>
-        <FolderChoice />
-        <ToggleSwitch
-          class={styles.check}
-          checked={setupCoreTools()}
-          onChange={setSetupCoreTools}
-          title={t(I18N_KEYS.MCP_SETUP_CORE_HINT)}
-        >
-          {t(I18N_KEYS.MCP_SETUP_CORE)}
-        </ToggleSwitch>
-      </div>
+      <TabBar
+        tabs={setupParts().map((part) => ({ id: part.id, label: part.file }))}
+        current={current().id}
+        idPrefix={PART_TAB_PREFIX}
+        label={t(I18N_KEYS.MCP_SETUP_FILES_LABEL)}
+        onSelect={setSetupChosenPart}
+      />
+      <Part part={current()} />
+      <p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_NOTE)}</p>
+    </>
+  );
+}
+
+/** The left box: the project, its folder and the switch of the short tool list. */
+function Target() {
+  return (
+    <section class={setup.box}>
+      <h2>{t(I18N_KEYS.MCP_SETUP_TARGET)}</h2>
+      <p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_INTRO)}</p>
+      <FolderChoice />
+      <ToggleSwitch
+        checked={setupCoreTools()}
+        onChange={setSetupCoreTools}
+        title={t(I18N_KEYS.MCP_SETUP_CORE_HINT)}
+      >
+        {t(I18N_KEYS.MCP_SETUP_CORE)}
+      </ToggleSwitch>
+      <p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_CORE_HINT)}</p>
+    </section>
+  );
+}
+
+/** The right box: the texts, or the reason there are none yet. */
+function Texts() {
+  return (
+    <section class={setup.box}>
       <Show when={setupFailure()}>
         {(failure) => (
-          <div class={styles.alert} role="alert">
+          <div class={setup.alert} role="alert">
             {failure().code === null
               ? t(I18N_KEYS.MCP_SETUP_FAILED)
               : errorText(failure().code as ErrorCode)}
@@ -128,11 +157,22 @@ export function Setup() {
       </Show>
       <Show
         when={setupParts().length > 0}
-        fallback={<p class={styles.note}>{t(I18N_KEYS.MCP_SETUP_EMPTY)}</p>}
+        fallback={<p class={setup.note}>{t(I18N_KEYS.MCP_SETUP_EMPTY)}</p>}
       >
-        <For each={setupParts()}>{(part) => <Part part={part} />}</For>
-        <p class={styles.note}>{t(I18N_KEYS.MCP_SETUP_NOTE)}</p>
+        <Parts />
       </Show>
-    </>
+    </section>
+  );
+}
+
+/** The tab "Set up an agent" of the MCP settings (ADR 0248): the texts a person copies into the
+ * files of an agent. The page writes no file; it only shows the answer of `agent_setup.get`. */
+export function Setup() {
+  useSetupReading();
+  return (
+    <div class={setup.columns}>
+      <Target />
+      <Texts />
+    </div>
   );
 }

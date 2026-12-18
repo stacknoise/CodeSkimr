@@ -6,7 +6,7 @@ vi.mock("../projects/projects", () => ({ projects: () => listed.rows }));
 
 import { answer, bodyOf, fetchMock, serve, useServerSession } from "../../tests/commands";
 import { setLanguage } from "../../shared/i18n/i18n";
-import { McpLogScreen, resetMcpScreen } from "./McpLogScreen";
+import { McpPanel } from "./McpPanel";
 import { resetSetup } from "./setupStore";
 import { resetMcpLog, setMcpLive } from "./store";
 
@@ -43,14 +43,13 @@ function lastBody(): Record<string, unknown> {
 }
 
 async function openSetup() {
-  render(() => <McpLogScreen />);
+  render(() => <McpPanel />);
   fireEvent.click(await screen.findByRole("tab", { name: "Set up an agent" }));
 }
 
 beforeEach(() => {
   setLanguage("en");
   resetMcpLog();
-  resetMcpScreen();
   resetSetup();
   setMcpLive(false);
   listed.rows = [
@@ -59,7 +58,18 @@ beforeEach(() => {
   ];
 });
 
-describe("the tab Set up an agent of the MCP log", () => {
+describe("the tab Set up an agent of the MCP settings", () => {
+  it("is the second tab of the MCP settings next to the first one", async () => {
+    serveSetup();
+    render(() => <McpPanel />);
+    expect(await screen.findByRole("tab", { name: "Set up MCP" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Set up an agent" }));
+    expect(await screen.findByLabelText("Project folder")).toBeInTheDocument();
+  });
+
   it("asks for a folder first and reads nothing without one", async () => {
     serveSetup();
     await openSetup();
@@ -78,6 +88,7 @@ describe("the tab Set up an agent of the MCP log", () => {
     fireEvent.change(choice, { target: { value: "/work/shop" } });
     expect(await screen.findByText("Put this into .mcp.json")).toBeInTheDocument();
     expect(screen.getByLabelText("Project folder")).toHaveValue("/work/shop");
+    fireEvent.click(screen.getByRole("tab", { name: "CLAUDE.md" }));
     expect(screen.getByText("Put this into CLAUDE.md")).toBeInTheDocument();
     expect(bodyOf("agent_setup.get")).toEqual({ folder: "/work/shop", core_tools: false });
   });
@@ -101,8 +112,9 @@ describe("the tab Set up an agent of the MCP log", () => {
     fireEvent.input(await screen.findByLabelText("Project folder"), {
       target: { value: "/work/shop" },
     });
-    await screen.findByText("Put this into CLAUDE.md");
-    fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[1] as HTMLElement);
+    await screen.findByText("Put this into .mcp.json");
+    fireEvent.click(screen.getByRole("tab", { name: "CLAUDE.md" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("## CodeSkimr"));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
