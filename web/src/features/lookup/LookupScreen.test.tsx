@@ -339,7 +339,8 @@ describe("the tab Similar code", () => {
     });
     fetchMock.mockImplementation((url: unknown) => {
       const text = String(url);
-      if (/search\.similar$/.test(text)) return Promise.resolve(answer({ code: "MCP-202", message: "x" }, 404));
+      if (/search\.similar$/.test(text))
+        return Promise.resolve(answer({ code: "MCP-202", message: "x" }, 404));
       return Promise.resolve(
         answer({ hits: [hit(1, "lineCount"), hit(2, "Line")], files: [], snapshot: SNAPSHOT }),
       );

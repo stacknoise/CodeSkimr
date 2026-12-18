@@ -122,7 +122,9 @@ export function takeFunction(hit: Hit, project: number): void {
 async function resolveByName(project: number): Promise<void> {
   const shown = similar();
   const unknown = mode() === SIMILAR_MODE.symbol && shown?.failure?.code === UNKNOWN_SYMBOL;
-  if (!unknown || shown?.project !== project) return;
+  // A function that was chosen has its full name already: asking again would only loop.
+  const chosen = picked();
+  if (!unknown || shown?.project !== project || chosen?.label === symbol().trim()) return;
   await suggestFunctions(symbol());
   const hits = suggestedFunctions();
   const only = hits.length === 1 ? hits[0] : undefined;
