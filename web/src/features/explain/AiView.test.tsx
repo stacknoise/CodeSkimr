@@ -12,8 +12,12 @@ import { CodeParts } from "./ExplainView";
 import { useExplainSession } from "./explainSession";
 import type { ExplainAnswer } from "./types";
 
+// The type goes through an alias: the TSX grammar (tree-sitter-typescript 0.23) cannot parse
+// `import(...)` inside the type arguments of a call and would report a syntax error.
+type Consts = typeof import("./consts");
+
 vi.mock("./consts", async (original) => ({
-  ...(await original<typeof import("./consts")>()),
+  ...(await original<Consts>()),
   AI_POLL_MS: 30,
 }));
 
