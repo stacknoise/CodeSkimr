@@ -100,15 +100,21 @@ fn a_lent_credential_logs_in_and_never_reaches_the_clone() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn a_credential_the_store_does_not_have_is_reported_by_its_code() -> TestResult {
+/// The error of a fetch from a server that wants `USER` and `CANARY`; `store` is what the program
+/// can look up, `credential` what the source names.
+fn failed_fetch(store: TestStore, credential: Option<&str>) -> TestResult<CodedError> {
     let Remote { root, cache } = remote()?;
     let server = GitHttpServer::start(root.path(), Some((USER, CANARY)))?;
     let url = format!("http://127.0.0.1:{}/repo.git", server.port);
+    fetcher(cache.path(), Arc::new(store))
+        .fetch(&source(&url, credential)?, &CancelToken::new())
+        .err()
+        .ok_or_else(|| "the fetch should fail".into())
+}
 
-    let error = fetcher(cache.path(), Arc::new(TestStore::default()))
-        .fetch(&source(&url, Some("missing"))?, &CancelToken::new())
-        .unwrap_err();
+#[test]
+fn a_credential_the_store_does_not_have_is_reported_by_its_code() -> TestResult {
+    let error = failed_fetch(TestStore::default(), Some("missing"))?;
 
     assert_eq!(error.code(), ErrorCode::CredentialNotFound);
     Ok(())
@@ -145,14 +151,7 @@ fn a_rejected_credential_is_an_authentication_failure_without_the_secret() -> Te
 
 #[test]
 fn a_source_without_a_credential_never_logs_in_by_itself() -> TestResult {
-    let Remote { root, cache } = remote()?;
-    let server = GitHttpServer::start(root.path(), Some((USER, CANARY)))?;
-    let url = format!("http://127.0.0.1:{}/repo.git", server.port);
-
-    let store = Arc::new(TestStore::with("work", USER, CANARY));
-    let error = fetcher(cache.path(), store)
-        .fetch(&source(&url, None)?, &CancelToken::new())
-        .unwrap_err();
+    let error = failed_fetch(TestStore::with("work", USER, CANARY), None)?;
 
     assert_eq!(error.code(), ErrorCode::GitAuthRequired, "{error:?}");
     Ok(())
