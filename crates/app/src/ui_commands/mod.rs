@@ -125,6 +125,8 @@ mod review_ai;
 mod review_ai_files;
 mod review_ai_run;
 mod review_ai_store;
+#[cfg(test)]
+mod review_ai_tests;
 mod rules;
 mod rules_baseline;
 #[cfg(test)]

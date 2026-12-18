@@ -132,6 +132,10 @@ pub const REVIEW_FILE_MAX_BYTES: u64 = 4_194_304;
 /// How long the worker of a review waits for the answer at a time before it looks whether the
 /// review was stopped, in milliseconds. Fixed limit (ADR 0221): the pace of the check for a stop.
 pub const REVIEW_POLL_MS: u64 = 200;
+/// What stands between two files in the text of a review: an empty line.
+pub const REVIEW_FILE_GAP: &str = "\n\n";
+/// Joins the number and the path of a file in the choice that the digest covers.
+pub const REVIEW_FILE_KEY_JOIN: &str = "=";
 /// The word of the answer that says the text holds nothing the masking of the log would change.
 pub const KEY_CHECK_CLEAN: &str = "clean";
 /// The word of a review that runs.

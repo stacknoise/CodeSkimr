@@ -102,15 +102,12 @@ pub fn parse(text: &str, sent: &[SentRange]) -> Result<Vec<Finding>, CodedError>
     if too_long {
         return Err(refused());
     }
-    Ok(written
-        .into_iter()
-        .map(|entry| finding(entry, sent))
-        .collect())
+    Ok(written.iter().map(|entry| finding(entry, sent)).collect())
 }
 
 /// The finding with its place checked: the file is kept only if it was sent, the lines only if
 /// they lie inside the sent lines of that file.
-fn finding(entry: Written, sent: &[SentRange]) -> Finding {
+fn finding(entry: &Written, sent: &[SentRange]) -> Finding {
     let named = entry.file.as_deref().map(str::trim);
     let range = sent.iter().find(|range| match (&range.file, named) {
         (None, _) => true,

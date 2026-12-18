@@ -25,11 +25,12 @@ use codeskimr_screens::explain_review_text::{estimated_tokens, numbered_lines};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{
-    KEY_CHECK_CLEAN, LINE_JOIN, LINE_OFFSET, SYMBOLS_REVIEW_AI_CANCEL,
-    SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION, SYMBOLS_REVIEW_AI_CANCEL_TITLE, SYMBOLS_REVIEW_AI_GET,
-    SYMBOLS_REVIEW_AI_GET_DESCRIPTION, SYMBOLS_REVIEW_AI_GET_TITLE, SYMBOLS_REVIEW_AI_PREVIEW,
-    SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION, SYMBOLS_REVIEW_AI_PREVIEW_TITLE,
-    SYMBOLS_REVIEW_AI_START, SYMBOLS_REVIEW_AI_START_DESCRIPTION, SYMBOLS_REVIEW_AI_START_TITLE,
+    KEY_CHECK_CLEAN, LINE_JOIN, LINE_OFFSET, REVIEW_FILE_GAP, REVIEW_FILE_KEY_JOIN,
+    SYMBOLS_REVIEW_AI_CANCEL, SYMBOLS_REVIEW_AI_CANCEL_DESCRIPTION, SYMBOLS_REVIEW_AI_CANCEL_TITLE,
+    SYMBOLS_REVIEW_AI_GET, SYMBOLS_REVIEW_AI_GET_DESCRIPTION, SYMBOLS_REVIEW_AI_GET_TITLE,
+    SYMBOLS_REVIEW_AI_PREVIEW, SYMBOLS_REVIEW_AI_PREVIEW_DESCRIPTION,
+    SYMBOLS_REVIEW_AI_PREVIEW_TITLE, SYMBOLS_REVIEW_AI_START, SYMBOLS_REVIEW_AI_START_DESCRIPTION,
+    SYMBOLS_REVIEW_AI_START_TITLE,
 };
 use super::explain_ai_inflight::AiInflight;
 use super::review_ai_files::{UnitFile, is_unit, unit_files};
@@ -230,6 +231,8 @@ pub struct ReviewGetOut {
     pub provider: &'static str,
     /// The model that wrote the answer.
     pub model: Option<String>,
+    /// What the review looked at most.
+    pub focus: ReviewFocus,
     /// The tokens of the answer, if the provider told; none so far.
     pub tokens: Option<u32>,
     /// The code of one symbol that was sent, with its line numbers; empty for a unit.
@@ -458,7 +461,7 @@ impl ReviewAi {
             .iter()
             .map(|file| file.block())
             .collect::<Vec<_>>()
-            .join(&LINE_JOIN.repeat(2));
+            .join(REVIEW_FILE_GAP);
         check_size(&payload, settings.review_max_chars)?;
         let sent = chosen.iter().map(|file| sent_file(file)).collect();
         let ranges = chosen.iter().map(|file| range_of(file)).collect();
@@ -577,7 +580,7 @@ impl ReviewAi {
         let number = self.ports.store.next_number();
         let digest = self.digest_of(&prepared, (&input.ask, &instruction), &number)?;
         self.ports.store.issue(&digest, &number);
-        let file_text = self.file_text(&prepared, input.view_file)?;
+        let file_text = Self::file_text(&prepared, input.view_file)?;
         let symbol = prepared.detail.symbol.id.get();
         Ok(ReviewPreviewOut {
             symbol,
@@ -604,7 +607,7 @@ impl ReviewAi {
     }
 
     /// The instruction that goes with the code.
-    fn instruction_of(&self, prepared: &Prepared, ask: &ReviewAsk) -> String {
+    pub(super) fn instruction_of(&self, prepared: &Prepared, ask: &ReviewAsk) -> String {
         let request = request_of(
             &prepared.language,
             &prepared.payload,
@@ -615,7 +618,6 @@ impl ReviewAi {
 
     /// The exact text of the file `view` of the set, which must be one that may be sent.
     fn file_text(
-        &self,
         prepared: &Prepared,
         view: Option<u32>,
     ) -> Result<Option<Vec<CodeLineOut>>, CodedError> {
@@ -647,7 +649,7 @@ impl ReviewAi {
             .selected
             .iter()
             .filter_map(|id| prepared.files.get(*id as usize))
-            .map(|file| format!("{}={}", file.id, file.path))
+            .map(|file| format!("{}{REVIEW_FILE_KEY_JOIN}{}", file.id, file.path))
             .collect::<Vec<_>>()
             .join(LINE_JOIN);
         let project = ask.project.to_string();
@@ -701,12 +703,11 @@ fn files_out(prepared: &Prepared) -> Vec<FileOut> {
             id: file.id,
             path: file.path.clone(),
             lines: count(file.lines.len()),
-            chars: count(
-                file.status
-                    .can_be_sent()
-                    .then(|| file.block().chars().count())
-                    .unwrap_or_default(),
-            ),
+            chars: count(if file.status.can_be_sent() {
+                file.block().chars().count()
+            } else {
+                0
+            }),
             status: file.status.label(),
             reason: file.status.reason(),
             selected: prepared.selected.contains(&file.id),

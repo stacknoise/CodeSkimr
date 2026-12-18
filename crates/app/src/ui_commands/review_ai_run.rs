@@ -43,7 +43,7 @@ impl ReviewAi {
             return Err(CodedError::new(ErrorCode::ToolArgumentsInvalid));
         }
         let confirmed = !prepared.unit || input.confirm_files == Some(count_of(&prepared));
-        let instruction = self.instruction_of_prepared(&prepared, &input.ask);
+        let instruction = self.instruction_of(&prepared, &input.ask);
         let number = self.ports.store.redeem(&input.digest);
         let current = match &number {
             Some(number) => Some(self.digest_of(&prepared, (&input.ask, &instruction), number)?),
@@ -53,16 +53,6 @@ impl ReviewAi {
             return Err(CodedError::new(ErrorCode::AiPreviewNotConfirmed));
         }
         self.launch(prepared, &input.ask, &input.digest)
-    }
-
-    /// The instruction that goes with the prepared text.
-    fn instruction_of_prepared(&self, prepared: &Prepared, ask: &ReviewAsk) -> String {
-        let request = request_of(
-            &prepared.language,
-            &prepared.payload,
-            (ask.focus, ask.answer_language),
-        );
-        self.ports.provider.instruction(&request)
     }
 
     /// Takes the place of the request in the list of the running ones and starts the worker.
@@ -202,6 +192,7 @@ fn get_out(id: u64, entry: &ReviewEntry) -> ReviewGetOut {
         finished_ms: entry.finished_ms,
         provider: entry.provider,
         model: entry.model.clone(),
+        focus: entry.focus,
         tokens: None,
         code,
         files,

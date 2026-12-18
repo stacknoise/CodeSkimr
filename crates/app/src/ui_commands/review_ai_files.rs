@@ -87,9 +87,31 @@ impl UnitFile {
     }
 }
 
-/// The files of the members of `unit`: its own members and those of the modules and namespaces
-/// inside it, each file once, in the order of the paths. A type is not entered: its text is in
-/// the file it is declared in.
+/// The symbols that make up the unit: a namespace is declared in every file that names it, one
+/// symbol each, so the unit is all symbols of the snapshot with its kind and its qualified name.
+fn parts_of(
+    explorer: &ExplorerPorts,
+    snapshot: SnapshotId,
+    unit: &SymbolDetail,
+) -> Result<Vec<SymbolId>, CodedError> {
+    let mut parts: Vec<SymbolId> = explorer
+        .outline
+        .outline(snapshot)?
+        .into_iter()
+        .filter(|node| {
+            node.kind == unit.symbol.kind && node.qualified_name == unit.symbol.qualified_name
+        })
+        .map(|node| node.id)
+        .collect();
+    if !parts.contains(&unit.symbol.id) {
+        parts.push(unit.symbol.id);
+    }
+    Ok(parts)
+}
+
+/// The files of the members of `unit`: the members of all its parts and those of the modules and
+/// namespaces inside them, each file once, in the order of the paths. A type is not entered: its
+/// text is in the file it is declared in.
 ///
 /// # Errors
 /// `XPL-503` if the unit has more files than a review offers.
@@ -99,7 +121,14 @@ fn member_paths(
     unit: &SymbolDetail,
 ) -> Result<BTreeMap<String, String>, CodedError> {
     let mut found = BTreeMap::new();
-    let mut queue: Vec<SymbolId> = unit.members.iter().map(|member| member.id).collect();
+    let mut queue: Vec<SymbolId> = Vec::new();
+    for part in parts_of(explorer, snapshot, unit)? {
+        let full = explorer.index.symbol(snapshot, &SymbolKey::Id(part))?;
+        queue.extend(
+            full.iter()
+                .flat_map(|full| full.members.iter().map(|m| m.id)),
+        );
+    }
     let mut visited = 0_usize;
     while let Some(id) = queue.pop() {
         visited += 1;
@@ -135,12 +164,8 @@ pub(super) fn unit_files(
     (root, snapshot): (&FolderPath, SnapshotId),
     (unit, settings): (&SymbolDetail, &ExplainAi),
 ) -> Result<Vec<UnitFile>, CodedError> {
-    let full = explorer
-        .index
-        .symbol(snapshot, &SymbolKey::Id(unit.symbol.id))?
-        .unwrap_or_else(|| unit.clone());
     let sensitive = sensitive_patterns();
-    member_paths(explorer, snapshot, &full)?
+    member_paths(explorer, snapshot, unit)?
         .into_iter()
         .zip(0_u32..)
         .map(|((path, language), id)| {

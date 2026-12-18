@@ -157,14 +157,6 @@ impl ReviewStore {
             .map(|(id, _)| *id)
     }
 
-    /// Whether the review was asked to stop (or stopped by its row of the job list).
-    pub(super) fn is_stopped(&self, id: u64) -> bool {
-        self.lock()
-            .entries
-            .get(&id)
-            .is_none_or(|entry| entry.token.is_cancelled())
-    }
-
     /// Ends a running review with its findings. The finished reviews of the same symbol that
     /// were kept before are dropped now: the new result replaces them (ADR 0257 point 8).
     pub(super) fn done(&self, id: u64, (model, findings): (String, Vec<Finding>), now: i64) {
@@ -334,9 +326,7 @@ mod tests {
     fn a_stopped_review_stays_stopped_when_the_answer_comes_late() {
         let store = ReviewStore::default();
         let id = store.begin(entry(1, 7));
-        assert!(!store.is_stopped(id));
         assert!(store.cancel(1, id, 4).unwrap());
-        assert!(store.is_stopped(id));
         store.done(id, ("m".to_owned(), Vec::new()), 5);
         store.failed(id, ErrorCode::AiProviderRefused, 5);
         let kept = store.get(1, id).unwrap();
