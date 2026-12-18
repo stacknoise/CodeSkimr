@@ -1,4 +1,4 @@
-import { createEffect, type JSX, onMount, Show } from "solid-js";
+import { createEffect, type JSX, Match, onMount, Show, Switch } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
@@ -8,7 +8,7 @@ import { LoadFailure } from "../../shared/ui/LoadFailure";
 import { TabBar, type TabItem } from "../../shared/ui/TabBar";
 import { onExportPage } from "../../shared/ui/exportPage";
 import { ExportExplanationView } from "./ExportExplanation";
-import { explainOffered, sequenceOffered } from "./offered";
+import { explainOffered, reviewOffered, sequenceOffered } from "./offered";
 import { projectBusy } from "../projects/busy";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
@@ -44,6 +44,7 @@ import {
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
+import { ReviewView, reviewTabOff } from "../review/ReviewView";
 import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -227,10 +228,46 @@ function PartBar(props: { tabs: TabItem<Part>[]; current: Part }) {
   );
 }
 
-/** The switch "Source | Explanation | Sequence" of a selected symbol: the source as given, the
+/** Reads how the AI is set up, which decides whether the tab "AI code review" is on; an export has
+ * no server to ask. */
+function loadStatusForReview(): void {
+  if (reviewOffered()) {
+    void loadAiStatus();
+  }
+}
+
+/** The content of the part that is chosen; `fallback` is the source or the overview. */
+function PartBody(props: { part: Part; symbol: number; kind: string; fallback: JSX.Element }) {
+  return (
+    <Switch fallback={props.fallback}>
+      <Match when={props.part === PART.explain}>
+        <ExplainPart symbol={props.symbol} kind={props.kind} />
+      </Match>
+      <Match when={props.part === PART.review}>
+        <ReviewView symbol={props.symbol} />
+      </Match>
+      <Match when={props.part === PART.sequence}>
+        <SequenceView symbol={props.symbol} />
+      </Match>
+    </Switch>
+  );
+}
+
+/** The tab "AI code review" (ADR 0257): greyed with its reason while no AI is set up or the kind
+ * has no code of its own. */
+function reviewTab(reviewable: boolean): TabItem<Part> {
+  return {
+    id: PART.review,
+    label: t(I18N_KEYS.REVIEW_TAB),
+    off: reviewable ? reviewTabOff() : t(I18N_KEYS.REVIEW_TAB_OFF_KIND),
+  };
+}
+
+/** The switch "Source | Explanation | Sequence | AI code review" of a selected symbol: the source as given, the
  * explanation (every type, function and declaration, ADR 0228) or the sequence of the calls (a
  * function, method or constructor only, ADR 0158). Namespaces and modules show the source alone. */
 export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
+  onMount(loadStatusForReview);
   const callable = () => CALLABLE_KINDS.includes(props.kind);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
   const why = () => (callable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF));
@@ -238,7 +275,9 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
   const part = (): Part => {
     const chosen = shownPart();
     const fits =
-      (chosen === PART.explain && explainable()) || (chosen === PART.sequence && callable());
+      (chosen === PART.explain && explainable()) ||
+      (chosen === PART.sequence && callable()) ||
+      (chosen === PART.review && explainable() && reviewTabOff() === undefined);
     return fits ? chosen : PART.source;
   };
   const tabs = (): TabItem<Part>[] => [
@@ -252,20 +291,12 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
     ...(sequenceOffered()
       ? [{ id: PART.sequence, label: t(I18N_KEYS.SEQUENCE_TAB), off: why() }]
       : []),
+    ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
     <>
       <PartBar tabs={tabs()} current={part()} />
-      <Show
-        when={part() === PART.explain}
-        fallback={
-          <Show when={part() === PART.sequence} fallback={props.source}>
-            <SequenceView symbol={props.symbol} />
-          </Show>
-        }
-      >
-        <ExplainPart symbol={props.symbol} kind={props.kind} />
-      </Show>
+      <PartBody part={part()} symbol={props.symbol} kind={props.kind} fallback={props.source} />
     </>
   );
 }
@@ -273,9 +304,13 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
 /** The switch "Overview | Explanation" of a type chosen in the tree: the overview (documentation,
  * metrics and member table, given as `overview`) or the explanation of the whole type (ADR 0228). */
 export function TypeParts(props: { symbol: number; kind: string; overview: JSX.Element }) {
+  onMount(loadStatusForReview);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
-  const part = (): Part =>
-    shownPart() === PART.explain && explainable() ? PART.explain : PART.source;
+  const part = (): Part => {
+    const chosen = shownPart();
+    const fits = (chosen === PART.explain || chosen === PART.review) && explainable();
+    return fits && (chosen === PART.explain || reviewTabOff() === undefined) ? chosen : PART.source;
+  };
   const tabs = (): TabItem<Part>[] => [
     { id: PART.source, label: t(I18N_KEYS.EXPLAIN_TAB_OVERVIEW) },
     ...(explainOffered(props.symbol)
@@ -287,13 +322,12 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
           },
         ]
       : []),
+    ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
     <>
       <PartBar tabs={tabs()} current={part()} />
-      <Show when={part() === PART.explain} fallback={props.overview}>
-        <ExplainPart symbol={props.symbol} kind={props.kind} />
-      </Show>
+      <PartBody part={part()} symbol={props.symbol} kind={props.kind} fallback={props.overview} />
     </>
   );
 }

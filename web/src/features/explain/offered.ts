@@ -11,3 +11,9 @@ export function explainOffered(symbol: number): boolean {
 export function sequenceOffered(): boolean {
   return !onExportPage();
 }
+
+/** Whether the tab "AI code review" is offered: it needs the server and the AI, which an export has
+ * neither of (ADR 0257). */
+export function reviewOffered(): boolean {
+  return !onExportPage();
+}
