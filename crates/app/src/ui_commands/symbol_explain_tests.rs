@@ -182,7 +182,7 @@ fn a_kotlin_function_has_a_flow_description() {
         )
         .unwrap();
     assert_eq!(out["mode"], "flow");
-    assert!(!out["flow"]["nodes"].as_array().unwrap().is_empty());
+    assert!(out["flow"]["nodes"].as_array().unwrap().len() > 1);
 }
 
 #[test]
