@@ -286,6 +286,7 @@ describe("the tab Similar code", () => {
     });
     await screen.findByText("add_up");
     expect(sentSimilar()).toEqual({ project: 7, symbol: "Shop.Cart.Total" });
+    expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("Total");
   });
 
   it("lists the functions for a short name and starts the question with the chosen one", async () => {
@@ -321,8 +322,35 @@ describe("the tab Similar code", () => {
     expect(options[0]).toHaveTextContent("formatMoney");
     fireEvent.keyDown(field, { key: "Enter" });
     await screen.findByText("add_up");
-    expect((field as HTMLInputElement).value).toBe("web.src.util.format.formatMoney");
+    expect((field as HTMLInputElement).value).toBe("formatMoney");
     expect(sentSimilar()).toEqual({ project: 7, symbol: "web.src.util.format.formatMoney" });
+  });
+
+  it("lists the functions when the search is started with a part of a name", async () => {
+    const hit = (id: number, name: string) => ({
+      id,
+      name,
+      qualified_name: `app.${name}`,
+      kind: "function",
+      path: "app.ts",
+      parent: null,
+      project: 7,
+      project_name: "app",
+    });
+    fetchMock.mockImplementation((url: unknown) => {
+      const text = String(url);
+      if (/search\.similar$/.test(text)) return Promise.resolve(answer({ code: "MCP-202", message: "x" }, 404));
+      return Promise.resolve(
+        answer({ hits: [hit(1, "lineCount"), hit(2, "Line")], files: [], snapshot: SNAPSHOT }),
+      );
+    });
+    render(() => <LookupScreen />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Function of the project" }));
+    fireEvent.input(screen.getByRole("combobox"), { target: { value: "Line" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    expect(screen.getByText(/Several functions match/)).toBeInTheDocument();
   });
 
   it("drops the language when the project changes to one without it", () => {

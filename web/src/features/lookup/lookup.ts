@@ -3,6 +3,8 @@ import { runCommand } from "../../shared/api/commands";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { openSearchToPick } from "../search/search";
+import type { Hit } from "../search/types";
+import { clearSuggestions, suggestedFunctions, suggestFunctions } from "./symbolSuggest";
 import { failed, type Failure } from "../explorer/failure";
 import {
   COMMAND,
@@ -10,6 +12,7 @@ import {
   LOOKUP_TAB,
   SIMILAR_MODE,
   type LookupTab,
+  UNKNOWN_SYMBOL,
   type SimilarMode,
 } from "./consts";
 import type { ConstantsAnswer, SimilarAnswer } from "./types";
@@ -29,6 +32,8 @@ const [query, setQuery] = createSignal("");
 const [mode, setMode] = createSignal<SimilarMode>(SIMILAR_MODE.snippet);
 const [snippet, setSnippet] = createSignal("");
 const [symbol, setSymbol] = createSignal("");
+const [picked, setPicked] = createSignal<{ label: string; qualified: string } | null>(null);
+const [choosing, setChoosing] = createSignal(false);
 const [language, setLanguage] = createSignal("");
 const [constants, setConstants] = createSignal<Outcome<ConstantsAnswer> | null>(null);
 const [similar, setSimilar] = createSignal<Outcome<SimilarAnswer> | null>(null);
@@ -43,7 +48,13 @@ export const setSimilarMode = setMode;
 export const snippetText = snippet;
 export const setSnippetText = setSnippet;
 export const symbolText = symbol;
-export const setSymbolText = setSymbol;
+/** Typing changes the text; a function that was chosen before no longer stands for it. */
+export const setSymbolText = (text: string): void => {
+  setSymbol(text);
+  setChoosing(false);
+};
+/** `true` while the typed name fits several functions and the user has to choose one. */
+export const choosingFunction = choosing;
 export const snippetLanguage = language;
 export const setSnippetLanguage = setLanguage;
 export const constantsOutcome = constants;
@@ -83,8 +94,44 @@ export function findSimilar(project: number): Promise<void> {
   const input =
     mode() === SIMILAR_MODE.snippet
       ? { project, snippet: snippet(), language: language() }
-      : { project, symbol: symbol().trim() };
-  return ask<SimilarAnswer>(LOOKUP_TAB.similar, project, [COMMAND.similar, input], setSimilar);
+      : { project, symbol: symbolName() };
+  return ask<SimilarAnswer>(LOOKUP_TAB.similar, project, [COMMAND.similar, input], setSimilar).then(
+    () => resolveByName(project),
+  );
+}
+
+/** What names the function in the question: the full name of the function that was chosen, as long
+ * as the field still shows it, else the text of the field. */
+function symbolName(): string {
+  const chosen = picked();
+  const text = symbol().trim();
+  return chosen !== null && chosen.label === text ? chosen.qualified : text;
+}
+
+/** Puts a function into the field with its short name; the question uses its full name. */
+export function takeFunction(hit: Hit, project: number): void {
+  setSymbol(hit.name);
+  setPicked({ label: hit.name, qualified: hit.qualified_name });
+  setChoosing(false);
+  clearSuggestions();
+  void findSimilar(project);
+}
+
+/** A part of a name is no function: the functions that hold it are looked up. One is taken at once,
+ * several are listed for the user to choose from. */
+async function resolveByName(project: number): Promise<void> {
+  const shown = similar();
+  const unknown = mode() === SIMILAR_MODE.symbol && shown?.failure?.code === UNKNOWN_SYMBOL;
+  if (!unknown || shown?.project !== project) return;
+  await suggestFunctions(symbol());
+  const hits = suggestedFunctions();
+  const only = hits.length === 1 ? hits[0] : undefined;
+  if (only !== undefined) {
+    takeFunction(only, project);
+  } else if (hits.length > 1) {
+    setSimilar(null);
+    setChoosing(true);
+  }
 }
 
 /** Opens the search of the symbols to choose the function that the question starts from; the full
@@ -93,8 +140,7 @@ export function pickFunction(project: number): void {
   openSearchToPick({
     title: t(I18N_KEYS.LOOKUP_SYMBOL_PICK_TITLE),
     onPick: (hit) => {
-      setSymbol(hit.qualified_name);
-      void findSimilar(project);
+      takeFunction(hit, project);
     },
   });
 }
@@ -106,6 +152,8 @@ export function resetLookup(): void {
   setMode(SIMILAR_MODE.snippet);
   setSnippet("");
   setSymbol("");
+  setPicked(null);
+  setChoosing(false);
   setLanguage("");
   setConstants(null);
   setSimilar(null);

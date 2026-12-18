@@ -30,6 +30,9 @@ export const ICON_SEARCH = "search" as const;
 export const SIMILAR_MODE = { snippet: "snippet", symbol: "symbol" } as const;
 export type SimilarMode = (typeof SIMILAR_MODE)[keyof typeof SIMILAR_MODE];
 
+/** The error code of a name that is no function of the project. */
+export const UNKNOWN_SYMBOL = "MCP-202";
+
 /** The kinds of keys the server names. */
 export const KEY_KIND = { config: "config", i18n: "i18n" } as const;
 
