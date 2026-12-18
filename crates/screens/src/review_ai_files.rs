@@ -129,7 +129,7 @@ fn member_paths(
                 .flat_map(|full| full.members.iter().map(|m| m.id)),
         );
     }
-    let mut visited = 0_usize;
+    let mut visited = usize::default();
     while let Some(id) = queue.pop() {
         visited += 1;
         if visited > REVIEW_UNIT_MAX_MEMBERS {
@@ -167,7 +167,7 @@ pub(crate) fn unit_files(
     let sensitive = sensitive_patterns();
     member_paths(ports, snapshot, unit)?
         .into_iter()
-        .zip(0_u32..)
+        .zip(u32::default()..)
         .map(|((path, language), id)| {
             let (status, lines) = judge(ports, root, &path, (&sensitive, settings));
             UnitFile {
