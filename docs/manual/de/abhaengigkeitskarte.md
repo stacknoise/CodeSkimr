@@ -72,7 +72,7 @@ Wählen Sie in der Werkzeugleiste die Ebene **Module**.
 
 Das Feld rechts hat eine Tabelle und drei Listen:
 
-- **Tabelle.** Je Modul: an wie vielen Stellen in anderen Modulen es genutzt wird (`ein`), wie viele Stellen darin andere Module nutzen (`aus`), seine **Stabilität** `aus / (ein + aus)` und die Zahl seiner Typen. Gezählt werden Stellen im Code, nicht verschiedene Module oder Typen.
+- **Tabelle.** Je Modul: die **Schicht**, zu der es gehört (`–` ohne Schicht), an wie vielen Stellen in anderen Modulen es genutzt wird (`ein`), wie viele Stellen darin andere Module nutzen (`aus`), seine **Stabilität** `aus / (ein + aus)` und die Zahl seiner Typen. Gezählt werden Stellen im Code, nicht verschiedene Module oder Typen.
 - **Zyklen.** Module, die sich im Ring voneinander abhängen. Zu jedem Zyklus steht, welche Abhängigkeiten man wegnimmt, um ihn zu beenden, die mit den wenigsten Stellen zuerst. Das ist ein Vorschlag nach der Zahl der zu ändernden Stellen, keine Aussage darüber, welche Richtung richtig ist.
 - **Gegen die Schichtung** und **Auffällig.** Abhängigkeiten zwischen Modulen, die die Schichten nicht erlauben, und Module, die an vielen Stellen genutzt werden und von einem deutlich weniger stabilen Modul abhängen.
 
@@ -189,14 +189,14 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 
 - Die Module stehen auf einem Kreis, nach Schichten gruppiert, mit einem Bogen je Schicht.
 - Eine Linie ist eine Abhängigkeit zwischen zwei Modulen.
-- Rote Linien sind Verstöße gegen die Schichten. Sie sind immer rot und liegen über den übrigen Linien, schwerere Linien verdecken sie also nie. Ist „Alle Verbindungen schwach“ an (Standard), treten Verstöße, die das gewählte Modul nicht berühren, etwas zurück, bleiben aber gut sichtbar.
+- Rote Linien sind Verstöße gegen die Schichten. Sie werden erst rot, wenn Sie das Modul wählen (oder mit der Maus darüberfahren), das sie berührt; ohne Auswahl sind alle Linien ruhig gefärbt. Rote Linien liegen über den übrigen, schwerere Linien verdecken sie also nie.
 - Der Regler „Glättung der Bündel“ geht von lockeren Linien bis zu festen Strängen.
 
 ### Bedienung
 
 - Wählen Sie ein Modul, im Bild oder in der Liste rechts: Dann treten die Linien hervor, was es nutzt, wer es nutzt und jeder Verstoß gegen die Schichten, der es berührt (rot). Der Rest wird abgeblendet.
 - Die Seitenleiste nennt, wen das Modul nutzt, wer es nutzt, die Zahl der Verstöße, einen Zyklus und seine stärksten Beziehungen. Ein Druck auf eine davon wählt das Modul auf der anderen Seite.
-- „Nur Verstöße“ zeigt nur die roten Linien.
+- „Nur Verstöße“ zeigt nur die Linien, die gegen die Schichten verstoßen (rot sind sie, sobald ihr Modul gewählt ist).
 - „Alle Verbindungen schwach“ lässt alle Linien zurücktreten, die das gewählte Modul nicht berühren; ohne den Schalter bleiben alle Linien voll sichtbar.
 
 ### Was Sie ablesen können
@@ -205,7 +205,7 @@ Der dritte Eintrag des Umschalters „Ansicht“ zeigt die **gebündelten Kanten
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Gibt es Stränge, die quer durch das Projekt laufen? | Ein dicker Strang zwischen zwei Gruppen von Modulen zeigt eine starke Kopplung.                             |
 | Welches Modul ist ein Dreh- und Angelpunkt?         | Ein Modul, von dem viele Linien in alle Richtungen gehen. Wählen Sie es, um zu sehen, ob die Kante rot ist. |
-| Gibt es Verstöße gegen die Schichten?               | Rote Linien, immer sichtbar und über den anderen; „Nur Verstöße“ zeigt nur sie.           |
+| Gibt es Verstöße gegen die Schichten?               | Wählen Sie ein Modul: Seine Verstöße sind rot und liegen über den anderen; „Nur Verstöße“ zeigt nur die Linien mit Verstoß. |
 | Wo finde ich genaue Zahlen?                         | Das Bild taugt für die Gesamtform; genaue Zahlen und die Stellen im Code gibt es in der [Matrix](#matrix).  |
 
 ### Beispiel

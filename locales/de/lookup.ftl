@@ -54,6 +54,7 @@ lookup-symbol-placeholder = Name der Funktion, zum Beispiel formatMoney; ein Tei
 lookup-symbol-list-label = Gefundene Funktionen
 lookup-symbol-pick = Funktion auswählen
 lookup-symbol-pick-title = Funktion für die Suche nach ähnlichem Code auswählen
+lookup-symbol-choose = Mehrere Funktionen passen zu diesem Namen. Wähle in der Liste die Funktion, zu der du Ähnliches suchst.
 lookup-need-snippet = Füge zuerst Code ein.
 lookup-need-language = Wähle zuerst die Sprache des Codes.
 lookup-need-symbol = Gib zuerst den Namen einer Funktion ein.
