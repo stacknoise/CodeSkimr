@@ -23,7 +23,7 @@ tool-cargo-purpose = Cargo and the Rust toolchain load the dependencies of the p
 tool-cargo-install = Install the Rust toolchain with rustup, on Windows with "winget install Rustlang.Rustup" (otherwise from rustup.rs), in the version rust-toolchain.toml names.
 
 tool-scip-java-purpose = scip-java reads the exact usages of Java and Kotlin code from the compiler (level 2). Without it, usages are shown as unchecked.
-tool-scip-java-install = Install Coursier first (there is no winget package for it; on Windows download cs-x86_64-pc-win32.zip from github.com/coursier/launchers, unpack it, rename the file to cs.exe and run "cs setup"; other systems: get-coursier.io). Then install scip-java with "cs bootstrap --standalone -o scip-java org.scip-code:scip-java:0.14.2 --main org.scip_code.scip_java.ScipJava" (needs JDK 17 or newer). The folder you give with -o must be on the search path; "cs setup" adds %LOCALAPPDATA%\Coursier\data\bin on Windows.
+tool-scip-java-install = Install Coursier first (there is no winget package for it; on Windows download cs-x86_64-pc-win32.zip from github.com/coursier/launchers, unpack it, rename the file to cs.exe and run "cs setup"; other systems: get-coursier.io). Then install scip-java with "cs bootstrap --standalone --bat=true -o scip-java org.scip-code:scip-java:0.14.2 --main org.scip_code.scip_java.ScipJava" (needs JDK 17 or newer). The folder you give with -o must be on the search path; "cs setup" adds %LOCALAPPDATA%\Coursier\data\bin on Windows.
 tool-java-purpose = A JDK builds the Java or Kotlin project, which the indexer needs.
 tool-java-install = Install a JDK 17 or newer, on Windows with "winget install EclipseAdoptium.Temurin.21.JDK" (otherwise from adoptium.net), and make sure "java" is on the search path.
 
