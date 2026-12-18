@@ -58,3 +58,4 @@ review-severity-low = niedrig
 review-severity-note = Hinweis
 review-copy-head = [{ $severity }] { $title }
 review-copy-head-lines = [{ $severity }] { $title } (Zeilen { $lines })
+review-create-task = Aufgabe anlegen

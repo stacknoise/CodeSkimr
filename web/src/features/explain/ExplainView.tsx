@@ -44,6 +44,7 @@ import {
 } from "./explain";
 import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
+import type { Target } from "../annotations/types";
 import { ReviewView, reviewTabOff } from "../review/ReviewView";
 import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
@@ -237,14 +238,20 @@ function loadStatusForReview(): void {
 }
 
 /** The content of the part that is chosen; `fallback` is the source or the overview. */
-function PartBody(props: { part: Part; symbol: number; kind: string; fallback: JSX.Element }) {
+function PartBody(props: {
+  part: Part;
+  symbol: number;
+  kind: string;
+  target?: Target | undefined;
+  fallback: JSX.Element;
+}) {
   return (
     <Switch fallback={props.fallback}>
       <Match when={props.part === PART.explain}>
         <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Match>
       <Match when={props.part === PART.review}>
-        <ReviewView symbol={props.symbol} />
+        <ReviewView symbol={props.symbol} target={props.target} />
       </Match>
       <Match when={props.part === PART.sequence}>
         <SequenceView symbol={props.symbol} />
@@ -259,6 +266,7 @@ function Parts(props: {
   part: Part;
   symbol: number;
   kind: string;
+  target?: Target | undefined;
   children: JSX.Element;
 }) {
   return (
@@ -268,6 +276,7 @@ function Parts(props: {
         part={props.part}
         symbol={props.symbol}
         kind={props.kind}
+        target={props.target}
         fallback={props.children}
       />
     </>
@@ -284,23 +293,33 @@ function reviewTab(reviewable: boolean): TabItem<Part> {
   };
 }
 
+/** The part of a symbol's pane that is shown: the chosen one if its kind has it, else the source. */
+function codePartOf(kind: string): Part {
+  const chosen = shownPart();
+  const explainable = EXPLAINABLE_KINDS.includes(kind);
+  const fits =
+    (chosen === PART.explain && explainable) ||
+    (chosen === PART.sequence && CALLABLE_KINDS.includes(kind)) ||
+    (chosen === PART.review && explainable && reviewTabOff() === undefined);
+  return fits ? chosen : PART.source;
+}
+
 /** The switch "Source | Explanation | Sequence | AI code review" of a selected symbol: the source as given, the
  * explanation (every type, function and declaration, ADR 0228) or the sequence of the calls (a
  * function, method or constructor only, ADR 0158). Namespaces and modules show the source alone. */
-export function CodeParts(props: { symbol: number; kind: string; source: JSX.Element }) {
+export function CodeParts(props: {
+  symbol: number;
+  kind: string;
+  /** The symbol as the annotations name it, for a task made of a finding of the review. */
+  target?: Target | undefined;
+  source: JSX.Element;
+}) {
   onMount(loadStatusForReview);
   const callable = () => CALLABLE_KINDS.includes(props.kind);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
   const why = () => (callable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF));
   const whyNot = () => (explainable() ? undefined : t(I18N_KEYS.EXPLAIN_TAB_OFF_KIND));
-  const part = (): Part => {
-    const chosen = shownPart();
-    const fits =
-      (chosen === PART.explain && explainable()) ||
-      (chosen === PART.sequence && callable()) ||
-      (chosen === PART.review && explainable() && reviewTabOff() === undefined);
-    return fits ? chosen : PART.source;
-  };
+  const part = (): Part => codePartOf(props.kind);
   const tabs = (): TabItem<Part>[] => [
     {
       id: PART.source,
@@ -315,7 +334,13 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
     ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
-    <Parts tabs={tabs()} part={part()} symbol={props.symbol} kind={props.kind}>
+    <Parts
+      tabs={tabs()}
+      part={part()}
+      symbol={props.symbol}
+      kind={props.kind}
+      target={props.target}
+    >
       {props.source}
     </Parts>
   );
@@ -323,7 +348,12 @@ export function CodeParts(props: { symbol: number; kind: string; source: JSX.Ele
 
 /** The switch "Overview | Explanation" of a type chosen in the tree: the overview (documentation,
  * metrics and member table, given as `overview`) or the explanation of the whole type (ADR 0228). */
-export function TypeParts(props: { symbol: number; kind: string; overview: JSX.Element }) {
+export function TypeParts(props: {
+  symbol: number;
+  kind: string;
+  target?: Target | undefined;
+  overview: JSX.Element;
+}) {
   onMount(loadStatusForReview);
   const explainable = () => EXPLAINABLE_KINDS.includes(props.kind);
   const part = (): Part => {
@@ -345,7 +375,13 @@ export function TypeParts(props: { symbol: number; kind: string; overview: JSX.E
     ...(reviewOffered() ? [reviewTab(explainable())] : []),
   ];
   return (
-    <Parts tabs={tabs()} part={part()} symbol={props.symbol} kind={props.kind}>
+    <Parts
+      tabs={tabs()}
+      part={part()}
+      symbol={props.symbol}
+      kind={props.kind}
+      target={props.target}
+    >
       {props.overview}
     </Parts>
   );

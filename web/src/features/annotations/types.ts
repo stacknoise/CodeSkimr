@@ -1,4 +1,4 @@
-import type { AnnotationKind, PieceKind, TaskStatus } from "./consts";
+import type { AnnotationKind, AnnotationOrigin, PieceKind, TaskStatus } from "./consts";
 
 /** What an annotation is about: the kind and the qualified name of a symbol and, for a member
  * with overloads, the parameter types of its signature (ADR 0068, decision 3). */
@@ -21,6 +21,8 @@ export interface Annotation {
   due?: number | null;
   assignee?: string | null;
   author: string;
+  /** `ai_review` for a task made from a finding of the AI code review; else `user`. */
+  origin?: AnnotationOrigin;
   created: number;
   updated: number;
   /** The symbol is not in the newest snapshot any more. */
@@ -63,6 +65,8 @@ export interface Draft {
   status?: string;
   due?: number | null;
   assignee?: string | null;
+  /** Only when a task is added: where its words come from. */
+  origin?: AnnotationOrigin;
 }
 
 /** A piece of a text in the Markdown subset: plain, bold, italic, code or a link. */

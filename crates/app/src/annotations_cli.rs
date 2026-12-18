@@ -222,6 +222,7 @@ fn create_input(project: u64, add: &AddAnnotation) -> CreateInput {
         status,
         due,
         assignee,
+        origin: None,
     }
 }
 

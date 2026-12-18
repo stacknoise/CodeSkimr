@@ -65,3 +65,20 @@ board-loading = Aufgaben werden gelesen ...
 board-failed = Die Aufgaben konnten nicht gelesen werden.
 board-open-symbol = Im Explorer zeigen: { $name }
 board-done-on = erledigt { $date }
+
+review-entry-section = KI Codereview
+review-entry-done = KI Codereview fertig
+review-entry-running = KI Codereview läuft
+review-entry-failed = KI Codereview fehlgeschlagen
+review-entry-cancelled = KI Codereview abgebrochen
+review-entry-done-line = { $symbol } · { $count ->
+    [one] 1 Befund
+   *[other] { $count } Befunde
+} · nicht gespeichert
+review-entry-running-line = { $symbol } · seit { $time }
+review-entry-ended-line = { $symbol }
+review-entry-view = Ansehen
+review-entry-cancel = Abbrechen
+review-entry-close = Schließen
+review-entry-close-label = Meldung zu { $symbol } schließen
+review-entry-copy = Details kopieren

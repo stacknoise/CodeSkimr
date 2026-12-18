@@ -1,11 +1,14 @@
 import { createSignal, For, Show } from "solid-js";
 import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
+import { activeProject } from "../../shared/project/active";
 import { Button } from "../../shared/ui/Button";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { cx } from "../../shared/ui/cx";
 import { Pill, type PillTone } from "../../shared/ui/Pill";
+import { ReviewTaskDialog } from "../annotations/ReviewTaskDialog";
+import type { Target } from "../annotations/types";
 import { smallest } from "../explain/link";
 import {
   COPY_GAP,
@@ -97,6 +100,36 @@ function Summary(props: { result: Result }) {
   );
 }
 
+/** The buttons of a finding: make a task of it, and mark its lines (only with a valid range). */
+function FindingButtons(props: {
+  range: [number, number] | null;
+  onPick: () => void;
+  onTask?: (() => void) | undefined;
+}) {
+  return (
+    <div class={styles.row}>
+      <Show when={props.onTask}>
+        {(open) => (
+          <Button
+            small
+            onClick={(event) => {
+              event.stopPropagation();
+              open()();
+            }}
+          >
+            {t(I18N_KEYS.REVIEW_CREATE_TASK)}
+          </Button>
+        )}
+      </Show>
+      <Show when={props.range}>
+        <Button small onClick={() => props.onPick()}>
+          {t(I18N_KEYS.REVIEW_SHOW_LINES)}
+        </Button>
+      </Show>
+    </div>
+  );
+}
+
 /** One finding: severity, title, lines and text as plain text, and the button that marks its lines.
  * A finding without a valid range has no link and no button. */
 function FindingCard(props: {
@@ -104,6 +137,8 @@ function FindingCard(props: {
   range: [number, number] | null;
   on: boolean;
   onPick: () => void;
+  /** Opens the dialog that makes a task of the finding; absent where no symbol is known. */
+  onTask?: () => void;
 }) {
   return (
     <article
@@ -121,13 +156,7 @@ function FindingCard(props: {
         </Show>
       </div>
       <p class={styles.findingText}>{props.finding.text}</p>
-      <Show when={props.range}>
-        <div class={styles.row}>
-          <Button small onClick={() => props.onPick()}>
-            {t(I18N_KEYS.REVIEW_SHOW_LINES)}
-          </Button>
-        </div>
-      </Show>
+      <FindingButtons range={props.range} onPick={props.onPick} onTask={props.onTask} />
     </article>
   );
 }
@@ -169,11 +198,66 @@ function Toolbar(props: { result: Result; onAgain: () => void }) {
   );
 }
 
+/** The dialog that makes a task of a finding (mock 114): only the task is stored, never the code
+ * or the result of the review. */
+function TaskDialog(props: {
+  target?: Target | undefined;
+  finding: Finding | null;
+  onClose: () => void;
+}) {
+  const project = () => activeProject();
+  return (
+    <Show when={props.target !== undefined && props.finding !== null && project() !== null}>
+      <ReviewTaskDialog
+        project={project() as number}
+        target={props.target as Target}
+        finding={props.finding as Finding}
+        onClose={props.onClose}
+      />
+    </Show>
+  );
+}
+
+/** The findings on the right (mock 113 B). */
+function FindingList(props: {
+  result: Result;
+  ranges: ([number, number] | null)[];
+  picked: number | null;
+  onPick: (index: number) => void;
+  onTask?: (finding: Finding) => void;
+}) {
+  return (
+    <Show
+      when={props.result.findings.length > 0}
+      fallback={<p class={styles.dim}>{t(I18N_KEYS.REVIEW_NO_FINDINGS)}</p>}
+    >
+      <div class={styles.findings}>
+        <For each={props.result.findings}>
+          {(finding, index) => (
+            <FindingCard
+              finding={finding}
+              range={props.ranges[index()] ?? null}
+              on={props.picked === index()}
+              onPick={() => props.onPick(index())}
+              {...(props.onTask === undefined ? {} : { onTask: () => props.onTask?.(finding) })}
+            />
+          )}
+        </For>
+      </div>
+    </Show>
+  );
+}
+
 /** The result (mock 113 B): the code with the marked lines on the left, the findings on the right.
  * A click on a finding marks its lines, a click on a line marks the finding with the fewest lines
  * that covers it. "Run again" leads back to the preview. */
-export function ReviewResultView(props: { result: Result; onAgain: () => void }) {
+export function ReviewResultView(props: {
+  result: Result;
+  target?: Target | undefined;
+  onAgain: () => void;
+}) {
   const [picked, setPicked] = createSignal<number | null>(null);
+  const [taskFor, setTaskFor] = createSignal<Finding | null>(null);
   const ranges = () => props.result.findings.map((finding) => rangeOf(finding, props.result));
   const marked = () => {
     const index = picked();
@@ -185,25 +269,16 @@ export function ReviewResultView(props: { result: Result; onAgain: () => void })
       <p class={styles.dim}>{t(I18N_KEYS.REVIEW_WARN)}</p>
       <div class={styles.grid}>
         <MarkedCode result={props.result} ranges={ranges()} marked={marked()} onPick={setPicked} />
-        <Show
-          when={props.result.findings.length > 0}
-          fallback={<p class={styles.dim}>{t(I18N_KEYS.REVIEW_NO_FINDINGS)}</p>}
-        >
-          <div class={styles.findings}>
-            <For each={props.result.findings}>
-              {(finding, index) => (
-                <FindingCard
-                  finding={finding}
-                  range={ranges()[index()] ?? null}
-                  on={picked() === index()}
-                  onPick={() => setPicked(index())}
-                />
-              )}
-            </For>
-          </div>
-        </Show>
+        <FindingList
+          result={props.result}
+          ranges={ranges()}
+          picked={picked()}
+          onPick={setPicked}
+          {...(props.target === undefined ? {} : { onTask: setTaskFor })}
+        />
       </div>
       <p class={styles.dim}>{t(I18N_KEYS.REVIEW_PICK_HINT)}</p>
+      <TaskDialog target={props.target} finding={taskFor()} onClose={() => setTaskFor(null)} />
     </>
   );
 }

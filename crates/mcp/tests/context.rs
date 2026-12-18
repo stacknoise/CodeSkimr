@@ -38,6 +38,7 @@ fn note(id: u64, name: &str, text: &str) -> Annotation {
         max_title_chars: 20,
     };
     Annotation {
+        origin: codeskimr_domain::AnnotationOrigin::User,
         id: AnnotationId::new(id),
         project: PROJECT,
         target: AnnotationTarget {
