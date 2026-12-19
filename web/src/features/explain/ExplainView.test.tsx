@@ -144,23 +144,23 @@ describe("the tab Explanation", () => {
     );
   });
 
-  it("is greyed out with the reason for a namespace, together with the sequence", () => {
+  it("is greyed out with the reason for a namespace, together with the sequence and the review", () => {
     shown("namespace");
     const tabs = screen.getAllByRole("tab");
     const off = tabs.filter((tab) => tab.getAttribute("aria-disabled") === "true");
-    expect(off.length).toBe(2);
+    expect(off.length).toBe(3);
     expect(off.every((tab) => (tab.getAttribute("title") ?? "") !== "")).toBe(true);
     expect(screen.getByText("the source")).toBeTruthy();
   });
 
   it.each(["class", "field", "enum"])(
-    "is offered for a %s, but the sequence is greyed out",
+    "is offered for a %s, but the sequence and the review are greyed out",
     async (kind) => {
       shown(kind, { ...ANSWER, mode: "code", kind });
       const off = screen
         .getAllByRole("tab")
         .filter((tab) => tab.getAttribute("aria-disabled") === "true");
-      expect(off.map((tab) => tab.textContent)).toEqual(["Sequence"]);
+      expect(off.map((tab) => tab.textContent)).toEqual(["Sequence", "AI code review"]);
       fireEvent.click(screen.getByRole("tab", { name: "Explanation" }));
       await screen.findAllByText("return sum;");
       expect(screen.getByText(/no flow diagram|only for functions, methods/i)).toBeTruthy();

@@ -87,7 +87,12 @@ export const VIEW = { flow: "flow", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
 /** The parts of the explorer's detail pane for a callable member. */
-export const PART = { source: "source", explain: "explain", sequence: "sequence" } as const;
+export const PART = {
+  source: "source",
+  explain: "explain",
+  sequence: "sequence",
+  review: "review",
+} as const;
 export type Part = (typeof PART)[keyof typeof PART];
 
 /** The size of the boxes and the spaces of the diagram, in layout units. */
