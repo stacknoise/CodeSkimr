@@ -35,6 +35,7 @@ error-PRJ-108 = The sub path overlaps that of another sub project of the same ma
 error-PRJ-109 = A sub project cannot be a main project and a main project cannot be a sub project; only one level exists.
 error-PRJ-110 = The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential.
 error-PRJ-111 = The name of a new sub project is used by another project or twice in the request; names of sub projects are unique among all projects.
+error-PRJ-112 = This project has sub projects. Say whether they are removed with it or kept as projects of their own.
 error-PRJ-201 = The project is not registered. Scan its folder first with `codeskimr scan`.
 error-PRJ-301 = A project with the same source is already registered.
 error-PRJ-302 = A scan for this project is already running, in this or in another program.

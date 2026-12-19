@@ -357,7 +357,7 @@ pub struct Context {
     pub(crate) secrets: Arc<Secrets>,
     logins: Arc<LoginJobs>,
     tools: Arc<dyn ProjectToolCheck>,
-    running: RunningScans,
+    pub(crate) running: RunningScans,
     level2_runs: Level2Runs,
     registration: Mutex<()>,
     tiers: OnceLock<BTreeMap<String, &'static str>>,
@@ -1235,8 +1235,7 @@ fn register_projects(
     add(
         registry,
         RemoveProject {
-            projects: catalog.clone(),
-            removal: catalog.clone(),
+            store: catalog.clone(),
             locks: Arc::new(FileScanLocks::new(&context.locations)),
             context: Arc::clone(context),
         },

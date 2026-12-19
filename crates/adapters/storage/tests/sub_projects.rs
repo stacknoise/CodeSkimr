@@ -45,7 +45,7 @@ fn a_group_is_created_in_one_step_with_a_placement_for_each_sub_project() {
     assert_eq!(group.subs.len(), 2);
     assert_eq!(store.placement(group.main.id).unwrap(), None);
     let placed = store.placement(group.subs[0].id).unwrap().unwrap();
-    assert_eq!(placed.parent, group.main.id);
+    assert_eq!(placed.parent, Some(group.main.id));
     assert_eq!(placed.path.as_str(), "src/backend");
     let listed = store.sub_projects(group.main.id).unwrap();
     assert_eq!(
@@ -366,4 +366,29 @@ fn the_groups_list_every_main_project_with_its_sub_projects_in_order() {
     );
     assert_eq!(groups[1].0, alone.main.id);
     assert_eq!(groups[1].1.len(), 1);
+}
+
+#[test]
+fn a_git_sub_project_that_stands_alone_keeps_its_folder_of_the_clone() {
+    let store = store();
+    let group = store
+        .add_group(
+            name("main"),
+            git(),
+            &[git_sub("backend", "src/backend"), git_sub("web", "src/web")],
+        )
+        .unwrap();
+    store.remove_project(group.main.id).unwrap();
+    let alone = store.placement(group.subs[0].id).unwrap().unwrap();
+    assert_eq!(alone.parent, None);
+    assert_eq!(alone.path.as_str(), "src/backend");
+    // The clone is kept for them, and its sparse set is the folders of both.
+    assert_eq!(store.clone_users(&git()).unwrap(), 2);
+    let set = store.clone_paths(&git()).unwrap();
+    assert_eq!(
+        set.iter().map(RelativePath::as_str).collect::<Vec<_>>(),
+        ["src/backend", "src/web"]
+    );
+    store.remove_project(group.subs[1].id).unwrap();
+    assert_eq!(store.clone_paths(&git()).unwrap().len(), 1);
 }

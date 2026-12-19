@@ -210,7 +210,9 @@ impl FetchStage {
     /// folder inside the shared clone of the main project; every other project scans its source.
     fn fetch(&self, project: &Project, cancel: &CancelToken) -> Result<FetchedSource, CodedError> {
         let placed = match (&self.groups, &project.source) {
-            (Some(groups), ProjectSource::Git { .. }) => placement_of(groups.as_ref(), project.id)?,
+            (Some(groups), ProjectSource::Git { .. }) => {
+                placement_of(groups.as_ref(), project.id, &project.source)?
+            }
             _ => None,
         };
         match placed {
@@ -224,15 +226,12 @@ impl FetchStage {
 fn placement_of(
     groups: &dyn ProjectGroups,
     project: ProjectId,
+    source: &ProjectSource,
 ) -> Result<Option<SubPlacement>, CodedError> {
     let Some(placement) = groups.placement(project)? else {
         return Ok(None);
     };
-    let set = groups
-        .sub_projects(placement.parent)?
-        .into_iter()
-        .map(|(_, path)| path)
-        .collect();
+    let set = groups.clone_paths(source)?;
     Ok(Some(SubPlacement {
         path: placement.path,
         set,

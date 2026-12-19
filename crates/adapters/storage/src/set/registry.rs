@@ -19,13 +19,15 @@ use super::consts::{
     JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, MCP_ADD_PRELIMINARY,
     MCP_ADD_STALE, MCP_CALLS_TABLE, MCP_COLUMN_PRELIMINARY, MCP_COLUMN_STALE,
     PRAGMA_APPLICATION_ID, PROJECT_ADD_PARENT, PROJECT_ADD_SUB_PATH, PROJECT_BY_SOURCE,
-    PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_COUNT_CLONE_USERS, PROJECT_DELETE,
-    PROJECT_DETACH_CHILDREN, PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING,
-    PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE, PROJECTS_TABLE,
-    QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
+    PROJECT_CLONE_PATHS, PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_COUNT_CLONE_USERS,
+    PROJECT_DELETE, PROJECT_DETACH_CHILDREN, PROJECT_INSERT, PROJECT_INSERT_AS,
+    PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE,
+    PROJECTS_TABLE, QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
 };
 use crate::codec::{Cols, column_int, id_from};
-use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
+use crate::consts::{
+    BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE, SOURCE_GIT,
+};
 use crate::error::{StorageError, StorageResult};
 use crate::projects::SourceColumns;
 use codeskimr_domain::ProjectSource;
@@ -214,7 +216,7 @@ impl Registry {
         // The sub projects of a main project stand alone when it goes (ADR 0256); removing them
         // too is a call of its own. Both statements are one step.
         let tx = rusqlite::Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
-        tx.execute(PROJECT_DETACH_CHILDREN, params![number])?;
+        tx.execute(PROJECT_DETACH_CHILDREN, params![number, SOURCE_GIT])?;
         tx.execute(PROJECT_DELETE, params![number])?;
         tx.commit()?;
         drop(conn);
@@ -231,6 +233,19 @@ impl Registry {
             |row| row.get(0),
         )?;
         Ok(usize::try_from(count).unwrap_or(usize::MAX))
+    }
+
+    /// The folders of the sub projects that use the clone of a Git source and are not being
+    /// removed, in the order of registration.
+    pub(crate) fn clone_paths(&self, source: &ProjectSource) -> StorageResult<Vec<String>> {
+        let columns = SourceColumns::of(source);
+        let conn = self.conn();
+        let mut statement = conn.prepare_cached(PROJECT_CLONE_PATHS)?;
+        let rows = statement.query_map(
+            params![columns.kind, columns.location, columns.branch],
+            |row| row.get::<_, String>(0),
+        )?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.

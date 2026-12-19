@@ -110,6 +110,9 @@ mod principal;
 #[cfg(any(windows, test))]
 mod private_acl;
 mod project_file;
+mod project_removal;
+#[cfg(test)]
+mod project_removal_tests;
 mod project_roots;
 mod query_cli;
 #[cfg(test)]

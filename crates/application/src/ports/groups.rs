@@ -47,6 +47,13 @@ pub trait ProjectGroups: Send + Sync {
     /// `PRJ-201` if the project does not exist, otherwise a coded failure of the `STO` group.
     fn sub_projects(&self, main: ProjectId) -> Result<SubFolders, CodedError>;
 
+    /// The folders of all sub projects that use the clone of a Git source and are not being
+    /// removed, with and without a main project: the sparse set of that clone (ADR 0258).
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn clone_paths(&self, source: &ProjectSource) -> Result<Vec<RelativePath>, CodedError>;
+
     /// Every main project with its sub projects and their folders, in the order of registration;
     /// projects without sub projects are not listed.
     ///
