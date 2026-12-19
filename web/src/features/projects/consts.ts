@@ -136,10 +136,10 @@ export const LANGUAGE_TONE_OTHER = "tone6";
 
 /** Percent of a whole. */
 export const PERCENT = 100;
-/** Decimals of a language share: the shares are rounded to tenths of a percent. */
-export const LANGUAGE_SHARE_DECIMALS = 1;
-/** Factor that turns a percent into whole tenths of a percent (10 to the power of the decimals). */
-export const LANGUAGE_SHARE_SCALE = 10;
+/** Decimals of a language share: the shares are rounded to hundredths of a percent. */
+export const LANGUAGE_SHARE_DECIMALS = 2;
+/** Factor that turns a percent into whole hundredths of a percent (10 to the power of the decimals). */
+export const LANGUAGE_SHARE_SCALE = 100;
 /** Time units in seconds, largest first, for "3 min ago". */
 export const TIME_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400],
