@@ -388,6 +388,10 @@ export const REMOVE_MARKS = { goes: "−", stays: "✓", warning: "!" } as const
 /** The id of the title of the dialog "Remove project" and of the window "New project". */
 export const REMOVE_DIALOG_TITLE_ID = "remove-title";
 export const NEW_PROJECT_TITLE_ID = "new-project-title";
+/** The id of the title of the dialog "Choose sub projects" (ADR 0256). */
+export const GROUP_DIALOG_TITLE_ID = "group-dialog-title";
+/** The custom property that carries the depth of a folder in that dialog to its style sheet. */
+export const GROUP_DEPTH_VAR = "--group-depth";
 
 /** The drag events the screen listens to on the window. */
 export const DRAG_EVENT = {
@@ -511,3 +515,5 @@ export const CONTAINER_ENGINE_TEXT = {
   docker: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_DOCKER,
   podman: I18N_KEYS.PROJECTS_LEVEL2_CONTAINER_ENGINE_PODMAN,
 } as const;
+/** How many language labels a folder of the tree shows. */
+export const GROUP_LANGUAGE_CHIPS = 3;
