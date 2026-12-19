@@ -8,9 +8,14 @@ use codeskimr_application::config::Config;
 use codeskimr_storage::SqliteStore;
 
 use crate::bridge_links::StoredBridges;
+use crate::project_roots::ProjectRoots;
 
 /// The use case over `store`, with the limits of `compare.*` of the configuration.
-pub(crate) fn comparer(store: &Arc<SqliteStore>, config: &Config) -> ScanComparer {
+pub(crate) fn comparer(
+    store: &Arc<SqliteStore>,
+    config: &Config,
+    roots: ProjectRoots,
+) -> ScanComparer {
     ScanComparer::new(
         ComparePorts {
             index: store.clone(),
@@ -19,7 +24,7 @@ pub(crate) fn comparer(store: &Arc<SqliteStore>, config: &Config) -> ScanCompare
             annotations: store.clone(),
             bridges: Arc::new(ProjectBridges::new(
                 store.clone(),
-                Arc::new(StoredBridges::new(store.clone())),
+                Arc::new(StoredBridges::new(store.clone(), roots)),
             )),
         },
         CompareLimits::from(&config.compare),

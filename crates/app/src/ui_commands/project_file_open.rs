@@ -8,7 +8,7 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -16,7 +16,7 @@ use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, ProjectId, ProjectSource};
+use codeskimr_domain::{Permission, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{PROJECT_FILE_OPEN, PROJECT_FILE_OPEN_DESCRIPTION, PROJECT_FILE_OPEN_TITLE};
@@ -71,27 +71,16 @@ fn ensure_file(path: &Path) -> Result<bool, CodedError> {
     }
 }
 
-/// The project file of the folder of `source`.
-fn file_of(source: &ProjectSource) -> Result<PathBuf, CodedError> {
-    let ProjectSource::Folder(folder) = source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    Ok(Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE))
-}
-
-/// Opens the project file of `source` with `opener`.
+/// Opens the project file in `dir` (the folder of a folder project, a folder of CodeSkimr for a
+/// Git project) with `opener`.
 ///
 /// # Errors
-/// - `PRJ-101` for a Git project.
 /// - `CFG-102` if the file is a link, a folder, an executable file or cannot be looked at.
 /// - `CFG-104` if a missing file cannot be created.
 /// - `APP-605` if no person sits at this machine (nothing is created then) or the system starts
 ///   no program.
-pub(crate) fn open_project_file(
-    opener: &dyn FileOpener,
-    source: &ProjectSource,
-) -> Result<Opened, CodedError> {
-    let path = file_of(source)?;
+pub(crate) fn open_project_file(opener: &dyn FileOpener, dir: &Path) -> Result<Opened, CodedError> {
+    let path = dir.join(PROJECT_CONFIG_FILE);
     if !opener.available() {
         return Err(CodedError::new(ErrorCode::ProjectFileOpenFailed));
     }
@@ -131,6 +120,7 @@ impl Command for ProjectFileOpen {
             .ports
             .projects
             .project(ProjectId::new(request.input.project))?;
-        open_project_file(self.opener.as_ref(), &project.source)
+        let dir = self.ports.roots.writable_file_dir(&project)?;
+        open_project_file(self.opener.as_ref(), &dir)
     }
 }

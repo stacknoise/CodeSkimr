@@ -31,6 +31,7 @@ use crate::job_mirror::RegisteredScans;
 use crate::locations::Locations;
 use crate::mcp_recorder::McpRecorder;
 use crate::principal;
+use crate::project_roots::ProjectRoots;
 use crate::rules_check::StoredRules;
 use crate::running::{ExclusiveScans, RunningScans};
 use crate::scan_compare;
@@ -285,10 +286,11 @@ fn convention_checker(analysis: &Analysis, config: &Config) -> Arc<ConventionChe
 fn exclusive_scanner(
     scanner: impl ProjectScanner + 'static,
     store: &Arc<SqliteStore>,
+    locations: &Locations,
     running: RunningScans,
 ) -> Arc<dyn ProjectScanner> {
     Arc::new(ExclusiveScans::new(
-        FreshLayers::new(scanner, store.clone()),
+        FreshLayers::new(scanner, store.clone(), locations),
         running,
     ))
 }
@@ -304,6 +306,7 @@ fn rescan_scanner(
     exclusive_scanner(
         scanner_over(analysis, context, channels, limits),
         store,
+        context.2,
         running,
     )
 }
@@ -352,14 +355,28 @@ fn build_ports(
         key_sources: config.keys.clone(),
         annotations: store.clone(),
         instructions: instruction_service(&store),
-        architecture: architecture_edits(&store),
+        architecture: architecture_edits(&store, locations),
         reports: store.clone(),
         history: store.clone(),
-        unused: Arc::new(JudgedUnused::new(store.clone(), config)),
+        unused: Arc::new(JudgedUnused::new(
+            store.clone(),
+            config,
+            ProjectRoots::new(locations),
+        )),
         test_reach: Arc::new(TestReach::new(store.clone(), config)),
-        rules: Arc::new(StoredRules::new(store.clone())),
-        bridges: Arc::new(StoredBridges::new(store.clone())),
-        compare: Arc::new(scan_compare::comparer(&store, config)),
+        rules: Arc::new(StoredRules::new(
+            store.clone(),
+            ProjectRoots::new(locations),
+        )),
+        bridges: Arc::new(StoredBridges::new(
+            store.clone(),
+            ProjectRoots::new(locations),
+        )),
+        compare: Arc::new(scan_compare::comparer(
+            &store,
+            config,
+            ProjectRoots::new(locations),
+        )),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),

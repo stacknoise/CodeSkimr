@@ -12,9 +12,10 @@ use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::ProjectRepository;
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{ProjectId, ProjectSource};
+use codeskimr_domain::ProjectId;
 
 use crate::consts::PROJECT_FILE_MAX_BYTES;
+use crate::project_roots::ProjectRoots;
 
 /// Held while a project file or a baseline file is read, changed and written, so that two edits
 /// at the same time (two tabs, a dialog and a layer editor) do not overwrite each other without
@@ -96,7 +97,11 @@ pub(crate) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedErr
         return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
     }
     let temp = crate::temp_file::beside(path);
-    let moved = write_temp(&temp, path, text).and_then(|()| fs::rename(&temp, path));
+    let moved = path
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| write_temp(&temp, path, text))
+        .and_then(|()| fs::rename(&temp, path));
     if moved.is_err() {
         let _ = fs::remove_file(&temp);
     }
@@ -115,14 +120,13 @@ pub(crate) fn update_project_file<T>(
     Ok(answer)
 }
 
-/// The project file of a folder project, asked of the catalog that knows the projects.
+/// The project file of a project, asked of the catalog that knows the projects; for a Git project
+/// it is the local file in the data folder (ADR 0255).
 pub(crate) fn project_file_of(
     projects: &dyn ProjectRepository,
+    roots: &ProjectRoots,
     project: ProjectId,
 ) -> Result<std::path::PathBuf, CodedError> {
     let project = projects.project(project)?;
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    Ok(Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE))
+    Ok(roots.file_dir(&project).join(PROJECT_CONFIG_FILE))
 }

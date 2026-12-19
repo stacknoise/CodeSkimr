@@ -9,12 +9,14 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
 use codeskimr_source::GitCache;
 
+use crate::consts::PROJECT_FILES_DIR;
 use crate::locations::Locations;
 
 /// Finds the folder in which the files of a project lie.
 #[derive(Debug, Clone)]
 pub(crate) struct ProjectRoots {
     clones: GitCache,
+    files: PathBuf,
 }
 
 impl ProjectRoots {
@@ -22,7 +24,39 @@ impl ProjectRoots {
     pub(crate) fn new(locations: &Locations) -> Self {
         Self {
             clones: GitCache::new(locations.git_cache()),
+            files: locations.data_dir.join(PROJECT_FILES_DIR),
         }
+    }
+
+    /// The folder of the project file `.codeskimr.toml` and the baseline of `project`: its own
+    /// folder, or for a Git project a folder of CodeSkimr in the data folder (never the clone, a
+    /// file of the repository is ignored; ADR 0255). The folder may not exist yet.
+    pub(crate) fn file_dir(&self, project: &Project) -> PathBuf {
+        match &project.source {
+            ProjectSource::Folder(folder) => PathBuf::from(folder.as_str()),
+            ProjectSource::Git { .. } => self.files.join(project.id.get().to_string()),
+        }
+    }
+
+    /// [`Self::file_dir`], made if it is missing, for the functions that write.
+    ///
+    /// # Errors
+    /// `CFG-104` if the folder cannot be made.
+    pub(crate) fn writable_file_dir(&self, project: &Project) -> Result<PathBuf, CodedError> {
+        let dir = self.file_dir(project);
+        std::fs::create_dir_all(&dir)
+            .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))?;
+        Ok(dir)
+    }
+
+    /// [`Self::writable_file_dir`] as the text type that readers and writers of source take.
+    ///
+    /// # Errors
+    /// `CFG-104` if the folder cannot be made or named.
+    pub(crate) fn files_folder(&self, project: &Project) -> Result<FolderPath, CodedError> {
+        let dir = self.writable_file_dir(project)?;
+        FolderPath::new(path_text(&dir))
+            .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))
     }
 
     /// The folder of `source`, `None` for a Git source that was not fetched yet or whose clone

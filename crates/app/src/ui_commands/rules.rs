@@ -18,8 +18,8 @@ use codeskimr_application::rules::{
 };
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, ProjectSource, QualifiedName,
-    RootLookup, SnapshotId, Timestamp, layer_position_in,
+    COLUMN_OFFSET, JobKind, LINE_OFFSET, Layer, Permission, Project, QualifiedName, RootLookup,
+    SnapshotId, Timestamp, layer_position_in,
 };
 use serde::{Deserialize, Serialize};
 
@@ -347,8 +347,8 @@ impl RulesShow {
     fn show(&self, input: &ShowInput) -> Result<RulesOut, CodedError> {
         let (project, snapshot) = self.ports.project_and_newest(input.project)?;
         let snapshot_id = snapshot.map(|snapshot| snapshot.id);
-        let files = project_files(&project.source)?;
-        let holdable = matches!(project.source, ProjectSource::Folder(_));
+        let files = project_files(&self.ports.roots.file_dir(&project))?;
+        let holdable = true;
         let language = language_of(input.language.as_deref())?;
         let files_cut = language_paths(self.ports.index.as_ref(), project.id, language.as_ref())?;
         let shown = judged(
@@ -437,28 +437,21 @@ pub struct Held {
 /// file, in place of the one that was there (ADR 0104, decision 4).
 ///
 /// # Errors
-/// - `PRJ-101` for a Git project: it has no folder the file could stand in.
 /// - `CFG-101` / `CFG-102` if the project file cannot be read (the old held state is replaced, so
 ///   it is not read), a coded failure of the `STO` group, `CFG-104` if the file cannot be written.
 pub(crate) fn hold(
     references: &dyn ReferencePlaces,
-    project: &Project,
+    (project, dir): (&Project, &Path),
     snapshot: SnapshotId,
     now: Timestamp,
 ) -> Result<Held, CodedError> {
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    let files = project_file_state(&project.source)?;
+    let files = project_file_state(dir)?;
     let layers = files.layers.as_deref().unwrap_or(&project.layers);
     let answer = report(&files.rules, layers, None, references, snapshot)?;
     let held_on = now.iso_date();
     let state = Baseline::holding(&held_on, &answer.outcomes);
     let _files = lock_project_files();
-    write_project_file(
-        &Path::new(folder.as_str()).join(BASELINE_FILE),
-        &state.to_text()?,
-    )?;
+    write_project_file(&dir.join(BASELINE_FILE), &state.to_text()?)?;
     Ok(Held {
         held_on,
         entries: state.entries.len(),
@@ -484,20 +477,17 @@ impl Command for RulesHold {
     };
 
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no folder for the
-    ///   file), `MCP-203` before the first scan.
+    /// - `PRJ-201` for an unknown project, `MCP-203` before the first scan.
     /// - `CFG-101` / `CFG-102` if the project file cannot be read (the old held state is replaced,
     ///   so it is not read), `CFG-104` if the file cannot be written.
     fn execute(&self, request: Request<'_, Self>) -> Result<Held, CodedError> {
         access::require(request.principal, Permission::Manage)?;
         let (project, snapshot) = self.ports.project_and_newest(request.input.project)?;
-        if !matches!(project.source, ProjectSource::Folder(_)) {
-            return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-        }
+        let dir = self.ports.roots.writable_file_dir(&project)?;
         let snapshot = snapshot.ok_or_else(|| CodedError::new(ErrorCode::ProjectNotScanned))?;
         hold(
             self.ports.references.as_ref(),
-            &project,
+            (&project, &dir),
             snapshot.id,
             SystemClock.now(),
         )

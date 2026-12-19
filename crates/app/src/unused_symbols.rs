@@ -1,7 +1,6 @@
 //! The symbols without a usage under the exception list of the project file (ADR 0101), for the
 //! statistics screen, the command `unused` and the tool `find_unused`.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::config::{
@@ -10,11 +9,12 @@ use codeskimr_application::config::{
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeStatistics, StatisticsSetup};
 use codeskimr_application::unused::{Findings, Judgement, UnusedSymbols, judge};
-use codeskimr_domain::{Project, ProjectSource, RankingQuery, SnapshotId};
+use codeskimr_domain::{Project, RankingQuery, SnapshotId};
 
 use crate::project_file::read_project_file;
+use crate::project_roots::ProjectRoots;
 
-/// The exception list of a folder project; empty for a Git project or without a project file.
+/// The exception list of a project; empty without a project file.
 ///
 /// # Errors
 /// - `CFG-102` if the project file cannot be read or is not TOML.
@@ -22,12 +22,11 @@ use crate::project_file::read_project_file;
 ///
 /// The statistics fail with the code of the scan instead of showing every symbol again as if the
 /// list were empty.
-pub(crate) fn rules_of(project: &Project) -> Result<Vec<UnusedIgnore>, CodedError> {
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Ok(Vec::new());
-    };
-    let path = Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE);
-    let text = read_project_file(&path)?;
+pub(crate) fn rules_of(
+    project: &Project,
+    roots: &ProjectRoots,
+) -> Result<Vec<UnusedIgnore>, CodedError> {
+    let text = read_project_file(&roots.file_dir(project).join(PROJECT_CONFIG_FILE))?;
     let layer = ConfigLayer::parse(LayerSource::Project, &text).map_err(CodedError::caused_by)?;
     let config = Config::resolve(&[layer]).map_err(CodedError::caused_by)?;
     Ok(config.unused.ignore)
@@ -40,12 +39,18 @@ pub(crate) struct JudgedUnused {
     test_names: Vec<String>,
     /// `ui.approximate_languages`.
     approximate: Vec<String>,
+    roots: ProjectRoots,
 }
 
 impl JudgedUnused {
     /// Judges over `statistics` with the settings of `config`.
-    pub(crate) fn new(statistics: Arc<dyn CodeStatistics>, config: &Config) -> Self {
+    pub(crate) fn new(
+        statistics: Arc<dyn CodeStatistics>,
+        config: &Config,
+        roots: ProjectRoots,
+    ) -> Self {
         Self {
+            roots,
             statistics,
             test_names: config.conventions.test_folders.clone(),
             approximate: config.ui.approximate_languages.clone(),
@@ -60,7 +65,7 @@ impl UnusedSymbols for JudgedUnused {
         snapshot: SnapshotId,
         query: &RankingQuery,
     ) -> Result<Findings, CodedError> {
-        let rules = rules_of(project)?;
+        let rules = rules_of(project, &self.roots)?;
         let unused = self.statistics.unused_facts(
             snapshot,
             query,

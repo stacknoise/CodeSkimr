@@ -59,7 +59,7 @@ impl Command for RulesCoverage {
         let Some(snapshot) = snapshot else {
             return Ok(CoverageOut::default());
         };
-        let files = project_files(&project.source)?;
+        let files = project_files(&self.ports.roots.file_dir(&project))?;
         let layers = files.layers.as_deref().unwrap_or(&project.layers);
         let answer = report_covered(
             &files.rules,

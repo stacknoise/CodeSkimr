@@ -7,13 +7,11 @@ use std::sync::Mutex;
 
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::{Coded, ErrorCode};
-use codeskimr_domain::ProjectSource;
 use serde_json::json;
 
 use super::project_file_open::open_project_file;
 use super::tests::Fixture;
 use crate::file_opener::FileOpener;
-use crate::source_arg::folder_spec;
 
 const FILE: &str = ".codeskimr.toml";
 
@@ -60,16 +58,12 @@ impl FileOpener for Recorder {
     }
 }
 
-fn folder(dir: &Path) -> ProjectSource {
-    folder_spec(dir).unwrap().source
-}
-
 #[test]
 fn an_existing_file_is_opened_and_left_as_it_is() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(FILE), "keep = 1\n").unwrap();
     let opener = Recorder::new(false);
-    let done = open_project_file(&opener, &folder(dir.path())).unwrap();
+    let done = open_project_file(&opener, dir.path()).unwrap();
     assert_eq!((done.file.as_str(), done.created), (FILE, false));
     assert_eq!(opener.opened().len(), 1);
     assert!(opener.opened()[0].ends_with(FILE));
@@ -83,7 +77,7 @@ fn an_existing_file_is_opened_and_left_as_it_is() {
 fn a_missing_file_is_created_empty_and_then_opened() {
     let dir = tempfile::tempdir().unwrap();
     let opener = Recorder::new(false);
-    let done = open_project_file(&opener, &folder(dir.path())).unwrap();
+    let done = open_project_file(&opener, dir.path()).unwrap();
     assert!(done.created);
     assert_eq!(fs::read_to_string(dir.path().join(FILE)).unwrap(), "");
     assert_eq!(opener.opened().len(), 1);
@@ -92,7 +86,7 @@ fn a_missing_file_is_created_empty_and_then_opened() {
 /// Opening in `dir` is refused with `CFG-102` and the opener is never asked.
 fn assert_refused(dir: &Path) {
     let opener = Recorder::new(false);
-    let refused = open_project_file(&opener, &folder(dir)).unwrap_err();
+    let refused = open_project_file(&opener, dir).unwrap_err();
     assert_eq!(refused.code(), ErrorCode::ConfigParseFailed);
     assert_eq!(opener.opened().len(), 0);
 }
@@ -119,7 +113,7 @@ fn a_folder_in_place_of_the_file_is_refused() {
 fn a_failing_system_is_reported_with_its_own_code() {
     let dir = tempfile::tempdir().unwrap();
     let opener = Recorder::new(true);
-    let failed = open_project_file(&opener, &folder(dir.path())).unwrap_err();
+    let failed = open_project_file(&opener, dir.path()).unwrap_err();
     assert_eq!(failed.code(), ErrorCode::ProjectFileOpenFailed);
 }
 
@@ -150,7 +144,7 @@ fn a_reader_is_refused_before_anything_happens() {
 fn nothing_is_created_where_nobody_sits_at_the_machine() {
     let dir = tempfile::tempdir().unwrap();
     let opener = Recorder::away();
-    let failed = open_project_file(&opener, &folder(dir.path())).unwrap_err();
+    let failed = open_project_file(&opener, dir.path()).unwrap_err();
     assert_eq!(failed.code(), ErrorCode::ProjectFileOpenFailed);
     assert_eq!(opener.opened().len(), 0);
     assert!(!dir.path().join(FILE).exists());
