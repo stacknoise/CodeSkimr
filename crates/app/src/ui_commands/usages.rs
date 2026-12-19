@@ -28,6 +28,7 @@ use super::consts::{
     DIRECT_DEPTH, LEVEL2_ACTIVE, LEVEL2_UNAVAILABLE, LINE_OFFSET, USAGES_DESCRIPTION, USAGES_LIMIT,
     USAGES_QUERY, USAGES_TITLE,
 };
+use crate::project_roots::ProjectRoots;
 
 /// Which way the screen walks the references.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -200,6 +201,7 @@ pub struct UsagesPorts {
     pub(super) reports: Arc<dyn ScanReportStore>,
     pub(super) bridges: Arc<dyn BridgeSource>,
     pub(super) max_depth: u32,
+    pub(super) roots: ProjectRoots,
 }
 
 pub(super) use codeskimr_screens::place::{Place, place};

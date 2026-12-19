@@ -1037,6 +1037,67 @@ fn the_source_of_a_type_and_of_a_member_comes_from_the_project_folder() {
     );
 }
 
+/// Turns the scanned folder project `id` into a Git project whose clone is a copy of the folder,
+/// or into one without a clone when `clone` is false.
+fn made_git_project(fixture: &Fixture, id: u64, clone: bool) {
+    let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
+    let url = codeskimr_domain::GitUrl::new("https://example.org/demo.git").unwrap();
+    let branch = codeskimr_domain::BranchName::new("main").unwrap();
+    if clone {
+        let target = codeskimr_source::GitCache::new(fixture.locations.git_cache())
+            .checkout_dir(&url, &branch);
+        fs::create_dir_all(&target).unwrap();
+        for entry in fs::read_dir(fixture.folder()).unwrap() {
+            let entry = entry.unwrap();
+            fs::copy(entry.path(), target.join(entry.file_name())).unwrap();
+        }
+    }
+    let project = Project {
+        id: ProjectId::new(id),
+        name: ProjectName::new("app").unwrap(),
+        source: ProjectSource::Git {
+            url,
+            branch,
+            credential: None,
+        },
+        layers: Vec::new(),
+    };
+    store.save_project(&project).unwrap();
+}
+
+#[test]
+fn the_source_of_a_git_project_comes_from_its_clone() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, true);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], true);
+    assert_eq!(shown["lines"][0], "public class Calculator");
+    assert_eq!(shown["stale"], false);
+}
+
+#[test]
+fn a_git_project_without_a_clone_has_no_source_to_show() {
+    let fixture = Fixture::new();
+    let project = added(&fixture);
+    let id = type_id(&fixture, project);
+    made_git_project(&fixture, project, false);
+    let shown = fixture
+        .call(
+            "explorer.source",
+            json!({ "project": project, "symbol": id }),
+        )
+        .unwrap();
+    assert_eq!(shown["available"], false);
+    assert_eq!(shown["lines"], json!([]));
+}
+
 #[test]
 fn short_pieces_of_code_are_coloured_by_the_language_of_their_file() {
     let fixture = Fixture::new();

@@ -12,8 +12,8 @@ use codeskimr_application::ports::{FlowReader, SymbolDetail, SymbolKey};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{
-    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, ProjectSource,
-    QualifiedName, SymbolId, SymbolKind,
+    FlowEdgeKind, FlowGraph, FlowKind, FolderPath, Permission, Principal, ProjectId, QualifiedName,
+    SymbolId, SymbolKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -209,14 +209,6 @@ impl Command for SymbolExplain {
     }
 }
 
-/// The folder of the project; a Git source has none to read from.
-pub(super) fn folder_of(source: &ProjectSource) -> Result<&FolderPath, CodedError> {
-    match source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(CodedError::new(ErrorCode::SourceNotOnMachine)),
-    }
-}
-
 /// Why no flow could be read: the file changed since the scan, so its lines no longer fit the
 /// symbol, or the language is not covered.
 fn unreadable(stale: Option<bool>) -> CodedError {
@@ -292,7 +284,7 @@ impl SymbolExplain {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = folder_of(&project.source)?;
+        let root = explorer.roots.of_explained(&project)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
@@ -301,7 +293,7 @@ impl SymbolExplain {
         let span = &detail.symbol.span;
         let (first, last) = (span.start().line, span.end().line);
         let file = explorer.text.excerpt(
-            root,
+            &root,
             &detail.path,
             (LINE_OFFSET, EXPLAIN_FILE_MAX_LINES),
             (EXPLAIN_FILE_MAX_LINES, SOURCE_MAX_BYTES),
@@ -310,7 +302,7 @@ impl SymbolExplain {
             return Err(CodedError::new(ErrorCode::FileTooLongToExplain));
         }
         let stale = changed_since_scan(
-            root,
+            &root,
             &detail.path,
             explorer.index.file_hash(snapshot, &detail.path)?,
         );
@@ -490,6 +482,6 @@ impl ReviewReader for ExplainReader {
 
     fn root(&self, project: u64) -> Result<FolderPath, CodedError> {
         let found = self.0.explorer.projects.project(ProjectId::new(project))?;
-        folder_of(&found.source).cloned()
+        self.0.explorer.roots.of_explained(&found)
     }
 }

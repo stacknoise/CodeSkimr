@@ -1307,7 +1307,7 @@ id = "XPL-203"
 name = "source_not_on_machine"
 severity = "error"
 retryable = false
-description = "The project is a Git source, so its code is not a folder on this machine and cannot be read to explain it (ADR 0158)."
+description = "The project is a Git source that has no clone on this machine yet, so its code cannot be read to explain it (ADR 0158, ADR 0255)."
 since = "1.1.0"
 
 [[codes]]
