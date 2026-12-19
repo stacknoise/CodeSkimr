@@ -14,25 +14,30 @@ use codeskimr_domain::{BranchName, GitUrl, ProjectSource, RelativePath};
 use codeskimr_source::{
     DiscoveryConfig, GitCache, GitProbe, SourceFetcher, SparseSet, WalkBrowser,
 };
-use common::{TestResult, TestStore, git, languages, write};
+use common::{TestResult, TestStore, git, languages, origin_with, write};
 
 fn origin(dir: &Path) -> TestResult<GitUrl> {
-    git(dir, &["init", "-q", "-b", "main"])?;
-    write(dir, "src/backend/a.rs", "fn a() {}\nfn b() {}\n")?;
-    write(dir, "src/backend/Cargo.toml", "[package]\n")?;
-    write(dir, "src/web/run.py", "print(1)\n")?;
-    write(dir, "target/skip.rs", "fn skip() {}\n")?;
-    write(dir, "docs/readme.md", "text\n")?;
-    git(dir, &["add", "."])?;
-    git(dir, &["commit", "-q", "-m", "one"])?;
-    Ok(GitUrl::new(format!("file://{}", dir.display()))?)
+    origin_with(
+        dir,
+        &[
+            ("src/backend/a.rs", "fn a() {}\nfn b() {}\n"),
+            ("src/backend/Cargo.toml", "[package]\n"),
+            ("src/web/run.py", "print(1)\n"),
+            ("target/skip.rs", "fn skip() {}\n"),
+            ("docs/readme.md", "text\n"),
+        ],
+    )
 }
 
 fn probe(cache: &Path) -> TestResult<GitProbe> {
+    probe_with_limit(cache, u64::MAX)
+}
+
+fn probe_with_limit(cache: &Path, max_total_bytes: u64) -> TestResult<GitProbe> {
     let browser = WalkBrowser::new(
         DiscoveryConfig {
             excluded_folders: vec!["target".to_owned()],
-            max_total_bytes: u64::MAX,
+            max_total_bytes,
         },
         languages()?,
         vec!["Cargo.toml".to_owned()],
@@ -183,5 +188,42 @@ fn a_sub_project_scans_its_folder_in_the_shared_clone_and_a_bad_path_is_refused(
         .fetch_placed(&source, &placed("docs", &both)?, &cancel)
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::SubPathInvalid);
+    Ok(())
+}
+
+#[test]
+fn a_probe_over_the_size_limit_is_refused_by_the_size_of_the_files() -> TestResult {
+    let remote = tempfile::tempdir()?;
+    let cache = tempfile::tempdir()?;
+    let url = origin(remote.path())?;
+    // The code of the commit is 21 bytes of Rust, 10 of Python and 10 of Cargo.toml.
+    let error = probe_with_limit(cache.path(), 20)?
+        .browse(&url, &main_branch()?, None, &CancelToken::new())
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SourceTooLarge);
+    // Files that have no known language count against a multiple of the limit.
+    write(remote.path(), "assets/blob.bin", &"x".repeat(400))?;
+    git(remote.path(), &["add", "."])?;
+    git(remote.path(), &["commit", "-q", "-m", "two"])?;
+    let error = probe_with_limit(cache.path(), 50)?
+        .browse(&url, &main_branch()?, None, &CancelToken::new())
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::SourceTooLarge);
+    assert_eq!(leftovers(cache.path()), 0);
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn the_folder_of_the_probe_clones_belongs_to_the_owner_alone() -> TestResult {
+    use std::os::unix::fs::PermissionsExt;
+    let remote = tempfile::tempdir()?;
+    let cache = tempfile::tempdir()?;
+    let url = origin(remote.path())?;
+    probe(cache.path())?.browse(&url, &main_branch()?, None, &CancelToken::new())?;
+    let mode = std::fs::metadata(cache.path().join(".probes"))?
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o700);
     Ok(())
 }

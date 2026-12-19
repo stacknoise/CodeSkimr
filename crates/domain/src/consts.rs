@@ -15,6 +15,9 @@ pub const MESSAGE_TOO_LONG: &str = "text is longer than the limit";
 /// Message of `ModelError::Inconsistent`.
 pub const MESSAGE_INCONSISTENT: &str = "fields do not fit the kind of the annotation";
 
+/// Message of `ModelError::ControlCharacter`.
+pub const MESSAGE_CONTROL_CHARACTER: &str = "a Git address holds a control character";
+
 /// Separates the parts of a qualified name.
 pub const NAME_SEPARATOR: char = '.';
 /// Separator of qualified names in language packs that use paths of modules (Rust).

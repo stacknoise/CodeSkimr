@@ -30,11 +30,14 @@ impl GitUrl {
     ///
     /// # Errors
     ///
-    /// Returns [`ModelError::Empty`] if the text is empty or only whitespace.
+    /// Returns [`ModelError::Empty`] if the text is empty or only whitespace, and
+    /// [`ModelError::ControlCharacter`] if it holds a control character.
     pub fn new(value: impl Into<String>) -> Result<Self, ModelError> {
         let text = value.into();
         if text.trim().is_empty() {
             Err(ModelError::Empty)
+        } else if text.chars().any(char::is_control) {
+            Err(ModelError::ControlCharacter)
         } else {
             Ok(Self(without_secrets(&text)))
         }
@@ -229,5 +232,28 @@ impl Project {
             .iter()
             .find(|layer| layer.owns(qualified_name))
             .map(|layer| layer.name.as_str().to_owned())
+    }
+}
+
+#[cfg(test)]
+mod git_url_tests {
+    use super::*;
+
+    #[test]
+    fn an_address_with_a_control_character_is_refused() {
+        // U+001F separates the address from the sub path in the catalog (ADR 0258).
+        for bad in [
+            "https://a.org/r.git\u{1f}x",
+            "https://a.org/\nr.git",
+            "a\u{7}b",
+            "a\tb",
+        ] {
+            assert_eq!(
+                GitUrl::new(bad),
+                Err(ModelError::ControlCharacter),
+                "{bad:?}"
+            );
+        }
+        assert!(GitUrl::new("https://a.org/team/r.git").is_ok());
     }
 }

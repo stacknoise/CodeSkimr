@@ -253,3 +253,8 @@ pub const PROBE_LIMIT_DETAIL: &str = "the repository is larger than a probe clon
 
 /// Detail text of a probe clone that took too long.
 pub const PROBE_TIMEOUT_DETAIL: &str = "the probe clone took longer than the time limit";
+
+/// How many times the size limit of a scan the probe clone may hold on disk, and the contents of
+/// all files of the commit may add up to: a repository holds more than its code, and the Git data
+/// is packed, so the folder stays below the plain size.
+pub const PROBE_SIZE_FACTOR: u64 = 4;

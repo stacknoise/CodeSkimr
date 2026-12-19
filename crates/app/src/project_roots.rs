@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::ProjectGroups;
+use codeskimr_application::ports::{ProjectGroups, ProjectRemoval};
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
 use codeskimr_source::{GitCache, sub_folder};
@@ -93,6 +93,14 @@ impl ProjectRoots {
         FolderPath::new(path_text(&folder)).ok()
     }
 
+    /// The folder of `project` for the check of the conventions.
+    ///
+    /// # Errors
+    /// `PRJ-101` if no folder can be named.
+    pub(crate) fn of_checked(&self, project: &Project) -> Result<FolderPath, CodedError> {
+        self.of_or(project, ErrorCode::ProjectSourceInvalid)
+    }
+
     /// The folder of `project` for code that is explained; a Git source without a clone is
     /// `XPL-203` (the code is not on this machine).
     ///
@@ -101,6 +109,22 @@ impl ProjectRoots {
     pub(crate) fn of_explained(&self, project: &Project) -> Result<FolderPath, CodedError> {
         self.of_or(project, ErrorCode::SourceNotOnMachine)
     }
+}
+
+/// Deletes the clone of a Git source when no project uses it any more; returns the folder that
+/// stays if it cannot be deleted (ADR 0256: a shared clone goes with its last project).
+///
+/// # Errors
+/// A coded failure of the store.
+pub(crate) fn remove_unused_clone(
+    removal: &dyn ProjectRemoval,
+    locations: &Locations,
+    source: &ProjectSource,
+) -> Result<Option<String>, CodedError> {
+    if removal.clone_users(source)? > 0 {
+        return Ok(None);
+    }
+    Ok(GitCache::new(locations.git_cache()).remove_or_report(source))
 }
 
 fn path_text(path: &Path) -> String {
@@ -138,6 +162,12 @@ pub(crate) mod tests {
         (source, url, branch)
     }
 
+    /// The clone folder of the test repository inside the data folder of `places`.
+    fn clone_of(places: &Locations) -> PathBuf {
+        let (_, url, branch) = git();
+        GitCache::new(places.git_cache()).checkout_dir(&url, &branch)
+    }
+
     #[test]
     fn a_folder_project_reads_its_own_folder() {
         let root = tempfile::tempdir().unwrap();
@@ -161,9 +191,9 @@ pub(crate) mod tests {
     #[test]
     fn a_git_project_reads_its_clone() {
         let root = tempfile::tempdir().unwrap();
-        let (source, url, branch) = git();
+        let (source, _, _) = git();
         let places = locations(root.path());
-        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        let clone = clone_of(&places);
         std::fs::create_dir_all(&clone).unwrap();
         assert_eq!(ProjectRoots::new(&places).path_of(&source), Some(clone));
     }
@@ -197,9 +227,9 @@ pub(crate) mod tests {
     #[test]
     fn a_sub_project_of_a_git_repository_reads_its_folder_in_the_clone() {
         let root = tempfile::tempdir().unwrap();
-        let (source, url, branch) = git();
+        let (source, _, _) = git();
         let places = locations(root.path());
-        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        let clone = clone_of(&places);
         std::fs::create_dir_all(clone.join("src/api")).unwrap();
         let (store, subs) = group();
         let roots = ProjectRoots::new(&places).with_groups(store);
@@ -217,9 +247,8 @@ pub(crate) mod tests {
     #[test]
     fn a_sub_path_that_became_a_link_is_not_read() {
         let root = tempfile::tempdir().unwrap();
-        let (_, url, branch) = git();
         let places = locations(root.path());
-        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        let clone = clone_of(&places);
         std::fs::create_dir_all(clone.join("src")).unwrap();
         std::fs::create_dir_all(root.path().join("elsewhere")).unwrap();
         std::os::unix::fs::symlink(root.path().join("elsewhere"), clone.join("src/api")).unwrap();

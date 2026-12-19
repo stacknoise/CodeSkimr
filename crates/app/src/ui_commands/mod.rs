@@ -351,9 +351,9 @@ use usages_code::UsagesCode;
 /// What every command of the UI needs to scan: the command line, the folders and the event bus.
 pub struct Context {
     global: GlobalOptions,
-    locations: Locations,
+    pub(crate) locations: Locations,
     events: EventBus,
-    secrets: Arc<Secrets>,
+    pub(crate) secrets: Arc<Secrets>,
     logins: Arc<LoginJobs>,
     tools: Arc<dyn ProjectToolCheck>,
     running: RunningScans,
@@ -669,7 +669,7 @@ fn register_conventions(
     let ports = Arc::new(ConventionsPorts {
         projects: catalog.clone(),
         index: catalog.clone(),
-        groups: catalog.clone(),
+        roots: ProjectRoots::new(locations).with_groups(catalog.clone()),
         global: global.clone(),
         locations: locations.clone(),
         running: Runs::default(),
@@ -1248,22 +1248,8 @@ fn register_projects(
         catalog,
         (config, &context.locations, &context.global),
     )?;
-    register_dialogs(registry, config, context)?;
+    crate::screens_wiring::register_dialogs(registry, config, context)?;
     register_scans(registry, catalog, context)
-}
-
-/// The commands of the dialog "Add project": the folder dialog and the browse of a source.
-fn register_dialogs(
-    registry: &mut Registry,
-    config: &Config,
-    context: &Arc<Context>,
-) -> Result<(), CodedError> {
-    crate::screens_wiring::register_browse(
-        registry,
-        config,
-        (&context.locations, &context.secrets),
-    )?;
-    register_folder_dialog(registry)
 }
 
 /// The command that finds the design patterns and the one that previews a list setting.
@@ -1338,7 +1324,7 @@ fn register_scans(
 }
 
 /// The two commands of the "Browse" button, on the dialog of the operating system.
-fn register_folder_dialog(registry: &mut Registry) -> Result<(), CodedError> {
+pub(crate) fn register_folder_dialog(registry: &mut Registry) -> Result<(), CodedError> {
     let picker: Arc<dyn FolderPicker> = Arc::new(SystemPicker::default());
     add_shared!(registry, picker: picker, [FolderDialogInfo, PickFolder]);
     Ok(())

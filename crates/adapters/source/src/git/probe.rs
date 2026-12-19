@@ -24,8 +24,8 @@ use super::{Attempt, Login, classify_failure, configured_clone, fetch_only};
 use crate::browse::{Direct, WalkBrowser, lines_in, totals};
 use crate::consts::{
     CANCEL_POLL_MS, CANCELLED_DETAIL, PROBE_FOLDER_MODE, PROBE_FOLDER_NAME, PROBE_LIMIT_DETAIL,
-    PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_PREFIX, PROBE_TIME_LIMIT_SECS, PROBE_TIMEOUT_DETAIL,
-    RELATIVE_PATH_SEPARATOR, WORK_SEPARATOR,
+    PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_PREFIX, PROBE_SIZE_FACTOR, PROBE_TIME_LIMIT_SECS,
+    PROBE_TIMEOUT_DETAIL, RELATIVE_PATH_SEPARATOR, WORK_SEPARATOR,
 };
 use crate::error::SourceError;
 use crate::fetcher::login_of;
@@ -84,12 +84,27 @@ impl GitProbe {
         };
         let interrupt = AtomicBool::new(false);
         let finished = AtomicBool::new(false);
+        let watch = Watch {
+            cancel,
+            folder: &folder.path,
+            max_bytes: self.size_limit(),
+            interrupt: &interrupt,
+            too_large: AtomicBool::new(false),
+        };
         std::thread::scope(|scope| {
-            scope.spawn(|| watch_limits(cancel, &interrupt, &finished));
+            scope.spawn(|| watch.run(&finished));
             let result = self.count(&attempt, &folder.path, &interrupt);
             finished.store(true, Ordering::Release);
-            result
+            result.map_err(|error| watch.explain(error))
         })
+    }
+
+    /// The most the probe clone may hold on disk and the files of the commit may add up to.
+    fn size_limit(&self) -> u64 {
+        self.browser
+            .config()
+            .max_total_bytes
+            .saturating_mul(PROBE_SIZE_FACTOR)
     }
 
     fn count(
@@ -116,23 +131,68 @@ impl GitProbe {
             direct: BTreeMap::new(),
             entries: 0,
             bytes: 0,
+            all_bytes: 0,
         };
         walk.tree(tree.detach(), "", 0)?;
         Ok(totals(walk.direct))
     }
 }
 
-/// Raises the interrupt flag of the Git library when the cancel token is set or the time limit
-/// has passed, until `finished` is set.
-fn watch_limits(cancel: &CancelToken, interrupt: &AtomicBool, finished: &AtomicBool) {
-    let started = Instant::now();
-    while !finished.load(Ordering::Acquire) {
-        if cancel.is_cancelled() || started.elapsed() >= Duration::from_secs(PROBE_TIME_LIMIT_SECS)
-        {
-            interrupt.store(true, Ordering::Release);
+/// What stops a probe: a cancel, the time limit, or a probe folder that grows past the size limit
+/// (the fetch itself has no limit of its own).
+struct Watch<'a> {
+    cancel: &'a CancelToken,
+    folder: &'a Path,
+    max_bytes: u64,
+    interrupt: &'a AtomicBool,
+    too_large: AtomicBool,
+}
+
+impl Watch<'_> {
+    /// Raises the interrupt flag of the Git library until `finished` is set.
+    fn run(&self, finished: &AtomicBool) {
+        let started = Instant::now();
+        while !finished.load(Ordering::Acquire) {
+            if self.cancel.is_cancelled()
+                || started.elapsed() >= Duration::from_secs(PROBE_TIME_LIMIT_SECS)
+            {
+                self.interrupt.store(true, Ordering::Release);
+            }
+            if folder_bytes(self.folder) > self.max_bytes {
+                self.too_large.store(true, Ordering::Release);
+                self.interrupt.store(true, Ordering::Release);
+            }
+            std::thread::sleep(Duration::from_millis(CANCEL_POLL_MS));
         }
-        std::thread::sleep(Duration::from_millis(CANCEL_POLL_MS));
     }
+
+    /// The failure of the probe, or `TooLarge` if the size limit stopped the fetch.
+    fn explain(&self, error: SourceError) -> SourceError {
+        if self.too_large.load(Ordering::Acquire) {
+            SourceError::TooLarge {
+                limit_bytes: self.max_bytes,
+            }
+        } else {
+            error
+        }
+    }
+}
+
+/// The size of everything below `path`, links counted as links and never followed.
+fn folder_bytes(path: &Path) -> u64 {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return u64::default();
+    };
+    if !meta.is_dir() {
+        return meta.len();
+    }
+    let Ok(entries) = fs::read_dir(path) else {
+        return u64::default();
+    };
+    entries
+        .flatten()
+        .map(|entry| folder_bytes(&entry.path()))
+        .fold(u64::default(), u64::saturating_add)
 }
 
 /// The failure of a probe that was interrupted: a cancel, or else the time limit.
@@ -154,7 +214,10 @@ struct Walk<'a> {
     interrupt: &'a AtomicBool,
     direct: BTreeMap<String, Direct>,
     entries: usize,
+    /// The size of the files of a known language, against the limit of a scan.
     bytes: u64,
+    /// The size of every file of the commit, against a multiple of that limit.
+    all_bytes: u64,
 }
 
 impl Walk<'_> {
@@ -193,6 +256,19 @@ impl Walk<'_> {
 
     /// Notes one file in the folder that holds it. Links and submodules are not files.
     fn file(&mut self, id: gix::ObjectId, folder: &str, name: &str) -> Result<(), SourceError> {
+        // The size comes from the header of the object: a file over the limit is never read.
+        let size = self
+            .repo
+            .find_header(id)
+            .map_err(|error| SourceError::git_failed(&error))?
+            .size();
+        let limit = self.browser.config().max_total_bytes;
+        self.all_bytes = self.all_bytes.saturating_add(size);
+        if self.all_bytes > limit.saturating_mul(PROBE_SIZE_FACTOR) {
+            return Err(SourceError::TooLarge {
+                limit_bytes: limit.saturating_mul(PROBE_SIZE_FACTOR),
+            });
+        }
         let slot = self.direct.entry(folder.to_owned()).or_default();
         if self.browser.is_marker(name) {
             slot.add_marker(name.to_owned());
@@ -200,15 +276,14 @@ impl Walk<'_> {
         let Some(language) = self.browser.language_of(Path::new(name)) else {
             return Ok(());
         };
+        self.bytes = self.bytes.saturating_add(size);
+        if self.bytes > limit {
+            return Err(SourceError::TooLarge { limit_bytes: limit });
+        }
         let blob = self
             .repo
             .find_blob(id)
             .map_err(|error| SourceError::git_failed(&error))?;
-        self.bytes = self.bytes.saturating_add(blob.data.len() as u64);
-        let limit = self.browser.config().max_total_bytes;
-        if self.bytes > limit {
-            return Err(SourceError::TooLarge { limit_bytes: limit });
-        }
         slot.add_file(language, lines_in(&blob.data));
         Ok(())
     }
@@ -317,5 +392,52 @@ impl<S: CredentialStore + 'static> GitBrowser for ProbeBrowser<S> {
         };
         let login = login_of(&self.credentials, credential.as_ref());
         Ok(self.probe.browse(url, branch, login.as_ref(), cancel)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_size_of_a_folder_adds_up_everything_below_it_and_follows_no_link() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("a/b")).unwrap();
+        fs::write(dir.path().join("a/one"), [0_u8; 10]).unwrap();
+        fs::write(dir.path().join("a/b/two"), [0_u8; 5]).unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("big"), [0_u8; 1000]).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        let counted = folder_bytes(dir.path());
+        assert!((15..1000).contains(&counted), "{counted}");
+        assert_eq!(folder_bytes(&dir.path().join("missing")), 0);
+    }
+
+    #[test]
+    fn a_probe_that_was_stopped_for_its_size_says_so() {
+        let cancel = CancelToken::new();
+        let interrupt = AtomicBool::new(false);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("pack"), [0_u8; 64]).unwrap();
+        let watch = Watch {
+            cancel: &cancel,
+            folder: dir.path(),
+            max_bytes: 10,
+            interrupt: &interrupt,
+            too_large: AtomicBool::new(false),
+        };
+        let finished = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| watch.run(&finished));
+            while !interrupt.load(Ordering::Acquire) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            finished.store(true, Ordering::Release);
+        });
+        let error = watch.explain(SourceError::GitFetchFailed {
+            detail: String::new(),
+        });
+        assert!(matches!(error, SourceError::TooLarge { limit_bytes: 10 }));
     }
 }

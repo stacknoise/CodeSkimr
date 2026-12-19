@@ -188,3 +188,13 @@ fn a_git_address_is_browsed_through_the_probe_with_its_branch_and_credential() {
         Some("work")
     );
 }
+
+#[test]
+fn the_browse_needs_the_right_to_register_projects_and_is_no_read_only_command() {
+    // It sends a stored login to the address that was typed, exactly like `projects.add`.
+    assert_eq!(
+        BrowseProject::DESCRIPTOR.permission,
+        codeskimr_domain::Permission::RegisterProject
+    );
+    const { assert!(!BrowseProject::DESCRIPTOR.read_only) };
+}

@@ -87,11 +87,14 @@ fn is_idle(path: &Path, now: SystemTime, max_age: Duration) -> bool {
         .is_some_and(|age| age >= max_age)
 }
 
-/// The most recent modification time of `path` and everything below it.
+/// The most recent modification time of `path` and everything below it. A link counts as itself
+/// and is never entered, so a link in a loop cannot hold the walk.
 fn newest_change(path: &Path) -> Option<SystemTime> {
-    let own = fs::symlink_metadata(path)
-        .and_then(|meta| meta.modified())
-        .ok()?;
+    let meta = fs::symlink_metadata(path).ok()?;
+    let own = meta.modified().ok()?;
+    if meta.is_symlink() {
+        return Some(own);
+    }
     let Ok(entries) = fs::read_dir(path) else {
         return Some(own);
     };
