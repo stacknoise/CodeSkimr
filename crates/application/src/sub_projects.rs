@@ -5,7 +5,7 @@
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{ProjectName, ProjectSource, RelativePath};
 
-use crate::browse::blocked_by;
+use crate::browse::first_overlap;
 use crate::consts::{PATH_SEPARATOR, SUB_PROJECT_NAME_SEPARATOR};
 use crate::error::CodedError;
 use crate::ports::SubProjectRequest;
@@ -67,21 +67,21 @@ pub fn check_requests(
     requests: &[SubProjectRequest],
 ) -> Result<(), CodedError> {
     let mut paths: Vec<RelativePath> = taken_paths.to_vec();
+    paths.extend(requests.iter().map(|request| request.path.clone()));
+    if requests.iter().any(|request| !is_tidy(&request.path)) {
+        return Err(CodedError::new(ErrorCode::SubPathInvalid));
+    }
+    if first_overlap(&paths).is_some() {
+        return Err(CodedError::new(ErrorCode::SubPathOverlaps));
+    }
     let mut names: Vec<&ProjectName> = taken_names.iter().collect();
     for request in requests {
-        if !is_tidy(&request.path) {
-            return Err(CodedError::new(ErrorCode::SubPathInvalid));
-        }
         if request.name.as_str().contains(SUB_PROJECT_NAME_SEPARATOR) {
             return Err(CodedError::new(ErrorCode::ProjectNameInvalid));
-        }
-        if blocked_by(&request.path, &paths).is_some() {
-            return Err(CodedError::new(ErrorCode::SubPathOverlaps));
         }
         if names.contains(&&request.name) {
             return Err(CodedError::new(ErrorCode::SubProjectNameTaken));
         }
-        paths.push(request.path.clone());
         names.push(&request.name);
     }
     Ok(())
