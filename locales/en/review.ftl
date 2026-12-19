@@ -79,3 +79,4 @@ review-unit-none = No file is chosen.
 review-unit-confirm = I confirm that the code of these { $count } files is sent to { $provider }.
 review-unit-updating = The size is being calculated …
 review-unit-path-value = The path of each file, relative to the project root
+review-result-file = File

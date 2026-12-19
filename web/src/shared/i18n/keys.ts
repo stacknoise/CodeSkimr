@@ -3878,6 +3878,7 @@ export const I18N_KEYS = {
   REVIEW_UNIT_CONFIRM: "review-unit-confirm",
   REVIEW_UNIT_UPDATING: "review-unit-updating",
   REVIEW_UNIT_PATH_VALUE: "review-unit-path-value",
+  REVIEW_RESULT_FILE: "review-result-file",
   NAV_RULES: "nav-rules",
   RULES_TITLE: "rules-title",
   RULES_SUBTITLE: "rules-subtitle",

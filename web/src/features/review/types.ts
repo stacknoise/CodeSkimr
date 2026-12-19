@@ -58,6 +58,14 @@ export interface Finding {
   last_line: number | null;
 }
 
+/** One file of a unit as the result shows it: the lines that were sent. */
+export interface SentFile {
+  id: number;
+  /** The path relative to the project root; a finding names its file by this path. */
+  path: string;
+  code: CodeLine[];
+}
+
 /** The answer of `symbols.review_ai_get`. */
 export interface ReviewResult {
   id: number;
@@ -70,6 +78,8 @@ export interface ReviewResult {
   tokens: number | null;
   /** The text that was sent, as the result shows it next to the findings. */
   code: CodeLine[];
+  /** The files of a unit that were sent; empty for a symbol with a text of its own. */
+  files?: SentFile[];
   findings: Finding[];
 }
 

@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
 import { activeProject } from "../../shared/project/active";
 import { Button } from "../../shared/ui/Button";
+import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
 import { COPY, TONE } from "../../shared/ui/consts";
 import { createCopier } from "../../shared/ui/copier";
 import { cx } from "../../shared/ui/cx";
@@ -22,7 +23,7 @@ import {
   type Severity,
 } from "./consts";
 import { ReviewCode } from "./ReviewCode";
-import type { Finding, ReviewResult as Result } from "./types";
+import type { CodeLine, Finding, ReviewResult as Result, SentFile } from "./types";
 import styles from "./Review.module.css";
 
 /** The tone of the pill of a severity. */
@@ -33,11 +34,22 @@ const TONE_OF: Record<Severity, PillTone> = {
   [SEVERITY.note]: TONE.accent,
 };
 
+/** The lines that were sent for a finding: the code of the symbol, or for a unit the file the
+ * finding names; a finding that names no sent file has none (ADR 0257 point 6). */
+export function sentLinesOf(finding: Finding, result: Result): readonly CodeLine[] {
+  const files = result.files ?? [];
+  if (files.length === 0) {
+    return result.code;
+  }
+  return files.find((file) => file.path === finding.file)?.code ?? [];
+}
+
 /** The first and the last line of a finding if they are a link into the sent text: the AI names
  * them, so a range outside the text, or without a number, has none (ADR 0257 point 6). */
 export function rangeOf(finding: Finding, result: Result): [number, number] | null {
-  const first = result.code[0]?.line;
-  const last = result.code[result.code.length - 1]?.line;
+  const lines = sentLinesOf(finding, result);
+  const first = lines[0]?.line;
+  const last = lines[lines.length - 1]?.line;
   if (first === undefined || last === undefined) {
     return null;
   }
@@ -58,7 +70,8 @@ export function resultText(result: Result): string {
       const range = rangeOf(finding, result);
       const head = {
         severity: t(SEVERITY_KEY[finding.severity]),
-        title: finding.title,
+        title:
+          finding.file === null ? finding.title : [finding.title, finding.file].join(FACT_JOINER),
         lines: range === null ? "" : rangeText(range),
       };
       const title = t(
@@ -155,15 +168,17 @@ function FindingCard(props: {
           {(range) => <span class={styles.range}>{rangeText(range())}</span>}
         </Show>
       </div>
+      <Show when={props.finding.file}>{(file) => <span class={styles.mono}>{file()}</span>}</Show>
       <p class={styles.findingText}>{props.finding.text}</p>
       <FindingButtons range={props.range} onPick={props.onPick} onTask={props.onTask} />
     </article>
   );
 }
 
-/** The code with the marked lines (mock 113 B, left). */
+/** The code with the marked lines (mock 113 B, left). `lines` is the code of the symbol or of the
+ * file that is shown; `ranges` hold only the findings of that code. */
 function MarkedCode(props: {
-  result: Result;
+  lines: readonly CodeLine[];
   ranges: ([number, number] | null)[];
   marked: [number, number] | null;
   onPick: (index: number | null) => void;
@@ -171,7 +186,7 @@ function MarkedCode(props: {
   return (
     <div class={styles.codeBox}>
       <ReviewCode
-        lines={props.result.code}
+        lines={props.lines}
         links={{
           on: (line) => props.marked !== null && line >= props.marked[0] && line <= props.marked[1],
           head: () => false,
@@ -248,32 +263,99 @@ function FindingList(props: {
   );
 }
 
+/** Which file of a unit is shown: the one the user chose, else the first by path. */
+function shownFileOf(result: Result, chosen: string | null): SentFile | null {
+  const files = result.files ?? [];
+  return files.find((file) => file.path === chosen) ?? files[0] ?? null;
+}
+
+/** The dropdown that chooses the file of a unit whose code is shown. */
+function FilePick(props: {
+  files: readonly SentFile[];
+  value: string;
+  onChange: (path: string) => void;
+}) {
+  return (
+    <ChoiceSelect<string>
+      label={t(I18N_KEYS.REVIEW_RESULT_FILE)}
+      options={props.files.map((file) => ({ id: file.path, text: file.path }))}
+      value={props.value}
+      onChange={props.onChange}
+    />
+  );
+}
+
+/** What the result view holds: the finding that is marked, the file of a unit that is shown, and
+ * the ranges that belong to the code on the screen. */
+function useResultView(result: Result) {
+  const [picked, setPicked] = createSignal<number | null>(null);
+  const [chosen, setChosen] = createSignal<string | null>(null);
+  const ranges = () => result.findings.map((finding) => rangeOf(finding, result));
+  const file = () => shownFileOf(result, chosen());
+  const lines = () => (file() === null ? result.code : (file()?.code ?? []));
+  const here = () =>
+    ranges().map((range, index) =>
+      file() === null || result.findings[index]?.file === file()?.path ? range : null,
+    );
+  const marked = () => {
+    const index = picked();
+    return index === null ? null : (here()[index] ?? null);
+  };
+  const pick = (index: number | null) => {
+    setPicked(index);
+    const path = index === null ? null : (result.findings[index]?.file ?? null);
+    if (path !== null && ranges()[index as number] !== null) {
+      setChosen(path);
+    }
+  };
+  return { picked, setChosen, ranges, file, lines, here, marked, pick };
+}
+
+/** The left column: the file of a unit to show, and the code with the marked lines. */
+function CodeColumn(props: { result: Result; view: ReturnType<typeof useResultView> }) {
+  return (
+    <div class={styles.unit}>
+      <Show when={props.view.file()}>
+        {(current) => (
+          <FilePick
+            files={props.result.files ?? []}
+            value={current().path}
+            onChange={props.view.setChosen}
+          />
+        )}
+      </Show>
+      <MarkedCode
+        lines={props.view.lines()}
+        ranges={props.view.here()}
+        marked={props.view.marked()}
+        onPick={props.view.pick}
+      />
+    </div>
+  );
+}
+
 /** The result (mock 113 B): the code with the marked lines on the left, the findings on the right.
  * A click on a finding marks its lines, a click on a line marks the finding with the fewest lines
- * that covers it. "Run again" leads back to the preview. */
+ * that covers it. For a unit the code of one file is shown, chosen in a dropdown; a finding opens
+ * its own file. "Run again" leads back to the preview. */
 export function ReviewResultView(props: {
   result: Result;
   target?: Target | undefined;
   onAgain: () => void;
 }) {
-  const [picked, setPicked] = createSignal<number | null>(null);
   const [taskFor, setTaskFor] = createSignal<Finding | null>(null);
-  const ranges = () => props.result.findings.map((finding) => rangeOf(finding, props.result));
-  const marked = () => {
-    const index = picked();
-    return index === null ? null : (ranges()[index] ?? null);
-  };
+  const view = useResultView(props.result);
   return (
     <>
       <Toolbar result={props.result} onAgain={props.onAgain} />
       <p class={styles.dim}>{t(I18N_KEYS.REVIEW_WARN)}</p>
       <div class={styles.grid}>
-        <MarkedCode result={props.result} ranges={ranges()} marked={marked()} onPick={setPicked} />
+        <CodeColumn result={props.result} view={view} />
         <FindingList
           result={props.result}
-          ranges={ranges()}
-          picked={picked()}
-          onPick={setPicked}
+          ranges={view.ranges()}
+          picked={view.picked()}
+          onPick={view.pick}
           {...(props.target === undefined ? {} : { onTask: setTaskFor })}
         />
       </div>

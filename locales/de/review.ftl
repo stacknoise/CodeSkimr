@@ -79,3 +79,4 @@ review-unit-none = Keine Datei gewählt.
 review-unit-confirm = Ich bestätige, dass der Code dieser { $count } Dateien an { $provider } gesendet wird.
 review-unit-updating = Die Größe wird berechnet …
 review-unit-path-value = Der Pfad jeder Datei, relativ zum Projektordner
+review-result-file = Datei
