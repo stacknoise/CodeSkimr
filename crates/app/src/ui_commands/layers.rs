@@ -59,8 +59,6 @@ pub struct NamespaceEntry {
 /// The answer of `layers.get`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayersOut {
-    /// Whether the layers can be written: only a folder has a project file.
-    pub editable: bool,
     /// Whether the project has a scan; without one there are no namespaces to choose from.
     pub scanned: bool,
     /// The layers the project has now, outermost first.
@@ -138,7 +136,6 @@ impl Command for LayersGet {
         };
         let files = project_files(&ports.roots.file_dir(&project))?;
         Ok(LayersOut {
-            editable: true,
             scanned: snapshot.is_some(),
             layers: layer_entries(files.layers.as_deref().unwrap_or(&project.layers)),
             namespaces,

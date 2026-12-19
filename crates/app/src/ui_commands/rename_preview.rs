@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use super::consts::{
     RENAME_PREVIEW, RENAME_PREVIEW_DESCRIPTION, RENAME_PREVIEW_LIMIT, RENAME_PREVIEW_TITLE,
 };
+use crate::project_roots::ProjectRoots;
 
 /// The input of `rename.preview`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -78,6 +79,7 @@ pub struct RenamePreviewPorts {
     pub(super) usages: Arc<dyn UsageIndex>,
     pub(super) mentions: Arc<dyn NameMentions>,
     pub(super) source: Arc<dyn SourceText>,
+    pub(super) roots: ProjectRoots,
 }
 
 /// Shows what a new name for a symbol would hit.
@@ -147,7 +149,7 @@ impl Command for RenamePreviewCommand {
         if !rename::is_valid_name(new_name) || new_name == symbol.symbol.name.as_str() {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
-        let root = rename::searchable_root(*request.principal, &project.source);
+        let root = rename::searchable_root(*request.principal, ports.roots.of(&project.source));
         let found = rename::preview(
             &RenamePorts {
                 index: ports.index.as_ref(),

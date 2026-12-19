@@ -29,7 +29,7 @@ pub trait ProjectFileText: Send + Sync {
     /// The text of `.codeskimr.toml` (empty if there is none) and its version.
     ///
     /// # Errors
-    /// - `PRJ-201` for an unknown project, `PRJ-101` for a Git project (it has no project file).
+    /// - `PRJ-201` for an unknown project.
     /// - `CFG-102` if the file cannot be read.
     fn read(&self, project: ProjectId) -> Result<FileText, CodedError>;
 

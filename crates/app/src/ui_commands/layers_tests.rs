@@ -33,7 +33,6 @@ fn the_namespaces_of_the_scan_are_offered_without_a_layer() {
     let shown = fixture
         .call("layers.get", json!({ "project": project }))
         .unwrap();
-    assert_eq!(shown["editable"], true);
     assert_eq!(shown["scanned"], true);
     assert_eq!(shown["layers"], json!([]));
     assert_eq!(
@@ -103,7 +102,6 @@ fn a_git_project_writes_its_local_project_file() {
     };
     store.save_project(&project).unwrap();
     let shown = fixture.call("layers.get", json!({ "project": 1 })).unwrap();
-    assert_eq!(shown["editable"], true);
     assert_eq!(shown["scanned"], false);
     let input = json!({ "project": 1, "layers": demo_layer() });
     fixture.call("layers.set", input).unwrap();
@@ -248,7 +246,6 @@ fn a_suggestion_puts_the_namespace_that_is_used_in_the_lower_layer() {
     let found = fixture
         .call("layers.suggest", json!({ "project": project }))
         .unwrap();
-    assert_eq!(found["editable"], true);
     assert_eq!(found["layers"][0]["name"], "layer-1");
     assert_eq!(found["layers"][0]["namespaces"], json!(["Shop.Base"]));
     assert_eq!(found["layers"][0]["may_use"], json!([]));

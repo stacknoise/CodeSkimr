@@ -83,7 +83,6 @@ layers-suggest-cancel = Abbrechen
 layers-suggest-take = In den Editor übernehmen
 layers-suggest-take-title = Die Schichten erscheinen im Editor. Es wird noch nichts gespeichert.
 layers-suggest-write = In .codeskimr.toml schreiben
-layers-suggest-write-off-git = Ein Git-Projekt hat keine Projektdatei, in die geschrieben werden kann. Übernimm die Schichten in den Editor oder kopiere den Text.
 layers-suggest-writing = Speichern und neu scannen
 
 # Das Bild der Schichten als gestapelte Bänder (ADR 0196, Mock 83).

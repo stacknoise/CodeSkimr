@@ -2304,7 +2304,6 @@ export const I18N_KEYS = {
   LAYERS_SUGGEST_TAKE: "layers-suggest-take",
   LAYERS_SUGGEST_TAKE_TITLE: "layers-suggest-take-title",
   LAYERS_SUGGEST_WRITE: "layers-suggest-write",
-  LAYERS_SUGGEST_WRITE_OFF_GIT: "layers-suggest-write-off-git",
   LAYERS_SUGGEST_WRITING: "layers-suggest-writing",
   LAYERS_PICTURE_OFF_SCAN: "layers-picture-off-scan",
   LAYERS_PICTURE_OFF_LAYERS: "layers-picture-off-layers",

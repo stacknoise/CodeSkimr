@@ -14,6 +14,9 @@ pub struct CheckRequest<'a> {
     pub principal: &'a Principal,
     /// Root folder of the project.
     pub root: &'a FolderPath,
+    /// The folder that holds the baseline file; `None` means `root`. A Git project keeps it
+    /// outside its clone (ADR 0255).
+    pub baseline_root: Option<&'a FolderPath>,
     /// Files or folders below the root, with forward slashes. Empty means the whole project.
     /// A path that matches no file is ignored: paths only select, they are never opened.
     pub paths: &'a [String],

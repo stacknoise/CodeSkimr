@@ -109,7 +109,10 @@ impl Tools {
             return Err(McpError::ArgumentsInvalid(ARG_NEW_NAME.to_owned()));
         }
         let limit = self.apply_limit(args.limit);
-        let root = rename::searchable_root(*principal, &scope.project.source);
+        let root = rename::searchable_root(
+            *principal,
+            self.roots().root_of(&scope.project).map(|place| place.code),
+        );
         let preview = rename::preview(
             &RenamePorts {
                 index: self.index(),
