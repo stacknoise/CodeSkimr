@@ -47,7 +47,7 @@ impl Remover<'_> {
     /// `PRJ-201` for an unknown project, `PRJ-113` for a main project without a choice, `PRJ-302`
     /// while a scan of one of the projects runs; nothing is deleted for these. Otherwise the
     /// failure of the store, which can come in the middle of the deletion: what was deleted
-    /// before stays deleted (sub projects first), the rest stays, marked as being removed.
+    /// before stays deleted (sub projects first), the rest stays.
     pub(crate) fn remove(
         &self,
         id: ProjectId,

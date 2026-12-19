@@ -305,6 +305,13 @@ pub const PROJECTS_BROWSE: &str = "projects.browse";
 pub const PROJECTS_BROWSE_TITLE: &str = i18n::COMMAND_PROJECTS_BROWSE_TITLE;
 /// Description key of `projects.browse`.
 pub const PROJECTS_BROWSE_DESCRIPTION: &str = i18n::COMMAND_PROJECTS_BROWSE_DESCRIPTION;
+/// Id of the command that takes the project file of a repository over (ADR 0255).
+pub const PROJECTS_ADOPT_REPO_FILE: &str = "projects.adopt_repo_file";
+/// Title key of `projects.adopt_repo_file`.
+pub const PROJECTS_ADOPT_REPO_FILE_TITLE: &str = i18n::COMMAND_PROJECTS_ADOPT_REPO_FILE_TITLE;
+/// Description key of `projects.adopt_repo_file`.
+pub const PROJECTS_ADOPT_REPO_FILE_DESCRIPTION: &str =
+    i18n::COMMAND_PROJECTS_ADOPT_REPO_FILE_DESCRIPTION;
 /// Id of the command that lists the main projects with their sub projects.
 pub const PROJECTS_GROUPS: &str = "projects.groups";
 /// Title key of `projects.groups`.

@@ -35,6 +35,7 @@ error-PRJ-108 = Der Unterordner überschneidet sich mit dem eines anderen Unterp
 error-PRJ-109 = Ein Unterprojekt kann kein Hauptprojekt sein und ein Hauptprojekt kein Unterprojekt; es gibt nur eine Ebene.
 error-PRJ-110 = Die Quelle eines Unterprojekts ist nicht die Quelle seines Hauptprojekts: eine Ordnerquelle braucht einen Ordner unterhalb des Hauptordners, eine Git-Quelle dasselbe Repository, denselben Branch und dieselbe Zugangsdaten-Auswahl.
 error-PRJ-111 = Der Name eines neuen Unterprojekts wird schon von einem anderen Projekt oder zweimal in der Anfrage verwendet; Namen von Unterprojekten sind unter allen Projekten eindeutig.
+error-PRJ-112 = Im Repository liegt keine `.codeskimr.toml` zum Übernehmen, oder das Projekt hat schon eine lokale Projektdatei. Es wurde nichts kopiert.
 error-PRJ-113 = Dieses Projekt hat Unterprojekte. Gib an, ob sie mit entfernt oder als eigene Projekte behalten werden.
 error-PRJ-201 = Das Projekt ist nicht registriert. Scanne den Ordner zuerst mit `codeskimr scan`.
 error-PRJ-301 = Ein Projekt mit derselben Quelle ist bereits angelegt.

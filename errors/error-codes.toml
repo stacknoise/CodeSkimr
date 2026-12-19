@@ -379,6 +379,14 @@ description = "The name of a new sub project is used by another project or twice
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-112"
+name = "repo_file_not_adoptable"
+severity = "error"
+retryable = false
+description = "The repository of a Git project has no `.codeskimr.toml` to take over, or the project has a local project file already (ADR 0255). Nothing is copied."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-113"
 name = "sub_projects_choice_missing"
 severity = "error"
