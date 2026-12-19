@@ -50,6 +50,15 @@ impl ProjectRoots {
             .ok_or_else(|| CodedError::new(code))
     }
 
+    /// The folder of `project` for code that is explained; a Git source without a clone is
+    /// `XPL-203` (the code is not on this machine).
+    ///
+    /// # Errors
+    /// `XPL-203` if no folder can be named.
+    pub(crate) fn of_explained(&self, project: &Project) -> Result<FolderPath, CodedError> {
+        self.of_or(project, ErrorCode::SourceNotOnMachine)
+    }
+
     /// The same as [`Self::path_of`], as the text type that the readers of source take.
     pub(crate) fn of(&self, source: &ProjectSource) -> Option<FolderPath> {
         let path = self.path_of(source)?;

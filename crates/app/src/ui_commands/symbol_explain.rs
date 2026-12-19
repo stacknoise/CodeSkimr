@@ -284,9 +284,7 @@ impl SymbolExplain {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = explorer
-            .roots
-            .of_or(&project, ErrorCode::SourceNotOnMachine)?;
+        let root = explorer.roots.of_explained(&project)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
@@ -484,9 +482,6 @@ impl ReviewReader for ExplainReader {
 
     fn root(&self, project: u64) -> Result<FolderPath, CodedError> {
         let found = self.0.explorer.projects.project(ProjectId::new(project))?;
-        self.0
-            .explorer
-            .roots
-            .of_or(&found, ErrorCode::SourceNotOnMachine)
+        self.0.explorer.roots.of_explained(&found)
     }
 }
