@@ -12,6 +12,9 @@ export const COMMAND = {
   tools: "projects.tools",
 } as const;
 
+/** Id of the command that takes the project file of a repository over (ADR 0255). */
+export const COMMAND_ADOPT_REPO_FILE = "projects.adopt_repo_file";
+
 /** Ids of the commands of the scope of a project (crates/app/src/ui_commands/consts.rs). */
 export const SCOPE_COMMAND = {
   get: "scope.get",
@@ -439,6 +442,9 @@ export const COMPACT_PHASE = {
   done: "done",
   failed: "failed",
 } as const;
+
+/** The steps of taking over the project file of a repository. */
+export const ADOPT_PHASE = { idle: "idle", running: "running", done: "done" } as const;
 
 /** What a table of the database file is: its name and the text that explains it. */
 export const DB_ABOUT_TABLES: Readonly<Record<string, I18nKey>> = {

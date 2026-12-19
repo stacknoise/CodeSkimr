@@ -43,6 +43,19 @@ pub trait ProjectFileText: Send + Sync {
     fn replace(&self, project: ProjectId, expected: &str, text: &str) -> Result<(), CodedError>;
 }
 
+/// Takes the `.codeskimr.toml` of the repository of a Git project over into its local project file
+/// (ADR 0255). The repository file itself stays ignored.
+pub trait RepoFileAdoption: Send + Sync {
+    /// Copies the file of the repository, as the last fetch left it, into the local project file.
+    ///
+    /// # Errors
+    /// - `PRJ-201` for an unknown project.
+    /// - `PRJ-112` if the project is no Git project, its repository has no such file, or it has a
+    ///   local project file already.
+    /// - `CFG-104` if the local file cannot be written.
+    fn adopt(&self, project: ProjectId) -> Result<(), CodedError>;
+}
+
 /// The project file as it was read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileText {

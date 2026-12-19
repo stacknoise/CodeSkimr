@@ -155,7 +155,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn git() -> (ProjectSource, GitUrl, BranchName) {
+    pub(crate) fn git() -> (ProjectSource, GitUrl, BranchName) {
         let (url, branch) = (
             GitUrl::new(REPOSITORY).unwrap(),
             BranchName::new(BRANCH).unwrap(),

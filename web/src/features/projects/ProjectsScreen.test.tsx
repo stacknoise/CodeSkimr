@@ -161,6 +161,35 @@ describe("ProjectsScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("takes the repository file over and scans the project again", async () => {
+    serve({
+      "projects.list": () =>
+        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+      "projects.adopt_repo_file": () => answer({ project: 1 }),
+      "projects.rescan": () => answer(rescanned(1)),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/Taken over\./)).toBeInTheDocument();
+    await rescanAsked();
+    expect(bodyOf("projects.adopt_repo_file")).toEqual({ project: 1 });
+    expect(bodyOf("projects.rescan")).toMatchObject({ project: 1, level2: false });
+  });
+
+  it("says why the repository file was not taken over and does not scan", async () => {
+    serve({
+      "projects.list": () =>
+        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+      "projects.adopt_repo_file": () => answer({ code: "PRJ-112" }, 400),
+    });
+    render(() => <ProjectsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take over the repository file" }));
+    expect(await screen.findByText(/local project file already/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
+      false,
+    );
+  });
+
   it("shows no note about the repository file when there is none", async () => {
     serve({ "projects.list": () => answer([{ ...ROW, kind: "git" }]) });
     render(() => <ProjectsScreen />);

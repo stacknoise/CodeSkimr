@@ -1299,7 +1299,7 @@ pub(crate) fn register_scope(
             locations: locations.clone(),
         },
     )?;
-    crate::screens_wiring::register_browse(registry, config, locations)?;
+    crate::screens_wiring::register_browse(registry, (config, locations), catalog)?;
     add(
         registry,
         ScopeSet {

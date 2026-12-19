@@ -256,7 +256,7 @@ You do not have to write the file by hand. The screen **Layers** (left bar; also
 What happens, and what you should know:
 
 - Only the `[[layers]]` blocks are replaced. Everything else in the file stays, and so does `may_use` for layers of the same name. Comments inside the old blocks are lost.
-- For a Git project, CodeSkimr saves the layers in a local project file in its own data folder. A `.codeskimr.toml` in the repository is ignored; the project page points this out when the repository has one.
+- For a Git project, CodeSkimr saves the layers in a local project file in its own data folder. A `.codeskimr.toml` in the repository is ignored; the project page points this out when the repository has one and offers the button "Take over the repository file". The button copies the file once into the local project file and scans the project again; if the project has a local file already, it takes over nothing.
 - What each layer may use (`may_use`) is set on the screen **Rules**, see [Rules](rules.md).
 - If you leave the screen with an unsaved draft, it is kept: when you come back to the same project and the file has not changed, the draft is back (with a note). Another project, a changed file or reloading the page drops it.
 - If the file holds the layers as an inline array (`layers = [ ... ]`), the editor cannot replace them and reports `CFG-109`. Write them as `[[layers]]` blocks then.

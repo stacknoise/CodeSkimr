@@ -3,8 +3,10 @@
 
 use std::sync::Arc;
 
+use crate::architecture_service::ProjectFiles;
 use crate::clock::SystemClock;
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use crate::source_arg::classify;
 use crate::wiring::folder_browser;
 use codeskimr_application::config::Config;
@@ -16,6 +18,7 @@ use codeskimr_screens::agent_setup::AgentSetupGet;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::mcp_usage::McpLogStats;
+use codeskimr_screens::repo_file::AdoptRepoFile;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -56,6 +59,7 @@ pub(crate) fn register(
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_tests(api)?;
     api.expose::<BrowseProject>()?;
+    api.expose::<AdoptRepoFile>()?;
     api.expose::<AgentSetupGet>()?;
     api.expose::<McpLogStats>()
 }
@@ -87,9 +91,11 @@ impl BrowseSource for TypedSource {
 /// the command.
 pub(crate) fn register_browse(
     registry: &mut Registry,
-    config: &Config,
-    locations: &Locations,
+    (config, locations): (&Config, &Locations),
+    store: &Arc<SqliteStore>,
 ) -> Result<(), CodedError> {
+    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
+    codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_browse(
         registry,
         (folder_browser(config, locations)?, Arc::new(TypedSource)),
