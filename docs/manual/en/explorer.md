@@ -38,7 +38,7 @@ Basic-tier languages ([overview](index.md)) have no maintainability index and no
 The right column shows file, position and code of the selected member (or of the type).
 
 - The code is read from the project folder **as it is now**, not from the scan. If you edited the file since, lines can be shifted until the next scan. A note above the code says so when the file changed since the last scan; scan the project again then.
-- Only a project that is a folder on your machine has source text. For a Git project the column says so.
+- The source text comes from the folder of the project; for a Git project from the copy that CodeSkimr keeps in its own data folder, as of the last fetch. If that copy is gone (for example deleted by hand), the column says so until the next scan.
 - A file that is gone gives `SRC-201`, a file over 16 MiB `SRC-501`. Paths outside the project folder are refused, also through links.
 - A declaration is always shown whole; only a safety cap of 100,000 lines cuts it, with a note.
 - When you jump here from a list that shows a line (usages, rules, conventions, syntax errors), the tree on the left opens down to the symbol and marks it. The code shows that line on a coloured band in the middle of the column.

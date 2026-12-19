@@ -1,31 +1,19 @@
 //! Which folder a scan reads its `.codeskimr.toml` from: the project folder, or for a Git source
 //! the clone of an earlier scan (blueprint section 14).
 
-use std::path::Path;
-
 use codeskimr_cli::GlobalOptions;
 use codeskimr_domain::{BranchName, FolderPath, GitUrl, ProjectSource};
 use codeskimr_source::GitCache;
 
 use super::config_folder;
 use crate::config_files;
-use crate::locations::Locations;
+use crate::project_roots::tests::locations;
 
 const REPOSITORY: &str = "https://example.org/shop.git";
 const BRANCH: &str = "main";
 const PROJECT_FILE: &str = ".codeskimr.toml";
 const EXCLUDING: &str = "[scan]\nexcluded_folders = [\"vendor\"]\n";
 const EXCLUDED: &str = "vendor";
-
-fn locations(root: &Path) -> Locations {
-    Locations {
-        bases: Vec::new(),
-        program_dir: None,
-        user_config: None,
-        languages_dir: root.join("languages"),
-        data_dir: root.join("data"),
-    }
-}
 
 fn git() -> (GitUrl, BranchName) {
     (

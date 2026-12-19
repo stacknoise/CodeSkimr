@@ -216,6 +216,7 @@ use crate::job_mirror::now_ms;
 use crate::level2_runs::Level2Runs;
 use crate::locations::Locations;
 use crate::login_jobs::LoginJobs;
+use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
@@ -596,7 +597,7 @@ fn register_views(
     let activity = &job_list(context);
     crate::sweep_jobs::show_sweeps(catalog, activity.clone());
     register_search(registry, catalog, (config, locations))?;
-    register_usages(registry, catalog, config.mcp.max_depth)?;
+    register_usages(registry, catalog, config.mcp.max_depth, locations)?;
     add(
         registry,
         RenamePreviewCommand {
@@ -1410,8 +1411,9 @@ fn register_usages(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
     max_depth: u32,
+    locations: &Locations,
 ) -> Result<(), CodedError> {
-    let ports = usages_ports(store, max_depth);
+    let ports = usages_ports(store, max_depth, locations);
     add_shared!(registry, ports: ports, [UsagesQuery, SymbolSequence, UsagesCode]);
     Ok(())
 }
@@ -1687,7 +1689,11 @@ fn register_stats(
     crate::screens_wiring::register(registry, store, config)
 }
 
-fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {
+fn usages_ports(
+    store: &Arc<SqliteStore>,
+    max_depth: u32,
+    locations: &Locations,
+) -> Arc<UsagesPorts> {
     Arc::new(UsagesPorts {
         projects: store.clone(),
         index: store.clone(),
@@ -1699,6 +1705,7 @@ fn usages_ports(store: &Arc<SqliteStore>, max_depth: u32) -> Arc<UsagesPorts> {
             Arc::new(StoredBridges::new(store.clone())),
         )),
         max_depth,
+        roots: ProjectRoots::new(locations),
     })
 }
 
@@ -1737,6 +1744,7 @@ fn explorer_ports(
         bridges: Arc::new(StoredBridges::new(store.clone())),
         folder_languages: folder_languages(&locations.languages_dir),
         excluded_folders,
+        roots: ProjectRoots::new(locations),
     })
 }
 
@@ -1775,7 +1783,7 @@ pub(crate) fn export_command(
             },
             symbol: ExplorerSymbol { ports: explorer },
             usages: UsagesQuery {
-                ports: usages_ports(store, config.mcp.max_depth),
+                ports: usages_ports(store, config.mcp.max_depth, locations),
             },
             explanations: codeskimr_screens::export_explanations::ExplanationParts {
                 answers: store.clone(),

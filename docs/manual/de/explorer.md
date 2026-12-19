@@ -38,7 +38,7 @@ Sprachen der Basis-Stufe ([Übersicht](index.md)) haben keinen Wartbarkeitsindex
 Die rechte Spalte zeigt Datei, Position und Code des gewählten Members (oder des Typs).
 
 - Der Code wird **so, wie er jetzt ist**, aus dem Projektordner gelesen, nicht aus dem Scan. Haben Sie die Datei seitdem bearbeitet, können Zeilen bis zum nächsten Scan verschoben sein. Ein Hinweis über dem Code sagt es, wenn sich die Datei seit dem letzten Scan geändert hat; scannen Sie das Projekt dann neu.
-- Nur ein Projekt, das ein Ordner auf Ihrem Rechner ist, hat Quelltext. Bei einem Git-Projekt sagt die Spalte das.
+- Der Quelltext kommt aus dem Ordner des Projekts; bei einem Git-Projekt aus der Kopie, die CodeSkimr im eigenen Datenordner hält, im Stand des letzten Abrufs. Fehlt diese Kopie (zum Beispiel von Hand gelöscht), sagt die Spalte das bis zum nächsten Scan.
 - Eine fehlende Datei ergibt `SRC-201`, eine Datei über 16 MiB `SRC-501`. Pfade außerhalb des Projektordners werden abgelehnt, auch über Verknüpfungen.
 - Eine Deklaration wird immer ganz gezeigt; nur eine Sicherheitsgrenze von 100 000 Zeilen kürzt, mit Hinweis.
 - Springen Sie aus einer Liste hierher, die eine Zeile zeigt (Verwendungen, Regeln, Konventionen, Syntaxfehler), öffnet der Baum links bis zum Symbol und markiert es. Der Code zeigt diese Zeile auf einem farbigen Band in der Mitte der Spalte.
