@@ -66,7 +66,7 @@ pub use annotations::{
     AlertDismissal, AlertFilter, AlertPurge, AlertRaise, AnnotationCreation, AnnotationFilter,
     AnnotationStore, AnnotationUpdate,
 };
-pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
+pub use architecture::{ArchitectureSettings, FileText, ProjectFileText, RepoFileAdoption};
 pub use bridges::{BridgeSymbols, StoredSymbol};
 pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser, GitBrowser};
 pub use catalog::{

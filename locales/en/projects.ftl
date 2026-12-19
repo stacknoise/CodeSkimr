@@ -480,7 +480,9 @@ projects-db-about-index-of = An index of the table {$table}: it makes searching 
 projects-db-about-autoindex = Made by SQLite to keep the values of the table {$table} unique.
 projects-left-behind = The project is removed, but the copy of the Git project could not be deleted. Probably another program holds a file in it open. Close that program and delete this folder by hand:
 projects-repo-file-ignored-title = The .codeskimr.toml in the repository is ignored
-projects-repo-file-ignored-text = The repository of this project holds a .codeskimr.toml. CodeSkimr does not read it: layers, rules, bridges and settings of a Git project live in a local project file of CodeSkimr. Create them on the pages Layers, Rules and Conventions, or let an agent write them through MCP.
+projects-repo-file-ignored-text = The repository of this project holds a .codeskimr.toml. CodeSkimr does not read it: layers, rules, bridges and settings of a Git project live in a local project file of CodeSkimr. Create them on the pages Layers, Rules and Conventions, or let an agent write them through MCP. Or take the file of the repository over into the local project file once.
+projects-repo-file-adopt = Take over the repository file
+projects-repo-file-adopted = Taken over. The project is scanned again so that layers and rules apply.
 
 projects-layout-label = What is in this folder?
 projects-layout-single-title = One project

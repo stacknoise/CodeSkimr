@@ -9,7 +9,9 @@ use codeskimr_application::mcp_usage::ToolOverview;
 use codeskimr_application::ports::{
     Clock, CodeIndex, CodeMapRead, FolderBrowser, GitBrowser, ReferencePlaces, UsageIndex,
 };
-use codeskimr_application::ports::{FileHistory, McpLog, ProjectGroups, ProjectRepository};
+use codeskimr_application::ports::{
+    FileHistory, McpLog, ProjectGroups, ProjectRepository, RepoFileAdoption,
+};
 use codeskimr_application::registry::{Command, Registry};
 use codeskimr_application::test_reach::TestReach;
 
@@ -24,6 +26,7 @@ use crate::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use crate::hotspots::{StatsHotspotSeries, StatsHotspots};
 use crate::mcp_usage::McpLogStats;
 use crate::ports::{DriftPorts, HotspotPorts, PathPorts, TestReachPorts};
+use crate::repo_file::AdoptRepoFile;
 use crate::symbol_path::SymbolPath;
 use crate::symbol_path_reach::SymbolPathReach;
 use crate::test_reach::{TestsForSymbol, TestsUntested};
@@ -292,6 +295,18 @@ pub fn register_browse(
             max_entries,
         })
         .map_err(CodedError::caused_by)
+}
+
+/// Registers the command that takes the project file of a repository over (ADR 0255).
+///
+/// # Errors
+///
+/// A coded error if the registry refuses the command (registered twice).
+pub fn register_repo_file(
+    registry: &mut Registry,
+    adoption: Arc<dyn RepoFileAdoption>,
+) -> Result<(), CodedError> {
+    add(registry, AdoptRepoFile { adoption })
 }
 
 /// Registers the commands of main projects with sub projects (ADR 0256): the list, the creation

@@ -3,8 +3,10 @@
 
 use std::sync::Arc;
 
+use crate::architecture_service::ProjectFiles;
 use crate::clock::SystemClock;
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
 use crate::wiring::{folder_browser, git_browser};
@@ -19,6 +21,7 @@ use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
 use codeskimr_screens::groups::{AddGroup, AddSubProjects, MainSources, ProjectsGroups};
 use codeskimr_screens::mcp_usage::McpLogStats;
+use codeskimr_screens::repo_file::AdoptRepoFile;
 use codeskimr_screens::test_reach::{TestsForSymbol, TestsUntested};
 use codeskimr_server::CommandApi;
 use codeskimr_storage::SqliteStore;
@@ -31,8 +34,10 @@ use codeskimr_storage::SqliteStore;
 pub(crate) fn register(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    config: &Config,
+    (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
+    codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_pages(
         registry,
         store,
@@ -65,6 +70,7 @@ pub(crate) fn register(
 pub(crate) fn expose(api: &mut CommandApi) -> Result<(), CodedError> {
     expose_tests(api)?;
     api.expose::<BrowseProject>()?;
+    api.expose::<AdoptRepoFile>()?;
     api.expose::<ProjectsGroups>()?;
     api.expose::<AddGroup>()?;
     api.expose::<AddSubProjects>()?;

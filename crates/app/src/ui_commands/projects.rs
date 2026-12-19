@@ -145,7 +145,7 @@ pub struct ProjectRow {
     /// the job register names, `terminal`, `watch` or `mcp` (ADR 0120). `None` if none runs.
     pub running_in: Option<&'static str>,
     /// The project file of the repository of a Git project that is ignored (ADR 0255).
-    pub ignored_repo_file: Option<&'static str>,
+    pub ignored_repo_file: Option<crate::project_roots::IgnoredRepoFile>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
     /// Whether that removal stopped before it was done (the app was closed meanwhile); it goes on
@@ -246,7 +246,7 @@ fn project_row(
         running: running_in.is_some() && !marked && !overview.removing,
         running_in: running_in.filter(|_| !marked && !overview.removing),
         ignored_repo_file: ProjectRoots::new(&context.locations)
-            .ignored_repo_file(&overview.project.source),
+            .ignored_repo_file(&overview.project),
         removing: marked || overview.removing,
         interrupted: overview.removing && !marked,
         database: overview.database.as_ref().map(database_row),
