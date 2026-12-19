@@ -258,3 +258,9 @@ pub const PROBE_TIMEOUT_DETAIL: &str = "the probe clone took longer than the tim
 /// all files of the commit may add up to: a repository holds more than its code, and the Git data
 /// is packed, so the folder stays below the plain size.
 pub const PROBE_SIZE_FACTOR: u64 = 4;
+
+/// The path prefix of the root of a repository tree.
+pub const PROBE_ROOT_PREFIX: &str = "";
+
+/// The log reason when a probe clone could not be removed.
+pub const PROBE_REMOVE_FAILED: &str = "a probe clone could not be removed";

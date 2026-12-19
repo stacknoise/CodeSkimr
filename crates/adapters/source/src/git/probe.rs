@@ -24,8 +24,9 @@ use super::{Attempt, Login, classify_failure, configured_clone, fetch_only};
 use crate::browse::{Direct, WalkBrowser, lines_in, totals};
 use crate::consts::{
     CANCEL_POLL_MS, CANCELLED_DETAIL, PROBE_FOLDER_MODE, PROBE_FOLDER_NAME, PROBE_LIMIT_DETAIL,
-    PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_PREFIX, PROBE_SIZE_FACTOR, PROBE_TIME_LIMIT_SECS,
-    PROBE_TIMEOUT_DETAIL, RELATIVE_PATH_SEPARATOR, WORK_SEPARATOR,
+    PROBE_MAX_DEPTH, PROBE_MAX_ENTRIES, PROBE_PREFIX, PROBE_REMOVE_FAILED, PROBE_ROOT_PREFIX,
+    PROBE_SIZE_FACTOR, PROBE_TIME_LIMIT_SECS, PROBE_TIMEOUT_DETAIL, RELATIVE_PATH_SEPARATOR,
+    WORK_SEPARATOR,
 };
 use crate::error::SourceError;
 use crate::fetcher::login_of;
@@ -133,7 +134,7 @@ impl GitProbe {
             bytes: 0,
             all_bytes: 0,
         };
-        walk.tree(tree.detach(), "", 0)?;
+        walk.tree(tree.detach(), PROBE_ROOT_PREFIX, 0)?;
         Ok(totals(walk.direct))
     }
 }
@@ -357,7 +358,7 @@ fn remove_entry(path: &Path) {
         Err(error) => Err(error),
     };
     if removed.is_err() {
-        tracing::warn!(probe = ?path.file_name(), "a probe clone could not be removed");
+        tracing::warn!(probe = ?path.file_name(), reason = PROBE_REMOVE_FAILED);
     }
 }
 
