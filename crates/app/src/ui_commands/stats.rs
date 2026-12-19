@@ -711,6 +711,7 @@ impl StatsOverview {
         };
         let ports = &self.ports;
         let all = RankingQuery::overview(tests, language_of(input.language.as_deref())?);
+        let (files, symbols) = self.size_of(&snapshot, &all)?;
         tracked.check()?;
         let (unused, unused_top) = self.unused_out(&snapshot, &all, input.project)?;
         tracked.step(OVERVIEW_UNUSED_DONE, OVERVIEW_STEPS);
@@ -722,8 +723,8 @@ impl StatsOverview {
         tracked.step(OVERVIEW_TOP_DONE, OVERVIEW_STEPS);
         Ok(OverviewOut {
             snapshot: Some(snapshot.id.get()),
-            files: snapshot.stats.files,
-            symbols: snapshot.stats.symbols,
+            files,
+            symbols,
             ranked: sums.ranked,
             references: ReferencesOut {
                 certain: sums.certain_references,
@@ -737,6 +738,23 @@ impl StatsOverview {
                 ..top
             },
         })
+    }
+
+    /// The files and the symbols the first tile counts: those of the whole snapshot, or only the
+    /// ones of the language the overview is cut to.
+    fn size_of(&self, snapshot: &Snapshot, query: &RankingQuery) -> Result<(u32, u32), CodedError> {
+        let Some(only) = &query.language else {
+            return Ok((snapshot.stats.files, snapshot.stats.symbols));
+        };
+        Ok(self
+            .ports
+            .index
+            .snapshot_languages(snapshot.id)?
+            .iter()
+            .filter(|share| &share.language == only)
+            .fold((0, 0), |(files, symbols), share| {
+                (files + share.files, symbols + share.symbols)
+            }))
     }
 
     fn complexity_out(&self, histogram: Vec<(u32, u32)>) -> ComplexityOut {

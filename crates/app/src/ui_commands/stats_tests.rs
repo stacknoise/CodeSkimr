@@ -153,6 +153,8 @@ fn the_overview_can_be_cut_to_one_language() {
         )
         .unwrap();
     assert_eq!(same["ranked"], all["ranked"]);
+    assert_eq!(same["files"], all["files"]);
+    assert_eq!(same["symbols"], all["symbols"]);
     let other = fixture
         .call(
             "stats.overview",
@@ -160,6 +162,8 @@ fn the_overview_can_be_cut_to_one_language() {
         )
         .unwrap();
     assert_eq!(other["ranked"], 0);
+    assert_eq!(other["files"], 0);
+    assert_eq!(other["symbols"], 0);
     assert_eq!(other["references"]["certain"], 0);
     assert_eq!(other["top"]["complexity"].as_array().unwrap().len(), 0);
 }
