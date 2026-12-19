@@ -2,10 +2,6 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { SORT_DIRECTION } from "../../shared/table/consts";
 import type { SortState } from "../../shared/table/sort";
 
-/** The kinds of symbol that have no text of their own: the review sends the files they consist of
- * (ADR 0257 point 3). */
-export const UNIT_KINDS: readonly string[] = ["namespace", "module"];
-
 /** What the server says of a file of a unit (`files[].status`). */
 export const FILE_STATUS = {
   included: "included",

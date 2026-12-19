@@ -7,7 +7,7 @@ import { showPart } from "../explain/explain";
 import { PART } from "../explain/consts";
 import { TypeParts } from "../explain/ExplainView";
 import { useExplainSession } from "../explain/explainSession";
-import { STATUS } from "../../tests/aiStatus";
+import { READY_AI_STATUS as STATUS } from "../../tests/aiStatus";
 import { REVIEW_COMMAND } from "./consts";
 import { resetReview } from "./review";
 import type { ReviewFile, ReviewPreview } from "./types";
