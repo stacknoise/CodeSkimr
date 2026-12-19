@@ -21,6 +21,7 @@ mod lock;
 mod provider;
 mod runner;
 mod staging;
+mod strict_json;
 mod tar;
 mod verify;
 

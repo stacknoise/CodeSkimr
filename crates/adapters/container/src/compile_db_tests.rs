@@ -181,3 +181,75 @@ fn the_words_are_split_like_the_indexer_splits_them() {
         Some(vec!["gcc".into(), r#"a\b"c\"#.into()])
     );
 }
+
+#[test]
+fn a_relative_directory_is_refused() {
+    let text =
+        serde_json::json!([{"directory": "work/project", "file": "a.c", "command": "gcc -c a.c"}])
+            .to_string();
+    assert_eq!(
+        check_compile_db(&text, ROOT),
+        Err(Rejection::BadEntry { entry: 0 })
+    );
+}
+
+#[test]
+fn a_program_in_the_project_is_refused() {
+    for program in [
+        "/work/project/bin/gcc",
+        "./evil-gcc",
+        "../gcc",
+        "bin/gcc",
+        "/usr/../work/project/gcc",
+    ] {
+        let command = [program, " -c /work/project/src/a.cpp"].concat();
+        assert!(
+            matches!(
+                check_compile_db(&db(&command), ROOT),
+                Err(Rejection::Program { .. })
+            ),
+            "{program}"
+        );
+    }
+    let strange = "g;cc -c /work/project/src/a.cpp";
+    assert!(matches!(
+        check_compile_db(&db(strange), ROOT),
+        Err(Rejection::Program { .. })
+    ));
+}
+
+#[test]
+fn an_entry_with_command_and_arguments_is_refused() {
+    let text = serde_json::json!([{
+        "directory": "/work/project", "file": "a.c", "command": "gcc -c a.c", "arguments": ["gcc", "-c", "a.c"],
+    }])
+    .to_string();
+    assert_eq!(
+        check_compile_db(&text, ROOT),
+        Err(Rejection::BadEntry { entry: 0 })
+    );
+}
+
+#[test]
+fn a_repeated_key_is_refused_wherever_it_stands() {
+    let doubled = r#"[{"directory": "/work/project", "file": "a.c", "command": "gcc -c a.c",
+        "command": "gcc -fplugin=x -c a.c"}]"#;
+    assert_eq!(check_compile_db(doubled, ROOT), Err(Rejection::NotJson));
+    let nested = r#"[{"directory": "/work/project", "file": "a.c", "arguments": ["gcc"], "extra": {"a": 1, "a": 2}}]"#;
+    assert_eq!(check_compile_db(nested, ROOT), Err(Rejection::NotJson));
+}
+
+#[test]
+fn the_output_field_must_lie_in_the_project() {
+    let make = |output: &str| {
+        serde_json::json!([{
+            "directory": "/work/project", "file": "a.c", "command": "gcc -c a.c", "output": output,
+        }])
+        .to_string()
+    };
+    assert_eq!(check_compile_db(&make("build/a.o"), ROOT), Ok(1));
+    assert!(matches!(
+        check_compile_db(&make("/etc/x"), ROOT),
+        Err(Rejection::Path { .. })
+    ));
+}

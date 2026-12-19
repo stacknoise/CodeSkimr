@@ -8,12 +8,14 @@
 
 use serde_json::Value;
 
+use crate::strict_json::Strict;
+
 use crate::consts::{
-    BACKSLASH, COMPILER_NAME_JOINER, COMPILER_NAMES, CURRENT_SEGMENT, DOUBLE_QUOTE,
-    FIELD_ARGUMENTS, FIELD_COMMAND, FIELD_DIRECTORY, FIELD_FILE, FLAG_PREFIXES, FLAG_START,
-    FLAGS_EXACT, FORBIDDEN_W_PREFIXES, LANGUAGE_FLAG, LANGUAGES, OUTPUT_PREFIXES, PARENT_SEGMENT,
-    PATH_PREFIXES, PATH_SEPARATOR, RESPONSE_FILE_START, SEPARATE_VALUE_FLAGS, SINGLE_QUOTE,
-    SYSROOT_EQUALS, SYSTEM_ROOTS,
+    BACKSLASH, COMPILER_NAME_JOINER, COMPILER_NAME_PUNCTUATION, COMPILER_NAMES, CURRENT_SEGMENT,
+    DOUBLE_QUOTE, FIELD_ARGUMENTS, FIELD_COMMAND, FIELD_DIRECTORY, FIELD_FILE, FIELD_OUTPUT,
+    FLAG_PREFIXES, FLAG_START, FLAGS_EXACT, FORBIDDEN_W_PREFIXES, LANGUAGE_FLAG, LANGUAGES,
+    OUTPUT_PREFIXES, PARENT_SEGMENT, PATH_PREFIXES, PATH_SEPARATOR, RESPONSE_FILE_START,
+    SEPARATE_VALUE_FLAGS, SINGLE_QUOTE, SYSROOT_EQUALS, SYSTEM_ROOTS,
 };
 
 /// Why a database is refused. `entry` is the position in the list, counted from 0.
@@ -62,7 +64,7 @@ pub enum Rejection {
 /// # Errors
 /// The first reason the database is refused.
 pub fn check_compile_db(text: &str, project: &str) -> Result<usize, Rejection> {
-    let value: Value = serde_json::from_str(text).map_err(|_| Rejection::NotJson)?;
+    let Strict(value) = serde_json::from_str(text).map_err(|_| Rejection::NotJson)?;
     let entries = value
         .as_array()
         .filter(|list| !list.is_empty())
@@ -83,12 +85,19 @@ fn check_entry(entry: usize, item: &Value, project: &str) -> Result<(), Rejectio
         .get(FIELD_FILE)
         .and_then(Value::as_str)
         .ok_or_else(bad)?;
+    let both_or_none = item.get(FIELD_COMMAND).is_some() == item.get(FIELD_ARGUMENTS).is_some();
+    if !directory.starts_with(PATH_SEPARATOR) || both_or_none {
+        return Err(bad());
+    }
     let words = words_of(entry, item)?;
     let inside = Location {
         entry,
         directory,
         project,
     };
+    if let Some(output) = item.get(FIELD_OUTPUT) {
+        inside.project_path(output.as_str().ok_or_else(bad)?)?;
+    }
     inside.project_path(file)?;
     inside.project_path(directory)?;
     let (program, flags) = words.split_first().ok_or_else(bad)?;
@@ -174,24 +183,40 @@ impl Splitter {
     }
 }
 
-/// The program must be a compiler: `gcc`, `x86_64-linux-gnu-g++-13`, `/usr/bin/clang-18`.
+/// The program must be a compiler, named by its bare name or by a path in a system folder of the
+/// image (`gcc`, `x86_64-linux-gnu-g++-13`, `/usr/bin/clang-18`). A path into the project is
+/// refused: the driver reads configuration files that lie next to its program, and those could
+/// hold flags that this check never sees.
 fn check_program(entry: usize, program: &str) -> Result<(), Rejection> {
-    let name = program.rsplit(PATH_SEPARATOR).next().unwrap_or(program);
+    let refused = || Rejection::Program {
+        entry,
+        program: program.to_owned(),
+    };
+    let (folder, name) = program
+        .rsplit_once(PATH_SEPARATOR)
+        .map_or((None, program), |(folder, name)| (Some(folder), name));
+    let plain = |c: char| c.is_ascii_alphanumeric() || COMPILER_NAME_PUNCTUATION.contains(c);
+    let numbered = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
     let known = name
         .split(COMPILER_NAME_JOINER)
         .any(|part| COMPILER_NAMES.contains(&part));
-    let numbered = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
     let tail_fits = name
         .rsplit(COMPILER_NAME_JOINER)
         .next()
         .is_some_and(|last| COMPILER_NAMES.contains(&last) || numbered(last));
-    if known && tail_fits {
+    let in_system = folder.is_none_or(|folder| {
+        let at = Location {
+            entry,
+            directory: folder,
+            project: folder,
+        };
+        folder.starts_with(PATH_SEPARATOR)
+            && SYSTEM_ROOTS.iter().any(|root| at.lies_in(folder, root))
+    });
+    if known && tail_fits && in_system && name.chars().all(plain) {
         Ok(())
     } else {
-        Err(Rejection::Program {
-            entry,
-            program: program.to_owned(),
-        })
+        Err(refused())
     }
 }
 

@@ -766,3 +766,11 @@ pub const SINGLE_QUOTE: char = '\'';
 pub const DOUBLE_QUOTE: char = '"';
 /// The character that protects the next one.
 pub const BACKSLASH: char = '\\';
+/// What the reader of a compilation database expects, for its error messages.
+pub const STRICT_EXPECTING: &str = "a JSON value";
+/// An object that names a key twice: the indexer's reader and ours could read different values.
+pub const DUPLICATE_KEY: &str = "duplicate key";
+/// Field of an entry: the file the compiler writes.
+pub const FIELD_OUTPUT: &str = "output";
+/// Characters besides ASCII letters and digits that a compiler name may hold.
+pub const COMPILER_NAME_PUNCTUATION: &str = "_.+-";
