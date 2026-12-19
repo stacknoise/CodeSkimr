@@ -93,7 +93,6 @@ impl Tools {
         let Some(place) = self.roots().root_of(project) else {
             return Ok((None, false));
         };
-        let root = &place.code;
         let wanted = query.to_lowercase();
         let sources = self.key_sources();
         let search = KeySearch {
@@ -103,7 +102,7 @@ impl Tools {
             max_file_kb: sources.max_file_kb,
             max_depth: sources.max_depth,
         };
-        let all = self.project_keys().keys(root, &search)?;
+        let all = self.project_keys().keys(&place.code, &search)?;
         let mut hits: Vec<Key> = all
             .into_iter()
             .filter(|entry| entry.name.to_lowercase().contains(&wanted))
