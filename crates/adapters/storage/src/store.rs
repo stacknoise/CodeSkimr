@@ -758,6 +758,19 @@ mod tests {
         assert!(plan.contains("symbols_by_parent"), "{plan}");
     }
 
+    /// The first symbol inside each module (the start of the names inside it) is read through the
+    /// index on the parent as well, in the rows of the whole table: a module holds no member that
+    /// `member_links` moved to a type. Through the view `symbols` it walked the files of the
+    /// snapshot for each module, which are as many as the files of a Rust or TypeScript project.
+    #[test]
+    fn the_names_inside_a_module_are_read_through_the_index_on_the_parent() {
+        let store = ProjectDb::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
+        let plan = plan(&store, sql::OUTLINE_OF_KINDS);
+        // The one pass through the files is the outer query that lists the symbols of the snapshot.
+        let by_file = plan.matches("symbols_by_file").count();
+        assert_eq!(by_file, 1, "{plan}");
+    }
+
     fn probe_count(conn: &rusqlite::Connection) -> crate::error::StorageResult<i64> {
         Ok(conn.query_row("SELECT COUNT(*) FROM probe", [], |row| row.get(0))?)
     }

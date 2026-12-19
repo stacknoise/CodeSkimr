@@ -938,7 +938,12 @@ fn a_start_writes_one_log_line_with_numbers_and_never_the_text_or_a_path() {
         .with_ansi(false)
         .finish();
     let ask = ask_for(project, "Demo");
-    let started = tracing::subscriber::with_default(subscriber, || review.run(&ask));
+    let started = tracing::subscriber::with_default(subscriber, || {
+        // Another test may have hit the callsite while no subscriber listened, which the global
+        // cache of interests remembers as "never"; ask for the interests of this subscriber again.
+        tracing::callsite::rebuild_interest_cache();
+        review.run(&ask)
+    });
     review.finished(project, started.unwrap()).unwrap();
     let all = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
     let sent: Vec<&str> = all
