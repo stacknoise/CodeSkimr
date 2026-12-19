@@ -1153,3 +1153,6 @@ pub const FRESHNESS_REUSE_SECONDS: u64 = 2;
 
 /// Between the name of a main project and the name of its sub project (`main/sub`, ADR 0256).
 pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
+
+/// Between the parts of a path relative to a project folder (a sub path, ADR 0256).
+pub const PROJECT_PATH_SEPARATOR: char = '/';

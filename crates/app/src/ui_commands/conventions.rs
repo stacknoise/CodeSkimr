@@ -10,7 +10,7 @@ use std::sync::Arc;
 use codeskimr_application::{
     access,
     error::CodedError,
-    ports::{CodeIndex, ProjectRepository},
+    ports::{CodeIndex, ProjectGroups, ProjectRepository},
     registry::{Command, CommandDescriptor, CommandId, Request},
 };
 use codeskimr_cli::GlobalOptions;
@@ -44,6 +44,8 @@ pub struct ConventionsPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     /// The index, which names the symbol of the newest scan that a finding stands in.
     pub(super) index: Arc<dyn CodeIndex>,
+    /// Where the sub projects of a Git repository lie in its clone (ADR 0256).
+    pub(super) groups: Arc<dyn ProjectGroups>,
     /// The options of the command line, which the configuration is resolved with.
     pub(super) global: GlobalOptions,
     /// Where the language packs and the settings are.
@@ -89,8 +91,9 @@ impl ConventionsPorts {
         project: u64,
     ) -> Result<ProjectCheck, CodedError> {
         let project = self.projects.project(ProjectId::new(project))?;
-        let root =
-            ProjectRoots::new(&self.locations).of_or(&project, ErrorCode::ProjectSourceInvalid)?;
+        let root = ProjectRoots::new(&self.locations)
+            .with_groups(Arc::clone(&self.groups))
+            .of_or(&project, ErrorCode::ProjectSourceInvalid)?;
         let run = self.running.begin(project.id.get())?;
         let checked = check_folder(&root, &[], principal, (&self.global, &self.locations))?;
         Ok(ProjectCheck {

@@ -669,6 +669,7 @@ fn register_conventions(
     let ports = Arc::new(ConventionsPorts {
         projects: catalog.clone(),
         index: catalog.clone(),
+        groups: catalog.clone(),
         global: global.clone(),
         locations: locations.clone(),
         running: Runs::default(),
@@ -1705,7 +1706,7 @@ fn usages_ports(
             Arc::new(StoredBridges::new(store.clone())),
         )),
         max_depth,
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
 
@@ -1744,7 +1745,7 @@ fn explorer_ports(
         bridges: Arc::new(StoredBridges::new(store.clone())),
         folder_languages: folder_languages(&locations.languages_dir),
         excluded_folders,
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
 
