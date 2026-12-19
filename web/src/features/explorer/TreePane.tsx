@@ -27,6 +27,7 @@ import {
   treeScroll,
 } from "./explorer";
 import { countWidth, languagesWidth, treeWidth } from "./layout";
+import { PIXEL_UNIT } from "../../shared/table/consts";
 import { Splitter } from "../../shared/layout/Splitter";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
@@ -243,9 +244,9 @@ function Window(props: {
 /** The width of the pane and, as custom properties, the widths of its two columns. */
 function paneStyle() {
   return {
-    width: `${treeWidth.size()}px`,
-    [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}px`,
-    [TREE_COUNT_VAR]: `${countWidth.size()}px`,
+    width: `${treeWidth.size()}${PIXEL_UNIT}`,
+    [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}${PIXEL_UNIT}`,
+    [TREE_COUNT_VAR]: `${countWidth.size()}${PIXEL_UNIT}`,
   };
 }
 
