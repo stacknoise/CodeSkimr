@@ -30,6 +30,7 @@ import { treeWidth } from "./layout";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
 import { LANGUAGE_SHORT } from "./consts";
+import { LanguageChip } from "../../shared/ui/LanguageChip";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
@@ -85,9 +86,9 @@ function LanguageTag(props: { row: TreeRow }) {
   return (
     <For each={ids().filter((id): id is string => id !== null)}>
       {(id) => (
-        <span class={styles.language} title={languageName(id)}>
+        <LanguageChip id={id} class={styles.language ?? ""} title={languageName(id)}>
           {LANGUAGE_SHORT[id] ?? id}
-        </span>
+        </LanguageChip>
       )}
     </For>
   );

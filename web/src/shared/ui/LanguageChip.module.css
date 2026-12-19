@@ -1,0 +1,11 @@
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--language-color, var(--line));
+    border-radius: var(--radius-badge);
+    background: color-mix(in srgb, var(--language-color, transparent) 14%, transparent);
+    color: var(--language-color, var(--muted));
+    font: 600 9.5px var(--font-sans);
+    white-space: nowrap;
+}
