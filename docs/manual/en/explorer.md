@@ -161,6 +161,49 @@ For a selected function, method or constructor, the switch next to **Source | Ex
 
 `OrderService.Submit` calls `Validate` (same class), then `PaymentGateway.Charge`, then `Mailer.Send`. You see that `Charge` has a return arrow and `Send` sits in an **if** frame: a mail goes out only under a condition. Depth 3 additionally shows that `Charge` calls a bank interface.
 
+## AI code review
+
+The AI code review sends the code of a symbol, a module or a namespace to your AI provider and lists what the model finds: errors, risks, hard-to-maintain places. It is an extra, off by default, and shares the setup of the AI explanation. Nothing is stored: the result stays in the memory of the program until you close it.
+
+### How to open
+
+The tab **AI code review** stands next to **Sequence**. It is greyed out until you have set up the AI in the settings (tab **AI explanation**); the tooltip says so. It is offered for every symbol that has code, and for modules and namespaces.
+
+### Layout
+
+- **Start page.** Opening the tab sends nothing. On the left the page lists what is sent (symbol, size, provider, the check for keys before sending) and what is not sent. On the right it shows the instruction to the AI and the exact code, as it will be sent. The dropdown **Focus** (General, Errors and security, Maintainability, Performance) changes the instruction.
+- **Module or namespace.** These have no text of their own, so the whole code of their files is sent. The start page then lists the files with a tick each, with their path below the project folder and their lines. Files that look generated are off, and you can tick them. Files that look sensitive (by name, for example `.env` or `*.pem`, or because a secret was found in the text) are left out, with the reason, and cannot be ticked. **View text** shows the exact text of one file as it will be sent. A bar shows the size against the limit; above the limit the review does not start, and nothing is cut, so untick files. Before **Send all code and start review** you tick the confirmation that the code of these files is sent. Every change of the ticks asks for a new preview and takes the confirmation back.
+- **Running.** The review runs in the background. You may switch the view; the review also shows in the panel **Background processes**, where you can cancel it. The provider still bills what was already sent.
+- **Result.** On the left the code with the marked lines, on the right the findings with severity, title, lines and text. For a module or a namespace a dropdown **File** chooses which file you see, and a finding opens its own file.
+
+### Controls
+
+- **Start review** sends the code you saw on the start page. The code is checked again when you start; if it differs from what the page showed, nothing is sent.
+- A click on a finding, or **Show lines**, marks its lines; a click on a line marks the finding that covers it. A finding whose lines or file were not part of the sent code has no link.
+- **Create task** makes a task of a finding for the symbol, after you read and may change its text. The task is marked **From AI code review**; only the task is stored, never the code or the result.
+- **Copy as text** puts the findings on the clipboard. **Run again** leads back to the start page; the old result stays visible until the new one is there.
+- When a review is done, the bell in the top bar has an entry **AI code review finished** with **View**, which jumps to the symbol and the tab. A running review has **Cancel** there. There is no entry while you are looking at the tab of that symbol.
+
+### What you can read
+
+| Question                   | Answer                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| What leaves my computer?   | The list on the left of the start page and the code on the right, nothing else; for units the ticked files. |
+| Which files were not sent? | The files marked left out or generated and not ticked, with the reason.                                     |
+| How large is it?           | Lines, characters and an estimate of tokens; the bar shows the share of the limit.                          |
+| How serious is a finding?  | The chip **high**, **medium**, **low** or **note**.                                                         |
+| Can I trust a finding?     | Every result says that it comes from an AI and may contain mistakes. Check each finding against the code.                          |
+
+### Example
+
+You open the namespace `Shop.Domain`. Of 48 files, 47 are ticked and `Orders.Generated.cs` is off. You open **View text** for `Customer.cs`, see nothing secret, tick the confirmation and start. Ten minutes later the bell says the review is finished. In the result you choose the finding "Name is never set", it opens `Customer.cs` and marks line 12, and **Create task** puts it on the symbol.
+
+### Limits
+
+- The review is available in the interface only, not on the console and not through MCP.
+- The size limit is 400,000 characters by default (setting `explain.ai.review_max_chars`); you change it in the configuration file, not in the dialog or in a project.
+- The provider may keep the text it receives under its own rules. A review sends more source text than an explanation.
+
 ## Compare two symbols
 
 The page **Compare symbols** shows two symbols next to each other: their key figures, their similarity and their code with the differences.
