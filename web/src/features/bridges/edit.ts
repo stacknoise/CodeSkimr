@@ -1,4 +1,4 @@
-import { LINE_BREAK, NO_LANGUAGE } from "./consts";
+import { LINE_BREAK, NO_LANGUAGE, NO_PROJECT } from "./consts";
 import type { RuleInput, RuleOut, SideOut } from "./types";
 
 /** The lines of a field as a list: trimmed, without the empty ones. */
@@ -14,19 +14,35 @@ export function textOf(lines: readonly string[] | undefined): string {
   return (lines ?? []).join(LINE_BREAK);
 }
 
+/** What a side has: its sub project, or `NO_PROJECT`. */
+export function projectOf(side: SideOut): string {
+  return side.project ?? NO_PROJECT;
+}
+
 /** What a side has: its language, or `NO_LANGUAGE`. */
 export function languageOf(side: SideOut): string {
   return side.language ?? NO_LANGUAGE;
 }
 
+/** What the fields of one side hold while it is typed. */
+export interface SideTyped {
+  language: string;
+  project: string;
+  paths: string;
+  symbols: string;
+}
+
 /** The side as the file holds it: a list that is empty is left out. */
-export function sideOf(language: string, paths: string, symbols: string): SideOut {
+export function sideOf(typed: SideTyped): SideOut {
   const side: SideOut = {};
-  if (language !== NO_LANGUAGE) {
-    side.language = language;
+  if (typed.project !== NO_PROJECT) {
+    side.project = typed.project;
   }
-  const pathList = linesOf(paths);
-  const symbolList = linesOf(symbols);
+  if (typed.language !== NO_LANGUAGE) {
+    side.language = typed.language;
+  }
+  const pathList = linesOf(typed.paths);
+  const symbolList = linesOf(typed.symbols);
   if (pathList.length > 0) {
     side.paths = pathList;
   }
@@ -46,13 +62,17 @@ export function sideValid(side: SideOut): boolean {
 }
 
 /** Whether a rule would be accepted by the project file: a name, a contract, two sides with a
- * condition, and a name no other rule has. */
-export function ruleValid(rule: RuleInput, others: readonly RuleInput[]): boolean {
+ * condition, and a name no other rule has. In a main project every side also names its sub
+ * project. */
+export function ruleValid(rule: RuleInput, others: readonly RuleInput[], main: boolean): boolean {
+  const named = (side: SideOut) => !main || projectOf(side) !== NO_PROJECT;
   return (
     rule.name.trim().length > 0 &&
     rule.contract.trim().length > 0 &&
     sideValid(rule.provider) &&
     sideValid(rule.consumer) &&
+    named(rule.provider) &&
+    named(rule.consumer) &&
     !others.some((other) => other.name === rule.name)
   );
 }

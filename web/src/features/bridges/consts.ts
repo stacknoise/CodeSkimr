@@ -39,6 +39,10 @@ export const SIDE_JOIN = " · ";
 export const GLOB_JOIN = ", ";
 /** The mark in front of an empty choice of language. */
 export const NO_LANGUAGE = "";
+/** The name that stands for all sub projects in a rule of a main project. */
+export const ALL_PROJECTS = "*";
+/** The value of the project dropdown before a sub project is chosen. */
+export const NO_PROJECT = "";
 /** The id of the title of the dialog, for `aria-labelledby`. */
 export const DIALOG_TITLE_ID = "bridge-dialog-title";
 /** How many lines the fields for the globs of a side show. */
