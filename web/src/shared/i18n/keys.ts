@@ -4856,6 +4856,9 @@ export const I18N_KEYS = {
   USAGES_BRIDGE_TITLE: "usages-bridge-title",
   USAGES_BRIDGE_CUT: "usages-bridge-cut",
   USAGES_ACCURACY_BRIDGED: "usages-accuracy-bridged",
+  USAGES_BRIDGE_SUB: "usages-bridge-sub",
+  USAGES_BRIDGE_SUB_TIP: "usages-bridge-sub-tip",
+  USAGES_BRIDGE_CROSS: "usages-bridge-cross",
 } as const;
 
 /** A message key that exists in every language. */

@@ -49,6 +49,14 @@ function lastRequest(): Record<string, unknown> {
   return JSON.parse(calls[calls.length - 1]![1].body as string) as Record<string, unknown>;
 }
 
+const BRIDGE_LINK = {
+  rule: "orders",
+  kind: "route",
+  contract: "GET /api/orders",
+  path: "web/api.ts",
+  other: { id: 90, qualified_name: "web.api.loadOrders", kind: "function", layer: null },
+};
+
 describe("UsagesScreen", () => {
   it("asks to open a project first, then to choose a symbol", async () => {
     clearUsages();
@@ -540,16 +548,9 @@ describe("the graph of the usages", () => {
   });
 
   it("lists the places over a bridge rule apart from the hits and counts them apart", async () => {
-    const link = {
-      rule: "orders",
-      kind: "route",
-      contract: "GET /api/orders",
-      path: "web/api.ts",
-      other: { id: 90, qualified_name: "web.api.loadOrders", kind: "function", layer: null },
-    };
     shown({
       ...ANSWER,
-      bridge_incoming: { total: 1, hits: [link] },
+      bridge_incoming: { total: 1, hits: [BRIDGE_LINK] },
       summary: { ...ANSWER.summary, bridged: 1 },
     });
     await screen.findByText("Hits 3");
@@ -558,6 +559,20 @@ describe("the graph of the usages", () => {
     expect(screen.getByText("orders · GET /api/orders")).toBeTruthy();
     expect(screen.getByText("declared")).toBeTruthy();
     expect(screen.getByText(/1 places use the symbol over a bridge rule/)).toBeTruthy();
+  });
+
+  it("marks the links into another sub project and lets the user switch them off", async () => {
+    const cross = { ...BRIDGE_LINK, project: { id: 7, name: "web" } };
+    shown({
+      ...ANSWER,
+      bridge_incoming: { total: 2, hits: [BRIDGE_LINK, cross] },
+      summary: { ...ANSWER.summary, bridged: 2 },
+    });
+    expect(await screen.findByText("Sub project web")).toBeTruthy();
+    expect(screen.getAllByText("loadOrders")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("switch", { name: "Bridges from other sub projects" }));
+    expect(screen.queryByText("Sub project web")).toBeNull();
+    expect(screen.getAllByText("loadOrders")).toHaveLength(1);
   });
 
   it("shows no bridge section for an answer without bridge links", async () => {

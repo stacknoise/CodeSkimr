@@ -7,6 +7,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Direction, Project, ProjectId, SnapshotId, SymbolId};
 
 use crate::bridge_main_report::MainBridgeReport;
+use crate::bridge_main_view::CrossNeighbour;
 use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::BRIDGE_CACHE_SNAPSHOTS;
 use crate::error::CodedError;
@@ -288,6 +289,23 @@ pub trait BridgeLinks: Send + Sync {
     fn main_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {
         let _ = project;
         Ok(None)
+    }
+
+    /// The links that reach from the symbol `symbol` of the sub project `project` into other sub
+    /// projects, or from them into it, over the bridge rules of its main project (ADR 0256,
+    /// mock 109 C). Empty for a project that is no sub project, and for one whose main project has
+    /// rules that cannot be read or are not valid: the usages of the scan must not fail with it.
+    ///
+    /// # Errors
+    /// A coded failure of the `STO` group.
+    fn sub_uses(
+        &self,
+        project: ProjectId,
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Result<Vec<CrossNeighbour>, CodedError> {
+        let _ = (project, symbol, direction);
+        Ok(Vec::new())
     }
 
     /// Whether `rules` may be saved as the bridge rules of `project`: for a main project every side

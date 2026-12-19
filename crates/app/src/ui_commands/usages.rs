@@ -6,8 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use codeskimr_application::access;
-use codeskimr_application::bridge_uses::{BridgeNeighbour, BridgeSource, neighbours};
-use codeskimr_application::config::BridgeKind;
+use codeskimr_application::bridge_uses::{BridgeSource, neighbours};
 use codeskimr_application::current::current_snapshot;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{
@@ -28,6 +27,7 @@ use super::consts::{
     DIRECT_DEPTH, LEVEL2_ACTIVE, LEVEL2_UNAVAILABLE, LINE_OFFSET, USAGES_DESCRIPTION, USAGES_LIMIT,
     USAGES_QUERY, USAGES_TITLE,
 };
+use crate::bridge_hits::{BridgeWalk, bridge_hit, cross_hit};
 use crate::project_roots::ProjectRoots;
 
 /// Which way the screen walks the references.
@@ -105,30 +105,6 @@ pub struct Summary {
     /// Symbols of other languages that use the symbol over a bridge rule (ADR 0126). They are not
     /// part of the places above: a rule declared them, no scan found them.
     pub bridged: usize,
-}
-
-/// A symbol at the other end of a bridge rule: no line, no confidence, only the rule.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct BridgeHit {
-    /// Name of the rule that links the two.
-    pub rule: String,
-    /// What the contract is made of.
-    pub kind: BridgeKind,
-    /// The contract in words.
-    pub contract: String,
-    /// File of the symbol at the other end.
-    pub path: String,
-    /// The symbol at the other end.
-    pub other: Place,
-}
-
-/// The bridge links of one direction.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct BridgeWalk {
-    /// Number of links found, also those that were cut.
-    pub total: usize,
-    /// The links, in the order of the rules.
-    pub hits: Vec<BridgeHit>,
 }
 
 /// A layer and the number of symbols a change reaches in it.
@@ -220,16 +196,6 @@ fn hit(project: &Layering, entry: &UsageEntry) -> Hit {
     }
 }
 
-fn bridge_hit(project: &Layering, found: BridgeNeighbour) -> BridgeHit {
-    BridgeHit {
-        rule: found.rule,
-        kind: found.kind,
-        contract: found.contract,
-        path: found.path.to_string(),
-        other: place(project, &found.symbol),
-    }
-}
-
 impl UsagesPorts {
     /// The links of the bridge rules at `symbol` in one direction, at most `USAGES_LIMIT`.
     fn bridge_walk(
@@ -245,12 +211,12 @@ impl UsagesPorts {
             (symbol, direction),
             USAGES_LIMIT as usize,
         )?;
+        let cross = self.bridges.cross_of(project.id, symbol, direction);
+        let hits = (found.into_iter().map(|one| bridge_hit(project, one)))
+            .chain(cross.iter().map(cross_hit));
         Ok(BridgeWalk {
-            total,
-            hits: found
-                .into_iter()
-                .map(|one| bridge_hit(project, one))
-                .collect(),
+            total: total + cross.len(),
+            hits: hits.take(USAGES_LIMIT as usize).collect(),
         })
     }
 
