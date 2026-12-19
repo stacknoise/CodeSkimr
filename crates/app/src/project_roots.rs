@@ -11,7 +11,7 @@ use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
 use codeskimr_source::{GitCache, sub_folder};
 
-use crate::consts::PROJECT_PATH_SEPARATOR;
+use crate::consts::{DEBUG_CLONES, DEBUG_GROUPS, DEBUG_NAME, PROJECT_PATH_SEPARATOR};
 use crate::locations::Locations;
 
 /// Finds the folder in which the files of a project lie.
@@ -25,9 +25,9 @@ pub(crate) struct ProjectRoots {
 
 impl std::fmt::Debug for ProjectRoots {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ProjectRoots")
-            .field("clones", &self.clones)
-            .field("with_groups", &self.groups.is_some())
+        f.debug_struct(DEBUG_NAME)
+            .field(DEBUG_CLONES, &self.clones)
+            .field(DEBUG_GROUPS, &self.groups.is_some())
             .finish()
     }
 }

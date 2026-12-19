@@ -1156,3 +1156,12 @@ pub const SUB_PROJECT_NAME_SEPARATOR: char = '/';
 
 /// Between the parts of a path relative to a project folder (a sub path, ADR 0256).
 pub const PROJECT_PATH_SEPARATOR: char = '/';
+
+/// The name of `ProjectRoots` in its `Debug` output.
+pub(crate) const DEBUG_NAME: &str = "ProjectRoots";
+
+/// The field of the clones in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_CLONES: &str = "clones";
+
+/// The field that tells whether sub projects are known, in the `Debug` output of `ProjectRoots`.
+pub(crate) const DEBUG_GROUPS: &str = "with_groups";
