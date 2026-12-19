@@ -188,12 +188,13 @@ fn job_of(args: &[String]) -> Result<(&Path, Job<'_>), String> {
 /// The counters as one line of JSON, for `measure.py`.
 fn report(stats: ImportStats, created: usize, causes: Causes) -> String {
     format!(
-        "{{\"mapped\": {}, \"library\": {}, \"unmapped\": {}, \"outside_scan\": {}, \"ignored\": {}, \"files_replaced\": {}, \"files_unmatched\": {}, \"created\": {}, \"by_cause\": {{\"crate_root\": {}, \"module_file\": {}, \"skipped_namespace\": {}, \"skipped_item\": {}, \"other\": {}}}}}",
+        "{{\"mapped\": {}, \"library\": {}, \"unmapped\": {}, \"outside_scan\": {}, \"ignored\": {}, \"file_level\": {}, \"files_replaced\": {}, \"files_unmatched\": {}, \"created\": {}, \"by_cause\": {{\"crate_root\": {}, \"module_file\": {}, \"skipped_namespace\": {}, \"skipped_item\": {}, \"other\": {}}}}}",
         stats.mapped,
         stats.library,
         stats.unmapped,
         stats.outside_scan,
         stats.ignored,
+        stats.file_level,
         stats.files_replaced,
         stats.files_unmatched,
         created,

@@ -4,7 +4,7 @@ use codeskimr_codes::{Coded, ErrorCode};
 
 use crate::consts::{
     COUNT_SEPARATOR, COUNTED_LABEL, COUNTS_CLOSE, COUNTS_JOINER, COUNTS_OPEN, LEFT_OUT_LABEL,
-    MAPPED_LABEL, MATCHED_LABEL,
+    MAPPED_LABEL, MATCHED_LABEL, UNMATCHED_LABEL,
 };
 
 /// What is wrong with the bytes of an index. The detail is for the log; the user sees one code.
@@ -54,7 +54,7 @@ pub enum ScipError {
         limit: u64,
     },
     /// Too few occurrences map onto project symbols (or no document matches a project file).
-    #[error("{}", mapping_detail(*mapped, *total, *others, *matched))]
+    #[error("{}", mapping_detail((*mapped, *total, *others), (*matched, *unmatched), sample))]
     MappingTooLow {
         /// Occurrences that were mapped.
         mapped: u64,
@@ -64,6 +64,10 @@ pub enum ScipError {
         others: u64,
         /// Documents of the index that matched a file of the snapshot.
         matched: u64,
+        /// Documents of the index that matched no file of the snapshot.
+        unmatched: u64,
+        /// Paths of both sides, for the log: documents without a file, then files of the snapshot.
+        sample: String,
     },
     /// The index holds fewer uses of project symbols than `level2.min_project_uses`: too little
     /// material for a verdict, which is no failure of the index (ADR 0170).
@@ -89,12 +93,17 @@ pub enum ScipError {
 }
 
 /// The text of `RES-302` for the log: the description and the counts behind the share.
-fn mapping_detail(mapped: u64, total: u64, others: u64, matched: u64) -> String {
+fn mapping_detail(
+    (mapped, total, others): (u64, u64, u64),
+    (matched, unmatched): (u64, u64),
+    sample: &str,
+) -> String {
     let counts = [
         (MAPPED_LABEL, mapped),
         (COUNTED_LABEL, total),
         (LEFT_OUT_LABEL, others),
         (MATCHED_LABEL, matched),
+        (UNMATCHED_LABEL, unmatched),
     ]
     .map(|(label, count)| [label, COUNT_SEPARATOR, &count.to_string()].concat())
     .join(COUNTS_JOINER);
@@ -103,6 +112,7 @@ fn mapping_detail(mapped: u64, total: u64, others: u64, matched: u64) -> String 
         COUNTS_OPEN,
         &counts,
         COUNTS_CLOSE,
+        sample,
     ]
     .concat()
 }

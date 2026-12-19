@@ -205,3 +205,72 @@ fn a_tiny_index_that_covers_no_file_is_too_little_material() {
     let off = import_with_sites(&decoded, &view, (0.5, &creation(0)), &[]);
     assert!(matches!(off, Err(ScipError::MappingTooLow { .. })));
 }
+
+#[test]
+fn uses_of_a_variable_at_file_level_stay_out_of_the_share() {
+    let (files, symbols) = service_world();
+    let run_symbol = scip("ns/Svc#Run().");
+    // A script: the index defines a variable in no function or type, and the snapshot holds no
+    // symbol for it. Its uses cannot map, and that is no fault of the index.
+    let variable = scip("ns/script/value.");
+    let bytes = index(
+        "",
+        &[
+            document(
+                "src/a.cs",
+                &[
+                    definition(&[2, 16, 19], &run_symbol),
+                    definition(&[90, 4, 9], &variable),
+                ],
+            ),
+            document(
+                "src/b.cs",
+                &[
+                    usage(&[3, 12, 15], &run_symbol),
+                    usage(&[4, 12, 15], &variable),
+                    usage(&[5, 12, 15], &variable),
+                    usage(&[6, 12, 15], &variable),
+                ],
+            ),
+        ],
+    );
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let outcome = run_with(&bytes, (&files, &symbols, &old), 0.5).expect("one of one is mapped");
+    assert_eq!(outcome.stats.mapped, 1);
+    assert_eq!(outcome.stats.file_level, 3);
+    assert_eq!(outcome.stats.unmapped, 0);
+}
+
+#[test]
+fn the_text_of_a_failed_share_names_the_paths_that_do_not_fit() {
+    let (files, symbols) = service_world();
+    let run_symbol = scip("ns/Svc#Run().");
+    let ghost = scip("ns/Ghost#Haunt().");
+    let bytes = index(
+        "",
+        &[
+            document(
+                "src/a.cs",
+                &[
+                    definition(&[2, 16, 19], &run_symbol),
+                    definition(&[90, 4, 9], &ghost),
+                ],
+            ),
+            document(
+                "src/b.cs",
+                &[
+                    usage(&[3, 12, 15], &run_symbol),
+                    usage(&[4, 12, 15], &ghost),
+                    usage(&[5, 12, 15], &ghost),
+                ],
+            ),
+            document("lost/elsewhere.cs", &[usage(&[1, 1, 2], &run_symbol)]),
+        ],
+    );
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let error = run_with(&bytes, (&files, &symbols, &old), 0.9).expect_err("one of three");
+    let text = error.to_string();
+    assert!(text.contains("documents without a file: 1"), "{text}");
+    assert!(text.contains("lost/elsewhere.cs"), "{text}");
+    assert!(text.contains("src/a.cs"), "{text}");
+}
