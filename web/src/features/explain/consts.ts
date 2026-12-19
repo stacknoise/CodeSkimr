@@ -80,6 +80,10 @@ export const EXPLAINABLE_KINDS: readonly string[] = [
   "namespace",
 ];
 
+/** The kinds that the AI code review takes: those with a text of their own. A module or a namespace
+ * has the code of its files instead, which the review of a unit sends (ADR 0257 point 3). */
+export const UNIT_KINDS: readonly string[] = ["module", "namespace"];
+
 /** The error code of a language without a flow diagram (XPL-202). */
 export const FLOW_OFF_CODE = "XPL-202";
 
@@ -91,7 +95,12 @@ export const VIEW = { flow: "flow", ai: "ai" } as const;
 export type View = (typeof VIEW)[keyof typeof VIEW];
 
 /** The parts of the explorer's detail pane for a callable member. */
-export const PART = { source: "source", explain: "explain", sequence: "sequence" } as const;
+export const PART = {
+  source: "source",
+  explain: "explain",
+  sequence: "sequence",
+  review: "review",
+} as const;
 export type Part = (typeof PART)[keyof typeof PART];
 
 /** The size of the boxes and the spaces of the diagram, in layout units. */

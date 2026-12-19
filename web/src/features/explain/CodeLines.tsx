@@ -32,7 +32,10 @@ export interface LineLinks {
 
 /** The code of the symbol, line by line; `links` says which lines are marked and what a click on
  * a line does. */
-export function CodeLines(props: { answer: ExplainAnswer; links: LineLinks }) {
+export function CodeLines(props: {
+  answer: Pick<ExplainAnswer, "lines" | "tokens" | "first_line">;
+  links: LineLinks;
+}) {
   const pieces = createMemo(() => linePieces(props.answer.lines, props.answer.tokens));
   return (
     <div class={styles.code}>
