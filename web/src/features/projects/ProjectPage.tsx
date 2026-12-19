@@ -51,7 +51,7 @@ import type { ProjectRow } from "./types";
 import styles from "./ProjectPage.module.css";
 
 /** Path or address, and for a Git project the branch and the short commit. */
-function sourceLine(row: ProjectRow): string {
+export function sourceLine(row: ProjectRow): string {
   const kind = t(
     row.kind === SOURCE_KIND.git ? I18N_KEYS.PROJECTS_SOURCE_GIT : I18N_KEYS.PROJECTS_SOURCE_FOLDER,
   );
