@@ -124,7 +124,7 @@ enum Shape {
 
 /// Parameters, type parameters, meta and macros have no project symbol to point at.
 /// The kinds of symbol that hold the code at file level of a language.
-const FILE_LEVEL_HOLDERS: [SymbolKind; 2] = [SymbolKind::Module, SymbolKind::Namespace];
+const FILE_LEVEL_HOLDERS: &[SymbolKind] = &[SymbolKind::Module, SymbolKind::Namespace];
 
 const fn is_ignorable(kind: DescriptorKind) -> bool {
     matches!(
