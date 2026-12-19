@@ -6,7 +6,7 @@ The statistics rank the symbols of the open project: which are used most, for wh
 
 ## Overview
 
-Four numbers (symbols, usages, symbols without a usage, functions above the complexity limit) and four cards with the first five rows of a ranking. A click on a row opens the symbol in the explorer; "Show all" opens the full ranking. The **Language** dropdown above the numbers cuts the numbers and the cards to one language of the project; the count of files and symbols in the first number still counts the whole project.
+Four numbers (symbols, usages, symbols without a usage, functions above the complexity limit) and four cards with the first five rows of a ranking. A click on a row opens the symbol in the explorer; "Show all" opens the full ranking. The **Language** dropdown above the numbers cuts the numbers and the cards to one language of the project; the count of symbols in the first number then counts only that language.
 
 ## The rankings
 

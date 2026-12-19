@@ -74,6 +74,10 @@ pub struct StatisticsSummary {
     pub histogram: Vec<(u32, u32)>,
     /// The references per language, by language; empty for a snapshot counted before ADR 0184.
     pub languages: Vec<LanguageReferences>,
+    /// Files of the language the sums are cut to; `None` for the whole project.
+    pub files: Option<u32>,
+    /// Symbols of the language the sums are cut to; `None` for the whole project.
+    pub symbols: Option<u32>,
 }
 
 /// Answers the questions of the statistics screen from stored numbers (ADR 0091). They are counted
