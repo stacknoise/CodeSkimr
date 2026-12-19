@@ -12,7 +12,8 @@ use codeskimr_domain::{
 };
 
 use crate::consts::{
-    MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY, MAX_TARGETS_PER_SYMBOL, NO_OWNER, SUFFIX_TYPE,
+    ENDING_MARK, MAX_OVERLOAD_TARGETS, MAX_SYMBOLS_PER_KEY, MAX_TARGETS_PER_SYMBOL, NO_ENDING,
+    NO_OWNER, SAMPLE_FILES_LABEL, SAMPLE_INDEX_LABEL, SAMPLE_JOINER, SAMPLE_PATHS, SUFFIX_TYPE,
 };
 use crate::create::{Creation, created_symbols};
 use crate::error::ScipError;
@@ -59,6 +60,11 @@ pub struct ImportStats {
     /// Occurrences of local symbols, parameters, type parameters, macros and namespaces without
     /// a definition; they are counted neither as mapped nor as dropped.
     pub ignored: u64,
+    /// Occurrences of variables that the index defines at file level, outside any function or
+    /// type (a script, a module body). Level 1 keeps no symbol for them, so they cannot map, and
+    /// that is no fault of the index: they stay out of the share that `level2.min_mapped` asks
+    /// for, like those of a library (ADR 0260).
+    pub file_level: u64,
     /// Files whose level 1 references were replaced.
     pub files_replaced: u64,
     /// Documents of the index that match no file of the snapshot.
@@ -100,6 +106,8 @@ enum Fate {
     Local,
     Library,
     OutsideScan,
+    /// A variable at file level, which the snapshot holds no symbol for.
+    FileLevel,
     Unmapped,
     /// The targets, shared with the table they come from instead of copied for every occurrence.
     Map(Rc<[SymbolId]>),
@@ -115,6 +123,9 @@ enum Shape {
 }
 
 /// Parameters, type parameters, meta and macros have no project symbol to point at.
+/// The kinds of symbol that hold the code at file level of a language.
+const FILE_LEVEL_HOLDERS: &[SymbolKind] = &[SymbolKind::Module, SymbolKind::Namespace];
+
 const fn is_ignorable(kind: DescriptorKind) -> bool {
     matches!(
         kind,
@@ -261,6 +272,9 @@ struct Importer<'a> {
     defined: HashSet<SymbolRef>,
     /// The symbols that a document of the snapshot defines; the rest of `defined` lies outside.
     scanned: HashSet<SymbolRef>,
+    /// The symbols that a document of the snapshot defines at file level, where no symbol of the
+    /// snapshot bears their name (variables of a script).
+    file_level: HashSet<SymbolRef>,
     /// The paths of the files of the snapshot.
     paths: HashMap<FileId, &'a str>,
     /// The files that the index defines as modules (ADR 0061).
@@ -308,6 +322,7 @@ impl<'a> Importer<'a> {
             targets: HashMap::new(),
             defined: HashSet::new(),
             scanned: HashSet::new(),
+            file_level: HashSet::new(),
             paths: snapshot
                 .files
                 .iter()
@@ -366,6 +381,7 @@ impl<'a> Importer<'a> {
         if is_ignorable(descriptor.kind) {
             return;
         }
+        let term = descriptor.kind == DescriptorKind::Term;
         let namespace = descriptor.kind == DescriptorKind::Namespace;
         match self.table.definition(file, occurrence.range, descriptor) {
             Some(target) => {
@@ -375,7 +391,20 @@ impl<'a> Importer<'a> {
                 }
             }
             None if namespace => self.add_root(file, occurrence),
+            None if term => self.note_file_level(file, occurrence),
             None => {}
+        }
+    }
+
+    /// Remembers a definition that no symbol bears the name of, if it lies at file level: in no
+    /// symbol of the file or only in its module.
+    fn note_file_level(&mut self, file: FileId, occurrence: &Occurrence) {
+        let at_file_level = self
+            .table
+            .innermost(file, occurrence.range.start())
+            .is_none_or(|holder| FILE_LEVEL_HOLDERS.contains(&holder.kind));
+        if at_file_level {
+            self.file_level.insert(occurrence.symbol);
         }
     }
 
@@ -692,6 +721,8 @@ impl<'a> Importer<'a> {
             .and_then(|ty| self.frozen.get(ty))
         {
             Fate::Map(Rc::clone(targets))
+        } else if self.file_level.contains(&symbol) {
+            Fate::FileLevel
         } else if self.scanned.contains(&symbol) {
             Fate::Unmapped
         } else {
@@ -867,6 +898,7 @@ impl<'a> Importer<'a> {
                 self.disown_foreign((file, occurrence.range), occurrence.symbol, level_one);
                 return self.count(Count::OutsideScan);
             }
+            Fate::FileLevel => return self.count(Count::FileLevel),
             Fate::Unmapped => return self.count(Count::Unmapped),
             Fate::Map(targets) => targets,
         };
@@ -950,6 +982,7 @@ impl<'a> Importer<'a> {
             Count::Library => self.stats.library += 1,
             Count::OutsideScan => self.stats.outside_scan += 1,
             Count::Unmapped => self.stats.unmapped += 1,
+            Count::FileLevel => self.stats.file_level += 1,
         }
         Vec::new()
     }
@@ -1027,6 +1060,7 @@ enum Count {
     Ignored,
     Library,
     OutsideScan,
+    FileLevel,
     Unmapped,
 }
 
@@ -1068,7 +1102,8 @@ fn check_threshold(
     let uses = total
         .saturating_add(stats.library)
         .saturating_add(stats.outside_scan)
-        .saturating_add(stats.ignored);
+        .saturating_add(stats.ignored)
+        .saturating_add(stats.file_level);
     let uncovered = stats.files_replaced == 0;
     // An index that covers no file has mapped nothing, so only all its uses tell its size: with
     // fewer than `min_uses` there is no material for a verdict either (ADR 0254); a bigger one
@@ -1085,6 +1120,8 @@ fn check_threshold(
             total,
             others: uses.saturating_sub(total),
             matched: stats.files_replaced,
+            unmatched: 0,
+            sample: String::new(),
         })
     } else {
         Ok(())
@@ -1141,6 +1178,63 @@ fn covered_documents<'a>(
         }
     }
     (covered, unmatched)
+}
+
+/// The paths that explain a failed share, for the log (never shown to the user): up to
+/// `SAMPLE_PATHS` paths of documents of the index that match no file, then up to as many paths
+/// of files of the snapshot with the same ending.
+fn unmatched_sample(index: &ScipIndex, files: &[SourceFile]) -> String {
+    let known: HashSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
+    let foreign: Vec<&str> = index
+        .documents
+        .iter()
+        .map(|document| document.path.as_str())
+        .filter(|path| !known.contains(path))
+        .take(SAMPLE_PATHS)
+        .collect();
+    // Only files of the kind of the first foreign path: the snapshot holds all languages.
+    let ending = foreign.first().map_or(NO_ENDING, |path| ending_of(path));
+    let own: Vec<&str> = files
+        .iter()
+        .map(|file| file.path.as_str())
+        .filter(|path| ending_of(path) == ending)
+        .take(SAMPLE_PATHS)
+        .collect();
+    [
+        SAMPLE_INDEX_LABEL,
+        &foreign.join(SAMPLE_JOINER),
+        SAMPLE_FILES_LABEL,
+        &own.join(SAMPLE_JOINER),
+    ]
+    .concat()
+}
+
+/// What follows the last dot of a path, or nothing.
+fn ending_of(path: &str) -> &str {
+    path.rsplit_once(ENDING_MARK)
+        .map_or(NO_ENDING, |(_, ending)| ending)
+}
+
+/// Adds what only the caller knows to a failed share: the documents that match no file and a
+/// sample of paths.
+fn with_unmatched(cause: ScipError, unmatched: u64, sample: String) -> ScipError {
+    match cause {
+        ScipError::MappingTooLow {
+            mapped,
+            total,
+            others,
+            matched,
+            ..
+        } => ScipError::MappingTooLow {
+            mapped,
+            total,
+            others,
+            matched,
+            unmatched,
+            sample,
+        },
+        other => other,
+    }
 }
 
 /// The symbols of level 1: those that a former level 2 import created (origin `index`) are left
@@ -1207,6 +1301,7 @@ pub fn import_with_sites(
     import_sites: &[(FileId, Span)],
 ) -> Result<ImportOutcome, ScipError> {
     let (covered, unmatched) = covered_documents(index, snapshot.files);
+    let sample = unmatched_sample(index, snapshot.files);
     let syntax = syntax_symbols(snapshot.symbols);
     let first_id = first_free_id(snapshot.symbols);
     let table = SymbolTable::new(&syntax);
@@ -1226,7 +1321,8 @@ pub fn import_with_sites(
             creation.max_references,
             import_sites,
         ),
-    )?;
+    )
+    .map_err(|cause| with_unmatched(cause, unmatched, sample))?;
     outcome.stats.files_unmatched = unmatched;
     outcome.symbols = created;
     Ok(outcome)

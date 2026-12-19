@@ -220,6 +220,7 @@ use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
+use crate::screens_wiring::register_browse;
 use crate::ui_settings::UiSettingsFile;
 use crate::wiring::{Secrets, index_runner, indexer_check, tool_checker};
 pub(crate) use alerts::{
@@ -351,9 +352,9 @@ use usages_code::UsagesCode;
 /// What every command of the UI needs to scan: the command line, the folders and the event bus.
 pub struct Context {
     global: GlobalOptions,
-    locations: Locations,
+    pub(crate) locations: Locations,
     events: EventBus,
-    secrets: Arc<Secrets>,
+    pub(crate) secrets: Arc<Secrets>,
     logins: Arc<LoginJobs>,
     tools: Arc<dyn ProjectToolCheck>,
     running: RunningScans,
@@ -669,6 +670,7 @@ fn register_conventions(
     let ports = Arc::new(ConventionsPorts {
         projects: catalog.clone(),
         index: catalog.clone(),
+        roots: ProjectRoots::new(locations).with_groups(catalog.clone()),
         global: global.clone(),
         locations: locations.clone(),
         running: Runs::default(),
@@ -1251,7 +1253,7 @@ fn register_projects(
         catalog,
         (config, &context.locations, &context.global),
     )?;
-    register_folder_dialog(registry)?;
+    register_browse(registry, config, (&context.locations, &context.secrets))?;
     register_scans(registry, catalog, context)
 }
 
@@ -1299,7 +1301,6 @@ pub(crate) fn register_scope(
             locations: locations.clone(),
         },
     )?;
-    crate::screens_wiring::register_browse(registry, (config, locations), catalog)?;
     add(
         registry,
         ScopeSet {
@@ -1315,6 +1316,9 @@ fn register_scans(
     catalog: &Arc<SqliteStore>,
     context: &Arc<Context>,
 ) -> Result<(), CodedError> {
+    // The two commands of the "Browse" button, on the dialog of the operating system.
+    let picker: Arc<dyn FolderPicker> = Arc::new(SystemPicker::default());
+    add_shared!(registry, picker: picker, [FolderDialogInfo, PickFolder]);
     add_shared!(registry, context: context, [AddProject]);
     add(
         registry,
@@ -1324,13 +1328,6 @@ fn register_scans(
         },
     )?;
     add_shared!(registry, context: context, [CancelScan]);
-    Ok(())
-}
-
-/// The two commands of the "Browse" button, on the dialog of the operating system.
-fn register_folder_dialog(registry: &mut Registry) -> Result<(), CodedError> {
-    let picker: Arc<dyn FolderPicker> = Arc::new(SystemPicker::default());
-    add_shared!(registry, picker: picker, [FolderDialogInfo, PickFolder]);
     Ok(())
 }
 
@@ -1678,7 +1675,7 @@ fn register_stats(
         },
     )?;
     add(registry, StatsRanking { ports })?;
-    crate::screens_wiring::register(registry, store, config)
+    crate::screens_wiring::register(registry, store, (config, locations))
 }
 
 fn usages_ports(
@@ -1700,7 +1697,7 @@ fn usages_ports(
             )),
         )),
         max_depth,
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
 
@@ -1746,7 +1743,7 @@ fn explorer_ports(
         )),
         folder_languages: folder_languages(&locations.languages_dir),
         excluded_folders,
-        roots: ProjectRoots::new(locations),
+        roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
 

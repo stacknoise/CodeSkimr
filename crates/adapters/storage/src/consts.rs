@@ -143,6 +143,10 @@ pub const LOG_WAL_NOT_TRUNCATED: &str = "wal_not_truncated";
 pub const SOURCE_FOLDER: &str = "folder";
 /// Stored form of `ProjectSource::Git`.
 pub const SOURCE_GIT: &str = "git";
+
+/// Between the address and the sub path in the stored location of a Git sub project: a control
+/// character, which neither an address nor a sub path can hold.
+pub const SUB_LOCATION_SEPARATOR: char = '\u{1f}';
 /// Stored branch of a folder source, which has none.
 pub const NO_BRANCH: &str = "";
 /// Stored credential name of a source that uses none (a folder, or Git with the system's helper).

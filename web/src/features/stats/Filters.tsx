@@ -109,6 +109,7 @@ export function Filters(props: { ranking: RankingName; languages: string[] }) {
         />
       </Show>
       <LanguageSelect
+        labelClass={styles.label}
         languages={props.languages}
         value={statsLanguage()}
         onChange={setStatsLanguage}

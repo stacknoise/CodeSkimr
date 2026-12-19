@@ -3,7 +3,7 @@
 //! It deletes what the app stored about the project: scans, layers, the level 2 confirmation, tool
 //! reports and annotations. It never touches the files of a folder project and never the stored
 //! logins, which other projects may use. The clone of a Git project lies in the app's own data
-//! folder, named by the app after the address and branch, so it is removed with the project.
+//! folder, named by the app after the address and branch, so it goes with its last project.
 
 use std::sync::Arc;
 
@@ -11,12 +11,12 @@ use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{ProjectRemoval, ProjectRepository, ScanLocks};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_domain::{Permission, ProjectId};
-use codeskimr_source::GitCache;
 use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{PROJECTS_REMOVE, REMOVE_DESCRIPTION, REMOVE_TITLE};
 use crate::project_roots::ProjectRoots;
+use crate::project_roots::remove_unused_clone;
 
 /// The input of `projects.remove`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -70,7 +70,7 @@ impl Command for RemoveProject {
         self.removal.remove_project(id)?;
         ProjectRoots::new(&self.context.locations).forget_files(&project);
         let left_behind =
-            GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source);
+            remove_unused_clone(&*self.removal, &self.context.locations, &project.source)?;
         Ok(Removed {
             project: id.get(),
             left_behind,

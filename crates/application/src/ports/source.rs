@@ -5,6 +5,8 @@ use codeskimr_domain::{
     SourceFile,
 };
 
+use codeskimr_codes::ErrorCode;
+
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
 
@@ -30,6 +32,16 @@ pub struct DiscoveredFile {
     pub changed: bool,
 }
 
+/// Where a sub project of a Git repository lies in the shared clone of its main project (ADR 0256).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubPlacement {
+    /// The folder of the sub project below the root of the clone.
+    pub path: RelativePath,
+    /// The folders of all sub projects of the main project, this one included: the sparse set
+    /// that one clone holds, so that a fetch for one sub project keeps the files of the others.
+    pub set: Vec<RelativePath>,
+}
+
 /// Makes a project source available as a local folder.
 pub trait SourceProvider: Send + Sync {
     /// Fetches or opens `source`; a folder source needs no work. If `cancel` is raised the adapter
@@ -42,6 +54,21 @@ pub trait SourceProvider: Send + Sync {
         source: &ProjectSource,
         cancel: &CancelToken,
     ) -> Result<FetchedSource, CodedError>;
+
+    /// Fetches the shared clone of a Git source and returns the folder of one sub project in it.
+    /// The clone holds only the files below the folders of `placed.set`.
+    ///
+    /// # Errors
+    /// As [`SourceProvider::fetch`]; `PRJ-107` if the sub folder is not a folder of the clone
+    /// or leads out of it, `PRJ-110` for a provider that has no shared clones.
+    fn fetch_placed(
+        &self,
+        _source: &ProjectSource,
+        _placed: &SubPlacement,
+        _cancel: &CancelToken,
+    ) -> Result<FetchedSource, CodedError> {
+        Err(CodedError::new(ErrorCode::SubProjectSourceUnsupported))
+    }
 }
 
 /// Walks a folder, honours ignore rules, detects languages and hashes contents.

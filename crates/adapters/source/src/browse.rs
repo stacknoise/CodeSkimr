@@ -45,8 +45,18 @@ impl WalkBrowser {
         }
     }
 
+    /// The limits and exclusions of the walk.
+    pub(crate) const fn config(&self) -> &DiscoveryConfig {
+        &self.config
+    }
+
+    /// The language of a file name, if its extension is registered.
+    pub(crate) fn language_of(&self, path: &Path) -> Option<&LanguageId> {
+        self.languages.detect(path)
+    }
+
     /// Whether a file name is one of the markers.
-    fn is_marker(&self, name: &str) -> bool {
+    pub(crate) fn is_marker(&self, name: &str) -> bool {
         let name = name.to_lowercase();
         self.markers.iter().any(|marker| {
             let marker = marker.to_lowercase();
@@ -59,10 +69,23 @@ impl WalkBrowser {
 
 /// What one folder holds directly, before the totals are made.
 #[derive(Default)]
-struct Direct {
+pub(crate) struct Direct {
     languages: BTreeMap<LanguageId, u64>,
     lines: u64,
     markers: Vec<String>,
+}
+
+impl Direct {
+    /// Notes a marker file of this folder.
+    pub(crate) fn add_marker(&mut self, name: String) {
+        self.markers.push(name);
+    }
+
+    /// Notes a file of a known language with its number of lines.
+    pub(crate) fn add_file(&mut self, language: &LanguageId, lines: u64) {
+        *self.languages.entry(language.clone()).or_default() += 1;
+        self.lines += lines;
+    }
 }
 
 impl WalkBrowser {
@@ -76,7 +99,7 @@ impl WalkBrowser {
     ) -> Result<(), SourceError> {
         let name = entry.file_name().to_string_lossy();
         if self.is_marker(&name) {
-            slot.markers.push(name.into_owned());
+            slot.add_marker(name.into_owned());
         }
         let Some(language) = self.languages.detect(entry.path()) else {
             return Ok(());
@@ -90,8 +113,7 @@ impl WalkBrowser {
         }
         let lines = count_lines(entry.path(), size)
             .map_err(|_| SourceError::PathNotFound { path: root.clone() })?;
-        *slot.languages.entry(language.clone()).or_default() += 1;
-        slot.lines += lines;
+        slot.add_file(language, lines);
         Ok(())
     }
 }
@@ -135,6 +157,14 @@ fn folder_of(base: &Path, file: &Path) -> Option<String> {
     relative_path(base, parent).map(|path| path.as_str().to_owned())
 }
 
+/// The number of lines of a text held in memory: the line breaks, plus one for a last line
+/// without a break.
+pub(crate) fn lines_in(data: &[u8]) -> u64 {
+    // A text with n line breaks falls into n + 1 parts.
+    let breaks = data.split(|byte| *byte == LINE_BREAK).count() as u64 - 1;
+    breaks + u64::from(data.last().is_some_and(|byte| *byte != LINE_BREAK))
+}
+
 /// The number of lines of a file: the line breaks, plus one for a last line without a break.
 fn count_lines(path: &Path, size: u64) -> std::io::Result<u64> {
     // Reads no more than the size that was counted against the limit, even if the file grows.
@@ -156,7 +186,7 @@ fn count_lines(path: &Path, size: u64) -> std::io::Result<u64> {
 }
 
 /// Adds every folder to the folders above it and keeps the folders that hold code or a marker.
-fn totals(direct: BTreeMap<String, Direct>) -> Vec<BrowsedFolder> {
+pub(crate) fn totals(direct: BTreeMap<String, Direct>) -> Vec<BrowsedFolder> {
     let mut folders: BTreeMap<String, BrowsedFolder> = BTreeMap::new();
     for (path, own) in direct {
         for above in self_and_parents(&path) {

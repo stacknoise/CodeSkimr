@@ -5,6 +5,7 @@ import { languageName } from "../../features/projects/format";
 import { Select } from "./Select";
 import { sortedOptions } from "./sortedOptions";
 import { LANGUAGE_FILTER_ALL } from "./consts";
+import { cx } from "./cx";
 import styles from "./LanguageSelect.module.css";
 
 /** The dropdown that cuts a view to the code of one language: "all languages" first, then the
@@ -13,10 +14,12 @@ export function LanguageSelect(props: {
   languages: readonly string[];
   value: string | null;
   onChange: (language: string | null) => void;
+  /** The class of the label where the bar around it sets its labels in another style. */
+  labelClass?: string | undefined;
 }) {
   return (
     <label class={styles.field}>
-      <span class={styles.label}>{t(I18N_KEYS.LANGUAGE_FILTER_LABEL)}</span>
+      <span class={cx(props.labelClass)}>{t(I18N_KEYS.LANGUAGE_FILTER_LABEL)}</span>
       <Select
         value={props.value ?? LANGUAGE_FILTER_ALL}
         onChange={(event) =>

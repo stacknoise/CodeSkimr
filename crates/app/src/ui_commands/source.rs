@@ -200,7 +200,7 @@ impl Command for ExplorerSource {
         let first = detail.symbol.span.start().line + LINE_OFFSET;
         let last = detail.symbol.span.end().line + LINE_OFFSET;
         let mut out = SourceOut::unread(&detail.path, (first, last));
-        let Some(root) = ports.roots.of(&project.source) else {
+        let Some(root) = ports.roots.of_project(&project) else {
             return Ok(out);
         };
         let excerpt = ports.text.excerpt(

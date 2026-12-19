@@ -94,7 +94,7 @@ impl UsagesPorts {
 
     fn code_of(&self, input: &UsagesInput) -> Result<CodeOut, CodedError> {
         let project = self.projects.project(ProjectId::new(input.project))?;
-        let Some(root) = self.roots.of(&project.source) else {
+        let Some(root) = self.roots.of_project(&project) else {
             return Ok(CodeOut {
                 available: false,
                 lines: Vec::new(),

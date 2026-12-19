@@ -7,13 +7,14 @@ use crate::architecture_service::ProjectFiles;
 use crate::clock::SystemClock;
 use crate::locations::Locations;
 use crate::project_roots::ProjectRoots;
+use crate::shared_keystore::Secrets;
 use crate::source_arg::classify;
-use crate::wiring::folder_browser;
+use crate::wiring::{folder_browser, git_browser};
 use codeskimr_application::config::Config;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::registry::Registry;
 use codeskimr_application::test_reach::TestReach;
-use codeskimr_domain::{FolderPath, ProjectSource};
+use codeskimr_domain::ProjectSource;
 use codeskimr_screens::agent_setup::AgentSetupGet;
 use codeskimr_screens::browse::{BrowseProject, BrowseSource};
 use codeskimr_screens::change_coupling::StatsChangeCoupling;
@@ -31,8 +32,10 @@ use codeskimr_storage::SqliteStore;
 pub(crate) fn register(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    config: &Config,
+    (config, locations): (&Config, &Locations),
 ) -> Result<(), CodedError> {
+    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
+    codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_pages(
         registry,
         store,
@@ -75,11 +78,18 @@ fn expose_tests(api: &mut CommandApi) -> Result<(), CodedError> {
 struct TypedSource;
 
 impl BrowseSource for TypedSource {
-    fn folder(&self, text: &str) -> Result<Option<FolderPath>, CodedError> {
-        Ok(match classify(text, None)?.source {
-            ProjectSource::Folder(folder) => Some(folder),
-            ProjectSource::Git { .. } => None,
-        })
+    fn source(
+        &self,
+        text: &str,
+        branch: Option<&str>,
+        credential: Option<&str>,
+    ) -> Result<ProjectSource, CodedError> {
+        let spec = classify(text, branch)?;
+        let spec = match credential {
+            Some(name) => spec.with_credential(name)?,
+            None => spec,
+        };
+        Ok(spec.source)
     }
 }
 
@@ -91,14 +101,16 @@ impl BrowseSource for TypedSource {
 /// the command.
 pub(crate) fn register_browse(
     registry: &mut Registry,
-    (config, locations): (&Config, &Locations),
-    store: &Arc<SqliteStore>,
+    config: &Config,
+    (locations, secrets): (&Locations, &Arc<Secrets>),
 ) -> Result<(), CodedError> {
-    let files = ProjectFiles::new(store.clone(), ProjectRoots::new(locations));
-    codeskimr_screens::register_repo_file(registry, Arc::new(files))?;
     codeskimr_screens::register_browse(
         registry,
-        (folder_browser(config, locations)?, Arc::new(TypedSource)),
+        (
+            folder_browser(config, locations)?,
+            git_browser(config, locations, secrets)?,
+            Arc::new(TypedSource),
+        ),
         config.scan.max_scope_entries,
     )
 }

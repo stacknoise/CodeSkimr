@@ -1726,6 +1726,8 @@ export const I18N_KEYS = {
   EXPLORER_COLLAPSE_ALL: "explorer-collapse-all",
   EXPLORER_REVEAL_SELECTION: "explorer-reveal-selection",
   EXPLORER_STRUCTURE_LABEL: "explorer-structure-label",
+  EXPLORER_TREE_COLUMN_LANGUAGES: "explorer-tree-column-languages",
+  EXPLORER_TREE_COLUMN_COUNT: "explorer-tree-column-count",
   EXPLORER_DETAILS_LABEL: "explorer-details-label",
   EXPLORER_COLUMN_COMPLEXITY: "explorer-column-complexity",
   EXPLORER_COLUMN_COMPLEXITY_TIP: "explorer-column-complexity-tip",

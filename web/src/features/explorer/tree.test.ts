@@ -721,6 +721,22 @@ describe("holders of a namespace", () => {
     expect(row?.type).toBeNull();
   });
 
+  it("lets the row of a namespace with one holder and no module show that holder", () => {
+    const single: Outline = {
+      ...OUTLINE,
+      layers: [
+        {
+          name: "",
+          namespaces: [{ name: "app.util", types: [], module: null, holders: [holder(5, 1)] }],
+        },
+      ],
+    };
+    const rows = buildRows(single, new Set([namespaceKey("", "app")]), new Map(), "", LABELS);
+    const row = rows.find((one) => one.label === "util");
+    expect(row?.type).toBe(5);
+    expect(row?.symbolKind).toBe("namespace");
+  });
+
   it("joins the functions of every holder into one group", () => {
     const details = new Map([
       [5, info(5, fn(30, "a"))],

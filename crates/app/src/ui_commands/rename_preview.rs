@@ -149,7 +149,7 @@ impl Command for RenamePreviewCommand {
         if !rename::is_valid_name(new_name) || new_name == symbol.symbol.name.as_str() {
             return Err(CodedError::new(ErrorCode::RequestInvalid));
         }
-        let root = rename::searchable_root(*request.principal, ports.roots.of(&project.source));
+        let root = rename::searchable_root(*request.principal, ports.roots.of_project(&project));
         let found = rename::preview(
             &RenamePorts {
                 index: ports.index.as_ref(),

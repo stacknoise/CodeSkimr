@@ -727,6 +727,20 @@ fn project_references(
     ))
 }
 
+/// The files and the symbols of one language in a snapshot.
+fn size_in(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    only: &LanguageId,
+) -> StorageResult<(u32, u32)> {
+    Ok(crate::catalog::languages(conn, snapshot)?
+        .iter()
+        .filter(|share| &share.language == only)
+        .fold((0, 0), |(files, symbols), share| {
+            (files + share.files, symbols + share.symbols)
+        }))
+}
+
 fn summary(
     conn: &Connection,
     snapshot: SnapshotId,
@@ -736,6 +750,10 @@ fn summary(
     let include_tests = query.include_tests;
     let filter = Filter::in_language(raw, include_tests, query.language.as_ref());
     let languages = language_references(conn, raw, include_tests)?;
+    let size = match &query.language {
+        Some(only) => Some(size_in(conn, snapshot, only)?),
+        None => None,
+    };
     let (certain, probable) = match &query.language {
         Some(only) => references_in(&languages, only),
         None => project_references(conn, raw, include_tests)?,
@@ -746,6 +764,8 @@ fn summary(
         probable_references: probable,
         histogram: complexity_bars(filter.complexity(conn)?),
         languages,
+        files: size.map(|(files, _)| files),
+        symbols: size.map(|(_, symbols)| symbols),
     })
 }
 
