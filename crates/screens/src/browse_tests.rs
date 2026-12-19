@@ -3,6 +3,7 @@ use codeskimr_domain::{FolderPath, LanguageId};
 use serde_json::json;
 
 use super::*;
+use crate::sources::MainSources;
 use codeskimr_application::ports::BrowsedLanguage;
 
 /// Answers with the folders it was given and never touches the disk.
@@ -25,6 +26,19 @@ impl GitBrowser for ToldGit {
     ) -> Result<Vec<BrowsedFolder>, CodedError> {
         self.1.lock().unwrap().push(source.clone());
         Ok(self.0.clone())
+    }
+}
+
+/// Tells a Git source with a stored login for every main project.
+struct MainWithLogin;
+
+impl MainSources for MainWithLogin {
+    fn source_of(&self, _: codeskimr_domain::ProjectId) -> Result<ProjectSource, CodedError> {
+        Typed.source(
+            "https://example.com/team/shop.git",
+            Some("dev"),
+            Some("work"),
+        )
     }
 }
 
@@ -81,6 +95,7 @@ fn command_with(git: Arc<dyn GitBrowser>) -> BrowseProject {
         browser: Arc::new(Told(found)),
         git,
         source: Arc::new(Typed),
+        mains: Arc::new(MainWithLogin),
         max_entries: 64,
     }
 }
@@ -197,4 +212,26 @@ fn the_browse_needs_the_right_to_register_projects_and_is_no_read_only_command()
         codeskimr_domain::Permission::RegisterProject
     );
     const { assert!(!BrowseProject::DESCRIPTOR.read_only) };
+}
+
+#[test]
+fn a_main_project_is_browsed_again_with_its_own_source_and_login() {
+    let git = Arc::new(ToldGit(vec![folder("", &[])], std::sync::Mutex::default()));
+    let input: BrowseInput = serde_json::from_value(json!({
+        "source": "ignored",
+        "project": 4,
+        "credential": "other",
+    }))
+    .unwrap();
+    command_with(git.clone()).answer(&input).unwrap();
+    let asked = git.1.lock().unwrap();
+    let [ProjectSource::Git { credential, .. }] = asked.as_slice() else {
+        panic!("one probe expected");
+    };
+    assert_eq!(
+        credential
+            .as_ref()
+            .map(codeskimr_domain::CredentialId::as_str),
+        Some("work")
+    );
 }

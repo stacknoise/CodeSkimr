@@ -220,7 +220,6 @@ use crate::project_roots::ProjectRoots;
 use crate::running::RunningScans;
 use crate::scan::BrowserRun;
 use crate::scan_compare;
-use crate::screens_wiring::register_browse;
 use crate::ui_settings::UiSettingsFile;
 use crate::wiring::{Secrets, index_runner, indexer_check, tool_checker};
 pub(crate) use alerts::{
@@ -1252,7 +1251,8 @@ fn register_projects(
         catalog,
         (config, &context.locations, &context.global),
     )?;
-    register_browse(registry, config, (&context.locations, &context.secrets))?;
+    #[rustfmt::skip]
+    crate::screens_wiring::register_browse(registry, config, (&context.locations, &context.secrets, catalog))?;
     register_scans(registry, catalog, context)
 }
 
