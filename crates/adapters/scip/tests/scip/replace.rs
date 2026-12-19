@@ -274,3 +274,44 @@ fn the_text_of_a_failed_share_names_the_paths_that_do_not_fit() {
     assert!(text.contains("lost/elsewhere.cs"), "{text}");
     assert!(text.contains("src/a.cs"), "{text}");
 }
+
+#[test]
+fn a_variable_inside_a_symbol_without_a_matching_name_stays_unmapped() {
+    let (files, symbols) = service_world();
+    let run_symbol = scip("ns/Svc#Run().");
+    // Defined inside the method `Run`: not at file level, so it is a real gap, not a script.
+    let inner = scip("ns/Svc#Run().value.");
+    let bytes = index(
+        "",
+        &[
+            document(
+                "src/a.cs",
+                &[
+                    definition(&[2, 16, 19], &run_symbol),
+                    definition(&[3, 8, 13], &inner),
+                ],
+            ),
+            document(
+                "src/b.cs",
+                &[
+                    usage(&[3, 12, 15], &run_symbol),
+                    usage(&[4, 12, 15], &inner),
+                    usage(&[5, 12, 15], &inner),
+                ],
+            ),
+        ],
+    );
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let error = run_with(&bytes, (&files, &symbols, &old), 0.5).expect_err("one of three");
+    assert!(
+        matches!(
+            error,
+            ScipError::MappingTooLow {
+                mapped: 1,
+                total: 3,
+                ..
+            }
+        ),
+        "{error}"
+    );
+}
