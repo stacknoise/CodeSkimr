@@ -172,7 +172,7 @@ The tab **AI code review** stands next to **Sequence**. It is greyed out until y
 ### Layout
 
 - **Start page.** Opening the tab sends nothing. On the left the page lists what is sent (symbol, size, provider, the check for keys before sending) and what is not sent. On the right it shows the instruction to the AI and the exact code, as it will be sent. The dropdown **Focus** (General, Errors and security, Maintainability, Performance) changes the instruction.
-- **Module or namespace.** These have no text of their own, so the whole code of their files is sent. The start page then lists the files with a tick each, with their path below the project folder and their lines. Files that look generated are off, and you can tick them. Files that look sensitive (by name, for example `.env` or `*.pem`, or because a secret was found in the text) are left out, with the reason, and cannot be ticked. **View text** shows the exact text of one file as it will be sent. A bar shows the size against the limit; above the limit the review does not start, and nothing is cut, so untick files. Before **Send all code and start review** you tick the confirmation that the code of these files is sent. Every change of the ticks asks for a new preview and takes the confirmation back.
+- **Module or namespace.** These have no text of their own, so the whole code of their files is sent. The start page then lists the files with a tick each, with their path below the project folder and their lines. Files that look generated are off, and you can tick them. Files that look sensitive (by name, for example `.env` or `*.pem`, or because a secret was found in the text) are left out, with the reason, and cannot be ticked. A file that cannot be read, is too big or lies outside the project folder is left out too. **View text** shows the exact text of one file as it will be sent. A bar shows the size against the limit; above the limit the review does not start, and nothing is cut, so untick files. Before **Send all code and start review** you tick the confirmation that the code of these files is sent. Every change of the ticks asks for a new preview and takes the confirmation back.
 - **Running.** The review runs in the background. You may switch the view; the review also shows in the panel **Background processes**, where you can cancel it. The provider still bills what was already sent.
 - **Result.** On the left the code with the marked lines, on the right the findings with severity, title, lines and text. For a module or a namespace a dropdown **File** chooses which file you see, and a finding opens its own file.
 
@@ -192,7 +192,7 @@ The tab **AI code review** stands next to **Sequence**. It is greyed out until y
 | Which files were not sent? | The files marked left out or generated and not ticked, with the reason.                                     |
 | How large is it?           | Lines, characters and an estimate of tokens; the bar shows the share of the limit.                          |
 | How serious is a finding?  | The chip **high**, **medium**, **low** or **note**.                                                         |
-| Can I trust a finding?     | Every result says that it comes from an AI and may contain mistakes. Check each finding against the code.                          |
+| Can I trust a finding?     | Every result says that it comes from an AI and may contain mistakes. Check each finding against the code.   |
 
 ### Example
 
@@ -201,6 +201,7 @@ You open the namespace `Shop.Domain`. Of 48 files, 47 are ticked and `Orders.Gen
 ### Limits
 
 - The review is available in the interface only, not on the console and not through MCP.
+- A module or namespace with more than 2000 files is refused; nothing is cut. The unit is too large for one review; review a smaller one.
 - The size limit is 400,000 characters by default (setting `explain.ai.review_max_chars`); you change it in the configuration file, not in the dialog or in a project.
 - The provider may keep the text it receives under its own rules. A review sends more source text than an explanation.
 

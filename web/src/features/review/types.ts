@@ -15,7 +15,7 @@ export interface ReviewFile {
   chars: number;
   status: "included" | "generated" | "left_out";
   /** Why a file is left out: its `name` or its `content`; never the finding itself. */
-  reason: "name" | "content" | null;
+  reason: "name" | "content" | "unreadable" | null;
   selected: boolean;
 }
 

@@ -172,7 +172,7 @@ Der Reiter **KI Codereview** steht neben **Sequenz**. Er ist ausgegraut, bis Sie
 ### Aufbau
 
 - **Startseite.** Das Öffnen des Reiters sendet nichts. Links steht, was gesendet wird (Symbol, Umfang, Anbieter, die Prüfung auf Schlüssel vor dem Senden) und was nicht. Rechts stehen die Anweisung an die KI und der genaue Code, so wie er gesendet wird. Das Dropdown **Schwerpunkt** (Allgemein, Fehler und Sicherheit, Wartbarkeit, Leistung) ändert die Anweisung.
-- **Modul oder Namespace.** Sie haben keinen eigenen Text, deshalb geht der ganze Code ihrer Dateien hinaus. Die Startseite listet dann die Dateien mit je einem Haken, mit Pfad unterhalb des Projektordners und Zeilenzahl. Dateien, die generiert aussehen, sind aus; Sie können sie anhaken. Dateien, die sensibel aussehen (nach Name, etwa `.env` oder `*.pem`, oder weil im Text ein Geheimnis gefunden wurde), werden mit Grund ausgelassen und lassen sich nicht anhaken. **Text ansehen** zeigt den genauen Text einer Datei, wie er gesendet wird. Ein Balken zeigt den Umfang gegen die Grenze; über der Grenze startet der Review nicht, und es wird nichts abgeschnitten, nehmen Sie also Haken weg. Vor **Ganzen Code senden und Review starten** setzen Sie den Haken, dass der Code dieser Dateien gesendet wird. Jede Änderung der Haken holt eine neue Vorschau und nimmt die Bestätigung zurück.
+- **Modul oder Namespace.** Sie haben keinen eigenen Text, deshalb geht der ganze Code ihrer Dateien hinaus. Die Startseite listet dann die Dateien mit je einem Haken, mit Pfad unterhalb des Projektordners und Zeilenzahl. Dateien, die generiert aussehen, sind aus; Sie können sie anhaken. Dateien, die sensibel aussehen (nach Name, etwa `.env` oder `*.pem`, oder weil im Text ein Geheimnis gefunden wurde), werden mit Grund ausgelassen und lassen sich nicht anhaken. Auch eine Datei, die nicht lesbar oder zu groß ist oder außerhalb des Projektordners liegt, wird ausgelassen. **Text ansehen** zeigt den genauen Text einer Datei, wie er gesendet wird. Ein Balken zeigt den Umfang gegen die Grenze; über der Grenze startet der Review nicht, und es wird nichts abgeschnitten, nehmen Sie also Haken weg. Vor **Ganzen Code senden und Review starten** setzen Sie den Haken, dass der Code dieser Dateien gesendet wird. Jede Änderung der Haken holt eine neue Vorschau und nimmt die Bestätigung zurück.
 - **Läuft.** Der Review läuft im Hintergrund. Sie dürfen die Ansicht wechseln; er steht auch im Panel **Hintergrundprozesse**, wo Sie ihn abbrechen können. Der Anbieter rechnet bereits Gesendetes trotzdem ab.
 - **Ergebnis.** Links der Code mit den markierten Zeilen, rechts die Befunde mit Schwere, Titel, Zeilen und Text. Bei einem Modul oder Namespace wählt das Dropdown **Datei**, welche Datei Sie sehen, und ein Befund öffnet seine eigene Datei.
 
@@ -186,13 +186,13 @@ Der Reiter **KI Codereview** steht neben **Sequenz**. Er ist ausgegraut, bis Sie
 
 ### Was Sie ablesen können
 
-| Frage                             | Antwort                                                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Was verlässt meinen Rechner?      | Die Liste links auf der Startseite und der Code rechts, sonst nichts; bei Einheiten die angehakten Dateien. |
-| Welche Dateien gingen nicht raus? | Die Dateien mit der Marke ausgelassen oder generiert und ohne Haken, mit Grund.                             |
-| Wie groß ist es?                  | Zeilen, Zeichen und eine Schätzung der Token; der Balken zeigt den Anteil an der Grenze.                    |
-| Wie schwer wiegt ein Befund?      | Die Marke **hoch**, **mittel**, **niedrig** oder **Hinweis**.                                               |
-| Kann ich einem Befund trauen?     | Jedes Ergebnis sagt, dass es von einer KI stammt und Fehler enthalten kann. Prüfen Sie jeden Befund am Code.                           |
+| Frage                             | Antwort                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Was verlässt meinen Rechner?      | Die Liste links auf der Startseite und der Code rechts, sonst nichts; bei Einheiten die angehakten Dateien.  |
+| Welche Dateien gingen nicht raus? | Die Dateien mit der Marke ausgelassen oder generiert und ohne Haken, mit Grund.                              |
+| Wie groß ist es?                  | Zeilen, Zeichen und eine Schätzung der Token; der Balken zeigt den Anteil an der Grenze.                     |
+| Wie schwer wiegt ein Befund?      | Die Marke **hoch**, **mittel**, **niedrig** oder **Hinweis**.                                                |
+| Kann ich einem Befund trauen?     | Jedes Ergebnis sagt, dass es von einer KI stammt und Fehler enthalten kann. Prüfen Sie jeden Befund am Code. |
 
 ### Beispiel
 
@@ -201,6 +201,7 @@ Sie öffnen den Namespace `Shop.Domain`. Von 48 Dateien sind 47 angehakt, `Order
 ### Grenzen
 
 - Den Review gibt es nur in der Oberfläche, nicht auf der Konsole und nicht über MCP.
+- Ein Modul oder Namespace mit mehr als 2000 Dateien wird abgelehnt; es wird nichts abgeschnitten. Die Einheit ist für einen Review zu groß; prüfen Sie eine kleinere.
 - Die Größengrenze liegt standardmäßig bei 400.000 Zeichen (Einstellung `explain.ai.review_max_chars`); Sie ändern sie in der Konfigurationsdatei, nicht im Dialog und nicht in einem Projekt.
 - Der Anbieter darf den Text, den er erhält, nach seinen eigenen Regeln aufbewahren. Ein Review sendet mehr Quelltext als eine Erklärung.
 

@@ -80,3 +80,4 @@ review-unit-confirm = Ich bestätige, dass der Code dieser { $count } Dateien an
 review-unit-updating = Die Größe wird berechnet …
 review-unit-path-value = Der Pfad jeder Datei, relativ zum Projektordner
 review-result-file = Datei
+review-unit-left-out-unreadable = ausgelassen: nicht lesbar

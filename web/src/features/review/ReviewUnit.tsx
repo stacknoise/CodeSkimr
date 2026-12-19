@@ -51,18 +51,26 @@ function valueOf(file: ReviewFile, column: string): string | number {
   }
 }
 
+/** The text of the mark of a file that is generated or left out. */
+function markText(file: ReviewFile): string {
+  if (file.status === FILE_STATUS.generated) {
+    return t(I18N_KEYS.REVIEW_UNIT_GENERATED);
+  }
+  if (file.reason === LEFT_OUT_REASON.content) {
+    return t(I18N_KEYS.REVIEW_UNIT_LEFT_OUT_CONTENT);
+  }
+  if (file.reason === LEFT_OUT_REASON.unreadable) {
+    return t(I18N_KEYS.REVIEW_UNIT_LEFT_OUT_UNREADABLE);
+  }
+  return t(I18N_KEYS.REVIEW_UNIT_LEFT_OUT_NAME);
+}
+
 /** The reason a file is left out or off, as a mark. */
 function FileMark(props: { file: ReviewFile }) {
   return (
     <Show when={props.file.status !== FILE_STATUS.included}>
       <Pill tone={props.file.status === FILE_STATUS.leftOut ? TONE.bad : TONE.warn} compact>
-        {props.file.status === FILE_STATUS.generated
-          ? t(I18N_KEYS.REVIEW_UNIT_GENERATED)
-          : t(
-              props.file.reason === LEFT_OUT_REASON.content
-                ? I18N_KEYS.REVIEW_UNIT_LEFT_OUT_CONTENT
-                : I18N_KEYS.REVIEW_UNIT_LEFT_OUT_NAME,
-            )}
+        {markText(props.file)}
       </Pill>
     </Show>
   );
