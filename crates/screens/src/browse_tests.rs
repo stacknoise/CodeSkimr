@@ -1,5 +1,5 @@
 use codeskimr_application::cancel::CancelToken;
-use codeskimr_domain::LanguageId;
+use codeskimr_domain::{FolderPath, LanguageId};
 use serde_json::json;
 
 use super::*;
@@ -14,15 +14,41 @@ impl FolderBrowser for Told {
     }
 }
 
+/// Answers for a Git address with the folders it was given and remembers what it was asked.
+struct ToldGit(Vec<BrowsedFolder>, std::sync::Mutex<Vec<ProjectSource>>);
+
+impl GitBrowser for ToldGit {
+    fn browse(
+        &self,
+        source: &ProjectSource,
+        _: &CancelToken,
+    ) -> Result<Vec<BrowsedFolder>, CodedError> {
+        self.1.lock().unwrap().push(source.clone());
+        Ok(self.0.clone())
+    }
+}
+
 /// Takes a text starting with `http` for a Git address and every other text for a folder.
 struct Typed;
 
 impl BrowseSource for Typed {
-    fn folder(&self, text: &str) -> Result<Option<FolderPath>, CodedError> {
+    fn source(
+        &self,
+        text: &str,
+        branch: Option<&str>,
+        credential: Option<&str>,
+    ) -> Result<ProjectSource, CodedError> {
         if text.starts_with("http") {
-            return Ok(None);
+            return Ok(ProjectSource::Git {
+                url: codeskimr_domain::GitUrl::new(text).unwrap(),
+                branch: codeskimr_domain::BranchName::new(branch.unwrap_or("main")).unwrap(),
+                credential: credential
+                    .map(|name| codeskimr_domain::CredentialId::new(name).unwrap()),
+            });
         }
-        Ok(FolderPath::new(text.to_owned()).ok())
+        Ok(ProjectSource::Folder(
+            codeskimr_domain::FolderPath::new(text.to_owned()).unwrap(),
+        ))
     }
 }
 
@@ -40,6 +66,10 @@ fn folder(path: &str, markers: &[&str]) -> BrowsedFolder {
 }
 
 fn command() -> BrowseProject {
+    command_with(Arc::new(ToldGit(Vec::new(), std::sync::Mutex::default())))
+}
+
+fn command_with(git: Arc<dyn GitBrowser>) -> BrowseProject {
     let found = vec![
         folder("", &[]),
         folder("src", &[]),
@@ -49,6 +79,7 @@ fn command() -> BrowseProject {
     ];
     BrowseProject {
         browser: Arc::new(Told(found)),
+        git,
         source: Arc::new(Typed),
         max_entries: 64,
     }
@@ -117,8 +148,43 @@ fn a_taken_path_that_leaves_the_source_is_refused() {
 }
 
 #[test]
-fn a_git_address_cannot_be_browsed_yet() {
-    let answer = ask(json!({ "source": "https://example.com/team/shop.git" })).unwrap();
-    assert_eq!(answer["supported"], false);
-    assert_eq!(answer["folders"], json!([]));
+fn a_git_address_is_browsed_through_the_probe_with_its_branch_and_credential() {
+    let git = Arc::new(ToldGit(
+        vec![folder("", &[]), folder("web", &["package.json"])],
+        std::sync::Mutex::default(),
+    ));
+    let input: BrowseInput = serde_json::from_value(json!({
+        "source": "https://example.com/team/shop.git",
+        "branch": "dev",
+        "credential": "work",
+        "taken": ["web"],
+    }))
+    .unwrap();
+    let answer = command_with(git.clone()).answer(&input).unwrap();
+    assert!(answer.supported);
+    assert_eq!(
+        answer.root.as_deref(),
+        Some("https://example.com/team/shop.git")
+    );
+    assert_eq!(answer.folders.len(), 2);
+    assert_eq!(
+        answer.folders[1].blocked.as_ref().map(|b| b.reason),
+        Some("same")
+    );
+    let asked = git.1.lock().unwrap();
+    let [
+        ProjectSource::Git {
+            branch, credential, ..
+        },
+    ] = asked.as_slice()
+    else {
+        panic!("one probe expected");
+    };
+    assert_eq!(branch.as_str(), "dev");
+    assert_eq!(
+        credential
+            .as_ref()
+            .map(codeskimr_domain::CredentialId::as_str),
+        Some("work")
+    );
 }

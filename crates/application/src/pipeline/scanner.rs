@@ -34,8 +34,9 @@ use crate::ids::{IdSequence, ProjectIds, project_of_snapshot};
 use crate::level2::{LanguageReport, Level2Outcome, Level2Pass, Skipped};
 use crate::ports::{
     Clock, FileAnalyzer, FileDiscovery, LanguageLine, LanguageOutcome, MemoryLimit, MemoryWatch,
-    MetricsCalculator, ProjectRepository, ProjectScanner, ReferenceResolver, Rescanned,
-    ScanLockGuard, ScanLocks, ScanWarning, SnapshotStore, SourceProvider, StartingFolders,
+    MetricsCalculator, ProjectGroups, ProjectRepository, ProjectScanner, ReferenceResolver,
+    Rescanned, ScanLockGuard, ScanLocks, ScanWarning, SnapshotStore, SourceProvider,
+    StartingFolders,
 };
 
 /// Everything the scanner needs from the adapters, wired by the composition root.
@@ -59,6 +60,9 @@ pub struct ScannerPorts {
     pub clock: Arc<dyn Clock>,
     /// Tells where the packages of a folder language start (ADR 0119).
     pub folders: Arc<dyn StartingFolders>,
+    /// Tells where a sub project lies in the shared clone of its main project (ADR 0256); `None`
+    /// where no project has a main project.
+    pub groups: Option<Arc<dyn ProjectGroups>>,
     /// Most threads that analyse files at the same time; 0 means one per core (`scan.max_workers`).
     pub max_workers: u32,
     /// Most files a scan names when it left them out (`scan.max_left_out_listed`).
@@ -106,6 +110,7 @@ pub struct Scanner {
 fn pipeline_of(ports: &ScannerPorts, ids: &Arc<IdSequence>) -> Pipeline<ScanFlow> {
     Pipeline::new(FetchStage {
         source: Arc::clone(&ports.source),
+        groups: ports.groups.clone(),
         ids: Arc::clone(ids),
     })
     .then(DiscoverStage {

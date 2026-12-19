@@ -87,6 +87,11 @@ pub const PROJECT_INSERT_AS: &str =
 /// The project of a source: kind, location, branch; its number and whether it is being removed.
 pub const PROJECT_BY_SOURCE: &str =
     "SELECT number, removing FROM projects WHERE kind = ?1 AND location = ?2 AND branch = ?3";
+/// The number of projects that use a Git clone and are not being removed: kind, address, branch.
+/// A sub project stores its sub path behind the address, after a control character.
+pub const PROJECT_COUNT_CLONE_USERS: &str = "SELECT COUNT(*) FROM projects WHERE kind = ?1 \
+    AND branch = ?3 AND removing = 0 \
+    AND (location = ?2 OR substr(location, 1, length(?2) + 1) = ?2 || char(31))";
 /// Every registered project with its removal mark, in the order of registration.
 pub const PROJECT_NUMBERS: &str = "SELECT number, removing FROM projects ORDER BY number";
 /// The source of a project: its number.

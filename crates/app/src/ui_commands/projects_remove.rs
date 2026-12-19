@@ -3,7 +3,8 @@
 //! It deletes what the app stored about the project: scans, layers, the level 2 confirmation, tool
 //! reports and annotations. It never touches the files of a folder project and never the stored
 //! logins, which other projects may use. The clone of a Git project lies in the app's own data
-//! folder, named by the app after the address and branch, so it is removed with the project.
+//! folder, named by the app after the address and branch, so it is removed with the last project
+//! that uses it.
 
 use std::sync::Arc;
 
@@ -67,8 +68,13 @@ impl Command for RemoveProject {
         let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
-        let left_behind =
-            GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source);
+        // The clone is shared by the sub projects of a main project and by every project of the
+        // same address and branch: it goes with the last of them (ADR 0256).
+        let left_behind = if self.removal.clone_users(&project.source)? == 0 {
+            GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source)
+        } else {
+            None
+        };
         Ok(Removed {
             project: id.get(),
             left_behind,

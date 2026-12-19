@@ -132,16 +132,83 @@ fn a_name_of_a_sub_project_is_unique_among_all_projects() {
     assert_eq!(code_of(&error), "PRJ-111");
 }
 
-#[test]
-fn a_git_source_has_no_sub_projects_yet() {
-    let store = store();
-    let git = ProjectSource::Git {
+fn git() -> ProjectSource {
+    ProjectSource::Git {
         url: GitUrl::new("https://example.org/r.git").unwrap(),
         branch: BranchName::new("main").unwrap(),
         credential: None,
-    };
+    }
+}
+
+fn git_sub(text: &str, at: &str) -> SubProjectRequest {
+    SubProjectRequest {
+        name: name(text),
+        path: RelativePath::new(at).unwrap(),
+        source: git(),
+    }
+}
+
+#[test]
+fn sub_projects_of_a_git_source_share_its_source_and_keep_it_when_loaded_again() {
+    let store = store();
+    let group = store
+        .add_group(
+            name("main"),
+            git(),
+            &[git_sub("backend", "src/backend"), git_sub("web", "src/web")],
+        )
+        .unwrap();
+    assert_eq!(group.subs.len(), 2);
+    for project in &group.subs {
+        assert_eq!(project.source, git());
+        assert_eq!(store.project(project.id).unwrap().source, git());
+    }
+    let listed = store.sub_projects(group.main.id).unwrap();
+    assert_eq!(listed.len(), 2);
+    // The main project is found by its source, a sub project is not taken for it.
+    assert_eq!(
+        store
+            .project_by_source(&git())
+            .unwrap()
+            .map(|found| found.id),
+        Some(group.main.id)
+    );
+    store
+        .add_sub_projects(group.main.id, &[git_sub("api", "src/api")])
+        .unwrap();
+    assert_eq!(store.sub_projects(group.main.id).unwrap().len(), 3);
+}
+
+#[test]
+fn the_clone_of_a_git_source_is_used_until_its_last_project_is_removed() {
+    use codeskimr_application::ports::ProjectRemoval;
+    let store = store();
+    let group = store
+        .add_group(
+            name("main"),
+            git(),
+            &[git_sub("backend", "src/backend"), git_sub("web", "src/web")],
+        )
+        .unwrap();
+    assert_eq!(store.clone_users(&git()).unwrap(), 3);
+    store.remove_project(group.subs[0].id).unwrap();
+    assert_eq!(store.clone_users(&git()).unwrap(), 2);
+    store.remove_project(group.subs[1].id).unwrap();
+    assert_eq!(store.clone_users(&git()).unwrap(), 1);
+    store.remove_project(group.main.id).unwrap();
+    assert_eq!(store.clone_users(&git()).unwrap(), 0);
+    assert_eq!(store.clone_users(&folder("/main")).unwrap(), 0);
+}
+
+#[test]
+fn a_git_sub_project_must_have_the_source_of_its_main_project() {
+    let store = store();
     let error = store
-        .add_group(name("main"), git, &[sub("a", "a")])
+        .add_group(name("main"), git(), &[sub("a", "a")])
+        .unwrap_err();
+    assert_eq!(code_of(&error), "PRJ-110");
+    let error = store
+        .add_group(name("other"), folder("/main"), &[git_sub("b", "b")])
         .unwrap_err();
     assert_eq!(code_of(&error), "PRJ-110");
 }

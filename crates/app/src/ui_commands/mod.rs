@@ -1246,8 +1246,22 @@ fn register_projects(
         catalog,
         (config, &context.locations, &context.global),
     )?;
-    register_folder_dialog(registry)?;
+    register_dialogs(registry, config, context)?;
     register_scans(registry, catalog, context)
+}
+
+/// The commands of the dialog "Add project": the folder dialog and the browse of a source.
+fn register_dialogs(
+    registry: &mut Registry,
+    config: &Config,
+    context: &Arc<Context>,
+) -> Result<(), CodedError> {
+    crate::screens_wiring::register_browse(
+        registry,
+        config,
+        (&context.locations, &context.secrets),
+    )?;
+    register_folder_dialog(registry)
 }
 
 /// The command that finds the design patterns and the one that previews a list setting.
@@ -1294,7 +1308,6 @@ pub(crate) fn register_scope(
             locations: locations.clone(),
         },
     )?;
-    crate::screens_wiring::register_browse(registry, config, locations)?;
     add(
         registry,
         ScopeSet {
