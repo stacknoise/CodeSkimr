@@ -53,6 +53,14 @@ impl ProjectRoots {
         Ok(dir)
     }
 
+    /// Deletes the local project files of a Git project (only that one folder, a link is not
+    /// followed); a folder project has none of its own and its folder is never touched.
+    pub(crate) fn forget_files(&self, project: &Project) {
+        if matches!(project.source, ProjectSource::Git { .. }) {
+            let _ = std::fs::remove_dir_all(self.file_dir(project));
+        }
+    }
+
     /// The name of the project file that the clone of a Git source holds, if it holds one. The
     /// program ignores it and tells the user so (ADR 0255); a folder source never has one.
     pub(crate) fn ignored_repo_file(&self, source: &ProjectSource) -> Option<&'static str> {
@@ -200,5 +208,30 @@ pub(crate) mod tests {
         let dir = roots.file_dir(&project);
         assert_eq!(dir, places.data_dir.join(PROJECT_FILES_DIR).join("3"));
         assert!(!dir.starts_with(&clone));
+    }
+
+    #[test]
+    fn forgetting_removes_the_local_files_of_a_git_project_only() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, _, _) = git();
+        let places = locations(root.path());
+        let roots = ProjectRoots::new(&places);
+        let project = Project {
+            id: ProjectId::new(3),
+            name: ProjectName::new("shop").unwrap(),
+            source,
+            layers: Vec::new(),
+        };
+        let dir = roots.writable_file_dir(&project).unwrap();
+        std::fs::write(dir.join(PROJECT_CONFIG_FILE), "").unwrap();
+        roots.forget_files(&project);
+        assert!(!dir.exists());
+        let folder = FolderPath::new(root.path().to_str().unwrap()).unwrap();
+        let kept = Project {
+            source: ProjectSource::Folder(folder),
+            ..project
+        };
+        roots.forget_files(&kept);
+        assert!(root.path().exists());
     }
 }

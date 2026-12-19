@@ -144,9 +144,7 @@ pub struct ProjectRow {
     /// Where that scan runs: `browser` (this program), or the channel of another process that
     /// the job register names, `terminal`, `watch` or `mcp` (ADR 0120). `None` if none runs.
     pub running_in: Option<&'static str>,
-    /// The name of the project file that the clone of a Git project holds and the program
-    /// ignores (ADR 0255): layers, rules and settings of a Git project come from its local
-    /// project file. `None` if the repository has none.
+    /// The project file of the repository of a Git project that is ignored (ADR 0255).
     pub ignored_repo_file: Option<&'static str>,
     /// Whether the project is being removed; its data goes in many short steps.
     pub removing: bool,
