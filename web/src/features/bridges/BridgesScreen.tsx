@@ -15,9 +15,10 @@ import {
 } from "./bridges";
 import { TabBar } from "../../shared/ui/TabBar";
 import { PrimaryButton } from "../../shared/ui/Button";
-import { readBridgesTab, writeBridgesTab } from "./address";
+import { hasBridgesTab, readBridgesTab, writeBridgesTab } from "./address";
 import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
+import { Diagram } from "./Diagram";
 import { LinksTable } from "./LinksTable";
 import { StaleHint } from "./MainParts";
 import { RuleCard } from "./RuleCard";
@@ -27,15 +28,18 @@ import type { BridgesOut } from "./types";
 import styles from "./BridgesScreen.module.css";
 import { createEffect, For, on, onCleanup, Show } from "solid-js";
 
-/** The two tabs with how many rules and links they hold. */
+/** The tabs with how many rules and links they hold; the diagram only for a main project. */
 function Tabs(props: { data: BridgesOut }) {
   const links = () => props.data.rules.reduce((sum, rule) => sum + rule.links, 0);
+  const diagram = () =>
+    props.data.main === true ? [{ id: TAB.diagram, label: t(I18N_KEYS.BRIDGES_TAB_DIAGRAM) }] : [];
   return (
     <TabBar
       idPrefix={TAB_ID_PREFIX}
       current={shownTab()}
       onSelect={showTab}
       tabs={[
+        ...diagram(),
         { id: TAB.rules, label: t(I18N_KEYS.BRIDGES_TAB_RULES), count: props.data.rules.length },
         { id: TAB.links, label: t(I18N_KEYS.BRIDGES_TAB_LINKS), count: links() },
       ]}
@@ -71,11 +75,14 @@ function Answer(props: { data: BridgesOut; running: boolean }) {
       </Show>
       <Tabs data={props.data} />
       <StaleHint data={props.data} />
-      <Show
-        when={shownTab() === TAB.rules}
-        fallback={<LinksTable rules={props.data.rules} running={props.running} />}
-      >
+      <Show when={shownTab() === TAB.diagram && props.data.main === true}>
+        <Diagram data={props.data} running={props.running} />
+      </Show>
+      <Show when={shownTab() === TAB.rules}>
         <RulesTab data={props.data} running={props.running} />
+      </Show>
+      <Show when={shownTab() === TAB.links}>
+        <LinksTable rules={props.data.rules} running={props.running} />
       </Show>
     </>
   );
@@ -115,7 +122,11 @@ export function BridgesScreen() {
       // Only the first start takes the tab of the address; another project starts on the rules.
       if (before === undefined) showTab(started);
       if (id !== null) {
-        void loadBridges(id).then(() => loadSuggestions(id));
+        void loadBridges(id).then(() => {
+          // A main project starts on its diagram unless the address names a tab.
+          if (!hasBridgesTab() && bridgesData()?.main === true) showTab(TAB.diagram);
+          return loadSuggestions(id);
+        });
       }
     }),
   );

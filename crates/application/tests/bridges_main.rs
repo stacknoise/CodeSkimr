@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use codeskimr_application::bridge_main_report::oldest_when_stale;
+    use codeskimr_application::bridge_main_report::{flows_of, oldest_when_stale};
     use codeskimr_application::bridges_main::{
         MainEnd, MainOutcome, SubSymbols, check_sides, link_main, links_of,
     };
@@ -127,5 +127,18 @@ mod tests {
         assert_eq!(oldest_when_stale(&all, &times, (&rules, 2)), None);
         let unscanned = [Some(10 * day), None, None];
         assert_eq!(oldest_when_stale(&all, &unscanned, (&rules, 1)), None);
+    }
+
+    #[test]
+    fn the_arrows_count_the_links_by_consumer_and_provider_sub_project() {
+        let rules = bridges(10, "project = \"backend\"", "project = \"web\"");
+        let flows = flows_of(&rules, &link_main(&rules, &subs()));
+        let counted: Vec<_> = flows
+            .iter()
+            .map(|flow| (flow.consumer, flow.provider, flow.count))
+            .collect();
+        assert_eq!(counted, [(2, 1, 2)]);
+        let inside = bridges(10, "project = \"web\"", "project = \"web\"");
+        assert_eq!(flows_of(&inside, &link_main(&inside, &subs())), []);
     }
 }

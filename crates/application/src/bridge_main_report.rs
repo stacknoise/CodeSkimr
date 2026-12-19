@@ -2,6 +2,8 @@
 //! (ADR 0256, point 5): every rule with the number of its links and a few of them as a sample, and
 //! every sub project with the snapshot the links were worked out from.
 
+use std::collections::BTreeMap;
+
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Project, SnapshotId};
 use serde::Serialize;
@@ -10,7 +12,7 @@ use crate::bridge_shapes::{LinkedSymbol, RuleReport, linked_symbol, rule_report}
 use crate::bridges_main::{
     MainEnd, MainLink, MainOutcome, SubSymbols, check_sides, link_main, links_of,
 };
-use crate::config::{BridgeRule, Bridges};
+use crate::config::{BridgeKind, BridgeRule, Bridges};
 use crate::consts::{BRIDGE_SAMPLE_LINKS, SECONDS_PER_DAY};
 use crate::error::CodedError;
 use crate::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository};
@@ -52,6 +54,22 @@ pub struct SubScanReport {
     pub scanned_at: Option<i64>,
 }
 
+/// How many links one rule makes from the consumer sub project to the provider sub project: one
+/// arrow of the diagram (mock 109 B). Links inside one sub project are not counted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MainFlow {
+    /// The name of the rule.
+    pub rule: String,
+    /// What the contract is made of.
+    pub kind: BridgeKind,
+    /// The id of the sub project that uses.
+    pub consumer: u64,
+    /// The id of the sub project that is used.
+    pub provider: u64,
+    /// The number of links.
+    pub count: u64,
+}
+
 /// The bridges of a main project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MainBridgeReport {
@@ -66,6 +84,8 @@ pub struct MainBridgeReport {
     pub oldest: Option<String>,
     /// The rules, in the order of the project file.
     pub rules: Vec<MainRuleReport>,
+    /// The arrows of the diagram: the links of every rule counted by the two sub projects.
+    pub flows: Vec<MainFlow>,
 }
 
 /// The ports the report reads from.
@@ -225,7 +245,40 @@ pub fn main_bridge_report(
         stale: oldest.is_some(),
         oldest,
         rules,
+        flows: flows_of(bridges, &outcomes),
     }))
+}
+
+/// The links of every rule that reach from one sub project into another, counted by the pair.
+#[must_use]
+pub fn flows_of(bridges: &Bridges, outcomes: &[MainOutcome]) -> Vec<MainFlow> {
+    let mut found = Vec::new();
+    for (rule, outcome) in bridges.rule.iter().zip(outcomes) {
+        let MainOutcome::Linked(links) = outcome else {
+            continue;
+        };
+        let mut pairs: BTreeMap<(u64, u64), u64> = BTreeMap::new();
+        for link in links
+            .iter()
+            .filter(|link| link.from.project != link.to.project)
+        {
+            *pairs
+                .entry((link.from.project.get(), link.to.project.get()))
+                .or_default() += 1;
+        }
+        found.extend(
+            pairs
+                .into_iter()
+                .map(|((consumer, provider), count)| MainFlow {
+                    rule: rule.name.clone(),
+                    kind: rule.kind,
+                    consumer,
+                    provider,
+                    count,
+                }),
+        );
+    }
+    found
 }
 
 fn scan_report(sub: &SubSymbols, scanned_at: Option<i64>) -> SubScanReport {

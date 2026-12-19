@@ -149,3 +149,15 @@ head of the bridge section hides them. They count in `bridged` and in the bridge
 because the layers belong to the sub project it lies in. The links come from the newest scan of each
 sub project (`MainViews`, kept in memory until one of them has a newer one or the rules change);
 a main project whose rules cannot be read adds no links, the usages of the scan do not fail with it.
+
+### The diagram of a main project (mock 109 B)
+
+The bridges page of a main project opens on a diagram: the sub projects are boxes (name and age of
+their newest scan), the links between them are bundled arrows from the consumer to the provider.
+The thickness is the number of links, the label counts them by kind ("12 routes · 5 names"); the
+heaviest arrow lies on top and no number is hidden. A click on an arrow, or Enter on it, fills the
+table of links below with the links of that pair. The arrows come from the field `flows` of the
+report (`bridges.show`, MCP `get_bridges`): per rule and pair of sub projects the number of links;
+links inside one sub project are not counted. The table shows the sample of each rule, the count in
+its head is the full number. The mock's switch "count tests" is not built: the report does not
+know which symbols are tests.

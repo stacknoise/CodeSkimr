@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readBridgesTab, writeBridgesTab } from "./address";
+import { hasBridgesTab, readBridgesTab, writeBridgesTab } from "./address";
 import { TAB } from "./consts";
 
 describe("address of the screen Bridges (ADR 0157)", () => {
@@ -14,5 +14,11 @@ describe("address of the screen Bridges (ADR 0157)", () => {
     expect(readBridgesTab()).toBe(TAB.links);
     writeBridgesTab(TAB.rules);
     expect(window.location.search).toBe("");
+  });
+
+  it("reads the diagram tab and knows whether the address names a tab", () => {
+    expect(readBridgesTab(new URLSearchParams("tab=diagram"))).toBe(TAB.diagram);
+    expect(hasBridgesTab(new URLSearchParams("tab=diagram"))).toBe(true);
+    expect(hasBridgesTab(new URLSearchParams())).toBe(false);
   });
 });
