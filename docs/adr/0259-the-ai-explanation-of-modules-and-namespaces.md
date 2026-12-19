@@ -1,4 +1,4 @@
-# 0258 – The AI explanation of modules and namespaces
+# 0259 – The AI explanation of modules and namespaces
 
 Status: accepted (the product owner accepted it on 2026-12-19). Label `blueprint-change` (it widens the scope of ADR 0158, ADR 0187 and ADR 0228) and `security-sensitive` (it changes which source text leaves the machine). The product owner asked on 2026-12-18 for this ADR ("Ja, ADR schreiben"); this is "Stufe 2" announced in ADR 0228.
 
@@ -6,7 +6,7 @@ Status: accepted (the product owner accepted it on 2026-12-19). Label `blueprint
 
 ADR 0228 made types and declarations explainable and left modules and namespaces out. A module or a namespace has no source text of its own, so the rule "only the text of the chosen symbol is sent" (ADR 0158) cannot be applied to it as it stands. An explanation has to be built from what the module contains.
 
-ADR 0257 (AI code review) mentions this ADR as "the draft of ADR 0255"; the number 0255 went to another ADR, so this one is 0258. The code review sends the whole code of a module's files and is a separate feature; the explanation here stays an overview of names, signatures and doc lines.
+ADR 0257 (AI code review) mentions this ADR as "the draft of ADR 0255"; the number 0255 went to another ADR, so this one is 0259. The code review sends the whole code of a module's files and is a separate feature; the explanation here stays an overview of names, signatures and doc lines.
 
 ## Decision
 
