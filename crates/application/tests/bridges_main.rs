@@ -51,14 +51,18 @@ mod tests {
         }
     }
 
+    /// The links of the one rule that linked, as pairs of consumer and provider.
+    fn pairs_of(outcomes: &[MainOutcome]) -> Vec<(MainEnd, MainEnd)> {
+        match outcomes {
+            [MainOutcome::Linked(links)] => links.iter().map(|link| (link.from, link.to)).collect(),
+            _ => panic!("one linked rule"),
+        }
+    }
+
     #[test]
     fn a_rule_links_the_symbols_of_the_named_sub_projects_and_no_other() {
         let rules = bridges(10, "project = \"backend\"", "project = \"web\"");
-        let outcomes = link_main(&rules, &subs());
-        let [MainOutcome::Linked(links)] = outcomes.as_slice() else {
-            panic!("one linked rule");
-        };
-        let pairs: Vec<_> = links.iter().map(|link| (link.from, link.to)).collect();
+        let pairs = pairs_of(&link_main(&rules, &subs()));
         assert_eq!(
             pairs,
             [(end(2, 1), end(1, 1)), (end(2, 1), end(1, 2))],
@@ -71,11 +75,9 @@ mod tests {
         let rules = bridges(10, "project = \"*\"", "project = \"*\"");
         let mut both = subs();
         both[1].symbols[0].qualified_name = "Orders.GetOne".to_owned();
-        let outcomes = link_main(&rules, &both);
-        let [MainOutcome::Linked(links)] = outcomes.as_slice() else {
-            panic!("one linked rule");
-        };
-        assert!(links.iter().all(|link| link.from != link.to));
+        let pairs = pairs_of(&link_main(&rules, &both));
+        assert!(!pairs.is_empty());
+        assert!(pairs.iter().all(|(from, to)| from != to));
     }
 
     #[test]

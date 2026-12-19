@@ -4297,6 +4297,7 @@ export const I18N_KEYS = {
   SETTINGS_EFFECTIVE_GROUP_LEVEL2: "settings-effective-group-level2",
   SETTINGS_EFFECTIVE_GROUP_SERVER: "settings-effective-group-server",
   SETTINGS_EFFECTIVE_GROUP_UI: "settings-effective-group-ui",
+  SETTINGS_EFFECTIVE_GROUP_PROJECTS: "settings-effective-group-projects",
   SETTINGS_EFFECTIVE_GROUP_EDITOR: "settings-effective-group-editor",
   SETTINGS_EFFECTIVE_GROUP_EXPORT: "settings-effective-group-export",
   SETTINGS_EFFECTIVE_GROUP_LAYERS: "settings-effective-group-layers",

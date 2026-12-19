@@ -2,30 +2,29 @@
 //! (ADR 0256, point 5): every rule with the number of its links and a few of them as a sample, and
 //! every sub project with the snapshot the links were worked out from.
 
+use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{Project, SnapshotId};
 use serde::Serialize;
 
+use crate::bridge_shapes::{LinkedSymbol, RuleReport, linked_symbol, rule_report};
 use crate::bridges_main::{
     MainEnd, MainLink, MainOutcome, SubSymbols, check_sides, link_main, links_of,
 };
-use crate::config::{BridgeKind, BridgeRule, BridgeSide, Bridges};
+use crate::config::{BridgeRule, Bridges};
 use crate::consts::{BRIDGE_SAMPLE_LINKS, SECONDS_PER_DAY};
 use crate::error::CodedError;
-use crate::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository, SymbolKey};
+use crate::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository};
 
 /// A symbol at one end of a link, with the sub project it lies in.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MainSymbol {
     /// The name of the sub project.
     pub project: String,
-    /// Id of the symbol in the newest snapshot of that sub project.
-    pub id: u64,
-    /// Its qualified name.
-    pub qualified_name: String,
-    /// Its kind.
-    pub kind: &'static str,
-    /// The relative path of its file.
-    pub path: String,
+    /// The id of the sub project, to open the symbol in its explorer.
+    pub project_id: u64,
+    /// The symbol in the newest snapshot of that sub project.
+    #[serde(flatten)]
+    pub symbol: LinkedSymbol,
 }
 
 /// One link: the consumer `from` uses the provider `to`.
@@ -37,30 +36,8 @@ pub struct MainLinkReport {
     pub to: MainSymbol,
 }
 
-/// One rule with what it linked.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct MainRuleReport {
-    /// Name of the rule.
-    pub name: String,
-    /// What the contract is made of.
-    pub kind: BridgeKind,
-    /// The contract in words.
-    pub contract: String,
-    /// Why the rule exists, if it says.
-    pub reason: Option<String>,
-    /// The symbols that offer the contract.
-    pub provider: BridgeSide,
-    /// The symbols that use it.
-    pub consumer: BridgeSide,
-    /// How many links the rule made; for a rule that was too wide, how many it would have made.
-    pub links: u64,
-    /// The code `CFG-107` for a rule that was too wide and so linked nothing.
-    pub code: Option<&'static str>,
-    /// The sub projects the rule names that have no scan yet, so nothing of them is linked.
-    pub waiting: Vec<String>,
-    /// The first links, at most `BRIDGE_SAMPLE_LINKS`.
-    pub sample: Vec<MainLinkReport>,
-}
+/// One rule with what it linked; `waiting` names the sub projects it names that have no scan.
+pub type MainRuleReport = RuleReport<MainLinkReport>;
 
 /// A sub project and the snapshot the links were worked out from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -144,16 +121,13 @@ fn symbol_of(
     let Some(snapshot) = sub.snapshot else {
         return Ok(None);
     };
-    Ok(ports
-        .index
-        .symbol(snapshot, &SymbolKey::Id(end.symbol))?
-        .map(|found| MainSymbol {
+    Ok(
+        linked_symbol(ports.index, snapshot, end.symbol)?.map(|symbol| MainSymbol {
             project: sub.name.clone(),
-            id: found.symbol.id.get(),
-            qualified_name: found.symbol.qualified_name.as_str().to_owned(),
-            kind: found.symbol.kind.label(),
-            path: found.path.as_str().to_owned(),
-        }))
+            project_id: sub.project.get(),
+            symbol,
+        }),
+    )
 }
 
 fn sample(
@@ -183,25 +157,6 @@ fn waiting_for(rule: &BridgeRule, subs: &[SubSymbols]) -> Vec<String> {
         })
         .map(|sub| sub.name.clone())
         .collect()
-}
-
-fn rule_report(
-    rule: &BridgeRule,
-    outcome: &MainOutcome,
-    (waiting, sample): (Vec<String>, Vec<MainLinkReport>),
-) -> MainRuleReport {
-    MainRuleReport {
-        name: rule.name.clone(),
-        kind: rule.kind,
-        contract: rule.contract.clone(),
-        reason: rule.reason.clone(),
-        provider: rule.provider.clone(),
-        consumer: rule.consumer.clone(),
-        links: links_of(outcome),
-        code: outcome.code().map(codeskimr_codes::ErrorCode::id),
-        waiting,
-        sample,
-    }
 }
 
 /// The sub project with the oldest scan among those the rules name, when its scan is more than
@@ -252,9 +207,10 @@ pub fn main_bridge_report(
             MainOutcome::Linked(links) => sample(ports, &subs, links)?,
             MainOutcome::TooWide(_) => Vec::new(),
         };
+        let counted = (links_of(outcome), outcome.code().map(ErrorCode::id));
         rules.push(rule_report(
             rule,
-            outcome,
+            counted,
             (waiting_for(rule, &subs), shown),
         ));
     }

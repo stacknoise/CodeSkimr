@@ -157,6 +157,7 @@ settings-effective-group-scan = Scan
 settings-effective-group-level2 = Level 2
 settings-effective-group-server = Local server
 settings-effective-group-ui = Interface
+settings-effective-group-projects = Projects
 settings-effective-group-editor = Editor link
 settings-effective-group-export = Export
 settings-effective-group-layers = Architecture layers

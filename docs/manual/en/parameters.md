@@ -251,6 +251,12 @@ A large TypeScript project runs out of memory in the scan. In the tab Parameters
 | `budgets.statistics_overview_ms` | Target for the questions of one statistics overview on a project of 20,000 symbols, in milliseconds. | whole number | `20` | – |
 | `budgets.usages_query_ms` | Target for finding the usages of a symbol, in milliseconds. | whole number | `20` | – |
 
+## Projects
+
+| Key | Meaning | Possible values | Default | Set in (differences only) |
+| --- | --- | --- | --- | --- |
+| `projects.stale_hint` | Where the newest scans of the sub projects that a page shows together (such as the bridges of a main project) are further apart than this many days, the page says that one of them is older. | whole number | `1` | not in the app: configuration file |
+
 ## Scan
 
 | Key | Meaning | Possible values | Default | Set in (differences only) |
