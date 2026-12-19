@@ -10,7 +10,7 @@ import { GROUP_DEPTH_VAR, GROUP_LANGUAGE_CHIPS } from "./consts";
 import { BLOCK_REASON, type BlockReason, type BrowseFolder } from "./groupConsts";
 import type { Choice } from "./groupChoice";
 import { flipped } from "./groupList";
-import { initialOpen, suggestions, visibleRows, type TreeRow } from "./groupTree";
+import { initialOpen, suggestions, visibleRows, type TreeRow } from "./groupRows";
 import styles from "./GroupDialog.module.css";
 
 /** Why a folder is blocked, in words. */

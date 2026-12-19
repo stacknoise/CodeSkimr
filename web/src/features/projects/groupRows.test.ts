@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BLOCK_REASON, type BrowseFolder } from "./groupConsts";
-import { blockedBy, initialOpen, lastPart, suggestions, visibleRows } from "./groupTree";
+import { blockedBy, initialOpen, lastPart, suggestions, visibleRows } from "./groupRows";
 
 function folder(path: string, suggested = false): BrowseFolder {
   return { path, files: 2, lines: 30, languages: [], markers: [], suggested, blocked: null };

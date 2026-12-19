@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { blockedBy, lastPart } from "./groupTree";
+import { blockedBy, lastPart } from "./groupRows";
 import type { BlockReason, SubChoice } from "./groupConsts";
 
 /** The sub projects that the user chose in the tree: the folder and the name it will get. */
