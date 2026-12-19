@@ -31,7 +31,7 @@ import { Splitter } from "../../shared/layout/Splitter";
 import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
-import { LANGUAGE_SHORT, TREE_LANGUAGES_SHARE_PERCENT } from "./consts";
+import { LANGUAGE_SHORT, TREE_COUNT_VAR, TREE_LANGUAGES_VAR } from "./consts";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
@@ -95,11 +95,6 @@ function LanguageTag(props: { row: TreeRow }) {
   );
 }
 
-/** The width of the language column; a narrow tree shows less of it, never more than its share. */
-function columnStyle(width: number) {
-  return { width: `${width}px`, "max-width": `${TREE_LANGUAGES_SHARE_PERCENT}%` };
-}
-
 /** What a row says: the dot of a layer or the badge of a kind, the name, the language,
  * the marks of the annotations and the count or signature at the right edge. In a narrow tree the
  * language and the marks give way first, whole, and the name stays readable. */
@@ -119,7 +114,7 @@ function RowContent(props: { row: TreeRow }) {
           </span>
         )}
       </Show>
-      <span class={styles.tail} style={columnStyle(languagesWidth.size())}>
+      <span class={styles.tail}>
         <LanguageTag row={row()} />
         <InstructionDot row={row().target} />
         <RowMarks
@@ -130,7 +125,7 @@ function RowContent(props: { row: TreeRow }) {
           folded={row().expandable && !row().open}
         />
       </span>
-      <span class={styles.meta} style={{ width: `${countWidth.size()}px` }} title={row().meta}>
+      <span class={styles.meta} title={row().meta}>
         {row().meta}
       </span>
     </>
@@ -212,13 +207,11 @@ function ColumnHead() {
     <div class={styles.head}>
       <span class={styles.headName} />
       <Splitter pane={languagesWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
-      <span class={styles.headCell} style={columnStyle(languagesWidth.size())}>
+      <span class={cx(styles.headCell, styles.headLanguages)}>
         {t(I18N_KEYS.EXPLORER_TREE_COLUMN_LANGUAGES)}
       </span>
       <Splitter pane={countWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
-      <span class={styles.headCell} style={{ width: `${countWidth.size()}px` }}>
-        {t(I18N_KEYS.EXPLORER_TREE_COLUMN_COUNT)}
-      </span>
+      <span class={styles.headCell}>{t(I18N_KEYS.EXPLORER_TREE_COLUMN_COUNT)}</span>
     </div>
   );
 }
@@ -261,7 +254,11 @@ export function TreePane(props: {
   return (
     <section
       class={styles.pane}
-      style={{ width: `${treeWidth.size()}px` }}
+      style={{
+        width: `${treeWidth.size()}px`,
+        [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}px`,
+        [TREE_COUNT_VAR]: `${countWidth.size()}px`,
+      }}
       aria-label={t(I18N_KEYS.EXPLORER_STRUCTURE_LABEL)}
     >
       <Tools onReveal={props.actions.onReveal} />
