@@ -379,7 +379,7 @@ description = "The name of a new sub project is used by another project or twice
 since = "1.1.0"
 
 [[codes]]
-id = "PRJ-112"
+id = "PRJ-113"
 name = "sub_projects_choice_missing"
 severity = "error"
 retryable = false

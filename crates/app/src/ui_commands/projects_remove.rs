@@ -57,9 +57,9 @@ impl Command for RemoveProject {
 
     /// # Errors
     /// `AUTH-401` without the right to register projects, `PRJ-201` for an unknown project,
-    /// `PRJ-112` for a main project without the choice what happens to its sub projects,
-    /// `PRJ-302` while a scan of a project runs (a level 2 run is part of a scan), otherwise the
-    /// failure of the store; nothing is deleted then.
+    /// `PRJ-113` for a main project without the choice what happens to its sub projects,
+    /// `PRJ-302` while a scan of a project runs (a level 2 run is part of a scan); nothing is
+    /// deleted for these. A store failure midway keeps what was deleted before it.
     fn execute(&self, request: Request<'_, Self>) -> Result<Removed, CodedError> {
         let id = ProjectId::new(request.input.project);
         let remover = Remover {

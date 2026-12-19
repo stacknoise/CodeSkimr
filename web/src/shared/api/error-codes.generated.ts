@@ -37,7 +37,7 @@ export type ErrorCode =
   | "PRJ-109"
   | "PRJ-110"
   | "PRJ-111"
-  | "PRJ-112"
+  | "PRJ-113"
   | "PRJ-201"
   | "PRJ-301"
   | "PRJ-302"
@@ -221,7 +221,7 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "PRJ-109": { id: "PRJ-109", name: "sub_project_nesting", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A sub project cannot be a main project and a main project cannot be a sub project; only one level exists (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-109" },
   "PRJ-110": { id: "PRJ-110", name: "sub_project_source_unsupported", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The source of a sub project is not the source of its main project: a folder source needs a folder below the main folder, a Git source the same repository, branch and credential (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-110" },
   "PRJ-111": { id: "PRJ-111", name: "sub_project_name_taken", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "The name of a new sub project is used by another project or twice in the same request; the name of a sub project is unique among all projects (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-111" },
-  "PRJ-112": { id: "PRJ-112", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-112" },
+  "PRJ-113": { id: "PRJ-113", name: "sub_projects_choice_missing", group: "PRJ", class: "invalid_input", severity: "error", retryable: false, description: "A main project with sub projects cannot be removed without saying what happens to them: remove them too, or keep them as projects without a main project (ADR 0256).", since: "1.1.0", deprecated: false, messageKey: "error-PRJ-113" },
   "PRJ-201": { id: "PRJ-201", name: "project_not_found", group: "PRJ", class: "not_found", severity: "error", retryable: false, description: "No project with this id exists.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-201" },
   "PRJ-301": { id: "PRJ-301", name: "project_already_registered", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A project with the same source is already registered.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-301" },
   "PRJ-302": { id: "PRJ-302", name: "snapshot_in_progress", group: "PRJ", class: "conflict", severity: "error", retryable: false, description: "A scan for this project is already running, in this or in another program.", since: "0.1.0", deprecated: false, messageKey: "error-PRJ-302" },
