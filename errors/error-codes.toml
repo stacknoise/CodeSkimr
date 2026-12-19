@@ -443,6 +443,14 @@ description = "A convention check for this project is already running."
 since = "1.1.0"
 
 [[codes]]
+id = "PRJ-305"
+name = "projects_not_all_removed"
+severity = "error"
+retryable = false
+description = "Removing a main project together with its sub projects stopped in the middle: the projects deleted before stay deleted, the others stay, and the main project is deleted last. The list of projects shows which remain (ADR 0256)."
+since = "1.1.0"
+
+[[codes]]
 id = "PRJ-501"
 name = "too_many_scans"
 severity = "error"
