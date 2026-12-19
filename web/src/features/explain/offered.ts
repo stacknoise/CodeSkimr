@@ -19,7 +19,8 @@ export function reviewOffered(): boolean {
   return !onExportPage();
 }
 
-/** Whether the AI code review takes a symbol of this kind: it has a text of its own. */
+/** Whether the AI code review takes a symbol of this kind: it has a text of its own, or it is a
+ * module or a namespace, whose files the review of a unit sends (ADR 0257 point 3). */
 export function reviewableKind(kind: string): boolean {
-  return EXPLAINABLE_KINDS.includes(kind) && !UNIT_KINDS.includes(kind);
+  return EXPLAINABLE_KINDS.includes(kind) || UNIT_KINDS.includes(kind);
 }

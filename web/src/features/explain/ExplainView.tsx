@@ -25,6 +25,7 @@ import {
   PART_ID_PREFIX,
   PIXEL_UNIT,
   type Part,
+  UNIT_KINDS,
   VIEW,
 } from "./consts";
 import { explainWidth } from "./panes";
@@ -46,6 +47,7 @@ import { FlowDiagram } from "./FlowDiagram";
 import { SequenceView } from "../sequence/SequenceView";
 import type { Target } from "../annotations/types";
 import { ReviewView, reviewTabOff } from "../review/ReviewView";
+import { ReviewUnit } from "../review/ReviewUnit";
 import { inHead, inNode, nodeAtLine } from "./link";
 import type { ExplainAnswer } from "./types";
 import styles from "./Explain.module.css";
@@ -245,13 +247,22 @@ function PartBody(props: {
   target?: Target | undefined;
   fallback: JSX.Element;
 }) {
+  const project = activeProject;
   return (
     <Switch fallback={props.fallback}>
       <Match when={props.part === PART.explain}>
         <ExplainPart symbol={props.symbol} kind={props.kind} />
       </Match>
       <Match when={props.part === PART.review}>
-        <ReviewView symbol={props.symbol} target={props.target} />
+        <ReviewView
+          symbol={props.symbol}
+          target={props.target}
+          unit={
+            UNIT_KINDS.includes(props.kind) && project() !== null ? (
+              <ReviewUnit project={project() ?? 0} symbol={props.symbol} />
+            ) : undefined
+          }
+        />
       </Match>
       <Match when={props.part === PART.sequence}>
         <SequenceView symbol={props.symbol} />

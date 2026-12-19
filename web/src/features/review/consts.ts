@@ -76,3 +76,6 @@ export const SECOND_DIGITS = 2;
 export const LINE_BREAK = "\n";
 export const CLOCK_PAD = "0";
 export const CLOCK_SEPARATOR = ":";
+
+/** Percent, for the bar of the size of a unit. */
+export const PERCENT = 100;
