@@ -108,18 +108,3 @@ pub(crate) fn register_browse(
         config.scan.max_scope_entries,
     )
 }
-
-/// Registers the commands of the dialog "Add project": the folder dialog and the browse of a
-/// source.
-///
-/// # Errors
-///
-/// A coded error if the registry refuses a command, or the failures of [`register_browse`].
-pub(crate) fn register_dialogs(
-    registry: &mut Registry,
-    config: &Config,
-    context: &crate::ui_commands::Context,
-) -> Result<(), CodedError> {
-    register_browse(registry, config, (&context.locations, &context.secrets))?;
-    crate::ui_commands::register_folder_dialog(registry)
-}
