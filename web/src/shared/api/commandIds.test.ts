@@ -21,8 +21,7 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
     "the list of the main projects with their sub projects comes with the UI package of ADR 0256",
   "projects.add_group":
     "the dialog that creates a main project comes with the UI package of ADR 0256",
-  "projects.add_subs":
-    "the tree that adds sub projects comes with the UI package of ADR 0256",
+  "projects.add_subs": "the tree that adds sub projects comes with the UI package of ADR 0256",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
