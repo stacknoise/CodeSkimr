@@ -1,8 +1,13 @@
 import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 import { pendingFocus } from "../../shared/navigation/navigation";
-import { answer, fetchMock } from "../../tests/commands";
-import { openStatsTab, useStatsSession } from "../../tests/statsKit";
+import {
+  answer,
+  fetchMock,
+  lastAskedLanguage,
+  openStatsTab,
+  useStatsSession,
+} from "../../tests/statsKit";
 import type { CoupledPair, CouplingAnswer } from "./types";
 
 function pair(a: string, b: string, patch: Partial<CoupledPair> = {}): CoupledPair {
@@ -62,6 +67,12 @@ describe("the tab Change coupling (ADR 0220)", () => {
       expect(bodies.some((body) => body.only_hidden === true)).toBe(true);
       expect(bodies[0].skip_updates).toBe(true);
     });
+  });
+
+  it("cuts the pairs to one language", async () => {
+    await openCoupling();
+    fireEvent.change(await screen.findByLabelText("Language"), { target: { value: "csharp" } });
+    await waitFor(() => expect(lastAskedLanguage("stats.change_coupling")).toBe("csharp"));
   });
 
   it("opens the first type of a file in the explorer", async () => {

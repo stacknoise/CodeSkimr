@@ -153,6 +153,34 @@ describe("StatsScreen: overview", () => {
     expect(screen.getByText("very likely unused")).toBeInTheDocument();
   });
 
+  it("cuts the overview to one language of the project", async () => {
+    served(RANKING, OVERVIEW, {
+      "projects.list": () =>
+        answer([
+          {
+            ...PROJECT_ROW,
+            languages: [
+              {
+                language: "csharp",
+                files: 1,
+                loc: 10,
+                symbols: 3,
+                parse_micros: null,
+                tier: "full",
+              },
+            ],
+          },
+        ]),
+    });
+    render(() => <StatsScreen />);
+    await screen.findByText("100 certain, 900 probable");
+    expect(inputs("stats.overview").at(-1)).toMatchObject({ language: null });
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "csharp" } });
+    await waitFor(() =>
+      expect(inputs("stats.overview").at(-1)).toMatchObject({ language: "csharp" }),
+    );
+  });
+
   it("counts the unused symbols on the tab", async () => {
     served();
     render(() => <StatsScreen />);

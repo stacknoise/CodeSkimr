@@ -19,6 +19,12 @@ const NOT_CALLED_BY_WEB: Record<string, string> = {
     "the folder tree of the dialog for sub projects comes with the UI package of ADR 0256",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
+  // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package
+  // takes the commands it calls out of this list.
+  "symbols.review_ai_preview": "the page of the AI code review follows with package 2 of ADR 0257",
+  "symbols.review_ai_start": "the page of the AI code review follows with package 2 of ADR 0257",
+  "symbols.review_ai_get": "the page of the AI code review follows with package 2 of ADR 0257",
+  "symbols.review_ai_cancel": "the page of the AI code review follows with package 2 of ADR 0257",
 };
 const QUOTED = /"([a-z0-9_.]+)"/g;
 /** A literal in a call of `runCommand`, with or without a type argument. */

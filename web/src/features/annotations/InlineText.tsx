@@ -21,7 +21,10 @@ function Line(props: { item: Annotation }) {
       <Show when={!isNote()}>
         <span aria-hidden={true}>{done() ? BOX_DONE : BOX_OPEN}</span>
       </Show>
-      <RichText text={isNote() ? (item().text ?? "") : (item().title ?? "")} />
+      <RichText
+        text={isNote() ? (item().text ?? "") : (item().title ?? "")}
+        origin={item().origin}
+      />
       <span class={styles.muted}>
         <Show
           when={isNote()}

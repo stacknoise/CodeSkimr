@@ -2,7 +2,6 @@ import { For, Show, createMemo } from "solid-js";
 import { currentLanguage, t } from "../../shared/i18n/i18n";
 import type { MessageKey } from "../../shared/i18n/i18n";
 import { I18N_KEYS } from "../../shared/i18n/keys";
-import { languageName } from "../projects/format";
 import { KINDS, LANGUAGE_ALL, ORDERS, TAB, UNUSED_FILTERS } from "./consts";
 import {
   setStatsAssessment,
@@ -19,6 +18,7 @@ import {
 import type { RankingName } from "./types";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { ToggleSwitch } from "../../shared/ui/ToggleSwitch";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { Select } from "../../shared/ui/Select";
 import { ToggleGroup } from "../../shared/ui/ToggleGroup";
 import styles from "./Filters.module.css";
@@ -95,27 +95,6 @@ function HideLeftOutField() {
   );
 }
 
-function LanguageField(props: { languages: string[] }) {
-  return (
-    <label class={styles.field}>
-      <span class={styles.label}>{t(I18N_KEYS.STATS_FILTER_LANGUAGE)}</span>
-      <Select
-        value={statsLanguage() ?? LANGUAGE_ALL}
-        onChange={(event) => setStatsLanguage(event.currentTarget.value || null)}
-      >
-        <option value={LANGUAGE_ALL}>{t(I18N_KEYS.STATS_LANGUAGE_ALL)}</option>
-        <For each={sortedOptions(props.languages, languageName)}>
-          {(language) => (
-            <option value={language} selected={language === statsLanguage()}>
-              {languageName(language)}
-            </option>
-          )}
-        </For>
-      </Select>
-    </label>
-  );
-}
-
 /** The filters of a ranking: kind and language always, the sort order for the most used symbols
  * and the assessment for the ones without usages. */
 export function Filters(props: { ranking: RankingName; languages: string[] }) {
@@ -129,7 +108,11 @@ export function Filters(props: { ranking: RankingName; languages: string[] }) {
           onChoose={setStatsKinds}
         />
       </Show>
-      <LanguageField languages={props.languages} />
+      <LanguageSelect
+        languages={props.languages}
+        value={statsLanguage()}
+        onChange={setStatsLanguage}
+      />
       <Show when={props.ranking === TAB.mostUsed}>
         <Choice
           label={I18N_KEYS.STATS_FILTER_ORDER}

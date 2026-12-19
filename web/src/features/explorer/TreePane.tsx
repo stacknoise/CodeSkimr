@@ -78,16 +78,18 @@ function Caret(props: { row: TreeRow; onToggle: (row: TreeRow) => void }) {
   );
 }
 
-/** The short name of the language of a type row; the title has the full name. */
-function LanguageTag(props: { id: string | null }) {
+/** The short names of the languages of a row: the languages below a layer or namespace, or the
+ * language of a type row; the title has the full names. */
+function LanguageTag(props: { row: TreeRow }) {
+  const ids = () => (props.row.languages.length > 0 ? props.row.languages : [props.row.language]);
   return (
-    <Show when={props.id}>
+    <For each={ids().filter((id): id is string => id !== null)}>
       {(id) => (
-        <span class={styles.language} title={languageName(id())}>
-          {LANGUAGE_SHORT[id()] ?? id()}
+        <span class={styles.language} title={languageName(id)}>
+          {LANGUAGE_SHORT[id] ?? id}
         </span>
       )}
-    </Show>
+    </For>
   );
 }
 
@@ -111,7 +113,7 @@ function RowContent(props: { row: TreeRow }) {
         )}
       </Show>
       <span class={styles.tail}>
-        <LanguageTag id={row().language} />
+        <LanguageTag row={row()} />
         <InstructionDot row={row().target} />
         <RowMarks
           target={row().target}

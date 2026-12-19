@@ -39,6 +39,18 @@ pub struct ExplainAi {
     pub max_output_tokens: u32,
     /// Seconds after which a request is given up.
     pub timeout_seconds: u32,
+    /// Most characters of source text that a code review sends (ADR 0257); a longer text is
+    /// refused, not cut.
+    pub review_max_chars: u32,
+    /// Most tokens the answer of a code review may have.
+    pub review_max_output_tokens: u32,
+    /// Seconds after which a request of a code review is given up.
+    pub review_timeout_seconds: u32,
+    /// Texts that mark a file as generated when one of its first lines holds one (the review
+    /// leaves such a file out by default).
+    pub review_generated_markers: Vec<String>,
+    /// File name endings that mark a file as generated.
+    pub review_generated_suffixes: Vec<String>,
 }
 
 /// How much the answer should say.
@@ -85,6 +97,21 @@ pub enum AiSubject {
     Declaration,
 }
 
+/// What a code review looks at most (ADR 0257 point 6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewFocus {
+    /// Everything that a reviewer would remark.
+    #[default]
+    General,
+    /// Errors and security problems first.
+    ErrorsSecurity,
+    /// Readability, structure and duplication first.
+    Maintainability,
+    /// Waste of time and memory first.
+    Performance,
+}
+
 /// What is sent to the provider.
 #[derive(Debug, Clone, Copy)]
 pub struct AiRequest<'a> {
@@ -101,6 +128,9 @@ pub struct AiRequest<'a> {
     pub level: DetailLevel,
     /// The language of the answer.
     pub answer_language: AnswerLanguage,
+    /// Set for a code review (ADR 0257): the code is then the numbered text of a symbol or the
+    /// files of a module, and the model is asked for findings and not for an explanation.
+    pub review: Option<ReviewFocus>,
 }
 
 /// The explanation the provider gave.
@@ -127,6 +157,14 @@ pub trait AiExplainer: Send + Sync {
         settings: &ExplainAi,
         request: &AiRequest<'_>,
     ) -> Result<AiAnswer, CodedError>;
+
+    /// The instruction that the provider sends with `request`, as text. A review hashes it into
+    /// the digest of its preview (ADR 0257 point 5), so that only the instruction that was shown
+    /// is sent. An implementation that sends none returns an empty text.
+    fn instruction(&self, request: &AiRequest<'_>) -> String {
+        let _ = request;
+        String::new()
+    }
 
     /// The same, and `on_text` is called with the text so far whenever the provider sends a part
     /// of it, so that a screen can show the explanation while it is written. A provider that

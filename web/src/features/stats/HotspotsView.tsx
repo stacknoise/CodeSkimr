@@ -11,6 +11,9 @@ import { LinkButton, PrimaryButton } from "../../shared/ui/Button";
 import { cx } from "../../shared/ui/cx";
 import { Pill } from "../../shared/ui/Pill";
 import { ChoiceSelect } from "../../shared/ui/ChoiceSelect";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
+import { projectLanguages } from "./languages";
+import { setStatsLanguage, statsLanguage } from "./stats";
 import { count } from "../projects/format";
 import {
   HOT_CHART,
@@ -77,7 +80,7 @@ function spanText(scans: number): string {
     : t(I18N_KEYS.STATS_HOT_SPAN_WINDOW, { count: hotWindow() });
 }
 
-function Bar() {
+function Bar(props: { project: number }) {
   const windows = HOT_WINDOWS.map((scans) => ({
     id: String(scans),
     text: t(I18N_KEYS.STATS_HOT_WINDOW_OPTION, { count: scans }),
@@ -90,6 +93,11 @@ function Bar() {
         value={String(hotWindow())}
         onChange={(id) => setHotWindow(Number(id))}
         ordered
+      />
+      <LanguageSelect
+        languages={projectLanguages(props.project)}
+        value={statsLanguage()}
+        onChange={setStatsLanguage}
       />
       <ChoiceSelect
         label={t(I18N_KEYS.STATS_HOT_VIEW_LABEL)}
@@ -454,7 +462,7 @@ export function HotspotsView(props: { project: number; answer: HotspotsAnswer })
       <p class={styles.subtitle}>
         {t(I18N_KEYS.STATS_HOT_SUBTITLE, { span: spanText(props.answer.scans) })}
       </p>
-      <Bar />
+      <Bar project={props.project} />
       <Show
         when={props.answer.enough}
         fallback={

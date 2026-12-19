@@ -205,3 +205,6 @@ export const SWITCH_MENU_OUTSIDE_EVENT = "pointerdown";
 
 /** The sign between two steps of a breadcrumb. */
 export const BREADCRUMB_SEPARATOR = "›";
+
+/** Value of the language dropdown that stands for all languages. */
+export const LANGUAGE_FILTER_ALL = "";

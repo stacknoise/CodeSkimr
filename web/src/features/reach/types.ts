@@ -61,6 +61,8 @@ export interface ForSymbolAnswer {
 export interface ReachFilters {
   filter: string;
   visibility: string;
+  /** The language the list is cut to; `null` for all. */
+  language: string | null;
   onlyChecked: boolean;
   /** The sort the server applies before it cuts the list; `null` for the most used first. */
   sort: SortState | null;

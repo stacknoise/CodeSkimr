@@ -29,6 +29,7 @@ pub mod hotspot_rank;
 pub mod ids;
 pub mod instructions;
 pub mod jobs;
+pub mod language_input;
 pub mod layer_suggest;
 pub mod level2;
 pub mod locate;
