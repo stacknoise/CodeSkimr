@@ -1,7 +1,6 @@
 //! Removing a main project with the choice what happens to its sub projects (ADR 0256).
 
 use std::num::NonZeroU32;
-use std::sync::Arc;
 
 use codeskimr_application::ports::{ProjectGroups, ProjectRepository, SubProjectRequest};
 use codeskimr_codes::{Coded, ErrorCode};
@@ -50,7 +49,27 @@ fn git() -> ProjectSource {
     }
 }
 
-/// Runs `remove` of a `Remover` on a fresh store that holds `group`.
+/// Removes `id` from `store` with a `Remover` that holds nothing back.
+fn remove_from(
+    store: &SqliteStore,
+    id: ProjectId,
+    choice: Option<SubProjects>,
+) -> Result<(), ErrorCode> {
+    let places = locations(tempfile::tempdir().unwrap().path());
+    Remover {
+        projects: store,
+        removal: store,
+        groups: store,
+        locks: &FreeLocks,
+        running: &RunningScans::default(),
+        locations: &places,
+    }
+    .remove(id, choice)
+    .map(|_| ())
+    .map_err(|error| error.code())
+}
+
+/// A fresh store that holds `group`, from which the main project is removed with `choice`.
 fn removed(
     choice: Option<SubProjects>,
     source: &ProjectSource,
@@ -62,21 +81,7 @@ fn removed(
 ) {
     let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
     let (main, subs) = group(&store, source);
-    let root = tempfile::tempdir().unwrap();
-    let places = locations(root.path());
-    let running = RunningScans::default();
-    let locks = Arc::new(FreeLocks);
-    let outcome = Remover {
-        projects: &store,
-        removal: &store,
-        groups: &store,
-        locks: &*locks,
-        running: &running,
-        locations: &places,
-    }
-    .remove(main, choice)
-    .map(|_| ())
-    .map_err(|error| error.code());
+    let outcome = remove_from(&store, main, choice);
     (store, main, subs, outcome)
 }
 
@@ -120,17 +125,5 @@ fn keep_leaves_the_sub_projects_without_a_main_project() {
 fn a_project_without_sub_projects_needs_no_choice() {
     let store = SqliteStore::open_in_memory(NonZeroU32::new(3).unwrap()).unwrap();
     let (_, subs) = group(&store, &git());
-    let places = locations(tempfile::tempdir().unwrap().path());
-    let running = RunningScans::default();
-    let locks = Arc::new(FreeLocks);
-    let outcome = Remover {
-        projects: &store,
-        removal: &store,
-        groups: &store,
-        locks: &*locks,
-        running: &running,
-        locations: &places,
-    }
-    .remove(subs[0], None);
-    assert!(outcome.is_ok());
+    assert_eq!(remove_from(&store, subs[0], None), Ok(()));
 }
