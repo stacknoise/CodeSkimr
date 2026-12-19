@@ -269,12 +269,12 @@ function TableCard(props: {
   );
 }
 
-/** The languages of a project and whether it has a project file to write (a folder). */
+/** The languages of a project and whether it has a project file to write (every project has). */
 function useProjectInfo(project: () => number) {
   const row = () => projects().find((entry) => entry.id === project());
   return {
     languages: () => (row()?.languages ?? []).map((info) => info.language),
-    editable: () => row()?.kind === SOURCE_KIND.folder,
+    editable: () => row() !== undefined,
   };
 }
 

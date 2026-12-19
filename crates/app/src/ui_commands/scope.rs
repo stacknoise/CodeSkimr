@@ -17,7 +17,7 @@ use codeskimr_application::scope::{
     FolderEntry, LanguageEntry, OverviewLimits, ScopeView, checked_scope, overview, scope_view,
 };
 use codeskimr_cli::GlobalOptions;
-use codeskimr_domain::{Permission, ProjectId, ProjectSource, Scope};
+use codeskimr_domain::{Permission, Project, ProjectId, ProjectSource, Scope};
 use codeskimr_storage::SqliteStore;
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +28,7 @@ use super::consts::{
 use super::folder_languages;
 use crate::config_files;
 use crate::locations::Locations;
+use crate::project_roots::ProjectRoots;
 use crate::source_arg::classify;
 use crate::starting_folders::{read_config, read_text};
 use crate::wiring::{ScopeTools, scope_tools};
@@ -221,18 +222,13 @@ pub struct ScopeGet {
 
 impl ScopeGet {
     /// The configuration that a scan of the project reads: the project's own `.codeskimr.toml`
-    /// counts for a folder project, so the overview names the files as the scan will. If the
-    /// project file cannot be read the global configuration stands in; the scan reports it.
-    fn project_config(&self, source: &ProjectSource) -> Config {
-        let ProjectSource::Folder(root) = source else {
-            return self.config.clone();
-        };
-        config_files::load(
-            &self.locations,
-            &self.global,
-            Some(Path::new(root.as_str())),
-        )
-        .unwrap_or_else(|_| self.config.clone())
+    /// (for a Git project the local one, ADR 0255), so the overview names the files as the scan
+    /// will. If the project file cannot be read the global configuration stands in; the scan
+    /// reports it.
+    fn project_config(&self, project: &Project) -> Config {
+        let dir = ProjectRoots::new(&self.locations).file_dir(project);
+        config_files::load(&self.locations, &self.global, Some(&dir))
+            .unwrap_or_else(|_| self.config.clone())
     }
 
     /// The files to count: the folder as it is now for a folder project, the files of the newest
@@ -290,7 +286,7 @@ impl Command for ScopeGet {
         let id = ProjectId::new(request.input.project);
         let project = self.store.project(id)?;
         let scope = self.store.scope(id)?;
-        let config = self.project_config(&project.source);
+        let config = self.project_config(&project);
         let tools = scope_tools(&config, &self.locations)?;
         let (files, live) = self.files(id, &project.source, &tools, &CancelToken::new())?;
         let limits = OverviewLimits {

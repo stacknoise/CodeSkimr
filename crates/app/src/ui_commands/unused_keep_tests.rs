@@ -3,7 +3,6 @@
 use std::fs;
 use std::num::NonZeroU32;
 
-use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{BranchName, GitUrl, Project, ProjectId, ProjectName, ProjectSource};
 use codeskimr_storage::SqliteStore;
 
@@ -101,7 +100,7 @@ fn a_file_that_is_not_toml_is_not_touched() {
 }
 
 #[test]
-fn a_git_project_has_no_project_file_to_write() {
+fn a_git_project_keeps_in_its_local_project_file() {
     let fixture = Fixture::installed(None);
     let store = SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN).unwrap();
     let project = Project {
@@ -115,6 +114,16 @@ fn a_git_project_has_no_project_file_to_write() {
         layers: Vec::new(),
     };
     store.save_project(&project).unwrap();
-    let kept = fixture.call("unused.keep", keep(7, "Demo.Shop.Hidden"));
-    assert_eq!(kept, Err(ErrorCode::ProjectSourceInvalid.id()));
+    fixture
+        .call("unused.keep", keep(7, "Demo.Shop.Hidden"))
+        .unwrap();
+    let local = fixture
+        .locations
+        .data_dir
+        .join("project-files/7/.codeskimr.toml");
+    assert!(
+        fs::read_to_string(local)
+            .unwrap()
+            .contains("Demo.Shop.Hidden")
+    );
 }

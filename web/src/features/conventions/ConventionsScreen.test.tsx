@@ -531,12 +531,11 @@ describe("the screen Conventions", () => {
     expect(button.getAttribute("title")).toMatch(/editor of the settings is not available/);
   });
 
-  it("switches the check off for a Git project and says why", () => {
+  it("lets a Git project be checked, as the clone is read like a folder", () => {
     rows.mockReturnValue([{ id: 7, name: "app", kind: "git", location: "https://x.test/a.git" }]);
     render(() => <ConventionsScreen />);
     const button = screen.getByRole("button", { name: "Check now" });
-    expect(button).toBeDisabled();
-    expect(button.getAttribute("title")).toMatch(/Git address/);
+    expect(button).toBeEnabled();
   });
 
   it("loads the next window of findings on request and says how many are listed", async () => {

@@ -1,7 +1,6 @@
 //! The command `bridges.show`: the bridge rules of a project and what they link in its newest scan
 //! (ADR 0126). It is also the answer of `codeskimr bridges`, so the screen and the console agree.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use codeskimr_application::access;
@@ -11,12 +10,13 @@ use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
-use codeskimr_domain::{Permission, Project, ProjectId, ProjectSource};
+use codeskimr_domain::{Permission, Project, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{BRIDGES_SHOW, BRIDGES_SHOW_DESCRIPTION, BRIDGES_SHOW_TITLE};
 use super::explorer::ExplorerPorts;
 use crate::project_file::{read_project_file, version_of};
+use crate::project_roots::ProjectRoots;
 
 /// The input of `bridges.show`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -65,14 +65,11 @@ pub(crate) fn bridges_answer(
     })
 }
 
-/// The version of the project file of a folder project; a Git project has none.
-fn file_version(project: &Project) -> Result<String, CodedError> {
-    match &project.source {
-        ProjectSource::Folder(folder) => Ok(version_of(&read_project_file(
-            &Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE),
-        )?)),
-        ProjectSource::Git { .. } => Ok(String::new()),
-    }
+/// The version of the project file of a project.
+fn file_version(project: &Project, roots: &ProjectRoots) -> Result<String, CodedError> {
+    Ok(version_of(&read_project_file(
+        &roots.file_dir(project).join(PROJECT_CONFIG_FILE),
+    )?))
 }
 
 /// Shows the bridge rules of a project and what they link.
@@ -107,7 +104,8 @@ impl Command for BridgesShow {
             ),
             project,
         )?;
-        shown.file_version = file_version(&self.ports.projects.project(project)?)?;
+        shown.file_version =
+            file_version(&self.ports.projects.project(project)?, &self.ports.roots)?;
         Ok(shown)
     }
 }

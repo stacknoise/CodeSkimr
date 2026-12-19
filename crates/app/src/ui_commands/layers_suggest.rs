@@ -14,12 +14,13 @@ use codeskimr_application::layer_suggest::SuggestionOut;
 use codeskimr_application::ports::{CodeIndex, ProjectRepository};
 use codeskimr_application::registry::{Command, CommandDescriptor, CommandId, Request};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{Permission, Principal, Project, ProjectId, ProjectSource};
+use codeskimr_domain::{Permission, Principal, ProjectId};
 use serde::{Deserialize, Serialize};
 
 use super::consts::{LAYERS_SUGGEST, LAYERS_SUGGEST_DESCRIPTION, LAYERS_SUGGEST_TITLE};
 use super::graph::{GraphPorts, newest};
 use super::layers::update_project_file;
+use crate::project_roots::ProjectRoots;
 use crate::rules_check::project_files;
 
 /// The input of `layers.suggest`.
@@ -66,7 +67,7 @@ impl Command for LayersSuggest {
     fn execute(&self, request: Request<'_, Self>) -> Result<SuggestOut, CodedError> {
         access::require(request.principal, Permission::Read)?;
         let ports = &self.ports;
-        let Some((project, snapshot)) = newest(ports, request.input.project)? else {
+        let Some((_, snapshot)) = newest(ports, request.input.project)? else {
             return Ok(SuggestOut::default());
         };
         let graph = ports.index.namespace_graph(snapshot.id)?;
@@ -75,7 +76,7 @@ impl Command for LayersSuggest {
         let toml = suggestion.toml().map_err(CodedError::caused_by)?;
         Ok(SuggestOut {
             snapshot: Some(snapshot.id.get()),
-            editable: matches!(project.source, ProjectSource::Folder(_)),
+            editable: true,
             suggestion,
             toml,
         })
@@ -113,9 +114,10 @@ pub(crate) struct ConsoleSuggestOut {
 ///
 /// # Errors
 /// - `PRJ-201` for an unknown project, `MCP-203` before the first scan.
-/// - `PRJ-101` for a Git project when writing; `CFG-102`, `CFG-104` as `layers.set`.
+/// - `CFG-102`, `CFG-104` as `layers.set`.
 pub(crate) fn suggest_in_console<S>(
     store: &S,
+    roots: &ProjectRoots,
     (principal, project, default_max): (&Principal, ProjectId, u32),
     ask: ConsoleSuggest,
 ) -> Result<ConsoleSuggestOut, CodedError>
@@ -130,7 +132,7 @@ where
     let max = usize::try_from(ask.max_layers.unwrap_or(default_max)).unwrap_or(usize::MAX);
     let suggestion = SuggestionOut::of(&store.namespace_graph(snapshot.id)?, max);
     let toml = suggestion.toml().map_err(CodedError::caused_by)?;
-    let files = project_files(&project.source)?;
+    let files = project_files(&roots.file_dir(&project))?;
     let layers_exist = !files
         .layers
         .as_deref()
@@ -139,7 +141,7 @@ where
     let written = ask.write && (!layers_exist || ask.confirmed) && !suggestion.layers.is_empty();
     if written {
         access::require(principal, Permission::Manage)?;
-        write_suggestion(&project, &suggestion)?;
+        write_suggestion(&roots.writable_file_dir(&project)?, &suggestion)?;
     }
     Ok(ConsoleSuggestOut {
         suggestion,
@@ -149,11 +151,8 @@ where
     })
 }
 
-fn write_suggestion(project: &Project, suggestion: &SuggestionOut) -> Result<(), CodedError> {
-    let ProjectSource::Folder(folder) = &project.source else {
-        return Err(CodedError::new(ErrorCode::ProjectSourceInvalid));
-    };
-    let path = Path::new(folder.as_str()).join(PROJECT_CONFIG_FILE);
+fn write_suggestion(dir: &Path, suggestion: &SuggestionOut) -> Result<(), CodedError> {
+    let path = dir.join(PROJECT_CONFIG_FILE);
     let rules = suggestion.rules();
     update_project_file(&path, |text| {
         let text = with_layers(text, rules.clone()).map_err(CodedError::caused_by)?;

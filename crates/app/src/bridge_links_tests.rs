@@ -13,8 +13,11 @@ use codeskimr_domain::{
 };
 
 use crate::bridge_links::StoredBridges;
+use crate::consts::PROJECT_FILES_DIR;
+use crate::project_roots::{ProjectRoots, tests::locations};
 
 const SNAPSHOT: SnapshotId = SnapshotId::new(1);
+const NO_DATA: &str = "no-such-data-folder";
 const RULES: &str = r#"
 [[bridges.rule]]
 name = "orders"
@@ -66,9 +69,15 @@ fn folder_with(text: Option<&str>) -> (tempfile::TempDir, Project) {
     (root, project(ProjectSource::Folder(path)))
 }
 
-fn bridges() -> (Arc<Symbols>, StoredBridges) {
+/// Bridges whose local project files of Git projects lie below `data`.
+fn bridges_in(data: &std::path::Path) -> (Arc<Symbols>, StoredBridges) {
     let symbols = Arc::new(Symbols::default());
-    (symbols.clone(), StoredBridges::new(symbols))
+    let roots = ProjectRoots::new(&locations(data));
+    (symbols.clone(), StoredBridges::new(symbols, roots))
+}
+
+fn bridges() -> (Arc<Symbols>, StoredBridges) {
+    bridges_in(std::path::Path::new(NO_DATA))
 }
 
 #[test]
@@ -80,17 +89,36 @@ fn a_project_without_rules_reads_no_symbols() {
     assert_eq!(symbols.reads.load(Ordering::SeqCst), 0);
 }
 
-#[test]
-fn a_git_project_has_no_bridges() {
-    let source = ProjectSource::Git {
+fn git_project() -> Project {
+    project(ProjectSource::Git {
         url: GitUrl::new("https://example.org/shop.git").unwrap(),
         branch: BranchName::new("main").unwrap(),
         credential: None,
-    };
+    })
+}
+
+#[test]
+fn a_git_project_without_a_local_file_has_no_bridges() {
     let (symbols, bridges) = bridges();
-    let view = bridges.view(&project(source), SNAPSHOT).unwrap();
+    let view = bridges.view(&git_project(), SNAPSHOT).unwrap();
     assert_eq!(view.bridges.rule.len(), 0);
     assert_eq!(symbols.reads.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_git_project_reads_the_rules_of_its_local_file() {
+    let data = tempfile::tempdir().unwrap();
+    let project = git_project();
+    let dir = data
+        .path()
+        .join("data")
+        .join(PROJECT_FILES_DIR)
+        .join(project.id.get().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(".codeskimr.toml"), RULES).unwrap();
+    let (_, bridges) = bridges_in(data.path());
+    let view = bridges.view(&project, SNAPSHOT).unwrap();
+    assert!(matches!(view.outcomes[0], RuleOutcome::Linked(_)));
 }
 
 #[test]

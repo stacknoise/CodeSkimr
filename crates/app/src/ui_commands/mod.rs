@@ -525,7 +525,7 @@ pub fn command_api_over(
         (catalog, config),
         (locations, &context.secrets),
     )?;
-    register_notes(&mut registry, (catalog, config), &context.events)?;
+    register_notes(&mut registry, (catalog, config, locations), &context.events)?;
     register_views(
         &mut registry,
         (catalog, &context),
@@ -605,7 +605,7 @@ fn register_views(
         },
     )?;
     register_graph(registry, catalog, config.graph.clone())?;
-    register_stats(registry, catalog, config, activity)?;
+    register_stats(registry, catalog, (config, locations), activity)?;
     register_retention(registry, catalog, config)?;
     register_compare(registry, catalog, (config, locations))?;
     register_status(registry, (catalog, activity), config)?;
@@ -763,7 +763,11 @@ fn register_compare(
 ) -> Result<(), CodedError> {
     let ports = Arc::new(ComparePorts {
         projects: catalog.clone(),
-        comparer: Arc::new(scan_compare::comparer(catalog, config)),
+        comparer: Arc::new(scan_compare::comparer(
+            catalog,
+            config,
+            ProjectRoots::new(locations),
+        )),
     });
     add_shared!(registry, ports: ports, [ScansCompare, ScansImpact, ScansMetrics]);
     let markdown = Arc::new(MarkdownPorts {
@@ -839,11 +843,11 @@ pub(crate) fn register_annotations(
 /// The commands of annotations, alerts and instructions.
 fn register_notes(
     registry: &mut Registry,
-    (catalog, config): (&Arc<SqliteStore>, &Config),
+    (catalog, config, locations): (&Arc<SqliteStore>, &Config, &Locations),
     events: &EventBus,
 ) -> Result<(), CodedError> {
     register_annotations(registry, &annotation_ports(catalog, config, events)?)?;
-    crate::architecture_service::register(registry, catalog)?;
+    crate::architecture_service::register(registry, (catalog, locations))?;
     register_instructions(registry, &instruction_ports(catalog))
 }
 
@@ -1654,7 +1658,7 @@ fn register_explain_ai_settings(
 fn register_stats(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    config: &Config,
+    (config, locations): (&Config, &Locations),
     activity: &Activity,
 ) -> Result<(), CodedError> {
     let ports = Arc::new(StatsPorts {
@@ -1664,6 +1668,7 @@ fn register_stats(
         thresholds: config.metrics.clone(),
         test_names: config.conventions.test_folders.clone(),
         approximate: config.ui.approximate_languages.clone(),
+        roots: ProjectRoots::new(locations),
     });
     add(
         registry,
@@ -1689,7 +1694,10 @@ fn usages_ports(
         reports: store.clone(),
         bridges: Arc::new(ProjectBridges::new(
             store.clone(),
-            Arc::new(StoredBridges::new(store.clone())),
+            Arc::new(StoredBridges::new(
+                store.clone(),
+                ProjectRoots::new(locations),
+            )),
         )),
         max_depth,
         roots: ProjectRoots::new(locations),
@@ -1728,7 +1736,10 @@ fn explorer_ports(
         highlighter: Arc::new(TreeSitterHighlighter::new(&locations.languages_dir)),
         thresholds,
         references: store.clone(),
-        bridges: Arc::new(StoredBridges::new(store.clone())),
+        bridges: Arc::new(StoredBridges::new(
+            store.clone(),
+            ProjectRoots::new(locations),
+        )),
         folder_languages: folder_languages(&locations.languages_dir),
         excluded_folders,
         roots: ProjectRoots::new(locations),

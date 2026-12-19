@@ -159,10 +159,4 @@ describe("LayersScreen", () => {
     render(() => <LayersScreen />);
     expect(await screen.findByText(/has not been scanned yet/)).toBeInTheDocument();
   });
-
-  it("explains that a Git project cannot be edited", async () => {
-    server({ editable: false });
-    render(() => <LayersScreen />);
-    await waitFor(() => expect(screen.getByText(/no project folder/)).toBeInTheDocument());
-  });
 });

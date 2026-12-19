@@ -60,7 +60,7 @@ Sie müssen die Datei nicht von Hand schreiben. **Regel hinzufügen** öffnet ei
 
 Jede Regelkarte hat einen Stift (ändern) und einen Papierkorb (löschen; vorher fragt ein Dialog). Nur die Tabellen `rules` (und das `may_use` der Schichten) werden neu geschrieben; alles andere in der Datei bleibt, ebenso Kommentare außerhalb der Regel-Tabellen. Eine ungültige Regel (ein Modul im anderen, dasselbe Paar doppelt, eine unbekannte Schicht) wird mit `CFG-101` abgelehnt, die Datei bleibt wie sie war.
 
-Ein Git-Projekt hat keinen Projektordner, darum sind **Regel hinzufügen**, Stift und Papierkorb dort aus; tragen Sie die Regeln in die Datei im Repository ein.
+Bei einem Git-Projekt schreiben **Regel hinzufügen**, Stift und Papierkorb in die lokale Projektdatei von CodeSkimr; eine `.codeskimr.toml` im Repository wird ignoriert.
 
 ## Die Code-Regeln auf der Seite „Konventionen“ prüfen
 
@@ -89,7 +89,7 @@ Bei einem Fund zu doppeltem Code (`CHK-102`) steht in der Spalte „Gemessen“ 
 
 **Als Markdown kopieren** legt das Ergebnis in die Zwischenablage, für ein Issue oder einen Kommentar. Unter der Tabelle steht, welche Regeln diese Prüfung nicht abdeckt (ein sauberes Ergebnis sagt darüber nichts) und welche Dateien sie nicht lesen konnte.
 
-Ein Projekt von einer Git-Adresse hat keinen Ordner auf diesem Rechner; der Knopf ist dort ausgegraut.
+Bei einem Projekt von einer Git-Adresse liegt die Datei neben der lokalen Projektdatei im Datenordner von CodeSkimr.
 
 ### Regeln und Grenzwerte
 
@@ -116,7 +116,7 @@ So führt man eine neue Regel sanft ein: Sie wird gemeldet, lässt die Prüfung 
 - Auf der Seite Konventionen hat die Tabelle „Regeln und Grenzen“ eine Spalte „Schwere“ mit einer Auswahl je Regel. Sie schreibt die beiden Listen sofort in die Projektdatei. Die beiden Zeilen von `CHK-106` teilen sie, und die Schichtenregel `CHK-103` hat eine Schwere wie die anderen, auch wenn ihr Schalter den Schichten folgt.
 - Im Ergebnis einer Prüfung trägt jeder Fund eine Plakette mit seiner Schwere (rot für Fehler, orange für Warnung, grau für Hinweis), und der Streifen zählt Fehler, Warnungen und Hinweise getrennt.
 
-Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert, damit alle, die das Projekt aus Git holen, dieselben Regeln haben. Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
+Beides wird in der Datei `.codeskimr.toml` des Projekts gespeichert; bei einem Git-Projekt ist das die lokale Projektdatei im Datenordner von CodeSkimr, eine Datei im Repository wird ignoriert. Die Regel `CHK-103` folgt den Schichten und den Regeln des Projekts; ändern Sie sie auf der Seite „Schichten“. Eigene Regeln, etwa „dieser Ordner darf jenen nicht nutzen“, sind die Architekturregeln auf der Seite „Regeln“. In der Konsole geht dasselbe in der Datei oder mit `--set conventions.max_parameters=4`.
 
 ### Baseline der bekannten Funde
 
@@ -155,7 +155,7 @@ symbol = "Shop.Order.Total"
 
 - Gibt es neue Funde, warnt der Dialog, dass sie danach als bekannt gelten. Sehen Sie sie vorher mit **Neue Funde ansehen** an, wenn sie nicht zu Ihrer Änderung gehören.
 - **Baseline schreiben** schreibt die Datei und prüft danach neu.
-- Sie brauchen das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus bei einem Projekt von einer Git-Adresse (es hat keinen Ordner für die Datei) und solange eine Prüfung läuft.
+- Sie brauchen das Recht zum Verwalten. Der Knopf ist mit dem Grund als Tooltip aus, solange eine Prüfung läuft.
 
 ![Der Dialog „Baseline aktualisieren“](../../screenshots/conventions-baseline/ui-baseline-dialog-petrol.png)
 

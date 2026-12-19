@@ -552,7 +552,7 @@ describe("StatsScreen: rankings", () => {
     await waitFor(() => expect(inputs("stats.ranking").length).toBeGreaterThan(1));
   });
 
-  it("disables the keep button with a hint for a project that is not a folder", async () => {
+  it("lets a Git project keep an exception in its local project file", async () => {
     const orphan = unusedRow(2, "orphan");
     const ranked = { ...RANKING, rows: [orphan], total: 1, unused: UNUSED };
     served(ranked, OVERVIEW, {
@@ -560,8 +560,7 @@ describe("StatsScreen: rankings", () => {
     });
     const table = await showRanking("No usage found");
     const button = within(table).getByRole("button", { name: "Keep orphan on purpose" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("no project file"));
+    expect(button).toBeEnabled();
   });
 
   it("says why an exception could not be written", async () => {

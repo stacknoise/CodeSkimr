@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Context;
 use super::consts::{PROJECTS_REMOVE, REMOVE_DESCRIPTION, REMOVE_TITLE};
+use crate::project_roots::ProjectRoots;
 
 /// The input of `projects.remove`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -67,6 +68,7 @@ impl Command for RemoveProject {
         let _locked = self.locks.try_lock(id)?;
         let _removing = self.context.running.mark_removing(id);
         self.removal.remove_project(id)?;
+        ProjectRoots::new(&self.context.locations).forget_files(&project);
         let left_behind =
             GitCache::new(self.context.locations.git_cache()).remove_or_report(&project.source);
         Ok(Removed {
