@@ -71,6 +71,50 @@ Ihr C#-Dienst bietet die Route `/orders` an, und ein TypeScript-Client ruft sie 
 2. Sie wählen die Seite des Nutzers: Sprache TypeScript, Dateien `web/src/api/*`. Nur Sie wissen, wer die Route aufruft.
 3. Nach dem Speichern zeigt der Reiter „Verknüpfungen“ die Paare, und auf der Seite „Verwendungen“ von `OrdersController.List` steht ein Abschnitt „Stellen über Brücken-Regeln“ mit den Aufrufern aus dem Client. Sie sind als „deklariert“ gekennzeichnet, weil sie auf Ihrer Regel beruhen und nicht auf einem Fund im Code.
 
+## Brücken eines Hauptprojekts
+
+Bei einem Hauptprojekt verbinden Brücken die Unterprojekte miteinander: Das Back-End bietet eine Route an, das Web-Projekt ruft sie auf. Es ist die einzige Funktion, die über Unterprojekte hinweg arbeitet. Die Regeln stehen in der Projektdatei des Hauptprojekts, und jede Seite einer Regel nennt das Unterprojekt, in dem sie sucht, oder `*` für alle.
+
+### So öffnen
+
+**Brücken** in der linken Leiste, mit dem Hauptprojekt als aktivem Projekt. Die Seite öffnet auf dem Reiter **Diagramm**.
+
+### Aufbau
+
+Die Reiter heißen **Diagramm**, **Regeln** und **Verknüpfungen**. Gelesen wird immer der neueste Scan jedes Unterprojekts; ein Unterprojekt ohne Scan wartet, und die Regel sagt, auf welches.
+
+### Bedienung
+
+- Im **Diagramm** sind die Unterprojekte Kästen mit Namen und Alter ihres Scans. Die Verknüpfungen sind Pfeile vom Nutzer zum Anbieter; die Dicke ist die Zahl der Verknüpfungen, das Etikett zählt sie nach Art („12 Routen · 5 Namen“). Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Ein Klick auf einen Pfeil (oder `Enter`) füllt die Tabelle darunter mit seinen Verknüpfungen; zu Beginn ist der dickste Pfeil gewählt.
+- Der Dialog einer Regel hat je Seite ein Auswahlfeld „Unterprojekt“ (alle Namen alphabetisch, davor „alle“). Eine Regel lässt sich erst speichern, wenn beide Seiten eines nennen. Schreiben Sie von Hand ein falsches Unterprojekt in die Datei, meldet die Seite `CFG-114` und nennt es.
+- Liegen die letzten Scans der genannten Unterprojekte weiter auseinander als die Einstellung `projects.stale_hint` (Vorgabe: ein Tag), warnt ein Hinweis über den Regeln und nennt das älteste Unterprojekt; sein Knopf scannt es neu.
+- Ein Klick auf den Namen eines Symbols in einer Tabelle öffnet es im Explorer seines Unterprojekts.
+- In der Seite **Verwendungen** eines Symbols aus einem Unterprojekt stehen die Verknüpfungen in andere Unterprojekte im Abschnitt „Stellen über Brücken-Regeln“ mit dem Zusatz „Unterprojekt web“. Der Schalter „Brücken aus anderen Unterprojekten“ blendet sie aus; ein Klick auf den Namen öffnet das Symbol im anderen Unterprojekt.
+
+### Was Sie ablesen können
+
+| Frage                                            | Antwort                                                                                         |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Welche Unterprojekte hängen voneinander ab?      | Das Diagramm: ein Pfeil vom Nutzer zum Anbieter, dicker bei mehr Verknüpfungen.                 |
+| Was verbindet web mit backend?                   | Die Tabelle unter dem Diagramm nach einem Klick auf den Pfeil: Regel, Anbieter, Nutzer, Art.    |
+| Warum fehlt eine Verknüpfung?                    | Die Regel nennt die Unterprojekte, die noch keinen Scan haben; ein Hinweis zeigt zu alte Scans. |
+| Wo wirkt die Brücke eines anderen Unterprojekts? | In den Verwendungen: Zeilen mit dem Zusatz „Unterprojekt …“, abschaltbar.                       |
+
+### Beispiel
+
+Das Hauptprojekt `shop` hat die Unterprojekte `backend`, `web` und `mobile`. Eine Regel „orders“ sagt: Anbieter `backend` (Symbole `Orders.Get*`), Nutzer `*`.
+
+1. Auf dem Diagramm laufen Pfeile von `web` und von `mobile` zu `backend`; der von `web` ist dicker, weil `web` mehr Routen aufruft.
+2. Ein Klick auf den Pfeil von `web` füllt die Tabelle mit den Paaren, etwa `OrdersController.List` und `src/api/orders.ts`.
+3. In den Verwendungen von `OrdersController.List` im Unterprojekt `backend` steht eine Zeile „Unterprojekt web“; ein Klick auf den Namen öffnet die Aufrufstelle im Explorer von `web`.
+
+### Grenzen
+
+- Das Hauptprojekt hat keine eigenen Schichten und keine eigenen Symbole; die Regeln anderer Seiten (Schichten, Konventionen) gelten je Unterprojekt.
+- Verknüpfungen innerhalb eines Unterprojekts zeichnet das Diagramm nicht; sie stehen auf der Seite des Unterprojekts.
+- Die Tabelle zeigt je Regel eine Stichprobe; die Zahl im Kopf ist die volle Anzahl.
+- Das Diagramm zählt alle Verknüpfungen, auch die von Testcode.
+
 ## Vorschläge
 
 Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, schon vor dem ersten Scan gefunden:

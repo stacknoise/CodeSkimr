@@ -42,6 +42,19 @@ The tab "Exact check (stage 2)" shows per language how many files were checked. 
 
 The same source is registered only once. A relative folder is refused (`PRJ-101`), so the folder the server happens to run in never decides what is scanned.
 
+### A folder with several sub projects
+
+If a folder holds several parts that should be read on their own (for example `backend`, `web` and `mobile`), create a **main project** with **sub projects**.
+
+1. Below the source field the window "New project" asks "What is in this folder?". "One project" scans the whole folder as before, "Several sub projects" creates a main project. "Next: choose folders" goes to the next step.
+2. CodeSkimr looks through the folder without scanning anything and shows a tree on the left. Folders that hold a project file such as `package.json`, `Cargo.toml`, `go.mod` or a `.csproj` are listed as suggestions at the top; "All suggestions" chooses them at once, "Filter folders" narrows the tree. For a Git address CodeSkimr reads the tree from a copy that it keeps afterwards.
+3. On the right "Will be created" lists the projects that come out of it. Every name can be changed. A chosen folder blocks every folder above and below it: they are grey and say "chosen", "lies in …" or "contains …".
+4. "Create and scan (n)" creates the main project and all sub projects and scans each of them. "Back" goes one step back without creating anything.
+
+The main project is only the bracket. It has no symbols and no layers of its own, and the other files of the folder are not scanned. Search, explorer, statistics, layers and rules work per sub project. Across sub projects there are only the [bridges](bridges.md#bridges-of-a-main-project).
+
+In the project list the main project unfolds and shows its sub projects, each a project of its own. The page of the main project has a table of the sub projects (folder, languages, lines, last scan, state) with the buttons "Scan" per row, "Scan all" and "Add sub project". When you remove a main project the window asks "What happens to the sub projects?": "Keep them as projects of their own" (the default, nothing is lost) or "Remove them too".
+
 ### Name a project
 
 The form has the field "Display name", filled in for you. A folder called `src` becomes `shop/src` after its parent, so many projects named `src` stay apart. Type another name if you like.

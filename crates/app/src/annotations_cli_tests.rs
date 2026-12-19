@@ -31,14 +31,8 @@ pub(crate) struct Scanned {
     pub(crate) global: GlobalOptions,
 }
 
-pub(crate) fn scanned(files: &[(&str, &str)]) -> Scanned {
-    let root = tempfile::tempdir().unwrap();
-    let folder = root.path().join("project");
-    fs::create_dir_all(&folder).unwrap();
-    for (name, text) in files {
-        fs::write(folder.join(name), text).unwrap();
-    }
-    let data = locations(&root.path().join("data"));
+/// Opens the folder as a project of the data folder and scans it fully.
+pub(crate) fn scan_folder(folder: &std::path::Path, data: &Locations) -> (Session, GlobalOptions) {
     let args = ScanArgs {
         source: folder.to_string_lossy().into_owned(),
         branch: None,
@@ -48,8 +42,20 @@ pub(crate) fn scanned(files: &[(&str, &str)]) -> Scanned {
         name: None,
     };
     let global = GlobalOptions::default();
-    let session = scan::open(scan::prepare(&args).unwrap(), &global, &data, &secrets()).unwrap();
+    let session = scan::open(scan::prepare(&args).unwrap(), &global, data, &secrets()).unwrap();
     session.scan_quick(ScanMode::Full).unwrap();
+    (session, global)
+}
+
+pub(crate) fn scanned(files: &[(&str, &str)]) -> Scanned {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("project");
+    fs::create_dir_all(&folder).unwrap();
+    for (name, text) in files {
+        fs::write(folder.join(name), text).unwrap();
+    }
+    let data = locations(&root.path().join("data"));
+    let (session, global) = scan_folder(&folder, &data);
     Scanned {
         root,
         folder,

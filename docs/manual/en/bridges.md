@@ -71,6 +71,50 @@ Your C# service offers the route `/orders`, and a TypeScript client calls it. No
 2. You choose the consumer side: language TypeScript, files `web/src/api/*`. Only you know who calls the route.
 3. After saving, the tab "Links" shows the pairs, and the screen "Usages" of `OrdersController.List` has a section "Places over bridge rules" with the callers from the client. They are marked "declared" because they rest on your rule and not on a find in the code.
 
+## Bridges of a main project
+
+For a main project, bridges connect the sub projects with each other: the back end offers a route, the web project calls it. It is the only function that works across sub projects. The rules live in the project file of the main project, and each side of a rule names the sub project it looks in, or `*` for all of them.
+
+### How to open
+
+**Bridges** in the left bar, with the main project as the active project. The page opens on the tab **Diagram**.
+
+### Layout
+
+The tabs are **Diagram**, **Rules** and **Links**. The newest scan of each sub project is always read; a sub project without a scan waits, and the rule says which one.
+
+### Controls
+
+- In the **diagram** the sub projects are boxes with their name and the age of their scan. The links are arrows from the consumer to the provider; the thickness is the number of links, the label counts them by kind ("12 routes · 5 names"). Where no arrow runs, no rule connects the two sub projects. A click on an arrow (or `Enter`) fills the table below with its links; at first the thickest arrow is chosen.
+- The dialog of a rule has a field "Sub project" for each side (all names alphabetical, "all" in front). A rule cannot be saved before both sides name one. If you write a wrong sub project into the file by hand, the page reports `CFG-114` and names it.
+- If the last scans of the named sub projects lie further apart than the setting `projects.stale_hint` (default: one day), a notice above the rules warns and names the oldest sub project; its button scans it again.
+- A click on the name of a symbol in a table opens it in the explorer of its sub project.
+- On the **Usages** page of a symbol of a sub project, the links into other sub projects stand in the section "Places via bridge rules" with the addition "Sub project web". The switch "Bridges from other sub projects" hides them; a click on the name opens the symbol in the other sub project.
+
+### What you can read
+
+| Question                                          | Answer                                                                                        |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Which sub projects depend on each other?          | The diagram: an arrow from the consumer to the provider, thicker for more links.              |
+| What connects web with backend?                   | The table under the diagram after a click on the arrow: rule, provider, consumer, kind.       |
+| Why is a link missing?                            | The rule names the sub projects that have no scan yet; a notice shows scans that are too old. |
+| Where does the bridge of another sub project act? | In the usages: rows with the addition "Sub project …", which can be switched off.             |
+
+### Example
+
+The main project `shop` has the sub projects `backend`, `web` and `mobile`. A rule "orders" says: provider `backend` (symbols `Orders.Get*`), consumer `*`.
+
+1. On the diagram, arrows run from `web` and from `mobile` to `backend`; the one from `web` is thicker because `web` calls more routes.
+2. A click on the arrow from `web` fills the table with the pairs, for example `OrdersController.List` and `src/api/orders.ts`.
+3. In the usages of `OrdersController.List` in the sub project `backend` there is a row "Sub project web"; a click on the name opens the call site in the explorer of `web`.
+
+### Limits
+
+- The main project has no layers and no symbols of its own; the rules of other pages (layers, conventions) apply per sub project.
+- The diagram does not draw links inside one sub project; they stand on the page of that sub project.
+- The table shows a sample per rule; the number in its head is the full count.
+- The diagram counts all links, including those of test code.
+
 ## Suggestions
 
 Under the rules the screen lists **suggestions from the files of the project**, found before any scan:
