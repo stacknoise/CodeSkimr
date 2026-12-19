@@ -4,7 +4,7 @@ use codeskimr_application::conventions::{
     CheckReport, CheckRequest, Finding, Location, RuleSeverities, StoredProject, Unchecked,
 };
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, Principal, Project, ProjectSource};
+use codeskimr_domain::Principal;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -142,16 +142,6 @@ struct Answer {
     notice: Option<CodeReport>,
 }
 
-/// The root of a project the check can read: only a folder on this machine.
-fn root_of(project: &Project) -> Result<&FolderPath, McpError> {
-    match &project.source {
-        ProjectSource::Folder(root) => Ok(root),
-        ProjectSource::Git { .. } => Err(McpError::Port(CodedError::new(
-            ErrorCode::ProjectSourceInvalid,
-        ))),
-    }
-}
-
 #[derive(Serialize)]
 struct RuleCount {
     code: &'static str,
@@ -240,8 +230,8 @@ impl Tools {
     /// read afresh, so the answer shows the code as it is now and not as the last scan saw it.
     ///
     /// # Errors
-    /// `AUTH-401` if the principal may not read source, `PRJ-101` if the project is not a local
-    /// folder, `MCP-201` for the project, or the code of a failing file discovery.
+    /// `AUTH-401` if the principal may not read source, `PRJ-101` if the code of the project is
+    /// not on this machine, `MCP-201` for the project, or the code of a failing file discovery.
     pub fn check_conventions(
         &self,
         principal: &Principal,
@@ -252,9 +242,14 @@ impl Tools {
         let paths = args.paths.clone().unwrap_or_default();
         // Without a snapshot the check compares the selected files with each other only.
         let snapshot = self.index().latest_snapshot(project.id)?;
+        let place = self
+            .roots()
+            .root_of(&project)
+            .ok_or_else(|| McpError::Port(CodedError::new(ErrorCode::ProjectSourceInvalid)))?;
         let report = self.checker().check(&CheckRequest {
             principal,
-            root: root_of(&project)?,
+            root: &place.code,
+            baseline_root: Some(&place.files),
             paths: &paths,
             stored: snapshot.map(|snapshot| StoredProject {
                 index: self.similarity(),

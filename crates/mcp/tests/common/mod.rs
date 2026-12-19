@@ -1239,6 +1239,7 @@ fn assemble_diffs(
             compare,
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            roots: Arc::new(FakeRoots),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
             freshness,
@@ -1960,7 +1961,6 @@ pub fn tools_architecture(
     instructions: Arc<InstructionService>,
     architecture: Arc<ArchitectureEdits>,
 ) -> Tools {
-    let freshness = Arc::new(FakeFreshness::default());
     Tools::new(
         Ports {
             projects: Arc::new(FakeProjects),
@@ -1993,9 +1993,10 @@ pub fn tools_architecture(
             compare: Arc::new(FakeDiffs),
             mentions: Arc::new(FakeMentions),
             text: Arc::new(FakeText),
+            roots: Arc::new(FakeRoots),
             pattern_languages: Arc::new(judged_languages()),
             drift: Arc::new(FakeDrift),
-            freshness,
+            freshness: Arc::new(FakeFreshness::default()),
         },
         (limits(), risks()),
         PROJECT,
@@ -2326,5 +2327,25 @@ impl codeskimr_application::compare::ScanDiffs for FakeChangedDiffs {
         request: &codeskimr_application::compare::MetricsRequest,
     ) -> Result<codeskimr_application::compare::MetricComparison, CodedError> {
         Ok(sample_metrics(request))
+    }
+}
+
+/// Folders are read where they lie; a Git project has no clone here.
+pub struct FakeRoots;
+
+impl codeskimr_application::ports::SourceRoots for FakeRoots {
+    fn root_of(
+        &self,
+        project: &codeskimr_domain::Project,
+    ) -> Option<codeskimr_application::ports::SourceRoot> {
+        match &project.source {
+            codeskimr_domain::ProjectSource::Folder(root) => {
+                Some(codeskimr_application::ports::SourceRoot {
+                    code: root.clone(),
+                    files: root.clone(),
+                })
+            }
+            codeskimr_domain::ProjectSource::Git { .. } => None,
+        }
     }
 }

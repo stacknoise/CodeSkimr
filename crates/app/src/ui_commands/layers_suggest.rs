@@ -35,8 +35,6 @@ pub struct SuggestInput {
 pub struct SuggestOut {
     /// Id of the snapshot the proposal is based on, `None` before the first scan.
     pub snapshot: Option<u64>,
-    /// Whether the proposal can be written into the project file: only a folder has one.
-    pub editable: bool,
     /// The proposal.
     #[serde(flatten)]
     pub suggestion: SuggestionOut,
@@ -76,7 +74,6 @@ impl Command for LayersSuggest {
         let toml = suggestion.toml().map_err(CodedError::caused_by)?;
         Ok(SuggestOut {
             snapshot: Some(snapshot.id.get()),
-            editable: true,
             suggestion,
             toml,
         })

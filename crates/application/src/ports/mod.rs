@@ -134,7 +134,8 @@ pub use scan_lock::{ScanLockGuard, ScanLocks};
 pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
-    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceText, SubPlacement,
+    DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceRoot, SourceRoots,
+    SourceText, SubPlacement,
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{

@@ -54,7 +54,7 @@ use codeskimr_application::ports::{
     AnnotationStore, Clock, CodeIndex, FileHistory, NameMentions, PatternLanguages, ProjectCatalog,
     ProjectFreshness, ProjectKeys, ProjectRepository, ProjectScanner, ProjectToolCheck,
     ReferencePlaces, ReferenceSites, ScanReportStore, SimilarityIndex, SnippetFingerprinter,
-    SourceText, SymbolDetail, SymbolKey, UsageIndex,
+    SourceRoots, SourceText, SymbolDetail, SymbolKey, UsageIndex,
 };
 use codeskimr_application::root_lookup::Layering;
 use codeskimr_application::rules::RulesChecks;
@@ -172,6 +172,8 @@ pub struct Ports {
     pub mentions: Arc<dyn NameMentions>,
     /// The lines of code of the places of a rename, read from the project folder.
     pub text: Arc<dyn SourceText>,
+    /// Where the files of a project lie: its folder, or for a Git project its clone (ADR 0255).
+    pub roots: Arc<dyn SourceRoots>,
     /// The languages whose packs the design pattern rules judge, for `find_patterns` (ADR 0185).
     pub pattern_languages: Arc<dyn PatternLanguages>,
     /// The points of the drift of the architecture, for `get_drift` (ADR 0219).
@@ -209,6 +211,7 @@ pub struct Tools {
     compare: Arc<dyn ScanDiffs>,
     mentions: Arc<dyn NameMentions>,
     text: Arc<dyn SourceText>,
+    roots: Arc<dyn SourceRoots>,
     pattern_languages: Arc<dyn PatternLanguages>,
     drift: Arc<dyn DriftHistory>,
     freshness: Arc<dyn ProjectFreshness>,
@@ -266,6 +269,7 @@ impl Tools {
             compare: ports.compare,
             mentions: ports.mentions,
             text: ports.text,
+            roots: ports.roots,
             pattern_languages: ports.pattern_languages,
             drift: ports.drift,
             freshness: ports.freshness,
@@ -472,6 +476,10 @@ impl Tools {
 
     pub(crate) fn source_text(&self) -> &dyn SourceText {
         self.text.as_ref()
+    }
+
+    pub(crate) fn roots(&self) -> &dyn SourceRoots {
+        self.roots.as_ref()
     }
 
     pub(crate) fn bridge_links(&self) -> &dyn BridgeLinks {
