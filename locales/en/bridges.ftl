@@ -74,3 +74,30 @@ bridges-rescan = Scan { $name } again
 bridges-waiting = Not scanned yet: { $names }. There are no links until they are.
 bridges-field-project = Sub project
 bridges-project-choose = Choose a sub project
+bridges-tab-diagram = Diagram
+bridges-flow-join = {" · "}
+bridges-flow-command =
+    { $count ->
+        [one] { $count } command
+       *[other] { $count } commands
+    }
+bridges-flow-key =
+    { $count ->
+        [one] { $count } key
+       *[other] { $count } keys
+    }
+bridges-flow-name =
+    { $count ->
+        [one] { $count } name
+       *[other] { $count } names
+    }
+bridges-flow-route =
+    { $count ->
+        [one] { $count } route
+       *[other] { $count } routes
+    }
+bridges-diagram-pair = { $consumer } → { $provider } · { $count } links
+bridges-diagram-scan = Scan { $when }
+bridges-diagram-not-scanned = Not scanned yet
+bridges-diagram-legend = An arrow means "uses", its thickness the number of links. Where no arrow runs, no rule connects the two sub projects. Links inside one sub project are not drawn. A click on an arrow fills the table below.
+bridges-diagram-none = No rule links two sub projects yet.

@@ -226,6 +226,7 @@ describe("BridgesScreen", () => {
       max_links: 500,
       stale: true,
       oldest: "backend",
+      flows: [{ rule: "orders", kind: "route", consumer: 12, provider: 11, count: 17 }],
       subs: [
         { project: 11, name: "backend", snapshot: 5, scanned_at: 1_000_000 },
         { project: 12, name: "web", snapshot: 6, scanned_at: 2_000_000 },
@@ -259,6 +260,7 @@ describe("BridgesScreen", () => {
     it("names the sub project of each side, the ones without a scan and the older scan", async () => {
       serveMain();
       render(() => <BridgesScreen />);
+      fireEvent.click(await screen.findByRole("tab", { name: /Rules/ }));
       expect(await screen.findByText("GET /api/orders/{id}")).toBeInTheDocument();
       expect(screen.getAllByText("backend").length).toBeGreaterThan(0);
       expect(screen.getByText("all")).toBeInTheDocument();
@@ -266,6 +268,16 @@ describe("BridgesScreen", () => {
       expect(screen.queryByText(/has not been scanned yet/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Scan backend again" }));
       expect(fakes.rescan).toHaveBeenCalledWith(11);
+    });
+
+    it("starts on the diagram and shows the links of an arrow in the table below", async () => {
+      serveMain();
+      render(() => <BridgesScreen />);
+      const arrow = await screen.findByRole("button", { name: "web → backend · 17 links" });
+      expect(arrow.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByText("17 routes")).toBeInTheDocument();
+      expect(screen.getByText("Not scanned yet")).toBeInTheDocument();
+      expect(screen.getByText("orders")).toBeInTheDocument();
     });
 
     it("opens the symbol in the explorer of its own sub project", async () => {
@@ -276,6 +288,7 @@ describe("BridgesScreen", () => {
     it("demands a sub project on both sides before a rule can be saved", async () => {
       serveMain();
       render(() => <BridgesScreen />);
+      fireEvent.click(await screen.findByRole("tab", { name: /Rules/ }));
       await screen.findByText("GET /api/orders/{id}");
       fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
       const dialog = await screen.findByRole("dialog");

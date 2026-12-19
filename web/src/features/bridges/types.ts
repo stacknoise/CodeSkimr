@@ -51,6 +51,15 @@ export interface SubScan {
   scanned_at: number | null;
 }
 
+/** The links of one rule from one sub project into another: an arrow of the diagram. */
+export interface Flow {
+  rule: string;
+  kind: string;
+  consumer: number;
+  provider: number;
+  count: number;
+}
+
 /** The answer of `bridges.show` and `bridges.preview`. */
 export interface BridgesOut {
   /** Whether the project has a scan; left out in the answer for a main project. */
@@ -66,6 +75,8 @@ export interface BridgesOut {
   file_version?: string;
   max_links: number;
   rules: RuleOut[];
+  /** The arrows of the diagram of a main project. */
+  flows?: Flow[];
 }
 
 /** The input of `bridges.set` and `bridges.preview`. */

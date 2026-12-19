@@ -74,3 +74,30 @@ bridges-rescan = { $name } neu scannen
 bridges-waiting = Noch kein Scan: { $names }. Bis dahin gibt es keine Verknüpfungen.
 bridges-field-project = Unterprojekt
 bridges-project-choose = Unterprojekt wählen
+bridges-tab-diagram = Diagramm
+bridges-flow-join = {" · "}
+bridges-flow-command =
+    { $count ->
+        [one] { $count } Kommando
+       *[other] { $count } Kommandos
+    }
+bridges-flow-key =
+    { $count ->
+        [one] { $count } Schlüssel
+       *[other] { $count } Schlüssel
+    }
+bridges-flow-name =
+    { $count ->
+        [one] { $count } Name
+       *[other] { $count } Namen
+    }
+bridges-flow-route =
+    { $count ->
+        [one] { $count } Route
+       *[other] { $count } Routen
+    }
+bridges-diagram-pair = { $consumer } → { $provider } · { $count } Verknüpfungen
+bridges-diagram-scan = Scan { $when }
+bridges-diagram-not-scanned = Noch nicht gescannt
+bridges-diagram-legend = Ein Pfeil heißt „nutzt“, seine Dicke ist die Anzahl der Verknüpfungen. Wo kein Pfeil läuft, verbindet keine Regel die beiden Unterprojekte. Verknüpfungen innerhalb eines Unterprojekts sind nicht gezeichnet. Ein Klick auf einen Pfeil füllt die Tabelle darunter.
+bridges-diagram-none = Noch keine Regel verbindet zwei Unterprojekte.
