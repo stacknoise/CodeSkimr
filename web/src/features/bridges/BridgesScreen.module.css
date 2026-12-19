@@ -89,6 +89,10 @@
     font-family: var(--font-mono);
 }
 
+.badge + .mono {
+    margin-left: var(--space-8);
+}
+
 .arrow {
     color: var(--muted);
 }

@@ -4,7 +4,7 @@ import { I18N_KEYS } from "../../shared/i18n/keys";
 import { Button } from "../../shared/ui/Button";
 import { ago } from "../projects/format";
 import { projects, rescanProject } from "../projects/projects";
-import { ALL_PROJECTS } from "./consts";
+import { ALL_PROJECTS, GLOB_JOIN } from "./consts";
 import type { BridgesOut, RuleOut, SubScan } from "./types";
 import styles from "./BridgesScreen.module.css";
 
@@ -73,7 +73,7 @@ export function Waiting(props: { rule: RuleOut }) {
   return (
     <Show when={(props.rule.waiting?.length ?? 0) > 0}>
       <div class={styles.contract}>
-        {t(I18N_KEYS.BRIDGES_WAITING, { names: props.rule.waiting?.join(", ") ?? "" })}
+        {t(I18N_KEYS.BRIDGES_WAITING, { names: props.rule.waiting?.join(GLOB_JOIN) ?? "" })}
       </div>
     </Show>
   );
