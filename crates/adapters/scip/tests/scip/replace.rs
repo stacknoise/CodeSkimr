@@ -206,34 +206,35 @@ fn a_tiny_index_that_covers_no_file_is_too_little_material() {
     assert!(matches!(off, Err(ScipError::MappingTooLow { .. })));
 }
 
+/// An index of the two files of the service world: `Run` is defined and used once, `other` is
+/// defined at `at` in the first file and used `uses` times in the second; `extra` documents follow.
+fn run_and_other(other: &str, (at, uses): ([u32; 3], u32), extra: &[Vec<u8>]) -> Vec<u8> {
+    let run_symbol = scip("ns/Svc#Run().");
+    let mut documents = vec![
+        document(
+            "src/a.cs",
+            &[
+                definition(&[2, 16, 19], &run_symbol),
+                definition(&at, other),
+            ],
+        ),
+        document(
+            "src/b.cs",
+            &std::iter::once(usage(&[3, 12, 15], &run_symbol))
+                .chain((0..uses).map(|n| usage(&[4 + n, 12, 15], other)))
+                .collect::<Vec<_>>(),
+        ),
+    ];
+    documents.extend_from_slice(extra);
+    index("", &documents)
+}
+
 #[test]
 fn uses_of_a_variable_at_file_level_stay_out_of_the_share() {
     let (files, symbols) = service_world();
-    let run_symbol = scip("ns/Svc#Run().");
     // A script: the index defines a variable in no function or type, and the snapshot holds no
     // symbol for it. Its uses cannot map, and that is no fault of the index.
-    let variable = scip("ns/script/value.");
-    let bytes = index(
-        "",
-        &[
-            document(
-                "src/a.cs",
-                &[
-                    definition(&[2, 16, 19], &run_symbol),
-                    definition(&[90, 4, 9], &variable),
-                ],
-            ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], &run_symbol),
-                    usage(&[4, 12, 15], &variable),
-                    usage(&[5, 12, 15], &variable),
-                    usage(&[6, 12, 15], &variable),
-                ],
-            ),
-        ],
-    );
+    let bytes = run_and_other(&scip("ns/script/value."), ([90, 4, 9], 3), &[]);
     let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
     let outcome = run_with(&bytes, (&files, &symbols, &old), 0.5).expect("one of one is mapped");
     assert_eq!(outcome.stats.mapped, 1);
@@ -242,65 +243,10 @@ fn uses_of_a_variable_at_file_level_stay_out_of_the_share() {
 }
 
 #[test]
-fn the_text_of_a_failed_share_names_the_paths_that_do_not_fit() {
-    let (files, symbols) = service_world();
-    let run_symbol = scip("ns/Svc#Run().");
-    let ghost = scip("ns/Ghost#Haunt().");
-    let bytes = index(
-        "",
-        &[
-            document(
-                "src/a.cs",
-                &[
-                    definition(&[2, 16, 19], &run_symbol),
-                    definition(&[90, 4, 9], &ghost),
-                ],
-            ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], &run_symbol),
-                    usage(&[4, 12, 15], &ghost),
-                    usage(&[5, 12, 15], &ghost),
-                ],
-            ),
-            document("lost/elsewhere.cs", &[usage(&[1, 1, 2], &run_symbol)]),
-        ],
-    );
-    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
-    let error = run_with(&bytes, (&files, &symbols, &old), 0.9).expect_err("one of three");
-    let text = error.to_string();
-    assert!(text.contains("documents without a file: 1"), "{text}");
-    assert!(text.contains("lost/elsewhere.cs"), "{text}");
-    assert!(text.contains("src/a.cs"), "{text}");
-}
-
-#[test]
 fn a_variable_inside_a_symbol_without_a_matching_name_stays_unmapped() {
     let (files, symbols) = service_world();
-    let run_symbol = scip("ns/Svc#Run().");
     // Defined inside the method `Run`: not at file level, so it is a real gap, not a script.
-    let inner = scip("ns/Svc#Run().value.");
-    let bytes = index(
-        "",
-        &[
-            document(
-                "src/a.cs",
-                &[
-                    definition(&[2, 16, 19], &run_symbol),
-                    definition(&[3, 8, 13], &inner),
-                ],
-            ),
-            document(
-                "src/b.cs",
-                &[
-                    usage(&[3, 12, 15], &run_symbol),
-                    usage(&[4, 12, 15], &inner),
-                    usage(&[5, 12, 15], &inner),
-                ],
-            ),
-        ],
-    );
+    let bytes = run_and_other(&scip("ns/Svc#Run().value."), ([3, 8, 13], 2), &[]);
     let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
     let error = run_with(&bytes, (&files, &symbols, &old), 0.5).expect_err("one of three");
     assert!(
@@ -314,4 +260,20 @@ fn a_variable_inside_a_symbol_without_a_matching_name_stays_unmapped() {
         ),
         "{error}"
     );
+}
+
+#[test]
+fn the_text_of_a_failed_share_names_the_paths_that_do_not_fit() {
+    let (files, symbols) = service_world();
+    let lost = document(
+        "lost/elsewhere.cs",
+        &[usage(&[1, 1, 2], &scip("ns/Svc#Run()."))],
+    );
+    let bytes = run_and_other(&scip("ns/Ghost#Haunt()."), ([90, 4, 9], 2), &[lost]);
+    let old = [level_one(1, (5, 3), 2, (6, 0), ReferenceKind::Call)];
+    let error = run_with(&bytes, (&files, &symbols, &old), 0.9).expect_err("one of three");
+    let text = error.to_string();
+    assert!(text.contains("documents without a file: 1"), "{text}");
+    assert!(text.contains("lost/elsewhere.cs"), "{text}");
+    assert!(text.contains("src/a.cs"), "{text}");
 }
