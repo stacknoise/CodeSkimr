@@ -19,7 +19,7 @@ use crate::consts::{
     OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS, OVERVIEW_DOC_SEPARATOR,
     OVERVIEW_HEAD_END, OVERVIEW_LAMBDA, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE,
     OVERVIEW_MAX_WALKED, OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES,
-    OVERVIEW_SIGNATURE_MAX_CHARS, OVERVIEW_SPACE,
+    OVERVIEW_SIGNATURE_MAX_CHARS, OVERVIEW_SIGNS, OVERVIEW_SPACE, OVERVIEW_VALUE_COLON,
 };
 use crate::explain_review_text::{name_matches, sensitive_patterns};
 
@@ -196,6 +196,25 @@ fn is_assignment(chars: &[char], at: usize) -> bool {
         && !after.is_some_and(|c| OVERVIEW_NOT_ASSIGN.contains(c))
 }
 
+/// Whether a default value starts at `at`: an `=` that is an assignment, or the colon of a keyword
+/// parameter that is followed by a number.
+fn starts_value(chars: &[char], at: usize, depth: usize) -> bool {
+    match chars.get(at) {
+        Some(&OVERVIEW_ASSIGN) => is_assignment(chars, at),
+        Some(&OVERVIEW_VALUE_COLON) => depth > 0 && number_follows(chars, at),
+        _ => false,
+    }
+}
+
+/// Whether a number follows the colon at `at`: a keyword default as in `def f(b: 4711)`.
+fn number_follows(chars: &[char], at: usize) -> bool {
+    chars
+        .iter()
+        .skip(at + 1)
+        .find(|c| !c.is_whitespace())
+        .is_some_and(|c| c.is_ascii_digit() || OVERVIEW_SIGNS.contains(c))
+}
+
 /// The signature without values: attribute groups at the front, bodies, initial values and default
 /// values are taken away. A signature that holds a quote is dropped as a whole, since a string is a
 /// value that cannot be told from a name.
@@ -232,7 +251,7 @@ impl Scan {
         if self.depth == 0 && (c == OVERVIEW_BODY_OPEN || c == OVERVIEW_ASSIGN) {
             return false;
         }
-        if c == OVERVIEW_ASSIGN && !self.skipping && is_assignment(chars, at) {
+        if !self.skipping && starts_value(chars, at, self.depth) {
             self.skipping = true;
             self.skip_depth = self.depth;
             out.truncate(out.trim_end().len());
@@ -428,6 +447,8 @@ mod tests {
         assert_eq!(plain("f(a = g(x => 1, 4711), b)"), "f(a, b)");
         assert_eq!(plain("f(a = g(x -> 1, 4711), b)"), "f(a, b)");
         assert_eq!(plain("def f(a=lambda x, y: 4711, b=2)"), "");
+        assert_eq!(plain("def f(a, b: 4711, c: 2)"), "def f(a, b, c)");
+        assert_eq!(plain("def f(a: int, b: -5)"), "def f(a: int, b)");
         assert_eq!(plain("void F(int a = g(x > 1, 4711), int b)"), "");
         assert_eq!(plain("void F(D a = new D<int, 4711>(), int b)"), "");
     }

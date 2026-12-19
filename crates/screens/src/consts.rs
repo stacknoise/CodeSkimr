@@ -479,3 +479,8 @@ pub const FORM_WHOLE: &str = "whole";
 pub const FORM_OUTLINE: &str = "outline";
 /// The form of the text that is sent: the overview of the children of a module (ADR 0259).
 pub const FORM_OVERVIEW: &str = "overview";
+
+/// The colon of a keyword parameter or of a type annotation.
+pub const OVERVIEW_VALUE_COLON: char = ':';
+/// The signs that start a negative number.
+pub const OVERVIEW_SIGNS: [char; 2] = ['-', '+'];
