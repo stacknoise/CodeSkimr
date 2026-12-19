@@ -16,7 +16,7 @@ import { removingNow } from "./removing";
 import { stateOf } from "./state";
 import type { ProjectRow } from "./types";
 import { groups } from "./groups";
-import { arrange, subCount, type ListEntry } from "./groupList";
+import { arrange, flipped, subCount, type ListEntry } from "./groupList";
 import styles from "./ProjectList.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
@@ -170,14 +170,7 @@ function Filter(props: { value: string; onType: (value: string) => void }) {
 /** The folded main projects of the list; they stay folded while the screen is open. */
 function useFolds() {
   const [closed, setClosed] = createSignal<ReadonlySet<number>>(new Set());
-  const toggle = (id: number) =>
-    setClosed((all) => {
-      const next = new Set(all);
-      if (!next.delete(id)) {
-        next.add(id);
-      }
-      return next;
-    });
+  const toggle = (id: number) => setClosed((all) => flipped(all, id));
   return { closed, toggle };
 }
 

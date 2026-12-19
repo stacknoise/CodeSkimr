@@ -45,3 +45,12 @@ export function arrange(
 export function subCount(groups: readonly GroupInfo[]): number {
   return groups.reduce((sum, group) => sum + group.subs.length, 0);
 }
+
+/** A copy of the set with `item` removed if it was in, added if it was not. */
+export function flipped<T>(all: ReadonlySet<T>, item: T): ReadonlySet<T> {
+  const next = new Set(all);
+  if (!next.delete(item)) {
+    next.add(item);
+  }
+  return next;
+}

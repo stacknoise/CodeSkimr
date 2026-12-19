@@ -9,6 +9,7 @@ import { cx } from "../../shared/ui/cx";
 import { GROUP_DEPTH_VAR, GROUP_LANGUAGE_CHIPS } from "./consts";
 import { BLOCK_REASON, type BlockReason, type BrowseFolder } from "./groupConsts";
 import type { Choice } from "./groupChoice";
+import { flipped } from "./groupList";
 import { initialOpen, suggestions, visibleRows, type TreeRow } from "./groupTree";
 import styles from "./GroupDialog.module.css";
 
@@ -96,14 +97,7 @@ function Row(props: {
 /** The folders that are open and a way to open and close one. */
 function useOpen(folders: () => BrowseFolder[]) {
   const [open, setOpen] = createSignal<ReadonlySet<string>>(initialOpen(folders()));
-  const toggle = (path: string) =>
-    setOpen((all) => {
-      const next = new Set(all);
-      if (!next.delete(path)) {
-        next.add(path);
-      }
-      return next;
-    });
+  const toggle = (path: string) => setOpen((all) => flipped(all, path));
   return { open, toggle };
 }
 
