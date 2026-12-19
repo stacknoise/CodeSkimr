@@ -9,6 +9,7 @@ use codeskimr_source::GitCache;
 
 use super::project_config;
 use crate::consts::PROJECT_FILES_DIR;
+use crate::locations::Locations;
 use crate::project_roots::tests::locations;
 
 const REPOSITORY: &str = "https://example.org/shop.git";
@@ -45,6 +46,14 @@ fn git_project() -> Project {
     })
 }
 
+/// A clone of the Git project whose repository holds a project file that excludes `vendor`.
+fn clone_with_a_file(locations: &Locations) {
+    let (url, branch) = git();
+    let clone = GitCache::new(locations.git_cache()).checkout_dir(&url, &branch);
+    std::fs::create_dir_all(&clone).unwrap();
+    std::fs::write(clone.join(PROJECT_FILE), EXCLUDING).unwrap();
+}
+
 #[test]
 fn a_folder_project_reads_the_file_of_its_folder() {
     let root = tempfile::tempdir().unwrap();
@@ -63,10 +72,7 @@ fn a_folder_project_reads_the_file_of_its_folder() {
 fn a_git_project_reads_its_local_file_and_not_the_one_in_the_clone() {
     let root = tempfile::tempdir().unwrap();
     let locations = locations(root.path());
-    let (url, branch) = git();
-    let clone = GitCache::new(locations.git_cache()).checkout_dir(&url, &branch);
-    std::fs::create_dir_all(&clone).unwrap();
-    std::fs::write(clone.join(PROJECT_FILE), EXCLUDING).unwrap();
+    clone_with_a_file(&locations);
     let local = locations
         .data_dir
         .join(PROJECT_FILES_DIR)
@@ -81,10 +87,7 @@ fn a_git_project_reads_its_local_file_and_not_the_one_in_the_clone() {
 fn a_git_project_without_a_local_file_ignores_the_file_of_the_clone() {
     let root = tempfile::tempdir().unwrap();
     let locations = locations(root.path());
-    let (url, branch) = git();
-    let clone = GitCache::new(locations.git_cache()).checkout_dir(&url, &branch);
-    std::fs::create_dir_all(&clone).unwrap();
-    std::fs::write(clone.join(PROJECT_FILE), EXCLUDING).unwrap();
+    clone_with_a_file(&locations);
     let config = project_config(&git_project(), &GlobalOptions::default(), &locations).unwrap();
     assert!(!config.scan.excluded_folders.iter().any(|f| f == EXCLUDED));
 }

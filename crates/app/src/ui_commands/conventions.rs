@@ -59,7 +59,7 @@ pub struct ConventionsPorts {
 pub(super) struct ProjectCheck {
     /// The project.
     pub(super) id: ProjectId,
-    /// The folder of the project files (the folder of a folder project, a folder of CodeSkimr
+    /// The folder of the project files (the folder of a folder project, a folder of the program
     /// for a Git project).
     pub(super) files: FolderPath,
     /// What the check of the folder found.

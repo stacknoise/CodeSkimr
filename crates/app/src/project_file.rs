@@ -97,11 +97,7 @@ pub(crate) fn write_project_file(path: &Path, text: &str) -> Result<(), CodedErr
         return Err(CodedError::new(ErrorCode::ConfigInvalidValue));
     }
     let temp = crate::temp_file::beside(path);
-    let moved = path
-        .parent()
-        .map_or(Ok(()), fs::create_dir_all)
-        .and_then(|()| write_temp(&temp, path, text))
-        .and_then(|()| fs::rename(&temp, path));
+    let moved = write_temp(&temp, path, text).and_then(|()| fs::rename(&temp, path));
     if moved.is_err() {
         let _ = fs::remove_file(&temp);
     }
@@ -128,5 +124,5 @@ pub(crate) fn project_file_of(
     project: ProjectId,
 ) -> Result<std::path::PathBuf, CodedError> {
     let project = projects.project(project)?;
-    Ok(roots.file_dir(&project).join(PROJECT_CONFIG_FILE))
+    Ok(roots.writable_file_dir(&project)?.join(PROJECT_CONFIG_FILE))
 }

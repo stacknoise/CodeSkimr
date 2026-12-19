@@ -64,13 +64,9 @@ fn a_rule_with_the_name_of_a_draft_is_not_suggested_again() {
 }
 
 #[test]
-fn a_git_project_and_a_caller_without_the_right_are_refused() {
+fn a_caller_without_the_right_is_refused() {
     let fixture = Fixture::installed(None);
     fixture.registered_git(7);
-    assert_eq!(
-        fixture.call("bridges.suggest", json!({ "project": 7 })),
-        Err("PRJ-101")
-    );
     assert_eq!(
         fixture.call_as(
             principal::nobody(),

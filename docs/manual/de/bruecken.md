@@ -19,7 +19,7 @@ Die Seite listet die Regeln, die Verknüpfungen zwischen Sprachen beschreiben, u
 
 ### So öffnen
 
-Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Projekt. Das Projekt muss gescannt sein; davor sagt die Seite das. Ein Git-Projekt hat keinen Projektordner und keine Projektdatei, deshalb lassen sich dort keine Regeln schreiben (der Knopf sagt warum). Solange ein Scan läuft, gehört die Anzeige zum Scan davor; „Übernehmen“ ist dann aus.
+Der Punkt **Brücken** in der linken Leiste öffnet die Seite für das aktive Projekt. Das Projekt muss gescannt sein; davor sagt die Seite das. Bei einem Git-Projekt schreibt der Knopf in die lokale Projektdatei von CodeSkimr, nicht in das Repository. Solange ein Scan läuft, gehört die Anzeige zum Scan davor; „Übernehmen“ ist dann aus.
 
 ### Aufbau
 
@@ -50,7 +50,7 @@ Eine gespeicherte Regel wirkt an diesen Stellen:
 - Kurz nach der letzten Taste zeigt der Dialog eine Vorschau: wie viele Verknüpfungen die Regel ergäbe und die Grenze, oder dass sie zu breit wäre.
 - **Speichern** ist aus, mit Grund, solange Name, Vertrag oder eine Bedingung fehlt oder der Name vergeben ist.
 
-Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben, damit alle, die das Projekt aus Git holen, sie haben; Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei.
+Beim Speichern wird die Regel als `[[bridges.rule]]` in die `.codeskimr.toml` des Projekts geschrieben (bei einem Git-Projekt in die lokale Datei von CodeSkimr); Kommentare und übrige Tabellen bleiben. Löschen fragt vorher und entfernt die Regel aus der Datei.
 
 Unter den Regeln bietet die Seite Vorschläge an, die Sie mit **Übernehmen** als neue Regel öffnen: siehe [Vorschläge](#vorschläge).
 
@@ -87,7 +87,7 @@ Unter den Regeln listet die Seite **Vorschläge aus den Dateien des Projekts**, 
 
 ### Wie ein Vorschlag zustande kommt
 
-- **Nur Text wird gelesen.** CodeSkimr schaut die Dateien im Projektordner so an, wie sie jetzt sind; kein Scan nötig und kein Raten, was der Code tut. Ein Git-Projekt hat keinen Ordner, darum dort keine Vorschläge.
+- **Nur Text wird gelesen.** CodeSkimr schaut die Dateien im Projektordner so an, wie sie jetzt sind; kein Scan nötig und kein Raten, was der Code tut. Bei einem Git-Projekt liest CodeSkimr die Kopie, die es im eigenen Datenordner hält.
 - **Welche Dateien.** `OpenAPI`-Dateien sind die, deren Name mit `openapi` oder `swagger` beginnt und auf `.json`, `.yaml` oder `.yml` endet; jede `.proto`-Datei zählt. In Quelldateien wird nach Routen-Attributen gesucht (bis 200 Dateien; eine Datei über 512 KB wird übersprungen). Die Suche geht höchstens 6 Ordner tief, nimmt höchstens 20 `OpenAPI`- und 20 `.proto`-Dateien und überspringt `.git`, `.claude`, `node_modules`, `target`, `dist`, `build` und `vendor`; die Suche nach Routen-Attributen überspringt außerdem die Ordner aus `scan.excluded_folders`.
 - **Wann ein Vorschlag erscheint.** Eine `OpenAPI`-Operation ergibt nur einen, wenn sie eine `operationId` hat; Operationen ohne werden gezählt, nicht erraten. Ein Aufruf eines `service` in einer `.proto`-Datei ergibt einen. Ein Routen-Attribut ergibt einen, wenn die nächste Deklaration einen Namen hat. Dieselbe `operationId` zweimal ergibt einen Vorschlag.
 - **Was er enthält.** Die Art ist `route` (bei `.proto` `name`), der Vertrag Methode und Pfad, etwa `GET /orders/{id}`. Der Name ist `openapi-` oder `proto-` plus die Id. Bei `OpenAPI` und `.proto` bekommen beide Seiten die Symbolnamen, die die Id nahelegt (`getOrder`, `GetOrder`: wie geschrieben, erster Buchstabe groß, erster Buchstabe klein); bei einem Routen-Attribut ist die Seite des Anbieters Datei, Sprache und Handler, die Seite des Nutzers bleibt leer. Eine Sprache ist nicht gewählt, und kein Vorschlag verknüpft etwas.

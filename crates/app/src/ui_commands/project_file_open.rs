@@ -71,7 +71,7 @@ fn ensure_file(path: &Path) -> Result<bool, CodedError> {
     }
 }
 
-/// Opens the project file in `dir` (the folder of a folder project, a folder of CodeSkimr for a
+/// Opens the project file in `dir` (the folder of a folder project, a folder of the program for a
 /// Git project) with `opener`.
 ///
 /// # Errors

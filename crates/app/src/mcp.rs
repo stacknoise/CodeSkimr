@@ -332,6 +332,7 @@ fn build_ports(
     (events, secrets): (EventBus, &Arc<Secrets>),
 ) -> Result<Ports, CodedError> {
     let locations = wiring.locations;
+    let roots = ProjectRoots::new(locations);
     let (analysis, scanner) = analysed(
         (&store, config, locations),
         (events, secrets),
@@ -358,25 +359,11 @@ fn build_ports(
         architecture: architecture_edits(&store, locations),
         reports: store.clone(),
         history: store.clone(),
-        unused: Arc::new(JudgedUnused::new(
-            store.clone(),
-            config,
-            ProjectRoots::new(locations),
-        )),
+        unused: Arc::new(JudgedUnused::new(store.clone(), config, roots.clone())),
         test_reach: Arc::new(TestReach::new(store.clone(), config)),
-        rules: Arc::new(StoredRules::new(
-            store.clone(),
-            ProjectRoots::new(locations),
-        )),
-        bridges: Arc::new(StoredBridges::new(
-            store.clone(),
-            ProjectRoots::new(locations),
-        )),
-        compare: Arc::new(scan_compare::comparer(
-            &store,
-            config,
-            ProjectRoots::new(locations),
-        )),
+        rules: Arc::new(StoredRules::new(store.clone(), roots.clone())),
+        bridges: Arc::new(StoredBridges::new(store.clone(), roots.clone())),
+        compare: Arc::new(scan_compare::comparer(&store, config, roots)),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         text: Arc::new(FolderText),
         pattern_languages: Arc::new(PackPatternLanguages::new(&locations.languages_dir)),

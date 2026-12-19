@@ -479,3 +479,5 @@ projects-db-about-pending-references-by-file = Findet die Namen einer Datei und 
 projects-db-about-index-of = Ein Index der Tabelle {$table}: Er macht das Suchen dort schnell und braucht eigenen Platz.
 projects-db-about-autoindex = Von SQLite angelegt, damit die Werte der Tabelle {$table} eindeutig bleiben.
 projects-left-behind = Das Projekt ist entfernt, aber die Kopie des Git-Projekts konnte nicht gelöscht werden. Vermutlich hält ein anderes Programm eine Datei darin offen. Schließen Sie das Programm und löschen Sie diesen Ordner von Hand:
+projects-repo-file-ignored-title = Die .codeskimr.toml im Repository wird ignoriert
+projects-repo-file-ignored-text = Im Repository dieses Projekts liegt eine .codeskimr.toml. CodeSkimr liest sie nicht: Schichten, Regeln, Brücken und Einstellungen eines Git-Projekts stehen in einer lokalen Projektdatei von CodeSkimr. Lege sie auf den Seiten Schichten, Regeln und Konventionen an, oder lass einen Agenten sie über MCP schreiben.

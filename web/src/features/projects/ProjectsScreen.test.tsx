@@ -150,6 +150,24 @@ describe("ProjectsScreen", () => {
     expect(screen.getByRole("img", { name: "not scanned" })).toBeInTheDocument();
   });
 
+  it("tells that a .codeskimr.toml in the repository of a Git project is ignored", async () => {
+    serve({
+      "projects.list": () =>
+        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+    });
+    render(() => <ProjectsScreen />);
+    expect(
+      await screen.findByText("The .codeskimr.toml in the repository is ignored"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no note about the repository file when there is none", async () => {
+    serve({ "projects.list": () => answer([{ ...ROW, kind: "git" }]) });
+    render(() => <ProjectsScreen />);
+    await screen.findByRole("heading", { name: "shop" });
+    await waitFor(() => expect(screen.queryByText(/is ignored/)).toBeNull());
+  });
+
   it("shows the database of the project where the server tells it", async () => {
     serve({
       "projects.list": () =>

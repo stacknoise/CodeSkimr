@@ -699,18 +699,10 @@ pub fn open_on(
     let defaults = config_files::load(locations, global, spec_folder(&spec.source))?;
     let store = open_store(locations, &defaults)?;
     let project = register(&store, spec)?;
-    let config = project_config(&project, global, locations)?;
-    let project = with_layers(&store, project, &config)?;
-    session(
-        principal,
-        project,
-        config,
-        Wiring {
-            store: &store,
-            locations,
-            events,
-            secrets,
-        },
+    started(
+        (principal, project),
+        (&store, global, locations),
+        (events, secrets),
     )
 }
 
@@ -728,14 +720,28 @@ pub fn reopen(
     let defaults = config_files::load(locations, global, None)?;
     let store = open_store(locations, &defaults)?;
     let project = store.project(project)?;
+    started(
+        (principal, project),
+        (&store, global, locations),
+        (events, secrets),
+    )
+}
+
+/// The session of `project` over its own configuration (ADR 0255: for a Git project the local
+/// project file), with the layers of that configuration stored.
+fn started(
+    (principal, project): (Principal, Project),
+    (store, global, locations): (&Arc<SqliteStore>, &GlobalOptions, &Locations),
+    (events, secrets): (EventBus, &Arc<Secrets>),
+) -> Result<Session, CodedError> {
     let config = project_config(&project, global, locations)?;
-    let project = with_layers(&store, project, &config)?;
+    let project = with_layers(store, project, &config)?;
     session(
         principal,
         project,
         config,
         Wiring {
-            store: &store,
+            store,
             locations,
             events,
             secrets,
@@ -754,7 +760,7 @@ fn spec_folder(source: &ProjectSource) -> Option<&std::path::Path> {
 }
 
 /// The configuration a scan of `project` reads: its own `.codeskimr.toml`, for a Git project the
-/// local file of CodeSkimr in the data folder and never a file of the repository (ADR 0255).
+/// local file of the program in the data folder and never a file of the repository (ADR 0255).
 pub(crate) fn project_config(
     project: &Project,
     global: &GlobalOptions,

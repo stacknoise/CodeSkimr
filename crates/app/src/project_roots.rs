@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use codeskimr_application::config::PROJECT_CONFIG_FILE;
 use codeskimr_application::error::CodedError;
 use codeskimr_codes::ErrorCode;
 use codeskimr_domain::{FolderPath, Project, ProjectSource};
@@ -29,7 +30,7 @@ impl ProjectRoots {
     }
 
     /// The folder of the project file `.codeskimr.toml` and the baseline of `project`: its own
-    /// folder, or for a Git project a folder of CodeSkimr in the data folder (never the clone, a
+    /// folder, or for a Git project a folder of the program in the data folder (never the clone, a
     /// file of the repository is ignored; ADR 0255). The folder may not exist yet.
     pub(crate) fn file_dir(&self, project: &Project) -> PathBuf {
         match &project.source {
@@ -38,15 +39,29 @@ impl ProjectRoots {
         }
     }
 
-    /// [`Self::file_dir`], made if it is missing, for the functions that write.
+    /// [`Self::file_dir`], made if it is missing for a Git project, for the functions that write.
+    /// The folder of a folder project is never made: if it is gone, writing fails.
     ///
     /// # Errors
     /// `CFG-104` if the folder cannot be made.
     pub(crate) fn writable_file_dir(&self, project: &Project) -> Result<PathBuf, CodedError> {
         let dir = self.file_dir(project);
-        std::fs::create_dir_all(&dir)
-            .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))?;
+        if matches!(project.source, ProjectSource::Git { .. }) {
+            std::fs::create_dir_all(&dir)
+                .map_err(|_| CodedError::new(ErrorCode::ProjectFileNotWritable))?;
+        }
         Ok(dir)
+    }
+
+    /// The name of the project file that the clone of a Git source holds, if it holds one. The
+    /// program ignores it and tells the user so (ADR 0255); a folder source never has one.
+    pub(crate) fn ignored_repo_file(&self, source: &ProjectSource) -> Option<&'static str> {
+        let clone = self
+            .path_of(source)
+            .filter(|_| !matches!(source, ProjectSource::Folder(_)))?;
+        std::fs::symlink_metadata(clone.join(PROJECT_CONFIG_FILE))
+            .is_ok_and(|meta| meta.is_file())
+            .then_some(PROJECT_CONFIG_FILE)
     }
 
     /// [`Self::writable_file_dir`] as the text type that readers and writers of source take.
@@ -107,7 +122,7 @@ fn path_text(path: &Path) -> String {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use codeskimr_domain::{BranchName, GitUrl};
+    use codeskimr_domain::{BranchName, GitUrl, ProjectId, ProjectName};
 
     const REPOSITORY: &str = "https://example.org/shop.git";
     const BRANCH: &str = "main";
@@ -163,5 +178,27 @@ pub(crate) mod tests {
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
         std::fs::create_dir_all(&clone).unwrap();
         assert_eq!(ProjectRoots::new(&places).path_of(&source), Some(clone));
+    }
+
+    #[test]
+    fn a_toml_in_the_clone_is_noticed_as_ignored_and_never_a_project_file() {
+        let root = tempfile::tempdir().unwrap();
+        let (source, url, branch) = git();
+        let places = locations(root.path());
+        let roots = ProjectRoots::new(&places);
+        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        std::fs::create_dir_all(&clone).unwrap();
+        assert_eq!(roots.ignored_repo_file(&source), None);
+        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "").unwrap();
+        assert_eq!(roots.ignored_repo_file(&source), Some(PROJECT_CONFIG_FILE));
+        let project = Project {
+            id: ProjectId::new(3),
+            name: ProjectName::new("shop").unwrap(),
+            source,
+            layers: Vec::new(),
+        };
+        let dir = roots.file_dir(&project);
+        assert_eq!(dir, places.data_dir.join(PROJECT_FILES_DIR).join("3"));
+        assert!(!dir.starts_with(&clone));
     }
 }

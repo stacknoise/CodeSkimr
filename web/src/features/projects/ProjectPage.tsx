@@ -179,6 +179,19 @@ function Head(props: {
   );
 }
 
+/** The note that a `.codeskimr.toml` of the repository of a Git project is ignored: layers, rules
+ * and settings of the project come from its local project file (ADR 0255). */
+function RepoFileNotice(props: { row: ProjectRow }) {
+  return (
+    <Show when={props.row.ignored_repo_file}>
+      <div class={styles.notice} role="status">
+        <p class={styles.noticeTitle}>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TITLE)}</p>
+        <p>{t(I18N_KEYS.PROJECTS_REPO_FILE_IGNORED_TEXT)}</p>
+      </div>
+    </Show>
+  );
+}
+
 /** The mark after the name of the tab "Scope" while a choice on it is not saved. */
 function UnsavedMark(props: { show: boolean }) {
   return (
@@ -282,6 +295,7 @@ export function ProjectPage(props: {
   return (
     <section class={styles.page} aria-label={props.row.name}>
       <Head row={props.row} running={running()} onRemove={props.onRemove} />
+      <RepoFileNotice row={props.row} />
       <div class={styles.card}>
         <Tabs project={props.row.id} />
         <div class={styles.body}>

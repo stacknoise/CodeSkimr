@@ -194,7 +194,7 @@ fn only_a_scanned_folder_project_can_hold_and_only_with_the_right_to_manage() {
 }
 
 #[test]
-fn a_git_project_cannot_hold_and_is_not_holdable() {
+fn a_git_project_is_holdable_but_needs_a_scan_first() {
     let fixture = Fixture::installed(None);
     let store =
         codeskimr_storage::SqliteStore::open(&fixture.locations.database(), NonZeroU32::MIN)
@@ -210,8 +210,8 @@ fn a_git_project_cannot_hold_and_is_not_holdable() {
         layers: Vec::new(),
     };
     store.save_project(&project).unwrap();
-    assert_eq!(show(&fixture, 7)["holdable"], false);
-    assert_eq!(hold(&fixture, 7), Err("PRJ-101"));
+    assert_eq!(show(&fixture, 7)["holdable"], true);
+    assert_eq!(hold(&fixture, 7), Err("MCP-203"));
 }
 
 #[test]

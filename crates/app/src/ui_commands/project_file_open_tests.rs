@@ -118,16 +118,6 @@ fn a_failing_system_is_reported_with_its_own_code() {
 }
 
 #[test]
-fn a_git_project_has_no_file_to_open() {
-    let fixture = Fixture::installed(None);
-    fixture.registered_git(7);
-    assert_eq!(
-        fixture.call("project_file.open", json!({ "project": 7 })),
-        Err("PRJ-101")
-    );
-}
-
-#[test]
 fn a_reader_is_refused_before_anything_happens() {
     let fixture = Fixture::installed(None);
     let project = fixture.scanned();
