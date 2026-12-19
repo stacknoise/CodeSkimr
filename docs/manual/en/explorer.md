@@ -22,6 +22,7 @@ Layer, namespace, type; below a type the groups "Fields etc." and "Methods" and 
 - A click on the caret only opens or closes. A click on a type that is not selected selects it; a click on the selected type opens or closes it. Groups open and close on their own. Selecting never changes what else is open.
 - The filter above the tree keeps the types whose name contains the text, with their layer and namespace opened.
 - Keys: `↑` `↓` move, `→` opens (or goes to the first child), `←` closes (or goes to the parent), `Home` and `End` jump, `Enter` and `Space` select or toggle, `Ctrl+←` closes everything, `Ctrl+.` shows the selection.
+- At the right edge the tree shows two columns with a head: **Languages** (the short names of the languages) and **Count**. Drag the handle left of a column head (or use the arrow keys) to make the column wider or narrower; a double click restores the default width. The widths are remembered. In a narrow tree the numbers keep their room and the language tags give way first.
 
 The tree is virtual: it stays fast with hundreds of thousands of entries.
 

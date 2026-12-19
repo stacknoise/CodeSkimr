@@ -26,10 +26,13 @@ import {
   treeFilter,
   treeScroll,
 } from "./explorer";
-import { treeWidth } from "./layout";
+import { countWidth, languagesWidth, treeWidth } from "./layout";
+import { PIXEL_UNIT } from "../../shared/table/consts";
+import { Splitter } from "../../shared/layout/Splitter";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
-import { LANGUAGE_SHORT } from "./consts";
+import { LANGUAGE_SHORT, TREE_COUNT_VAR, TREE_LANGUAGES_VAR } from "./consts";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
@@ -123,7 +126,9 @@ function RowContent(props: { row: TreeRow }) {
           folded={row().expandable && !row().open}
         />
       </span>
-      <span class={styles.meta}>{row().meta}</span>
+      <span class={styles.meta} title={row().meta}>
+        {row().meta}
+      </span>
     </>
   );
 }
@@ -196,6 +201,22 @@ function Tools(props: { onReveal: () => void }) {
   );
 }
 
+/** The head of the two columns at the right edge. Each handle changes the width of the column on
+ * its right (a double click goes back to the first width); the widths are remembered. */
+function ColumnHead() {
+  return (
+    <div class={styles.head}>
+      <span class={styles.headName} />
+      <Splitter pane={languagesWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+      <span class={cx(styles.headCell, styles.headLanguages)}>
+        {t(I18N_KEYS.EXPLORER_TREE_COLUMN_LANGUAGES)}
+      </span>
+      <Splitter pane={countWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+      <span class={styles.headCell}>{t(I18N_KEYS.EXPLORER_TREE_COLUMN_COUNT)}</span>
+    </div>
+  );
+}
+
 /** The tall window that holds the rows in view. */
 function Window(props: {
   view: ReturnType<typeof useWindow<TreeRow>>;
@@ -220,6 +241,15 @@ function Window(props: {
   );
 }
 
+/** The width of the pane and, as custom properties, the widths of its two columns. */
+function paneStyle() {
+  return {
+    width: `${treeWidth.size()}${PIXEL_UNIT}`,
+    [TREE_LANGUAGES_VAR]: `${languagesWidth.size()}${PIXEL_UNIT}`,
+    [TREE_COUNT_VAR]: `${countWidth.size()}${PIXEL_UNIT}`,
+  };
+}
+
 /** The left column: filter, the two buttons and the tree (mock 2). The tree draws only the rows
  * in view (blueprint 15.5) and is one tab stop; its cursor moves with the arrow keys. */
 export function TreePane(props: {
@@ -234,11 +264,12 @@ export function TreePane(props: {
   return (
     <section
       class={styles.pane}
-      style={{ width: `${treeWidth.size()}px` }}
+      style={paneStyle()}
       aria-label={t(I18N_KEYS.EXPLORER_STRUCTURE_LABEL)}
     >
       <Tools onReveal={props.actions.onReveal} />
       <Show when={props.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
+      <ColumnHead />
       <div
         ref={view.attach}
         class={styles.rows}
