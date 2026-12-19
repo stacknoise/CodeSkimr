@@ -1,8 +1,12 @@
 //! Removing a main project with the choice what happens to its sub projects (ADR 0256).
 
 use std::num::NonZeroU32;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use codeskimr_application::ports::{ProjectGroups, ProjectRepository, SubProjectRequest};
+use codeskimr_application::error::CodedError;
+use codeskimr_application::ports::{
+    ProjectGroups, ProjectRemoval, ProjectRepository, SubProjectRequest,
+};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
     BranchName, FolderPath, GitUrl, ProjectId, ProjectName, ProjectSource, RelativePath,
@@ -132,27 +136,19 @@ fn a_project_without_sub_projects_needs_no_choice() {
 struct Failing<'a> {
     store: &'a SqliteStore,
     fail_at: usize,
-    seen: std::sync::atomic::AtomicUsize,
+    seen: AtomicUsize,
 }
 
-impl codeskimr_application::ports::ProjectRemoval for Failing<'_> {
-    fn remove_project(
-        &self,
-        id: ProjectId,
-    ) -> Result<(), codeskimr_application::error::CodedError> {
-        let count = self.seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+impl ProjectRemoval for Failing<'_> {
+    fn remove_project(&self, id: ProjectId) -> Result<(), CodedError> {
+        let count = self.seen.fetch_add(1, Ordering::SeqCst) + 1;
         if count >= self.fail_at {
-            return Err(codeskimr_application::error::CodedError::new(
-                ErrorCode::DiskFull,
-            ));
+            return Err(CodedError::new(ErrorCode::DiskFull));
         }
         self.store.remove_project(id)
     }
 
-    fn clone_users(
-        &self,
-        source: &ProjectSource,
-    ) -> Result<usize, codeskimr_application::error::CodedError> {
+    fn clone_users(&self, source: &ProjectSource) -> Result<usize, CodedError> {
         self.store.clone_users(source)
     }
 }
@@ -164,7 +160,7 @@ fn remove_failing_at(fail_at: usize) -> (SqliteStore, ProjectId, Vec<ProjectId>,
     let failing = Failing {
         store: &store,
         fail_at,
-        seen: std::sync::atomic::AtomicUsize::new(0),
+        seen: AtomicUsize::new(0),
     };
     let error = Remover {
         projects: &store,
