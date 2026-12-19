@@ -16,9 +16,9 @@ use serde::Serialize;
 use crate::consts::{
     LINE_JOIN, OVERVIEW_ASSIGN, OVERVIEW_ATTRIBUTE_MARKS, OVERVIEW_BLANK, OVERVIEW_BODY_OPEN,
     OVERVIEW_CLOSE, OVERVIEW_COMMA, OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS,
-    OVERVIEW_DOC_SEPARATOR, OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_MAX_WALKED,
-    OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES, OVERVIEW_SIGNATURE_MAX_CHARS,
-    OVERVIEW_SPACE,
+    OVERVIEW_DOC_SEPARATOR, OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE,
+    OVERVIEW_MAX_WALKED, OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES,
+    OVERVIEW_SIGNATURE_MAX_CHARS, OVERVIEW_SPACE,
 };
 use crate::explain_review_text::{name_matches, sensitive_patterns};
 
@@ -220,17 +220,18 @@ pub fn plain_signature(signature: &str) -> Option<String> {
 struct Scan {
     depth: usize,
     skipping: bool,
+    skip_depth: usize,
 }
 
 impl Scan {
     /// Handles one character; `false` means the signature ends here.
     fn step(&mut self, (chars, at): (&[char], usize), c: char, out: &mut String) -> bool {
-        let top = self.depth == 0;
-        if top && (c == OVERVIEW_BODY_OPEN || c == OVERVIEW_ASSIGN) {
+        if self.depth == 0 && (c == OVERVIEW_BODY_OPEN || c == OVERVIEW_ASSIGN) {
             return false;
         }
-        if c == OVERVIEW_ASSIGN && is_assignment(chars, at) {
+        if c == OVERVIEW_ASSIGN && !self.skipping && is_assignment(chars, at) {
             self.skipping = true;
+            self.skip_depth = self.depth;
             out.truncate(out.trim_end().len());
         }
         self.track(c);
@@ -240,16 +241,16 @@ impl Scan {
         true
     }
 
-    /// Updates depth and the skipping flag for one character.
+    /// Updates depth and the skipping flag for one character. A default value ends at a comma or
+    /// at the closing bracket of the list it stands in, never inside its own brackets.
     fn track(&mut self, c: char) {
-        if OVERVIEW_OPEN.contains(&c) {
-            self.depth += 1;
-        }
-        let closes = OVERVIEW_CLOSE.contains(&c);
-        if self.skipping && (c == OVERVIEW_COMMA || closes) {
+        let at_value_level = self.skipping && self.depth == self.skip_depth;
+        if at_value_level && (c == OVERVIEW_COMMA || OVERVIEW_LIST_CLOSE.contains(&c)) {
             self.skipping = false;
         }
-        if closes {
+        if OVERVIEW_OPEN.contains(&c) {
+            self.depth += 1;
+        } else if OVERVIEW_CLOSE.contains(&c) {
             self.depth = self.depth.saturating_sub(1);
         }
     }
@@ -396,6 +397,24 @@ mod tests {
             Some("public string Name".to_owned())
         );
         assert_eq!(plain_signature("int F() => 4"), Some("int F()".to_owned()));
+    }
+
+    #[test]
+    fn a_default_value_with_its_own_brackets_never_leaks() {
+        let plain = |text| plain_signature(text).unwrap_or_default();
+        assert_eq!(
+            plain("void F(int a = G(1, 4711), int b)"),
+            "void F(int a, int b)"
+        );
+        assert_eq!(
+            plain("void F(int[] a = [1, 4711], int b)"),
+            "void F(int[] a, int b)"
+        );
+        assert_eq!(
+            plain("void F(P a = new {X = 1, Y = 4711}, int b)"),
+            "void F(P a, int b)"
+        );
+        assert_eq!(plain("void F(int a = 4711)"), "void F(int a)");
     }
 
     #[test]

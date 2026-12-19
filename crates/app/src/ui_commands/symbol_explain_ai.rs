@@ -243,6 +243,7 @@ impl SymbolExplainAi {
         out.text_form = FORM_OVERVIEW;
         out.children = Some(overview.children);
         let path = code.detail.path.to_string();
+        // A unit has no lines of its own; the span is only a placeholder that nothing reads.
         let span = Span { first: 1, last: 1 };
         Ok(Previewed {
             out,

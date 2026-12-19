@@ -72,7 +72,7 @@ Der Reiter **Erklärung** zeigt den Code mit Zeilennummern neben einem **Ablaufd
 Wählen Sie im Explorer eine Funktion, Methode oder einen Konstruktor, dann erscheint über der Quelltext-Spalte der Schalter für die Erklärung.
 
 - Bei einer gewählten Funktion, Methode oder einem Konstruktor hat die Quelltext-Spalte einen Schalter **Quelltext | Erklärung**.
-- Bei einem Member, das keine Funktion ist (Feld, Eigenschaft, Konstante, Ereignis, Enum-Wert, Typalias, verschachtelter Typ), ist **Erklärung** wählbar, aber nur als KI-Erklärung; **Sequenz** ist ausgegraut. Bei Namespaces und Modulen sind beide ausgegraut; der Tooltip nennt den Grund, der Quelltext bleibt.
+- Bei einem Member, das keine Funktion ist (Feld, Eigenschaft, Konstante, Ereignis, Enum-Wert, Typalias, verschachtelter Typ), ist **Erklärung** wählbar, aber nur als KI-Erklärung; **Sequenz** ist ausgegraut. Bei Namespaces und Modulen ist **Erklärung** als KI-Erklärung einer Übersicht ihrer Kinder wählbar; **Sequenz** ist ausgegraut (der Tooltip nennt den Grund).
 - Der gewählte Reiter bleibt, wenn Sie eine andere Methode wählen.
 
 ### Aufbau
@@ -263,8 +263,8 @@ Ist sie eingerichtet, zeigt die Darstellung „KI-Erklärung“ den Code neben d
 
 **Welche Symbole sich erklären lassen**
 
-- Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Für Namespaces und Module gibt es keine Erklärung, sie haben keinen eigenen Text.
-- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen ist **Erklärung** ausgegraut.
+- Die KI erklärt Funktionen, Methoden und Konstruktoren, außerdem Typen (Klassen, Schnittstellen, Records, Structs, Enums) und Deklarationen ohne Rumpf (Felder, Eigenschaften, Konstanten, Ereignisse, Enum-Werte, Typaliase). Namespaces und Module haben keinen eigenen Text: die KI erklärt eine Übersicht ihrer direkten Kinder (Art, Name, Signatur ohne Werte, erste Dokuzeile). Es gehen weder Code noch Dateipfade hinaus; Kinder aus Dateien mit sensiblen Namen bleiben draußen, die Vorschau nennt die Zahl der Kinder in der Übersicht.
+- Wählen Sie einen Typ im Baum, zeigt die Typseite zwei Reiter: **Überblick** (Dokumentation, Kennzahlen und Tabelle der Member) und **Erklärung** (die KI erklärt den ganzen Typ). Bei Namespaces und Modulen zeigt **Erklärung** die Übersicht der Kinder.
 - Ist ein Typ länger als die Grenze `explain.ai.max_chars`, geht nur ein Überblick hinaus: die erste Zeile des Typs und die erste Zeile jedes Members, ohne Rümpfe. Die Vorschau sagt es. Ein Typ knapp unter der Grenze geht dagegen ganz hinaus, mit allen Rümpfen.
 - Für Typen und Deklarationen gibt es weder Ablaufdiagramm noch Sequenz noch Pseudocode; diese Einträge sind ausgegraut.
 

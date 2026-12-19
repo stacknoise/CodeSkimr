@@ -276,6 +276,24 @@ fn code_that_looks_like_it_holds_a_secret_is_never_sent() {
 }
 
 #[test]
+fn a_secret_in_the_name_of_a_child_stops_the_overview_of_its_namespace() {
+    let fixture = Fixture::new();
+    let text =
+        "namespace Demo;\n\npublic class ghp_0123456789abcdefghijklmnopqrstuvwxyz0123\n{\n}\n";
+    std::fs::write(fixture.root.path().join("app/Calculator.cs"), text).unwrap();
+    let project = added(&fixture);
+    let (command, recorder) = command(&fixture, switched_on);
+    let error = command
+        .answer(
+            principal::browser_client(),
+            &namespace_input(project, (false, None)),
+        )
+        .unwrap_err();
+    assert_eq!(error.code(), ErrorCode::CodeHoldsASecret);
+    nothing_was_sent(&recorder);
+}
+
+#[test]
 fn an_mcp_client_and_a_reader_do_not_hold_the_right() {
     let fixture = Fixture::new();
     let (project, add) = project_with_add(&fixture);

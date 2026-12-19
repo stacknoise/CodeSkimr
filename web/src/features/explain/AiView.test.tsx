@@ -150,7 +150,7 @@ describe("the view AI explanation", () => {
     chooseView(VIEW.ai);
     expect(await screen.findByText(/only an overview of its direct children/)).toBeVisible();
     expect(screen.getByText(/2 of 3 children/)).toBeVisible();
-    expect(screen.getByText(/1 children are left out/)).toBeVisible();
+    expect(screen.getByText(/1 child is left out/)).toBeVisible();
     expect(screen.getByText(/can be too small/)).toBeVisible();
     expect(screen.getByRole("option", { name: "Pseudocode" })).toBeDisabled();
   });

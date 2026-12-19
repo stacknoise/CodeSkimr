@@ -420,8 +420,7 @@ pub const EXPLAIN_AI_PARTIAL_MAX_BYTES: usize = 262_144;
 /// What stands between the names of the languages of the files of a unit.
 pub const LANGUAGE_JOIN: &str = ", ";
 
-/// The word of the digest for the text of a module overview (ADR 0259) is `SUBJECT_MODULE`; this is the
-/// most children the build of an overview walks before it cuts (a module can have a hundred thousand).
+/// The most children the build of an overview walks before it cuts (a module can have a hundred thousand).
 /// Fixed limit (ADR 0259 point 3): protects the time of a preview.
 pub const OVERVIEW_MAX_WALKED: usize = 5_000;
 /// Most characters the first documentation line of a child may have in an overview (ADR 0259 point 2).
@@ -448,9 +447,11 @@ pub const OVERVIEW_NOT_ASSIGN: [char; 5] = ['=', '>', '<', '!', ':'];
 /// Opens the body or the initializer of a declaration; the signature ends before it.
 pub const OVERVIEW_BODY_OPEN: char = '{';
 /// Opens a parameter list or a group of an attribute.
-pub const OVERVIEW_OPEN: [char; 3] = ['(', '[', '<'];
+pub const OVERVIEW_OPEN: [char; 4] = ['(', '[', '<', '{'];
 /// Closes a parameter list or a group of an attribute.
-pub const OVERVIEW_CLOSE: [char; 3] = [')', ']', '>'];
+pub const OVERVIEW_CLOSE: [char; 4] = [')', ']', '>', '}'];
+/// Closes the list a default value stands in (an angle bracket may be a comparison, so it does not).
+pub const OVERVIEW_LIST_CLOSE: [char; 3] = [')', ']', '}'];
 /// Separates two parameters.
 pub const OVERVIEW_COMMA: char = ',';
 /// Starts an attribute or an annotation at the front of a signature.

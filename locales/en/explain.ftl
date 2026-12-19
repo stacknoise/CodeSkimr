@@ -54,7 +54,10 @@ explain-ai-output-pseudocode = Pseudocode
 explain-ai-output-pseudocode-off = Pseudocode exists only for functions, methods and constructors.
 explain-ai-outline = This type is long, so only its first line and the first line of each member are sent, without the bodies.
 explain-ai-overview = No code is sent for a module or a namespace, only an overview of its direct children: the kind, the name, the signature without values and the first line of the documentation. {$shown} of {$total} children are in it.
-explain-ai-overview-left-out = {$count} children are left out because the name of their file marks it as sensitive.
+explain-ai-overview-left-out = { $count ->
+    [one] 1 child is left out because the name of its file marks it as sensitive.
+   *[other] {$count} children are left out because the name of their file marks it as sensitive.
+}
 explain-ai-overview-capped = The module has more children than the overview reads, so the number {$total} can be too small.
 explain-ai-pseudo-label = The AI pseudocode of { $name }
 explain-ai-pseudo-note = Lines of the pseudocode and of the code are linked: a click on one marks the other. The AI names the lines, so a link can be wrong.
