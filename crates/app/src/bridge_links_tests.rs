@@ -10,8 +10,8 @@ use codeskimr_application::ports::{BridgeSymbols, StoredSymbol};
 use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
 use codeskimr_codes::{Coded, ErrorCode};
 use codeskimr_domain::{
-    BranchName, FolderPath, GitUrl, Project, ProjectId, ProjectName, ProjectSource, SnapshotId,
-    SymbolId,
+    BranchName, Direction, FolderPath, GitUrl, Project, ProjectId, ProjectName, ProjectSource,
+    SnapshotId, SymbolId,
 };
 
 use codeskimr_domain::RelativePath;
@@ -242,4 +242,25 @@ fn the_rules_a_main_project_may_be_saved_with_must_name_its_sub_projects() {
         .check_main_rules(main.id, &rules("elsewhere").rule)
         .unwrap_err();
     assert_eq!(error.code(), ErrorCode::BridgeProjectUnknown);
+}
+
+#[test]
+fn the_cross_links_of_a_sub_project_wait_for_the_scans() {
+    let (_root, links, main) = main_with(&MAIN_RULES.replace("NAMES", "web"));
+    let report = links.main_report(&main).unwrap().unwrap();
+    let backend = ProjectId::new(report.subs[0].project);
+    let symbol = SymbolId::new(1);
+    assert_eq!(
+        links
+            .sub_uses(backend, symbol, Direction::Incoming)
+            .unwrap(),
+        []
+    );
+    // A project that is no sub project has none either.
+    assert_eq!(
+        links
+            .sub_uses(main.id, symbol, Direction::Incoming)
+            .unwrap(),
+        []
+    );
 }

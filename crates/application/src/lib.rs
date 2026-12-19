@@ -11,6 +11,7 @@ pub mod alerts;
 pub mod annotations;
 pub mod architecture_edit;
 pub mod bridge_main_report;
+pub mod bridge_main_view;
 pub mod bridge_report;
 pub mod bridge_shapes;
 pub mod bridge_uses;

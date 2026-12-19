@@ -89,3 +89,6 @@ usages-bridge-tip = Eine Brücken-Regel der Projektdatei legt diese Verknüpfung
 usages-bridge-title = Stellen über Brücken-Regeln
 usages-bridge-cut = Gezeigt werden die ersten { $shown } von { $total } Brücken-Verknüpfungen.
 usages-accuracy-bridged = Darüber hinaus nutzen { $count } Stellen das Symbol über eine Brücken-Regel. Sie sind vom Projekt deklariert, nicht geprüft und nicht in den Zahlen oben enthalten.
+usages-bridge-sub = Unterprojekt { $name }
+usages-bridge-sub-tip = Dieses Symbol liegt im Unterprojekt { $name }; es wird dort geöffnet.
+usages-bridge-cross = Brücken aus anderen Unterprojekten

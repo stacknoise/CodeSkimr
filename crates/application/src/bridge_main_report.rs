@@ -81,7 +81,7 @@ pub struct MainPorts<'a> {
 }
 
 /// The newest snapshot of every sub project of `main`, with its symbols when a rule names it.
-fn read_subs(
+pub(crate) fn read_subs(
     ports: &MainPorts<'_>,
     main: &Project,
     bridges: &Bridges,

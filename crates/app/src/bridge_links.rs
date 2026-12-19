@@ -4,12 +4,13 @@
 use std::sync::Arc;
 
 use codeskimr_application::bridge_main_report::{MainBridgeReport, MainPorts, main_bridge_report};
+use codeskimr_application::bridge_main_view::{CrossNeighbour, MainViews};
 use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
 use codeskimr_application::bridges_main::check_sides;
 use codeskimr_application::config::{BridgeRule, Bridges, Config, PROJECT_CONFIG_FILE};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository};
-use codeskimr_domain::{Project, ProjectId, SnapshotId};
+use codeskimr_domain::{Direction, Project, ProjectId, SnapshotId, SymbolId};
 
 use codeskimr_storage::SqliteStore;
 
@@ -22,6 +23,7 @@ pub(crate) struct StoredBridges {
     index: BridgeIndex,
     roots: ProjectRoots,
     main: Option<MainContext>,
+    views: MainViews,
 }
 
 /// What the bridges of a main project read besides the symbols (ADR 0256).
@@ -33,6 +35,18 @@ struct MainContext {
     stale_days: u32,
 }
 
+impl MainContext {
+    /// The ports of the main bridges, borrowed from this context.
+    fn ports(&self) -> MainPorts<'_> {
+        MainPorts {
+            projects: self.projects.as_ref(),
+            groups: self.groups.as_ref(),
+            index: self.index.as_ref(),
+            symbols: self.symbols.as_ref(),
+        }
+    }
+}
+
 impl StoredBridges {
     /// Links over the symbols that `symbols` reads, with the project files found by `roots`.
     pub(crate) fn new(symbols: Arc<dyn BridgeSymbols>, roots: ProjectRoots) -> Self {
@@ -40,6 +54,7 @@ impl StoredBridges {
             index: BridgeIndex::new(symbols),
             roots,
             main: None,
+            views: MainViews::default(),
         }
     }
 
@@ -109,12 +124,36 @@ impl BridgeLinks for StoredBridges {
         if main.groups.sub_projects(project.id)?.is_empty() {
             return Ok(None);
         }
-        let ports = MainPorts {
-            projects: main.projects.as_ref(),
-            groups: main.groups.as_ref(),
-            index: main.index.as_ref(),
-            symbols: main.symbols.as_ref(),
+        main_bridge_report(
+            &main.ports(),
+            project,
+            (&self.rules(project)?, main.stale_days),
+        )
+    }
+
+    fn sub_uses(
+        &self,
+        project: ProjectId,
+        symbol: SymbolId,
+        direction: Direction,
+    ) -> Result<Vec<CrossNeighbour>, CodedError> {
+        let Some(main) = &self.main else {
+            return Ok(Vec::new());
         };
-        main_bridge_report(&ports, project, (&self.rules(project)?, main.stale_days))
+        let Some(parent) = main
+            .groups
+            .placement(project)?
+            .and_then(|found| found.parent)
+        else {
+            return Ok(Vec::new());
+        };
+        let parent = main.projects.project(parent)?;
+        let bridges = self.rules(&parent)?;
+        if bridges.rule.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ports = main.ports();
+        let view = self.views.view(&ports, &parent, &bridges)?;
+        view.neighbours(&ports, (project, symbol), direction)
     }
 }

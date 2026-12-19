@@ -138,3 +138,14 @@ language = "typescript"
   oldest one (`oldest`), which is the one to scan again.
 - `bridges.show`, `codeskimr bridges` and `get_bridges` answer for a main project this way. The
   links are worked out when asked, nothing is kept in memory yet.
+
+### In the usages of a sub project (mock 109 C)
+
+The usages of a symbol of a sub project also list the bridge links of the main project that reach
+into another sub project: the row carries the chip "Sub project web", and a click on the name opens
+the symbol in the explorer of that sub project. A switch "Bridges from other sub projects" in the
+head of the bridge section hides them. They count in `bridged` and in the bridge hits of
+`usages.query`; the field `project` of such a hit names the sub project, and its layer is empty
+because the layers belong to the sub project it lies in. The links come from the newest scan of each
+sub project (`MainViews`, kept in memory until one of them has a newer one or the rules change);
+a main project whose rules cannot be read adds no links, the usages of the scan do not fail with it.

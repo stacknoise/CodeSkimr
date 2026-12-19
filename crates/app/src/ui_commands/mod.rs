@@ -597,7 +597,7 @@ fn register_views(
     let activity = &job_list(context);
     crate::sweep_jobs::show_sweeps(catalog, activity.clone());
     register_search(registry, catalog, (config, locations))?;
-    register_usages(registry, catalog, config.mcp.max_depth, locations)?;
+    register_usages(registry, catalog, config, locations)?;
     add(
         registry,
         RenamePreviewCommand {
@@ -1392,10 +1392,10 @@ fn register_search(
 fn register_usages(
     registry: &mut Registry,
     store: &Arc<SqliteStore>,
-    max_depth: u32,
+    config: &Config,
     locations: &Locations,
 ) -> Result<(), CodedError> {
-    let ports = usages_ports(store, max_depth, locations);
+    let ports = usages_ports(store, config, locations);
     add_shared!(registry, ports: ports, [UsagesQuery, SymbolSequence, UsagesCode]);
     Ok(())
 }
@@ -1666,7 +1666,7 @@ fn register_stats(
 
 fn usages_ports(
     store: &Arc<SqliteStore>,
-    max_depth: u32,
+    config: &Config,
     locations: &Locations,
 ) -> Arc<UsagesPorts> {
     Arc::new(UsagesPorts {
@@ -1677,12 +1677,13 @@ fn usages_ports(
         reports: store.clone(),
         bridges: Arc::new(ProjectBridges::new(
             store.clone(),
-            Arc::new(StoredBridges::new(
-                store.clone(),
+            Arc::new(StoredBridges::over_projects(
+                store,
                 ProjectRoots::new(locations),
+                config,
             )),
         )),
-        max_depth,
+        max_depth: config.mcp.max_depth,
         roots: ProjectRoots::new(locations).with_groups(store.clone()),
     })
 }
@@ -1765,7 +1766,7 @@ pub(crate) fn export_command(
             },
             symbol: ExplorerSymbol { ports: explorer },
             usages: UsagesQuery {
-                ports: usages_ports(store, config.mcp.max_depth, locations),
+                ports: usages_ports(store, config, locations),
             },
             explanations: codeskimr_screens::export_explanations::ExplanationParts {
                 answers: store.clone(),
