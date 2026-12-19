@@ -14,11 +14,12 @@ use codeskimr_domain::{SnapshotId, SymbolId};
 use serde::Serialize;
 
 use crate::consts::{
-    LINE_JOIN, OVERVIEW_ASSIGN, OVERVIEW_ATTRIBUTE_MARKS, OVERVIEW_BLANK, OVERVIEW_BODY_OPEN,
-    OVERVIEW_CLOSE, OVERVIEW_COMMA, OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS,
-    OVERVIEW_DOC_SEPARATOR, OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE,
-    OVERVIEW_MAX_WALKED, OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES,
-    OVERVIEW_SIGNATURE_MAX_CHARS, OVERVIEW_SPACE,
+    LINE_JOIN, OVERVIEW_ANGLE_CLOSE, OVERVIEW_ARROW_START, OVERVIEW_ASSIGN,
+    OVERVIEW_ATTRIBUTE_MARKS, OVERVIEW_BLANK, OVERVIEW_BODY_OPEN, OVERVIEW_CLOSE, OVERVIEW_COMMA,
+    OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS, OVERVIEW_DOC_SEPARATOR,
+    OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE, OVERVIEW_MAX_WALKED,
+    OVERVIEW_NOT_ASSIGN, OVERVIEW_OPEN, OVERVIEW_QUOTES, OVERVIEW_SIGNATURE_MAX_CHARS,
+    OVERVIEW_SPACE,
 };
 use crate::explain_review_text::{name_matches, sensitive_patterns};
 
@@ -234,7 +235,11 @@ impl Scan {
             self.skip_depth = self.depth;
             out.truncate(out.trim_end().len());
         }
-        self.track(c);
+        let arrow = at
+            .checked_sub(1)
+            .and_then(|i| chars.get(i))
+            .is_some_and(|p| OVERVIEW_ARROW_START.contains(p));
+        self.track(c, arrow);
         if !self.skipping {
             out.push(c);
         }
@@ -243,14 +248,14 @@ impl Scan {
 
     /// Updates depth and the skipping flag for one character. A default value ends at a comma or
     /// at the closing bracket of the list it stands in, never inside its own brackets.
-    fn track(&mut self, c: char) {
+    fn track(&mut self, c: char, arrow: bool) {
         let at_value_level = self.skipping && self.depth == self.skip_depth;
         if at_value_level && (c == OVERVIEW_COMMA || OVERVIEW_LIST_CLOSE.contains(&c)) {
             self.skipping = false;
         }
         if OVERVIEW_OPEN.contains(&c) {
             self.depth += 1;
-        } else if OVERVIEW_CLOSE.contains(&c) {
+        } else if OVERVIEW_CLOSE.contains(&c) && !(arrow && c == OVERVIEW_ANGLE_CLOSE) {
             self.depth = self.depth.saturating_sub(1);
         }
     }
@@ -415,6 +420,8 @@ mod tests {
             "void F(P a, int b)"
         );
         assert_eq!(plain("void F(int a = 4711)"), "void F(int a)");
+        assert_eq!(plain("f(a = g(x => 1, 4711), b)"), "f(a, b)");
+        assert_eq!(plain("f(a = g(x -> 1, 4711), b)"), "f(a, b)");
     }
 
     #[test]

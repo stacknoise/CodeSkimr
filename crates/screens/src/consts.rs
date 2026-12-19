@@ -450,6 +450,10 @@ pub const OVERVIEW_BODY_OPEN: char = '{';
 pub const OVERVIEW_OPEN: [char; 4] = ['(', '[', '<', '{'];
 /// Closes a parameter list or a group of an attribute.
 pub const OVERVIEW_CLOSE: [char; 4] = [')', ']', '>', '}'];
+/// The angle bracket that closes a group; after `=` or `-` it is an arrow, not a bracket.
+pub const OVERVIEW_ANGLE_CLOSE: char = '>';
+/// The characters that make a following `>` an arrow (`=>`, `->`).
+pub const OVERVIEW_ARROW_START: [char; 2] = ['=', '-'];
 /// Closes the list a default value stands in (an angle bracket may be a comparison, so it does not).
 pub const OVERVIEW_LIST_CLOSE: [char; 3] = [')', ']', '}'];
 /// Separates two parameters.
