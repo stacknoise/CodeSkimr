@@ -15,7 +15,8 @@ use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 
 use super::SqliteStore;
 use super::consts::{
-    PROJECT_ALL_CHILDREN, PROJECT_CHILDREN, PROJECT_INSERT_SUB, PROJECT_PLACEMENT,
+    ALL_CHILDREN_PATH, PROJECT_ALL_CHILDREN, PROJECT_CHILDREN, PROJECT_INSERT_SUB,
+    PROJECT_PLACEMENT,
 };
 use super::registry::{Registry, source_in};
 use crate::codec::{column_int, id_from};
@@ -66,7 +67,7 @@ impl Registry {
             Ok((
                 row.get::<_, i64>(0)?,
                 row.get::<_, i64>(1)?,
-                row.get::<_, String>(2)?,
+                row.get::<_, String>(ALL_CHILDREN_PATH)?,
             ))
         })?;
         let mut groups = codeskimr_application::ports::GroupList::new();

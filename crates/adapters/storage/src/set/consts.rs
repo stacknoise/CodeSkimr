@@ -319,6 +319,8 @@ pub const PROJECT_CHILDREN: &str =
 /// the order of registration: the number of the main project, the number of the sub project and
 /// its sub path.
 pub const PROJECT_ALL_CHILDREN: &str = "SELECT parent, number, sub_path FROM projects WHERE parent IS NOT NULL ORDER BY parent, number";
+/// The column of the sub path in the answer of [`PROJECT_ALL_CHILDREN`].
+pub const ALL_CHILDREN_PATH: usize = 2;
 /// Lets the sub projects of a main project stand alone: its number.
 pub const PROJECT_DETACH_CHILDREN: &str =
     "UPDATE projects SET parent = NULL, sub_path = '' WHERE parent = ?1";

@@ -331,7 +331,7 @@ fn a_registered_project_becomes_the_main_project_and_keeps_its_data() {
 #[test]
 fn the_groups_list_every_main_project_with_its_sub_projects_in_order() {
     let store = store();
-    assert!(store.groups().unwrap().is_empty());
+    assert_eq!(store.groups().unwrap(), Vec::new());
     let shop = store
         .add_group(
             name("shop"),
