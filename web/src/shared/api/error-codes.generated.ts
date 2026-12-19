@@ -147,6 +147,7 @@ export type ErrorCode =
   | "INS-501"
   | "INS-502"
   | "XPL-201"
+  | "XPL-203"
   | "XPL-202"
   | "XPL-501"
   | "XPL-204"
@@ -323,7 +324,8 @@ export const ERROR_CODES: Record<ErrorCode, ErrorCodeInfo> = {
   "INS-401": { id: "INS-401", name: "instruction_not_allowed", group: "INS", class: "permission", severity: "error", retryable: false, description: "Agents may not write instructions: the setting instructions.agent_write is off.", since: "1.1.0", deprecated: false, messageKey: "error-INS-401" },
   "INS-501": { id: "INS-501", name: "instruction_too_many", group: "INS", class: "limit", severity: "error", retryable: false, description: "The project holds the most instructions or open proposals that are allowed.", since: "1.1.0", deprecated: false, messageKey: "error-INS-501" },
   "INS-502": { id: "INS-502", name: "instruction_too_many_writes", group: "INS", class: "limit", severity: "error", retryable: true, description: "Too many instruction writes in the last minute; try again later.", since: "1.1.0", deprecated: false, messageKey: "error-INS-502" },
-  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code to explain: it is a type or a field, the project is a Git source and not a folder on this machine, or the lines do not exist any more (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-201": { id: "XPL-201", name: "symbol_has_no_body", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The symbol has no code of a kind that this view explains: the flow diagram, the sequence and the pseudocode need a function, method or constructor (ADR 0158, ADR 0228).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-201" },
+  "XPL-203": { id: "XPL-203", name: "source_not_on_machine", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The project is a Git source, so its code is not a folder on this machine and cannot be read to explain it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-203" },
   "XPL-202": { id: "XPL-202", name: "language_not_covered", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The language pack of the symbol has no flow.scm, or the code cannot be read into a flow, so the flow diagram is not offered for it (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-202" },
   "XPL-501": { id: "XPL-501", name: "file_too_long_to_explain", group: "XPL", class: "limit", severity: "error", retryable: false, description: "The file of the symbol has more lines than the explanation reads, so its flow diagram is not offered (ADR 0158).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-501" },
   "XPL-204": { id: "XPL-204", name: "review_not_in_memory", group: "XPL", class: "not_found", severity: "error", retryable: false, description: "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257).", since: "1.1.0", deprecated: false, messageKey: "error-XPL-204" },

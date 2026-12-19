@@ -18,7 +18,8 @@ The code is read from the project folder as it is now, the symbol comes from the
 
 ## Errors
 
-- `XPL-201` (`symbol_has_no_body`): the symbol is not a function, method or constructor, or the project is a Git source.
+- `XPL-201` (`symbol_has_no_body`): the flow diagram, the sequence or the pseudocode is asked for a symbol that is not a function, method or constructor (or the symbol is of no explainable kind).
+- `XPL-203` (`source_not_on_machine`): the project is a Git source, whose code is not in a folder on this machine, so no explanation can read it. The explorer greys out the flow diagram for a type or a declaration, with a tooltip.
 - `XPL-202` (`language_not_covered`): the language pack has no `flow.scm` (so far C#, TypeScript, TSX, JavaScript, Rust, Java, Kotlin, Go, PHP, C, C++ and Python), or the code cannot be read into a flow.
 - `XPL-301` (`file_changed_since_scan`): the file changed since the scan and the lines of the symbol no longer hold a body (a file that changed but still has the body gives `stale: true` and a diagram). A new scan helps.
 - `XPL-501` (`file_too_long_to_explain`): the file has more than 100000 lines.
