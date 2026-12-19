@@ -20,6 +20,7 @@ use crate::project_file::{
     project_file_of, read_project_file, require_version, update_project_file, version_of,
 };
 use crate::project_roots::ProjectRoots;
+use crate::rules_check::config_of;
 use crate::store_service::PerStore;
 
 /// The services built so far.
@@ -103,6 +104,7 @@ impl RepoFileAdoption for ProjectFiles {
         if text.trim().is_empty() {
             return Err(refused());
         }
+        config_of(&text)?;
         let local = self
             .roots
             .writable_file_dir(&project)?
@@ -120,47 +122,72 @@ impl RepoFileAdoption for ProjectFiles {
 #[cfg(test)]
 mod tests {
     use std::num::NonZeroU32;
+    use std::path::PathBuf;
 
     use codeskimr_codes::Coded;
-    use codeskimr_domain::{FolderPath, ProjectName};
+    use codeskimr_domain::{FolderPath, Project, ProjectName};
     use codeskimr_source::GitCache;
 
     use super::*;
+    use crate::locations::Locations;
     use crate::project_roots::tests::{git, locations};
 
     const TEXT: &str = "[[layers]]\nname = \"core\"\nnamespaces = [\"core\"]\n";
+    const OTHER: &str = "[scan]\nexcluded_folders = [\"bin\"]\n";
 
     fn refused(result: Result<(), CodedError>) -> bool {
         result.is_err_and(|error| error.code() == ErrorCode::RepoFileNotAdoptable)
     }
 
-    #[test]
-    fn the_file_of_the_repository_is_taken_over_once_and_only_into_an_empty_local_file() {
-        let root = tempfile::tempdir().unwrap();
+    /// The data folder under `root` and the store in it.
+    fn open(root: &tempfile::TempDir) -> (Locations, Arc<SqliteStore>) {
         let places = locations(root.path());
         let store = Arc::new(SqliteStore::open(&places.database(), NonZeroU32::MIN).unwrap());
+        (places, store)
+    }
+
+    /// A Git project in a fresh data folder, the folder of its clone (not made yet) and the
+    /// service over them.
+    fn shop() -> (tempfile::TempDir, ProjectFiles, Project, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let (places, store) = open(&root);
         let (source, url, branch) = git();
         let project = store
             .register_project(ProjectName::new("shop").unwrap(), source)
             .unwrap();
-        let files = ProjectFiles::new(store.clone(), ProjectRoots::new(&places));
-        assert!(refused(files.adopt(project.id)), "no clone yet");
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        let files = ProjectFiles::new(store, ProjectRoots::new(&places));
+        (root, files, project, clone)
+    }
+
+    #[test]
+    fn the_file_of_the_repository_is_taken_over_once_and_only_into_an_empty_local_file() {
+        let (_root, files, project, clone) = shop();
+        assert!(refused(files.adopt(project.id)), "no clone yet");
         std::fs::create_dir_all(&clone).unwrap();
         assert!(refused(files.adopt(project.id)), "no file in the clone");
         std::fs::write(clone.join(PROJECT_CONFIG_FILE), TEXT).unwrap();
         files.adopt(project.id).unwrap();
         assert_eq!(files.read(project.id).unwrap().text, TEXT);
-        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "changed = true\n").unwrap();
+        std::fs::write(clone.join(PROJECT_CONFIG_FILE), OTHER).unwrap();
         assert!(refused(files.adopt(project.id)), "a local file wins");
         assert_eq!(files.read(project.id).unwrap().text, TEXT);
     }
 
     #[test]
+    fn a_repository_file_that_is_no_valid_project_file_is_not_taken_over() {
+        let (_root, files, project, clone) = shop();
+        std::fs::create_dir_all(&clone).unwrap();
+        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "[layers\nbroken").unwrap();
+        let failure = files.adopt(project.id).unwrap_err();
+        assert_ne!(failure.code(), ErrorCode::RepoFileNotAdoptable);
+        assert_eq!(files.read(project.id).unwrap().text, "");
+    }
+
+    #[test]
     fn a_folder_project_has_nothing_to_take_over() {
         let root = tempfile::tempdir().unwrap();
-        let places = locations(root.path());
-        let store = Arc::new(SqliteStore::open(&places.database(), NonZeroU32::MIN).unwrap());
+        let (places, store) = open(&root);
         let folder = FolderPath::new(root.path().to_str().unwrap()).unwrap();
         let project = store
             .register_project(

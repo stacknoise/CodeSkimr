@@ -443,6 +443,9 @@ export const COMPACT_PHASE = {
   failed: "failed",
 } as const;
 
+/** What the page may offer for the ignored project file of a repository (crates/app/src/project_roots.rs). */
+export const IGNORED_REPO_FILE = { adoptable: "adoptable", localExists: "local_exists" } as const;
+
 /** The steps of taking over the project file of a repository. */
 export const ADOPT_PHASE = { idle: "idle", running: "running", done: "done" } as const;
 

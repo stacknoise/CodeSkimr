@@ -14,6 +14,16 @@ use codeskimr_source::GitCache;
 use crate::consts::PROJECT_FILES_DIR;
 use crate::locations::Locations;
 
+/// What the user may do about the project file of a repository that is ignored (ADR 0255).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IgnoredRepoFile {
+    /// The project has no local project file yet: the repository file can be taken over.
+    Adoptable,
+    /// The project has a local project file already, which alone counts.
+    LocalExists,
+}
+
 /// Finds the folder in which the files of a project lie.
 #[derive(Debug, Clone)]
 pub(crate) struct ProjectRoots {
@@ -62,15 +72,22 @@ impl ProjectRoots {
         }
     }
 
-    /// The name of the project file that the clone of a Git source holds, if it holds one. The
-    /// program ignores it and tells the user so (ADR 0255); a folder source never has one.
-    pub(crate) fn ignored_repo_file(&self, source: &ProjectSource) -> Option<&'static str> {
+    /// What there is to do about the project file that the clone of a Git source holds, if it
+    /// holds one: the program ignores it and tells the user so (ADR 0255), and offers to take it
+    /// over as long as the project has no local project file. A folder source never has one.
+    pub(crate) fn ignored_repo_file(&self, project: &Project) -> Option<IgnoredRepoFile> {
         let clone = self
-            .path_of(source)
-            .filter(|_| !matches!(source, ProjectSource::Folder(_)))?;
+            .path_of(&project.source)
+            .filter(|_| !matches!(project.source, ProjectSource::Folder(_)))?;
         std::fs::symlink_metadata(clone.join(PROJECT_CONFIG_FILE))
             .is_ok_and(|meta| meta.is_file())
-            .then_some(PROJECT_CONFIG_FILE)
+            .then_some(())?;
+        let local = std::fs::read_to_string(self.file_dir(project).join(PROJECT_CONFIG_FILE));
+        Some(if local.is_ok_and(|text| !text.trim().is_empty()) {
+            IgnoredRepoFile::LocalExists
+        } else {
+            IgnoredRepoFile::Adoptable
+        })
     }
 
     /// [`Self::writable_file_dir`] as the text type that readers and writers of source take.
@@ -223,13 +240,22 @@ pub(crate) mod tests {
         let roots = ProjectRoots::new(&places);
         let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
         std::fs::create_dir_all(&clone).unwrap();
-        assert_eq!(roots.ignored_repo_file(&source), None);
-        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "").unwrap();
-        assert_eq!(roots.ignored_repo_file(&source), Some(PROJECT_CONFIG_FILE));
         let project = shop(source);
+        assert_eq!(roots.ignored_repo_file(&project), None);
+        std::fs::write(clone.join(PROJECT_CONFIG_FILE), "").unwrap();
+        assert_eq!(
+            roots.ignored_repo_file(&project),
+            Some(IgnoredRepoFile::Adoptable)
+        );
         let dir = roots.file_dir(&project);
         assert_eq!(dir, places.data_dir.join(PROJECT_FILES_DIR).join("3"));
         assert!(!dir.starts_with(&clone));
+        let local = roots.writable_file_dir(&project).unwrap();
+        std::fs::write(local.join(PROJECT_CONFIG_FILE), "[scan]\n").unwrap();
+        assert_eq!(
+            roots.ignored_repo_file(&project),
+            Some(IgnoredRepoFile::LocalExists)
+        );
     }
 
     #[test]

@@ -152,8 +152,7 @@ describe("ProjectsScreen", () => {
 
   it("tells that a .codeskimr.toml in the repository of a Git project is ignored", async () => {
     serve({
-      "projects.list": () =>
-        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
     });
     render(() => <ProjectsScreen />);
     expect(
@@ -163,8 +162,7 @@ describe("ProjectsScreen", () => {
 
   it("takes the repository file over and scans the project again", async () => {
     serve({
-      "projects.list": () =>
-        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
       "projects.adopt_repo_file": () => answer({ project: 1 }),
       "projects.rescan": () => answer(rescanned(1)),
     });
@@ -178,8 +176,7 @@ describe("ProjectsScreen", () => {
 
   it("says why the repository file was not taken over and does not scan", async () => {
     serve({
-      "projects.list": () =>
-        answer([{ ...ROW, kind: "git", ignored_repo_file: ".codeskimr.toml" }]),
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "adoptable" }]),
       "projects.adopt_repo_file": () => answer({ code: "PRJ-112" }, 400),
     });
     render(() => <ProjectsScreen />);
@@ -187,6 +184,17 @@ describe("ProjectsScreen", () => {
     expect(await screen.findByText(/local project file already/)).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([path]) => String(path).endsWith("projects.rescan"))).toBe(
       false,
+    );
+  });
+
+  it("offers no take-over where the project has a local project file already", async () => {
+    serve({
+      "projects.list": () => answer([{ ...ROW, kind: "git", ignored_repo_file: "local_exists" }]),
+    });
+    render(() => <ProjectsScreen />);
+    await screen.findByText("The .codeskimr.toml in the repository is ignored");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Take over the repository file" })).toBeNull(),
     );
   });
 

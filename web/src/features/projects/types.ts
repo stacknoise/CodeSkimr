@@ -112,7 +112,7 @@ export interface ProjectRow {
   interrupted?: boolean;
   /** The name of the project file that the repository of a Git project holds and CodeSkimr ignores
    * (ADR 0255), `null` if there is none; absent in an export. */
-  ignored_repo_file?: string | null;
+  ignored_repo_file?: "adoptable" | "local_exists" | null;
   /** The files the newest scan left out, as far as it names them; absent in an export. */
   left_out?: LeftOutFile[];
   /** How many more files it left out than `left_out` names. */

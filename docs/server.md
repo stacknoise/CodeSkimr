@@ -183,7 +183,7 @@ The server holds at most 256 connections; a further client waits in the backlog 
 
 ## `projects.adopt_repo_file`: take the repository file over (ADR 0255)
 
-`projects.adopt_repo_file` takes `{ "project": <id> }` of a Git project and copies the `.codeskimr.toml` of its clone once into the local project file (`<data folder>/project-files/<id>/`), if that file does not exist yet. The answer is `{ "project": <id> }`. The text is not changed and the file in the repository stays ignored. It needs the permission `manage`. `PRJ-112` says that the project is no Git project, its clone holds no such file, or a local project file exists already; `CFG-104` that the local file cannot be written. The page of the project offers it as a button in the notice about the ignored file and scans the project again after it.
+`projects.adopt_repo_file` takes `{ "project": <id> }` of a Git project and copies the `.codeskimr.toml` of its clone once into the local project file (`<data folder>/project-files/<id>/`), if that file does not exist yet. The answer is `{ "project": <id> }`. The text is not changed and the file in the repository stays ignored. It needs the permission `manage`. `PRJ-112` says that the project is no Git project, its clone holds no such file, or a local project file exists already; `CFG-104` that the local file cannot be written. The text must be a valid project file (`CFG-101`/`CFG-102`/`CFG-103` otherwise, nothing is written). `projects.list` tells in `ignored_repo_file` what the page may offer: `adoptable` (a repository file and no local file: the page shows the button and scans the project again after it), `local_exists` (only the notice) or `null`.
 
 ## `projects.browse`: folders for sub projects (ADR 0256)
 

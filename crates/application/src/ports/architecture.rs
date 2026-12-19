@@ -50,6 +50,7 @@ pub trait RepoFileAdoption: Send + Sync {
     ///
     /// # Errors
     /// - `PRJ-201` for an unknown project.
+    /// - `CFG-101`/`CFG-102`/`CFG-103` if the file of the repository is no valid project file.
     /// - `PRJ-112` if the project is no Git project, its repository has no such file, or it has a
     ///   local project file already.
     /// - `CFG-104` if the local file cannot be written.

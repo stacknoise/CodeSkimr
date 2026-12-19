@@ -18,6 +18,7 @@ import { BareButton, Button, PrimaryButton } from "../../shared/ui/Button";
 import { ARIA_ROLE } from "../../shared/ui/consts";
 import {
   ADOPT_PHASE,
+  IGNORED_REPO_FILE,
   AT_SIGN,
   PANEL_ID,
   TAB_ID,
@@ -203,11 +204,13 @@ function RepoFileNotice(props: { row: ProjectRow }) {
         <Show when={failureOf(adopt.state())}>
           {(failure) => <ErrorNote message={errorText(failure().code)} code={failure().code} />}
         </Show>
-        <div>
-          <Button disabled={busy()} onClick={() => void adopt.run()}>
-            {t(I18N_KEYS.PROJECTS_REPO_FILE_ADOPT)}
-          </Button>
-        </div>
+        <Show when={props.row.ignored_repo_file === IGNORED_REPO_FILE.adoptable}>
+          <div>
+            <Button disabled={busy()} onClick={() => void adopt.run()}>
+              {t(I18N_KEYS.PROJECTS_REPO_FILE_ADOPT)}
+            </Button>
+          </div>
+        </Show>
       </div>
     </Show>
   );
