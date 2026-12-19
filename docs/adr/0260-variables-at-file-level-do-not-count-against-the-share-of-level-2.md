@@ -1,6 +1,6 @@
 # 0260 – Variables at file level do not count against the share of level 2
 
-Status: proposed (the product owner asked on 2026-12-19 whether the failed import of a language with little code cannot be fixed at its cause; the label `blueprint-change` applies because rule 6 and 7 of `docs/level2-import.md` change). Follow-up of ADR 0170 and ADR 0254.
+Status: accepted (decision of Anton of 2026-12-19, card "ADR 0260"; the product owner asked on 2026-12-19 whether the failed import of a language with little code cannot be fixed at its cause; the label `blueprint-change` applies because rule 6 and 7 of `docs/level2-import.md` change). Follow-up of ADR 0170 and ADR 0254.
 
 ## Context
 
