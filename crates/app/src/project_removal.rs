@@ -82,9 +82,7 @@ impl Remover<'_> {
     fn delete_all(&self, targets: Vec<ProjectId>) -> Result<Option<String>, CodedError> {
         let mut left_behind = None;
         for (done, target) in targets.into_iter().enumerate() {
-            left_behind = self
-                .delete(target)
-                .map_err(|error| partial(done, error))?;
+            left_behind = self.delete(target).map_err(|error| partial(done, error))?;
         }
         Ok(left_behind)
     }
