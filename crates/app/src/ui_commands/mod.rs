@@ -668,7 +668,7 @@ fn register_conventions(
         found: Found::default(),
     });
     add_shared!(registry, ports: ports, [ConventionsCheck]);
-    register_conventions_findings(registry, ports.clone())?;
+    register_conventions_findings(registry, ports.clone(), ports.index.clone())?;
     register_exports(registry, &ports, locations)?;
     add_shared!(registry, ports: ports, [ConventionsRules, ConventionsSet]);
     add_shared!(registry, ports: ports, [ConventionsBaseline, ConventionsBaselineEntries, ConventionsBaselineEdit]);

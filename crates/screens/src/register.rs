@@ -32,9 +32,10 @@ use crate::test_reach::{TestsForSymbol, TestsUntested};
 pub fn register_conventions_findings(
     registry: &mut Registry,
     source: Arc<dyn KeptFindings>,
+    index: Arc<dyn CodeIndex>,
 ) -> Result<(), CodedError> {
     registry
-        .register(ConventionsFindings { source })
+        .register(ConventionsFindings { source, index })
         .map_err(CodedError::caused_by)
 }
 

@@ -21,6 +21,7 @@ import { splitName } from "../change/names";
 import { showInExplorer } from "../rules/jump";
 import { SOURCE_KIND } from "../projects/consts";
 import { count } from "../projects/format";
+import { projectLanguages } from "../projects/languages";
 import { projects } from "../projects/projects";
 import {
   COLUMN,
@@ -368,6 +369,7 @@ function keepFindingsLoaded(props: { project: number; answer: ConventionsOut }):
         () => props.answer,
         () => findingFilter().rule,
         () => findingFilter().severity,
+        () => findingFilter().language,
         sortOfFindings,
         showKnown,
       ],
@@ -416,6 +418,7 @@ function Findings(props: { project: number; answer: ConventionsOut }) {
       <FindingsFilter
         rules={findingRules()}
         severities={findingSeverities()}
+        languages={projectLanguages(props.project)}
         shown={findingsShown()}
         listed={findingsListed()}
       />

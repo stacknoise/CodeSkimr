@@ -14,6 +14,7 @@ import { failed } from "../explorer/failure";
 import { count } from "../projects/format";
 import type { ProjectRow } from "../projects/types";
 import { BareButton } from "../../shared/ui/Button";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { Select } from "../../shared/ui/Select";
 import {
   ALL_PATTERNS,
@@ -32,7 +33,9 @@ import {
   patternFilter,
   pickedGroup,
   pickGroup,
+  placesLanguage,
   placesSort,
+  setPlacesLanguage,
   setPlacesSort,
 } from "./patterns";
 import { sortPlaces } from "./placesOrder";
@@ -179,6 +182,20 @@ function Filter(props: { places: readonly PatternPlace[] }) {
   );
 }
 
+/** The hint of the page and the choice of the language the places are cut to. */
+function PlacesLanguage(props: { row: ProjectRow }) {
+  return (
+    <>
+      <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
+      <LanguageSelect
+        languages={props.row.languages.map((info) => info.language)}
+        value={placesLanguage()}
+        onChange={setPlacesLanguage}
+      />
+    </>
+  );
+}
+
 /** What the search could not do: the languages it does not judge and the places it left out. */
 function Notes(props: { notJudged: readonly string[]; leftOut: number }) {
   return (
@@ -217,7 +234,7 @@ export function PlacesTab(props: {
     <div class={styles.places}>
       <div class={styles.placesMain}>
         {props.head}
-        <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
+        <PlacesLanguage row={props.row} />
         <Show when={answer.error}>
           {(error) => (
             <NoticeBox

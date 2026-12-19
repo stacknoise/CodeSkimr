@@ -6,13 +6,19 @@ import { RULE_ALL, SEVERITY_ALL } from "./consts";
 import { SEVERITY_LABEL } from "./severity";
 import { sortedOptions } from "../../shared/ui/sortedOptions";
 import { Button } from "../../shared/ui/Button";
+import { LanguageSelect } from "../../shared/ui/LanguageSelect";
 import { Select } from "../../shared/ui/Select";
 import type { FindingFilter } from "./order";
 import type { Severity } from "./types";
 import styles from "./FindingsFilter.module.css";
 import { TextInput } from "../../shared/ui/TextInput";
 
-const NO_FILTER: FindingFilter = { text: "", rule: RULE_ALL, severity: SEVERITY_ALL };
+const NO_FILTER: FindingFilter = {
+  text: "",
+  rule: RULE_ALL,
+  severity: SEVERITY_ALL,
+  language: null,
+};
 const [filter, setFilter] = createSignal<FindingFilter>(NO_FILTER);
 
 /** What the filter over the findings asks for now. The address holds it (ADR 0157): it is kept for going back, and a click in the sidebar starts with the defaults. */
@@ -22,7 +28,10 @@ export const setFindingFilter = setFilter;
 
 /** Whether the filter lets anything out. */
 const isFiltering = () =>
-  filter().text !== "" || filter().rule !== RULE_ALL || filter().severity !== SEVERITY_ALL;
+  filter().text !== "" ||
+  filter().rule !== RULE_ALL ||
+  filter().severity !== SEVERITY_ALL ||
+  filter().language !== null;
 
 /** The text of a rule in the choice: its code and what it says. */
 function ruleText(code: string): string {
@@ -71,11 +80,27 @@ function SeverityChoice(props: { severities: readonly Severity[] }) {
   );
 }
 
+/** The button that clears the filter; it waits while nothing is filtered. */
+function ResetButton() {
+  return (
+    <Button
+      disabled={!isFiltering()}
+      title={t(
+        isFiltering() ? I18N_KEYS.CONVENTIONS_FILTER_RESET : I18N_KEYS.CONVENTIONS_FILTER_RESET_OFF,
+      )}
+      onClick={() => setFilter(NO_FILTER)}
+    >
+      {t(I18N_KEYS.CONVENTIONS_FILTER_RESET)}
+    </Button>
+  );
+}
+
 /** The filter row over the table of findings: a search in function and path, a choice of rule and
  * one of severity (alphabetical) and the button that clears both. */
 export function FindingsFilter(props: {
   rules: readonly string[];
   severities: readonly Severity[];
+  languages: readonly string[];
   shown: number;
   listed: number;
 }) {
@@ -90,17 +115,12 @@ export function FindingsFilter(props: {
       />
       <RuleChoice rules={props.rules} />
       <SeverityChoice severities={props.severities} />
-      <Button
-        disabled={!isFiltering()}
-        title={t(
-          isFiltering()
-            ? I18N_KEYS.CONVENTIONS_FILTER_RESET
-            : I18N_KEYS.CONVENTIONS_FILTER_RESET_OFF,
-        )}
-        onClick={() => setFilter(NO_FILTER)}
-      >
-        {t(I18N_KEYS.CONVENTIONS_FILTER_RESET)}
-      </Button>
+      <LanguageSelect
+        languages={props.languages}
+        value={filter().language}
+        onChange={(language) => setFilter({ ...filter(), language })}
+      />
+      <ResetButton />
       <span class={styles.count}>
         {t(I18N_KEYS.CONVENTIONS_FILTER_COUNT, {
           shown: props.shown,

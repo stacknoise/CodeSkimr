@@ -55,6 +55,7 @@ Die Tabelle zeigt je Fundstelle das Muster, das Symbol, seine Datei, seine Rolle
 
 ### Bedienung
 
+- Das Auswahlfeld **Sprache** zeigt nur Stellen in Dateien einer Programmiersprache des Projekts.
 - Der Musterfilter schränkt die Liste ein, und der Zählknopf neben einem Muster im Katalog öffnet die Seite für dieses Muster.
 - Ein Klick auf eine Zeile zeigt die Rollen der ganzen Stelle in der Spalte rechts.
 - Ein Klick auf den Namen eines Symbols öffnet es im Explorer.
