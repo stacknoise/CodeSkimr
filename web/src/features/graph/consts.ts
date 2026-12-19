@@ -168,6 +168,9 @@ export const BOX_COLOR_PROPERTY = "border-left-color";
 export const TRANSLATE = "translate(";
 export const SCALE = ") scale(";
 export const SEPARATOR = ", ";
+
+/** The separator of a list whose items wrap on their own: the comma stays behind its item. */
+export const SEPARATOR_TRIMMED = ",";
 export const END = ")";
 /** The start of the SVG transform that turns something. */
 export const ROTATE = "rotate(";
