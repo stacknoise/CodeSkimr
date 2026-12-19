@@ -76,7 +76,7 @@ mod tests {
         let mut both = subs();
         both[1].symbols[0].qualified_name = "Orders.GetOne".to_owned();
         let pairs = pairs_of(&link_main(&rules, &both));
-        assert!(!pairs.is_empty());
+        assert_ne!(pairs, Vec::new());
         assert!(pairs.iter().all(|(from, to)| from != to));
     }
 
