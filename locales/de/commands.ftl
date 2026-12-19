@@ -306,3 +306,5 @@ command-tests-for-symbol-title = Tests eines Symbols anzeigen
 command-tests-for-symbol-description = Listet die Tests, die ein Symbol erreichen, nächster zuerst, mit den Schritten und dem ersten Symbol auf dem Weg.
 command-conventions-findings-title = Funde der Konventionsprüfung anzeigen
 command-conventions-findings-description = Listet ein Fenster der Funde der letzten Konventionsprüfung eines Ordnerprojekts. Filter (Text, Regel, Schwere, bekannte Funde) und Sortierung laufen auf dem Server über alle Funde, bevor das Fenster geschnitten wird. Braucht das Recht, Quelltext zu lesen.
+command-projects-browse-title = Ordner nach Unterprojekten durchsuchen
+command-projects-browse-description = Durchläuft einen Ordner wie ein Scan, ohne etwas zu analysieren oder zu speichern, und nennt je Ordner die Zahl der Dateien und Codezeilen, die Sprachen und die Markierungsdateien (etwa Cargo.toml oder eine .csproj-Datei). Ordner, die ein vorhandenes Unterprojekt sperrt, sind gekennzeichnet.

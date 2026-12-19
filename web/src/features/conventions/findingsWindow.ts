@@ -67,6 +67,7 @@ function input(question: FindingsQuestion, offset: number): Record<string, unkno
     text: filter.text,
     rule: filter.rule === RULE_ALL ? undefined : filter.rule,
     severity: filter.severity === SEVERITY_ALL ? undefined : filter.severity,
+    language: filter.language ?? undefined,
     show_known: question.showKnown,
     sort: sort?.column,
     descending: sort === null ? undefined : sort.direction === SORT_DIRECTION.descending,

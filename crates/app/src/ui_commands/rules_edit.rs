@@ -159,6 +159,7 @@ impl Command for RulesPreview {
                 layers: &config.project_layers(),
                 baseline: baseline.as_ref(),
                 holdable: true,
+                files: None,
             },
             snapshot.map(|snapshot| snapshot.id),
         )

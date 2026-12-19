@@ -675,7 +675,7 @@ fn register_conventions(
         found: Found::default(),
     });
     add_shared!(registry, ports: ports, [ConventionsCheck]);
-    register_conventions_findings(registry, ports.clone())?;
+    register_conventions_findings(registry, ports.clone(), ports.index.clone())?;
     register_exports(registry, &ports, locations)?;
     add_shared!(registry, ports: ports, [ConventionsRules, ConventionsSet]);
     add_shared!(registry, ports: ports, [ConventionsBaseline, ConventionsBaselineEntries, ConventionsBaselineEdit]);
@@ -1272,8 +1272,7 @@ fn register_pattern_tools(
     )
 }
 
-/// The commands of the scope of a project (ADR 0102), the one that inspects a folder before it is
-/// a project (ADR 0113) and the one that finds the design patterns of a project (ADR 0152).
+/// The commands of the scope (ADR 0102), the folder inspection and browse and the patterns.
 pub(crate) fn register_scope(
     registry: &mut Registry,
     catalog: &Arc<SqliteStore>,
@@ -1296,6 +1295,7 @@ pub(crate) fn register_scope(
             locations: locations.clone(),
         },
     )?;
+    crate::screens_wiring::register_browse(registry, config, locations)?;
     add(
         registry,
         ScopeSet {

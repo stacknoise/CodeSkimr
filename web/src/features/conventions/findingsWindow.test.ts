@@ -7,7 +7,7 @@ vi.mock("../../shared/api/commands", () => ({ runCommand: run }));
 const PROJECT = 1;
 const QUESTION = {
   project: PROJECT,
-  filter: { text: "", rule: "", severity: "" },
+  filter: { text: "", rule: "", severity: "", language: null },
   sort: null,
   showKnown: false,
 };

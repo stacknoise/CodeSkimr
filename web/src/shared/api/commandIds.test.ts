@@ -15,6 +15,8 @@ const LIST_END = "];";
  * command either gets a call in the web code or a line here. */
 const NOT_CALLED_BY_WEB: Record<string, string> = {
   "mcp_log.export": "the export of the MCP log is a command of the console",
+  "projects.browse":
+    "the folder tree of the dialog for sub projects comes with the UI package of ADR 0256",
   "scans.compare":
     "the screen of the changes asks `scans.impact`, which holds everything this one answers",
   // The screens of the AI code review follow with the packages 2 to 4 of ADR 0257; each package

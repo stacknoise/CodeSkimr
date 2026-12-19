@@ -13,4 +13,6 @@ export interface FindingFilter {
   rule: string;
   /** The severity word a finding must have, `SEVERITY_ALL` for every one. */
   severity: string;
+  /** The language the findings are cut to; `null` for all. */
+  language: string | null;
 }

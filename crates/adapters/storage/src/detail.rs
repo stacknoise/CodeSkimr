@@ -10,6 +10,8 @@ use codeskimr_domain::{
     NamespaceGraph, ProbableEdge, ProjectId, QualifiedName, RelativePath, Snapshot, SnapshotId,
     Symbol, SymbolId, SymbolName,
 };
+use std::collections::BTreeSet;
+
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::codec::{Cols, SpanColumns, column_int, id_from, label_from, small_from};
@@ -266,6 +268,22 @@ fn file_in_snapshot(conn: &Connection, snapshot: i64, path: &RelativePath) -> St
     Ok(found.is_some())
 }
 
+/// The paths of the files of one language in a snapshot.
+fn language_files(
+    conn: &Connection,
+    snapshot: SnapshotId,
+    language: &LanguageId,
+) -> StorageResult<BTreeSet<String>> {
+    let paths = conn
+        .prepare_cached(sql::LANGUAGE_FILES)?
+        .query_map(
+            params![column_int(snapshot.get())?, language.as_str()],
+            |row| row.get(0),
+        )?
+        .collect::<Result<BTreeSet<String>, _>>()?;
+    Ok(paths)
+}
+
 /// The hash of the content of a file of a snapshot, `None` if the snapshot has no such file.
 fn file_hash(
     conn: &Connection,
@@ -297,6 +315,15 @@ impl CodeIndex for ProjectDb {
         path: &RelativePath,
     ) -> Result<bool, CodedError> {
         self.read(|conn| file_in_snapshot(conn, column_int(snapshot.get())?, path))
+            .map_err(CodedError::from)
+    }
+
+    fn language_files(
+        &self,
+        snapshot: SnapshotId,
+        language: &LanguageId,
+    ) -> Result<BTreeSet<String>, CodedError> {
+        self.read(|conn| language_files(conn, snapshot, language))
             .map_err(CodedError::from)
     }
 

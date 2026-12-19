@@ -10,7 +10,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { BareButton, Button } from "../../shared/ui/Button";
 import { MOVE_KEYS, RADIO_ROLE, RADIO_SELECTOR, TITLE_ID, type View, VIEW } from "./consts";
 import { aiStatus, loadAiStatus } from "./aiSetup";
-import { chooseView, explainView, flowOff, setChoosingView } from "./explain";
+import { chooseView, explainView, flowOff, flowOffForKind, setChoosingView } from "./explain";
 import { openAiSettings } from "./setup";
 import styles from "./Explain.module.css";
 
@@ -55,7 +55,7 @@ function moveAmongOptions(event: KeyboardEvent & { currentTarget: HTMLElement })
 /** Why an option cannot be chosen now, `null` if it can. The AI explanation needs its setup. */
 function offOf(option: Option): MessageKey | null {
   if (option.id === VIEW.flow && flowOff()) {
-    return I18N_KEYS.EXPLAIN_FLOW_OFF;
+    return flowOffForKind() ? I18N_KEYS.EXPLAIN_FLOW_OFF_KIND : I18N_KEYS.EXPLAIN_FLOW_OFF;
   }
   if (option.id === VIEW.ai && aiStatus()?.ready !== true) {
     return I18N_KEYS.EXPLAIN_OPTION_AI_OFF_SETUP;

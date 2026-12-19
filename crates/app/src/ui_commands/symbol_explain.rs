@@ -284,7 +284,9 @@ impl SymbolExplain {
         access::require(&principal, Permission::ReadSource)?;
         let explorer = &self.ports.explorer;
         let project = explorer.projects.project(ProjectId::new(input.project))?;
-        let root = explorer.roots.of_or(&project, ErrorCode::SymbolHasNoBody)?;
+        let root = explorer
+            .roots
+            .of_or(&project, ErrorCode::SourceNotOnMachine)?;
         let snapshot = explorer.newest(input.project)?.id;
         let detail = self.find(snapshot, input)?;
         if !accepts(detail.symbol.kind) {
@@ -485,6 +487,6 @@ impl ReviewReader for ExplainReader {
         self.0
             .explorer
             .roots
-            .of_or(&found, ErrorCode::SymbolHasNoBody)
+            .of_or(&found, ErrorCode::SourceNotOnMachine)
     }
 }

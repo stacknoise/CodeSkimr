@@ -214,3 +214,13 @@ pub const LOG_CODE: &str = "code";
 pub const BINARY_MARKER: u8 = 0;
 /// Longest line text of a mention, in characters.
 pub const MENTION_TEXT_CHARS: usize = 240;
+
+/// Read buffer size when counting the lines of a file, in bytes.
+/// Fixed limit (ADR 0221): internal buffer size, no user effect.
+pub const BROWSE_BUFFER_BYTES: usize = 64 * 1024;
+
+/// The byte that ends a line.
+pub const LINE_BREAK: u8 = b'\n';
+
+/// Start of a marker file name that stands for every name with the same ending (`*.csproj`).
+pub const MARKER_SUFFIX_STAR: &str = "*";

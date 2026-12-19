@@ -13,6 +13,7 @@ The screen **Rules** (left bar) checks the architecture rules of your project fi
 
 A violation is a symbol that reaches a symbol it must not reach, with every place.
 
+- The field **Language** above the buttons shows only violations that have at least one place in a file of the chosen language. The numbers at the top follow the choice; the resolved baseline entries stay as they are.
 - Both names are links that show the symbol in the explorer; for a ring every module of the ring is such a link, and the link **Show in the graph** comes with it. A name that the last snapshot does not know is off, with the hint to scan again.
 - The arrow at the left of a violation opens an explanation below it: why it is a violation (for a layer rule, which layer each side belongs to and what the layer may use) and every place of the reference. In the console, `codeskimr rules --explain` lists every place.
 - **Update baseline** writes all current violations as known into the baseline (`.codeskimr-baseline.toml`). The CI (`codeskimr rules`) then fails only for new ones. The card at the top shows how many violations the baseline knows, and every known violation carries the mark “known”.
@@ -69,7 +70,7 @@ The screen "Conventions" (its own item in the left bar, next to "Rules") checks 
 
 **Check now** starts it for the whole folder of the project. A large project takes about as long as the analysis of a scan. The strip shows how many files were checked, how many findings there are and how many files could not be analysed.
 
-Above the table you filter the findings by text, by rule and by severity (error, note, warning; only severities that occur among the findings are offered). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. The program filters and sorts all findings, however many there are, and shows them 100 at a time; "Show more" under the table loads the next ones. Each finding has these buttons:
+Above the table you filter the findings by text, by rule, by severity (error, note, warning; only severities that occur among the findings are offered) and by language (only findings in files of one programming language of the project). The filter is kept in the address of the page and survives going back. The findings are in a table that you can sort by every column and whose columns you can widen. The program filters and sorts all findings, however many there are, and shows them 100 at a time; "Show more" under the table loads the next ones. Each finding has these buttons:
 
 | Button       | Effect                                                                                                                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

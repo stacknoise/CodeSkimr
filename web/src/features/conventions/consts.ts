@@ -147,6 +147,7 @@ export const ADDRESS = {
   text: "q",
   rule: "rule",
   severity: "severity",
+  language: "language",
   sort: "sort",
   rulesSort: "rsort",
 } as const;

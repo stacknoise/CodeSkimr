@@ -6,7 +6,7 @@ describe("address of the screen Conventions (ADR 0157)", () => {
   it("reads the defaults from an empty query", () => {
     expect(readConventionsAddress(new URLSearchParams())).toEqual({
       tab: TAB.check,
-      filter: { text: "", rule: RULE_ALL, severity: SEVERITY_ALL },
+      filter: { text: "", rule: RULE_ALL, severity: SEVERITY_ALL, language: null },
       sort: null,
       rulesSort: null,
     });
@@ -16,7 +16,7 @@ describe("address of the screen Conventions (ADR 0157)", () => {
     window.history.replaceState(null, "", "/conventions");
     const now = {
       tab: TAB.rules,
-      filter: { text: "money", rule: "CHK-101", severity: "warning" },
+      filter: { text: "money", rule: "CHK-101", severity: "warning", language: "csharp" },
       sort: { column: "rule", direction: "ascending" },
       rulesSort: { column: "on", direction: "descending" },
     } as const;
@@ -29,6 +29,6 @@ describe("address of the screen Conventions (ADR 0157)", () => {
     expect(read.tab).toBe(TAB.check);
     expect(read.sort).toBeNull();
     expect(read.rulesSort).toBeNull();
-    expect(read.filter).toEqual({ text: "", rule: "", severity: "" });
+    expect(read.filter).toEqual({ text: "", rule: "", severity: "", language: null });
   });
 });
