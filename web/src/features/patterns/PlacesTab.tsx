@@ -182,17 +182,14 @@ function Filter(props: { places: readonly PatternPlace[] }) {
   );
 }
 
-/** The hint of the page and the choice of the language the places are cut to. */
+/** The choice of the language the places are cut to. */
 function PlacesLanguage(props: { row: ProjectRow }) {
   return (
-    <>
-      <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
-      <LanguageSelect
-        languages={props.row.languages.map((info) => info.language)}
-        value={placesLanguage()}
-        onChange={setPlacesLanguage}
-      />
-    </>
+    <LanguageSelect
+      languages={props.row.languages.map((info) => info.language)}
+      value={placesLanguage()}
+      onChange={setPlacesLanguage}
+    />
   );
 }
 
@@ -234,7 +231,7 @@ export function PlacesTab(props: {
     <div class={styles.places}>
       <div class={styles.placesMain}>
         {props.head}
-        <PlacesLanguage row={props.row} />
+        <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_HINT)}</p>
         <Show when={answer.error}>
           {(error) => (
             <NoticeBox
@@ -250,8 +247,13 @@ export function PlacesTab(props: {
         <Show when={!answer.loading && !answer.error && all().length === 0}>
           <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_NONE)}</p>
         </Show>
+        <div class={styles.filters}>
+          <Show when={all().length > 0}>
+            <Filter places={all()} />
+          </Show>
+          <PlacesLanguage row={props.row} />
+        </div>
         <Show when={all().length > 0}>
-          <Filter places={all()} />
           <p class={styles.note}>{t(I18N_KEYS.PATTERNS_PLACES_COUNT, { count: shown().length })}</p>
           <Table project={props.row.id} places={shown()} running={props.row.running} />
         </Show>
