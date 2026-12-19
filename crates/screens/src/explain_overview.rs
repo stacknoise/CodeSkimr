@@ -14,7 +14,7 @@ use codeskimr_domain::{SnapshotId, SymbolId};
 use serde::Serialize;
 
 use crate::consts::{
-    LINE_JOIN, OVERVIEW_ANGLE_CLOSE, OVERVIEW_ARROW_START, OVERVIEW_ASSIGN,
+    LINE_JOIN, OVERVIEW_ANGLE_CLOSE, OVERVIEW_ANGLES, OVERVIEW_ARROW_START, OVERVIEW_ASSIGN,
     OVERVIEW_ATTRIBUTE_MARKS, OVERVIEW_BLANK, OVERVIEW_BODY_OPEN, OVERVIEW_CLOSE, OVERVIEW_COMMA,
     OVERVIEW_DOC_END, OVERVIEW_DOC_MARKS, OVERVIEW_DOC_MAX_CHARS, OVERVIEW_DOC_SEPARATOR,
     OVERVIEW_HEAD_END, OVERVIEW_LINE_MARK, OVERVIEW_LIST_CLOSE, OVERVIEW_MAX_WALKED,
@@ -213,7 +213,7 @@ pub fn plain_signature(signature: &str) -> Option<String> {
         }
     }
     let plain = strip_attributes(out.trim());
-    (!plain.is_empty()).then_some(plain)
+    (!scan.unsure && !plain.is_empty()).then_some(plain)
 }
 
 /// Walk state of `plain_signature`: bracket depth and whether a default is being skipped.
@@ -222,6 +222,8 @@ struct Scan {
     depth: usize,
     skipping: bool,
     skip_depth: usize,
+    /// An angle bracket inside a default value: it may be a comparison, so the signature is dropped.
+    unsure: bool,
 }
 
 impl Scan {
@@ -253,7 +255,10 @@ impl Scan {
         if at_value_level && (c == OVERVIEW_COMMA || OVERVIEW_LIST_CLOSE.contains(&c)) {
             self.skipping = false;
         }
-        if OVERVIEW_OPEN.contains(&c) {
+        let angle = OVERVIEW_ANGLES.contains(&c);
+        if self.skipping && angle {
+            self.unsure |= !(arrow && c == OVERVIEW_ANGLE_CLOSE);
+        } else if OVERVIEW_OPEN.contains(&c) {
             self.depth += 1;
         } else if OVERVIEW_CLOSE.contains(&c) && !(arrow && c == OVERVIEW_ANGLE_CLOSE) {
             self.depth = self.depth.saturating_sub(1);
@@ -422,6 +427,8 @@ mod tests {
         assert_eq!(plain("void F(int a = 4711)"), "void F(int a)");
         assert_eq!(plain("f(a = g(x => 1, 4711), b)"), "f(a, b)");
         assert_eq!(plain("f(a = g(x -> 1, 4711), b)"), "f(a, b)");
+        assert_eq!(plain("void F(int a = g(x > 1, 4711), int b)"), "");
+        assert_eq!(plain("void F(D a = new D<int, 4711>(), int b)"), "");
     }
 
     #[test]
