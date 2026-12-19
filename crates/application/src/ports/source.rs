@@ -1,7 +1,8 @@
 //! Getting the code to scan (adapter: `codeskimr_source`).
 
 use codeskimr_domain::{
-    CommitHash, ContentHash, FolderPath, LanguageId, ProjectSource, RelativePath, Scope, SourceFile,
+    CommitHash, ContentHash, FolderPath, LanguageId, Project, ProjectSource, RelativePath, Scope,
+    SourceFile,
 };
 
 use crate::cancel::CancelToken;
@@ -128,4 +129,21 @@ pub trait SourceText: Send + Sync {
         range: (u32, u32),
         limits: (u32, u64),
     ) -> Result<Excerpt, CodedError>;
+}
+
+/// Where a project can be read: its code, and the folder of its project files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceRoot {
+    /// The folder that holds the code: the project folder, or for a Git project its clone.
+    pub code: FolderPath,
+    /// The folder that holds the project file and the baseline (the code folder for a folder
+    /// project; for a Git project a local folder, never the clone, ADR 0255).
+    pub files: FolderPath,
+}
+
+/// Tells where the files of a project lie on this machine.
+pub trait SourceRoots: Send + Sync {
+    /// The places of `project`, `None` if its code is not on this machine (a Git project that
+    /// was not fetched yet).
+    fn root_of(&self, project: &Project) -> Option<SourceRoot>;
 }

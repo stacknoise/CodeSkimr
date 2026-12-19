@@ -2,7 +2,7 @@
 
 use codeskimr_application::access;
 use codeskimr_application::ports::{KeyKind, KeySearch, SearchHit, SymbolKey};
-use codeskimr_domain::{Permission, Principal, Project, ProjectSource, SymbolKind};
+use codeskimr_domain::{Permission, Principal, Project, SymbolKind};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -87,12 +87,13 @@ impl Tools {
         query: &str,
         limit: &AppliedLimit,
     ) -> Result<(Option<Vec<Key>>, bool), McpError> {
-        let ProjectSource::Folder(root) = &project.source else {
-            return Ok((None, false));
-        };
         if !may_read_source {
             return Ok((None, false));
         }
+        let Some(place) = self.roots().root_of(project) else {
+            return Ok((None, false));
+        };
+        let root = &place.code;
         let wanted = query.to_lowercase();
         let sources = self.key_sources();
         let search = KeySearch {

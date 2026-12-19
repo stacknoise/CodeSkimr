@@ -10,10 +10,9 @@ use codeskimr_application::conventions::{
     BASELINE_FILE, Baseline, CheckReport, CheckRequest, ConventionChecker, Finding,
 };
 use codeskimr_application::error::CodedError;
-use codeskimr_application::ports::{Excerpt, SourceText};
 use codeskimr_cli::{CheckArgs, GlobalOptions};
 use codeskimr_codes::ErrorCode;
-use codeskimr_domain::{FolderPath, Principal, RelativePath};
+use codeskimr_domain::{FolderPath, Principal};
 use codeskimr_source::FolderText;
 
 use crate::config_files;
@@ -102,29 +101,6 @@ pub(crate) fn store_baseline(root: &FolderPath, baseline: &Baseline) -> Result<(
         .map_err(|_| CodedError::new(ErrorCode::BaselineNotWritable))
 }
 
-/// Reads the baseline file from the folder of the project files and everything else from the
-/// folder of the code (they are one folder, except for a Git project, ADR 0255).
-struct ProjectText {
-    files: FolderPath,
-}
-
-impl SourceText for ProjectText {
-    fn excerpt(
-        &self,
-        root: &FolderPath,
-        path: &RelativePath,
-        range: (u32, u32),
-        limits: (u32, u64),
-    ) -> Result<Excerpt, CodedError> {
-        let from = if path.as_str() == BASELINE_FILE {
-            &self.files
-        } else {
-            root
-        };
-        FolderText.excerpt(from, path, range, limits)
-    }
-}
-
 /// The result of `check_folder`.
 #[derive(Debug)]
 pub struct FolderCheck {
@@ -170,14 +146,13 @@ pub fn check_folder_with(
     let checker = ConventionChecker::new(
         discovery,
         analyzer,
-        Arc::new(ProjectText {
-            files: files.clone(),
-        }),
+        Arc::new(FolderText),
         config.conventions,
     );
     let report = checker.check(&CheckRequest {
         principal: &principal,
         root,
+        baseline_root: Some(files),
         paths,
         stored: None,
     })?;

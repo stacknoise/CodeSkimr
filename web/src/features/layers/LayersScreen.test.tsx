@@ -33,7 +33,6 @@ beforeEach(() => {
 /** A server that keeps the layers it was given and shows them after the next read. */
 function server(first: Partial<LayersData> = {}) {
   let current: LayersData = {
-    editable: true,
     scanned: true,
     layers: [],
     namespaces: NAMESPACES,

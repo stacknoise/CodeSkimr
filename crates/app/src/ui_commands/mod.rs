@@ -601,7 +601,7 @@ fn register_views(
     add(
         registry,
         RenamePreviewCommand {
-            ports: rename_preview_ports(catalog, config),
+            ports: rename_preview_ports(catalog, (config, locations)),
         },
     )?;
     register_graph(registry, catalog, config.graph.clone())?;
@@ -1704,13 +1704,17 @@ fn usages_ports(
     })
 }
 
-fn rename_preview_ports(store: &Arc<SqliteStore>, config: &Config) -> Arc<RenamePreviewPorts> {
+fn rename_preview_ports(
+    store: &Arc<SqliteStore>,
+    (config, locations): (&Config, &Locations),
+) -> Arc<RenamePreviewPorts> {
     Arc::new(RenamePreviewPorts {
         projects: store.clone(),
         index: store.clone(),
         usages: store.clone(),
         mentions: Arc::new(FolderMentions::new(config.scan.excluded_folders.clone())),
         source: Arc::new(FolderText),
+        roots: ProjectRoots::new(locations),
     })
 }
 

@@ -83,7 +83,6 @@ layers-suggest-cancel = Cancel
 layers-suggest-take = Take over into the editor
 layers-suggest-take-title = The layers appear in the editor. Nothing is saved yet.
 layers-suggest-write = Write into .codeskimr.toml
-layers-suggest-write-off-git = A Git project has no project file to write to. Take the layers over into the editor or copy the text.
 layers-suggest-writing = Saving and scanning
 
 # The picture of the layers as stacked bands (ADR 0196, mock 83).

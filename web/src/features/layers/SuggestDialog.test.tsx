@@ -11,7 +11,6 @@ import type { LayersData, Suggestion } from "./types";
 
 const FOUND: Suggestion = {
   snapshot: 2,
-  editable: true,
   layers: [
     { name: "layer-1", namespaces: ["core", "audit"], may_use: [], back_references: 1 },
     { name: "layer-2", namespaces: ["sales"], may_use: ["layer-1"], back_references: 0 },
@@ -35,7 +34,6 @@ beforeEach(() => {
 /** A server that answers the suggestion and keeps what `layers.set` was given. */
 function server(found: Suggestion) {
   const read: LayersData = {
-    editable: true,
     scanned: true,
     layers: [],
     namespaces: [{ name: "core", types: 3, layer: null }],
@@ -100,13 +98,5 @@ describe("SuggestDialog", () => {
     await opened();
     expect(await screen.findByText(/no dependencies between namespaces/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take over into the editor" })).toBeDisabled();
-  });
-
-  it("does not offer to write into a Git project", async () => {
-    server({ ...FOUND, editable: false });
-    await opened();
-    expect(
-      await screen.findByRole("button", { name: "Write into .codeskimr.toml" }),
-    ).toBeDisabled();
   });
 });
