@@ -1,5 +1,7 @@
 /** One side of a rule as the project file holds it; a list that is empty may be left out. */
 export interface SideOut {
+  /** In the rules of a main project: the sub project, or `*` for all of them (ADR 0256). */
+  project?: string | null;
   language?: string | null;
   paths?: string[];
   symbols?: string[];
@@ -17,6 +19,9 @@ export interface RuleInput {
 
 /** A symbol at one end of a link. */
 export interface LinkedSymbol {
+  /** In the answer for a main project: the sub project the symbol lies in. */
+  project?: string;
+  project_id?: number;
   id: number;
   qualified_name: string;
   kind: string;
@@ -34,11 +39,29 @@ export interface RuleOut extends RuleInput {
   links: number;
   code: string | null;
   sample: LinkOut[];
+  /** Sub projects the rule names that have no scan yet (main project only). */
+  waiting?: string[];
+}
+
+/** A sub project with the snapshot the links of a main project come from. */
+export interface SubScan {
+  project: number;
+  name: string;
+  snapshot: number | null;
+  scanned_at: number | null;
 }
 
 /** The answer of `bridges.show` and `bridges.preview`. */
 export interface BridgesOut {
-  scanned: boolean;
+  /** Whether the project has a scan; left out in the answer for a main project. */
+  scanned?: boolean;
+  /** `true` in the answer for a main project: the links reach across its sub projects. */
+  main?: boolean;
+  subs?: SubScan[];
+  /** The newest scans of the named sub projects lie further apart than `projects.stale_hint`. */
+  stale?: boolean;
+  /** The sub project to scan again, when `stale`. */
+  oldest?: string | null;
   /** The version of the project file as it was read; sent back with a change (CFG-106). */
   file_version?: string;
   max_links: number;

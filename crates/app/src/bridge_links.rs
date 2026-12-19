@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use codeskimr_application::bridge_main_report::{MainBridgeReport, MainPorts, main_bridge_report};
 use codeskimr_application::bridges::{BridgeIndex, BridgeLinks, BridgeView};
-use codeskimr_application::config::{Bridges, Config, PROJECT_CONFIG_FILE};
+use codeskimr_application::bridges_main::check_sides;
+use codeskimr_application::config::{BridgeRule, Bridges, Config, PROJECT_CONFIG_FILE};
 use codeskimr_application::error::CodedError;
 use codeskimr_application::ports::{BridgeSymbols, CodeIndex, ProjectGroups, ProjectRepository};
-use codeskimr_domain::{Project, SnapshotId};
+use codeskimr_domain::{Project, ProjectId, SnapshotId};
 
 use codeskimr_storage::SqliteStore;
 
@@ -78,6 +79,27 @@ impl BridgeLinks for StoredBridges {
             bridges: bridges.clone(),
             outcomes,
         })
+    }
+
+    fn check_main_rules(&self, project: ProjectId, rules: &[BridgeRule]) -> Result<(), CodedError> {
+        let Some(main) = &self.main else {
+            return Ok(());
+        };
+        let mut names = Vec::new();
+        for (id, _) in main.groups.sub_projects(project)? {
+            names.push(main.projects.project(id)?.name.as_str().to_owned());
+        }
+        if names.is_empty() {
+            return Ok(());
+        }
+        let wanted = Bridges {
+            max_links: 0,
+            rule: rules.to_vec(),
+        };
+        check_sides(
+            &wanted,
+            &names.iter().map(String::as_str).collect::<Vec<_>>(),
+        )
     }
 
     fn main_report(&self, project: &Project) -> Result<Option<MainBridgeReport>, CodedError> {

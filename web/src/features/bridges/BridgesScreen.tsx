@@ -19,6 +19,7 @@ import { readBridgesTab, writeBridgesTab } from "./address";
 import { TAB, TAB_ID_PREFIX } from "./consts";
 import { closeDialog, dialogTarget, openDialog } from "./dialog";
 import { LinksTable } from "./LinksTable";
+import { StaleHint } from "./MainParts";
 import { RuleCard } from "./RuleCard";
 import { RuleDialog } from "./RuleDialog";
 import { Suggestions } from "./Suggestions";
@@ -65,10 +66,11 @@ function RulesTab(props: { data: BridgesOut; running: boolean }) {
 function Answer(props: { data: BridgesOut; running: boolean }) {
   return (
     <>
-      <Show when={!props.data.scanned}>
+      <Show when={props.data.scanned === false}>
         <p class={styles.note}>{t(I18N_KEYS.BRIDGES_NOT_SCANNED)}</p>
       </Show>
       <Tabs data={props.data} />
+      <StaleHint data={props.data} />
       <Show
         when={shownTab() === TAB.rules}
         fallback={<LinksTable rules={props.data.rules} running={props.running} />}
@@ -81,13 +83,15 @@ function Answer(props: { data: BridgesOut; running: boolean }) {
 
 /** The head: the title and the button that adds a rule. A Git project has no project file to
  * write the rule into, so the button is off there with that reason. */
-function Header(props: { loaded: boolean; file: boolean }) {
+function Header(props: { loaded: boolean; file: boolean; main: boolean }) {
   const reason = () => (props.loaded && !props.file ? t(I18N_KEYS.BRIDGES_GIT) : undefined);
   return (
     <header class={styles.header}>
       <div>
         <h1>{t(I18N_KEYS.BRIDGES_TITLE)}</h1>
-        <p class={styles.sub}>{t(I18N_KEYS.BRIDGES_SUBTITLE)}</p>
+        <p class={styles.sub}>
+          {t(props.main ? I18N_KEYS.BRIDGES_SUBTITLE_MAIN : I18N_KEYS.BRIDGES_SUBTITLE)}
+        </p>
       </div>
       <PrimaryButton
         disabled={!props.loaded || !props.file}
@@ -122,7 +126,11 @@ export function BridgesScreen() {
   const running = () => projects().find((row) => row.id === activeProject())?.running === true;
   return (
     <>
-      <Header loaded={bridgesData() !== null} file={bridgesData()?.file_version !== undefined} />
+      <Header
+        loaded={bridgesData() !== null}
+        file={bridgesData()?.file_version !== undefined}
+        main={bridgesData()?.main === true}
+      />
       <Show
         when={activeProject()}
         fallback={<p class={styles.note}>{t(I18N_KEYS.BRIDGES_NO_PROJECT)}</p>}

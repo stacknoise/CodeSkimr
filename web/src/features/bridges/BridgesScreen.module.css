@@ -89,6 +89,10 @@
     font-family: var(--font-mono);
 }
 
+.badge + .mono {
+    margin-left: var(--space-8);
+}
+
 .arrow {
     color: var(--muted);
 }
@@ -151,4 +155,17 @@
 /* Long qualified names wrap inside the link button. */
 .link {
     overflow-wrap: anywhere;
+}
+
+.stale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-12);
+    align-items: center;
+    margin-bottom: var(--space-12);
+    padding: var(--space-8) var(--space-16);
+    color: var(--warn);
+    background: var(--warn-bg);
+    border: 1px solid var(--warn);
+    border-radius: var(--radius-panel);
 }
