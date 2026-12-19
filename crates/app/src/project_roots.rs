@@ -162,10 +162,13 @@ pub(crate) mod tests {
         (source, url, branch)
     }
 
-    /// The clone folder of the test repository inside the data folder of `places`.
-    fn clone_of(places: &Locations) -> PathBuf {
+    /// A temporary data folder, its locations and the clone folder of the test repository in it.
+    fn clone_setup() -> (tempfile::TempDir, Locations, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let places = locations(root.path());
         let (_, url, branch) = git();
-        GitCache::new(places.git_cache()).checkout_dir(&url, &branch)
+        let clone = GitCache::new(places.git_cache()).checkout_dir(&url, &branch);
+        (root, places, clone)
     }
 
     #[test]
@@ -190,10 +193,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_git_project_reads_its_clone() {
-        let root = tempfile::tempdir().unwrap();
+        let (_root, places, clone) = clone_setup();
         let (source, _, _) = git();
-        let places = locations(root.path());
-        let clone = clone_of(&places);
         std::fs::create_dir_all(&clone).unwrap();
         assert_eq!(ProjectRoots::new(&places).path_of(&source), Some(clone));
     }
@@ -226,10 +227,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_sub_project_of_a_git_repository_reads_its_folder_in_the_clone() {
-        let root = tempfile::tempdir().unwrap();
+        let (_root, places, clone) = clone_setup();
         let (source, _, _) = git();
-        let places = locations(root.path());
-        let clone = clone_of(&places);
         std::fs::create_dir_all(clone.join("src/api")).unwrap();
         let (store, subs) = group();
         let roots = ProjectRoots::new(&places).with_groups(store);
@@ -246,9 +245,7 @@ pub(crate) mod tests {
     #[cfg(unix)]
     #[test]
     fn a_sub_path_that_became_a_link_is_not_read() {
-        let root = tempfile::tempdir().unwrap();
-        let places = locations(root.path());
-        let clone = clone_of(&places);
+        let (root, places, clone) = clone_setup();
         std::fs::create_dir_all(clone.join("src")).unwrap();
         std::fs::create_dir_all(root.path().join("elsewhere")).unwrap();
         std::os::unix::fs::symlink(root.path().join("elsewhere"), clone.join("src/api")).unwrap();
