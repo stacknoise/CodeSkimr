@@ -95,6 +95,7 @@ pub(crate) fn critical(store: &SqliteStore, kind: SymbolKind, name: &str) {
     store
         .create_annotation(&AnnotationCreation {
             annotation: NewAnnotation {
+                origin: codeskimr_domain::AnnotationOrigin::User,
                 project: PROJECT,
                 target: AnnotationTarget {
                     kind,

@@ -87,7 +87,7 @@ A symbol is named by `target`: `{ "kind": "method", "name": "App.Order.Total", "
 |---|---|---|---|
 | `annotations.list` | read | `project`, `symbol?` (a `target`), `kind?` (`critical`, `note`, `task`), `status?` (`open`, `in_progress`, `done`), `without_target?`, `offset?`, `limit?` | page of annotations |
 | `annotations.summary` | read | `project`, `offset?`, `limit?` | page with one row per annotated symbol: `target`, `critical`, `notes`, `tasks_done`, `tasks_total`, `without_target`, ordered by qualified name |
-| `annotations.create` | annotate | `project`, `target`, `kind?`, `title?`, `text?`, `status?`, `due?`, `assignee?` | the annotation |
+| `annotations.create` | annotate | `project`, `target`, `kind?`, `title?`, `text?`, `status?`, `due?`, `assignee?`, `origin?` (`user`, or `ai_review` for a task made from a finding of the AI code review, ADR 0257; any other kind with it is `API-101`) | the annotation, with its `origin` |
 | `annotations.mark_critical` (K), `annotations.add_note` (N), `annotations.add_task` (T) | annotate | as `create`, the kind is fixed (a different `kind` is `API-101`) | the annotation |
 | `annotations.update` | annotate | `project`, `id`, `target?` (assigns it to another symbol), `title?`, `status?`, `text?`, `due?`, `assignee?` | the annotation |
 | `annotations.delete` | annotate | `project`, `id` | `{ "id": … }` |
