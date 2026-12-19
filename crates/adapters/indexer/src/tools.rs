@@ -79,16 +79,7 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
             });
         }
     };
-    // A launcher built by `cs bootstrap --standalone` prints `0.0.0-SNAPSHOT`; its jars name the
-    // real version (see `launcher_version`).
-    let reported = ToolVersion::find_in(&output).map(|version| {
-        if version == ToolVersion::default() {
-            jar_version(&found, &tool.program).unwrap_or(version)
-        } else {
-            version
-        }
-    });
-    match reported {
+    match reported_version(&output, &found, &tool.program) {
         Some(version) if version >= tool.min_version => Ok(ToolSeen {
             program: tool.program.clone(),
             version,
@@ -97,6 +88,17 @@ pub fn check_tool(tool: &ToolSpec, probe: &Probe<'_>) -> Result<ToolSeen, ToolPr
             found: excerpt(output.trim(), VERSION_EXCERPT_CHARS, probe.redact),
             required: tool.min_version,
         }),
+    }
+}
+
+/// The version a tool reports. A launcher built by `cs bootstrap --standalone` prints
+/// `0.0.0-SNAPSHOT`; its jars name the real version (see `launcher_version`).
+fn reported_version(output: &str, found: &Path, program: &str) -> Option<ToolVersion> {
+    let version = ToolVersion::find_in(output)?;
+    if version == ToolVersion::default() {
+        Some(jar_version(found, program).unwrap_or(version))
+    } else {
+        Some(version)
     }
 }
 
