@@ -46,6 +46,20 @@ describe("ExplorerScreen", () => {
     expect(screen.getAllByText("C#").length).toBeGreaterThan(1);
   });
 
+  it("heads the language and number columns of the tree with a handle each", async () => {
+    renderOrder();
+    await openOrder();
+    await screen.findByRole("heading", { name: "Order" });
+    expect(screen.getByText("Languages")).toBeTruthy();
+    expect(screen.getByText("Count")).toBeTruthy();
+    const handle = screen.getAllByRole("separator", {
+      name: "Change width (drag, or arrow keys)",
+    })[1]!;
+    const before = Number(handle.getAttribute("aria-valuenow"));
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
+  });
+
   it("marks the coupling tiles as an upper bound until level 2 confirmed the language", async () => {
     openProject(1);
     serve({
@@ -677,7 +691,7 @@ describe("a member selected in the tree", () => {
     // The source sits in the middle column, under the header, and no third column is left.
     const details = screen.getByRole("region", { name: "Details" });
     expect(within(details).getByRole("region", { name: "Source" })).toBeTruthy();
-    // Only the tree has a separator left; the one of the source column is gone.
-    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    // Only the tree has separators left (its own width and the two columns); the source one is gone.
+    expect(screen.getAllByRole("separator")).toHaveLength(3);
   });
 });

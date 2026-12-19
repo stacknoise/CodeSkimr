@@ -26,10 +26,12 @@ import {
   treeFilter,
   treeScroll,
 } from "./explorer";
-import { treeWidth } from "./layout";
+import { countWidth, languagesWidth, treeWidth } from "./layout";
+import { Splitter } from "../../shared/layout/Splitter";
+import { ORIENTATION, SIDE } from "../../shared/layout/consts";
 import { languageName } from "../projects/format";
 import { Button } from "../../shared/ui/Button";
-import { LANGUAGE_SHORT } from "./consts";
+import { LANGUAGE_SHORT, TREE_LANGUAGES_SHARE_PERCENT } from "./consts";
 import { KindBadge } from "./KindBadge";
 import { onTreeKey } from "./keys";
 import { indent, siblingPlaces, type Place, type TreeRow } from "./tree";
@@ -93,6 +95,11 @@ function LanguageTag(props: { row: TreeRow }) {
   );
 }
 
+/** The width of the language column; a narrow tree shows less of it, never more than its share. */
+function columnStyle(width: number) {
+  return { width: `${width}px`, "max-width": `${TREE_LANGUAGES_SHARE_PERCENT}%` };
+}
+
 /** What a row says: the dot of a layer or the badge of a kind, the name, the language,
  * the marks of the annotations and the count or signature at the right edge. In a narrow tree the
  * language and the marks give way first, whole, and the name stays readable. */
@@ -112,7 +119,7 @@ function RowContent(props: { row: TreeRow }) {
           </span>
         )}
       </Show>
-      <span class={styles.tail}>
+      <span class={styles.tail} style={columnStyle(languagesWidth.size())}>
         <LanguageTag row={row()} />
         <InstructionDot row={row().target} />
         <RowMarks
@@ -123,7 +130,9 @@ function RowContent(props: { row: TreeRow }) {
           folded={row().expandable && !row().open}
         />
       </span>
-      <span class={styles.meta}>{row().meta}</span>
+      <span class={styles.meta} style={{ width: `${countWidth.size()}px` }} title={row().meta}>
+        {row().meta}
+      </span>
     </>
   );
 }
@@ -196,6 +205,24 @@ function Tools(props: { onReveal: () => void }) {
   );
 }
 
+/** The head of the two columns at the right edge. Each handle changes the width of the column on
+ * its right (a double click goes back to the first width); the widths are remembered. */
+function ColumnHead() {
+  return (
+    <div class={styles.head}>
+      <span class={styles.headName} />
+      <Splitter pane={languagesWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+      <span class={styles.headCell} style={columnStyle(languagesWidth.size())}>
+        {t(I18N_KEYS.EXPLORER_TREE_COLUMN_LANGUAGES)}
+      </span>
+      <Splitter pane={countWidth} orientation={ORIENTATION.vertical} side={SIDE.after} />
+      <span class={styles.headCell} style={{ width: `${countWidth.size()}px` }}>
+        {t(I18N_KEYS.EXPLORER_TREE_COLUMN_COUNT)}
+      </span>
+    </div>
+  );
+}
+
 /** The tall window that holds the rows in view. */
 function Window(props: {
   view: ReturnType<typeof useWindow<TreeRow>>;
@@ -239,6 +266,7 @@ export function TreePane(props: {
     >
       <Tools onReveal={props.actions.onReveal} />
       <Show when={props.note}>{(note) => <p class={styles.note}>{note()}</p>}</Show>
+      <ColumnHead />
       <div
         ref={view.attach}
         class={styles.rows}
