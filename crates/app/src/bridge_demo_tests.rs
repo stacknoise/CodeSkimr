@@ -9,17 +9,14 @@ use codeskimr_application::bridge_main_report::MainBridgeReport;
 use codeskimr_application::bridges::BridgeLinks;
 use codeskimr_application::config::Config;
 use codeskimr_application::ports::{ProjectGroups, SubProjectRequest};
-use codeskimr_cli::{GlobalOptions, ScanArgs};
 use codeskimr_domain::{
-    Direction, FolderPath, Project, ProjectId, ProjectName, ProjectSource, RelativePath, ScanMode,
-    SymbolId,
+    Direction, FolderPath, Project, ProjectId, ProjectName, ProjectSource, RelativePath, SymbolId,
 };
 
+use crate::annotations_cli_tests::scan_folder;
 use crate::bridge_links::StoredBridges;
 use crate::mcp_http_tests::locations;
-use crate::memory_keystore::secrets;
 use crate::project_roots::ProjectRoots;
-use crate::scan;
 
 const BACKEND: &str = "namespace Api;\n\npublic class OrdersController\n{\n    public string Get()\n    {\n        return \"orders\";\n    }\n}\n";
 const WEB: &str = "export function getOrder(): string {\n  return \"GET /api/orders\";\n}\n";
@@ -73,17 +70,7 @@ fn registered_and_scanned(root: &Path, data: &crate::locations::Locations) -> Pr
         .unwrap();
     drop(catalog);
     for (name, _, _) in SUBS {
-        let args = ScanArgs {
-            source: root.join(name).to_string_lossy().into_owned(),
-            branch: None,
-            credential: None,
-            json: false,
-            watch: false,
-            name: None,
-        };
-        let global = GlobalOptions::default();
-        let session = scan::open(scan::prepare(&args).unwrap(), &global, data, &secrets()).unwrap();
-        session.scan_quick(ScanMode::Full).unwrap();
+        scan_folder(&root.join(name), data);
     }
     group.main
 }
