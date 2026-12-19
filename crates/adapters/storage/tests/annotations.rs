@@ -736,3 +736,43 @@ fn the_origin_is_stored_read_back_and_never_changed_by_an_update() {
     assert_eq!(read[0].origin, codeskimr_domain::AnnotationOrigin::AiReview);
     assert_eq!(read[1].origin, codeskimr_domain::AnnotationOrigin::User);
 }
+
+#[test]
+fn the_store_refuses_an_unknown_origin_on_insert_and_on_update() {
+    let db = TempDb::new();
+    let store = ProjectDb::open(&db.0, NonZeroU32::new(3).unwrap()).unwrap();
+    store.save_project(&project(1, "/work/app", &[])).unwrap();
+    scan(&store, 10);
+    add(&store, order(), AnnotationKind::Note);
+
+    let conn = Connection::open(&db.0).unwrap();
+    let update = conn.execute("UPDATE annotation SET origin = 'robot'", []);
+    assert!(update.is_err());
+    let columns: Vec<String> = conn
+        .prepare("SELECT name FROM pragma_table_info('annotation')")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let others: Vec<&String> = columns
+        .iter()
+        .filter(|name| !["id", "origin"].contains(&name.as_str()))
+        .collect();
+    let names = others.iter().map(|name| name.as_str()).collect::<Vec<_>>();
+    let list = names.join(", ");
+    let insert = conn.execute(
+        &format!(
+            "INSERT INTO annotation (id, origin, {list}) SELECT id + 100, 'robot', {list} FROM annotation"
+        ),
+        [],
+    );
+    assert!(insert.is_err());
+    let known = conn.execute(
+        &format!(
+            "INSERT INTO annotation (id, origin, {list}) SELECT id + 100, 'ai_review', {list} FROM annotation"
+        ),
+        [],
+    );
+    assert_eq!(known.unwrap(), 1);
+}
