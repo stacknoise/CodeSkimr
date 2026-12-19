@@ -137,14 +137,15 @@ pub trait CodeStatistics: Send + Sync {
     ) -> Result<UnusedCounts, CodedError>;
 
     /// The sums of the overview; test code counts in the histogram and in `ranked` only with
-    /// `include_tests`.
+    /// `query.include_tests`. With a `query.language` every sum but the shares of the languages
+    /// counts only the symbols of that language; the other fields of `query` are ignored.
     ///
     /// # Errors
     /// A coded failure of the `STO` group.
     fn summary(
         &self,
         snapshot: SnapshotId,
-        include_tests: bool,
+        query: &RankingQuery,
         setup: StatisticsSetup<'_>,
     ) -> Result<StatisticsSummary, CodedError>;
 }

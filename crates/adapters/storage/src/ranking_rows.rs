@@ -3,7 +3,8 @@
 
 use codeskimr_application::ports::RankingRequest;
 use codeskimr_domain::{
-    Assessment, KindGroup, Measures, SnapshotId, SymbolFacts, SymbolId, UsageTally, Visibility,
+    Assessment, KindGroup, LanguageId, Measures, SnapshotId, SymbolFacts, SymbolId, UsageTally,
+    Visibility,
 };
 use rusqlite::{Connection, Statement, ToSql};
 
@@ -78,12 +79,16 @@ impl Filter {
         self.limit = i64::try_from(limit).unwrap_or(i64::MAX);
     }
 
-    /// The filter of the sums of the overview: every kind and language.
-    pub(crate) fn all(snapshot: i64, include_tests: bool) -> Self {
+    /// The filter of the sums of the overview, cut to one language if there is one.
+    pub(crate) fn in_language(
+        snapshot: i64,
+        include_tests: bool,
+        language: Option<&LanguageId>,
+    ) -> Self {
         Self {
             snapshot,
             is_type: None,
-            language: None,
+            language: language.map(ToString::to_string),
             tests: i64::from(include_tests),
             assessment: None,
             approximate: String::new(),
@@ -154,7 +159,12 @@ impl Filter {
 
     /// The callables with a complexity and how many have each.
     pub(crate) fn complexity(&self, conn: &Connection) -> StorageResult<Vec<(f64, u32)>> {
-        let mut prepared = conn.prepare_cached(sql::COMPLEXITY_GROUPS)?;
+        let statement = if self.language.is_some() {
+            sql::COMPLEXITY_GROUPS_IN_LANGUAGE
+        } else {
+            sql::COMPLEXITY_GROUPS
+        };
+        let mut prepared = conn.prepare_cached(statement)?;
         self.bind(&mut prepared)?;
         let mut rows = prepared.raw_query();
         let mut groups = Vec::new();

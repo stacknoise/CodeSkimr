@@ -4,7 +4,7 @@ use codeskimr_application::error::CodedError;
 use std::collections::{BTreeMap, HashMap};
 
 use codeskimr_application::ports::{FileHistory, FilePoint, HotspotFile, Hotspots, ScanChange};
-use codeskimr_domain::ProjectId;
+use codeskimr_domain::{LanguageId, ProjectId};
 use rusqlite::{Connection, params};
 
 use crate::codec::{Cols, column_int, small};
@@ -12,14 +12,28 @@ use crate::projects::load_project;
 use crate::sql;
 use crate::store::ProjectDb;
 
-/// A number counted over the last scans: the query takes the project and the window.
+/// A number counted over the last scans: the query takes the values it names.
 fn count_in_window(
     conn: &Connection,
     query: &str,
-    project: i64,
-    window: u32,
+    values: &[&dyn rusqlite::ToSql],
 ) -> rusqlite::Result<i64> {
-    conn.query_row(query, params![project, i64::from(window)], |row| row.get(0))
+    conn.query_row(query, values, |row| row.get(0))
+}
+
+/// One row of `HOTSPOT_FILES`.
+fn hotspot_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<HotspotFile> {
+    let cols = Cols::new(row);
+    Ok(HotspotFile {
+        path: cols.take()?,
+        changes: small(cols.take()?),
+        complexity: small(cols.take()?),
+        complexity_before: cols.take::<Option<i64>>()?.map(small),
+        loc: small(cols.take()?),
+        first_type: cols
+            .take::<Option<i64>>()?
+            .and_then(|id| u64::try_from(id).ok()),
+    })
 }
 
 impl FileHistory for ProjectDb {
@@ -28,27 +42,21 @@ impl FileHistory for ProjectDb {
         project: ProjectId,
         window: u32,
         limit: u32,
+        language: Option<&LanguageId>,
     ) -> Result<Hotspots, CodedError> {
+        let language = language.map(ToString::to_string);
         self.read(|conn| {
             load_project(conn, project)?;
             let id = column_int(project.get())?;
-            let scans = count_in_window(conn, sql::HOTSPOT_SCANS, id, window)?;
-            let total = count_in_window(conn, sql::HOTSPOT_TOTAL, id, window)?;
+            let window_rows = i64::from(window);
+            let scans = count_in_window(conn, sql::HOTSPOT_SCANS, &[&id, &window_rows])?;
+            let total = count_in_window(conn, sql::HOTSPOT_TOTAL, &[&id, &window_rows, &language])?;
             let files = conn
                 .prepare_cached(sql::HOTSPOT_FILES)?
-                .query_map(params![id, i64::from(window), i64::from(limit)], |row| {
-                    let cols = Cols::new(row);
-                    Ok(HotspotFile {
-                        path: cols.take()?,
-                        changes: small(cols.take()?),
-                        complexity: small(cols.take()?),
-                        complexity_before: cols.take::<Option<i64>>()?.map(small),
-                        loc: small(cols.take()?),
-                        first_type: cols
-                            .take::<Option<i64>>()?
-                            .and_then(|id| u64::try_from(id).ok()),
-                    })
-                })?
+                .query_map(
+                    params![id, i64::from(window), i64::from(limit), language],
+                    hotspot_file,
+                )?
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(Hotspots {
                 scans: small(scans),
@@ -86,18 +94,25 @@ impl FileHistory for ProjectDb {
         .map_err(CodedError::from)
     }
 
-    fn scan_changes(&self, project: ProjectId, window: u32) -> Result<Vec<ScanChange>, CodedError> {
+    fn scan_changes(
+        &self,
+        project: ProjectId,
+        window: u32,
+        language: Option<&LanguageId>,
+    ) -> Result<Vec<ScanChange>, CodedError> {
+        let language = language.map(ToString::to_string);
         self.read(|conn| {
             load_project(conn, project)?;
             let id = column_int(project.get())?;
             let versions = scan_versions(conn, id)?;
             let mut scans: BTreeMap<(i64, i64), ScanChange> = BTreeMap::new();
-            let rows = changed_files(conn, id, window)?;
+            let rows = changed_files(conn, id, window, language.as_deref())?;
             for ChangedFile {
                 snapshot,
                 created,
                 path,
                 exists,
+                matches,
             } in rows
             {
                 let scan = scans
@@ -110,7 +125,7 @@ impl FileHistory for ProjectDb {
                         paths: Vec::new(),
                     });
                 scan.changed += 1;
-                if exists {
+                if exists && matches {
                     scan.paths.push(path);
                 }
             }
@@ -147,16 +162,18 @@ fn changed_files(
     conn: &rusqlite::Connection,
     project: i64,
     window: u32,
+    language: Option<&str>,
 ) -> crate::error::StorageResult<Vec<ChangedFile>> {
     let rows = conn
         .prepare_cached(sql::SCAN_CHANGES)?
-        .query_map(params![project, i64::from(window)], |row| {
+        .query_map(params![project, i64::from(window), language], |row| {
             let cols = Cols::new(row);
             Ok(ChangedFile {
                 snapshot: cols.take()?,
                 created: cols.take()?,
                 path: cols.take()?,
                 exists: cols.take::<i64>()? != 0,
+                matches: cols.take::<i64>()? != 0,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -169,6 +186,7 @@ struct ChangedFile {
     created: i64,
     path: String,
     exists: bool,
+    matches: bool,
 }
 
 /// Per snapshot id: whether the program version of its scan differs from the scan before it.

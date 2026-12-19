@@ -328,7 +328,13 @@ fn demo_graph() -> NamespaceGraph {
 pub struct FakeHistory;
 
 impl FileHistory for FakeHistory {
-    fn hotspots(&self, _: ProjectId, _: u32, _: u32) -> Result<Hotspots, CodedError> {
+    fn hotspots(
+        &self,
+        _: ProjectId,
+        _: u32,
+        _: u32,
+        _: Option<&LanguageId>,
+    ) -> Result<Hotspots, CodedError> {
         let file = |path: &str, changes, complexity, before| HotspotFile {
             path: path.to_owned(),
             changes,
@@ -352,7 +358,12 @@ impl FileHistory for FakeHistory {
         Ok(Vec::new())
     }
 
-    fn scan_changes(&self, _: ProjectId, _: u32) -> Result<Vec<ScanChange>, CodedError> {
+    fn scan_changes(
+        &self,
+        _: ProjectId,
+        _: u32,
+        _: Option<&LanguageId>,
+    ) -> Result<Vec<ScanChange>, CodedError> {
         let together = |at: i64| ScanChange {
             snapshot: u64::try_from(at).unwrap(),
             created: at,

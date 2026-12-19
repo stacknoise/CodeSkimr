@@ -1319,6 +1319,14 @@ description = "The file of the symbol has more lines than the explanation reads,
 since = "1.1.0"
 
 [[codes]]
+id = "XPL-204"
+name = "review_not_in_memory"
+severity = "error"
+retryable = false
+description = "The result of this AI code review is not in memory any more: the program was restarted since, or the result was dropped because newer ones took its place. Reviews are never stored on disk (ADR 0257)."
+since = "1.1.0"
+
+[[codes]]
 id = "XPL-301"
 name = "file_changed_since_scan"
 severity = "error"
@@ -1364,6 +1372,14 @@ name = "symbol_too_long_to_send"
 severity = "error"
 retryable = false
 description = "The source text of the symbol is longer than explain.ai.max_chars, so it is refused and not cut (ADR 0187)."
+since = "1.1.0"
+
+[[codes]]
+id = "XPL-503"
+name = "review_too_long_to_send"
+severity = "error"
+retryable = false
+description = "The text of the AI code review is longer than explain.ai.review_max_chars, so it is refused and not cut; deselect files to make it smaller (ADR 0257)."
 since = "1.1.0"
 
 [[codes]]

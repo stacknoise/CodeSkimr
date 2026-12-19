@@ -1,0 +1,66 @@
+/* The entries of the AI code reviews in the message panel (mock 115 B). */
+.section {
+    border-bottom: 1px solid var(--line);
+}
+
+.heading {
+    margin: 0;
+    padding: var(--space-8) var(--space-16) var(--space-4);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.entry {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-10);
+    padding: var(--space-10) var(--space-16);
+    border-top: 1px solid var(--line-soft);
+}
+
+.dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+.running {
+    background: var(--warn);
+}
+
+.finished {
+    background: var(--good);
+}
+
+.failed {
+    background: var(--bad);
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.line {
+    margin: var(--space-4) 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.close {
+    flex: none;
+    color: var(--muted);
+}
