@@ -18,6 +18,8 @@ mod annotations_cli_tests;
 mod architecture_service;
 #[cfg(test)]
 mod architecture_ui_tests;
+#[cfg(test)]
+mod bridge_demo_tests;
 mod bridge_hits;
 mod bridge_links;
 #[cfg(test)]

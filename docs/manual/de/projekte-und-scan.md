@@ -42,6 +42,19 @@ Im Reiter „Genaue Prüfung (Stufe 2)“ steht je Sprache, wie viele Dateien ge
 
 Dieselbe Quelle wird nur einmal eingetragen. Ein relativer Ordner wird abgelehnt (`PRJ-101`); der Ordner, in dem der Server zufällig läuft, entscheidet also nie, was gescannt wird.
 
+### Ein Ordner mit mehreren Unterprojekten
+
+Liegen in einem Ordner mehrere Teile, die für sich gelesen werden sollen (zum Beispiel `backend`, `web` und `mobile`), legen Sie ein **Hauptprojekt** mit **Unterprojekten** an.
+
+1. Das Fenster „Neues Projekt“ fragt nach dem Quellfeld „Was liegt in diesem Ordner?“. „Ein Projekt“ scannt den ganzen Ordner wie bisher, „Mehrere Unterprojekte“ legt ein Hauptprojekt an. „Weiter: Ordner wählen“ geht zum nächsten Schritt.
+2. CodeSkimr durchsucht den Ordner, ohne etwas zu scannen, und zeigt links einen Baum. Ordner, in denen eine Projektdatei wie `package.json`, `Cargo.toml`, `go.mod` oder eine `.csproj` liegt, stehen als Vorschläge oben; „Alle Vorschläge“ wählt sie auf einmal, „Ordner filtern“ engt den Baum ein. Bei einer Git-Adresse liest CodeSkimr den Baum aus einer Kopie, die es danach behält.
+3. Rechts steht unter „Wird angelegt“, welche Projekte entstehen. Jeder Name lässt sich ändern. Ein gewählter Ordner sperrt alle Ordner darüber und darunter: sie sind grau und sagen „gewählt“, „liegt in …“ oder „enthält …“.
+4. „Anlegen und scannen (n)“ legt das Hauptprojekt und alle Unterprojekte an und scannt jedes. „Zurück“ geht einen Schritt zurück, ohne etwas anzulegen.
+
+Das Hauptprojekt ist nur die Klammer. Es hat keine eigenen Symbole und keine eigenen Schichten; die übrigen Dateien des Ordners werden nicht gescannt. Suche, Explorer, Statistik, Schichten und Regeln arbeiten je Unterprojekt. Über Unterprojekte hinweg gibt es nur die [Brücken](bruecken.md#brücken-eines-hauptprojekts).
+
+In der Projektliste klappt das Hauptprojekt auf und zeigt seine Unterprojekte, jedes ein Projekt für sich. Die Seite des Hauptprojekts hat eine Tabelle der Unterprojekte (Ordner, Sprachen, Zeilen, letzter Scan, Zustand) mit den Knöpfen „Scannen“ je Zeile, „Alle scannen“ und „Unterprojekt hinzufügen“. Beim Entfernen eines Hauptprojekts fragt das Fenster „Was geschieht mit den Unterprojekten?“: „Als eigene Projekte behalten“ (die Vorgabe, nichts geht verloren) oder „Mit entfernen“.
+
 ### Projekt benennen
 
 Das Formular hat das Feld „Anzeigename“, schon ausgefüllt. Ein Ordner `src` heißt nach dem übergeordneten Ordner `shop/src`, so bleiben viele Projekte „src“ unterscheidbar. Sie können einen anderen Namen eintippen.
