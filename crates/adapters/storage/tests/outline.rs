@@ -136,3 +136,62 @@ fn a_module_named_after_its_file_is_told_from_one_named_after_a_package() {
     assert_eq!(named("sub"), Some(false));
     assert_eq!(named("zroot.prog.abap"), Some(true));
 }
+
+#[cfg(test)]
+/// The scope that the outline names for the module with this qualified name, in a project whose
+/// module of a file keeps the whole path while the symbols inside it start with the shortened one
+/// (ADR 0052).
+fn member_scope_of(name: &str) -> Option<String> {
+    let store = store();
+    let files = [
+        (2001, "src/plan/planner.rs"),
+        (2002, "plan/other.rs"),
+        (2003, "plan/empty.rs"),
+    ];
+    store_second_project(
+        &store,
+        "/work/rust",
+        files.map(|(id, path)| file(20, id, path, "h")).to_vec(),
+        vec![
+            symbol(2100, 2001, SymbolKind::Module, "src.plan.planner", None),
+            symbol(
+                2101,
+                2001,
+                SymbolKind::Function,
+                "plan.planner.run",
+                Some(2100),
+            ),
+            symbol(2102, 2002, SymbolKind::Module, "plan.other", None),
+            symbol(
+                2103,
+                2002,
+                SymbolKind::Function,
+                "plan.other.go",
+                Some(2102),
+            ),
+            symbol(2104, 2003, SymbolKind::Module, "plan.empty", None),
+        ],
+    );
+    let nodes = store.outline(SnapshotId::new(20)).unwrap();
+    let node = nodes
+        .iter()
+        .find(|node| node.qualified_name.as_str() == name)
+        .unwrap();
+    node.member_scope.clone()
+}
+
+/// A module whose names inside start with the shortened path tells that start.
+#[test]
+fn a_module_tells_what_the_names_inside_it_start_with() {
+    assert_eq!(
+        member_scope_of("src.plan.planner").as_deref(),
+        Some("plan.planner")
+    );
+}
+
+/// Where the names inside are the module's own name, or there is nothing inside, it tells nothing.
+#[test]
+fn a_module_with_the_same_start_or_without_symbols_tells_nothing() {
+    assert_eq!(member_scope_of("plan.other"), None);
+    assert_eq!(member_scope_of("plan.empty"), None);
+}

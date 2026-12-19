@@ -16,6 +16,7 @@ export const NO_FILTERS: Filters = { mine: false, critical: false, due: false };
 
 const [tasks, setTasks] = createSignal<Annotation[]>([]);
 const [notes, setNotes] = createSignal<Annotation[]>([]);
+const [criticalList, setCriticalList] = createSignal<Annotation[]>([]);
 const [marked, setMarked] = createSignal<ReadonlySet<string>>(new Set());
 const [state, setState] = createSignal<BoardState>(BOARD.loading);
 const [noteTotal, setNoteTotal] = createSignal(0);
@@ -29,6 +30,8 @@ let generation = 0;
 export const boardTasks = tasks;
 export const boardNoteList = notes;
 export const boardState = state;
+/** The critical marks of the project, one for each marked symbol. */
+export const boardCriticalList = criticalList;
 /** How many notes the project has, of which the board holds the first ones (#522). */
 export const boardNoteTotal = noteTotal;
 /** Whether more notes can be read: the offset of the next page, `null` if all are held. */
@@ -58,6 +61,7 @@ export async function loadBoard(project: number): Promise<void> {
       setNoteTotal(firstNotes.total);
       setNoteNext(firstNotes.next_offset);
       setMoreFailed(false);
+      setCriticalList(marks);
       setMarked(new Set<string>(marks.map((mark) => keyOfTarget(mark.target))));
       setState(BOARD.ready);
     }
@@ -133,6 +137,7 @@ export function resetBoard(): void {
   setNoteTotal(0);
   setNoteNext(null);
   setMoreFailed(false);
+  setCriticalList([]);
   setMarked(new Set<string>());
   setState(BOARD.loading);
 }

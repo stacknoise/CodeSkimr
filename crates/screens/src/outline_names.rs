@@ -67,3 +67,59 @@ pub fn layer_index(layers: &[Layer], node: &OutlineNode, in_root: bool) -> usize
         })
         .unwrap_or(layers.len())
 }
+
+/// Whether a top-level type sits directly in the module of its file and that module is no
+/// namespace: the type has no namespace and its namespace name is the path of the file.
+pub fn in_file_module<S: BuildHasher>(
+    node: &OutlineNode,
+    names: &HashMap<SymbolId, &OutlineNode, S>,
+) -> bool {
+    node.parent
+        .and_then(|parent| names.get(&parent))
+        .is_some_and(|container| {
+            container.kind == SymbolKind::Module && !is_namespace_module(container)
+        })
+}
+
+/// How many members of each container are no rows of the tree: its functions, constants, fields
+/// and aliases. The outline holds containers and types only, so they are the difference between
+/// the member count and the nodes of the outline that have the container as parent.
+#[must_use]
+pub fn own_members(nodes: &[OutlineNode]) -> HashMap<SymbolId, u32> {
+    let mut rows: HashMap<SymbolId, u32> = HashMap::new();
+    for parent in nodes.iter().filter_map(|node| node.parent) {
+        *rows.entry(parent).or_default() += 1;
+    }
+    nodes
+        .iter()
+        .map(|node| {
+            let shown = rows.get(&node.id).copied().unwrap_or_default();
+            (node.id, node.members.saturating_sub(shown))
+        })
+        .collect()
+}
+
+/// Whether a symbol holds functions or constants that need a row to hang on, apart from the
+/// file module that is its own namespace: a namespace symbol, or the module of a file without a
+/// namespace (ADR 0036) with members of its own.
+pub fn holds_members<S: BuildHasher>(
+    node: &OutlineNode,
+    own: &HashMap<SymbolId, u32, S>,
+    folders: &[LanguageId],
+) -> bool {
+    let holder = node.kind == SymbolKind::Namespace
+        || (node.kind == SymbolKind::Module
+            && (in_package(node, folders) || !is_namespace_module(node)));
+    holder && own.get(&node.id).is_some_and(|count| *count > 0)
+}
+
+/// The name of the namespace whose members a module holds: the package of a module of a folder
+/// language (the root package has no name), else the qualified name of the module.
+#[must_use]
+pub fn holder_name(node: &OutlineNode, folders: &[LanguageId]) -> String {
+    if in_package(node, folders) && node.named_by_file {
+        String::new()
+    } else {
+        node.qualified_name.to_string()
+    }
+}
