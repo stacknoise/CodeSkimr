@@ -36,7 +36,7 @@ pub use browse::WalkBrowser;
 pub use discovery::{DiscoveryConfig, WalkDiscovery};
 pub use error::SourceError;
 pub use fetcher::SourceFetcher;
-pub use git::{GitCache, Login};
+pub use git::{GitCache, GitProbe, Login, ProbeBrowser, SparseSet};
 pub use hash::hash_file;
 pub use keys::FolderKeys;
 pub use languages::LanguageMap;

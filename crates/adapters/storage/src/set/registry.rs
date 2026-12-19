@@ -19,10 +19,10 @@ use super::consts::{
     JOB_ADD_CANCEL_COLUMN, JOB_CANCEL_COLUMN, JOB_HAS_CANCEL_COLUMN, MCP_ADD_PRELIMINARY,
     MCP_ADD_STALE, MCP_CALLS_TABLE, MCP_COLUMN_PRELIMINARY, MCP_COLUMN_STALE,
     PRAGMA_APPLICATION_ID, PROJECT_ADD_PARENT, PROJECT_ADD_SUB_PATH, PROJECT_BY_SOURCE,
-    PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_DELETE, PROJECT_DETACH_CHILDREN,
-    PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING, PROJECT_NUMBERS, PROJECT_REMOVING,
-    PROJECT_SET_SOURCE, PROJECT_SOURCE, PROJECTS_TABLE, QUICK_CHECK, REGISTRY_SCHEMA,
-    TABLE_HAS_COLUMN,
+    PROJECT_COLUMN_PARENT, PROJECT_COLUMN_SUB_PATH, PROJECT_COUNT_CLONE_USERS, PROJECT_DELETE,
+    PROJECT_DETACH_CHILDREN, PROJECT_INSERT, PROJECT_INSERT_AS, PROJECT_MARK_REMOVING,
+    PROJECT_NUMBERS, PROJECT_REMOVING, PROJECT_SET_SOURCE, PROJECT_SOURCE, PROJECTS_TABLE,
+    QUICK_CHECK, REGISTRY_SCHEMA, TABLE_HAS_COLUMN,
 };
 use crate::codec::{Cols, column_int, id_from};
 use crate::consts::{BUSY_TIMEOUT_MS, JOURNAL_MODE_WAL, NO_CREDENTIAL, PRAGMA_JOURNAL_MODE};
@@ -220,6 +220,17 @@ impl Registry {
         drop(conn);
         self.job_forget(project)?;
         self.instruction_forget(project)
+    }
+
+    /// The number of projects that use the clone of a Git source and are not being removed.
+    pub(crate) fn clone_users(&self, source: &ProjectSource) -> StorageResult<usize> {
+        let columns = SourceColumns::of(source);
+        let count: i64 = self.conn().query_row(
+            PROJECT_COUNT_CLONE_USERS,
+            params![columns.kind, columns.location, columns.branch],
+            |row| row.get(0),
+        )?;
+        Ok(usize::try_from(count).unwrap_or(usize::MAX))
     }
 
     /// The highest project number ever handed out; the counter survives the removal of rows.

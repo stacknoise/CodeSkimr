@@ -6,7 +6,7 @@ Die Statistik stellt die Symbole des geöffneten Projekts in Ranglisten: welche 
 
 ## Übersicht
 
-Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen über dem Komplexitäts-Grenzwert) und vier Karten mit den ersten fünf Zeilen einer Rangliste. Ein Klick auf eine Zeile öffnet das Symbol im Explorer; „Alle ansehen“ öffnet die ganze Rangliste. Das Dropdown **Sprache** über den Kennzahlen schränkt Kennzahlen und Karten auf eine Sprache des Projekts ein; die Zahl der Dateien und der Symbole in der ersten Kennzahl zählt weiter das ganze Projekt.
+Vier Kennzahlen (Symbole, Verwendungen, Symbole ohne Verwendung, Funktionen über dem Komplexitäts-Grenzwert) und vier Karten mit den ersten fünf Zeilen einer Rangliste. Ein Klick auf eine Zeile öffnet das Symbol im Explorer; „Alle ansehen“ öffnet die ganze Rangliste. Das Dropdown **Sprache** über den Kennzahlen schränkt Kennzahlen und Karten auf eine Sprache des Projekts ein; auch die Zahl der Symbole in der ersten Kennzahl zählt dann nur diese Sprache.
 
 ## Die Ranglisten
 

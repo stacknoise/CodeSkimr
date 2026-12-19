@@ -22,7 +22,7 @@ use codeskimr_application::pipeline::{ReportStep, analyze_workers};
 use codeskimr_application::pipeline::{Scanner, ScannerPorts};
 use codeskimr_application::ports::{AuthError, Credential, CredentialStore};
 use codeskimr_application::ports::{
-    FileAnalyzer, FileDiscovery, FolderBrowser, FolderLister, IndexRunner, IndexerSpec,
+    FileAnalyzer, FileDiscovery, FolderBrowser, FolderLister, GitBrowser, IndexRunner, IndexerSpec,
     SnippetFingerprinter, SourceProvider,
 };
 use codeskimr_application::resolve::ScopedResolver;
@@ -35,8 +35,8 @@ use codeskimr_parsing::{Blake3Digest, LanguagePacks, PackTools, TreeSitterAnalyz
 use codeskimr_scip::ScipImporter;
 use codeskimr_secrets::{KeystoreCredentials, OsKeystore};
 use codeskimr_source::{
-    DiscoveryConfig, FolderText, GitCache, LanguageMap, ProjectRequirements, SourceFetcher,
-    WalkBrowser, WalkDiscovery, WalkLister,
+    DiscoveryConfig, FolderText, GitCache, GitProbe, LanguageMap, ProbeBrowser,
+    ProjectRequirements, SourceFetcher, WalkBrowser, WalkDiscovery, WalkLister,
 };
 use codeskimr_storage::{SqliteStore, StoreOptions};
 
@@ -143,15 +143,13 @@ pub fn scanner_over(
         source: Arc::new(scan_source(locations, secrets)),
         discovery,
         analyzer,
-        resolver: Arc::new(
-            ScopedResolver::new(usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX))
-                .with_workers(analyze_workers(config.scan.max_workers)),
-        ),
+        resolver: Arc::new(resolver_of(config)),
         metrics: Arc::new(StandardMetrics),
         projects: store.clone(),
         store: store.clone(),
         clock: Arc::new(SystemClock),
         folders: Arc::new(AbapGitStartingFolders),
+        groups: Some(store.clone()),
         max_workers: config.scan.max_workers,
         max_left_out_listed: config.scan.max_left_out_listed,
     };
@@ -161,6 +159,12 @@ pub fn scanner_over(
         .with_level2(pass)
         .with_alerts(alert_step(store, events))
         .with_reports(ReportStep::new(store.clone(), Arc::new(SystemClock)))
+}
+
+/// The resolver of references with the limits of the settings.
+fn resolver_of(config: &Config) -> ScopedResolver {
+    ScopedResolver::new(usize::try_from(config.scan.max_candidates).unwrap_or(usize::MAX))
+        .with_workers(analyze_workers(config.scan.max_workers))
 }
 
 /// The source of a scan: the git cache, with the credentials of the remotes and the refresh of an
@@ -371,13 +375,35 @@ pub fn folder_browser(
     config: &Config,
     locations: &Locations,
 ) -> Result<Arc<dyn FolderBrowser>, CodedError> {
+    Ok(Arc::new(walk_browser(config, locations)?))
+}
+
+/// The browse of the tree of a Git source through a probe clone (ADR 0256). Probe clones that an
+/// earlier run left behind are removed here.
+///
+/// # Errors
+/// `PRS` failures if the language packs cannot be loaded.
+pub fn git_browser(
+    config: &Config,
+    locations: &Locations,
+    secrets: &Arc<Secrets>,
+) -> Result<Arc<dyn GitBrowser>, CodedError> {
+    let probe = GitProbe::new(&locations.git_cache(), walk_browser(config, locations)?);
+    probe.clean_up();
+    Ok(Arc::new(ProbeBrowser::new(
+        probe,
+        Arc::new(ForRemotes(Arc::clone(secrets))),
+    )))
+}
+
+fn walk_browser(config: &Config, locations: &Locations) -> Result<WalkBrowser, CodedError> {
     let packs = LanguagePacks::load(&locations.languages_dir).map_err(CodedError::caused_by)?;
     let markers = SUB_PROJECT_MARKERS.iter().map(|name| (*name).to_owned());
-    Ok(Arc::new(WalkBrowser::new(
+    Ok(WalkBrowser::new(
         discovery_config(config),
         language_map(&packs, config),
         markers.collect(),
-    )))
+    ))
 }
 
 /// The settings of a walk through a project folder.

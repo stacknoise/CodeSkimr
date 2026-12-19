@@ -722,8 +722,8 @@ impl StatsOverview {
         tracked.step(OVERVIEW_TOP_DONE, OVERVIEW_STEPS);
         Ok(OverviewOut {
             snapshot: Some(snapshot.id.get()),
-            files: snapshot.stats.files,
-            symbols: snapshot.stats.symbols,
+            files: sums.files.unwrap_or(snapshot.stats.files),
+            symbols: sums.symbols.unwrap_or(snapshot.stats.symbols),
             ranked: sums.ranked,
             references: ReferencesOut {
                 certain: sums.certain_references,

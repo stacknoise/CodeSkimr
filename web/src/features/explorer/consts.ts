@@ -331,6 +331,21 @@ export const PANE_BOUNDS = {
   panel: { initial: 400, min: 280, max: 640 },
 } as const;
 
+/** The widths of the two columns at the right edge of the tree: the languages and the numbers. The
+ * numbers keep their width; a narrow tree takes room from the name and the languages first. */
+export const TREE_COLUMN_KEY = {
+  languages: "explorer.tree.languages",
+  count: "explorer.tree.count",
+} as const;
+export const TREE_COLUMN_BOUNDS = {
+  languages: { initial: 96, min: 40, max: 240 },
+  count: { initial: 56, min: 32, max: 240 },
+} as const;
+/** The custom properties that carry the two widths into the style sheet of the tree (the language
+ * column takes at most 40 % of a row there, however wide it is set). */
+export const TREE_LANGUAGES_VAR = "--tree-languages-width";
+export const TREE_COUNT_VAR = "--tree-count-width";
+
 /** The columns of the member table that sort it. */
 export const SORT_COLUMN = {
   name: "name",

@@ -2,7 +2,7 @@
 //! folder holds, in which languages, and which marker files lie in it. Nothing is parsed and
 //! nothing is stored.
 
-use codeskimr_domain::{FolderPath, LanguageId};
+use codeskimr_domain::{FolderPath, LanguageId, ProjectSource};
 
 use crate::cancel::CancelToken;
 use crate::error::CodedError;
@@ -30,6 +30,24 @@ pub struct BrowsedFolder {
     /// The names of the marker files that lie directly in the folder (`Cargo.toml`, `app.csproj`),
     /// in name order.
     pub markers: Vec<String>,
+}
+
+/// Counts the folders of the newest commit of a Git repository without keeping a clone (ADR 0256,
+/// the probe clone).
+pub trait GitBrowser: Send + Sync {
+    /// Every folder of the newest commit of the branch that holds at least one file with a known
+    /// language or a marker file, in path order, the root first. The probe clone that the answer
+    /// came from is deleted before this returns, whatever the outcome.
+    ///
+    /// # Errors
+    /// `SRC-601` and the other codes of a Git load (`SRC-401` for a login that is needed or
+    /// refused), `SRC-501` if the files are larger than the limit of a scan, `PRJ-101` for a
+    /// source that is no Git source.
+    fn browse(
+        &self,
+        source: &ProjectSource,
+        cancel: &CancelToken,
+    ) -> Result<Vec<BrowsedFolder>, CodedError>;
 }
 
 /// Walks a folder the way a scan does (ignore rules, excluded folders) and counts per folder.

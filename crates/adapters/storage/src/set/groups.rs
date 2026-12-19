@@ -196,7 +196,7 @@ fn insert_sub(
     main: ProjectId,
     request: &SubProjectRequest,
 ) -> StorageResult<ProjectId> {
-    let columns = SourceColumns::of(&request.source);
+    let columns = SourceColumns::of_sub(&request.source, &request.path);
     let inserted = tx.execute(
         PROJECT_INSERT_SUB,
         params![
@@ -219,14 +219,6 @@ fn is_unique_violation(error: &rusqlite::Error) -> bool {
         error.sqlite_error_code(),
         Some(rusqlite::ErrorCode::ConstraintViolation)
     )
-}
-
-/// Whether the source is a folder; a Git source has no sub projects yet.
-fn require_folder(source: &ProjectSource) -> StorageResult<()> {
-    match source {
-        ProjectSource::Folder(_) => Ok(()),
-        ProjectSource::Git { .. } => Err(refused(ErrorCode::SubProjectSourceUnsupported)),
-    }
 }
 
 impl SqliteStore {
@@ -286,7 +278,6 @@ impl SqliteStore {
         source: ProjectSource,
         subs: &[SubProjectRequest],
     ) -> StorageResult<ProjectGroup> {
-        require_folder(&source)?;
         self.check_new_subs(Some(&name), subs)?;
         let rows = self.registry.register_group(&Main::Source(&source), subs)?;
         let main = if rows.main_new {
@@ -320,7 +311,6 @@ impl SqliteStore {
             .removing(main)?
             .filter(|removing| !removing)
             .ok_or(StorageError::ProjectNotFound)?;
-        require_folder(&self.registry.source_of(main)?)?;
         self.check_new_subs(None, subs)?;
         let rows = self.registry.register_group(&Main::Known(main), subs)?;
         self.create_group_files(&rows, None, subs)
@@ -335,9 +325,6 @@ impl SqliteStore {
         main_name: Option<&ProjectName>,
         subs: &[SubProjectRequest],
     ) -> StorageResult<()> {
-        for request in subs {
-            require_folder(&request.source)?;
-        }
         let mut taken = self.taken_names()?;
         taken.extend(main_name.cloned());
         check_requests(&[], &taken, subs).map_err(|error| StorageError::GroupRule(code_of(&error)))

@@ -37,6 +37,30 @@ pub fn remove_left_behind(cache_root: &Path, max_age: Duration) {
     }
 }
 
+/// Removes the entries of `root` whose name starts with `prefix` and in which nothing changed for
+/// `max_age`: the probe clones that a crash left behind (ADR 0256). A link is removed, not
+/// followed. Failures are ignored.
+pub fn remove_idle_with_prefix(root: &Path, prefix: &str, max_age: Duration) {
+    let Ok(entries) = fs::read_dir(root) else {
+        return;
+    };
+    let now = SystemTime::now();
+    for entry in entries.flatten() {
+        if !entry.file_name().to_string_lossy().starts_with(prefix) {
+            continue;
+        }
+        let path = entry.path();
+        if !is_idle(&path, now, max_age) {
+            continue;
+        }
+        let _ = match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => fs::remove_dir_all(&path),
+            Ok(_) => fs::remove_file(&path),
+            Err(error) => Err(error),
+        };
+    }
+}
+
 /// The work folder id inside the name of a parked copy (`<id>-.work-`), or `None` for any other name.
 fn parked_id(name: &str) -> Option<&str> {
     name.strip_suffix(&format!("{WORK_SEPARATOR}{WORK_PREFIX}"))
@@ -63,11 +87,14 @@ fn is_idle(path: &Path, now: SystemTime, max_age: Duration) -> bool {
         .is_some_and(|age| age >= max_age)
 }
 
-/// The most recent modification time of `path` and everything below it.
+/// The most recent modification time of `path` and everything below it. A link counts as itself
+/// and is never entered, so a link in a loop cannot hold the walk.
 fn newest_change(path: &Path) -> Option<SystemTime> {
-    let own = fs::symlink_metadata(path)
-        .and_then(|meta| meta.modified())
-        .ok()?;
+    let meta = fs::symlink_metadata(path).ok()?;
+    let own = meta.modified().ok()?;
+    if meta.is_symlink() {
+        return Some(own);
+    }
     let Ok(entries) = fs::read_dir(path) else {
         return Some(own);
     };

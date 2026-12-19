@@ -68,7 +68,7 @@ pub use annotations::{
 };
 pub use architecture::{ArchitectureSettings, FileText, ProjectFileText};
 pub use bridges::{BridgeSymbols, StoredSymbol};
-pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser};
+pub use browse::{BrowsedFolder, BrowsedLanguage, FolderBrowser, GitBrowser};
 pub use catalog::{
     Compaction, DatabaseInfo, DatabaseSizes, DatabaseState, FreeSpace, LanguageShare,
     ProjectCatalog, ProjectOverview, SpaceUse, SyntaxErrorFile, SyntaxErrorSymbol,
@@ -135,7 +135,7 @@ pub use scope::{FolderLister, ListedFile, ScopeStore};
 pub use similarity::{SimilarHit, SimilarQuery, SimilarityIndex};
 pub use source::{
     DiscoveredFile, Excerpt, FetchedSource, FileDiscovery, SourceProvider, SourceRoot, SourceRoots,
-    SourceText,
+    SourceText, SubPlacement,
 };
 pub use states::{SameName, SymbolState, SymbolStates};
 pub use statistics::{

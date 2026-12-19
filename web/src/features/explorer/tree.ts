@@ -379,11 +379,11 @@ function descendants(node: Segment): Segment[] {
   return [...node.children.values()].flatMap((child) => [child, ...descendants(child)]);
 }
 
-/** What the row of a segment says about the module that it stands for. */
+/** What the row of a segment says about the symbol that it stands for: its module, else its only
+ * holder of members (a Rust `mod tests` has no module symbol), so a click shows the member table. */
 function moduleFields(node: Segment): Partial<TreeRow> {
-  return node.module
-    ? { symbolKind: node.module.kind, language: node.module.language, type: node.module.id }
-    : {};
+  const shown = node.module ?? (node.holders.length === 1 ? node.holders[0] : undefined);
+  return shown ? { symbolKind: shown.kind, language: shown.language, type: shown.id } : {};
 }
 
 /** The groups of a segment: no nested types (they are rows below it), named after its first holder. */

@@ -229,3 +229,38 @@ pub const LINE_BREAK: u8 = b'\n';
 
 /// Start of a marker file name that stands for every name with the same ending (`*.csproj`).
 pub const MARKER_SUFFIX_STAR: &str = "*";
+
+/// Name of the folder inside the Git cache folder that holds probe clones (ADR 0256).
+pub const PROBE_FOLDER_NAME: &str = ".probes";
+
+/// Prefix of the folder of one probe clone; the start-up clean-up removes only entries with it.
+pub const PROBE_PREFIX: &str = "probe-";
+
+/// Rights of the folder of the probe clones: the owner only (Unix).
+pub const PROBE_FOLDER_MODE: u32 = 0o700;
+
+/// The time a probe clone may take, in seconds; the dialog gets an error after it.
+pub const PROBE_TIME_LIMIT_SECS: u64 = 300;
+
+/// The number of tree entries a probe clone may list; `--filter=blob:none` still brings all trees.
+pub const PROBE_MAX_ENTRIES: usize = 2_000_000;
+
+/// The deepest folder nesting a probe walks into.
+pub const PROBE_MAX_DEPTH: usize = 64;
+
+/// Detail text of a probe clone that went over a limit.
+pub const PROBE_LIMIT_DETAIL: &str = "the repository is larger than a probe clone may read";
+
+/// Detail text of a probe clone that took too long.
+pub const PROBE_TIMEOUT_DETAIL: &str = "the probe clone took longer than the time limit";
+
+/// How many times the size limit of a scan the probe clone may hold on disk, and the contents of
+/// all files of the commit may add up to: a repository holds more than its code, and the Git data
+/// is packed, so the folder stays below the plain size.
+pub const PROBE_SIZE_FACTOR: u64 = 4;
+
+/// The path prefix of the root of a repository tree.
+pub const PROBE_ROOT_PREFIX: &str = "";
+
+/// The log reason when a probe clone could not be removed.
+pub const PROBE_REMOVE_FAILED: &str = "a probe clone could not be removed";
